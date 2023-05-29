@@ -36,6 +36,10 @@
             <scope>provided</scope>
         </dependency>
 
+        <dependency>
+            <groupId>org.tmatesoft.svnkit</groupId>
+            <artifactId>svnkit</artifactId>
+        </dependency>
 
     </dependencies>
 </project>
