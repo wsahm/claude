@@ -1,7 +1,7 @@
 package com.sunsheen.mom.version.controller;
 
-import com.sunsheen.mom.controller.BaseController;
-import com.sunsheen.mom.pojo.Restful;
+import com.sunsheen.mom.common.controller.BaseController;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.service.CodeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +23,7 @@ public class CodeController extends BaseController {
     @Operation(summary = "拉取代码")
     @PostMapping("pull")
     public Restful pull() {
+        codeService.pull();
         return toSuccess();
     }
 
