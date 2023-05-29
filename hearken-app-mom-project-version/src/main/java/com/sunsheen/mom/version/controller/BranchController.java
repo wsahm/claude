@@ -1,0 +1,42 @@
+package com.sunsheen.mom.version.controller;
+
+import com.sunsheen.mom.controller.BaseController;
+import com.sunsheen.mom.pojo.Restful;
+import com.sunsheen.mom.version.service.BranchService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "分支管理")
+@RestController
+@RequestMapping("code")
+public class BranchController extends BaseController {
+
+
+    private final BranchService branchService;
+
+    public BranchController(BranchService branchService) {
+        this.branchService = branchService;
+    }
+
+    @Operation(summary = "创建分支")
+    @PostMapping("create")
+    public Restful create() {
+        return toSuccess();
+    }
+
+    @Operation(summary = "删除分支")
+    @PostMapping("delete")
+    public Restful delete() {
+        return toSuccess();
+    }
+
+    @Operation(summary = "重命名分支")
+    @PostMapping("rename")
+    public Restful rename() {
+        return toSuccess();
+    }
+
+}

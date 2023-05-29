@@ -1,0 +1,40 @@
+package com.sunsheen.mom.version.controller;
+
+import com.sunsheen.mom.controller.BaseController;
+import com.sunsheen.mom.pojo.Restful;
+import com.sunsheen.mom.version.service.CodeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "代码管理")
+@RestController
+@RequestMapping("code")
+public class CodeController extends BaseController {
+
+    private CodeService codeService;
+
+    public CodeController(CodeService codeService) {
+        this.codeService = codeService;
+    }
+
+    @Operation(summary = "拉取代码")
+    @PostMapping("pull")
+    public Restful pull() {
+        return toSuccess();
+    }
+
+    @Operation(summary = "克隆代码")
+    @PostMapping("clone")
+    public Restful clone() {
+        return toSuccess();
+    }
+
+    @Operation(summary = "推送代码")
+    @PostMapping("push")
+    public Restful push() {
+        return toSuccess();
+    }
+}

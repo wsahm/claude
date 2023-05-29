@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>hearken-app-mom-project-version</module>
+        <module>hearken-app-mom-project-commom</module>
     </modules>
 
     <properties>
@@ -21,6 +22,7 @@
         <version.hutool-all>5.8.16</version.hutool-all>
         <version.fastjson>2.0.26</version.fastjson>
         <version.springdoc-openapi-ui>1.7.0</version.springdoc-openapi-ui>
+        <version.spring-cloud>3.1.6</version.spring-cloud>
     </properties>
 
     <dependencyManagement>
@@ -43,6 +45,12 @@
                 <artifactId>spring-boot-starter-test</artifactId>
                 <version>${version.spring-boot}</version>
                 <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-openfeign</artifactId>
+                <version>${version.spring-cloud}</version>
             </dependency>
 
             <dependency>
