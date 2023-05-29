@@ -1,7 +1,7 @@
-package com.sunsheen.mom.controller;
+package com.sunsheen.mom.common.controller;
 
 
-import com.sunsheen.mom.pojo.Restful;
+import com.sunsheen.mom.common.pojo.Restful;
 
 public class BaseController {
 

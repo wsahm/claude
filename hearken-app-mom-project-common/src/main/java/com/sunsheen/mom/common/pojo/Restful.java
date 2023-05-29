@@ -1,4 +1,4 @@
-package com.sunsheen.mom.pojo;
+package com.sunsheen.mom.common.pojo;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

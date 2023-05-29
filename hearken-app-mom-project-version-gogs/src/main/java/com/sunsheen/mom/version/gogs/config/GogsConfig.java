@@ -1,0 +1,9 @@
+package com.sunsheen.mom.version.gogs.config;
+
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@ComponentScan(basePackages = "com.sunsheen.mom.version.gogs.config")
+public class GogsConfig {
+}

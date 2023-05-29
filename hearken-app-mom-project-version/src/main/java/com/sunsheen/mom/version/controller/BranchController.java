@@ -1,7 +1,7 @@
 package com.sunsheen.mom.version.controller;
 
-import com.sunsheen.mom.controller.BaseController;
-import com.sunsheen.mom.pojo.Restful;
+import com.sunsheen.mom.common.controller.BaseController;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.service.BranchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

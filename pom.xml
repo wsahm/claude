@@ -10,7 +10,10 @@
     <packaging>pom</packaging>
     <modules>
         <module>hearken-app-mom-project-version</module>
-        <module>hearken-app-mom-project-commom</module>
+        <module>hearken-app-mom-project-common</module>
+        <module>hearken-app-mom-project-version-gogs</module>
+        <module>hearken-app-mom-project-version-svn</module>
+        <module>hearken-app-mom-project-version-common</module>
     </modules>
 
     <properties>
