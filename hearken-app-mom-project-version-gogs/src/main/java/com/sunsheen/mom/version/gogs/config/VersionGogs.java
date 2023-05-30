@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import lombok.Getter;
+import lombok.Setter;
 
 /**
  * @author zhengfan
@@ -14,6 +15,7 @@ import lombok.Getter;
  * @Type Version
  */
 @Getter
+@Setter
 @Component
 @ConfigurationProperties(prefix = "mom.project.version.gogs")
 public class VersionGogs {
