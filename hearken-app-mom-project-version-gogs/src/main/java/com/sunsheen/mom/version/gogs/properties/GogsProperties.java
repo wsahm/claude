@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.version.gogs.config;
+package com.sunsheen.mom.version.gogs.properties;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,7 @@ import lombok.Setter;
 @Setter
 @Component
 @ConfigurationProperties(prefix = "mom.project.version.gogs")
-public class VersionGogs {
+public class GogsProperties {
 	private String local;
 	private String remote;
 }
