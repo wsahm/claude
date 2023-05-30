@@ -42,8 +42,13 @@
 		    <groupId>org.eclipse.jgit</groupId>
 		    <artifactId>org.eclipse.jgit</artifactId>
 		</dependency>
+		<!-- 内有aop jar包，就不单独引了 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
 
-
+        
     </dependencies>
 
 </project>

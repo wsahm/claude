@@ -55,9 +55,9 @@ public class GogsUtil {
         if (!gitDir.exists()){
             Git.init().setDirectory(parentFile).call();
             // 不存在才设置config信息，节省性能
-            
+            storeConfig(gitDir,remoteUrl);
         }
-        storeConfig(gitDir,remoteUrl);
+        
         return Git.open(gitDir);   
     }
 
