@@ -10,4 +10,28 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
         System.out.println("执行了----svn---pull");
         return null;
     }
+
+	@Override
+	public Object pull(String account, String password, String repositoryUrl) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public Object push() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public Object push(String account, String password, String repositoryUrl) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public Object commit() {
+		// TODO Auto-generated method stub
+		return null;
+	}
 }

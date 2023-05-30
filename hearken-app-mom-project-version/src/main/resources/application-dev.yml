@@ -23,6 +23,6 @@ mom:
   project:
     version:
       gogs:
-        local: D:\hearken-das-workplace\test1
+        local: D:\\hearken-das-workplace\\test2
         remote: http://git.hearker.com/zhengfan/test
       svn:
