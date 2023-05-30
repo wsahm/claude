@@ -1,0 +1,22 @@
+/**
+ * 
+ */
+package com.sunsheen.mom.version.gogs.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import lombok.Getter;
+
+/**
+ * @author zhengfan
+ * @Date 2023年5月29日
+ * @Type Version
+ */
+@Getter
+@Component
+@ConfigurationProperties(prefix = "mom.project.version.gogs")
+public class VersionGogs {
+	private String local;
+	private String remote;
+}

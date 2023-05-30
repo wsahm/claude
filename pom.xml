@@ -27,6 +27,7 @@
         <version.springdoc-openapi-ui>1.7.0</version.springdoc-openapi-ui>
         <version.spring-cloud>3.1.6</version.spring-cloud>
         <version.svnkit>1.10.11</version.svnkit>
+        <version.jgit>5.13.0.202109080827-r</version.jgit>
     </properties>
 
     <dependencyManagement>
@@ -90,11 +91,12 @@
 			</dependency>
             
 
-            <dependency>
-                <groupId>org.tmatesoft.svnkit</groupId>
-                <artifactId>svnkit</artifactId>
-                <version>${version.svnkit}</version>
-            </dependency>
+            <!-- https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit -->
+			<dependency>
+			    <groupId>org.eclipse.jgit</groupId>
+			    <artifactId>org.eclipse.jgit</artifactId>
+			    <version>${version.jgit}</version>
+			</dependency>
 
 
         </dependencies>
