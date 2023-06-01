@@ -18,11 +18,15 @@ springdoc:
   packagesToScan: com.sunsheen.mom.version
   #匹配的url路径
   pathsToMatch: /**
-  
+
 mom:
   project:
     version:
-      gogs:
+      git:
         local: D:\\hearken-das-workplace\\test2
         remote: http://git.hearker.com/zhengfan/test
       svn:
+        base-url: svn://172.18.195.101:3690
+        base-local-path: /Users/wu_tengda/Downloads/svn-test
+        username: admin
+        password: admin

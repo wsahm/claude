@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package com.sunsheen.mom.version.gogs.properties;
 
@@ -17,8 +17,15 @@ import lombok.Setter;
 @Getter
 @Setter
 @Component
-@ConfigurationProperties(prefix = "mom.project.version.gogs")
+@ConfigurationProperties(prefix = "mom.project.version.git")
 public class GogsProperties {
-	private String local;
-	private String remote;
+
+    private String local;
+
+    private String remote;
+
+    private String username;
+
+    private String password;
+
 }
