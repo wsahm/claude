@@ -3,6 +3,7 @@ package com.sunsheen.mom.version.gogs.service;
 import java.io.File;
 import java.io.IOException;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -46,6 +47,11 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
     	
         return null;
     }
+
+	@Override
+	public Restful pull(String repository) {
+		return null;
+	}
 
 	@Override
 	public Object pull(String account, String password, String repositoryUrl) {

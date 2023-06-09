@@ -75,10 +75,6 @@
             <artifactId>springdoc-openapi-ui</artifactId>
         </dependency>
 
-		<dependency>
-			<groupId>org.tmatesoft.svnkit</groupId>
-			<artifactId>svnkit</artifactId>
-		</dependency>
     </dependencies>
 
     <build>

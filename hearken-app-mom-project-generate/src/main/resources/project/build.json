@@ -1,0 +1,22 @@
+{
+  "entry": "src/app.js",
+  "publicPath": "./",
+  "outputDir": "../../../target/classes/static",
+  "plugins": [
+    [
+      "build-plugin-fusion",
+      {
+        "themePackage": "@alifd/theme-design-pro"
+      }
+    ],
+    [
+      "build-plugin-moment-locales",
+      {
+        "locales": [
+          "zh-cn"
+        ]
+      }
+    ]
+  ]
+}
+      

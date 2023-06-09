@@ -1,0 +1,48 @@
+{
+  "name": "project_name",
+  "directories": [
+    {
+      "name": "src",
+      "directories": [
+        {
+          "name": "main",
+          "directories": [
+            {
+              "name": "react",
+              "directories": [],
+              "files": []
+            },
+            {
+              "name": "java",
+              "directories": [],
+              "files": []
+            },
+            {
+              "name": "resources",
+              "directories": [],
+              "files": []
+            }
+          ],
+          "files": []
+        }
+      ],
+      "files": []
+    },
+    {
+      "name": "target",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "tmp",
+      "directories": [],
+      "files": []
+    }
+  ],
+  "files": [
+    {
+      "name": "pom.xml"
+    }
+  ]
+}
+
