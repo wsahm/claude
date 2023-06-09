@@ -1,14 +1,14 @@
 /**
  *
  */
-package com.sunsheen.lcdp.generate.java.properties;
+package com.sunsheen.mom.lcdp.generate.java.properties;
 
 import javax.annotation.PostConstruct;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import com.sunsheen.lcdp.generate.java.GenerateConstants;
+import com.sunsheen.mom.lcdp.generate.java.GenerateConstants;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import lombok.Data;

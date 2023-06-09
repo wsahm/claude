@@ -19,13 +19,33 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <dependencies>
-
+		<!--  
         <dependency>
             <groupId>com.sunsheen.lcdp</groupId>
             <artifactId>hearken-lcdp-code-generate</artifactId>
             <version>1.0</version>
         </dependency>
-
+-->
+		<dependency>
+            <groupId>com.sunsheen.mom</groupId>
+            <artifactId>mom-lcdp-project-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+		<dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+       </dependency>
+       
+       <dependency>
+			    <groupId>com.github.javaparser</groupId>
+			    <artifactId>javaparser-core</artifactId>
+			</dependency>
+			
+	   <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+      </dependency>
+		
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

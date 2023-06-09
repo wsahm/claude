@@ -1,4 +1,4 @@
-package com.sunsheen.lcdp.generate.java.controller;
+package com.sunsheen.mom.lcdp.generate.java.controller;
 
 import java.io.FileNotFoundException;
 import java.util.Map;
@@ -9,11 +9,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.sunsheen.lcdp.generate.java.handler.HearkenLowCodeHandler;
-import com.sunsheen.lcdp.generate.java.handler.JavaCodeHandler;
-import com.sunsheen.lcdp.generate.java.helper.GenerateHelper;
-import com.sunsheen.lcdp.generate.java.pojo.Restful;
-import com.sunsheen.lcdp.generate.java.properties.GenerateProperties;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.lcdp.generate.java.handler.HearkenLowCodeHandler;
+import com.sunsheen.mom.lcdp.generate.java.handler.JavaCodeHandler;
+import com.sunsheen.mom.lcdp.generate.java.helper.GenerateHelper;
+import com.sunsheen.mom.lcdp.generate.java.properties.GenerateProperties;
 
 @RestController
 @RequestMapping("/java")
