@@ -9,7 +9,7 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>mom-lcdp-project-version</artifactId>
+    <artifactId>mom-lcdp-project-vcs-app</artifactId>
     <packaging>jar</packaging>
 
     <properties>
@@ -28,13 +28,13 @@
 
         <dependency>
             <groupId>com.sunsheen.mom</groupId>
-            <artifactId>mom-lcdp-project-version-common</artifactId>
+            <artifactId>mom-lcdp-project-vcs-common</artifactId>
             <version>${project.version}</version>
         </dependency>
 
         <dependency>
             <groupId>com.sunsheen.mom</groupId>
-            <artifactId>mom-lcdp-project-version-gogs</artifactId>
+            <artifactId>mom-lcdp-project-vcs-gogs</artifactId>
             <version>${project.version}</version>
         </dependency>
 
