@@ -25,6 +25,8 @@ import java.nio.file.StandardCopyOption;
 @Service
 public class ProjectServiceImpl implements ProjectService {
 
+    private static final String EXCLUDED_FOLDER_NAME = "node_modules";
+
     private final static String POM_XML_VALUE = "pom.xml";
     private final static String PROJECT_TYPE_JAVA = "java";
     private final static String PROJECT_TYPE_REACT = "react";
@@ -37,8 +39,8 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final static String SAVE_TMP_DIR = "tmp";
     private final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
-    private final static String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + "java";
-    private final static String REACT_PARENT_FOLDER = BASE_PARENT_FOLDER + "react";
+    private final static String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_TYPE_JAVA;
+    private final static String REACT_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_TYPE_REACT;
 
     private final static String PROJECT_CLASSPATH_PATH = "classpath:project/";
     private final static String PROJECT_FOLDER_JSON_PATH = PROJECT_CLASSPATH_PATH + "folder.json";
@@ -52,12 +54,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful create(String projectName) {
         String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
-        try {
-            createDirectoriesAndFiles(generateProperties.getRootPath(), projectName, fileContent);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).msg("工程创建失败").build();
-        }
+        createDirectoriesAndFiles(generateProperties.getRootPath(), projectName, fileContent);
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
@@ -74,6 +71,43 @@ public class ProjectServiceImpl implements ProjectService {
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectDto.getProjectType() + "项目").build();
         }
+    }
+
+    @Override
+    public Restful reactFileList(String projectName, String projectType) {
+        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        File projectFolder;
+        ProjectNodeDto root;
+        if (PROJECT_TYPE_JAVA.equals(projectType)) {
+            projectFolder = Paths.get(project.getAbsolutePath(), JAVA_PARENT_FOLDER).toFile();
+            root = buildFileTree(projectFolder, PROJECT_TYPE_JAVA);
+        } else if (PROJECT_TYPE_REACT.equals(projectType)) {
+            projectFolder = Paths.get(project.getAbsolutePath(), REACT_PARENT_FOLDER).toFile();
+            root = buildFileTree(projectFolder, PROJECT_TYPE_REACT);
+        } else if (PROJECT_BUILD_WEB.equals(projectType)) {
+            projectFolder = Paths.get(project.getAbsolutePath(), BASE_PARENT_FOLDER).toFile();
+            root = buildFileTree(projectFolder, BASE_PARENT_FOLDER);
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的工程类型").build();
+        }
+        return Restful.builder().msg("文件结构读取成功").data(root).build();
+    }
+
+    @Override
+    public Restful readFile(String projectName, String fullName) {
+        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        File file = Paths.get(project.getAbsolutePath(), BASE_PARENT_FOLDER, fullName).toFile();
+        if (!file.isFile()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("读取的目标不是文件").build();
+        }
+        String content = FileUtil.readString(file, "UTF-8");
+        return Restful.builder().msg("文件读取成功").data(content).build();
     }
 
     @Override
@@ -137,13 +171,8 @@ public class ProjectServiceImpl implements ProjectService {
      */
     private Restful packageWebProject(String projectPath) {
         String[] cmdArray = {"mvn", "clean", "package"};
-        try {
-            String result = CmdUtil.cmdByFolder(cmdArray, projectPath);
-            return Restful.builder().msg("打包成功").data(result).build();
-        } catch (IOException e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).msg("打包失败").build();
-        }
+        String result = CmdUtil.cmdByFolder(cmdArray, projectPath);
+        return Restful.builder().msg("打包成功").data(result).build();
     }
 
     /**
@@ -166,13 +195,8 @@ public class ProjectServiceImpl implements ProjectService {
      */
     private Restful clearWebProject(String projectPath) {
         String[] cmdArray = {"mvn", "clean"};
-        try {
-            String result = CmdUtil.cmdByFolder(cmdArray, projectPath);
-            return Restful.builder().msg("清理成功").data(result).build();
-        } catch (IOException e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).msg("清理失败").build();
-        }
+        String result = CmdUtil.cmdByFolder(cmdArray, projectPath);
+        return Restful.builder().msg("清理成功").data(result).build();
     }
 
     /**
@@ -197,13 +221,8 @@ public class ProjectServiceImpl implements ProjectService {
      */
     private Restful buildWebProject(String projectPath) {
         String[] cmdArray = {"mvn", "clean", "compile"};
-        try {
-            String result = CmdUtil.cmdByFolder(cmdArray, projectPath);
-            return Restful.builder().msg("编译成功").data(result).build();
-        } catch (IOException e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).msg("编译失败").build();
-        }
+        String result = CmdUtil.cmdByFolder(cmdArray, projectPath);
+        return Restful.builder().msg("编译成功").data(result).build();
     }
 
     /**
@@ -225,7 +244,7 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * 创建工程目录
      */
-    public void createDirectoriesAndFiles(String root, String projectName, String json) throws IOException {
+    public void createDirectoriesAndFiles(String root, String projectName, String json) {
         ProjectNodeDto rootNode = new ProjectNodeDto(root);
         ProjectNodeDto projectNodeDto = JSON.parseObject(json, ProjectNodeDto.class);
         projectNodeDto.setName(projectName);
@@ -235,7 +254,7 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * 迭代创建工程文件目录
      */
-    private void createNode(ProjectNodeDto parentNode, ProjectNodeDto currentNode, String projectName) throws IOException {
+    private void createNode(ProjectNodeDto parentNode, ProjectNodeDto currentNode, String projectName) {
         // 创建文件夹
         String directoryPath = parentNode.getName() + File.separator + currentNode.getName();
         File directory = new File(directoryPath);
@@ -249,7 +268,11 @@ public class ProjectServiceImpl implements ProjectService {
             if (POM_XML_VALUE.equals(fileNode.getName())) {
                 writePom(path.toString(), classPathFilePath, projectName);
             } else {
-                Files.copy(ResourceUtil.getStream(classPathFilePath), path, StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    Files.copy(ResourceUtil.getStream(classPathFilePath), path, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
             }
 
         }
@@ -313,46 +336,45 @@ public class ProjectServiceImpl implements ProjectService {
      */
     private Restful operateReactFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
-        try {
-            Path path = Paths.get(projectPath, REACT_PARENT_FOLDER);
-            if (StrUtil.isNotEmpty(folder)) {
-                path = Paths.get(path.toFile().getAbsolutePath(), folder.replaceAll("\\.", File.separator));
-            }
-            File reactFileFolder = path.toFile();
-            if (!reactFileFolder.exists()) {
-                reactFileFolder.mkdirs();
-            }
-            File reactFile = Paths.get(reactFileFolder.getAbsolutePath(), fileName).toFile();
-            if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
-                if (reactFile.exists()) {
-                    //存再就删除
-                    FileUtil.del(reactFile);
-                }
-                file.transferTo(reactFile);
-            } else if (OPERATE_TYPE_DELETE.equals(operate)) {
-                if (reactFile.exists()) {
-                    FileUtil.del(reactFile);
-                }
-            } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
-                if (!fileName.endsWith(".zip")) {
-                    return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
-                }
-
-                if (!FileUtil.isDirEmpty(reactFileFolder)) {
-                    FileUtil.clean(reactFileFolder);
-                }
-                File tmpFile = createTmp(file, projectPath);
-                tmpFile = Paths.get(tmpFile.getAbsolutePath(), file.getOriginalFilename().split("\\.")[0]).toFile();
-                FileUtil.copyContent(tmpFile, reactFileFolder, true);
-                FileUtil.clean(tmpFile.getParentFile());
-            } else {
-                return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
-            }
-            return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
-        } catch (IOException e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).msg("文件操作异常,操作:[" + operate + "]").build();
+        Path path = Paths.get(projectPath, REACT_PARENT_FOLDER);
+        if (StrUtil.isNotEmpty(folder)) {
+            path = Paths.get(path.toFile().getAbsolutePath(), folder.replaceAll("\\.", File.separator));
         }
+        File reactFileFolder = path.toFile();
+        if (!reactFileFolder.exists()) {
+            reactFileFolder.mkdirs();
+        }
+        File reactFile = Paths.get(reactFileFolder.getAbsolutePath(), fileName).toFile();
+        if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
+            if (reactFile.exists()) {
+                //存再就删除
+                FileUtil.del(reactFile);
+            }
+            try {
+                file.transferTo(reactFile);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        } else if (OPERATE_TYPE_DELETE.equals(operate)) {
+            if (reactFile.exists()) {
+                FileUtil.del(reactFile);
+            }
+        } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
+            if (!fileName.endsWith(".zip")) {
+                return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
+            }
+
+            if (!FileUtil.isDirEmpty(reactFileFolder)) {
+                FileUtil.clean(reactFileFolder);
+            }
+            File tmpFile = createTmp(file, projectPath);
+            tmpFile = Paths.get(tmpFile.getAbsolutePath(), file.getOriginalFilename().split("\\.")[0]).toFile();
+            FileUtil.copyContent(tmpFile, reactFileFolder, true);
+            FileUtil.clean(tmpFile.getParentFile());
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
+        }
+        return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
     }
 
     private File createTmp(MultipartFile file, String projectPath) {
@@ -369,4 +391,40 @@ public class ProjectServiceImpl implements ProjectService {
         return ZipUtil.unzip(tmpFile, Paths.get(projectPath, SAVE_TMP_DIR).toFile());
     }
 
+    private ProjectNodeDto buildFileTree(File folder, String rootFolderName) {
+        ProjectNodeDto root = new ProjectNodeDto(rootFolderName, rootFolderName);
+        if (BASE_PARENT_FOLDER.equals(rootFolderName)) {
+            buildFileTree(folder, root, folder.toPath());
+        } else {
+            buildFileTree(folder, root, folder.getParentFile().toPath());
+        }
+        return root;
+    }
+
+    private void buildFileTree(File folder, ProjectNodeDto parentNode, Path basePath) {
+        if (isExcludedFolder(folder.getName())) {
+            return; // 排除指定文件夹
+        }
+        File[] files = folder.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isDirectory()) {
+                    ProjectNodeDto childNode = new ProjectNodeDto(getRelativePath(basePath, file.toPath()).toString(), file.getName());
+                    parentNode.getDirectories().add(childNode);
+                    buildFileTree(file, childNode, basePath);
+                } else {
+                    ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(getRelativePath(basePath, file.toPath()).toString(), file.getName());
+                    parentNode.getFiles().add(fileNode);
+                }
+            }
+        }
+    }
+
+    private static Path getRelativePath(Path basePath, Path filePath) {
+        return basePath.relativize(filePath);
+    }
+
+    private static boolean isExcludedFolder(String folderName) {
+        return folderName.equals(EXCLUDED_FOLDER_NAME);
+    }
 }

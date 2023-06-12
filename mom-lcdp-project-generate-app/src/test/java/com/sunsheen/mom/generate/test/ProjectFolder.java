@@ -7,9 +7,13 @@ import org.junit.jupiter.api.Test;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 
 public class ProjectFolder {
+
+    private static final String EXCLUDED_FOLDER_NAME = "node_modules";
+    private static final String REACT_PARENT_FOLDER = "src/main/react";
 
     @Test
     public void create() {
@@ -18,6 +22,60 @@ public class ProjectFolder {
         String result = fileReader.readString();
         createDirectoriesAndFiles("/Users/wu_tengda/Downloads", "project-test", result);
     }
+
+    @Test
+    public void listReactFile() {
+        File projectFolder = new File("/Users/wu_tengda/Downloads/test/src/main/react");
+        ProjectNodeDto root = buildFileTree(projectFolder, REACT_PARENT_FOLDER);
+        // 打印树形结构
+//        printTree(root, 0);
+        System.out.println(JSON.toJSONString(root));
+    }
+
+    public ProjectNodeDto buildFileTree(File folder, String rootFolderName) {
+        ProjectNodeDto root = new ProjectNodeDto(rootFolderName);
+        buildFileTree(folder, root, folder.toPath());
+        return root;
+    }
+
+    private void buildFileTree(File folder, ProjectNodeDto parentNode, Path basePath) {
+        if (isExcludedFolder(folder.getName())) {
+            return; // 排除指定文件夹
+        }
+        File[] files = folder.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isDirectory()) {
+                    ProjectNodeDto childNode = new ProjectNodeDto(getRelativePath(basePath, file.toPath()).toString(), file.getName());
+                    parentNode.getDirectories().add(childNode);
+                    buildFileTree(file, childNode, basePath);
+                } else {
+                    ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(getRelativePath(basePath, file.toPath()).toString(), file.getName());
+                    parentNode.getFiles().add(fileNode);
+                }
+            }
+        }
+    }
+
+    private static Path getRelativePath(Path basePath, Path filePath) {
+        return basePath.relativize(filePath);
+    }
+
+    private static boolean isExcludedFolder(String folderName) {
+        return folderName.equals(EXCLUDED_FOLDER_NAME);
+    }
+
+    public void printTree(ProjectNodeDto node, int depth) {
+        StringBuilder indent = new StringBuilder();
+        for (int i = 0; i < depth; i++) {
+            indent.append("  ");
+        }
+        System.out.println(indent + "- " + node.getName() + " (" + node.getFullPath() + ")");
+        for (ProjectNodeDto child : node.getDirectories()) {
+            printTree(child, depth + 1);
+        }
+    }
+
 
     @Test
     public void cmd() {

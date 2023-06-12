@@ -5,10 +5,7 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "项目管理")
 @RestController
@@ -33,6 +30,20 @@ public class ProjectController {
         return projectService.operate(projectDto);
     }
 
+    @Operation(summary = "读取文件内容")
+    @GetMapping("read")
+    public Restful readFile(@RequestParam("projectName") String projectName,
+                            @RequestParam("fullName") String fullName) {
+        return projectService.readFile(projectName, fullName);
+    }
+
+    @Operation(summary = "工程文件列表")
+    @GetMapping("list")
+    public Restful listFile(@RequestParam("projectName") String projectName,
+                            @RequestParam("projectType") String projectType) {
+        return projectService.reactFileList(projectName, projectType);
+    }
+
     @Operation(summary = "清理工程")
     @PostMapping("clear")
     public Restful clear(@RequestParam("projectName") String projectName,
@@ -54,7 +65,7 @@ public class ProjectController {
         return projectService.mvnPackage(projectName, projectType);
     }
 
-    @Operation(summary = "打包结果下载")
+    @Operation(summary = "打包结果下载,暂未实现")
     @PostMapping("package/down")
     public Restful packageDown(@RequestParam("projectName") String projectName) {
         return projectService.packageDown(projectName);

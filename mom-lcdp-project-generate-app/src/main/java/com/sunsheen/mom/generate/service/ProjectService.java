@@ -8,6 +8,10 @@ public interface ProjectService {
 
     Restful operate(ProjectDto projectDto);
 
+    Restful reactFileList(String projectName, String projectType);
+
+    Restful readFile(String projectName, String fullName);
+
     Restful build(String projectName, String projectType);
 
     Restful mvnPackage(String projectName, String projectType);
@@ -15,4 +19,5 @@ public interface ProjectService {
     Restful packageDown(String projectName);
 
     Restful clear(String projectName, String projectType);
+
 }
