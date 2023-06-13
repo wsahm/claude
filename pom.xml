@@ -14,7 +14,6 @@
         <module>mom-lcdp-project-vcs-svn</module>
         <module>mom-lcdp-project-vcs-common</module>
         <module>mom-lcdp-project-generate-app</module>
-        <module>mom-lcdp-project-engine</module>
     </modules>
 
     <properties>

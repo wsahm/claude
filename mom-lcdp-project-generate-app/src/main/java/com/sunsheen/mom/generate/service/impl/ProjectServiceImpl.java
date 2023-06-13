@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.regex.Matcher;
 
 @Service
 public class ProjectServiceImpl implements ProjectService {
@@ -304,7 +305,8 @@ public class ProjectServiceImpl implements ProjectService {
     private Restful operateJavaFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
         try {
-            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replaceAll("\\.", File.separator)).toFile();
+        	
+            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replaceAll(Matcher.quoteReplacement("."),Matcher.quoteReplacement(File.separator))).toFile();
             if (!javaFileFolder.exists()) {
                 javaFileFolder.mkdirs();
             }
