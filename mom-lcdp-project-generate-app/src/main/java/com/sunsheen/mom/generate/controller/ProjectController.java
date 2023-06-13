@@ -24,7 +24,7 @@ public class ProjectController {
         return projectService.create(projectName);
     }
 
-    @Operation(summary = "添加文件")
+    @Operation(summary = "文件操作")
     @PostMapping("operate")
     public Restful operate(ProjectDto projectDto) {
         return projectService.operate(projectDto);
