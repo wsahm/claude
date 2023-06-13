@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.lcdp.generate.java;
+package com.sunsheen.mom.generate;
 
 /**
  * @author zhengfan
@@ -13,6 +13,8 @@ public class GenerateConstants {
 	public static final String PROJECT_PATH = "projectName";
 	public static final String OPERATOR = "operator";
 	public static final String PROJECT_TYPR = "java";
+	
+	public static final String DEFAULT_PACKAGE = "com.def.demo";
 	
 	/**
 	 * 包名

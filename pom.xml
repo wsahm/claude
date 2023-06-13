@@ -30,6 +30,7 @@
         <version.svnkit>1.10.11</version.svnkit>
         <version.jgit>5.13.0.202109080827-r</version.jgit>
         <version.javaparser>3.24.2</version.javaparser>
+        <version.commons>1.4</version.commons>
     </properties>
 
     <dependencyManagement>
@@ -106,6 +107,11 @@
 			    <version>${version.javaparser}</version>
 			</dependency>
 
+			<dependency>
+			    <groupId>commons-fileupload</groupId>
+			    <artifactId>commons-fileupload</artifactId>
+			    <version>${version.commons}</version>
+			</dependency>
         </dependencies>
     </dependencyManagement>
 

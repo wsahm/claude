@@ -1,8 +1,8 @@
-package com.sunsheen.mom.lcdp.generate.java.handler;
+package com.sunsheen.mom.generate.handler;
 
 import java.util.Map;
 
-import com.sunsheen.mom.lcdp.generate.java.pojo.JavaMetadata;
+import com.sunsheen.mom.generate.pojo.JavaMetadata;
 /**
  * 
  * @author zhengfan

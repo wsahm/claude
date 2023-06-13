@@ -1,4 +1,4 @@
-package com.sunsheen.mom.lcdp.generate.java.handler;
+package com.sunsheen.mom.generate.handler;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,10 +27,10 @@ import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.type.ReferenceType;
-import com.sunsheen.mom.lcdp.generate.java.GenerateConstants;
-import com.sunsheen.mom.lcdp.generate.java.pojo.JavaMetadata;
-import com.sunsheen.mom.lcdp.generate.java.pojo.MethodMetadata;
-import com.sunsheen.mom.lcdp.generate.java.properties.GenerateProperties;
+import com.sunsheen.mom.generate.GenerateConstants;
+import com.sunsheen.mom.generate.pojo.JavaMetadata;
+import com.sunsheen.mom.generate.pojo.MethodMetadata;
+import com.sunsheen.mom.generate.properties.GenerateProperties;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -59,7 +59,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		String className = data.getOrDefault(GenerateConstants.CLASS_NAME,"").toString();
 		String packageName = data.getOrDefault(GenerateConstants.PACKAGE_NAME, "").toString();
 		if (CharSequenceUtil.isEmpty(packageName)) {
-			packageName = generateProperties.getPackageName();
+			packageName = GenerateConstants.DEFAULT_PACKAGE;
 		}
 		String methodName = data.getOrDefault(GenerateConstants.METHOD_NAME, "").toString();
 		String methodType = data.getOrDefault(GenerateConstants.METHOD_TYPE, "Object").toString();
@@ -82,7 +82,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		javaMetadata.setClassModifiers(convertModifierKeywordList(classModifierList));
 		javaMetadata.setClassName(className);
 		javaMetadata.setPackageName(packageName);
-		javaMetadata.setSavePath(generateProperties.getSavePath());
+		javaMetadata.setSavePath(generateProperties.getRootPath()+"/tmp/");
 		javaMetadata.setImports(convertImportDeclarationList(importList));
 		
 		MethodMetadata methodMetadata = new MethodMetadata();

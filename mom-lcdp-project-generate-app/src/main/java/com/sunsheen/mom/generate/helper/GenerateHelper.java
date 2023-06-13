@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.lcdp.generate.java.helper;
+package com.sunsheen.mom.generate.helper;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -22,9 +22,9 @@ import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.type.ReferenceType;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
-import com.sunsheen.mom.lcdp.generate.java.pojo.FieldMetadata;
-import com.sunsheen.mom.lcdp.generate.java.pojo.JavaMetadata;
-import com.sunsheen.mom.lcdp.generate.java.pojo.MethodMetadata;
+import com.sunsheen.mom.generate.pojo.FieldMetadata;
+import com.sunsheen.mom.generate.pojo.JavaMetadata;
+import com.sunsheen.mom.generate.pojo.MethodMetadata;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;

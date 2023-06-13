@@ -1,30 +1,28 @@
-package com.sunsheen.mom.lcdp.generate.java.controller;
+package com.sunsheen.mom.generate.controller;
 
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.lcdp.generate.java.GenerateConstants;
-import com.sunsheen.mom.lcdp.generate.java.handler.JavaCodeHandler;
-import com.sunsheen.mom.lcdp.generate.java.service.GenerateService;
+import com.sunsheen.mom.generate.GenerateConstants;
+import com.sunsheen.mom.generate.handler.JavaCodeHandler;
+import com.sunsheen.mom.generate.service.EngineService;
 
 import cn.hutool.core.text.CharSequenceUtil;
 
 @RestController
 @RequestMapping("/java")
-@EnableConfigurationProperties
-public class GenerateController {
+public class EngineController {
 	@Autowired
 	private JavaCodeHandler javaCodeHandler;
 	
 	@Autowired
-	private GenerateService generateService;
+	private EngineService generateService;
 
 	@PostMapping("/source")
 	public Restful generateJavaSourceCode(@RequestBody Map<String, Object> data) {

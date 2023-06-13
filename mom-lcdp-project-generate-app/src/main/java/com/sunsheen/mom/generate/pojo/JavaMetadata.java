@@ -1,4 +1,4 @@
-package com.sunsheen.mom.lcdp.generate.java.pojo;
+package com.sunsheen.mom.generate.pojo;
 
 import java.util.List;
 
