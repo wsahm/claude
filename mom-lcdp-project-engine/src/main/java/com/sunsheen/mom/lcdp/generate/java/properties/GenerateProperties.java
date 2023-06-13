@@ -20,10 +20,11 @@ import lombok.Data;
  */
 @Component
 @Data
-@ConfigurationProperties(prefix = "generate")
+@ConfigurationProperties(prefix = "mom.generate")
 public class GenerateProperties {
 	private String savePath;
 	private String packageName;
+	private String operateUrl;
 	
 	@PostConstruct
 	public void init() {

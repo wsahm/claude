@@ -6,6 +6,7 @@ server:
 generate:
   save-path: D:\research-workplace\generate-demo\src\main\java\ #D:\research-workplace\generate-demo\ #
   package-name: com.sunsheen.lcdp.generate.java
+  operate-url: http://172.18.195.101:8080/project/operate
 
 
 #logging:

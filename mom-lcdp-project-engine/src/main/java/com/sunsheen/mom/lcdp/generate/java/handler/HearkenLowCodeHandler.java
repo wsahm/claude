@@ -4,9 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.stereotype.Component;
 
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.ImportDeclaration;
@@ -17,7 +18,6 @@ import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.expr.Expression;
-import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.MarkerAnnotationExpr;
 import com.github.javaparser.ast.expr.NormalAnnotationExpr;
 import com.github.javaparser.ast.expr.VariableDeclarationExpr;
@@ -26,7 +26,6 @@ import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
-import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.ast.type.ReferenceType;
 import com.sunsheen.mom.lcdp.generate.java.GenerateConstants;
 import com.sunsheen.mom.lcdp.generate.java.pojo.JavaMetadata;
@@ -35,13 +34,13 @@ import com.sunsheen.mom.lcdp.generate.java.properties.GenerateProperties;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.ReUtil;
 /**
  * 
  * @author zhengfan
  * @Data 2023年6月1日
  *
  */
+@Component
 @SuppressWarnings({"unchecked","unused"})
 public class HearkenLowCodeHandler implements JavaCodeHandler{
 	private static final String ARRAY_IDENTIFY = "[]";

@@ -10,6 +10,9 @@ package com.sunsheen.mom.lcdp.generate.java;
  */
 public class GenerateConstants {
 	public static final String SAVE_PATH = "generate.save-path";
+	public static final String PROJECT_PATH = "projectName";
+	public static final String OPERATOR = "operator";
+	public static final String PROJECT_TYPR = "java";
 	
 	/**
 	 * 包名

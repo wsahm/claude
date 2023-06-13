@@ -37,10 +37,15 @@
        </dependency>
        
        <dependency>
-			    <groupId>com.github.javaparser</groupId>
-			    <artifactId>javaparser-core</artifactId>
-			</dependency>
-			
+			<groupId>com.github.javaparser</groupId>
+			<artifactId>javaparser-core</artifactId>
+	   </dependency>
+		<!--  
+	   <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+      </dependency>
+         -->   
 	   <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -54,6 +59,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+        	<groupId>org.springframework.boot</groupId>
+        	<artifactId>spring-boot-configuration-processor</artifactId>
+        	<optional>true</optional>
         </dependency>
     </dependencies>
     <build>
