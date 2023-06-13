@@ -41,7 +41,7 @@ public class EngineServiceImpl implements EngineService {
 	public Restful generateJavaFileToProjectDirectory(JavaMetadata javaMetadata,String projectName) {
 		try {
 			String uuid = IdUtil.fastSimpleUUID();
-			javaMetadata.setSavePath(javaMetadata.getSavePath() + uuid + "/");
+			javaMetadata.setSavePath(javaMetadata.getSavePath() + uuid + File.separator);
 			File file = GenerateHelper.genarateJavaSourceCode(javaMetadata);
 			String packageName = javaMetadata.getPackageName();		
 			

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.handler;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -82,7 +83,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		javaMetadata.setClassModifiers(convertModifierKeywordList(classModifierList));
 		javaMetadata.setClassName(className);
 		javaMetadata.setPackageName(packageName);
-		javaMetadata.setSavePath(generateProperties.getRootPath()+"/tmp/");
+		javaMetadata.setSavePath(generateProperties.getRootPath()+File.separator+"tmp"+File.separator);
 		javaMetadata.setImports(convertImportDeclarationList(importList));
 		
 		MethodMetadata methodMetadata = new MethodMetadata();

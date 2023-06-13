@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.helper;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.List;
+import java.util.regex.Matcher;
 
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
@@ -57,7 +58,7 @@ public class GenerateHelper {
 		if (CharSequenceUtil.isEmpty(basePath)) {
 			basePath = "src/main/java/";
 		}
-		String filePath = basePath + packageName.replace(".", "/") + File.separator + className + ".java";
+		String filePath = basePath + packageName.replace(".", Matcher.quoteReplacement(File.separator)) + File.separator + className + ".java";
 		CompilationUnit cu;
 		File file = new File(filePath);
 		boolean isExist = false && file.exists();
