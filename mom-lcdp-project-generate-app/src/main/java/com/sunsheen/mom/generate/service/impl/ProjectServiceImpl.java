@@ -306,7 +306,7 @@ public class ProjectServiceImpl implements ProjectService {
         String fileName = file.getOriginalFilename();
         try {
         	
-            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replaceAll(Matcher.quoteReplacement("."),Matcher.quoteReplacement(File.separator))).toFile();
+            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replace(Matcher.quoteReplacement("."),Matcher.quoteReplacement(File.separator))).toFile();
             if (!javaFileFolder.exists()) {
                 javaFileFolder.mkdirs();
             }
