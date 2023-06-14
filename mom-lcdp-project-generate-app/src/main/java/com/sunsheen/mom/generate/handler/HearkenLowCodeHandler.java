@@ -28,13 +28,16 @@ import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.type.ReferenceType;
-import com.sunsheen.mom.generate.GenerateConstants;
+import com.sunsheen.mom.generate.constants.GenerateConstants;
+import com.sunsheen.mom.generate.pojo.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.JavaMetadata;
 import com.sunsheen.mom.generate.pojo.MethodMetadata;
 import com.sunsheen.mom.generate.properties.GenerateProperties;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONUtil;
 /**
  * 
  * @author zhengfan
@@ -57,7 +60,13 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	Map<String,String> loopMap;
 	@Override
 	public JavaMetadata dataToModel(Map<String, Object> data) {
+		// 获取循环对应，此段代码后续需要优化
+		Map<String, Object> nodesMap = (Map<String, Object>) data.get(GenerateConstants.METHOD_NODES);
+		List<Map<String, Object>> lineList = (List<Map<String, Object>>) data.get(GenerateConstants.METHOD_LINES);
+		loopMap = getLoopAndLoopEnd(nodesMap,lineList);
+		
 		String className = data.getOrDefault(GenerateConstants.CLASS_NAME,"").toString();
+		String projectName = data.getOrDefault(GenerateConstants.PROJECT_NAME, "").toString();
 		String packageName = data.getOrDefault(GenerateConstants.PACKAGE_NAME, "").toString();
 		if (CharSequenceUtil.isEmpty(packageName)) {
 			packageName = GenerateConstants.DEFAULT_PACKAGE;
@@ -68,24 +77,24 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		List<String> methodModifierList = (List<String>) data.get(GenerateConstants.METHOD_MODIFIERS);
 		List<String> importList = (List<String>) data.get(GenerateConstants.IMPORTS);
 		List<String> exceptionList = (List<String>) data.get(GenerateConstants.METHOD_EXCEPTIONS);
-		//不会为空
+		// 不会为空
 		Map<String, Object> methodGlobal = (Map<String, Object>) data.get(GenerateConstants.METHOD_GLOBAL_FIELDS);
-		
+		// 依赖列表
+		List<Map<String, Object>> dependencyList = (List<Map<String, Object>>) data.getOrDefault(GenerateConstants.DEPENDENCIES, new ArrayList<>());
+		List<DependencyMetadata> dependencyMetadatas = convertListToDependencyMetadataList(dependencyList);
+		// 方法相关
 		List<Map<String, Object>> methodParameters = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_PARAMETERS);
 		List<Map<String, Object>> methodVariables = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_FIELD_VARIABLES);
-		List<Map<String, Object>> methodReturns = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_RETURN_VARIABLES);
-		// 此段代码后续需要优化
-		Map<String, Object> nodesMap = (Map<String, Object>) data.get(GenerateConstants.METHOD_NODES);
-		List<Map<String, Object>> lineList = (List<Map<String, Object>>) data.get(GenerateConstants.METHOD_LINES);
-		loopMap = getLoopAndLoopEnd(nodesMap,lineList);
-		
+		List<Map<String, Object>> methodReturns = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_RETURN_VARIABLES);	
+		// 组装元数据
 		JavaMetadata javaMetadata = new JavaMetadata();
 		javaMetadata.setClassModifiers(convertModifierKeywordList(classModifierList));
 		javaMetadata.setClassName(className);
 		javaMetadata.setPackageName(packageName);
-		javaMetadata.setSavePath(generateProperties.getRootPath()+File.separator+"tmp"+File.separator);
+		javaMetadata.setProjectName(projectName);
+		javaMetadata.setSavePath(generateProperties.getRootPath()+File.separator+projectName+File.separator+"tmp"+File.separator);
 		javaMetadata.setImports(convertImportDeclarationList(importList));
-		
+		// 组装方法，目前的json只有一个方法
 		MethodMetadata methodMetadata = new MethodMetadata();
 		methodMetadata.setModifiers(convertModifierList(methodModifierList));
 		methodMetadata.setType(methodType);
@@ -95,8 +104,21 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		methodMetadata.setMethodBody(convertMethodBody(methodVariables, methodReturns, data.get(GenerateConstants.METHOD_NODES), data.get(GenerateConstants.METHOD_LINES)));
 		
 		javaMetadata.setMethodDetails(Arrays.asList(methodMetadata));
+		javaMetadata.setDenpendencyMetadatas(dependencyMetadatas);
 		
 		return javaMetadata;
+	}
+	/**
+	 * 依赖列表
+	 * @param dependencyList
+	 * @return
+	 */
+	private List<DependencyMetadata> convertListToDependencyMetadataList(List<Map<String, Object>> dependencyList) {
+		if (CollUtil.isEmpty(dependencyList)) {
+			return Collections.emptyList();
+		}
+		JSONArray array = JSONUtil.parseArray(dependencyList, false);
+		return JSONUtil.toList(array, DependencyMetadata.class);
 	}
 	/**
 	 * 类、字段、方法注解

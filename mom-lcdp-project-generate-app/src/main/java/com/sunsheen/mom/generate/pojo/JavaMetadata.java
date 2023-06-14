@@ -23,6 +23,10 @@ import lombok.ToString;
 @ToString
 public class JavaMetadata {
 	/**
+	 * 工程名
+	 */
+	private String projectName;
+	/**
 	 * 存储路径
 	 */
 	private String savePath;
@@ -58,5 +62,9 @@ public class JavaMetadata {
 	 * 类具有的方法列表
 	 */
 	private List<MethodMetadata> methodDetails;
+	/**
+	 * 业务逻辑流的第三方依赖列表
+	 */
+	private List<DependencyMetadata> denpendencyMetadatas;
 	
 }

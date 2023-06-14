@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.generate;
+package com.sunsheen.mom.generate.constants;
 
 /**
  * @author zhengfan
@@ -9,12 +9,28 @@ package com.sunsheen.mom.generate;
  *
  */
 public class GenerateConstants {
+	/**
+	 * 保存路径，已未使用
+	 */
 	public static final String SAVE_PATH = "generate.save-path";
-	public static final String PROJECT_PATH = "projectName";
+	/**
+	 * 工程名
+	 */
+	public static final String PROJECT_NAME = "projectName";
 	public static final String OPERATOR = "operator";
+	/**
+	 * 文件操作的常量
+	 */
 	public static final String PROJECT_TYPR = "java";
-	
+	/**
+	 * 默认包名
+	 */
 	public static final String DEFAULT_PACKAGE = "com.def.demo";
+	/**
+	 * 前端所传依赖字段
+	 */
+	public static final String DEPENDENCIES = "dependencies";
+	
 	
 	/**
 	 * 包名
@@ -60,7 +76,7 @@ public class GenerateConstants {
 	public static final String METHOD_ANNOTATIONS = "methodAnnotations";
 	public static final String METHOD_EXCEPTIONS = "exceptions";
 	/**
-	 * 节点类型之开始节点
+	 * 节点类型，这些值为常量
 	 */
 	public static final String METHOD_NODES_START = "start";
 	public static final String METHOD_NODES_END = "end";
@@ -70,8 +86,9 @@ public class GenerateConstants {
 	public static final String METHOD_NODES_IF = "judge";
 	public static final String METHOD_NODES_CUSTOM = "custom";
 	public static final String METHOD_NODES_RETURN = "return";
+	
 	/**
-	 * 节点相关信息之节点根
+	 * 节点相关信息， 这些是前端数据key
 	 */
 	public static final String METHOD_NODES = "nodes";
 	public static final String METHOD_NODES_TYPE = "type";
@@ -102,7 +119,7 @@ public class GenerateConstants {
 	 */
 	public static final String METHOD_LINES_TYPE = "type";
 	/**
-	 * 连线类型之else
+	 * 连线类型之else，常量
 	 */
 	public static final String METHOD_LINES_TYPE_ELSE = "else";
 	/**

@@ -12,5 +12,12 @@ import com.sunsheen.mom.generate.pojo.JavaMetadata;
  * @Type GenerateService
  */
 public interface EngineService {
-	Restful generateJavaFileToProjectDirectory(JavaMetadata javaMetadata,String projectName);
+	/**
+	 * 生成java文件并存放到工程目录
+	 * @param javaMetadata 元数据信息
+	 * @return
+	 */
+	Restful generateJavaFileToProjectDirectory(JavaMetadata javaMetadata);
+	
+	
 }
