@@ -8,6 +8,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Stack;
 
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
@@ -17,11 +18,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.commons.CommonsMultipartFile;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.GenerateConstants;
+import com.sunsheen.mom.generate.constants.EngineConstants;
 import com.sunsheen.mom.generate.constants.MavenPomConstants;
 import com.sunsheen.mom.generate.helper.GenerateHelper;
 import com.sunsheen.mom.generate.pojo.DependencyMetadata;
@@ -34,6 +33,7 @@ import com.sunsheen.mom.generate.service.ProjectService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.XmlUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -63,7 +63,7 @@ public class EngineServiceImpl implements EngineService {
 			// 生成的java文件
 			File file = GenerateHelper.genarateJavaSourceCode(javaMetadata);
 			// 存入工程目录	
-			ProjectDto projectDto = new ProjectDto(convertFileToMultipartFile(file), GenerateConstants.PROJECT_TYPR, projectName, packageName, "update");
+			ProjectDto projectDto = new ProjectDto(convertFileToMultipartFile(file), EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
 			Restful restful = projectService.operate(projectDto);
 			// 删除临时目录中的文件
 			String path = file.getAbsolutePath();
@@ -105,12 +105,12 @@ public class EngineServiceImpl implements EngineService {
 			List<Element> dependencyList = XmlUtil.getElements(dependenciesElement, MavenPomConstants.DEPENDENCY);
 			for (Element dependencyElement : dependencyList) {
 				Element classfierElement = XmlUtil.getElement(dependencyElement, MavenPomConstants.CLASSFIER);
-				// Classfier标签为空或其值不是目前的业务逻辑流产生, 可能会出现pom.xml中出现重复的依赖只是classfier不同
-				if (classfierElement == null || !purpose.equals(classfierElement.getTextContent())) {
+				// Classfier标签为空或其值不是目前的业务逻辑流产生, 可能会出现pom.xml中出现重复的依赖只是classfier不同,trim去除无效字符
+				if (classfierElement == null || !purpose.equals(classfierElement.getTextContent().trim())) {
 					continue;
 				}
-				String groupId = XmlUtil.getElement(dependencyElement, MavenPomConstants.GROUPID).getTextContent();
-				String artifactId = XmlUtil.getElement(dependencyElement, MavenPomConstants.ARTIFACTID).getTextContent();
+				String groupId = XmlUtil.getElement(dependencyElement, MavenPomConstants.GROUPID).getTextContent().trim();
+				String artifactId = XmlUtil.getElement(dependencyElement, MavenPomConstants.ARTIFACTID).getTextContent().trim();
 				Element versionElement = XmlUtil.getElement(dependencyElement, MavenPomConstants.VERSION);
 				
 				DependencyMetadata originDependency = new DependencyMetadata(groupId, artifactId);
@@ -127,27 +127,46 @@ public class EngineServiceImpl implements EngineService {
 			for (DependencyMetadata dependencyMetadata : dependencyMetadatas) {
 				Element dependencyElement = convertDependencyMetadataToElement(document, dependencyMetadata, purpose);
 				dependenciesElement.appendChild(dependencyElement);
-				//dependenciesElement.insertBefore(document.createTextNode("\n\t\t"), dependencyElement);
-			}
-			// 去除空格
-			NodeList childNodeList = dependenciesElement.getChildNodes();
-			for (int i = 0; i < childNodeList.getLength(); i++) {
-				Node node = childNodeList.item(i);
-				if (node.getNodeType() == node.TEXT_NODE) {
-					dependenciesElement.removeChild(node);
-				}
 			}
 			// xml写回
-			XmlUtil.toFile(document, filePath);
+			FileUtil.writeString(formatPomXml(XmlUtil.format(document)), file, "utf-8");
 			return true;
 		} catch (Exception e) {
 			log.error(e.getMessage(),e);
 		}
 		return false;
-		
 	}
-
 	
+	/**
+	 * 格式化xml
+	 * @param format xml字符串
+	 * @return
+	 */
+	private String formatPomXml(String format) {
+		Stack<String> stack = new Stack<>();
+		StringBuilder result = new StringBuilder();
+		String[] lines = format.split(MavenPomConstants.LINE_FEED);
+		for (String line : lines) {
+			if (line.contains(MavenPomConstants.DEPENDENCIES)) {
+				if (stack.isEmpty()) {
+					stack.push(line);
+				} else {
+					stack.pop();
+				}
+			}
+			// 组装xml
+			if (!stack.isEmpty() && CharSequenceUtil.isBlank(line)) {
+				continue;
+			} else if (line.contains(MavenPomConstants.DEPENDENCY)) {
+				result.append(MavenPomConstants.TAB_DUPLICATE).append(line.trim());
+			} else {
+				result.append(line);
+			}
+			result.append(MavenPomConstants.LINE_FEED);
+		}
+		
+		return result.toString();
+	}
 	/**
 	 * 将依赖元数据转化为标签
 	 * @param dependencyMetadata
@@ -170,13 +189,12 @@ public class EngineServiceImpl implements EngineService {
 		dependencyElement.appendChild(artifactIdElement);
 		dependencyElement.appendChild(versionElement);
 		dependencyElement.appendChild(classfierElement);
-		// 设置缩进
-		/*
-		dependencyElement.insertBefore(document.createTextNode("\n\t\t\t"), groupElement);
-		dependencyElement.insertBefore(document.createTextNode("\n\t\t\t"), artifactIdElement);
-		dependencyElement.insertBefore(document.createTextNode("\n\t\t\t"), versionElement);
-		dependencyElement.insertBefore(document.createTextNode("\n\t\t\t"), classfierElement);
-		*/
+		// 设置子标签缩进	
+		dependencyElement.insertBefore(document.createTextNode(MavenPomConstants.LINE_FEED_TAB_THREE), groupElement);
+		dependencyElement.insertBefore(document.createTextNode(MavenPomConstants.LINE_FEED_TAB_THREE), artifactIdElement);
+		dependencyElement.insertBefore(document.createTextNode(MavenPomConstants.LINE_FEED_TAB_THREE), versionElement);
+		dependencyElement.insertBefore(document.createTextNode(MavenPomConstants.LINE_FEED_TAB_THREE), classfierElement);
+	
 		return dependencyElement;
 	}
 	/**
@@ -188,7 +206,6 @@ public class EngineServiceImpl implements EngineService {
 	private static MultipartFile convertFileToMultipartFile(File file) throws IOException {
         // 创建一个FileItem对象
         FileItem fileItem = new DiskFileItem("file", Files.probeContentType(file.toPath()), false, file.getName(), (int) file.length(), file.getParentFile());
-
         // 读取文件内容并写入FileItem
         try (FileInputStream fileInputStream = new FileInputStream(file)) {
             IoUtil.copy(fileInputStream, fileItem.getOutputStream());

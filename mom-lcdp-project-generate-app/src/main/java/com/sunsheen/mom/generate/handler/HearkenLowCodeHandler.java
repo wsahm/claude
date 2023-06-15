@@ -28,7 +28,7 @@ import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.type.ReferenceType;
-import com.sunsheen.mom.generate.constants.GenerateConstants;
+import com.sunsheen.mom.generate.constants.EngineConstants;
 import com.sunsheen.mom.generate.pojo.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.JavaMetadata;
 import com.sunsheen.mom.generate.pojo.MethodMetadata;
@@ -38,6 +38,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
+import lombok.extern.slf4j.Slf4j;
 /**
  * 
  * @author zhengfan
@@ -45,6 +46,7 @@ import cn.hutool.json.JSONUtil;
  *
  */
 @Component
+@Slf4j
 @SuppressWarnings({"unchecked","unused"})
 public class HearkenLowCodeHandler implements JavaCodeHandler{
 	private static final String ARRAY_IDENTIFY = "[]";
@@ -61,31 +63,31 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	@Override
 	public JavaMetadata dataToModel(Map<String, Object> data) {
 		// 获取循环对应，此段代码后续需要优化
-		Map<String, Object> nodesMap = (Map<String, Object>) data.get(GenerateConstants.METHOD_NODES);
-		List<Map<String, Object>> lineList = (List<Map<String, Object>>) data.get(GenerateConstants.METHOD_LINES);
+		Map<String, Object> nodesMap = (Map<String, Object>) data.get(EngineConstants.METHOD_NODES);
+		List<Map<String, Object>> lineList = (List<Map<String, Object>>) data.get(EngineConstants.METHOD_LINES);
 		loopMap = getLoopAndLoopEnd(nodesMap,lineList);
 		
-		String className = data.getOrDefault(GenerateConstants.CLASS_NAME,"").toString();
-		String projectName = data.getOrDefault(GenerateConstants.PROJECT_NAME, "").toString();
-		String packageName = data.getOrDefault(GenerateConstants.PACKAGE_NAME, "").toString();
+		String className = data.getOrDefault(EngineConstants.CLASS_NAME,"").toString();
+		String projectName = data.getOrDefault(EngineConstants.PROJECT_NAME, "").toString();
+		String packageName = data.getOrDefault(EngineConstants.PACKAGE_NAME, "").toString();
 		if (CharSequenceUtil.isEmpty(packageName)) {
-			packageName = GenerateConstants.DEFAULT_PACKAGE;
+			packageName = EngineConstants.DEFAULT_PACKAGE;
 		}
-		String methodName = data.getOrDefault(GenerateConstants.METHOD_NAME, "").toString();
-		String methodType = data.getOrDefault(GenerateConstants.METHOD_TYPE, "Object").toString();
-		List<String> classModifierList = (List<String>) data.get(GenerateConstants.CLASS_MODIFIERS);
-		List<String> methodModifierList = (List<String>) data.get(GenerateConstants.METHOD_MODIFIERS);
-		List<String> importList = (List<String>) data.get(GenerateConstants.IMPORTS);
-		List<String> exceptionList = (List<String>) data.get(GenerateConstants.METHOD_EXCEPTIONS);
+		String methodName = data.getOrDefault(EngineConstants.METHOD_NAME, "").toString();
+		String methodType = data.getOrDefault(EngineConstants.METHOD_TYPE, "Object").toString();
+		List<String> classModifierList = (List<String>) data.get(EngineConstants.CLASS_MODIFIERS);
+		List<String> methodModifierList = (List<String>) data.get(EngineConstants.METHOD_MODIFIERS);
+		List<String> importList = (List<String>) data.get(EngineConstants.IMPORTS);
+		List<String> exceptionList = (List<String>) data.get(EngineConstants.METHOD_EXCEPTIONS);
 		// 不会为空
-		Map<String, Object> methodGlobal = (Map<String, Object>) data.get(GenerateConstants.METHOD_GLOBAL_FIELDS);
+		Map<String, Object> methodGlobal = (Map<String, Object>) data.get(EngineConstants.METHOD_GLOBAL_FIELDS);
 		// 依赖列表
-		List<Map<String, Object>> dependencyList = (List<Map<String, Object>>) data.getOrDefault(GenerateConstants.DEPENDENCIES, new ArrayList<>());
+		List<Map<String, Object>> dependencyList = (List<Map<String, Object>>) data.getOrDefault(EngineConstants.DEPENDENCIES, new ArrayList<>());
 		List<DependencyMetadata> dependencyMetadatas = convertListToDependencyMetadataList(dependencyList);
 		// 方法相关
-		List<Map<String, Object>> methodParameters = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_PARAMETERS);
-		List<Map<String, Object>> methodVariables = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_FIELD_VARIABLES);
-		List<Map<String, Object>> methodReturns = (List<Map<String, Object>>) methodGlobal.get(GenerateConstants.METHOD_RETURN_VARIABLES);	
+		List<Map<String, Object>> methodParameters = (List<Map<String, Object>>) methodGlobal.get(EngineConstants.METHOD_PARAMETERS);
+		List<Map<String, Object>> methodVariables = (List<Map<String, Object>>) methodGlobal.get(EngineConstants.METHOD_FIELD_VARIABLES);
+		List<Map<String, Object>> methodReturns = (List<Map<String, Object>>) methodGlobal.get(EngineConstants.METHOD_RETURN_VARIABLES);	
 		// 组装元数据
 		JavaMetadata javaMetadata = new JavaMetadata();
 		javaMetadata.setClassModifiers(convertModifierKeywordList(classModifierList));
@@ -101,7 +103,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		methodMetadata.setName(methodName);
 		methodMetadata.setParameters(convertParameters(methodParameters));
 		methodMetadata.setMethodExceptions(convertExceptions(exceptionList));
-		methodMetadata.setMethodBody(convertMethodBody(methodVariables, methodReturns, data.get(GenerateConstants.METHOD_NODES), data.get(GenerateConstants.METHOD_LINES)));
+		methodMetadata.setMethodBody(convertMethodBody(methodVariables, methodReturns, data.get(EngineConstants.METHOD_NODES), data.get(EngineConstants.METHOD_LINES)));
 		
 		javaMetadata.setMethodDetails(Arrays.asList(methodMetadata));
 		javaMetadata.setDenpendencyMetadatas(dependencyMetadatas);
@@ -130,9 +132,9 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		}
 		List<AnnotationExpr> annotationExprs = new ArrayList<>();
 		for (Map<String, Object> annotationMap : annotationList) {
-			String annotationName = annotationMap.getOrDefault(GenerateConstants.ANNOTATION_NAME,"").toString();
+			String annotationName = annotationMap.getOrDefault(EngineConstants.ANNOTATION_NAME,"").toString();
 			if (CharSequenceUtil.isNotEmpty(annotationName)) {
-				List<Map<String, Object>> pairList = (List<Map<String, Object>>) annotationMap.getOrDefault(GenerateConstants.ANNOTATION_PAIRS, Collections.emptyList());
+				List<Map<String, Object>> pairList = (List<Map<String, Object>>) annotationMap.getOrDefault(EngineConstants.ANNOTATION_PAIRS, Collections.emptyList());
 				if (CollUtil.isEmpty(pairList)) {
 					MarkerAnnotationExpr expr = new MarkerAnnotationExpr(annotationName);
 					annotationExprs.add(expr);
@@ -141,7 +143,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 				NormalAnnotationExpr expr = new NormalAnnotationExpr();
 				expr.setName(annotationName);
 				for (Map<String, Object> pair : pairList) {
-					expr.addPair(pair.get(GenerateConstants.ANNOTATION_PAIRS_KEY).toString(), pair.get(GenerateConstants.ANNOTATION_PAIRS_VALUE).toString());	
+					expr.addPair(pair.get(EngineConstants.ANNOTATION_PAIRS_KEY).toString(), pair.get(EngineConstants.ANNOTATION_PAIRS_VALUE).toString());	
 				}
 				annotationExprs.add(expr);
 			}	
@@ -164,7 +166,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			try {
 				results.add(Keyword.valueOf(modifier.toUpperCase()));
 			} catch (IllegalArgumentException e) {
-				//log.error("参数错误",e);
+				log.error("参数错误",e);
 			}
 		}
 		return results;	
@@ -184,7 +186,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			try {
 				results.add(new Modifier(Keyword.valueOf(modifier.toUpperCase())));
 			} catch (IllegalArgumentException e) {
-				//log.error("参数错误",e);
+				log.error("参数错误",e);
 			}
 		}
 		return results;	
@@ -203,7 +205,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			if (importDeclartion.indexOf(".") != -1) {
 				importDeclarationList.add(new ImportDeclaration(importDeclartion, false, false));	
 			}
-			//log.error(importDeclartion+"不符合要求");
+			log.error(importDeclartion+"不符合要求");
 		}
 		return importDeclarationList;
 	}
@@ -220,9 +222,9 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		for (Map<String, Object> methodParameter:methodParameters) {
 			Parameter parameter = new Parameter();
 			
-			parameter.setName(methodParameter.getOrDefault(GenerateConstants.METHOD_GLOBAL_NAME, "").toString());	
-			String type = methodParameter.getOrDefault(GenerateConstants.METHOD_GLOBAL_TYPE, "").toString();
-			boolean isArray =  Boolean.parseBoolean(methodParameter.getOrDefault(GenerateConstants.METHOD_GLOBAL_ARRAY, "false").toString()) ;
+			parameter.setName(methodParameter.getOrDefault(EngineConstants.METHOD_GLOBAL_NAME, "").toString());	
+			String type = methodParameter.getOrDefault(EngineConstants.METHOD_GLOBAL_TYPE, "").toString();
+			boolean isArray =  Boolean.parseBoolean(methodParameter.getOrDefault(EngineConstants.METHOD_GLOBAL_ARRAY, "false").toString()) ;
 			if (isArray) {
 				type += ARRAY_IDENTIFY;
 			}
@@ -287,21 +289,21 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	private void dealNode(BlockStmt methodBody,List<String> nodeIdList, Map<String, Object> nodesMap, List<Map<String, Object>> lineList) {
 		for (String nodeId:nodeIdList) {
 			Map<String, Object> node = (Map<String, Object>)nodesMap.getOrDefault(nodeId,Collections.emptyMap());
-			String nodeType = node.getOrDefault(GenerateConstants.METHOD_NODES_TYPE, "").toString();
+			String nodeType = node.getOrDefault(EngineConstants.METHOD_NODES_TYPE, "").toString();
 			
-			if (GenerateConstants.METHOD_NODES_ASSIGNMENT.equals(nodeType)) {
+			if (EngineConstants.METHOD_NODES_ASSIGNMENT.equals(nodeType)) {
 				dealAssianNode(methodBody, node);
 				dealNode(methodBody, queryNextNodeList(nodeId, lineList), nodesMap, lineList);
-			} else if (GenerateConstants.METHOD_NODES_CUSTOM.equals(nodeType)) {
+			} else if (EngineConstants.METHOD_NODES_CUSTOM.equals(nodeType)) {
 				dealCustomNode(methodBody,node);
 				dealNode(methodBody, queryNextNodeList(nodeId, lineList), nodesMap, lineList);
-			} else if (GenerateConstants.METHOD_NODES_IF.equals(nodeType)) {
+			} else if (EngineConstants.METHOD_NODES_IF.equals(nodeType)) {
 				dealIfNode(methodBody,node,nodesMap,lineList);
-			} else if (GenerateConstants.METHOD_NODES_FOR.equals(nodeType)) {
+			} else if (EngineConstants.METHOD_NODES_FOR.equals(nodeType)) {
 				dealForNode(methodBody,node,nodesMap,lineList);
-			} else if (GenerateConstants.METHOD_NODES_FOR_END.equals(nodeType)) {
+			} else if (EngineConstants.METHOD_NODES_FOR_END.equals(nodeType)) {
 				return ;
-			} else if (GenerateConstants.METHOD_NODES_RETURN.equals(nodeType)) {
+			} else if (EngineConstants.METHOD_NODES_RETURN.equals(nodeType)) {
 				dealReturnNode(methodBody,node);
 			}
 		}
@@ -316,7 +318,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 */
 	private void dealForNode(BlockStmt methodBody, Map<String, Object> node, Map<String, Object> nodesMap,
 			List<Map<String, Object>> lineList) {
-		List<Map<String,Object>> nodeArguments = (List<Map<String,Object>>) node.getOrDefault(GenerateConstants.METHOD_NODES_ARGUMENTS, Collections.emptyList());
+		List<Map<String,Object>> nodeArguments = (List<Map<String,Object>>) node.getOrDefault(EngineConstants.METHOD_NODES_ARGUMENTS, Collections.emptyList());
 		if (CollUtil.isEmpty(nodeArguments)) {
 			return ;
 		}
@@ -326,13 +328,13 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		methodBody.addStatement(forStmt);
 		forStmt.setBody(forBodyStmt);
 		for (Map<String, Object> argumentMap : nodeArguments) {
-			String argumentKey = argumentMap.getOrDefault(GenerateConstants.METHOD_NODES_ARGUMENTS_KEY, "").toString();
-			String argumentValue = argumentMap.getOrDefault(GenerateConstants.METHOD_NODES_ARGUMENTS_VALUE, "").toString();
+			String argumentKey = argumentMap.getOrDefault(EngineConstants.METHOD_NODES_ARGUMENTS_KEY, "").toString();
+			String argumentValue = argumentMap.getOrDefault(EngineConstants.METHOD_NODES_ARGUMENTS_VALUE, "").toString();
 			if (CharSequenceUtil.isEmpty(argumentValue)) {
 				continue;
 			}
 			
-			if (GenerateConstants.METHOD_NODES_ARGUMENTS_INIT.equals(argumentKey)) {
+			if (EngineConstants.METHOD_NODES_ARGUMENTS_INIT.equals(argumentKey)) {
 				String[] values = argumentValue.split(",");
 				NodeList<Expression> initExpressions = new NodeList<>();
 				for (String value:values) {
@@ -341,7 +343,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 						expression = StaticJavaParser.parseExpression(value);
 					} catch (Exception e) {
 						// 发生异常表示格式为 type name = value
-						value = value.replace(GenerateConstants.ASSIGN, GenerateConstants.BLANK);
+						value = value.replace(EngineConstants.ASSIGN, EngineConstants.BLANK);
 						String[] valueItems = value.split("\\s+");
 						VariableDeclarator variableDeclarator = new VariableDeclarator();
 						variableDeclarator.setType(valueItems[0]);
@@ -354,9 +356,9 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 					initExpressions.add(expression);
 				}
 				forStmt.setInitialization(initExpressions);
-			} else if (GenerateConstants.METHOD_NODES_ARGUMENTS_COMPARE.equals(argumentKey)) {
+			} else if (EngineConstants.METHOD_NODES_ARGUMENTS_COMPARE.equals(argumentKey)) {
 				forStmt.setCompare(StaticJavaParser.parseExpression(argumentValue));
-			} else if (GenerateConstants.METHOD_NODES_ARGUMENTS_UPDATE.equals(argumentKey)) {
+			} else if (EngineConstants.METHOD_NODES_ARGUMENTS_UPDATE.equals(argumentKey)) {
 				String[] values = argumentValue.split(",");	
 				NodeList<Expression> updateExpressions = new NodeList<>();
 				for (String value:values) {
@@ -381,16 +383,16 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 * @param node
 	 */
 	private void dealReturnNode(BlockStmt methodBody, Map<String, Object> node) {
-		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
+		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(EngineConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
 		if (CollUtil.isNotEmpty(nodeConfigMap)) {
 			
-			List<Map<String, Object>> paramList = (List<Map<String, Object>>) nodeConfigMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
+			List<Map<String, Object>> paramList = (List<Map<String, Object>>) nodeConfigMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
 			if (CollUtil.isEmpty(paramList)) {
 				return ;
 			}
 			Map<String, Object> paramMap = paramList.get(0);
 			if (CollUtil.isNotEmpty(paramMap)) {
-				String value = paramMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS_VALUE, "").toString();
+				String value = paramMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS_VALUE, "").toString();
 				ReturnStmt returnStmt = new ReturnStmt(value);
 
 				methodBody.addStatement(returnStmt);
@@ -408,20 +410,19 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 */
 	private String dealIfNode(BlockStmt methodBody, Map<String, Object> node, Map<String, Object> nodesMap,
 			List<Map<String, Object>> lineList) {
-		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
+		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(EngineConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
 		if (CollUtil.isNotEmpty(nodeConfigMap)) {
-			List<Map<String, Object>> params = (List<Map<String, Object>>) nodeConfigMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
+			List<Map<String, Object>> params = (List<Map<String, Object>>) nodeConfigMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
 			if (CollUtil.isNotEmpty(params)) {
 				// 这里是条件 if、else
 				List<IfStmt> ifStmts = new ArrayList<>();
 				
 				for (Map<String, Object> paraMap : params) {
 					IfStmt ifStmt = new IfStmt();
-					String value = paraMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS_VALUE, "").toString();
-					String key = paraMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS_KEY, "").toString();
+					String value = paraMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS_VALUE, "").toString();
+					String key = paraMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS_KEY, "").toString();
 					ifStmt.setCondition(StaticJavaParser.parseExpression(value));
 				
-					//methodBody.addStatement(ifStmt);
 					String nextNodeId = getNodeTargetIdByLineId(key, lineList);
 					BlockStmt thenStmt = new BlockStmt();
 					ifStmt.setThenStmt(thenStmt);
@@ -452,13 +453,13 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 * @param node
 	 */
 	private void dealCustomNode(BlockStmt methodBody, Map<String, Object> node) {
-		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
+		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(EngineConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
 		if (CollUtil.isNotEmpty(nodeConfigMap)) {
-			Map<String, Object> params = (Map<String, Object>) nodeConfigMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
+			Map<String, Object> params = (Map<String, Object>) nodeConfigMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
 			if (CollUtil.isNotEmpty(params)) { 
-				String statement = params.get(GenerateConstants.METHOD_NODES_CONFIG_PARAMS_VALUE).toString();
+				String statement = params.get(EngineConstants.METHOD_NODES_CONFIG_PARAMS_VALUE).toString();
 				// 当自定义节点有多条语句时，需要将其拆分或以{}包围，拆分未来考虑（比较麻烦）
-				methodBody.addStatement(GenerateConstants.LEFT_BRACKET+statement+GenerateConstants.RIGHT_BRACKET);
+				methodBody.addStatement(EngineConstants.LEFT_BRACKET+statement+EngineConstants.RIGHT_BRACKET);
 			}
 		}
 	}
@@ -468,14 +469,14 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 * @param node
 	 */
 	private void dealAssianNode(BlockStmt methodBody, Map<String, Object> node) {
-		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
+		Map<String,Object> nodeConfigMap = (Map<String, Object>) node.getOrDefault(EngineConstants.METHOD_NODES_CONFIG,Collections.emptyMap());
 		if (CollUtil.isNotEmpty(nodeConfigMap)) {
-			List<Map<String, Object>> params = (List<Map<String, Object>>) nodeConfigMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
+			List<Map<String, Object>> params = (List<Map<String, Object>>) nodeConfigMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS,Collections.emptyList());
 			if (CollUtil.isNotEmpty(params)) {
 				for (Map<String, Object> paraMap : params) {
-					String name = paraMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS_NAME, "").toString();
-					String value = paraMap.getOrDefault(GenerateConstants.METHOD_NODES_CONFIG_PARAMS_VALUE, "").toString();
-					methodBody.addStatement(name+GenerateConstants.ASSIGN+value+GenerateConstants.SEMICOLON);
+					String name = paraMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS_NAME, "").toString();
+					String value = paraMap.getOrDefault(EngineConstants.METHOD_NODES_CONFIG_PARAMS_VALUE, "").toString();
+					methodBody.addStatement(name+EngineConstants.ASSIGN+value+EngineConstants.SEMICOLON);
 				}
 			}
 		}
@@ -488,9 +489,9 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 */
 	private String getNodeTargetIdByLineId(String lineId, List<Map<String, Object>> lineList) {
 		for (Map<String, Object> lineMap : lineList) {
-			if (lineId.equals(lineMap.get(GenerateConstants.METHOD_LINES_ID))) {
+			if (lineId.equals(lineMap.get(EngineConstants.METHOD_LINES_ID))) {
 				
-				return ((Map<String, Object>)lineMap.get(GenerateConstants.METHOD_LINES_TARGET)).get(GenerateConstants.METHOD_LINES_CELL).toString();
+				return ((Map<String, Object>)lineMap.get(EngineConstants.METHOD_LINES_TARGET)).get(EngineConstants.METHOD_LINES_CELL).toString();
 			}
 		}
 		return null;
@@ -503,11 +504,11 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 */
 	private String queryElseNode(String nodeId,List<Map<String, Object>> lineList) {
 		for (Map<String, Object> lineMap : lineList) {
-			String lineType = lineMap.get(GenerateConstants.METHOD_LINES_TYPE).toString();
-			String sourceId = ((Map<String, Object>)lineMap.get(GenerateConstants.METHOD_LINES_SOURCE)).get(GenerateConstants.METHOD_LINES_CELL).toString();
+			String lineType = lineMap.get(EngineConstants.METHOD_LINES_TYPE).toString();
+			String sourceId = ((Map<String, Object>)lineMap.get(EngineConstants.METHOD_LINES_SOURCE)).get(EngineConstants.METHOD_LINES_CELL).toString();
 			
-			if (GenerateConstants.METHOD_LINES_TYPE_ELSE.equals(lineType) && sourceId.equals(nodeId)) {
-				  return ((Map<String, Object>)lineMap.get(GenerateConstants.METHOD_LINES_TARGET)).get(GenerateConstants.METHOD_LINES_CELL).toString();
+			if (EngineConstants.METHOD_LINES_TYPE_ELSE.equals(lineType) && sourceId.equals(nodeId)) {
+				  return ((Map<String, Object>)lineMap.get(EngineConstants.METHOD_LINES_TARGET)).get(EngineConstants.METHOD_LINES_CELL).toString();
 			}  
 		}
 		return null;
@@ -520,10 +521,10 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	private void addMethodFields(BlockStmt methodBody, List<Map<String, Object>> methodFields) {
 		if (CollUtil.isNotEmpty(methodFields)) {
 			for (Map<String, Object> methodField:methodFields) {
-				String name = methodField.getOrDefault(GenerateConstants.METHOD_GLOBAL_NAME, "").toString();
-				String type = methodField.getOrDefault(GenerateConstants.METHOD_GLOBAL_TYPE, "").toString();
-				String value = methodField.getOrDefault(GenerateConstants.METHOD_GLOBAL_VALUE, "").toString();
-				boolean isArray =  Boolean.parseBoolean(methodField.getOrDefault(GenerateConstants.METHOD_GLOBAL_ARRAY, "false").toString());
+				String name = methodField.getOrDefault(EngineConstants.METHOD_GLOBAL_NAME, "").toString();
+				String type = methodField.getOrDefault(EngineConstants.METHOD_GLOBAL_TYPE, "").toString();
+				String value = methodField.getOrDefault(EngineConstants.METHOD_GLOBAL_VALUE, "").toString();
+				boolean isArray =  Boolean.parseBoolean(methodField.getOrDefault(EngineConstants.METHOD_GLOBAL_ARRAY, "false").toString());
 				
 				VariableDeclarator variableDeclarator = new VariableDeclarator();
 				if (isArray) {
@@ -547,7 +548,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	private String queryStartId(Map<String, Object> nodesMap) {
 		for (Map.Entry<String, Object> entry : nodesMap.entrySet()) {
 			Map<String,Object> valueMap = (Map<String, Object>) entry.getValue();
-			if (GenerateConstants.METHOD_NODES_START.equals(valueMap.get(GenerateConstants.METHOD_NODES_TYPE))) {
+			if (EngineConstants.METHOD_NODES_START.equals(valueMap.get(EngineConstants.METHOD_NODES_TYPE))) {
 				return entry.getKey();
 			}
 		}
@@ -562,9 +563,9 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	private List<String> queryNextNodeList(String nodeId, List<Map<String, Object>> lineList) {
 		List<String> nodeIdList = new ArrayList<>(); 
 		for (Map<String, Object> lineMap : lineList) {
-			String sourceId = ((Map<String, Object>)lineMap.get(GenerateConstants.METHOD_LINES_SOURCE)).get(GenerateConstants.METHOD_LINES_CELL).toString();
+			String sourceId = ((Map<String, Object>)lineMap.get(EngineConstants.METHOD_LINES_SOURCE)).get(EngineConstants.METHOD_LINES_CELL).toString();
 			if (sourceId.equals(nodeId)) {
-				nodeIdList.add(((Map<String, Object>)lineMap.get(GenerateConstants.METHOD_LINES_TARGET)).get(GenerateConstants.METHOD_LINES_CELL).toString());
+				nodeIdList.add(((Map<String, Object>)lineMap.get(EngineConstants.METHOD_LINES_TARGET)).get(EngineConstants.METHOD_LINES_CELL).toString());
 			}	
 		}
 		
@@ -586,7 +587,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 * @return
 	 */
 	private String queryNodeId(Map<String, Object> node) {
-		return node.getOrDefault(GenerateConstants.METHOD_NODES_ID,"").toString();
+		return node.getOrDefault(EngineConstants.METHOD_NODES_ID,"").toString();
 	}
 	/**
 	 * 获取某种类型的节点列表
@@ -601,7 +602,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		for (Map.Entry<String, Object> entry : nodesMap.entrySet()) {
 			String key = entry.getKey();
 			Map<String, Object> node = (Map<String, Object>) entry.getValue();
-			if (type.equals(node.get(GenerateConstants.METHOD_NODES_TYPE))) {
+			if (type.equals(node.get(EngineConstants.METHOD_NODES_TYPE))) {
 				nodeList.add(queryNodeId(node));
 			}
 		}
@@ -619,11 +620,11 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		Map<String, String> result = new HashMap<>();
 		// 所有循环节点id
 		
-		List<String> loopIdList = queryNodeListByType(nodesMap,GenerateConstants.METHOD_NODES_FOR); 
+		List<String> loopIdList = queryNodeListByType(nodesMap,EngineConstants.METHOD_NODES_FOR); 
 		if (CollUtil.isEmpty(loopIdList)) {
 			return result; 
 		}
-		List<String> loopEndIdList = queryNodeListByType(nodesMap, GenerateConstants.METHOD_NODES_FOR_END);
+		List<String> loopEndIdList = queryNodeListByType(nodesMap, EngineConstants.METHOD_NODES_FOR_END);
 		for (String loopId : loopIdList) {
 			getLoopEndId(loopId, loopId, lineList, loopIdList, loopEndIdList);
 		}
@@ -678,7 +679,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 				
 				getLoopEndId(rootId,nextNodeId, lineList, loopIdList, loopEndIdList);
 			} else {
-				// 给最后一层循环或单个循环增加{}
+				// 给最后一层循环或单个循环增加"{}"
 				List<String> childLoopList = childLoopMap.getOrDefault(rootId, new ArrayList<>());
 				childLoopMap.put(rootId, childLoopList);
 				//继续遍历

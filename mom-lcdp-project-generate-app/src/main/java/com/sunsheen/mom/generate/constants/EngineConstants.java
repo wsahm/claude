@@ -8,7 +8,7 @@ package com.sunsheen.mom.generate.constants;
  * @Data 2023年6月2日
  *
  */
-public class GenerateConstants {
+public class EngineConstants {
 	/**
 	 * 保存路径，已未使用
 	 */
@@ -139,7 +139,7 @@ public class GenerateConstants {
 	 */
 	public static final String REGEX_S = "\\s+";
 	
-	private GenerateConstants() {
+	private EngineConstants() {
 		
 	}
 }
