@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Stack;
 
 import org.springframework.stereotype.Component;
 
@@ -205,7 +206,6 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			if (importDeclartion.indexOf(".") != -1) {
 				importDeclarationList.add(new ImportDeclaration(importDeclartion, false, false));	
 			}
-			log.error(importDeclartion+"不符合要求");
 		}
 		return importDeclarationList;
 	}
@@ -459,7 +459,33 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			if (CollUtil.isNotEmpty(params)) { 
 				String statement = params.get(EngineConstants.METHOD_NODES_CONFIG_PARAMS_VALUE).toString();
 				// 当自定义节点有多条语句时，需要将其拆分或以{}包围，拆分未来考虑（比较麻烦）
-				methodBody.addStatement(EngineConstants.LEFT_BRACKET+statement+EngineConstants.RIGHT_BRACKET);
+				//methodBody.addStatement(EngineConstants.LEFT_BRACKET+statement+EngineConstants.RIGHT_BRACKET);
+				String[] lines = statement.split(EngineConstants.LINE_FEED);
+				Stack<String> stack = new Stack<>();
+				StringBuilder nodeStatement = new StringBuilder();
+				for (String line : lines) {
+					if (line.contains(EngineConstants.LEFT_BRACKET)) {
+						stack.push(line);
+					} 
+					
+					if (stack.isEmpty()) {
+						if (CharSequenceUtil.isNotEmpty(nodeStatement)) {
+							methodBody.addStatement(nodeStatement.toString());
+							nodeStatement = new StringBuilder();
+						}
+						methodBody.addStatement(line+EngineConstants.LINE_FEED);
+					} else {
+						nodeStatement.append(line).append(EngineConstants.LINE_FEED);
+					}
+					
+					if (line.contains(EngineConstants.RIGHT_BRACKET)) {
+						stack.pop();
+					}
+				}
+				// 当"{}"是自定义最后一个statement时
+				if (CharSequenceUtil.isNotEmpty(nodeStatement)) {
+					methodBody.addStatement(nodeStatement.toString());
+				}
 			}
 		}
 	}

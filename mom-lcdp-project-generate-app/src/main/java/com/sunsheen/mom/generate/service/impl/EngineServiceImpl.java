@@ -101,7 +101,7 @@ public class EngineServiceImpl implements EngineService {
 			String purpose = projectName + "." + packageName + "." + className;
 			// 找到dependencies标签
 			Element dependenciesElement = XmlUtil.getElement(rootElement, MavenPomConstants.DEPENDENCIES);
-			
+			// dependency标签列表
 			List<Element> dependencyList = XmlUtil.getElements(dependenciesElement, MavenPomConstants.DEPENDENCY);
 			for (Element dependencyElement : dependencyList) {
 				Element classfierElement = XmlUtil.getElement(dependencyElement, MavenPomConstants.CLASSFIER);

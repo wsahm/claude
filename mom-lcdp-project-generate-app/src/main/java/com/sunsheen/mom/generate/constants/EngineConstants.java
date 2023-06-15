@@ -134,6 +134,7 @@ public class EngineConstants {
 	public static final String BLANK = "";
 	public static final String LEFT_BRACKET = "{";
 	public static final String RIGHT_BRACKET = "}";
+	public static final String LINE_FEED = "\n";
 	/**
 	 * 匹配一个或多个空格换行符等  [ \f\n\r\t\v] 
 	 */
