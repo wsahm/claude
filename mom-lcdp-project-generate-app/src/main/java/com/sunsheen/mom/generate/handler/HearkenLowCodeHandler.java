@@ -335,6 +335,21 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 				continue;
 			}
 			// 未考虑int i = testMethod(1,2,3),j=0;;i = testMethod(6) 这种循环，但这种结构一般来说不会发生
+			switch (argumentKey) {
+				case EngineConstants.METHOD_NODES_ARGUMENTS_INIT:
+					NodeList<Expression> initExpressions = parseExpressions(argumentValue);
+					forStmt.setInitialization(initExpressions);
+					break;
+				case EngineConstants.METHOD_NODES_ARGUMENTS_COMPARE:
+					break;
+				case EngineConstants.METHOD_NODES_ARGUMENTS_UPDATE:
+					NodeList<Expression> updateExpressions = parseExpressions(argumentValue);
+					forStmt.setUpdate(updateExpressions);
+					break;
+				default:
+					break;
+			}
+			/*
 			if (EngineConstants.METHOD_NODES_ARGUMENTS_INIT.equals(argumentKey)) {
 				String[] values = argumentValue.split(",");
 				NodeList<Expression> initExpressions = new NodeList<>();
@@ -367,7 +382,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 					updateExpressions.add(expression);
 				}	
 				forStmt.setUpdate(updateExpressions);
-			}
+			}*/
 			
 		}
 		String nodeId = queryNodeId(node);
@@ -377,7 +392,33 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		// 循环结束后的节点
 		dealNode(methodBody, queryNextNodeList(forEndId, lineList), nodesMap, lineList);	
 	}
+	/**
+	 * 解析for循环定义的初值和改变值
+	 * @param argumentValue
+	 * @return
+	 */
+	private NodeList<Expression> parseExpressions(String argumentValue) {
+	    String[] values = argumentValue.split(",");
+	    NodeList<Expression> expressions = new NodeList<>();
+	    for (String value : values) {
+	        Expression expression;
+	        try {
+	            expression = StaticJavaParser.parseExpression(value);
+	        } catch (Exception e) {
+	            // 发生异常 格式为 type name = value, e.g., int i = 0
+	            value = value.replace(EngineConstants.ASSIGN, EngineConstants.BLANK);
+	            String[] valueItems = value.split("\\s+");
+	            VariableDeclarator variableDeclarator = new VariableDeclarator();
+	            variableDeclarator.setType(valueItems[0]);
+	            variableDeclarator.setName(valueItems[1]);
+	            variableDeclarator.setInitializer(valueItems[2]);
 
+	            expression = new VariableDeclarationExpr(variableDeclarator);
+	        }
+	        expressions.add(expression);
+	    }
+	    return expressions;
+	}
 	/**
 	 * 处理返回节点
 	 * @param methodBody
