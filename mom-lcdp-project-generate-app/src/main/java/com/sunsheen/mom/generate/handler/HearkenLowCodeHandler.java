@@ -4,10 +4,11 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Stack;
 
 import org.springframework.stereotype.Component;
 
@@ -462,7 +463,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 				//methodBody.addStatement(EngineConstants.LEFT_BRACKET+statement+EngineConstants.RIGHT_BRACKET);
 				// 通过"{","}"与栈分隔
 				String[] lines = statement.split(EngineConstants.LINE_FEED);
-				Stack<String> stack = new Stack<>();
+				Deque<String> stack = new LinkedList<>();
 				StringBuilder nodeStatement = new StringBuilder();
 				for (String line : lines) {
 					if (line.contains(EngineConstants.LEFT_BRACKET)) {

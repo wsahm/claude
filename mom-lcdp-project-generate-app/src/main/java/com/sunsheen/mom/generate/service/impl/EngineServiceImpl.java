@@ -7,8 +7,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Deque;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.Stack;
 
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
@@ -143,7 +144,7 @@ public class EngineServiceImpl implements EngineService {
 	 * @return
 	 */
 	private String formatPomXml(String format) {
-		Stack<String> stack = new Stack<>();
+		Deque<String> stack = new LinkedList<>();
 		StringBuilder result = new StringBuilder();
 		String[] lines = format.split(MavenPomConstants.LINE_FEED);
 		for (String line : lines) {
