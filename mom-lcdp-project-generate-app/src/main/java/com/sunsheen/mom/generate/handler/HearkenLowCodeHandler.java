@@ -460,6 +460,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 				String statement = params.get(EngineConstants.METHOD_NODES_CONFIG_PARAMS_VALUE).toString();
 				// 当自定义节点有多条语句时，需要将其拆分或以{}包围，拆分未来考虑（比较麻烦）
 				//methodBody.addStatement(EngineConstants.LEFT_BRACKET+statement+EngineConstants.RIGHT_BRACKET);
+				// 通过"{","}"与栈分隔
 				String[] lines = statement.split(EngineConstants.LINE_FEED);
 				Stack<String> stack = new Stack<>();
 				StringBuilder nodeStatement = new StringBuilder();
