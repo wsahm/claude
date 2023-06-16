@@ -26,6 +26,7 @@ import com.sunsheen.mom.generate.constants.MavenPomConstants;
 import com.sunsheen.mom.generate.helper.GenerateHelper;
 import com.sunsheen.mom.generate.pojo.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.JavaMetadata;
+import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
 import com.sunsheen.mom.generate.properties.GenerateProperties;
 import com.sunsheen.mom.generate.service.EngineService;
@@ -54,8 +55,9 @@ public class EngineServiceImpl implements EngineService {
 	private ProjectService projectService;
 	
 	@Override
-	public Restful generateJavaFileToProjectDirectory(JavaMetadata javaMetadata) {
+	public Restful generateJavaFileToProjectDirectory(EngineMetadataBo engineMetadataBo) {
 		try {
+			JavaMetadata javaMetadata = engineMetadataBo.getJavaMetadata();
 			String projectName = javaMetadata.getProjectName();
 			String packageName = javaMetadata.getPackageName();	
 			String uuid = IdUtil.fastSimpleUUID();
@@ -70,7 +72,7 @@ public class EngineServiceImpl implements EngineService {
 			String path = file.getAbsolutePath();
 			FileUtil.del(path.substring(0, path.indexOf(uuid) + uuid.length()));
 			// 更新pom.xml
-			boolean isSuccess = updatePomXml(javaMetadata.getDenpendencyMetadatas(), projectName, packageName, javaMetadata.getClassName());
+			boolean isSuccess = updatePomXml(engineMetadataBo.getDenpendencyMetadatas(), projectName, packageName, javaMetadata.getClassName());
 			if ((restful.getCode() == Restful.CODE_OK) && isSuccess) {
 				return new Restful(0, "生成成功", 0, "");
 			}

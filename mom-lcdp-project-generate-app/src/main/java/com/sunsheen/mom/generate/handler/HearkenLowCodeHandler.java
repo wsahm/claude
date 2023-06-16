@@ -34,6 +34,7 @@ import com.sunsheen.mom.generate.constants.EngineConstants;
 import com.sunsheen.mom.generate.pojo.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.JavaMetadata;
 import com.sunsheen.mom.generate.pojo.MethodMetadata;
+import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
 import com.sunsheen.mom.generate.properties.GenerateProperties;
 
 import cn.hutool.core.collection.CollUtil;
@@ -62,8 +63,9 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 	 * loop节点id和其对应的结束id
 	 */
 	Map<String,String> loopMap;
+	
 	@Override
-	public JavaMetadata dataToModel(Map<String, Object> data) {
+	public EngineMetadataBo dataToMetadata(Map<String, Object> data) {
 		// 获取循环对应，此段代码后续需要优化
 		Map<String, Object> nodesMap = (Map<String, Object>) data.get(EngineConstants.METHOD_NODES);
 		List<Map<String, Object>> lineList = (List<Map<String, Object>>) data.get(EngineConstants.METHOD_LINES);
@@ -83,9 +85,6 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		List<String> exceptionList = (List<String>) data.get(EngineConstants.METHOD_EXCEPTIONS);
 		// 不会为空
 		Map<String, Object> methodGlobal = (Map<String, Object>) data.get(EngineConstants.METHOD_GLOBAL_FIELDS);
-		// 依赖列表
-		List<Map<String, Object>> dependencyList = (List<Map<String, Object>>) data.getOrDefault(EngineConstants.DEPENDENCIES, new ArrayList<>());
-		List<DependencyMetadata> dependencyMetadatas = convertListToDependencyMetadataList(dependencyList);
 		// 方法相关
 		List<Map<String, Object>> methodParameters = (List<Map<String, Object>>) methodGlobal.get(EngineConstants.METHOD_PARAMETERS);
 		List<Map<String, Object>> methodVariables = (List<Map<String, Object>>) methodGlobal.get(EngineConstants.METHOD_FIELD_VARIABLES);
@@ -108,9 +107,11 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		methodMetadata.setMethodBody(convertMethodBody(methodVariables, methodReturns, data.get(EngineConstants.METHOD_NODES), data.get(EngineConstants.METHOD_LINES)));
 		
 		javaMetadata.setMethodDetails(Arrays.asList(methodMetadata));
-		javaMetadata.setDenpendencyMetadatas(dependencyMetadatas);
-		
-		return javaMetadata;
+		// 依赖列表
+		List<Map<String, Object>> dependencyList = (List<Map<String, Object>>) data.getOrDefault(EngineConstants.DEPENDENCIES, new ArrayList<>());
+		List<DependencyMetadata> dependencyMetadatas = convertListToDependencyMetadataList(dependencyList);
+
+		return new EngineMetadataBo(javaMetadata,dependencyMetadatas);
 	}
 	/**
 	 * 依赖列表
@@ -151,7 +152,6 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			}	
 		}
 		return annotationExprs;
-		
 	}
 	/**
 	 * 类修饰符
@@ -334,7 +334,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 			if (CharSequenceUtil.isEmpty(argumentValue)) {
 				continue;
 			}
-			
+			// 未考虑int i = testMethod(1,2,3),j=0;;i = testMethod(6) 这种循环，但这种结构一般来说不会发生
 			if (EngineConstants.METHOD_NODES_ARGUMENTS_INIT.equals(argumentKey)) {
 				String[] values = argumentValue.split(",");
 				NodeList<Expression> initExpressions = new NodeList<>();
@@ -343,7 +343,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 					try {
 						expression = StaticJavaParser.parseExpression(value);
 					} catch (Exception e) {
-						// 发生异常表示格式为 type name = value
+						// 发生异常 格式为 type name = value，如：int i = 0
 						value = value.replace(EngineConstants.ASSIGN, EngineConstants.BLANK);
 						String[] valueItems = value.split("\\s+");
 						VariableDeclarator variableDeclarator = new VariableDeclarator();
@@ -732,7 +732,13 @@ public class HearkenLowCodeHandler implements JavaCodeHandler{
 		}
 		return null;
 	}
-	
+	/**
+	 * 获取结束id并且从id对应的map中移除
+	 * @param childLoopMap
+	 * @param childLoopEndMap
+	 * @param nodeId
+	 * @return
+	 */
 	private String getLoopEndIdAndchangeChild(Map<String,List<String>> childLoopMap,Map<String,List<String>> childLoopEndMap,String nodeId) {
 		for (Map.Entry<String, List<String>> entry:childLoopMap.entrySet()) {
 			List<String> childLoopList = entry.getValue();

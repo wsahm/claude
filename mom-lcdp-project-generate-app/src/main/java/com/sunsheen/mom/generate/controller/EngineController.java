@@ -32,7 +32,7 @@ public class EngineController {
 				return new Restful(1, "缺少工程名", 0, "");
 			}
 			
-			return generateService.generateJavaFileToProjectDirectory(javaCodeHandler.dataToModel(data));
+			return generateService.generateJavaFileToProjectDirectory(javaCodeHandler.dataToMetadata(data));
 	}
 
 }
