@@ -1,8 +1,19 @@
 package com.sunsheen.mom.version.service.impl;
 
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.service.BranchService;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class BranchServiceImpl implements BranchService {
+	@Autowired
+	private RepositoryBranchService repositoryBranchService;
+
+	@Override
+	public Restful deleteRemoteBranch(String branchName, String repository) {
+		return repositoryBranchService.delete(branchName, repository);
+	}
 }

@@ -6,17 +6,22 @@ import java.io.IOException;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import com.sunsheen.mom.version.gogs.utils.GogsUtil;
+import com.sunsheen.mom.version.gogs.utils.GitUtil;
+import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
 import lombok.extern.slf4j.Slf4j;
-
+/**
+ * 
+ * @author zhengfan
+ * @Date 2023年5月
+ * @Type GogsCodeServiceImpl
+ */
 @Service
 @Slf4j
 public class GogsCodeServiceImpl implements RepositoryCodeService {
@@ -45,8 +50,8 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	@Override
 	public Restful pull(String repository) {
 		try {
-			Git git = GogsUtil.getGit(gogs.getBaseLocalPath()+repository, gogs.getBaseUrl()+repository+".git");
-			PullResult result = git.pull().setCredentialsProvider(new UsernamePasswordCredentialsProvider(gogs.getUsername(), gogs.getPassword())).call();
+			Git git = GitUtil.getGit(gogs.getBaseLocalPath()+repository, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository),gogs.getUsername(), gogs.getPassword());
+			PullResult result = git.pull().call();
 			if (result.isSuccessful()) {
 				return Restful.builder().code(Restful.CODE_OK).msg("操作成功").build();
 			}
@@ -100,6 +105,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	 * @param basePath 基地址，配置文件获取
 	 * @param account  用户名
 	 * @param repositoryUrl 仓库地址
+	 * @deprecated(现路径上未加用户名，同时，仓库地址现可直接用仓库名)
  	 * @return
 	 */
 	@Deprecated

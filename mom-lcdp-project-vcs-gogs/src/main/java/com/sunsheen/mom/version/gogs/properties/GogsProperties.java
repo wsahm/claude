@@ -24,7 +24,7 @@ import lombok.Setter;
 @Component
 @ConfigurationProperties(prefix = "mom.project.version.git")
 public class GogsProperties {
-
+	private static final String END = "/";
 	private String baseUrl;
 
 	private String baseLocalPath;
@@ -41,8 +41,8 @@ public class GogsProperties {
 					+ "mom.project.version.git.baseLocalPath,mom.project.version.git.username,"
 					+ "mom.project.version.git.password]");
 		}
-		if (!baseUrl.endsWith("/")) {
-			baseUrl += "/";
+		if (!baseUrl.endsWith(END)) {
+			baseUrl += END;
 		}
 		if (!baseLocalPath.endsWith(File.separator)) {
 			baseLocalPath += File.separator;
