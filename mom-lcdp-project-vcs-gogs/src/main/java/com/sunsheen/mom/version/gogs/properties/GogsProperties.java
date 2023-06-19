@@ -3,9 +3,14 @@
  */
 package com.sunsheen.mom.version.gogs.properties;
 
+import java.io.File;
+
+import javax.annotation.PostConstruct;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -20,12 +25,27 @@ import lombok.Setter;
 @ConfigurationProperties(prefix = "mom.project.version.git")
 public class GogsProperties {
 
-    private String local;
+	private String baseUrl;
 
-    private String remote;
+	private String baseLocalPath;
 
-    private String username;
+	private String username;
 
-    private String password;
+	private String password;
 
+	@PostConstruct
+	public void validate() {
+		if (CharSequenceUtil.isEmpty(baseUrl) || CharSequenceUtil.isEmpty(baseLocalPath) || CharSequenceUtil.isEmpty(username)
+				|| CharSequenceUtil.isEmpty(password)) {
+			throw new IllegalArgumentException("请检查Git必要配置[mom.project.version.git.baseUrl,"
+					+ "mom.project.version.git.baseLocalPath,mom.project.version.git.username,"
+					+ "mom.project.version.git.password]");
+		}
+		if (!baseUrl.endsWith("/")) {
+			baseUrl += "/";
+		}
+		if (!baseLocalPath.endsWith(File.separator)) {
+			baseLocalPath += File.separator;
+		}
+	}
 }

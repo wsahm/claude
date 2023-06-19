@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 /**
@@ -28,5 +29,11 @@ public class CodeTest {
 	@Test
 	void testGogsPushByAccountAndPassword() {
 		codeService.push("root", "root", "http://172.18.195.101:1030/root/test111");
+	}
+	
+	@Test
+	void testGogsPull() {
+		Restful restful = codeService.pull("test111");
+		System.out.println(restful);
 	}
 }

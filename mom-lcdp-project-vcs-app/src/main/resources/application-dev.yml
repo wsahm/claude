@@ -23,8 +23,10 @@ mom:
   project:
     version:
       git:
-        local: D:\\hearken-das-workplace\\test2
-        remote: http://git.hearker.com/zhengfan/test
+        base-url: http://172.18.195.101:1030/root
+        base-local-path: D:\\test-workspace\\test2    
+        username: root
+        password: root
       svn:
         base-url: svn://172.18.195.101:3690
         base-local-path: /Users/wu_tengda/Downloads/svn-test
