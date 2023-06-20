@@ -11,9 +11,14 @@ import org.springframework.stereotype.Service;
 public class BranchServiceImpl implements BranchService {
 	@Autowired
 	private RepositoryBranchService repositoryBranchService;
-
+	
 	@Override
 	public Restful deleteRemoteBranch(String branchName, String repository) {
 		return repositoryBranchService.delete(branchName, repository);
+	}
+	
+	@Override
+	public Restful getRemoteBranchList(String repository) {
+		return repositoryBranchService.getBranchList(repository);
 	}
 }

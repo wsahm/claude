@@ -26,7 +26,7 @@ public class BranchTest {
 	}
 	@Test
 	void testBranchCreate() {
-		System.out.println(branchService.create("dev", "test111"));
+		System.out.println(branchService.create("devss", "test111"));
 		
 	}
 }

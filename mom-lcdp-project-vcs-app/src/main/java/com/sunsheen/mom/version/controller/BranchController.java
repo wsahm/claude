@@ -5,8 +5,11 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.service.BranchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "分支管理")
@@ -37,6 +40,12 @@ public class BranchController extends BaseController {
     @PostMapping("rename")
     public Restful rename() {
         return toSuccess();
+    }
+    
+    @Operation(summary = "查看分支列表")
+    @GetMapping("all")
+    public Restful all(@RequestParam("repository") String repository) {
+        return branchService.getRemoteBranchList(repository);
     }
 
 }

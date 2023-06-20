@@ -32,6 +32,10 @@ public class GogsProperties {
 	private String username;
 
 	private String password;
+	
+	private String token;
+	
+	private String baseApi;
 
 	@PostConstruct
 	public void validate() {
@@ -46,6 +50,9 @@ public class GogsProperties {
 		}
 		if (!baseLocalPath.endsWith(File.separator)) {
 			baseLocalPath += File.separator;
+		}
+		if (!baseApi.endsWith(END)) {
+			baseApi += END;
 		}
 	}
 }

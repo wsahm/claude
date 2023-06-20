@@ -3,6 +3,8 @@
  */
 package com.sunsheen.mom.version.gogs.utils;
 
+import com.sunsheen.mom.version.gogs.constants.GogsConstants;
+
 /**
  * @author zhengfan
  * @Date 2023年6月19日
@@ -14,8 +16,38 @@ public class MiscUtils {
 	}
 	
 	private static final String REPOSITORY_SUFFIX = ".git";
+	private static final String SEPERATOR = "/";
+	private static final String QUERY = "?";
+	private static final String EQUAL = "=";
+	public static final String AND = "&";
 	
+	/**
+	 * 组装git仓库地址
+	 * @param baseUrl
+	 * @param repository
+	 * @return
+	 */
 	public static String getGitRemoteRepositoryUrl(String baseUrl, String repository) {
 		return baseUrl + repository + REPOSITORY_SUFFIX;
+	}
+	/**
+	 * 获取gogs api地址
+	 * @param baseUrl
+	 * @param token
+	 * @param items
+	 * @return
+	 */
+	public static String getGosApi(String baseUrl,String token, String... items) {
+		int length = items.length;
+		StringBuilder result = new StringBuilder(baseUrl);
+		for (int i = 0; i < length; i++) {
+			if (i == length - 1) {
+				result.append(items[i]).append(QUERY);
+				continue;
+			}
+			result.append(items[i]).append(SEPERATOR);
+		}
+		result.append(GogsConstants.TOKEN).append(EQUAL).append(token);
+		return result.toString();
 	}
 }

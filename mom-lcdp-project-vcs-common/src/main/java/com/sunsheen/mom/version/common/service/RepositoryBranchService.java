@@ -40,6 +40,14 @@ public interface RepositoryBranchService {
 		return null;
 	}
 	/**
+	 * 合并分支
+	 * @param repository
+	 * @return
+	 */
+	default Restful mergeBranch(String repository) {
+		return null;
+	}
+	/**
 	 * 分支列表
 	 * @param repository
 	 * @return

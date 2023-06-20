@@ -15,9 +15,15 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
+import com.sunsheen.mom.version.gogs.constants.GogsConstants;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
+
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
+import cn.hutool.http.HttpStatus;
+import cn.hutool.json.JSONUtil;
 
 /**
  * @author zhengfan
@@ -74,8 +80,14 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getBranchList(String repository) {
+		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS,gogs.getUsername(),repository,GogsConstants.BRANCHES);
+		HttpResponse httpResponse = HttpRequest.get(url).execute();
+		if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
+			String body = httpResponse.body();
+			return Restful.builder().code(Restful.CODE_OK).data(JSONUtil.parse(body)).msg("获取分支列表成功").build();
+		}
 		
-		return RepositoryBranchService.super.getBranchList(repository);
+		return Restful.builder().code(Restful.CODE_ERROR).msg("获取分支列表失败").build();
 	}
 
 	

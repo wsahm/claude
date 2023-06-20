@@ -108,6 +108,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	 * @deprecated(现路径上未加用户名，同时，仓库地址现可直接用仓库名)
  	 * @return
 	 */
+	@SuppressWarnings("unused")
 	@Deprecated
 	private String getLocalPath(String basePath, String account, String repositoryUrl) {
 		int index = repositoryUrl.lastIndexOf("/");
