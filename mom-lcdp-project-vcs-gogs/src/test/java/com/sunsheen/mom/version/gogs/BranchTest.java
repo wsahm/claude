@@ -23,8 +23,8 @@ import com.sunsheen.mom.version.gogs.utils.GitUtil;
  */
 class BranchTest {
 	String baseUrl = "http://172.18.195.101:1030/root/";
-	String baseLocalPath = "D:\\\\test-workspace\\\\test2"+File.separator;
-	String baseLocalPathTmp = "D:\\\\test-workspace\\\\test2"+File.separator+"tem"+File.separator;
+	String baseLocalPath = "D:\\\\test-workspace"+File.separator;
+	String baseLocalPathTmp = "D:\\\\test-workspace"+File.separator+"tmp"+File.separator;
 	String username = "root";
 	String password = "root";
 	String repository = "test111";
@@ -47,10 +47,17 @@ class BranchTest {
 	@Test
 	void testBranchMergeRemoteTest() {
 		try {
-			GitUtil.mergeRemoteBranch(baseLocalPathTmp+repository+File.separator+"tmp", baseUrl+repository+".git",username,password,"master","refs/remotes/origin/test");
+			GitUtil.mergeRemoteBranch(baseLocalPathTmp+repository, baseUrl+repository+".git",username,password,"test","refs/remotes/origin/master");
 		} catch (IOException | GitAPIException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
+	}
+	
+	@Test
+	void testRollbackBranch() throws IOException, GitAPIException {
+		Git git = GitUtil.getGit(baseLocalPath+repository, baseUrl+repository+".git");
+		//GitUtil.rollbackLocalBranch(git, "fd0168b638b1b9b9752ff9ede76cf3975ac41322");
+		GitUtil.rollbackRemoteBranch(git, "master", "fd0168b638b1b9b9752ff9ede76cf3975ac41322", username, password);
 	}
 }

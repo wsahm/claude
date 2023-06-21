@@ -9,6 +9,7 @@ import java.io.IOException;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.MergeCommand;
 import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.api.ResetCommand.ResetType;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.Constants;
@@ -115,7 +116,8 @@ public class GitUtil {
 		}
 		// fetch时，从source拉取到destination
 		// 表示远程仓库的refs/heads目录下的所有引用(远程分支)都会写入到本地的refs/remotes/origin（本地远程分支）目录中
-		config.setString("remote", "origin", "fetch", "+refs/heads/*:refs/remotesd/origin/*");
+		// refs/remotes/为固定前缀，origin可以修改为其他名，但会有默认远程分支origin/*。修改为其他名fetch时，会在对应目录创建本地远程分支（远程分支的映射）
+		config.setString("remote", "origin", "fetch", "+refs/heads/*:refs/remotes/origin/*");
 		// 此行代码表示branch配置项下，本地master分支下有一个名为origin的远程仓库，
 		// 若remote并未显式定义，则直接使用git bash时，git push（不加任何其他参数，就会读取配置文件内容）会报错
 		// 在使用api操作git时，默认remote名为origin，除非使用setRemote修改remote值
@@ -129,8 +131,10 @@ public class GitUtil {
 
 		config.save();
 	}
+
 	/**
 	 * 从默认分支推送
+	 * 
 	 * @param git
 	 * @param branchName
 	 * @param username
@@ -142,8 +146,10 @@ public class GitUtil {
 			throws GitAPIException {
 		return push(git, null, branchName, username, password);
 	}
+
 	/**
 	 * 从给定分支推送
+	 * 
 	 * @param git
 	 * @param localBranch
 	 * @param branchName
@@ -152,11 +158,28 @@ public class GitUtil {
 	 * @return
 	 * @throws GitAPIException
 	 */
-	public static Iterable<PushResult> push(Git git, String localBranch, String branchName, String username, String password)
-			throws GitAPIException {
-		return createRemoteBranch(git, localBranch, branchName, username, password);
+	public static Iterable<PushResult> push(Git git, String localBranch, String branchName, String username,
+			String password) throws GitAPIException {
+		return push(git, localBranch, branchName, false, username, password);
 	}
-	
+
+	/**
+	 * 从给定分支推送，指定是否强制
+	 * 
+	 * @param git
+	 * @param localBranch
+	 * @param branchName
+	 * @param isForce
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Iterable<PushResult> push(Git git, String localBranch, String branchName, boolean isForce,
+			String username, String password) throws GitAPIException {
+		return createRemoteBranch(git, localBranch, branchName, isForce,username, password);
+	}
+
 	/**
 	 * 创建本地分支
 	 * 
@@ -178,6 +201,28 @@ public class GitUtil {
 	 */
 	public static void createLocalBranch(Git git, String branchName, boolean isForce) throws GitAPIException {
 		git.branchCreate().setName(branchName).setForce(isForce).call();
+	}
+	
+	/**
+	 * 删除本地分支
+	 * 
+	 * @param git
+	 * @param branchName 分支名
+	 * @throws GitAPIException
+	 */
+	public static void deleteLocalBranch(Git git, String branchName) throws GitAPIException {
+		deleteLocalBranch(git, branchName, false);
+	}
+	/**
+	 * 删除本地分支，指定是否强制
+	 * 
+	 * @param git
+	 * @param branchName
+	 * @param isForce
+	 * @throws GitAPIException
+	 */
+	public static void deleteLocalBranch(Git git, String branchName, boolean isForce) throws GitAPIException {
+		git.branchDelete().setBranchNames(branchName).setForce(isForce).call();
 	}
 	/**
 	 * 创建远程分支
@@ -207,26 +252,31 @@ public class GitUtil {
 	 */
 	public static Iterable<PushResult> createRemoteBranch(Git git, String localBranch, String branchName,
 			String username, String password) throws GitAPIException {
+		return createRemoteBranch(git, localBranch, branchName, false, username, password);
+	}
+
+	/**
+	 * 将本地分支推送到远程分支，远程分支不存在则创建,
+	 * 
+	 * @param git
+	 * @param localBranch
+	 * @param branchName
+	 * @param isForce     是否强行推送
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Iterable<PushResult> createRemoteBranch(Git git, String localBranch, String branchName,
+			boolean isForce, String username, String password) throws GitAPIException {
 		if (CharSequenceUtil.isEmpty(localBranch)) {
 			localBranch = Constants.MASTER;
 		}
 		// 相当于git push origin
 		// master:refs/heads/dev。refs/heads/可以去掉，master表示本地分支也可以为refs/heads/master
-		return git.push().setRefSpecs(new RefSpec(localBranch + ":" + Constants.R_HEADS + branchName))
+		return git.push().setRefSpecs(new RefSpec(localBranch + ":" + Constants.R_HEADS + branchName)).setForce(isForce)
 				.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
 	}
-
-	/**
-	 * 删除本地分支
-	 * 
-	 * @param git
-	 * @param branchName 分支名
-	 * @throws GitAPIException
-	 */
-	public static void deleteBranch(Git git, String branchName) throws GitAPIException {
-		git.branchDelete().setBranchNames(branchName).setForce(true).call();
-	}
-
 	/**
 	 * 删除远程分支
 	 * 
@@ -241,6 +291,26 @@ public class GitUtil {
 				.setRefSpecs(new RefSpec().setSource(null).setDestination(Constants.R_HEADS + branchName))
 				.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
 	}
+	/**
+	 * 切换为默认分支master
+	 * 
+	 * @param git
+	 * @throws GitAPIException
+	 */
+	public static void checkout(Git git) throws GitAPIException {
+		git.checkout().setName(Constants.MASTER).call();
+	}
+	
+	/**
+	 * 切换为指定分支
+	 * 
+	 * @param git
+	 * @param branchName
+	 * @throws GitAPIException
+	 */
+	public static void checkout(Git git, String branchName) throws GitAPIException {
+		git.checkout().setName(branchName).call();
+	}
 
 	/**
 	 * 合并分支
@@ -254,14 +324,19 @@ public class GitUtil {
 	 */
 	public static MergeResult mergeLocalBranch(Git git, String sourceBranch, String targetBranch)
 			throws RevisionSyntaxException, GitAPIException, IOException {
-		git.checkout().addPath(sourceBranch);
+		// 创建分支
+		createLocalBranch(git, sourceBranch);
+		// 切换分支
+		checkout(git, sourceBranch);
 		return git.merge().include(git.getRepository().resolve(targetBranch)).setCommit(true)
 				// 非快进模式，无论是否可以进行快进合并，都会执行非快进合并，即创建一个新的合并提交，将两个分支的修改合并起来。
 				.setFastForward(MergeCommand.FastForwardMode.NO_FF)
 				.setMessage("Merge " + targetBranch + " into current branch").call();
 	}
+
 	/**
 	 * 合并远程分支
+	 * 
 	 * @param tmpPath
 	 * @param remoteUrl
 	 * @param username
@@ -278,6 +353,80 @@ public class GitUtil {
 		// 合并本地分支
 		mergeLocalBranch(git, sourceBranch, targetBranch);
 		// 推送修改后的分支
-		push(git,sourceBranch, sourceBranch, username, password);
+		push(git, sourceBranch, sourceBranch, username, password);
+	}
+
+	/**
+	 * 回滚本地分支
+	 * 
+	 * @param git
+	 * @param commitId
+	 * @throws GitAPIException
+	 */
+	public static void rollbackLocalBranch(Git git, String commitId) throws GitAPIException {
+		rollbackLocalBranch(git, commitId, ResetType.HARD);
+	}
+
+	/**
+	 * 回滚本地分支
+	 * 
+	 * @param git
+	 * @param commitId
+	 * @param resetType 回滚类型
+	 * @throws GitAPIException
+	 */
+	public static void rollbackLocalBranch(Git git, String commitId, ResetType resetType) throws GitAPIException {
+		rollbackLocalBranch(git, commitId, Constants.MASTER, resetType);
+	}
+
+	/**
+	 * 回滚本地分支
+	 * 
+	 * @param git
+	 * @param commitId
+	 * @param branchName
+	 * @param resetType
+	 * @throws GitAPIException
+	 */
+	public static void rollbackLocalBranch(Git git, String commitId, String branchName, ResetType resetType)
+			throws GitAPIException {
+		// 切换到需要回滚的分支
+		checkout(git, branchName);
+		git.reset().setMode(resetType).setRef(commitId).call();
+	}
+
+	/**
+	 * 回滚远程分支，会删除该回滚后的提交
+	 * 谨慎操作
+	 * 
+	 * @param git
+	 * @param branchName 分支名
+	 * @param commitId
+	 * @param username
+	 * @param password
+	 * @throws GitAPIException
+	 */
+	public static void rollbackRemoteBranch(Git git, String branchName, String commitId, String username,
+			String password) throws GitAPIException {
+		rollbackRemoteBranch(git, branchName, branchName, commitId, username, password);
+	}
+	/**
+	 * 回滚远程分支，会删除该回滚后的提交
+	 * 谨慎操作
+	 * 
+	 * @param git
+	 * @param localBranch 本地分支
+	 * @param remoteBranch 远程分支
+	 * @param commitId
+	 * @param username
+	 * @param password
+	 * @throws GitAPIException
+	 */
+	public static void rollbackRemoteBranch(Git git, String localBranch,String remoteBranch, String commitId, String username,
+			String password) throws GitAPIException {
+		// 回滚本地分支到指定提交
+		rollbackLocalBranch(git, commitId, localBranch, ResetType.HARD);
+		// 强行推送
+		push(git, localBranch, remoteBranch, true, username, password);
 	}
 }

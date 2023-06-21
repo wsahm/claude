@@ -27,7 +27,9 @@
         <version.springdoc-openapi-ui>1.7.0</version.springdoc-openapi-ui>
         <version.spring-cloud>3.1.6</version.spring-cloud>
         <version.svnkit>1.10.11</version.svnkit>
+        <!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
         <version.jgit>5.13.0.202109080827-r</version.jgit>
+        
         <version.javaparser>3.24.2</version.javaparser>
         <version.commons>1.4</version.commons>
     </properties>
