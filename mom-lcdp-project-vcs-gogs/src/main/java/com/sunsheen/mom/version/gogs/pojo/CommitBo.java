@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import cn.hutool.core.collection.CollUtil;
 import lombok.Getter;
 import lombok.Setter;
@@ -27,7 +29,8 @@ public class CommitBo {
 	
 	private String url;
 	private String sha;
-	private String html_url;
+	@JsonProperty(value = "html_url")
+	private String htmlUrl;
 	private Map<String, Object> commit;
 	private Map<String, Object> author;
 	private Map<String, Object> committer;

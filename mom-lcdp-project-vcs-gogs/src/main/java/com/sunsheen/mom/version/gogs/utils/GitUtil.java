@@ -40,8 +40,23 @@ public class GitUtil {
 		throw new IllegalArgumentException("该类不能被实例化");
 	}
 
-	private static final String R_REMOTES_ORIGIN = Constants.R_REMOTES+Constants.DEFAULT_REMOTE_NAME+"/";
-	
+	/**
+	 * 远程分支前缀
+	 */
+	private static final String R_REMOTES_ORIGIN = Constants.R_REMOTES + Constants.DEFAULT_REMOTE_NAME + "/";
+	/**
+	 * config配置文件remote标签
+	 */
+	private static final String REMOTE = "remote";
+	/**
+	 * config配置文件branch标签
+	 */
+	private static final String BRANCH = "branch";
+	/**
+	 * config配置文件user标签
+	 */
+	private static final String USER = "user";
+
 	/**
 	 * 获取Git
 	 * 
@@ -121,27 +136,29 @@ public class GitUtil {
 		// 指定凭据助手为默认方式，不指定也可，因为是默认，明文存储在配置文件
 		config.setString("credential", null, "helper", "store");
 		if (CharSequenceUtil.isNotEmpty(remoteUrl)) {
-			config.setString("remote", Constants.DEFAULT_REMOTE_NAME, "url", remoteUrl);
+			config.setString(REMOTE, Constants.DEFAULT_REMOTE_NAME, "url", remoteUrl);
 		}
 		// fetch时，从source拉取到destination
 		// 表示远程仓库的refs/heads目录下的所有引用(远程分支)都会写入到本地的refs/remotes/origin（本地远程分支）目录中
 		// refs/remotes/为固定前缀，origin可以修改为其他名，但会有默认远程分支origin/*。修改为其他名fetch时，会在对应目录创建本地远程分支（远程分支的映射）
-		config.setString("remote", Constants.DEFAULT_REMOTE_NAME, "fetch", "+refs/heads/*:refs/remotes/origin/*");
+		config.setString(REMOTE, Constants.DEFAULT_REMOTE_NAME, "fetch", "+refs/heads/*:refs/remotes/origin/*");
 		// 此行代码表示branch配置项下，本地master分支下有一个名为origin的远程仓库，
 		// 若remote并未显式定义，则直接使用git bash时，git push（不加任何其他参数，就会读取配置文件内容）会报错
 		// 在使用api操作git时，默认remote名为origin，除非使用setRemote修改remote值
-		config.setString("branch", Constants.MASTER, "remote", Constants.DEFAULT_REMOTE_NAME);
-		config.setString("branch", Constants.MASTER, "merge", Constants.R_HEADS+Constants.MASTER);
+		config.setString(BRANCH, Constants.MASTER, REMOTE, Constants.DEFAULT_REMOTE_NAME);
+		config.setString(BRANCH, Constants.MASTER, "merge", Constants.R_HEADS + Constants.MASTER);
 		if (CharSequenceUtil.isNotEmpty(username) && CharSequenceUtil.isNotEmpty(password)) {
-			config.setString("user", null, "name", username);
-			config.setString("user", null, "user", username);
-			config.setString("user", null, "password", password);
+			config.setString(USER, null, "name", username);
+			config.setString(USER, null, "user", username);
+			config.setString(USER, null, "password", password);
 		}
 
 		config.save();
 	}
+
 	/**
 	 * 是否存在该分支，true为存在
+	 * 
 	 * @param git
 	 * @param branch 分支名
 	 * @return
@@ -151,14 +168,17 @@ public class GitUtil {
 		Ref refToCheck = git.getRepository().findRef(branch);
 		return refToCheck != null && refToCheck.getName().startsWith(Constants.R_HEADS);
 	}
+
 	/**
 	 * 添加所有 add *
+	 * 
 	 * @param git
 	 * @throws GitAPIException
 	 */
 	public static void add(Git git) throws GitAPIException {
 		add(git, "*");
 	}
+
 	/**
 	 * add命令
 	 * 
@@ -178,8 +198,10 @@ public class GitUtil {
 	public static void commit(Git git, String message) throws GitAPIException {
 		git.commit().setMessage(message).call();
 	}
+
 	/**
 	 * 移除文件
+	 * 
 	 * @param git
 	 * @param filePattern
 	 * @param isCached
@@ -397,7 +419,6 @@ public class GitUtil {
 				.setFastForward(MergeCommand.FastForwardMode.NO_FF)
 				.setMessage("Merge " + targetBranch + " into current branch").call();
 	}
-	
 
 	/**
 	 * 合并远程分支
@@ -432,6 +453,7 @@ public class GitUtil {
 	public static void rollbackLocalBranch(Git git, String commitId) throws GitAPIException {
 		rollbackLocalBranch(git, commitId, ResetType.HARD);
 	}
+
 	/**
 	 * 回滚本地分支
 	 * 
@@ -440,9 +462,10 @@ public class GitUtil {
 	 * @param branch
 	 * @throws GitAPIException
 	 */
-	public static void rollbackLocalBranch(Git git, String commitId,String branch) throws GitAPIException {
+	public static void rollbackLocalBranch(Git git, String commitId, String branch) throws GitAPIException {
 		rollbackLocalBranch(git, commitId, branch, ResetType.HARD);
 	}
+
 	/**
 	 * 回滚本地分支 默认master分支
 	 * 
@@ -473,32 +496,34 @@ public class GitUtil {
 		checkout(git, branchName);
 		git.reset().setMode(resetType).setRef(commitId).call();
 	}
+
 	/**
 	 * revert命令 默认revert当前分支
+	 * 
 	 * @param git
 	 * @param branchName
 	 * @throws GitAPIException
 	 */
-	public static void revertLocalBranch(Git git, String branchName)
-			throws GitAPIException {
+	public static void revertLocalBranch(Git git, String branchName) throws GitAPIException {
 		ObjectId objectId = GitUtil.getLocalBranchCommit(git, branchName);
-		
+
 		revertLocalBranch(git, objectId, branchName);
 	}
+
 	/**
 	 * revert命令
+	 * 
 	 * @param git
 	 * @param objectId
 	 * @param branchName
 	 * @throws GitAPIException
 	 */
-	public static void revertLocalBranch(Git git, AnyObjectId objectId, String branchName)
-			throws GitAPIException {
+	public static void revertLocalBranch(Git git, AnyObjectId objectId, String branchName) throws GitAPIException {
 		// 切换到需要回滚的分支
 		checkout(git, branchName);
 		git.revert().include(objectId).call();
 	}
-	
+
 	/**
 	 * 回滚远程分支，会删除该回滚后的提交 谨慎操作
 	 * 
@@ -532,10 +557,10 @@ public class GitUtil {
 		// 强行推送
 		push(git, localBranch, remoteBranch, true, username, password);
 	}
-	
-	
+
 	/**
 	 * 查看指定分支的日志
+	 * 
 	 * @param git
 	 * @param branch
 	 * @return
@@ -545,8 +570,10 @@ public class GitUtil {
 		checkout(git, branch);
 		return git.log().call();
 	}
+
 	/**
 	 * 本地分支指向提交id
+	 * 
 	 * @param git
 	 * @param branch
 	 * @return
@@ -554,10 +581,12 @@ public class GitUtil {
 	 */
 	public static String getLocalBranchCommitId(Git git, String branch) throws GitAPIException {
 		ObjectId objectId = getBranchCommit(git, branch, false);
-		return objectId != null?objectId.getName():null;			
+		return objectId != null ? objectId.getName() : null;
 	}
+
 	/**
 	 * 分支指向提交id
+	 * 
 	 * @param git
 	 * @param branch
 	 * @param isRemote
@@ -566,22 +595,25 @@ public class GitUtil {
 	 */
 	public static String getBranchCommitId(Git git, String branch, boolean isRemote) throws GitAPIException {
 		ObjectId objectId = getBranchCommit(git, branch, isRemote);
-		return objectId != null?objectId.getName():null;			
+		return objectId != null ? objectId.getName() : null;
 	}
+
 	/**
 	 * 分支指向提交
+	 * 
 	 * @param git
 	 * @param branch
 	 * @return
 	 * @throws GitAPIException
 	 */
 	public static ObjectId getLocalBranchCommit(Git git, String branch) throws GitAPIException {
-		
-		return getBranchCommit(git, branch, false);			
+
+		return getBranchCommit(git, branch, false);
 	}
-	
+
 	/**
 	 * 获取分支指向提交
+	 * 
 	 * @param git
 	 * @param branch
 	 * @param isRemote
@@ -589,22 +621,22 @@ public class GitUtil {
 	 * @throws GitAPIException
 	 */
 	public static ObjectId getBranchCommit(Git git, String branch, boolean isRemote) throws GitAPIException {
-		// setContains与String contains不同，当branch为master,其会识别为refs/heads/master 
+		// setContains与String contains不同，当branch为master,其会识别为refs/heads/master
 		// ".setContains(branch)"
 		ListBranchCommand listBranchCommand = git.branchList();
 		if (isRemote) {
 			listBranchCommand.setListMode(ListMode.REMOTE);
 		}
-		
+
 		List<Ref> branchList = listBranchCommand.call();
 		for (Ref ref : branchList) {
 			String regex = Constants.R_HEADS + "|" + R_REMOTES_ORIGIN;
 			String refName = ref.getName().replaceAll(regex, "");
-			if (refName.equals(branch)) {			
+			if (refName.equals(branch)) {
 				return ref.getObjectId();
 			}
 		}
-		
+
 		return null;
 	}
 }
