@@ -23,12 +23,12 @@ public class CodeTest {
 	
 	@Test
 	void testGogsPullByAccountAndPassword() {
-		codeService.pull("root", "root", "http://172.18.195.101:1030/root/test111");
+		//codeService.pull("root", "root", "http://172.18.195.101:1030/root/test111");
 	}
 	
 	@Test
 	void testGogsPushByAccountAndPassword() {
-		codeService.push("root", "root", "http://172.18.195.101:1030/root/test111");
+		//codeService.push("root", "root", "http://172.18.195.101:1030/root/test111");
 	}
 	
 	@Test

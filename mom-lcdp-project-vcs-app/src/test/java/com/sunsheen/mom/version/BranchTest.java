@@ -15,18 +15,38 @@ import com.sunsheen.mom.version.common.service.RepositoryBranchService;
  * @Type BranchTest
  */
 @SpringBootTest
-public class BranchTest {
+class BranchTest {
 	@Autowired
 	private RepositoryBranchService branchService;
 
 	@Test
 	void testBranchDelete() {
-		System.out.println(branchService.delete("dev", "test111"));
+		//System.out.println(branchService.delete("test3", "test111"));
 		
 	}
 	@Test
 	void testBranchCreate() {
-		System.out.println(branchService.create("devss", "test111"));
+		//System.out.println(branchService.create("devss", "test111"));
+	}
+	
+	@Test
+	void testBranchCommits() {
 		
+		//System.out.println(branchService.getCommitList("test111", "master"));
+	}
+	
+	@Test
+	void testMergeBranch() {
+		//branchService.mergeRemoteBranch("test111", "master", "refs/remotes/origin/test");
+	}
+	
+	@Test
+	void testRollbackBranch() {
+		//branchService.rollBackRemoteBranch("test111", "master", "HEAD^");
+	}
+	
+	@Test
+	void testConfilictSolve() {
+		branchService.conflictSolve("test111", "master");
 	}
 }

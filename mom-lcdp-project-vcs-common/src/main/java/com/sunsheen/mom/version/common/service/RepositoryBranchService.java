@@ -53,10 +53,38 @@ public interface RepositoryBranchService {
 	 * @param targetSourceBranch
 	 * @return
 	 */
-	default Restful mergeBranch(String repository, String sourceBranch, String targetSourceBranch) {
+	default Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
 		return null;
 	}
-
+	/**
+	 * 回滚本地分支
+	 * @param repository
+	 * @param branch
+	 * @param commitId
+	 * @return
+	 */
+	default Restful rollBackLocalBranch(String repository, String branch, String commitId) {
+		return null;
+	}
+	/**
+	 * 回滚远程分支
+	 * @param repository
+	 * @param branch
+	 * @param commitId
+	 * @return
+	 */
+	default Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
+		return null;
+	}
+	/**
+	 * 冲突解决
+	 * @param repository
+	 * @param branch
+	 * @return
+	 */
+	default Restful conflictSolve(String repository, String branch) {
+		return null;
+	}
 	/**
 	 * 分支列表
 	 * 
@@ -64,6 +92,15 @@ public interface RepositoryBranchService {
 	 * @return
 	 */
 	default Restful getBranchList(String repository) {
+		return null;
+	}
+	/**
+	 * 获取分支提交列表
+	 * @param repository
+	 * @param branch
+	 * @return
+	 */
+	default Restful getCommitList(String repository, String branch) {
 		return null;
 	}
 }
