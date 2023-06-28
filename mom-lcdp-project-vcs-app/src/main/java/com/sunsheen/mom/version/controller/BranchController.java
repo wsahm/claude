@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "分支管理")
 @RestController
-@RequestMapping("code")
+@RequestMapping("branch")
 public class BranchController extends BaseController {
 
 
