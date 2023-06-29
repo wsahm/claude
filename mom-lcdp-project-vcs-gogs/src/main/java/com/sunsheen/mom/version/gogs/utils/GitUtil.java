@@ -12,8 +12,10 @@ import org.eclipse.jgit.api.ListBranchCommand;
 import org.eclipse.jgit.api.ListBranchCommand.ListMode;
 import org.eclipse.jgit.api.MergeCommand;
 import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.AnyObjectId;
 import org.eclipse.jgit.lib.Constants;
@@ -176,7 +178,7 @@ public class GitUtil {
 	 * @throws GitAPIException
 	 */
 	public static void add(Git git) throws GitAPIException {
-		add(git, "*");
+		add(git, ".");
 	}
 
 	/**
@@ -211,6 +213,10 @@ public class GitUtil {
 		git.rm().addFilepattern(filePattern).setCached(isCached).call();
 	}
 
+	public static PullResult pull(Git git)  throws GitAPIException {
+		return git.pull().call();
+	}
+	
 	/**
 	 * 从默认分支推送
 	 * 
@@ -638,5 +644,14 @@ public class GitUtil {
 		}
 
 		return null;
+	}
+	
+	/**
+	 * 冲突文件列表
+	 * @param git
+	 */
+	public static List<DiffEntry> getConflictFiles(Git git) throws GitAPIException{
+		
+		return git.diff().setCached(false).call();
 	}
 }
