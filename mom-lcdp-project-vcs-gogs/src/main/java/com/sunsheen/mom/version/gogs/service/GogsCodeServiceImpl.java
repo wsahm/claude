@@ -2,10 +2,14 @@ package com.sunsheen.mom.version.gogs.service;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.api.MergeResult.MergeStatus;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.diff.DiffEntry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -49,13 +53,28 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
 	@Override
 	public Restful pull(String repository) {
-		try {
-			Git git = GitUtil.getGit(gogs.getBaseLocalPath()+repository, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository),gogs.getUsername(), gogs.getPassword());
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath()+repository, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository),gogs.getUsername(), gogs.getPassword())) {
 			PullResult result = git.pull().call();
 			if (result.isSuccessful()) {
 				return Restful.builder().code(Restful.CODE_OK).msg("操作成功").build();
+			} else {
+				// 冲突文件列表
+				MergeResult mergeResult = result.getMergeResult();
+				if (mergeResult.getMergeStatus() == MergeStatus.CONFLICTING) {
+					List<String> conflictFiles = GitUtil.getConflictFiles(git);
+					// 将其持久化，redis、数据库等。在add/commit时删除
+					
+					// 返回冲突详情
+					List<DiffEntry> diffEntries = GitUtil.diffHead(git);
+					StringBuilder conflictDetails = new StringBuilder();
+					for (DiffEntry diffEntry : diffEntries) {
+						conflictDetails.append(GitUtil.convertDiffEntry(git, diffEntry)).append("\n");
+					}
+					return Restful.builder().code(Restful.CODE_ERROR).msg("操作失败，文件冲突").data(conflictDetails).build();
+				}
+				
 			}
-			return Restful.builder().code(Restful.CODE_OK).msg("操作失败").build();
+			return Restful.builder().code(Restful.CODE_ERROR).msg("操作失败").build();
 		} catch (IOException | GitAPIException e) {
 			log.error(e.getMessage(),e);
 		}
@@ -85,14 +104,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
 	@Override
 	public Object push(String account, String password, String repositoryUrl) {
-//		try {
-//			Git git = GogsUtil.getGit(getLocalPath(localPath,account,repositoryUrl), repositoryUrl);
-//			git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider(account, password)).call();
-//		
-//		} catch (IOException | GitAPIException e) {
-//			log.error(e.getMessage(),e);
-//		}
-//		
+
 		return null;
 	}
 

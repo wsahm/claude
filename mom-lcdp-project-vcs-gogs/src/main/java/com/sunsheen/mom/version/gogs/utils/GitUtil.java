@@ -3,31 +3,52 @@
  */
 package com.sunsheen.mom.version.gogs.utils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
+import org.eclipse.jgit.api.DiffCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.ListBranchCommand;
 import org.eclipse.jgit.api.ListBranchCommand.ListMode;
 import org.eclipse.jgit.api.MergeCommand;
 import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.api.PullCommand;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
+import org.eclipse.jgit.api.Status;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.diff.DiffFormatter;
+import org.eclipse.jgit.errors.NoWorkTreeException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
+import org.eclipse.jgit.lib.AbbreviatedObjectId;
 import org.eclipse.jgit.lib.AnyObjectId;
 import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.ObjectLoader;
+import org.eclipse.jgit.lib.ObjectReader;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevTree;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.eclipse.jgit.transport.PushResult;
 import org.eclipse.jgit.transport.RefSpec;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
+import org.eclipse.jgit.treewalk.AbstractTreeIterator;
+import org.eclipse.jgit.treewalk.CanonicalTreeParser;
+import org.eclipse.jgit.treewalk.FileTreeIterator;
+import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.PathFilter;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -213,10 +234,32 @@ public class GitUtil {
 		git.rm().addFilepattern(filePattern).setCached(isCached).call();
 	}
 
-	public static PullResult pull(Git git)  throws GitAPIException {
-		return git.pull().call();
+	/**
+	 * pull
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static PullResult pull(Git git) throws GitAPIException {
+		return pull(git, null);
 	}
-	
+
+	/**
+	 * 
+	 * @param git
+	 * @param remoteBranchName 远程分支名，为空则根据配置文件
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static PullResult pull(Git git, String remoteBranchName) throws GitAPIException {
+		PullCommand pullCommand = git.pull();
+		if (CharSequenceUtil.isNotEmpty(remoteBranchName)) {
+			pullCommand.setRemoteBranchName(remoteBranchName);
+		}
+		return pullCommand.call();
+	}
+
 	/**
 	 * 从默认分支推送
 	 * 
@@ -399,6 +442,17 @@ public class GitUtil {
 	 */
 	public static void checkout(Git git, String branchName) throws GitAPIException {
 		git.checkout().setName(branchName).call();
+	}
+
+	/**
+	 * 
+	 * @param git
+	 * @param branchName
+	 * @param isCreate   是否创建
+	 * @throws GitAPIException
+	 */
+	public static void checkout(Git git, String branchName, boolean isCreate) throws GitAPIException {
+		git.checkout().setName(branchName).setCreateBranch(isCreate).call();
 	}
 
 	/**
@@ -645,13 +699,294 @@ public class GitUtil {
 
 		return null;
 	}
-	
+
 	/**
-	 * 冲突文件列表
+	 * 回滚指定目录或文件
+	 * 
+	 * @param git
+	 * @param path
+	 * @throws GitAPIException
+	 */
+	public static void rollBack(Git git, String path) throws GitAPIException {
+		git.checkout().addPath(path).call();
+	}
+
+	/**
+	 * diff 查看工作区与暂存区差异
+	 * 
 	 * @param git
 	 */
-	public static List<DiffEntry> getConflictFiles(Git git) throws GitAPIException{
+	public static List<DiffEntry> diff(Git git) throws GitAPIException {
+		return diff(git, false);
+	}
+
+	/**
+	 * diff 工作区与暂存区指定路径
+	 * 
+	 * @param git
+	 * @param path
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static List<DiffEntry> diff(Git git, String path) throws GitAPIException {
+		return diff(git, false, path);
+	}
+
+	/**
+	 * diff 工作区与暂存区或暂存区与最新提交
+	 * 
+	 * @param git
+	 * @param isCached 是否查看暂存区与最新提交差异，true为查看
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static List<DiffEntry> diff(Git git, boolean isCached) throws GitAPIException {
+		return diff(git, isCached, "");
+	}
+
+	/**
+	 * diff命令 （工作区与暂存区或暂存区与最新提交）指定路径
+	 * 
+	 * @param git
+	 * @param isCached
+	 * @param path
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static List<DiffEntry> diff(Git git, boolean isCached, String path) throws GitAPIException {
+		DiffCommand diffCommand = git.diff().setCached(isCached);
+		if (CharSequenceUtil.isNotEmpty(path)) {
+			diffCommand.setPathFilter(PathFilter.create(path));
+		}
+
+		return diffCommand.call();
+	}
+
+	/**
+	 * 工作区与最新提交
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 * @throws IOException
+	 */
+	public static List<DiffEntry> diffHead(Git git) throws GitAPIException, IOException {
+		DiffCommand diffCommand = git.diff();
+		Repository repository = git.getRepository();
+		FileTreeIterator worTreeIterator = new FileTreeIterator(repository);
+		RevCommit head = git.log().setMaxCount(1).call().iterator().next();
+		diffCommand.setOldTree(getTreeIterator(repository, head));
+		diffCommand.setNewTree(worTreeIterator);
+		return diffCommand.call();
+	}
+
+	/**
+	 * 对比两个提交
+	 * 
+	 * @param git
+	 * @param oldCommit
+	 * @param newCommit
+	 * @return
+	 * @throws GitAPIException
+	 * @throws IOException
+	 */
+	public static List<DiffEntry> diffCommit(Git git, String oldCommit, String newCommit)
+			throws GitAPIException, IOException {
+		Repository repository = git.getRepository();
+		return diffCommit(git, repository.resolve(oldCommit), repository.resolve(newCommit));
+	}
+
+	/**
+	 * 对比两个提交
+	 * 
+	 * @param git
+	 * @param oldCommit
+	 * @param newCommit
+	 * @return
+	 * @throws GitAPIException
+	 * @throws IOException
+	 */
+	public static List<DiffEntry> diffCommit(Git git, ObjectId oldCommit, ObjectId newCommit)
+			throws GitAPIException, IOException {
+		Repository repository = git.getRepository();
+		return diffCommit(git, repository.parseCommit(oldCommit), repository.parseCommit(newCommit));
+	}
+
+	/**
+	 * 两个提交进行对比
+	 * 
+	 * @param git
+	 * @param oldCommit
+	 * @param newCommit
+	 * @return
+	 * @throws GitAPIException
+	 * @throws IOException
+	 */
+	public static List<DiffEntry> diffCommit(Git git, RevCommit oldCommit, RevCommit newCommit)
+			throws GitAPIException, IOException {
+		DiffCommand diffCommand = git.diff();
+		Repository repository = git.getRepository();
+		diffCommand.setOldTree(getTreeIterator(repository, oldCommit));
+		diffCommand.setNewTree(getTreeIterator(repository, newCommit));
+
+		return diffCommand.call();
+	}
+
+	/**
+	 * diff操作时的tree
+	 * 
+	 * @param repository
+	 * @param commit
+	 * @return
+	 * @throws IOException
+	 */
+	public static AbstractTreeIterator getTreeIterator(Repository repository, RevCommit commit) throws IOException {
+		CanonicalTreeParser treeParser = new CanonicalTreeParser();
+		try (ObjectReader objectReader = repository.newObjectReader()) {
+			treeParser.reset(objectReader, commit.getTree().getId());
+		}
+
+		return treeParser;
+	}
+
+	/**
+	 * 将DiffEntry格式化输出，可获取差异详情，
+	 * 注意：被git管理的文件修改后未提交到暂存区时，由于其DiffEntry的newId在Repository中不存在，进行format时将报错
+	 * 手动修改的会报错，但拉取下的冲突文件也会，不过是.txt文件报错(jgit方式，手动git pull不会)
+	 * 
+	 * @param git
+	 * @param diffEntry
+	 * @return
+	 * @throws IOException
+	 * @throws GitAPIException
+	 */
+	public static String convertDiffEntry(Git git, DiffEntry diffEntry) throws IOException, GitAPIException {
+		Repository repository = git.getRepository();
+		try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+				DiffFormatter diffFormatter = new DiffFormatter(outputStream)) {
+			if (isExist(diffEntry, repository)) {
+				diffFormatter.setRepository(repository);
+				diffFormatter.format(diffEntry);
+				// 获取修改的具体内容
+				return outputStream.toString();
+			}
+			// newId不存在，就先add会分配newId。newId是根据文件hash值获取
+			String path = diffEntry.getNewPath();
+			add(git, path);
+			diffFormatter.setRepository(repository);
+			diffFormatter.format(diffEntry);
+			rm(git, path, true);
+			return outputStream.toString();
+		} catch (IOException e) {
+			e.printStackTrace();
+			throw e;
+		}
+	}
+
+	/**
+	 * DiffEntry的newId是否存在于仓库中
+	 * 
+	 * @param diffEntry
+	 * @param repository
+	 * @return
+	 * @throws IOException
+	 */
+	public static boolean isExist(DiffEntry diffEntry, Repository repository) throws IOException {
+		AbbreviatedObjectId objectId = diffEntry.getNewId();
+
+		try (ObjectReader objectReader = repository.newObjectReader()) {
+			return objectReader.has(objectId.toObjectId());
+		}
+	}
+
+	/**
+	 * 获取仓库中处于冲突状态的文件
+	 * 
+	 * @param git
+	 * @return
+	 * @throws NoWorkTreeException
+	 * @throws GitAPIException
+	 */
+	public static List<String> getConflictFiles(Git git) throws NoWorkTreeException, GitAPIException {
+		Status status = status(git);
+		Set<String> conflictingFiles = status.getConflicting();
+
+		return new ArrayList<>(conflictingFiles);
+	}
+
+	/**
+	 * 获取文件信息
+	 * 
+	 * @param git
+	 * @param commit
+	 * @param isRecursive
+	 * @param path
+	 * @return
+	 * @throws IOException
+	 */
+	public static List<String> getFile(Git git, RevCommit commit, boolean isRecursive, String path) throws IOException {
+		Repository repository = git.getRepository();
+		RevTree tree = commit.getTree();
+
+		try (TreeWalk treeWalk = new TreeWalk(repository)) {
+			treeWalk.addTree(tree);
+			treeWalk.setRecursive(isRecursive);
+			treeWalk.setFilter(PathFilter.create(path));
+			if (isRecursive) {
+				List<String> result = new ArrayList<>();
+				while (treeWalk.next()) {
+					if (treeWalk.getFileMode() == FileMode.REGULAR_FILE) {
+						ObjectId fileId = treeWalk.getObjectId(0);
+						ObjectLoader loader = repository.open(fileId);
+						byte[] contentBytes = loader.getBytes();
+						String content = new String(contentBytes, StandardCharsets.UTF_8);
+						result.add(content);
+					}
+				} 
+				return result;
+			}
+			if (treeWalk.next() && treeWalk.getFileMode() == FileMode.REGULAR_FILE) {
+				ObjectId fileId = treeWalk.getObjectId(0);
+				ObjectLoader loader = repository.open(fileId);
+				byte[] contentBytes = loader.getBytes();
 		
-		return git.diff().setCached(false).call();
+				return Collections.singletonList(new String(contentBytes, StandardCharsets.UTF_8));			
+			} 
+		}
+
+		return Collections.emptyList();
+	}
+
+	/**
+	 * status
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Status status(Git git) throws GitAPIException {
+		return git.status().call();
+	}
+
+	/**
+	 * git stash命令
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static RevCommit createStash(Git git) throws GitAPIException {
+		return git.stashCreate().call();
+	}
+
+	/**
+	 * git stash list命令 可将获取的RevCommit与其父提交比较实现类似于git stash show -p 的效果
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Collection<RevCommit> getStashList(Git git) throws GitAPIException {
+		return git.stashList().call();
 	}
 }
