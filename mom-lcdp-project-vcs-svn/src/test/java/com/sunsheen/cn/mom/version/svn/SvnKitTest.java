@@ -13,6 +13,8 @@ import org.tmatesoft.svn.core.io.SVNRepository;
 import org.tmatesoft.svn.core.io.SVNRepositoryFactory;
 import org.tmatesoft.svn.core.wc.*;
 
+import com.sunsheen.mom.version.svn.utils.SvnUtil;
+
 public class SvnKitTest {
 
     // 用户名和密码
@@ -94,7 +96,7 @@ public class SvnKitTest {
     	//    	String url = base_url + "/branches/test";
     	//    	String localPath = base_localPath + "/zz.txt";
         String commitMessage = "Add file or directory";
-        String url = "svn://172.18.195.101:3690/svn/dd.txt";
+        String url = "svn://172.18.195.101:3690/svn/dd1.txt";
         String localPath = "/Users/wu_tengda/Downloads/svn-test/svn/dd.txt";
         SVNClientManager clientManager = SVNClientManager.newInstance();
         try {
@@ -116,8 +118,40 @@ public class SvnKitTest {
             clientManager.dispose();
         }
     }
+    /**
+     * 创建远程时，其只copy源地址中子文件或目录。当目标地址存在时，会将源地址目录拷过去
+     * @throws SVNException
+     */
+    @Test
+    void createBranch() throws SVNException {
+    	//String baseUrl = "svn://172.18.195.101:3690/svn/";
+    	String baseUrl = "https://zhengfan:8088/svn/demo/";
+    	String sourceURL = baseUrl + "trunk";
+    	String destinationURL = baseUrl + "branches/test-branch";
+    	SVNURL srcSVNURL = SVNURL.parseURIEncoded(sourceURL);
+    	SVNURL dstSVNURL = SVNURL.parseURIEncoded(destinationURL);
 
+    	SVNCopyClient copyClient = SVNClientManager.newInstance().getCopyClient();
+    	copyClient.doCopy(new SVNCopySource[] { new SVNCopySource(SVNRevision.HEAD, SVNRevision.HEAD, srcSVNURL) },
+                dstSVNURL,
+                false,
+                false,
+                false,
+                "Creating a new branch",
+                null);
+    	
 
+    }
+    
+    
+    @Test
+    void deleteBranch() throws SVNException {
+		String url = "svn://172.18.195.101:3690/svn/branches/test-branch";
+    	//String url = "https://zhengfan:8088/svn/demo/branches/test";
+		SVNCommitInfo commitInfo = SvnUtil.deleteBranch(url, "del");
+		System.out.println(commitInfo);
+    }
+    
     private void listFiles(File file) {
         if (file.isDirectory()) {
             File[] files = file.listFiles();
