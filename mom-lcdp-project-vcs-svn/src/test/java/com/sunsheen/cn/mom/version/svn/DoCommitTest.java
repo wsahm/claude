@@ -21,7 +21,7 @@ import org.tmatesoft.svn.core.wc.SVNWCUtil;
  * @Date 2023年7月3日
  * @Type DoCommit
  */
-public class DoCommit {
+public class DoCommitTest {
 	// 声明SVN客户端管理类
 	private static SVNClientManager ourClientManager;
 
