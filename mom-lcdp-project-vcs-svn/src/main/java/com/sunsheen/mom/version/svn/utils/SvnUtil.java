@@ -19,6 +19,7 @@ import org.tmatesoft.svn.core.wc.SVNClientManager;
 import org.tmatesoft.svn.core.wc.SVNCommitClient;
 import org.tmatesoft.svn.core.wc.SVNCopyClient;
 import org.tmatesoft.svn.core.wc.SVNCopySource;
+import org.tmatesoft.svn.core.wc.SVNDiffClient;
 import org.tmatesoft.svn.core.wc.SVNRevision;
 import org.tmatesoft.svn.core.wc.SVNStatus;
 import org.tmatesoft.svn.core.wc.SVNUpdateClient;
@@ -309,48 +310,48 @@ public class SvnUtil {
 	 * 回滚工作区到指定版本
 	 * 
 	 * @param path     回滚的本地路径
-	 * @param rivision 版本
+	 * @param revision 版本
 	 * @param username 用户名
 	 * @param password 密码
 	 * @return 回滚后的版本号
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(String path, long rivision, String username, String password)
+	public static long[] rollBackWorkCopy(String path, long revision, String username, String password)
 			throws SVNException {
-		return rollBackWorkCopy(path, SVNRevision.create(rivision), username, password);
+		return rollBackWorkCopy(path, SVNRevision.create(revision), username, password);
 	}
 
 	/**
 	 * 回滚工作区至指定版本
 	 * 
 	 * @param path
-	 * @param rivision
+	 * @param revision
 	 * @param username
 	 * @param password
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(String path, SVNRevision rivision, String username, String password)
+	public static long[] rollBackWorkCopy(String path, SVNRevision revision, String username, String password)
 			throws SVNException {
 		File file = FileUtil.mkdir(path);
-		return rollBackWorkCopy(new File[] { file }, rivision, username, password);
+		return rollBackWorkCopy(new File[] { file }, revision, username, password);
 	}
 
 	/**
 	 * 回滚工作区至指定版本
 	 * 
 	 * @param path
-	 * @param rivision
+	 * @param revision
 	 * @param username
 	 * @param password
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(File[] path, SVNRevision rivision, String username, String password)
+	public static long[] rollBackWorkCopy(File[] path, SVNRevision revision, String username, String password)
 			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
-			return clientManager.getUpdateClient().doUpdate(path, rivision, SVNDepth.INFINITY, true, false);
+			return clientManager.getUpdateClient().doUpdate(path, revision, SVNDepth.INFINITY, true, false);
 		} finally {
 			clientManager.dispose();
 		}
@@ -401,26 +402,129 @@ public class SvnUtil {
 		}
 
 	}
+
 	/**
 	 * diff 远程地址的不同版本
+	 * 
 	 * @param url
 	 * @param prevision
-	 * @param rivision
+	 * @param revision
 	 * @param username
 	 * @param password
 	 * @return
 	 * @throws SVNException
 	 * @throws IOException
 	 */
-	public static String diff(String url, SVNRevision prevision, SVNRevision rivision, String username, String password)
+	public static String diff(String url, SVNRevision prevision, SVNRevision revision, String username, String password)
 			throws SVNException, IOException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 
 		try (OutputStream result = new ByteArrayOutputStream()) {
 			SVNURL svnUrl = SVNURL.parseURIEncoded(url);
-			clientManager.getDiffClient().doDiff(svnUrl, SVNRevision.HEAD, prevision, rivision, SVNDepth.INFINITY,
+			clientManager.getDiffClient().doDiff(svnUrl, SVNRevision.HEAD, prevision, revision, SVNDepth.INFINITY,
 					false, result);
-			
+
+			return result.toString();
+		} finally {
+			clientManager.dispose();
+		}
+	}
+
+	/**
+	 * 比较单个文件的不同版本
+	 * 
+	 * @param path
+	 * @param prevision
+	 * @param revision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 * @throws IOException
+	 */
+	public static String diff(File path, SVNRevision prevision, SVNRevision revision, String username, String password)
+			throws SVNException, IOException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+
+		try (OutputStream result = new ByteArrayOutputStream()) {
+
+			clientManager.getDiffClient().doDiff(path, SVNRevision.HEAD, prevision, revision, SVNDepth.INFINITY, false,
+					result, null);
+
+			return result.toString();
+		} finally {
+			clientManager.dispose();
+		}
+	}
+
+	/**
+	 * diff 两个远程url之间
+	 * 
+	 * @param srcUrl
+	 * @param srcRevision
+	 * @param dstUrl
+	 * @param dstRevision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 * @throws IOException
+	 */
+	public static String diff(String srcUrl, SVNRevision srcRevision, String dstUrl, SVNRevision dstRevision,
+			String username, String password) throws SVNException, IOException {
+		return diff(SVNURL.parseURIEncoded(srcUrl), srcRevision, SVNURL.parseURIEncoded(dstUrl), dstRevision, username,
+				password);
+	}
+
+	/**
+	 * diff 两个远程url之间
+	 * 
+	 * @param srcsvnUrl
+	 * @param srcRevision
+	 * @param dstSvnUrl
+	 * @param dstRevision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 * @throws IOException
+	 */
+	public static String diff(SVNURL srcsvnUrl, SVNRevision srcRevision, SVNURL dstSvnUrl, SVNRevision dstRevision,
+			String username, String password) throws SVNException, IOException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+
+		try (OutputStream result = new ByteArrayOutputStream()) {
+			clientManager.getDiffClient().doDiff(srcsvnUrl, srcRevision, dstSvnUrl, dstRevision, SVNDepth.INFINITY,
+					false, result);
+
+			return result.toString();
+		} finally {
+			clientManager.dispose();
+		}
+	}
+
+	/**
+	 * diff 功能与比较两个url相同
+	 * 
+	 * @param srcFilePath 源路径
+	 * @param srcRevision 版本号
+	 * @param dstFilePath 目标路径
+	 * @param dstRevision 目标版本号
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 * @throws IOException
+	 */
+	public static String diff(File srcFilePath, SVNRevision srcRevision, File dstFilePath, SVNRevision dstRevision,
+			String username, String password) throws SVNException, IOException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+
+		try (OutputStream result = new ByteArrayOutputStream()) {
+			SVNDiffClient diffClient = clientManager.getDiffClient();
+			diffClient.setGitDiffFormat(true);
+			diffClient.doDiff(srcFilePath, srcRevision, dstFilePath, dstRevision, SVNDepth.INFINITY, false, result,
+					null);
 			return result.toString();
 		} finally {
 			clientManager.dispose();
@@ -484,7 +588,7 @@ public class SvnUtil {
 			ISVNStatusHandler handler = status -> result[0] = status;
 			clientManager.getStatusClient().doStatus(path, revision, depth, remote, reportAll, includeIgnored,
 					collectParentExternals, handler, changeLists);
-			
+
 			return result[0];
 		} finally {
 			clientManager.dispose();

@@ -20,6 +20,7 @@ import org.tmatesoft.svn.core.wc.SVNCopySource;
 import org.tmatesoft.svn.core.wc.SVNRevision;
 import org.tmatesoft.svn.core.wc.SVNUpdateClient;
 import org.tmatesoft.svn.core.wc.SVNWCUtil;
+import org.tmatesoft.svn.core.wc2.SvnTarget;
 
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
@@ -70,6 +71,7 @@ public class SvnKitTest {
 		String url = base_url + "/branches/test";
 		String localPath = base_localPath + "/demo-trunk";
 		String commitMessage = "Commit message";
+		
 		try {
 			SVNRepository repository = SVNRepositoryFactory.create(SVNURL.parseURIEncoded(url));
 			ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
@@ -169,7 +171,6 @@ public class SvnKitTest {
 			SvnUtil.mergeBranch(srcUrl, targetUrl, path, username, password);
 			//SvnUtil.mergeBranch(targetUrl, path, username, password);
 		} catch (Exception e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 	}
@@ -182,7 +183,6 @@ public class SvnKitTest {
 			System.out.println(Arrays.toString(t));
 			SvnUtil.revert(path, username, password);
 		} catch (SVNException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 	}
@@ -194,7 +194,6 @@ public class SvnKitTest {
 		try {
 			SvnUtil.status(new File(path), null, username, password);
 		} catch (SVNException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 	}
@@ -204,9 +203,35 @@ public class SvnKitTest {
 	void diffRemote() {
 		String url = "https://zhengfan:8088/svn/demo/branches/dev";
 		try {
-			SvnUtil.diff(url, SVNRevision.create(23),SVNRevision.HEAD, username, password);
+			String result = SvnUtil.diff(url, SVNRevision.create(23),SVNRevision.HEAD, username, password);
+			System.out.println(result);
 		} catch (SVNException | IOException e) {
-			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
+	
+	@Test
+	void diffTwoRemote() {
+		String url = "https://zhengfan:8088/svn/demo/branches/dev/s/readbe.txt";
+		String dstUrl = "https://zhengfan:8088/svn/demo/branches/dev/readbe.txt";
+		try {
+			String result = SvnUtil.diff(url, SVNRevision.HEAD, dstUrl, SVNRevision.HEAD,username, password);
+			System.out.println(result);
+		} catch (SVNException | IOException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	@Test
+	void diffTwoWorkCopy() {
+		String url = base_localPath + "/zz/s/readbe.txt";
+		String dstUrl = base_localPath + "/zz/readbe.txt";
+		try {
+			System.out.println(SvnTarget.fromFile(new File(dstUrl), SVNRevision.HEAD));
+			String result = SvnUtil.diff(new File(url), SVNRevision.HEAD, new File(dstUrl), SVNRevision.HEAD,username, password);
+			System.out.println(result);
+		} catch (SVNException | IOException e) {
 			e.printStackTrace();
 		}
 	}
