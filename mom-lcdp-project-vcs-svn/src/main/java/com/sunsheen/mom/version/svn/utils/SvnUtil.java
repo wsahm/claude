@@ -3,14 +3,24 @@
  */
 package com.sunsheen.mom.version.svn.utils;
 
+import java.io.File;
+import java.util.Collection;
+
 import org.tmatesoft.svn.core.SVNCommitInfo;
+import org.tmatesoft.svn.core.SVNDepth;
 import org.tmatesoft.svn.core.SVNException;
 import org.tmatesoft.svn.core.SVNURL;
+import org.tmatesoft.svn.core.auth.ISVNAuthenticationManager;
 import org.tmatesoft.svn.core.wc.SVNClientManager;
 import org.tmatesoft.svn.core.wc.SVNCommitClient;
 import org.tmatesoft.svn.core.wc.SVNCopyClient;
 import org.tmatesoft.svn.core.wc.SVNCopySource;
 import org.tmatesoft.svn.core.wc.SVNRevision;
+import org.tmatesoft.svn.core.wc.SVNUpdateClient;
+import org.tmatesoft.svn.core.wc.SVNWCUtil;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 
 /**
  * svn操作
@@ -25,7 +35,42 @@ public class SvnUtil {
 	}
 
 	/**
-	 * 创建分支，相当于svn copy命令，当目标地址存在时，会将源地址目录拷贝过去
+	 * 获取svn客户端, 若直接newInstance获取则是该工作区下的.svn获取的，当用户名密码更新时，其需要重新update方可保存新认证信息
+	 * 
+	 * @param username
+	 * @param password
+	 * @return
+	 */
+	public static SVNClientManager getSvnClient(String username, String password) {
+		if (CharSequenceUtil.isEmpty(username) || CharSequenceUtil.isEmpty(password)) {
+			return SVNClientManager.newInstance();
+		}
+		ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username,
+				password.toCharArray());
+		return SVNClientManager.newInstance(SVNWCUtil.createDefaultOptions(true), authManager);
+	}
+
+	/**
+	 * checkout
+	 * 
+	 * @param url
+	 * @param localPath
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long checkout(String url, String localPath, String username, String password) throws SVNException {
+		SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+		SVNClientManager clientManager = getSvnClient(username, password);
+		// 执行checkout操作
+		SVNUpdateClient updateClient = clientManager.getUpdateClient();
+		return updateClient.doCheckout(svnUrl, new File(localPath), SVNRevision.HEAD, SVNRevision.HEAD,
+				SVNDepth.INFINITY, false);
+	}
+
+	/**
+	 * 创建分支，相当于svn copy命令，当目标地址存在时，会将源地址目录拷贝过去 本地用户名密码正确时可用
 	 * 
 	 * @param srcUrl    源地址
 	 * @param dstUrl    目标地址
@@ -38,7 +83,7 @@ public class SvnUtil {
 	}
 
 	/**
-	 * 创建分支，相当于svn copy命令
+	 * 创建分支，相当于svn copy命令。 本地用户名密码正确时可用
 	 * 
 	 * @param srcUrl        源地址
 	 * @param dstUrl        目标地址
@@ -50,16 +95,34 @@ public class SvnUtil {
 	 */
 	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
 			SVNRevision endRevision) throws SVNException {
+		return createBranch(srcUrl, dstUrl, commitMsg, beginRevision, endRevision, null, null);
+	}
+
+	/**
+	 * 创建分支，相当于svn copy命令, 有用户名与密码
+	 * 
+	 * @param srcUrl        源地址
+	 * @param dstUrl        目标地址
+	 * @param commitMsg     提交信息
+	 * @param beginRevision 开始版本
+	 * @param endRevision   结束版本
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
+			SVNRevision endRevision, String username, String password) throws SVNException {
 		SVNURL srcSvnUrl = SVNURL.parseURIEncoded(srcUrl);
 		SVNURL dstSvnUrl = SVNURL.parseURIEncoded(dstUrl);
-
-		SVNCopyClient copyClient = SVNClientManager.newInstance().getCopyClient();
+		SVNClientManager clientManager = getSvnClient(username, password);
+		SVNCopyClient copyClient = clientManager.getCopyClient();
 		return copyClient.doCopy(new SVNCopySource[] { new SVNCopySource(beginRevision, endRevision, srcSvnUrl) },
 				dstSvnUrl, false, false, false, commitMsg, null);
 	}
 
 	/**
-	 * 删除分支
+	 * 删除分支。 本地用户名密码正确时可用
 	 * 
 	 * @param url
 	 * @param commitMsg
@@ -67,9 +130,289 @@ public class SvnUtil {
 	 * @throws SVNException
 	 */
 	public static SVNCommitInfo deleteBranch(String url, String commitMsg) throws SVNException {
-		SVNCommitClient commitClient = SVNClientManager.newInstance().getCommitClient();
+		return deleteBranch(url, commitMsg, null, null);
+	}
+
+	/**
+	 * 删除分支
+	 * 
+	 * @param url
+	 * @param commitMsg
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static SVNCommitInfo deleteBranch(String url, String commitMsg, String username, String password)
+			throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		SVNCommitClient commitClient = clientManager.getCommitClient();
 		SVNURL svnUrl = SVNURL.parseURIEncoded(url);
 
 		return commitClient.doDelete(new SVNURL[] { svnUrl }, commitMsg);
+	}
+
+	/**
+	 * 切换分支，使用默认客户端，用户名密码正确时可直接使用这个
+	 * 
+	 * @param path
+	 * @param url
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long switchBranch(String path, String url) throws SVNException {
+		return switchBranch(path, url, null, null);
+	}
+
+	/**
+	 * 切换分支
+	 * 
+	 * @param path     本地路径
+	 * @param url      分支路径
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long switchBranch(String path, String url, String username, String password) throws SVNException {
+		return switchBranch(path, url, true, false, username, password);
+	}
+
+	/**
+	 * 切换分支
+	 * 
+	 * @param path                         本地路径
+	 * @param url                          分支地址
+	 * @param allowUnversionedObstructions 是否允许存在未被版本控制的文件或目录，true为允许
+	 * @param depthIsSticky                指示更新深度是否为粘性（sticky）的。如果设置为
+	 *                                     true，则更新深度会被保存下来，并应用于后续操作；如果设置为
+	 *                                     false，则更新深度仅适用于当前操作。
+	 * @param username                     用户名
+	 * @param password                     密码
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long switchBranch(String path, String url, boolean allowUnversionedObstructions,
+			boolean depthIsSticky, String username, String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+		File file = new File(path);
+		return clientManager.getUpdateClient().doSwitch(file, svnUrl, SVNRevision.HEAD, SVNRevision.HEAD,
+				SVNDepth.INFINITY, allowUnversionedObstructions, depthIsSticky);
+	}
+
+	/**
+	 * 合并
+	 * 
+	 * @param srcUrl
+	 * @param dstUrl
+	 * @param workDirPath
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 * 
+	 * @deprecated 报空指针异常
+	 */
+	@Deprecated
+	public static void mergeBranch(String srcUrl, String dstUrl, String workDirPath, String username, String password)
+			throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(srcUrl);
+		SVNURL targetSvnUrl = SVNURL.parseURIEncoded(dstUrl);
+		File dstPath = FileUtil.mkdir(workDirPath);
+		clientManager.getDiffClient().doMerge(sourceSvnUrl, SVNRevision.HEAD, targetSvnUrl, SVNRevision.HEAD, dstPath,
+				SVNDepth.INFINITY, false, false, false, false);
+	}
+
+	/**
+	 * 合并分支最新版本到工作区
+	 * 
+	 * @param url
+	 * @param workDirPath
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void mergeBranch(String url, String workDirPath, String username, String password)
+			throws SVNException {
+		mergeBranch(url, workDirPath, SVNRevision.HEAD, username, password);
+	}
+
+	/**
+	 * 合并分支指定版本到工作区
+	 * 
+	 * @param url
+	 * @param workDirPath
+	 * @param revision    分支版本
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void mergeBranch(String url, String workDirPath, SVNRevision revision, String username,
+			String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(url);
+		File dstPath = FileUtil.mkdir(workDirPath);
+		clientManager.getDiffClient().doMergeReIntegrate(sourceSvnUrl, revision, dstPath, false);
+	}
+
+	/**
+	 * 回滚工作区（update to rivision）到最新
+	 * 
+	 * @param path     需要回滚的路径
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long[] rollBackWorkCopy(String path, String username, String password) throws SVNException {
+		return rollBackWorkCopy(path, SVNRevision.HEAD, username, password);
+	}
+
+	/**
+	 * 回滚工作区到指定版本
+	 * 
+	 * @param path     回滚的本地路径
+	 * @param rivision 版本
+	 * @param username 用户名
+	 * @param password 密码
+	 * @return 回滚后的版本号
+	 * @throws SVNException
+	 */
+	public static long[] rollBackWorkCopy(String path, long rivision, String username, String password)
+			throws SVNException {
+		return rollBackWorkCopy(path, SVNRevision.create(rivision), username, password);
+	}
+
+	/**
+	 * 回滚工作区至指定版本
+	 * 
+	 * @param path
+	 * @param rivision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long[] rollBackWorkCopy(String path, SVNRevision rivision, String username, String password)
+			throws SVNException {
+		File file = FileUtil.mkdir(path);
+		return rollBackWorkCopy(new File[] { file }, rivision, username, password);
+	}
+
+	/**
+	 * 回滚工作区至指定版本
+	 * 
+	 * @param path
+	 * @param rivision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long[] rollBackWorkCopy(File[] path, SVNRevision rivision, String username, String password)
+			throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		return clientManager.getUpdateClient().doUpdate(path, rivision, SVNDepth.INFINITY, true, false);
+	}
+
+	/**
+	 * revert命令，与用户名密码无关
+	 * 
+	 * @param path
+	 * @throws SVNException
+	 */
+	public static void revert(String path) throws SVNException {
+		revert(path, null, null);
+	}
+
+	/**
+	 * revert
+	 * 
+	 * @param path
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void revert(String path, String username, String password) throws SVNException {
+		File file = FileUtil.mkdir(path);
+		// 不指定revert文件名列表，则根据路径与深度进行还原
+		revert(new File[] { file }, SVNDepth.INFINITY, null, username, password);
+	}
+
+	/**
+	 * revert
+	 * 
+	 * @param path
+	 * @param depth
+	 * @param changeLists 需要revert的文件名列表，不为空时在列表中才会revert
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void revert(File[] path, SVNDepth depth, Collection<String> changeLists, String username,
+			String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		clientManager.getWCClient().doRevert(path, depth, changeLists);
+	}
+
+	public static void diff(String srcUrl, String dstUrl, String username, String password) {
+//		SVNClientManager clientManager = getSvnClient(username, password);
+//		clientManager.getDiffClient().doDiff(null, null, null, null, null, false, null);
+	}
+	/**
+	 * status
+	 * 
+	 * @param path
+	 * @param changeLists
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long status(File path, final Collection<String> changeLists, String username, String password)
+			throws SVNException {
+		return status(path, SVNRevision.HEAD, SVNDepth.INFINITY, changeLists, username, password);
+	}
+
+	/**
+	 * status
+	 * 
+	 * @param path
+	 * @param revision
+	 * @param depth
+	 * @param changeLists
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long status(File path, SVNRevision revision, SVNDepth depth, final Collection<String> changeLists,
+			String username, String password) throws SVNException {
+		return status(path, revision, depth, false, false, false, false, changeLists, username, password);
+	}
+
+	/**
+	 * status
+	 * 
+	 * @param path                   本地路径
+	 * @param revision               版本
+	 * @param depth                  深度
+	 * @param remote                 是否获取远程状态
+	 * @param reportAll              是否报告所有状态，包括未修改的项目。如果设置为 true，则所有项目都会报告状态；如果设置为
+	 *                               false，则只报告与版本库不一致的项目。
+	 * @param includeIgnored         指定是否包含被忽略的项目的状态。 .svnignore 文件
+	 * @param collectParentExternals 指定是否收集父级目录的外部定义（svn external）
+	 * @param changeLists            文件名列表，用于过滤，在其中才筛选
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static long status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
+			boolean includeIgnored, boolean collectParentExternals, final Collection<String> changeLists,
+			String username, String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		return clientManager.getStatusClient().doStatus(path, revision, depth, remote, reportAll, includeIgnored,
+				collectParentExternals, null, changeLists);
 	}
 }

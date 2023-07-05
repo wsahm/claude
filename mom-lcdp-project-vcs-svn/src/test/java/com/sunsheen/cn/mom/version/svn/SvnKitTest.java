@@ -1,7 +1,7 @@
 package com.sunsheen.cn.mom.version.svn;
 
-
 import java.io.File;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 import org.tmatesoft.svn.core.SVNCommitInfo;
@@ -17,151 +17,178 @@ import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
 public class SvnKitTest {
 
-    // 用户名和密码
-    private String username = "admin";
-    private String password = "admin";
-    //String base_url = "svn://172.18.195.101:3690";
-    //String base_localPath = "/Users/wu_tengda/Downloads/svn-test";
-    String base_url = "https://zhengfan:8088/svn/demo";
-    String base_localPath = "/Users/wu_tengda/Downloads/svn-test/demo-trunk";
+	// 用户名和密码
+	private String username = "admin";
+	private String password = "admin";
+	// String base_url = "svn://172.18.195.101:3690";
+	String base_localPath = "/Users/wu_tengda/Downloads/svn-test";
+	String base_url = "https://zhengfan:8088/svn/demo";
 
-    @Test
-    public void pull() {
-//        String url = base_url + "/svn";
-//        String localPath = "/Users/wu_tengda/Downloads/svn-test/svn";
-    	String url = base_url + "/branches/test";
-    	String localPath = base_localPath;
-        SVNURL svnUrl;
-        SVNClientManager clientManager;
+	@Test
+	public void pull() {
+		//        String url = base_url + "/svn";
+		//        String localPath = "/Users/wu_tengda/Downloads/svn-test/svn";
+		String url = base_url + "/branches/test";
+		String localPath = base_localPath+"/demo-trunk";
+		SVNURL svnUrl;
+		SVNClientManager clientManager;
 
-        try {
-            // 创建SVN库的URL
-            svnUrl = SVNURL.parseURIEncoded(url);
+		try {
+			// 创建SVN库的URL
+			svnUrl = SVNURL.parseURIEncoded(url);
 
-            // 创建SVN客户端管理器，并设置用户身份认证信息
-            ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
-            clientManager = SVNClientManager.newInstance(SVNWCUtil.createDefaultOptions(true), authManager);
+			// 创建SVN客户端管理器，并设置用户身份认证信息
+			ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
+			clientManager = SVNClientManager.newInstance(SVNWCUtil.createDefaultOptions(true), authManager);
 
-            // 执行checkout操作
-            SVNUpdateClient updateClient = clientManager.getUpdateClient();
-            long revision = updateClient.doCheckout(svnUrl, new File(localPath), SVNRevision.HEAD, SVNRevision.HEAD, SVNDepth.INFINITY, false);
+			// 执行checkout操作
+			SVNUpdateClient updateClient = clientManager.getUpdateClient();
+			long revision = updateClient.doCheckout(svnUrl, new File(localPath), SVNRevision.HEAD, SVNRevision.HEAD,
+					SVNDepth.INFINITY, false);
 
-            // 列出本地目录中的文件
-            listFiles(new File(localPath));
+			// 列出本地目录中的文件
+			listFiles(new File(localPath));
 
-            System.out.println("Checkout完成，最新的修订版本号为: " + revision);
-        } catch (SVNException e) {
-            e.printStackTrace();
-        }
-    }
+			System.out.println("Checkout完成，最新的修订版本号为: " + revision);
+		} catch (SVNException e) {
+			e.printStackTrace();
+		}
+	}
 
-    @Test
-    public void push() {
-        //String url = base_url + "/svn";
-    	//String localPath = base_localPath + "/svn";
-    	String url = base_url + "/branches/test";
-    	String localPath = base_localPath;
-        String commitMessage = "Commit message";
-        try {
-            SVNRepository repository = SVNRepositoryFactory.create(SVNURL.parseURIEncoded(url));
-            ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
-            repository.setAuthenticationManager(authManager);
+	@Test
+	public void push() {
+		// String url = base_url + "/svn";
+		// String localPath = base_localPath + "/svn";
+		String url = base_url + "/branches/test";
+		String localPath = base_localPath + "/demo-trunk";
+		String commitMessage = "Commit message";
+		try {
+			SVNRepository repository = SVNRepositoryFactory.create(SVNURL.parseURIEncoded(url));
+			ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
+			repository.setAuthenticationManager(authManager);
 
-            SVNClientManager clientManager = SVNClientManager.newInstance();
-            SVNCommitClient commitClient = clientManager.getCommitClient();
+			SVNClientManager clientManager = SVNClientManager.newInstance();
+			SVNCommitClient commitClient = clientManager.getCommitClient();
 
-            SVNCommitPacket commitPacket = commitClient.doCollectCommitItems(
-                    new File[]{new File(localPath)},
-                    false,
-                    false,
-                    SVNDepth.INFINITY,
-                    null
-            );
+			SVNCommitPacket commitPacket = commitClient.doCollectCommitItems(new File[] { new File(localPath) }, false,
+					false, SVNDepth.INFINITY, null);
 
-            SVNCommitInfo commitInfo = commitClient.doCommit(commitPacket, false, commitMessage);
-            System.out.println(commitInfo.getErrorMessage());
-            System.out.println("Commit successful! New revision: " + commitInfo.getNewRevision());
-        } catch (SVNException e) {
-            System.err.println("Commit failed: " + e.getMessage());
-        }
-    }
+			SVNCommitInfo commitInfo = commitClient.doCommit(commitPacket, false, commitMessage);
+			System.out.println(commitInfo.getErrorMessage());
+			System.out.println("Commit successful! New revision: " + commitInfo.getNewRevision());
+		} catch (SVNException e) {
+			System.err.println("Commit failed: " + e.getMessage());
+		}
+	}
 
-    /**
-     * 这个方法调用的是import
-     */
-    @Test
-    public void add() {
-        //String url = base_url + "/svn";
-        //String localPath = base_localPath + "/svn/222.txt";
-    	//    	String url = base_url + "/branches/test";
-    	//    	String localPath = base_localPath + "/zz.txt";
-        String commitMessage = "Add file or directory";
-        String url = "svn://172.18.195.101:3690/svn/dd1.txt";
-        String localPath = "/Users/wu_tengda/Downloads/svn-test/svn/dd.txt";
-        SVNClientManager clientManager = SVNClientManager.newInstance();
-        try {
-        	SVNURL svnUrl = SVNURL.parseURIEncoded(url);
-            ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
-            clientManager.setAuthenticationManager(authManager);  
-            File commitFile = new File(localPath);
-            // 看注释,提交file时，svnUrl为远程仓库中的文件
-            SVNCommitInfo commitInfo = clientManager.getCommitClient().doImport(commitFile, svnUrl, commitMessage, null, false, false, SVNDepth.INFINITY);
-            if (commitInfo != null && commitInfo.getNewRevision() >= 0) {
-                System.out.println("Add successful! New revision: " + commitInfo.getNewRevision());
-            } else {
-                System.out.println("Add failed.");
-            }
-        } catch (SVNException e) {
-            System.err.println("Add failed: " + e.getMessage());
-            e.printStackTrace();
-        } finally {
-            clientManager.dispose();
-        }
-    }
-    /**
-     * 创建远程时，其只copy源地址中子文件或目录。当目标地址存在时，会将源地址目录拷过去
-     * @throws SVNException
-     */
-    @Test
-    void createBranch() throws SVNException {
-    	//String baseUrl = "svn://172.18.195.101:3690/svn/";
-    	String baseUrl = "https://zhengfan:8088/svn/demo/";
-    	String sourceURL = baseUrl + "trunk";
-    	String destinationURL = baseUrl + "branches/test-branch";
-    	SVNURL srcSVNURL = SVNURL.parseURIEncoded(sourceURL);
-    	SVNURL dstSVNURL = SVNURL.parseURIEncoded(destinationURL);
+	/**
+	 * 这个方法调用的是import
+	 */
+	@Test
+	public void add() {
+		String commitMessage = "Add file or directory";
+		String url = "svn://172.18.195.101:3690/svn/dd1.txt";
+		String localPath = "/Users/wu_tengda/Downloads/svn-test/svn/dd.txt";
+		SVNClientManager clientManager = SVNClientManager.newInstance();
+		try {
+			SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+			ISVNAuthenticationManager authManager = SVNWCUtil.createDefaultAuthenticationManager(username, password);
+			clientManager.setAuthenticationManager(authManager);
+			File commitFile = new File(localPath);
+			// 看注释,提交file时，svnUrl为远程仓库中的文件
+			SVNCommitInfo commitInfo = clientManager.getCommitClient().doImport(commitFile, svnUrl, commitMessage, null,
+					false, false, SVNDepth.INFINITY);
+			if (commitInfo != null && commitInfo.getNewRevision() >= 0) {
+				System.out.println("Add successful! New revision: " + commitInfo.getNewRevision());
+			} else {
+				System.out.println("Add failed.");
+			}
+		} catch (SVNException e) {
+			System.err.println("Add failed: " + e.getMessage());
+			e.printStackTrace();
+		} finally {
+			clientManager.dispose();
+		}
+	}
 
-    	SVNCopyClient copyClient = SVNClientManager.newInstance().getCopyClient();
-    	copyClient.doCopy(new SVNCopySource[] { new SVNCopySource(SVNRevision.HEAD, SVNRevision.HEAD, srcSVNURL) },
-                dstSVNURL,
-                false,
-                false,
-                false,
-                "Creating a new branch",
-                null);
-    	
+	/**
+	 * 创建远程时，其只copy源地址中子文件或目录。当目标地址存在时，会将源地址目录拷过去
+	 * 
+	 * @throws SVNException
+	 */
+	@Test
+	void createBranch() throws SVNException {
+		// String baseUrl = "svn://172.18.195.101:3690/svn/";
+		String baseUrl = "https://zhengfan:8088/svn/demo/";
+		String sourceURL = baseUrl + "/branches/dev";
+		String destinationURL = baseUrl + "branches/devs";
+		SVNURL srcSVNURL = SVNURL.parseURIEncoded(sourceURL);
+		SVNURL dstSVNURL = SVNURL.parseURIEncoded(destinationURL);
 
-    }
-    
-    
-    @Test
-    void deleteBranch() throws SVNException {
+		SVNCopyClient copyClient = SVNClientManager.newInstance().getCopyClient();
+		copyClient.doCopy(new SVNCopySource[] { new SVNCopySource(SVNRevision.HEAD, SVNRevision.HEAD, srcSVNURL) },
+				dstSVNURL, false, false, false, "Creating a new branch", null);
+	}
+
+	@Test
+	void deleteBranch() throws SVNException {
 		String url = "svn://172.18.195.101:3690/svn/branches/test-branch";
-    	//String url = "https://zhengfan:8088/svn/demo/branches/test";
+		// String url = "https://zhengfan:8088/svn/demo/branches/test";
 		SVNCommitInfo commitInfo = SvnUtil.deleteBranch(url, "del");
 		System.out.println(commitInfo);
-    }
-    
-    private void listFiles(File file) {
-        if (file.isDirectory()) {
-            File[] files = file.listFiles();
-            if (files != null) {
-                for (File f : files) {
-                    listFiles(f);
-                }
-            }
-        } else {
-            System.out.println(file.getAbsolutePath());
-        }
-    }
+	}
+
+	@Test
+	void switchBranch() {
+		String url = "https://zhengfan:8088/svn/demo/branches/dev";
+		String path = "/Users/wu_tengda/Downloads/svn-test/zz";
+		//    	String url = "svn://172.18.195.101/svn/branches/test";
+		//    	String path = "/Users/wu_tengda/Downloads/svn-test/svn/trunk";
+		try {
+			SvnUtil.switchBranch(path, url, true, false, username, password);
+		} catch (SVNException e) {
+
+			e.printStackTrace();
+		}
+	}
+	
+	@Test
+	void mergeBranch() {
+		String srcUrl = "https://zhengfan:8088/svn/demo/branches/dev";
+		String targetUrl = "https://zhengfan:8088/svn/demo/branches/devs";
+		String path = "/Users/wu_tengda/Downloads/svn-test/zz";
+		try {
+			SvnUtil.mergeBranch(srcUrl, targetUrl, path, username, password);
+			//SvnUtil.mergeBranch(targetUrl, path, username, password);
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
+	@Test
+	void rollbackAndRevertWorkCopy() {
+		try {
+			String path = base_localPath+"/zz";
+			long[] t = SvnUtil.rollBackWorkCopy(path, username, password);
+			System.out.println(Arrays.toString(t));
+			SvnUtil.revert(path, username, password);
+		} catch (SVNException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+
+	private void listFiles(File file) {
+		if (file.isDirectory()) {
+			File[] files = file.listFiles();
+			if (files != null) {
+				for (File f : files) {
+					listFiles(f);
+				}
+			}
+		} else {
+			System.out.println(file.getAbsolutePath());
+		}
+	}
 }
