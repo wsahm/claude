@@ -877,9 +877,6 @@ public class GitUtil {
 			diffFormatter.format(diffEntry);
 			rm(git, path, true);
 			return outputStream.toString();
-		} catch (IOException e) {
-			e.printStackTrace();
-			throw e;
 		}
 	}
 

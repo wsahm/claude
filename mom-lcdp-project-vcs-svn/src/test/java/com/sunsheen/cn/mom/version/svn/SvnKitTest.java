@@ -1,6 +1,7 @@
 package com.sunsheen.cn.mom.version.svn;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,14 @@ import org.tmatesoft.svn.core.SVNURL;
 import org.tmatesoft.svn.core.auth.ISVNAuthenticationManager;
 import org.tmatesoft.svn.core.io.SVNRepository;
 import org.tmatesoft.svn.core.io.SVNRepositoryFactory;
-import org.tmatesoft.svn.core.wc.*;
+import org.tmatesoft.svn.core.wc.SVNClientManager;
+import org.tmatesoft.svn.core.wc.SVNCommitClient;
+import org.tmatesoft.svn.core.wc.SVNCommitPacket;
+import org.tmatesoft.svn.core.wc.SVNCopyClient;
+import org.tmatesoft.svn.core.wc.SVNCopySource;
+import org.tmatesoft.svn.core.wc.SVNRevision;
+import org.tmatesoft.svn.core.wc.SVNUpdateClient;
+import org.tmatesoft.svn.core.wc.SVNWCUtil;
 
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
@@ -179,6 +187,30 @@ public class SvnKitTest {
 		}
 	}
 
+	
+	@Test
+	void svnStatus() {
+		String path = base_localPath+"/zz";
+		try {
+			SvnUtil.status(new File(path), null, username, password);
+		} catch (SVNException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
+	
+	@Test
+	void diffRemote() {
+		String url = "https://zhengfan:8088/svn/demo/branches/dev";
+		try {
+			SvnUtil.diff(url, SVNRevision.create(23),SVNRevision.HEAD, username, password);
+		} catch (SVNException | IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
 	private void listFiles(File file) {
 		if (file.isDirectory()) {
 			File[] files = file.listFiles();

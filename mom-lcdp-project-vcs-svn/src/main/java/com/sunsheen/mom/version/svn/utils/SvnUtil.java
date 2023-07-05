@@ -3,7 +3,10 @@
  */
 package com.sunsheen.mom.version.svn.utils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.Collection;
 
 import org.tmatesoft.svn.core.SVNCommitInfo;
@@ -11,11 +14,13 @@ import org.tmatesoft.svn.core.SVNDepth;
 import org.tmatesoft.svn.core.SVNException;
 import org.tmatesoft.svn.core.SVNURL;
 import org.tmatesoft.svn.core.auth.ISVNAuthenticationManager;
+import org.tmatesoft.svn.core.wc.ISVNStatusHandler;
 import org.tmatesoft.svn.core.wc.SVNClientManager;
 import org.tmatesoft.svn.core.wc.SVNCommitClient;
 import org.tmatesoft.svn.core.wc.SVNCopyClient;
 import org.tmatesoft.svn.core.wc.SVNCopySource;
 import org.tmatesoft.svn.core.wc.SVNRevision;
+import org.tmatesoft.svn.core.wc.SVNStatus;
 import org.tmatesoft.svn.core.wc.SVNUpdateClient;
 import org.tmatesoft.svn.core.wc.SVNWCUtil;
 
@@ -61,12 +66,17 @@ public class SvnUtil {
 	 * @throws SVNException
 	 */
 	public static long checkout(String url, String localPath, String username, String password) throws SVNException {
-		SVNURL svnUrl = SVNURL.parseURIEncoded(url);
 		SVNClientManager clientManager = getSvnClient(username, password);
-		// 执行checkout操作
-		SVNUpdateClient updateClient = clientManager.getUpdateClient();
-		return updateClient.doCheckout(svnUrl, new File(localPath), SVNRevision.HEAD, SVNRevision.HEAD,
-				SVNDepth.INFINITY, false);
+		try {
+			SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+			// 执行checkout操作
+			SVNUpdateClient updateClient = clientManager.getUpdateClient();
+			return updateClient.doCheckout(svnUrl, new File(localPath), SVNRevision.HEAD, SVNRevision.HEAD,
+					SVNDepth.INFINITY, false);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -113,12 +123,18 @@ public class SvnUtil {
 	 */
 	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
 			SVNRevision endRevision, String username, String password) throws SVNException {
-		SVNURL srcSvnUrl = SVNURL.parseURIEncoded(srcUrl);
-		SVNURL dstSvnUrl = SVNURL.parseURIEncoded(dstUrl);
 		SVNClientManager clientManager = getSvnClient(username, password);
-		SVNCopyClient copyClient = clientManager.getCopyClient();
-		return copyClient.doCopy(new SVNCopySource[] { new SVNCopySource(beginRevision, endRevision, srcSvnUrl) },
-				dstSvnUrl, false, false, false, commitMsg, null);
+		try {
+			SVNURL srcSvnUrl = SVNURL.parseURIEncoded(srcUrl);
+			SVNURL dstSvnUrl = SVNURL.parseURIEncoded(dstUrl);
+			SVNCopyClient copyClient = clientManager.getCopyClient();
+
+			return copyClient.doCopy(new SVNCopySource[] { new SVNCopySource(beginRevision, endRevision, srcSvnUrl) },
+					dstSvnUrl, false, false, false, commitMsg, null);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -146,10 +162,15 @@ public class SvnUtil {
 	public static SVNCommitInfo deleteBranch(String url, String commitMsg, String username, String password)
 			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		SVNCommitClient commitClient = clientManager.getCommitClient();
-		SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+		try {
+			SVNCommitClient commitClient = clientManager.getCommitClient();
+			SVNURL svnUrl = SVNURL.parseURIEncoded(url);
 
-		return commitClient.doDelete(new SVNURL[] { svnUrl }, commitMsg);
+			return commitClient.doDelete(new SVNURL[] { svnUrl }, commitMsg);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -195,10 +216,15 @@ public class SvnUtil {
 	public static long switchBranch(String path, String url, boolean allowUnversionedObstructions,
 			boolean depthIsSticky, String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		SVNURL svnUrl = SVNURL.parseURIEncoded(url);
-		File file = new File(path);
-		return clientManager.getUpdateClient().doSwitch(file, svnUrl, SVNRevision.HEAD, SVNRevision.HEAD,
-				SVNDepth.INFINITY, allowUnversionedObstructions, depthIsSticky);
+		try {
+			SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+			File file = new File(path);
+			return clientManager.getUpdateClient().doSwitch(file, svnUrl, SVNRevision.HEAD, SVNRevision.HEAD,
+					SVNDepth.INFINITY, allowUnversionedObstructions, depthIsSticky);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -217,11 +243,16 @@ public class SvnUtil {
 	public static void mergeBranch(String srcUrl, String dstUrl, String workDirPath, String username, String password)
 			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(srcUrl);
-		SVNURL targetSvnUrl = SVNURL.parseURIEncoded(dstUrl);
-		File dstPath = FileUtil.mkdir(workDirPath);
-		clientManager.getDiffClient().doMerge(sourceSvnUrl, SVNRevision.HEAD, targetSvnUrl, SVNRevision.HEAD, dstPath,
-				SVNDepth.INFINITY, false, false, false, false);
+		try {
+			SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(srcUrl);
+			SVNURL targetSvnUrl = SVNURL.parseURIEncoded(dstUrl);
+			File dstPath = FileUtil.mkdir(workDirPath);
+			clientManager.getDiffClient().doMerge(sourceSvnUrl, SVNRevision.HEAD, targetSvnUrl, SVNRevision.HEAD,
+					dstPath, SVNDepth.INFINITY, false, false, false, false);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -251,9 +282,14 @@ public class SvnUtil {
 	public static void mergeBranch(String url, String workDirPath, SVNRevision revision, String username,
 			String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(url);
-		File dstPath = FileUtil.mkdir(workDirPath);
-		clientManager.getDiffClient().doMergeReIntegrate(sourceSvnUrl, revision, dstPath, false);
+		try {
+			SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(url);
+			File dstPath = FileUtil.mkdir(workDirPath);
+			clientManager.getDiffClient().doMergeReIntegrate(sourceSvnUrl, revision, dstPath, false);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -313,7 +349,12 @@ public class SvnUtil {
 	public static long[] rollBackWorkCopy(File[] path, SVNRevision rivision, String username, String password)
 			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		return clientManager.getUpdateClient().doUpdate(path, rivision, SVNDepth.INFINITY, true, false);
+		try {
+			return clientManager.getUpdateClient().doUpdate(path, rivision, SVNDepth.INFINITY, true, false);
+		} finally {
+			clientManager.dispose();
+		}
+
 	}
 
 	/**
@@ -353,13 +394,39 @@ public class SvnUtil {
 	public static void revert(File[] path, SVNDepth depth, Collection<String> changeLists, String username,
 			String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		clientManager.getWCClient().doRevert(path, depth, changeLists);
+		try {
+			clientManager.getWCClient().doRevert(path, depth, changeLists);
+		} finally {
+			clientManager.dispose();
+		}
+
+	}
+	/**
+	 * diff 远程地址的不同版本
+	 * @param url
+	 * @param prevision
+	 * @param rivision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 * @throws IOException
+	 */
+	public static String diff(String url, SVNRevision prevision, SVNRevision rivision, String username, String password)
+			throws SVNException, IOException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+
+		try (OutputStream result = new ByteArrayOutputStream()) {
+			SVNURL svnUrl = SVNURL.parseURIEncoded(url);
+			clientManager.getDiffClient().doDiff(svnUrl, SVNRevision.HEAD, prevision, rivision, SVNDepth.INFINITY,
+					false, result);
+			
+			return result.toString();
+		} finally {
+			clientManager.dispose();
+		}
 	}
 
-	public static void diff(String srcUrl, String dstUrl, String username, String password) {
-//		SVNClientManager clientManager = getSvnClient(username, password);
-//		clientManager.getDiffClient().doDiff(null, null, null, null, null, false, null);
-	}
 	/**
 	 * status
 	 * 
@@ -370,7 +437,7 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long status(File path, final Collection<String> changeLists, String username, String password)
+	public static SVNStatus status(File path, final Collection<String> changeLists, String username, String password)
 			throws SVNException {
 		return status(path, SVNRevision.HEAD, SVNDepth.INFINITY, changeLists, username, password);
 	}
@@ -387,8 +454,8 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long status(File path, SVNRevision revision, SVNDepth depth, final Collection<String> changeLists,
-			String username, String password) throws SVNException {
+	public static SVNStatus status(File path, SVNRevision revision, SVNDepth depth,
+			final Collection<String> changeLists, String username, String password) throws SVNException {
 		return status(path, revision, depth, false, false, false, false, changeLists, username, password);
 	}
 
@@ -408,11 +475,19 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static long status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
+	public static SVNStatus status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
 			boolean includeIgnored, boolean collectParentExternals, final Collection<String> changeLists,
 			String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
-		return clientManager.getStatusClient().doStatus(path, revision, depth, remote, reportAll, includeIgnored,
-				collectParentExternals, null, changeLists);
+		try {
+			final SVNStatus[] result = new SVNStatus[] { null };
+			ISVNStatusHandler handler = status -> result[0] = status;
+			clientManager.getStatusClient().doStatus(path, revision, depth, remote, reportAll, includeIgnored,
+					collectParentExternals, handler, changeLists);
+			
+			return result[0];
+		} finally {
+			clientManager.dispose();
+		}
 	}
 }
