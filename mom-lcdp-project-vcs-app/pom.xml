@@ -34,7 +34,7 @@
 
         <dependency>
             <groupId>com.sunsheen.mom</groupId>
-            <artifactId>mom-lcdp-project-vcs-gogs</artifactId>
+            <artifactId>mom-lcdp-project-vcs-svn</artifactId>
             <version>${project.version}</version>
         </dependency>
 

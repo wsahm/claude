@@ -31,7 +31,7 @@ mom:
         #拥有token时，仓库api可直接使用token，gogs与gitee均有令牌
         token: 7103cfc4fbc0b2ad71b1d7a790767a6bd091e70e
       svn:
-        base-url: svn://172.18.195.101:3690
+        base-url: https://zhengfan:8088/svn/ #svn://172.18.195.101:3690
         base-local-path: D:\\test-workspace\\svn #/Users/wu_tengda/Downloads/svn-test
         username: admin
         password: admin

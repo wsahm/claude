@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.tmatesoft.svn.core.SVNCommitInfo;
 import org.tmatesoft.svn.core.SVNErrorMessage;
 import org.tmatesoft.svn.core.SVNException;
+import org.tmatesoft.svn.core.wc.SVNRevision;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
@@ -71,37 +72,69 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 
 	@Override
 	public Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
-		// TODO Auto-generated method stub
+		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + sourceBranch;
+		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + targetSourceBranch;
+		String path = svnProperties.getBaseLocalPath() + "tmp/" + repository;
+		String username = svnProperties.getUsername();
+        String password = svnProperties.getPassword();
+		try {
+			SvnUtil.checkout(srcUrl, path, username, password);
+			SvnUtil.mergeBranch(dstUrl, path, username, password);
+			SvnUtil.commit(path, username, password);
+			return Restful.builder().code(Restful.CODE_OK).msg("合并分支成功").build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+		}
 		return RepositoryBranchService.super.mergeRemoteBranch(repository, sourceBranch, targetSourceBranch);
 	}
 
 	@Override
 	public Restful rollBackLocalBranch(String repository, String branch, String commitId) {
-		// TODO Auto-generated method stub
-		return RepositoryBranchService.super.rollBackLocalBranch(repository, branch, commitId);
+		String path = svnProperties.getBaseLocalPath() + repository + SEPERATOR + branch;
+		String username = svnProperties.getUsername();
+        String password = svnProperties.getPassword();
+        
+        try {
+			long[] rivision = SvnUtil.update(path, Long.parseLong(commitId), username, password);
+			if (rivision.length > 0 && rivision[0] > 0) {
+				return Restful.builder().code(Restful.CODE_OK).msg("回滚本地代码成功").build();
+			}
+			return Restful.builder().code(Restful.CODE_ERROR).msg("回滚本地代码失败").build();
+		} catch (NumberFormatException | SVNException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("回滚本地代码失败，发生异常").build();
+		}
 	}
 
 	@Override
 	public Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
-		// TODO Auto-generated method stub
+		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branch;
+		String path = svnProperties.getBaseLocalPath() + "tmp/" + repository;
+		String username = svnProperties.getUsername();
+        String password = svnProperties.getPassword();
+		try {
+			SvnUtil.checkout(srcUrl, path, username, password);
+			SvnUtil.mergeReverseBranch(srcUrl, path, SVNRevision.parse(commitId), username, password);
+			SvnUtil.commit(path, username, password);
+			return Restful.builder().code(Restful.CODE_OK).msg("回滚分支成功").build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+		}
 		return RepositoryBranchService.super.rollBackRemoteBranch(repository, branch, commitId);
 	}
 
 	@Override
 	public Restful conflictSolve(String repository, String branch) {
-		// TODO Auto-generated method stub
 		return RepositoryBranchService.super.conflictSolve(repository, branch);
 	}
 
 	@Override
 	public Restful getBranchList(String repository) {
-		// TODO Auto-generated method stub
 		return RepositoryBranchService.super.getBranchList(repository);
 	}
 
 	@Override
 	public Restful getCommitList(String repository, String branch) {
-		// TODO Auto-generated method stub
 		return RepositoryBranchService.super.getCommitList(repository, branch);
 	}
 

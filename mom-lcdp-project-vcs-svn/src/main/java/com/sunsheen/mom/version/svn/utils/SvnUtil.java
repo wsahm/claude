@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import org.tmatesoft.svn.core.SVNCommitInfo;
@@ -24,6 +25,7 @@ import org.tmatesoft.svn.core.wc.SVNCopyClient;
 import org.tmatesoft.svn.core.wc.SVNCopySource;
 import org.tmatesoft.svn.core.wc.SVNDiffClient;
 import org.tmatesoft.svn.core.wc.SVNRevision;
+import org.tmatesoft.svn.core.wc.SVNRevisionRange;
 import org.tmatesoft.svn.core.wc.SVNStatus;
 import org.tmatesoft.svn.core.wc.SVNUpdateClient;
 import org.tmatesoft.svn.core.wc.SVNWCUtil;
@@ -408,6 +410,31 @@ public class SvnUtil {
 			SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(url);
 			File dstPath = FileUtil.mkdir(workDirPath);
 			clientManager.getDiffClient().doMergeReIntegrate(sourceSvnUrl, revision, dstPath, false);
+		} finally {
+			clientManager.dispose();
+		}
+
+	}
+	/**
+	 * 反向合并
+	 * 
+	 * @param url
+	 * @param workDirPath
+	 * @param revision
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void mergeReverseBranch(String url, String workDirPath, SVNRevision revision, String username,
+			String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		try {
+			SVNURL sourceSvnUrl = SVNURL.parseURIEncoded(url);
+			File dstPath = FileUtil.mkdir(workDirPath);
+			SVNRevisionRange rangeToMerge = new SVNRevisionRange(SVNRevision.HEAD, revision);
+			Collection<SVNRevisionRange> ranges = Collections.singletonList(rangeToMerge);
+
+			clientManager.getDiffClient().doMerge(sourceSvnUrl, revision, ranges, dstPath, SVNDepth.INFINITY, false, false, false, false);
 		} finally {
 			clientManager.dispose();
 		}

@@ -37,12 +37,17 @@ class BranchTest {
 	
 	@Test
 	void testMergeBranch() {
+		// gogs
 		//branchService.mergeRemoteBranch("test111", "master", "refs/remotes/origin/test");
+		
+		// svn
+		branchService.mergeRemoteBranch("demo", "branches/devs", "branches/dev");
 	}
 	
 	@Test
 	void testRollbackBranch() {
 		//branchService.rollBackRemoteBranch("test111", "master", "HEAD^");
+		branchService.rollBackRemoteBranch("demo", "branches/devs", "29");
 	}
 	
 	@Test

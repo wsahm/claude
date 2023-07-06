@@ -35,7 +35,7 @@ public class SvnProperties {
         if (!baseUrl.endsWith("/")) {
             baseUrl = baseUrl + "/";
         }
-        if (baseLocalPath.endsWith(File.separator)) {
+        if (!baseLocalPath.endsWith(File.separator)) {
             baseLocalPath = baseLocalPath + File.separator;
         }
     }
