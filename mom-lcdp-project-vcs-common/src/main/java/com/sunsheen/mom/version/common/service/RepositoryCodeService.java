@@ -29,14 +29,6 @@ public interface RepositoryCodeService {
      * @return
      */
     Object pull(String account, String repositoryUrl);
-
-    /**
-     * 推送操作
-     *
-     * @return
-     */
-    Object push();
-
     /**
      * 推送
      *
@@ -44,7 +36,7 @@ public interface RepositoryCodeService {
      * @param repositoryUrl 仓库地址
      * @return
      */
-    Object push(String account, String repositoryUrl);
+    Restful push(String account, String repositoryUrl);
 
     /**
      * 提交操作

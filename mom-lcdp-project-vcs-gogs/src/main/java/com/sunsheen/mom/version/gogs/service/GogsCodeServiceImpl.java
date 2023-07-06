@@ -97,13 +97,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	}
 
 	@Override
-	public Object push() {
-		
-		return null;
-	}
-
-	@Override
-	public Object push(String account, String repositoryUrl) {
+	public Restful push(String account, String repositoryUrl) {
 
 		return null;
 	}

@@ -7,7 +7,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 import org.tmatesoft.svn.core.SVNCommitInfo;
 import org.tmatesoft.svn.core.SVNDepth;
@@ -421,12 +423,12 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(String path, String username, String password) throws SVNException {
-		return rollBackWorkCopy(path, SVNRevision.HEAD, username, password);
+	public static long[] update(String path, String username, String password) throws SVNException {
+		return update(path, SVNRevision.HEAD, username, password);
 	}
 
 	/**
-	 * 回滚工作区到指定版本
+	 * 回滚工作区到指定版本即update
 	 * 
 	 * @param path     回滚的本地路径
 	 * @param revision 版本
@@ -435,13 +437,13 @@ public class SvnUtil {
 	 * @return 回滚后的版本号
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(String path, long revision, String username, String password)
+	public static long[] update(String path, long revision, String username, String password)
 			throws SVNException {
-		return rollBackWorkCopy(path, SVNRevision.create(revision), username, password);
+		return update(path, SVNRevision.create(revision), username, password);
 	}
 
 	/**
-	 * 回滚工作区至指定版本
+	 * 回滚工作区至指定版本即update
 	 * 
 	 * @param path
 	 * @param revision
@@ -450,14 +452,14 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(String path, SVNRevision revision, String username, String password)
+	public static long[] update(String path, SVNRevision revision, String username, String password)
 			throws SVNException {
 		File file = FileUtil.mkdir(path);
-		return rollBackWorkCopy(new File[] { file }, revision, username, password);
+		return update(new File[] { file }, revision, username, password);
 	}
 
 	/**
-	 * 回滚工作区至指定版本
+	 * 回滚工作区至指定版本即update命令
 	 * 
 	 * @param path
 	 * @param revision
@@ -466,7 +468,7 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static long[] rollBackWorkCopy(File[] path, SVNRevision revision, String username, String password)
+	public static long[] update(File[] path, SVNRevision revision, String username, String password)
 			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
@@ -660,7 +662,7 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNStatus status(File path, final Collection<String> changeLists, String username, String password)
+	public static List<SVNStatus> status(File path, final Collection<String> changeLists, String username, String password)
 			throws SVNException {
 		return status(path, SVNRevision.HEAD, SVNDepth.INFINITY, changeLists, username, password);
 	}
@@ -677,7 +679,7 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNStatus status(File path, SVNRevision revision, SVNDepth depth,
+	public static List<SVNStatus> status(File path, SVNRevision revision, SVNDepth depth,
 			final Collection<String> changeLists, String username, String password) throws SVNException {
 		return status(path, revision, depth, false, false, false, false, changeLists, username, password);
 	}
@@ -698,17 +700,18 @@ public class SvnUtil {
 	 * @param password               密码
 	 * @throws SVNException
 	 */
-	public static SVNStatus status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
+	public static List<SVNStatus> status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
 			boolean includeIgnored, boolean collectParentExternals, final Collection<String> changeLists,
 			String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
-			final SVNStatus[] result = new SVNStatus[] { null };
-			ISVNStatusHandler handler = status -> result[0] = status;
+			final List<SVNStatus> statusList = new ArrayList<>();
+			// "status -> statusList.add(status)"
+			ISVNStatusHandler handler = statusList::add;
 			clientManager.getStatusClient().doStatus(path, revision, depth, remote, reportAll, includeIgnored,
 					collectParentExternals, handler, changeLists);
 
-			return result[0];
+			return statusList;
 		} finally {
 			clientManager.dispose();
 		}

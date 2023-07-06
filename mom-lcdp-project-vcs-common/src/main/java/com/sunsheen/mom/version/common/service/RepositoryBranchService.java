@@ -29,18 +29,6 @@ public interface RepositoryBranchService {
 	 * @param repository
 	 * @return
 	 */
-	default Restful create(String branchName, String repository) {
-		return null;
-	}
-
-	/**
-	 * 创建远程分支
-	 * 
-	 * @param localBranch 本地分支名
-	 * @param branchName
-	 * @param repository
-	 * @return
-	 */
 	default Restful create(String localBranch, String branchName, String repository) {
 		return null;
 	}

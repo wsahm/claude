@@ -3,9 +3,19 @@
  */
 package com.sunsheen.mom.version.svn.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.tmatesoft.svn.core.SVNCommitInfo;
+import org.tmatesoft.svn.core.SVNErrorMessage;
+import org.tmatesoft.svn.core.SVNException;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
+import com.sunsheen.mom.version.svn.properties.SvnProperties;
+import com.sunsheen.mom.version.svn.utils.SvnUtil;
+
+import cn.hutool.core.text.CharSequenceUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
@@ -13,6 +23,86 @@ import com.sunsheen.mom.version.common.service.RepositoryBranchService;
  * @Type SvnBranchServiceImpl
  */
 @Service(value = "svn分支实现")
+@Slf4j
 public class SvnBranchServiceImpl implements RepositoryBranchService{
+	private static final String SEPERATOR = "/";
+	private static final String TRUNK = "trunk";
+	
+	@Autowired
+	private SvnProperties svnProperties;
+	
+	
+	@Override
+	public Restful delete(String branchName, String repository) {
+		String url = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
+		try {
+			SVNCommitInfo commitInfo = SvnUtil.deleteBranch(url, "删除分支", svnProperties.getUsername(), svnProperties.getPassword());
+			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
+			if (errorMessage == null) {
+				return Restful.builder().code(Restful.CODE_OK).msg("删除分支成功").build();
+			}
+			return Restful.builder().code(Restful.CODE_ERROR ).msg("删除分支失败"+errorMessage.getMessage()).build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败，发生异常").build();
+		}
+	}
+
+	@Override
+	public Restful create(String localBranch, String branchName, String repository) {
+		String url = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
+		localBranch = CharSequenceUtil.isEmpty(localBranch) ? TRUNK : localBranch;
+		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + localBranch;
+		String username = svnProperties.getUsername();
+        String password = svnProperties.getPassword();
+        String commitMsg = "创建分支"+branchName;
+		try {
+			SVNCommitInfo commitInfo = SvnUtil.createBranch(srcUrl, url, commitMsg, username, password);
+			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
+			if (errorMessage == null) {
+				return Restful.builder().code(Restful.CODE_OK).msg("创建分支成功").build();
+			}
+			return Restful.builder().code(Restful.CODE_ERROR ).msg("创建分支失败"+errorMessage.getMessage()).build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("创建分支失败，发生异常").build();
+		}
+	}
+
+	@Override
+	public Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
+		// TODO Auto-generated method stub
+		return RepositoryBranchService.super.mergeRemoteBranch(repository, sourceBranch, targetSourceBranch);
+	}
+
+	@Override
+	public Restful rollBackLocalBranch(String repository, String branch, String commitId) {
+		// TODO Auto-generated method stub
+		return RepositoryBranchService.super.rollBackLocalBranch(repository, branch, commitId);
+	}
+
+	@Override
+	public Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
+		// TODO Auto-generated method stub
+		return RepositoryBranchService.super.rollBackRemoteBranch(repository, branch, commitId);
+	}
+
+	@Override
+	public Restful conflictSolve(String repository, String branch) {
+		// TODO Auto-generated method stub
+		return RepositoryBranchService.super.conflictSolve(repository, branch);
+	}
+
+	@Override
+	public Restful getBranchList(String repository) {
+		// TODO Auto-generated method stub
+		return RepositoryBranchService.super.getBranchList(repository);
+	}
+
+	@Override
+	public Restful getCommitList(String repository, String branch) {
+		// TODO Auto-generated method stub
+		return RepositoryBranchService.super.getCommitList(repository, branch);
+	}
 
 }

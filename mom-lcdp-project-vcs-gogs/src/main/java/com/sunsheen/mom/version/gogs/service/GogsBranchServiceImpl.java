@@ -59,12 +59,6 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
 	}
-
-	@Override
-	public Restful create(String branchName, String repository) {
-		return create(null,branchName, repository);
-	}
-
 	
 	@Override
 	public Restful create(String localBranch, String branchName, String repository) {

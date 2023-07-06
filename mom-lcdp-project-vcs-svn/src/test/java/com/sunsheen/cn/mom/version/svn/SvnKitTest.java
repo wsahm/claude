@@ -3,6 +3,7 @@ package com.sunsheen.cn.mom.version.svn;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.tmatesoft.svn.core.SVNCommitInfo;
@@ -18,12 +19,18 @@ import org.tmatesoft.svn.core.wc.SVNCommitPacket;
 import org.tmatesoft.svn.core.wc.SVNCopyClient;
 import org.tmatesoft.svn.core.wc.SVNCopySource;
 import org.tmatesoft.svn.core.wc.SVNRevision;
+import org.tmatesoft.svn.core.wc.SVNStatus;
 import org.tmatesoft.svn.core.wc.SVNUpdateClient;
 import org.tmatesoft.svn.core.wc.SVNWCUtil;
 import org.tmatesoft.svn.core.wc2.SvnTarget;
 
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年6月
+ * @Type SvnKitTest
+ */
 public class SvnKitTest {
 
 	// 用户名和密码
@@ -189,7 +196,7 @@ public class SvnKitTest {
 	void rollbackAndRevertWorkCopy() {
 		try {
 			String path = base_localPath+"/zz";
-			long[] t = SvnUtil.rollBackWorkCopy(path, username, password);
+			long[] t = SvnUtil.update(path, username, password);
 			System.out.println(Arrays.toString(t));
 			SvnUtil.revert(path, username, password);
 		} catch (SVNException e) {
@@ -242,6 +249,25 @@ public class SvnKitTest {
 			String result = SvnUtil.diff(new File(url), SVNRevision.HEAD, new File(dstUrl), SVNRevision.HEAD,username, password);
 			System.out.println(result);
 		} catch (SVNException | IOException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	@Test
+	void conflict() {
+		String path = base_localPath + "/zz";
+		
+		try {
+			//long[] revision = SvnUtil.update(path, username, password);
+			//System.out.println(Arrays.toString(revision));
+			List<SVNStatus> status = SvnUtil.status(new File(path), null, username, password);
+			for (SVNStatus svnStatus : status) {
+				System.out.println(svnStatus.isConflicted());
+			}
+			// 过往版本与工作区比较
+			System.out.println(SvnUtil.diff(new File(path), SVNRevision.create(36), SVNRevision.WORKING, username, password));
+			//SvnUtil.revert(path);
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
 	}

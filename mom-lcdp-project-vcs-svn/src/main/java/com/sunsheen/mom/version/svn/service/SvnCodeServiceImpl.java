@@ -16,7 +16,12 @@ import org.tmatesoft.svn.core.wc.SVNUpdateClient;
 import org.tmatesoft.svn.core.wc.SVNWCUtil;
 
 import java.io.File;
-
+/**
+ * 
+ * @author zhengfan
+ * @Date 2023年7月
+ * @Type SvnCodeServiceImpl
+ */
 @Service("svn代码操作")
 public class SvnCodeServiceImpl implements RepositoryCodeService {
 
@@ -63,13 +68,7 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
     }
 
     @Override
-    public Object push() {
-        // TODO Auto-generated method stub
-        return null;
-    }
-
-    @Override
-    public Object push(String account, String repositoryUrl) {
+    public Restful push(String account, String repositoryUrl) {
         // TODO Auto-generated method stub
         return null;
     }
