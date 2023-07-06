@@ -17,6 +17,7 @@ import org.tmatesoft.svn.core.auth.ISVNAuthenticationManager;
 import org.tmatesoft.svn.core.wc.ISVNStatusHandler;
 import org.tmatesoft.svn.core.wc.SVNClientManager;
 import org.tmatesoft.svn.core.wc.SVNCommitClient;
+import org.tmatesoft.svn.core.wc.SVNConflictChoice;
 import org.tmatesoft.svn.core.wc.SVNCopyClient;
 import org.tmatesoft.svn.core.wc.SVNCopySource;
 import org.tmatesoft.svn.core.wc.SVNDiffClient;
@@ -57,7 +58,7 @@ public class SvnUtil {
 	}
 
 	/**
-	 * checkout
+	 * checkout 最新版本
 	 * 
 	 * @param url
 	 * @param localPath
@@ -78,6 +79,108 @@ public class SvnUtil {
 			clientManager.dispose();
 		}
 
+	}
+
+	/**
+	 * add 本地操作不需要用户名密码
+	 * 
+	 * @param path
+	 * @see {@link #add(File, String, String)}
+	 * @throws SVNException
+	 */
+	public static void add(String path) throws SVNException {
+		add(FileUtil.mkdir(path));
+	}
+
+	/**
+	 * add 本地操作，不需要用户名密码
+	 * 
+	 * @param path
+	 * @see {@link #add(File, String, String)}
+	 * @throws SVNException
+	 */
+	public static void add(File path) throws SVNException {
+		add(path, null, null);
+	}
+
+	/**
+	 * add
+	 * 
+	 * @param path     文件路径
+	 * @param username 用户名
+	 * @param password 密码
+	 * @throws SVNException
+	 */
+	public static void add(File path, String username, String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		try {
+			clientManager.getWCClient().doAdd(path, false, false, false, SVNDepth.INFINITY, false, false);
+		} finally {
+			clientManager.dispose();
+		}
+
+	}
+
+	/**
+	 * commit
+	 * 
+	 * @see {@link #commit(File, String, String, String)}
+	 * 
+	 * @param path
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void commit(String path, String username, String password) throws SVNException {
+		commit(FileUtil.mkdir(path), username, password);
+	}
+
+	/**
+	 * commit
+	 * 
+	 * @see {@link #commit(File, String, String, String)}
+	 * 
+	 * @param path
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void commit(File path, String username, String password) throws SVNException {
+		commit(path, "提交资源至远程地址", username, password);
+	}
+
+	/**
+	 * commit
+	 * 
+	 * @see {@link #commit(File, String, String, String)}
+	 * 
+	 * @param path
+	 * @param commitMessage
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void commit(String path, String commitMessage, String username, String password) throws SVNException {
+		commit(FileUtil.mkdir(path), commitMessage, username, password);
+	}
+
+	/**
+	 * commit 需要首先checkout
+	 * 
+	 * @param path
+	 * @param commitMessage
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void commit(File path, String commitMessage, String username, String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		try {
+			clientManager.getCommitClient().doCommit(new File[] { path }, true, commitMessage, null, null, true, false,
+					SVNDepth.INFINITY);
+		} finally {
+			clientManager.dispose();
+		}
 	}
 
 	/**
@@ -110,7 +213,23 @@ public class SvnUtil {
 	}
 
 	/**
-	 * 创建分支，相当于svn copy命令, 有用户名与密码
+	 * copy
+	 * 
+	 * @param srcUrl
+	 * @param dstUrl
+	 * @param commitMsg
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, String username,
+			String password) throws SVNException {
+		return createBranch(srcUrl, dstUrl, commitMsg, SVNRevision.HEAD, SVNRevision.HEAD, username, password);
+	}
+
+	/**
+	 * 创建分支，相当于svn copy命令 本地用户名与密码正确可用
 	 * 
 	 * @param srcUrl        源地址
 	 * @param dstUrl        目标地址
@@ -175,7 +294,7 @@ public class SvnUtil {
 	}
 
 	/**
-	 * 切换分支，使用默认客户端，用户名密码正确时可直接使用这个
+	 * 切换分支，使用默认客户端 用户名密码正确时可直接使用这个
 	 * 
 	 * @param path
 	 * @param url
@@ -575,8 +694,8 @@ public class SvnUtil {
 	 * @param includeIgnored         指定是否包含被忽略的项目的状态。 .svnignore 文件
 	 * @param collectParentExternals 指定是否收集父级目录的外部定义（svn external）
 	 * @param changeLists            文件名列表，用于过滤，在其中才筛选
-	 * @param username
-	 * @param password
+	 * @param username               用户名
+	 * @param password               密码
 	 * @throws SVNException
 	 */
 	public static SVNStatus status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
@@ -590,6 +709,41 @@ public class SvnUtil {
 					collectParentExternals, handler, changeLists);
 
 			return result[0];
+		} finally {
+			clientManager.dispose();
+		}
+	}
+
+	/**
+	 * @see {@link #resolve(File, SVNDepth, SVNConflictChoice, String, String)}
+	 * 
+	 * @param path
+	 * @param conflictChoice
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void resolve(String path, SVNConflictChoice conflictChoice, String username, String password)
+			throws SVNException {
+		resolve(FileUtil.mkdir(path), SVNDepth.INFINITY, conflictChoice, username, password);
+	}
+
+	/**
+	 * 冲突解决
+	 * 
+	 * @param path
+	 * @param depth          深度
+	 * @param conflictChoice 冲突选择
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void resolve(File path, SVNDepth depth, SVNConflictChoice conflictChoice, String username,
+			String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		try {
+			// 默认解决内容、目录、属性的冲突
+			clientManager.getWCClient().doResolve(path, depth, conflictChoice);
 		} finally {
 			clientManager.dispose();
 		}

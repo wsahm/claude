@@ -3,6 +3,8 @@ package com.sunsheen.mom.version.svn.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
+import com.sunsheen.mom.version.svn.utils.SvnUtil;
+
 import org.springframework.stereotype.Service;
 import org.tmatesoft.svn.core.SVNDepth;
 import org.tmatesoft.svn.core.SVNException;
@@ -15,7 +17,7 @@ import org.tmatesoft.svn.core.wc.SVNWCUtil;
 
 import java.io.File;
 
-@Service
+@Service("svn代码操作")
 public class SvnCodeServiceImpl implements RepositoryCodeService {
 
     private final SvnProperties svnProperties;
@@ -36,6 +38,8 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
         String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();
         try {
+        	long revision = SvnUtil.checkout(url, localPath, username, password);
+        	/*
             // 创建SVN库的URL
             SVNURL svnUrl = SVNURL.parseURIEncoded(url);
             // 创建SVN客户端管理器，并设置用户身份认证信息
@@ -44,6 +48,7 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
             // 执行checkout操作
             SVNUpdateClient updateClient = clientManager.getUpdateClient();
             long revision = updateClient.doCheckout(svnUrl, new File(localPath), SVNRevision.HEAD, SVNRevision.HEAD, SVNDepth.INFINITY, false);
+            */
             return Restful.builder().msg("Checkout完成").data(revision).build();
         } catch (SVNException e) {
             e.printStackTrace();
@@ -52,7 +57,7 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
     }
 
     @Override
-    public Object pull(String account, String password, String repositoryUrl) {
+    public Object pull(String account, String repositoryUrl) {
         // TODO Auto-generated method stub
         return null;
     }
@@ -64,7 +69,7 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
     }
 
     @Override
-    public Object push(String account, String password, String repositoryUrl) {
+    public Object push(String account, String repositoryUrl) {
         // TODO Auto-generated method stub
         return null;
     }

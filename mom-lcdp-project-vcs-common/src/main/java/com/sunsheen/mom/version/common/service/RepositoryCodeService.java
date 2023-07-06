@@ -25,11 +25,10 @@ public interface RepositoryCodeService {
      * 拉取
      *
      * @param account       用户名
-     * @param password      密码
      * @param repositoryUrl 仓库地址
      * @return
      */
-    Object pull(String account, String password, String repositoryUrl);
+    Object pull(String account, String repositoryUrl);
 
     /**
      * 推送操作
@@ -42,11 +41,10 @@ public interface RepositoryCodeService {
      * 推送
      *
      * @param account       用户名
-     * @param password      密码
      * @param repositoryUrl 仓库地址
      * @return
      */
-    Object push(String account, String password, String repositoryUrl);
+    Object push(String account, String repositoryUrl);
 
     /**
      * 提交操作

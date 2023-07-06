@@ -121,6 +121,16 @@ public class SvnKitTest {
 		}
 	}
 
+	@Test
+	void testAdd() {
+		try {
+			SvnUtil.add(new File(base_localPath +"/zz/g.txt"));
+		} catch (SVNException e) {
+			
+			e.printStackTrace();
+		}
+	}
+	
 	/**
 	 * 创建远程时，其只copy源地址中子文件或目录。当目标地址存在时，会将源地址目录拷过去
 	 * 

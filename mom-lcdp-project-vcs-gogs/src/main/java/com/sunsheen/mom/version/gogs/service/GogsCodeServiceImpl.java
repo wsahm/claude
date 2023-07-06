@@ -83,7 +83,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	}
 
 	@Override
-	public Object pull(String account, String password, String repositoryUrl) {
+	public Object pull(String account, String repositoryUrl) {
 //		try {
 //			Git git = GogsUtil.getGit(getLocalPath(localPath,account,repositoryUrl), repositoryUrl);
 //			PullResult result = git.pull().setCredentialsProvider(new UsernamePasswordCredentialsProvider(account, password)).call();
@@ -103,7 +103,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	}
 
 	@Override
-	public Object push(String account, String password, String repositoryUrl) {
+	public Object push(String account, String repositoryUrl) {
 
 		return null;
 	}

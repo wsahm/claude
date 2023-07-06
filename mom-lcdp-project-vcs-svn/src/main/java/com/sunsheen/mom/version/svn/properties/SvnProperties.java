@@ -1,13 +1,15 @@
 package com.sunsheen.mom.version.svn.properties;
 
-import cn.hutool.core.util.StrUtil;
-import lombok.Getter;
-import lombok.Setter;
+import java.io.File;
+
+import javax.annotation.PostConstruct;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
-import java.io.File;
+import cn.hutool.core.text.CharSequenceUtil;
+import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 @Setter
@@ -25,7 +27,7 @@ public class SvnProperties {
 
     @PostConstruct
     public void validate() {
-        if (StrUtil.isEmpty(baseUrl) || StrUtil.isEmpty(baseLocalPath) || StrUtil.isEmpty(username) || StrUtil.isEmpty(password)) {
+        if (CharSequenceUtil.isEmpty(baseUrl) || CharSequenceUtil.isEmpty(baseLocalPath) || CharSequenceUtil.isEmpty(username) || CharSequenceUtil.isEmpty(password)) {
             throw new IllegalArgumentException("请检查SVN必要配置[mom.project.version.svn.baseUrl," +
                     "mom.project.version.svn.baseLocalPath,mom.project.version.svn.username," +
                     "mom.project.version.svn.password]");
