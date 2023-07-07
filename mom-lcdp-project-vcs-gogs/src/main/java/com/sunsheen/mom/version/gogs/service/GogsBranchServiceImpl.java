@@ -44,34 +44,38 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful delete(String branchName, String repository) {
-		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath()+repository, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
-			Iterable<PushResult> pushResultIterable = GitUtil.deleteRemoteBranch(git, branchName, gogs.getUsername(),gogs.getPassword());
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + repository,
+				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
+			Iterable<PushResult> pushResultIterable = GitUtil.deleteRemoteBranch(git, branchName, gogs.getUsername(),
+					gogs.getPassword());
 			for (PushResult pushResult : pushResultIterable) {
 				Collection<RemoteRefUpdate> remoteUpdates = pushResult.getRemoteUpdates();
-                for (RemoteRefUpdate remoteUpdate : remoteUpdates) {
-                    if (remoteUpdate.getStatus() != RemoteRefUpdate.Status.OK) {
-                        return Restful.builder().code(Restful.CODE_ERROR).msg("删除远程分支失败").build();
-                    }
-                }
+				for (RemoteRefUpdate remoteUpdate : remoteUpdates) {
+					if (remoteUpdate.getStatus() != RemoteRefUpdate.Status.OK) {
+						return Restful.builder().code(Restful.CODE_ERROR).msg("删除远程分支失败").build();
+					}
+				}
 			}
 		} catch (IOException | GitAPIException e) {
 			e.printStackTrace();
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
 	}
-	
+
 	@Override
 	public Restful create(String localBranch, String branchName, String repository) {
-		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath()+repository, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
-			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch,branchName,gogs.getUsername(),gogs.getPassword());
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + repository,
+				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
+			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName,
+					gogs.getUsername(), gogs.getPassword());
 			for (PushResult pushResult : pushResults) {
 				Collection<RemoteRefUpdate> remoteRefUpdates = pushResult.getRemoteUpdates();
 				for (RemoteRefUpdate remoteUpdate : remoteRefUpdates) {
-                    if (remoteUpdate.getStatus() != RemoteRefUpdate.Status.OK) {
-                        return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
-                    }
-                }
-				
+					if (remoteUpdate.getStatus() != RemoteRefUpdate.Status.OK) {
+						return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
+					}
+				}
+
 			}
 		} catch (IOException | GitAPIException e) {
 			e.printStackTrace();
@@ -81,20 +85,21 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getBranchList(String repository) {
-		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS,gogs.getUsername(),repository,GogsConstants.BRANCHES);
+		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, gogs.getUsername(),
+				repository, GogsConstants.BRANCHES);
 		HttpResponse httpResponse = HttpRequest.get(url).execute();
 		if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
 			String body = httpResponse.body();
 			return Restful.builder().code(Restful.CODE_OK).data(JSONUtil.parse(body)).msg("获取分支列表成功").build();
 		}
-		
+
 		return Restful.builder().code(Restful.CODE_ERROR).msg("获取分支列表失败").build();
 	}
-	
+
 	@Override
 	public Restful rollBackLocalBranch(String repository, String branch, String commitId) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		String localPath = gogs.getBaseLocalPath()+repository;
+		String localPath = gogs.getBaseLocalPath() + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
 			GitUtil.rollbackLocalBranch(git, commitId);
 		} catch (Exception e) {
@@ -107,7 +112,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	@Override
 	public Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		String localPath = gogs.getBaseLocalPath()+repository;
+		String localPath = gogs.getBaseLocalPath() + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
 			GitUtil.rollbackRemoteBranch(git, branch, commitId, gogs.getUsername(), gogs.getPassword());
 		} catch (Exception e) {
@@ -121,19 +126,21 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	public Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
 		try {
-			GitUtil.mergeRemoteBranch(MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath(), repository), remoteUrl, gogs.getUsername(), gogs.getPassword(), sourceBranch, targetSourceBranch);
+			GitUtil.mergeRemoteBranch(MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath(), repository), remoteUrl,
+					gogs.getUsername(), gogs.getPassword(), sourceBranch, targetSourceBranch);
 		} catch (Exception e) {
 			e.printStackTrace();
 			return Restful.builder().code(Restful.CODE_ERROR).msg("合并分支失败，发生异常").build();
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("合并分支成功").build();
 	}
+
 	@Override
 	public Restful conflictSolve(String repository, String branch) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		String localPath = gogs.getBaseLocalPath()+repository;
+		String localPath = gogs.getBaseLocalPath() + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
-			String commitId = GitUtil.getBranchCommitId(git, branch,true);
+			String commitId = GitUtil.getBranchCommitId(git, branch, true);
 			GitUtil.rollbackLocalBranch(git, commitId, branch);
 			return Restful.builder().code(Restful.CODE_OK).msg("冲突解决，回滚了分支至未冲突情况，请重新提交").build();
 		} catch (Exception e) {
@@ -145,21 +152,24 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	@Override
 	public Restful getCommitList(String repository, String branch) {
 		Set<CommitBo> result = new LinkedHashSet<>(recursionCommit(repository, branch));
-		
+
 		return Restful.builder().code(Restful.CODE_OK).data(result).build();
 	}
+
 	/**
 	 * 递归获取提交列表
+	 * 
 	 * @param repository
 	 * @param sha
 	 * @return
 	 */
-	private List<CommitBo> recursionCommit(String repository,String sha) {
+	private List<CommitBo> recursionCommit(String repository, String sha) {
 		if (CharSequenceUtil.isEmpty(sha)) {
 			return Collections.emptyList();
 		}
 		List<CommitBo> result = new ArrayList<>();
-		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS,gogs.getUsername(),repository,GogsConstants.COMMITS,sha);
+		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, gogs.getUsername(),
+				repository, GogsConstants.COMMITS, sha);
 		HttpResponse httpResponse = HttpRequest.get(url).execute();
 		if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
 			String body = httpResponse.body();
@@ -167,25 +177,24 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 				List<CommitBo> parents = JSONUtil.toList(body, CommitBo.class);
 				result.addAll(parents);
 				for (CommitBo commitBo : parents) {
-					for (String parentSha:commitBo.queryParentsShas()) {
+					for (String parentSha : commitBo.queryParentsShas()) {
 						result.addAll(recursionCommit(repository, parentSha));
 					}
 				}
 				return result;
-			} 
-			
+			}
+
 			CommitBo commitBo = JSONUtil.toBean(httpResponse.body(), CommitBo.class);
 			if (commitBo == null) {
 				return result;
 			}
 			result.add(commitBo);
-			for (String parentSha:commitBo.queryParentsShas()) {
+			for (String parentSha : commitBo.queryParentsShas()) {
 				result.addAll(recursionCommit(repository, parentSha));
 			}
-	
+
 		}
 		return result;
 	}
-	
-	
+
 }

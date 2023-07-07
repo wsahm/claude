@@ -61,7 +61,8 @@ class CodeAndBranchTest {
 
 	@Test
 	void test() throws IOException, GitAPIException {
-		try (Git git = Git.open(new File(baseLocalPath+repository))){//GitUtil.getGit(baseLocalPath+repository, baseUrl+repository+".git");){
+		// "GitUtil.getGit(baseLocalPath+repository, baseUrl+repository+".git");) {"
+		try (Git git = Git.open(new File(baseLocalPath+repository))) {
 			//Iterable<PushResult> tt = GitUtil.push(git, "master", username, password);
 			//pull(git);
 			//Object stashObject = GitUtil.createStash(git);

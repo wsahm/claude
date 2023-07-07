@@ -33,7 +33,9 @@ import com.sunsheen.mom.version.svn.utils.SvnUtil;
  */
 public class SvnKitTest {
 
-	// 用户名和密码
+	/**
+	 * 用户名和密码
+	 */
 	private String username = "admin";
 	private String password = "admin";
 	// String base_url = "svn://172.18.195.101:3690";

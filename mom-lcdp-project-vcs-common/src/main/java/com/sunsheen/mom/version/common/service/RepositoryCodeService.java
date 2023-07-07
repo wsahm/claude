@@ -7,13 +7,6 @@ import com.sunsheen.mom.common.pojo.Restful;
  */
 public interface RepositoryCodeService {
     /**
-     * 拉取操作
-     *
-     * @return
-     */
-    Object pull();
-
-    /**
      * 同步代码到本地
      *
      * @param repository 仓库名称

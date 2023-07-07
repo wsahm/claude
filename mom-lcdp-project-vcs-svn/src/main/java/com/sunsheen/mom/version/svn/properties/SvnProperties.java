@@ -10,13 +10,18 @@ import org.springframework.stereotype.Component;
 import cn.hutool.core.text.CharSequenceUtil;
 import lombok.Getter;
 import lombok.Setter;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年7月7日
+ * @Type SvnProperties
+ */
 @Getter
 @Setter
 @Component
 @ConfigurationProperties(prefix = "mom.project.version.svn")
 public class SvnProperties {
-
+	private static final String END = "/";
     private String baseUrl;
 
     private String baseLocalPath;
@@ -32,8 +37,8 @@ public class SvnProperties {
                     "mom.project.version.svn.baseLocalPath,mom.project.version.svn.username," +
                     "mom.project.version.svn.password]");
         }
-        if (!baseUrl.endsWith("/")) {
-            baseUrl = baseUrl + "/";
+        if (!baseUrl.endsWith(END)) {
+            baseUrl = baseUrl + END;
         }
         if (!baseLocalPath.endsWith(File.separator)) {
             baseLocalPath = baseLocalPath + File.separator;

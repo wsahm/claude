@@ -22,8 +22,8 @@ public class CodeController extends BaseController {
 
     @Operation(summary = "拉取代码")
     @PostMapping("pull")
-    public Restful pull() {
-        codeService.pull();
+    public Restful pull(String repository) {
+        codeService.pull(repository);
         return toSuccess();
     }
 

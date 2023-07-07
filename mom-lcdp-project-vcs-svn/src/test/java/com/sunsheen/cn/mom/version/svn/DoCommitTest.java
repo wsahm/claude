@@ -22,7 +22,9 @@ import org.tmatesoft.svn.core.wc.SVNWCUtil;
  * @Type DoCommit
  */
 public class DoCommitTest {
-	// 声明SVN客户端管理类
+	/**
+	 *  声明SVN客户端管理类
+	 */
 	private static SVNClientManager ourClientManager;
 
 	public static void main(String[] args) throws Exception {

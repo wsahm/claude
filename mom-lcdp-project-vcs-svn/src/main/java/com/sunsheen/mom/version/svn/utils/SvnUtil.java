@@ -415,6 +415,7 @@ public class SvnUtil {
 		}
 
 	}
+
 	/**
 	 * 反向合并
 	 * 
@@ -434,7 +435,8 @@ public class SvnUtil {
 			SVNRevisionRange rangeToMerge = new SVNRevisionRange(SVNRevision.HEAD, revision);
 			Collection<SVNRevisionRange> ranges = Collections.singletonList(rangeToMerge);
 
-			clientManager.getDiffClient().doMerge(sourceSvnUrl, revision, ranges, dstPath, SVNDepth.INFINITY, false, false, false, false);
+			clientManager.getDiffClient().doMerge(sourceSvnUrl, revision, ranges, dstPath, SVNDepth.INFINITY, false,
+					false, false, false);
 		} finally {
 			clientManager.dispose();
 		}
@@ -464,8 +466,7 @@ public class SvnUtil {
 	 * @return 回滚后的版本号
 	 * @throws SVNException
 	 */
-	public static long[] update(String path, long revision, String username, String password)
-			throws SVNException {
+	public static long[] update(String path, long revision, String username, String password) throws SVNException {
 		return update(path, SVNRevision.create(revision), username, password);
 	}
 
@@ -683,14 +684,42 @@ public class SvnUtil {
 	 * status
 	 * 
 	 * @param path
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static List<SVNStatus> status(String path, String username, String password) throws SVNException {
+		return status(path, null, username, password);
+	}
+
+	/**
+	 * status
+	 * 
+	 * @param path
 	 * @param changeLists
 	 * @param username
 	 * @param password
 	 * @return
 	 * @throws SVNException
 	 */
-	public static List<SVNStatus> status(File path, final Collection<String> changeLists, String username, String password)
-			throws SVNException {
+	public static List<SVNStatus> status(String path, final Collection<String> changeLists, String username,
+			String password) throws SVNException {
+		return status(FileUtil.mkdir(path), SVNRevision.HEAD, SVNDepth.INFINITY, changeLists, username, password);
+	}
+
+	/**
+	 * status
+	 * 
+	 * @param path
+	 * @param changeLists
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static List<SVNStatus> status(File path, final Collection<String> changeLists, String username,
+			String password) throws SVNException {
 		return status(path, SVNRevision.HEAD, SVNDepth.INFINITY, changeLists, username, password);
 	}
 
@@ -727,9 +756,9 @@ public class SvnUtil {
 	 * @param password               密码
 	 * @throws SVNException
 	 */
-	public static List<SVNStatus> status(File path, SVNRevision revision, SVNDepth depth, boolean remote, boolean reportAll,
-			boolean includeIgnored, boolean collectParentExternals, final Collection<String> changeLists,
-			String username, String password) throws SVNException {
+	public static List<SVNStatus> status(File path, SVNRevision revision, SVNDepth depth, boolean remote,
+			boolean reportAll, boolean includeIgnored, boolean collectParentExternals,
+			final Collection<String> changeLists, String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
 			final List<SVNStatus> statusList = new ArrayList<>();
@@ -745,8 +774,22 @@ public class SvnUtil {
 	}
 
 	/**
-	 * @see {@link #resolve(File, SVNDepth, SVNConflictChoice, String, String)}
+	 * 以合并后的结果解决冲突
 	 * 
+	 * @see {@link #resolve(File, SVNDepth, SVNConflictChoice, String, String)}
+	 * @param path
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void resolve(String path, String username, String password) throws SVNException {
+		resolve(FileUtil.mkdir(path), SVNDepth.INFINITY, username, password);
+	}
+
+	/**
+	 * 解决冲突
+	 * 
+	 * @see {@link #resolve(File, SVNDepth, SVNConflictChoice, String, String)}
 	 * @param path
 	 * @param conflictChoice
 	 * @param username
@@ -756,6 +799,20 @@ public class SvnUtil {
 	public static void resolve(String path, SVNConflictChoice conflictChoice, String username, String password)
 			throws SVNException {
 		resolve(FileUtil.mkdir(path), SVNDepth.INFINITY, conflictChoice, username, password);
+	}
+
+	/**
+	 * 以合并后的结果解决冲突
+	 * 
+	 * @see {@link #resolve(File, SVNDepth, SVNConflictChoice, String, String)}
+	 * @param path
+	 * @param depth
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static void resolve(File path, SVNDepth depth, String username, String password) throws SVNException {
+		resolve(path, depth, SVNConflictChoice.MERGED, username, password);
 	}
 
 	/**

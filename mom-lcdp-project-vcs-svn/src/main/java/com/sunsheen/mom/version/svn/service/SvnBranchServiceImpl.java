@@ -3,6 +3,8 @@
  */
 package com.sunsheen.mom.version.svn.service;
 
+import java.io.File;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.tmatesoft.svn.core.SVNCommitInfo;
@@ -15,6 +17,7 @@ import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
+import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -28,6 +31,9 @@ import lombok.extern.slf4j.Slf4j;
 public class SvnBranchServiceImpl implements RepositoryBranchService{
 	private static final String SEPERATOR = "/";
 	private static final String TRUNK = "trunk";
+	private static final String BRANCHES = "branches";
+	private static final String TAGS = "tags";
+	private static final String TMP = "tmp";
 	
 	@Autowired
 	private SvnProperties svnProperties;
@@ -74,7 +80,7 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	public Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
 		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + sourceBranch;
 		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + targetSourceBranch;
-		String path = svnProperties.getBaseLocalPath() + "tmp/" + repository;
+		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
 		String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();
 		try {
@@ -109,7 +115,7 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	@Override
 	public Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
 		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branch;
-		String path = svnProperties.getBaseLocalPath() + "tmp/" + repository;
+		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
 		String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();
 		try {
@@ -119,17 +125,43 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 			return Restful.builder().code(Restful.CODE_OK).msg("回滚分支成功").build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("回滚分支失败，发生异常").build();
 		}
-		return RepositoryBranchService.super.rollBackRemoteBranch(repository, branch, commitId);
 	}
 
 	@Override
 	public Restful conflictSolve(String repository, String branch) {
-		return RepositoryBranchService.super.conflictSolve(repository, branch);
+		// 回滚到HEAD，即相当于放弃了本地所有更改，svn冲突状态不能直接回滚，可以使用dosolve解决冲突
+		String path = svnProperties.getBaseLocalPath() + repository;
+		String username = svnProperties.getUsername();
+        String password = svnProperties.getPassword();
+        try {
+        	//List<SVNStatus> statusList = SvnUtil.status(path, username, password);
+        	SvnUtil.resolve(path, username, password);
+        	SvnUtil.revert(path);
+        	SvnUtil.update(path, username, password);
+        	return Restful.builder().code(Restful.CODE_OK).msg("冲突自动解决成功").build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("冲突自动解决失败，发生异常").build();
+		}
 	}
 
 	@Override
 	public Restful getBranchList(String repository) {
+		String srcUrl = svnProperties.getBaseUrl() + repository;
+		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
+		String username = svnProperties.getUsername();
+        String password = svnProperties.getPassword();
+        try {
+        	// 删除可能存在的工作区
+        	FileUtil.del(path);
+			SvnUtil.checkout(srcUrl, path, username, password);
+			File branches = FileUtil.mkdir(path+File.separator+BRANCHES);
+			return Restful.builder().code(Restful.CODE_OK).data(branches.list()).msg("分支列表获取成功").build();
+		} catch (SVNException e) {
+			e.printStackTrace();
+		}
 		return RepositoryBranchService.super.getBranchList(repository);
 	}
 

@@ -32,25 +32,6 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	@Autowired
 	private GogsProperties gogs;
 
-    @Override
-    public Object pull() {
-//    	String remoteUrl = gogs.getBaseUrl();
-//    	if (CharSequenceUtil.isEmpty(localPath) || CharSequenceUtil.isEmpty(remoteUrl)) {
-//    		return null;
-//    	}	
-//    	try {
-//            //System.out.println("执行了----gogs---pull");
-//            //实际应为localpath+用户唯一标识+远程地址或localpath+远程地址+用户唯一标识
-//            Git git = GogsUtil.getGit(localPath, remoteUrl);
-//            
-//			git.pull().call();
-//		} catch (Exception e) {
-//			log.error(e.getMessage(),e);
-//		}
-    	
-        return null;
-    }
-
 	@Override
 	public Restful pull(String repository) {
 		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath()+repository, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository),gogs.getUsername(), gogs.getPassword())) {

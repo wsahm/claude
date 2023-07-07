@@ -14,7 +14,7 @@ public class CodeServiceImpl implements CodeService {
     }
 
     @Override
-    public Object pull() {
-        return repositoryCodeService.pull();
+    public Object pull(String repository) {
+        return repositoryCodeService.pull(repository);
     }
 }
