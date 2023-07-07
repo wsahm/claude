@@ -4,7 +4,12 @@ import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年7月7日
+ * @Type ProjectNodeDto
+ */
 @Data
 public class ProjectNodeDto {
 

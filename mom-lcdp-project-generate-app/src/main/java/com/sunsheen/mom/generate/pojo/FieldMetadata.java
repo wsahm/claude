@@ -39,11 +39,9 @@ public class FieldMetadata {
 	/**
 	 * 字段类型
 	 */
-	//private Type type;
 	private String type;
 	/**
 	 * 初始值
 	 */
-	//private Expression initializer;
 	private String initializer;
 }

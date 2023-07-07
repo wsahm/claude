@@ -15,6 +15,7 @@ public interface RepositoryBranchService {
 	 * 删除远程分支
 	 * 
 	 * @param branchName
+	 * @param repository
 	 * @return
 	 */
 	default Restful delete(String branchName, String repository) {

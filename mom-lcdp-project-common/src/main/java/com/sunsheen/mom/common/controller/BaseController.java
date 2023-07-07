@@ -2,7 +2,12 @@ package com.sunsheen.mom.common.controller;
 
 
 import com.sunsheen.mom.common.pojo.Restful;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年7月7日
+ * @Type BaseController
+ */
 public class BaseController {
 
     public Restful toSuccess(Object data) {

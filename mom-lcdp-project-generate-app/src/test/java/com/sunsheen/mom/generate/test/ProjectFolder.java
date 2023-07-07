@@ -9,7 +9,12 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年7月7日
+ * @Type ProjectFolder
+ */
 public class ProjectFolder {
 
     private static final String EXCLUDED_FOLDER_NAME = "node_modules";
@@ -62,7 +67,7 @@ public class ProjectFolder {
     }
 
     private static boolean isExcludedFolder(String folderName) {
-        return folderName.equals(EXCLUDED_FOLDER_NAME);
+        return EXCLUDED_FOLDER_NAME.equals(folderName);
     }
 
     public void printTree(ProjectNodeDto node, int depth) {

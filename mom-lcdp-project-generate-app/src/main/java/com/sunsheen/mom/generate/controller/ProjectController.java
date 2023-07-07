@@ -6,7 +6,12 @@ import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年7月7日
+ * @Type ProjectController
+ */
 @Tag(name = "项目管理")
 @RestController
 @RequestMapping("project")

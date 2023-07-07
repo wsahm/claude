@@ -6,7 +6,12 @@ import com.sunsheen.mom.version.service.BranchService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+/**
+ * 
+ * @author zhengfan
+ * @Date 2023年7月7日
+ * @Type BranchServiceImpl
+ */
 @Service
 public class BranchServiceImpl implements BranchService {
 	@Autowired

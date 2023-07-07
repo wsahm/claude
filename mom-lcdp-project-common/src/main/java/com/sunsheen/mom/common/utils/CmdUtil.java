@@ -2,7 +2,12 @@ package com.sunsheen.mom.common.utils;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-
+/**
+ * 
+ * @author wutengda
+ * @Date 2023年7月7日
+ * @Type CmdUtil
+ */
 public class CmdUtil {
 
     public static String cmdByFolder(String[] cmdArray, String folderPath) {

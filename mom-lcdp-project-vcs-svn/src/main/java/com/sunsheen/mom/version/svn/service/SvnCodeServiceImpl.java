@@ -40,19 +40,18 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Object pull(String account, String repositoryUrl) {
-        // TODO Auto-generated method stub
         return null;
     }
 
     @Override
     public Restful push(String account, String repositoryUrl) {
-        // TODO Auto-generated method stub
+        
         return null;
     }
 
     @Override
     public Object commit() {
-        // TODO Auto-generated method stub
+        
         return null;
     }
 }

@@ -11,7 +11,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+/**
+ * 
+ * @author zhegnfan
+ * @Date 2023年7月7日
+ * @Type BranchController
+ */
 @Tag(name = "分支管理")
 @RestController
 @RequestMapping("branch")

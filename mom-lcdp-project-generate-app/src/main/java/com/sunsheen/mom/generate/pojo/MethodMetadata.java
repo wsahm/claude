@@ -38,7 +38,6 @@ public class MethodMetadata {
 	/**
 	 * 方法类型
 	 */
-	//private Type type;
 	private String type;
 	/**
 	 * 方法名

@@ -10,7 +10,12 @@ import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
  *
  */
 public interface JavaCodeHandler {
-	
+	/**
+	 * 数据转换为引擎元数据
+	 * 
+	 * @param data
+	 * @return
+	 */
 	EngineMetadataBo dataToMetadata(Map<String, Object> data);
 
 }
