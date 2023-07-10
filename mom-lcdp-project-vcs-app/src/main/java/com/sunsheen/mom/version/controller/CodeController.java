@@ -27,9 +27,9 @@ public class CodeController extends BaseController {
 
     @Operation(summary = "拉取代码")
     @PostMapping("pull")
-    public Restful pull(String repository) {
-        codeService.pull(repository);
-        return toSuccess();
+    public Restful pull(String account, String repository) {
+        
+        return codeService.pull(account, repository);
     }
 
     @Operation(summary = "克隆代码")
@@ -40,7 +40,7 @@ public class CodeController extends BaseController {
 
     @Operation(summary = "推送代码")
     @PostMapping("push")
-    public Restful push() {
-        return toSuccess();
+    public Restful push(String account, String repository, String commitMsg) {
+        return codeService.push(account, repository, commitMsg);
     }
 }

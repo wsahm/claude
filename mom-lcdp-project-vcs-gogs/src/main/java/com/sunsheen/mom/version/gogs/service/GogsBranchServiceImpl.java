@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.version.gogs.service;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -45,18 +46,25 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 public class GogsBranchServiceImpl implements RepositoryBranchService {
-	@Autowired
+
+	private final String username;
+	private final String password;
 	private GogsProperties gogs;
-	
+
 	@Autowired
 	private RedisTemplate<String, Object> redisTemplate;
 
+	public GogsBranchServiceImpl(GogsProperties gogs) {
+		this.gogs = gogs;
+		this.username = gogs.getUsername();
+		this.password = gogs.getPassword();
+	}
+
 	@Override
-	public Restful delete(String branchName, String repository) {
-		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + repository,
+	public Restful delete(String account, String branchName, String repository) {
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
 				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
-			Iterable<PushResult> pushResultIterable = GitUtil.deleteRemoteBranch(git, branchName, gogs.getUsername(),
-					gogs.getPassword());
+			Iterable<PushResult> pushResultIterable = GitUtil.deleteRemoteBranch(git, branchName, username, password);
 			for (PushResult pushResult : pushResultIterable) {
 				Collection<RemoteRefUpdate> remoteUpdates = pushResult.getRemoteUpdates();
 				for (RemoteRefUpdate remoteUpdate : remoteUpdates) {
@@ -72,11 +80,11 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful create(String localBranch, String branchName, String repository) {
-		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + repository,
+	public Restful create(String account, String localBranch, String branchName, String repository) {
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
 				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
-			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName,
-					gogs.getUsername(), gogs.getPassword());
+			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName, username,
+					password);
 			for (PushResult pushResult : pushResults) {
 				Collection<RemoteRefUpdate> remoteRefUpdates = pushResult.getRemoteUpdates();
 				for (RemoteRefUpdate remoteUpdate : remoteRefUpdates) {
@@ -94,8 +102,8 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getBranchList(String repository) {
-		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, gogs.getUsername(),
-				repository, GogsConstants.BRANCHES);
+		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, username, repository,
+				GogsConstants.BRANCHES);
 		HttpResponse httpResponse = HttpRequest.get(url).execute();
 		if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
 			String body = httpResponse.body();
@@ -106,9 +114,9 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful rollBackLocalBranch(String repository, String branch, String commitId) {
+	public Restful rollBackLocalBranch(String account, String repository, String branch, String commitId) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		String localPath = gogs.getBaseLocalPath() + repository;
+		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
 			GitUtil.rollbackLocalBranch(git, commitId);
 		} catch (Exception e) {
@@ -119,17 +127,18 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
+	public Restful rollBackRemoteBranch(String account, String repository, String branch, String commitId) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		String localPath = gogs.getBaseLocalPath() + repository;
+		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
-			//GitUtil.rollbackRemoteBranch(git, branch, commitId, gogs.getUsername(), gogs.getPassword());
+			// GitUtil.rollbackRemoteBranch(git, branch, commitId, gogs.getUsername(),
+			// gogs.getPassword());
 			RevCommit commit = GitUtil.revertLocalBranch(git, commitId, branch);
 			// revert失败 代表发生冲突
 			if (commit == null) {
 				List<String> confictList = GitUtil.getConflictFiles(git);
 				List<Object> redisConflictList = null;
-				Long end = redisTemplate.opsForList().size(GogsConstants.CONFLICT_KEY_REDIS);
+				Long end = redisTemplate.opsForList().size(GogsConstants.CONFLICT_KEY_REDIS+account);
 				if (end != null) {
 					redisConflictList = redisTemplate.opsForList().range(GogsConstants.CONFLICT_KEY_REDIS, 0, end);
 				}
@@ -141,17 +150,19 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 					redisTemplate.delete(GogsConstants.CONFLICT_KEY_REDIS);
 					redisTemplate.opsForList().leftPushAll(GogsConstants.CONFLICT_KEY_REDIS, confictList);
 				}
-				redisConflictList = redisTemplate.opsForList().range(GogsConstants.CONFLICT_KEY_REDIS, 0, redisTemplate.opsForList().size(GogsConstants.CONFLICT_KEY_REDIS));
+				redisConflictList = redisTemplate.opsForList().range(GogsConstants.CONFLICT_KEY_REDIS, 0,
+						redisTemplate.opsForList().size(GogsConstants.CONFLICT_KEY_REDIS));
 				StringBuilder conflictDetails = new StringBuilder();
-				for(Object conflictPath:redisConflictList) {
+				for (Object conflictPath : redisConflictList) {
 					// 获取工作区与暂存区区别
 					List<DiffEntry> diffEntries = GitUtil.diff(git, false, conflictPath.toString());
 					for (DiffEntry diffEntry : diffEntries) {
 						conflictDetails.append(GitUtil.convertDiffEntry(git, diffEntry)).append("\n");
 					}
 				}
-				
-				return Restful.builder().code(Restful.CODE_ERROR).data(conflictDetails.toString()).msg("回滚失败，文件内容冲突").build();
+
+				return Restful.builder().code(Restful.CODE_ERROR).data(conflictDetails.toString()).msg("回滚失败，文件内容冲突")
+						.build();
 			}
 			GitUtil.push(git, branch, branch, gogs.getUsername(), gogs.getPassword());
 		} catch (Exception e) {
@@ -162,11 +173,11 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
+	public Restful mergeRemoteBranch(String account, String repository, String sourceBranch, String targetSourceBranch) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
 		try {
-			GitUtil.mergeRemoteBranch(MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath(), repository), remoteUrl,
-					gogs.getUsername(), gogs.getPassword(), sourceBranch, targetSourceBranch);
+			GitUtil.mergeRemoteBranch(MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath() + account, repository), remoteUrl,
+					username, password, sourceBranch, targetSourceBranch);
 		} catch (Exception e) {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("合并分支失败，发生异常").build();
@@ -175,15 +186,15 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful conflictSolve(String repository, String branch) {
+	public Restful conflictSolve(String account, String repository, String branch) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		String localPath = gogs.getBaseLocalPath() + repository;
+		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
 			// 获取远程地址的提交值
 			String commitId = GitUtil.getBranchCommitId(git, branch, true);
 			GitUtil.rollbackLocalBranch(git, commitId, branch);
-			removeKey(GogsConstants.CONFLICT_KEY_REDIS);
-			
+			removeKey(GogsConstants.CONFLICT_KEY_REDIS+account);
+
 			return Restful.builder().code(Restful.CODE_OK).msg("冲突自动解决成功").build();
 		} catch (Exception e) {
 			log.error(e.getMessage(), e);
@@ -192,7 +203,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful getCommitList(String repository, String branch) {
+	public Restful getCommitList(String account, String repository, String branch) {
 		Set<CommitBo> result = new LinkedHashSet<>(recursionCommit(repository, branch));
 
 		return Restful.builder().code(Restful.CODE_OK).data(result).build();
@@ -210,8 +221,8 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 			return Collections.emptyList();
 		}
 		List<CommitBo> result = new ArrayList<>();
-		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, gogs.getUsername(),
-				repository, GogsConstants.COMMITS, sha);
+		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, username, repository,
+				GogsConstants.COMMITS, sha);
 		HttpResponse httpResponse = HttpRequest.get(url).execute();
 		if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
 			String body = httpResponse.body();
@@ -238,8 +249,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		}
 		return result;
 	}
-	
-	
+
 	private Boolean removeKey(String key) {
 		return redisTemplate.delete(key);
 	}

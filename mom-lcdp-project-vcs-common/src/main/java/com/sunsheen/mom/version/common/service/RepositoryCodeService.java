@@ -7,35 +7,31 @@ import com.sunsheen.mom.common.pojo.Restful;
  * 代码接口实现类
  */
 public interface RepositoryCodeService {
-    /**
-     * 同步代码到本地
-     *
-     * @param repository 仓库名称
-     * @return
-     */
-    Restful pull(String repository);
 
     /**
      * 拉取
      *
      * @param account       用户名
-     * @param repositoryUrl 仓库地址
+     * @param repository 仓库名称
      * @return
      */
-    Object pull(String account, String repositoryUrl);
+    Restful pull(String account, String repository);
     /**
      * 推送
      *
      * @param account       用户名
-     * @param repositoryUrl 仓库地址
+     * @param repository 仓库名称
      * @return
      */
-    Restful push(String account, String repositoryUrl);
+    Restful push(String account, String repository, String commitMsg);
 
     /**
      * 提交操作
      *
+     * @param account       用户名
+     * @param repository 仓库名称
      * @return
+     * @deprecated 根据理解（业务功能与兼容svn），提交与推送将放一起
      */
-    Object commit();
+    default Restful commit(String account, String repository, String commitMsg) {return null;}
 }

@@ -18,8 +18,8 @@ public class BranchServiceImpl implements BranchService {
 	private RepositoryBranchService repositoryBranchService;
 	
 	@Override
-	public Restful deleteRemoteBranch(String branchName, String repository) {
-		return repositoryBranchService.delete(branchName, repository);
+	public Restful deleteRemoteBranch(String account, String branchName, String repository) {
+		return repositoryBranchService.delete(account, branchName, repository);
 	}
 	
 	@Override

@@ -5,7 +5,6 @@ package com.sunsheen.mom.version.svn.service;
 
 import java.io.File;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.tmatesoft.svn.core.SVNCommitInfo;
 import org.tmatesoft.svn.core.SVNErrorMessage;
@@ -32,15 +31,21 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	private static final String SEPERATOR = "/";
 	private static final String TRUNK = "trunk";
 	private static final String BRANCHES = "branches";
-	private static final String TAGS = "tags";
+	//private static final String TAGS = "tags";
 	private static final String TMP = "tmp";
 	
-	@Autowired
-	private SvnProperties svnProperties;
+	private final String username;
+	private final String password;
+	private final SvnProperties svnProperties;
 	
+	public SvnBranchServiceImpl (SvnProperties svnProperties) {
+		this.svnProperties = svnProperties;
+		this.username = svnProperties.getUsername();
+		this.password = svnProperties.getPassword();
+	}
 	
 	@Override
-	public Restful delete(String branchName, String repository) {
+	public Restful delete(String account, String branchName, String repository) {
 		String url = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
 		try {
 			SVNCommitInfo commitInfo = SvnUtil.deleteBranch(url, "删除分支", svnProperties.getUsername(), svnProperties.getPassword());
@@ -56,12 +61,10 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful create(String localBranch, String branchName, String repository) {
+	public Restful create(String account, String localBranch, String branchName, String repository) {
 		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
 		localBranch = CharSequenceUtil.isEmpty(localBranch) ? TRUNK : localBranch;
 		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + localBranch;
-		String username = svnProperties.getUsername();
-        String password = svnProperties.getPassword();
         String commitMsg = "创建分支"+branchName;
 		try {
 			SVNCommitInfo commitInfo = SvnUtil.createBranch(srcUrl, dstUrl, commitMsg, username, password);
@@ -77,12 +80,10 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful mergeRemoteBranch(String repository, String sourceBranch, String targetSourceBranch) {
+	public Restful mergeRemoteBranch(String account, String repository, String sourceBranch, String targetSourceBranch) {
 		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + sourceBranch;
 		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + targetSourceBranch;
-		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
-		String username = svnProperties.getUsername();
-        String password = svnProperties.getPassword();
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + TMP + File.separator + repository;
 		try {
 			// 删除临时目录下的该工程
 			FileUtil.del(path);
@@ -92,15 +93,13 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 			return Restful.builder().code(Restful.CODE_OK).msg("合并分支成功").build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("合并分支失败，发生异常").build();
 		}
-		return RepositoryBranchService.super.mergeRemoteBranch(repository, sourceBranch, targetSourceBranch);
 	}
 
 	@Override
-	public Restful rollBackLocalBranch(String repository, String branch, String commitId) {
-		String path = svnProperties.getBaseLocalPath() + repository + SEPERATOR + branch;
-		String username = svnProperties.getUsername();
-        String password = svnProperties.getPassword();
+	public Restful rollBackLocalBranch(String account, String repository, String branch, String commitId) {
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository + SEPERATOR + branch;
         
         try {
 			long[] rivision = SvnUtil.update(path, Long.parseLong(commitId), username, password);
@@ -115,11 +114,9 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
+	public Restful rollBackRemoteBranch(String account, String repository, String branch, String commitId) {
 		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branch;
-		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
-		String username = svnProperties.getUsername();
-        String password = svnProperties.getPassword();
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + TMP + File.separator + repository;
 		try {
 			// 删除临时目录下工程
 			FileUtil.del(path);
@@ -136,11 +133,9 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful conflictSolve(String repository, String branch) {
+	public Restful conflictSolve(String account, String repository, String branch) {
 		// 回滚到远程HEAD，即相当于放弃了本地所有更改，svn冲突状态不能直接回滚，可以使用dosolve解决冲突
-		String path = svnProperties.getBaseLocalPath() + repository;
-		String username = svnProperties.getUsername();
-        String password = svnProperties.getPassword();
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository;
         try {
         	//List<SVNStatus> statusList = SvnUtil.status(path, username, password);
         	SvnUtil.resolve(path, username, password);
@@ -157,8 +152,6 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	public Restful getBranchList(String repository) {
 		String srcUrl = svnProperties.getBaseUrl() + repository;
 		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
-		String username = svnProperties.getUsername();
-        String password = svnProperties.getPassword();
         try {
         	// 删除可能存在的工作区
         	FileUtil.del(path);
@@ -172,8 +165,8 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful getCommitList(String repository, String branch) {
-		return RepositoryBranchService.super.getCommitList(repository, branch);
+	public Restful getCommitList(String account, String repository, String branch) {
+		return null;
 	}
 
 }

@@ -10,11 +10,13 @@ import com.sunsheen.mom.common.pojo.Restful;
 public interface BranchService {
 	/**
 	 * 删除远程分支
+	 * 
+	 * @param account
 	 * @param branchName
 	 * @param repository
 	 * @return
 	 */
-	Restful deleteRemoteBranch(String branchName, String repository);
+	Restful deleteRemoteBranch(String account, String branchName, String repository);
 	/**
 	 * 获取远程分支列表
 	 * @param repository

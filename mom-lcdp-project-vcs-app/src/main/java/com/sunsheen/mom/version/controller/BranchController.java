@@ -1,16 +1,16 @@
 package com.sunsheen.mom.version.controller;
 
-import com.sunsheen.mom.common.controller.BaseController;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.service.BranchService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.common.controller.BaseController;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.service.BranchService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 /**
  * 
  * @author zhegnfan
@@ -31,13 +31,13 @@ public class BranchController extends BaseController {
 
     @Operation(summary = "创建分支")
     @PostMapping("create")
-    public Restful create() {
+    public Restful create(String account, String localBranch, String branchName, String repository) {
         return toSuccess();
     }
 
     @Operation(summary = "删除分支")
     @PostMapping("delete")
-    public Restful delete() {
+    public Restful delete(String account, String branchName, String repository) {
         return toSuccess();
     }
 
@@ -49,7 +49,7 @@ public class BranchController extends BaseController {
     
     @Operation(summary = "查看分支列表")
     @GetMapping("all")
-    public Restful all(@RequestParam("repository") String repository) {
+    public Restful all(String repository) {
         return branchService.getRemoteBranchList(repository);
     }
 

@@ -33,7 +33,7 @@ public class CodeTest {
 	
 	@Test
 	void testGogsPull() {
-		Restful restful = codeService.pull("test111");
+		Restful restful = codeService.pull("test","test111");
 		System.out.println(restful);
 	}
 }

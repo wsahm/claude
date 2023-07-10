@@ -135,8 +135,8 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static void commit(String path, String username, String password) throws SVNException {
-		commit(FileUtil.mkdir(path), username, password);
+	public static SVNCommitInfo commit(String path, String username, String password) throws SVNException {
+		return commit(FileUtil.mkdir(path), username, password);
 	}
 
 	/**
@@ -149,8 +149,8 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static void commit(File path, String username, String password) throws SVNException {
-		commit(path, "提交资源至远程地址", username, password);
+	public static SVNCommitInfo commit(File path, String username, String password) throws SVNException {
+		return commit(path, "提交资源至远程地址", username, password);
 	}
 
 	/**
@@ -164,8 +164,8 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static void commit(String path, String commitMessage, String username, String password) throws SVNException {
-		commit(FileUtil.mkdir(path), commitMessage, username, password);
+	public static SVNCommitInfo commit(String path, String commitMessage, String username, String password) throws SVNException {
+		return commit(FileUtil.mkdir(path), commitMessage, username, password);
 	}
 
 	/**
@@ -177,10 +177,10 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static void commit(File path, String commitMessage, String username, String password) throws SVNException {
+	public static SVNCommitInfo commit(File path, String commitMessage, String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
-			clientManager.getCommitClient().doCommit(new File[] { path }, true, commitMessage, null, null, true, false,
+			return clientManager.getCommitClient().doCommit(new File[] { path }, true, commitMessage, null, null, true, false,
 					SVNDepth.INFINITY);
 		} finally {
 			clientManager.dispose();

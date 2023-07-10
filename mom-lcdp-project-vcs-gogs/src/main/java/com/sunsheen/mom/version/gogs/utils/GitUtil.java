@@ -259,7 +259,19 @@ public class GitUtil {
 		}
 		return pullCommand.call();
 	}
-
+	/** 
+	 * push
+	 * 
+	 * @param git
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Iterable<PushResult> push(Git git, String username, String password) throws GitAPIException {
+		return git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
+	}
+	
 	/**
 	 * 从默认分支推送
 	 * 
