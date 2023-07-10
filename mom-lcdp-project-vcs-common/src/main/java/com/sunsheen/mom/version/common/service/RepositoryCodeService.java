@@ -24,6 +24,10 @@ public interface RepositoryCodeService {
      * @return
      */
     Restful push(String account, String repository, String commitMsg);
+    
+    default Restful getConfilict(String account, String repository) {
+    	return null;
+    }
 
     /**
      * 提交操作

@@ -52,6 +52,6 @@ class BranchTest {
 	
 	@Test
 	void testConfilictSolve() {
-		branchService.conflictSolve("test","test111", "master");
+		branchService.conflictSolveAuto("test","test111", "master");
 	}
 }

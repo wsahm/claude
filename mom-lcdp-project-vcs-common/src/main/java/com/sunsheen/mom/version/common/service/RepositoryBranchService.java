@@ -84,7 +84,7 @@ public interface RepositoryBranchService {
 	 * @param branch
 	 * @return
 	 */
-	default Restful conflictSolve(String account, String repository, String branch) {
+	default Restful conflictSolveAuto(String account, String repository, String branch) {
 		return null;
 	}
 

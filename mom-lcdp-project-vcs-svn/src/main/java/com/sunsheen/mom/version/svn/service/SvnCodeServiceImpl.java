@@ -1,11 +1,15 @@
 package com.sunsheen.mom.version.svn.service;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.tmatesoft.svn.core.SVNCommitInfo;
 import org.tmatesoft.svn.core.SVNErrorMessage;
 import org.tmatesoft.svn.core.SVNException;
+import org.tmatesoft.svn.core.wc.SVNRevision;
+import org.tmatesoft.svn.core.wc.SVNStatus;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -63,4 +67,25 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();
 		}
 	}
+
+	@Override
+	public Restful getConfilict(String account, String repository) {
+		String localPath = svnProperties.getBaseLocalPath() + account + File.separator + repository;
+		try {
+			List<SVNStatus> svnStatusList = SvnUtil.status(localPath, username, password);
+			StringBuilder conflictDetails = new StringBuilder();
+			for (SVNStatus svnStatus : svnStatusList) {
+				if (svnStatus.isConflicted()) {
+					String details = SvnUtil.diff(svnStatus.getFile(), SVNRevision.HEAD, SVNRevision.WORKING, username, password);
+					conflictDetails.append(details).append("\n");
+				}
+			}
+			return Restful.builder().code(Restful.CODE_OK).data(conflictDetails.toString()).msg("获取冲突内容成功").build();
+		} catch (SVNException | IOException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("获取冲突信息失败，发生异常").build();
+		}
+	}
+	
+	
 }

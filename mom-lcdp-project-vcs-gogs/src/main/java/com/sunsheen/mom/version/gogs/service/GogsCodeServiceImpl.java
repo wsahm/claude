@@ -21,10 +21,12 @@ import org.springframework.stereotype.Service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.gogs.constants.GogsConstants;
+import com.sunsheen.mom.version.gogs.core.RedisUtil;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
+import cn.hutool.core.collection.CollUtil;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -62,7 +64,8 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 				if (mergeResult.getMergeStatus() == MergeStatus.CONFLICTING) {
 					List<String> conflictFiles = GitUtil.getConflictFiles(git);
 					// 将其持久化，redis、数据库等。在add/commit时删除
-					redisTemplate.opsForList().leftPushAll(GogsConstants.CONFLICT_KEY_REDIS + account, conflictFiles);
+					//redisTemplate.opsForList().leftPushAll(GogsConstants.CONFLICT_KEY_REDIS + account, conflictFiles);
+					RedisUtil.pushAll(redisTemplate, GogsConstants.CONFLICT_KEY_REDIS + account, conflictFiles);
 					StringBuilder conflictDetails = new StringBuilder();
 					for (String conflictPath : conflictFiles) {
 						// 返回冲突详情
@@ -92,7 +95,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 			GitUtil.add(git);
 			GitUtil.commit(git, commitMsg);
 
-			redisTemplate.delete(GogsConstants.CONFLICT_KEY_REDIS + account);
+			RedisUtil.removeKey(redisTemplate, GogsConstants.CONFLICT_KEY_REDIS + account);
 			Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
 			for (PushResult pushResult : pushResults) {
 				Collection<RemoteRefUpdate> pushRemoteRefUpdates = pushResult.getRemoteUpdates();
@@ -108,6 +111,38 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("推送成功").build();
+	}
+
+	@Override
+	public Restful getConfilict(String account, String repository) {
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
+				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository), username, password)) {
+			List<String> conflictFiles = GitUtil.getConflictFiles(git);
+			String redisKey = GogsConstants.CONFLICT_KEY_REDIS + account;
+			List<Object> redisConflictList = RedisUtil.getListAll(redisTemplate, redisKey);
+
+			if (CollUtil.isEmpty(conflictFiles) && CollUtil.isEmpty(redisConflictList)) {
+				return Restful.builder().code(Restful.CODE_OK).msg("没有冲突内容").build();
+			}
+			if (CollUtil.isNotEmpty(conflictFiles)) {
+				// 移除redis中
+				RedisUtil.removeKey(redisTemplate, redisKey);
+				RedisUtil.pushAll(redisTemplate, redisKey, conflictFiles);
+			}
+			redisConflictList = RedisUtil.getListAll(redisTemplate, redisKey);
+			StringBuilder conflictDetails = new StringBuilder();
+			for (Object conflictPath : redisConflictList) {
+				// 获取工作区与暂存区区别
+				List<DiffEntry> diffEntries = GitUtil.diff(git, false, conflictPath.toString());
+				for (DiffEntry diffEntry : diffEntries) {
+					conflictDetails.append(GitUtil.convertDiffEntry(git, diffEntry)).append("\n");
+				}
+			}
+			return Restful.builder().code(Restful.CODE_OK).data(conflictDetails.toString()).msg("获取冲突内容成功").build();
+		} catch (IOException | GitAPIException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("获取冲突信息失败，发生异常").build();
+		}
 	}
 
 	/**

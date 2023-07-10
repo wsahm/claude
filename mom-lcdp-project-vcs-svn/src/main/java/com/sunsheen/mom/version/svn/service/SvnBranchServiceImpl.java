@@ -133,7 +133,7 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful conflictSolve(String account, String repository, String branch) {
+	public Restful conflictSolveAuto(String account, String repository, String branch) {
 		// 回滚到远程HEAD，即相当于放弃了本地所有更改，svn冲突状态不能直接回滚，可以使用dosolve解决冲突
 		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository;
         try {
