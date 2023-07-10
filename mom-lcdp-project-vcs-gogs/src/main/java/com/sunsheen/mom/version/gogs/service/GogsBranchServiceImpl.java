@@ -13,9 +13,12 @@ import java.util.Set;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.PushResult;
 import org.eclipse.jgit.transport.RemoteRefUpdate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -26,11 +29,13 @@ import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpStatus;
 import cn.hutool.json.JSONUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
@@ -38,9 +43,13 @@ import cn.hutool.json.JSONUtil;
  * @Type GogsServiceImpl
  */
 @Service
+@Slf4j
 public class GogsBranchServiceImpl implements RepositoryBranchService {
 	@Autowired
 	private GogsProperties gogs;
+	
+	@Autowired
+	private RedisTemplate<String, Object> redisTemplate;
 
 	@Override
 	public Restful delete(String branchName, String repository) {
@@ -57,7 +66,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 				}
 			}
 		} catch (IOException | GitAPIException e) {
-			e.printStackTrace();
+			log.error(e.getMessage(), e);
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
 	}
@@ -78,7 +87,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 			}
 		} catch (IOException | GitAPIException e) {
-			e.printStackTrace();
+			log.error(e.getMessage(), e);
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("创建远程分支成功").build();
 	}
@@ -103,7 +112,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
 			GitUtil.rollbackLocalBranch(git, commitId);
 		} catch (Exception e) {
-			e.printStackTrace();
+			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_OK).msg("回滚失败，发生异常").build();
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("回滚分支成功").build();
@@ -114,10 +123,40 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
 		String localPath = gogs.getBaseLocalPath() + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
-			GitUtil.rollbackRemoteBranch(git, branch, commitId, gogs.getUsername(), gogs.getPassword());
+			//GitUtil.rollbackRemoteBranch(git, branch, commitId, gogs.getUsername(), gogs.getPassword());
+			RevCommit commit = GitUtil.revertLocalBranch(git, commitId, branch);
+			// revert失败 代表发生冲突
+			if (commit == null) {
+				List<String> confictList = GitUtil.getConflictFiles(git);
+				List<Object> redisConflictList = null;
+				Long end = redisTemplate.opsForList().size(GogsConstants.CONFLICT_KEY_REDIS);
+				if (end != null) {
+					redisConflictList = redisTemplate.opsForList().range(GogsConstants.CONFLICT_KEY_REDIS, 0, end);
+				}
+				if (CollUtil.isEmpty(confictList) && CollUtil.isEmpty(redisConflictList)) {
+					return Restful.builder().code(Restful.CODE_ERROR).msg("回滚失败，发生未知错误").build();
+				}
+				if (CollUtil.isNotEmpty(confictList)) {
+					// 移除redis中
+					redisTemplate.delete(GogsConstants.CONFLICT_KEY_REDIS);
+					redisTemplate.opsForList().leftPushAll(GogsConstants.CONFLICT_KEY_REDIS, confictList);
+				}
+				redisConflictList = redisTemplate.opsForList().range(GogsConstants.CONFLICT_KEY_REDIS, 0, redisTemplate.opsForList().size(GogsConstants.CONFLICT_KEY_REDIS));
+				StringBuilder conflictDetails = new StringBuilder();
+				for(Object conflictPath:redisConflictList) {
+					// 获取工作区与暂存区区别
+					List<DiffEntry> diffEntries = GitUtil.diff(git, false, conflictPath.toString());
+					for (DiffEntry diffEntry : diffEntries) {
+						conflictDetails.append(GitUtil.convertDiffEntry(git, diffEntry)).append("\n");
+					}
+				}
+				
+				return Restful.builder().code(Restful.CODE_ERROR).data(conflictDetails.toString()).msg("回滚失败，文件内容冲突").build();
+			}
+			GitUtil.push(git, branch, branch, gogs.getUsername(), gogs.getPassword());
 		} catch (Exception e) {
-			e.printStackTrace();
-			return Restful.builder().code(Restful.CODE_OK).msg("回滚失败，发生异常").build();
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("回滚失败，发生异常").build();
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("回滚分支成功").build();
 	}
@@ -129,7 +168,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 			GitUtil.mergeRemoteBranch(MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath(), repository), remoteUrl,
 					gogs.getUsername(), gogs.getPassword(), sourceBranch, targetSourceBranch);
 		} catch (Exception e) {
-			e.printStackTrace();
+			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("合并分支失败，发生异常").build();
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("合并分支成功").build();
@@ -140,12 +179,15 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
 		String localPath = gogs.getBaseLocalPath() + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
+			// 获取远程地址的提交值
 			String commitId = GitUtil.getBranchCommitId(git, branch, true);
 			GitUtil.rollbackLocalBranch(git, commitId, branch);
-			return Restful.builder().code(Restful.CODE_OK).msg("冲突解决，回滚了分支至未冲突情况，请重新提交").build();
+			removeKey(GogsConstants.CONFLICT_KEY_REDIS);
+			
+			return Restful.builder().code(Restful.CODE_OK).msg("冲突自动解决成功").build();
 		} catch (Exception e) {
-			e.printStackTrace();
-			return Restful.builder().code(Restful.CODE_ERROR).msg("发生异常").build();
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("冲突自动解决失败，发生异常").build();
 		}
 	}
 
@@ -195,6 +237,11 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 		}
 		return result;
+	}
+	
+	
+	private Boolean removeKey(String key) {
+		return redisTemplate.delete(key);
 	}
 
 }

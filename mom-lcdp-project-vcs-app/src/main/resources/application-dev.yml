@@ -5,6 +5,14 @@ server:
 spring:
   application:
     name: 工程版本管理系统
+  redis:
+    host: 172.18.195.101
+    port: 6379
+    datasource: 0
+    # 密码
+    password:
+    # 连接超时时间
+    timeout: 10s
 #自定义文档访问的地址，http://localhost:8080/api-doc
 springdoc:
   swagger-ui:

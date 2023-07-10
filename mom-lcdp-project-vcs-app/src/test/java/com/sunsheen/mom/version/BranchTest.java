@@ -46,12 +46,12 @@ class BranchTest {
 	
 	@Test
 	void testRollbackBranch() {
-		//branchService.rollBackRemoteBranch("test111", "master", "HEAD^");
-		branchService.rollBackRemoteBranch("demo", "branches/devs", "29");
+		branchService.rollBackRemoteBranch("test111", "master", "HEAD^");
+		//branchService.rollBackRemoteBranch("demo", "branches/devs", "29");
 	}
 	
 	@Test
 	void testConfilictSolve() {
-		//branchService.conflictSolve("test111", "master");
+		branchService.conflictSolve("test111", "master");
 	}
 }

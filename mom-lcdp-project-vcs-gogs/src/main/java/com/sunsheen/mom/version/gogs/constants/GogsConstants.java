@@ -18,6 +18,8 @@ public class GogsConstants {
 	public static final String QUERY = "?";
 	public static final String EQUAL = "=";
 	
+	public static final String CONFLICT_KEY_REDIS = "conflictFiles";
+	
 	private GogsConstants() {
 		throw new IllegalArgumentException("该常量类不能被实例化");
 	}

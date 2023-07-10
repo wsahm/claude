@@ -56,17 +56,17 @@ public interface RepositoryBranchService {
 		return null;
 	}
 	/**
-	 * 回滚远程分支
-	 * @param repository
-	 * @param branch
-	 * @param commitId
+	 * 回滚远程分支，保留提交历史，撤销指定提交
+	 * @param repository 仓库名
+	 * @param branch 分支名
+	 * @param commitId 提交id
 	 * @return
 	 */
 	default Restful rollBackRemoteBranch(String repository, String branch, String commitId) {
 		return null;
 	}
 	/**
-	 * 冲突解决
+	 * 冲突解决，自动解决方式（回滚本地至远程最新提交，放弃本地所有更改，慎用）
 	 * @param repository
 	 * @param branch
 	 * @return

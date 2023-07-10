@@ -11,10 +11,12 @@ import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import com.sunsheen.mom.version.gogs.constants.GogsConstants;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
@@ -31,6 +33,9 @@ import lombok.extern.slf4j.Slf4j;
 public class GogsCodeServiceImpl implements RepositoryCodeService {
 	@Autowired
 	private GogsProperties gogs;
+	
+	@Autowired
+	private RedisTemplate<String, Object> redisTemplate;
 
 	@Override
 	public Restful pull(String repository) {
@@ -44,13 +49,17 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 				if (mergeResult.getMergeStatus() == MergeStatus.CONFLICTING) {
 					List<String> conflictFiles = GitUtil.getConflictFiles(git);
 					// 将其持久化，redis、数据库等。在add/commit时删除
-					
-					// 返回冲突详情
-					List<DiffEntry> diffEntries = GitUtil.diffHead(git);
+					redisTemplate.opsForList().leftPushAll(GogsConstants.CONFLICT_KEY_REDIS, conflictFiles);
 					StringBuilder conflictDetails = new StringBuilder();
-					for (DiffEntry diffEntry : diffEntries) {
-						conflictDetails.append(GitUtil.convertDiffEntry(git, diffEntry)).append("\n");
+					for (String conflictPath : conflictFiles) {
+						// 返回冲突详情
+						List<DiffEntry> diffEntries = GitUtil.diffHead(git,conflictPath);
+						
+						for (DiffEntry diffEntry : diffEntries) {
+							conflictDetails.append(GitUtil.convertDiffEntry(git, diffEntry)).append("\n");
+						}
 					}
+					
 					return Restful.builder().code(Restful.CODE_ERROR).msg("操作失败，文件冲突").data(conflictDetails).build();
 				}
 				

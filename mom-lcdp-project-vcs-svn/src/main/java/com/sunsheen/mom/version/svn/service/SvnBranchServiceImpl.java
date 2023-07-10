@@ -57,14 +57,14 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 
 	@Override
 	public Restful create(String localBranch, String branchName, String repository) {
-		String url = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
+		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
 		localBranch = CharSequenceUtil.isEmpty(localBranch) ? TRUNK : localBranch;
 		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + localBranch;
 		String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();
         String commitMsg = "创建分支"+branchName;
 		try {
-			SVNCommitInfo commitInfo = SvnUtil.createBranch(srcUrl, url, commitMsg, username, password);
+			SVNCommitInfo commitInfo = SvnUtil.createBranch(srcUrl, dstUrl, commitMsg, username, password);
 			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
 			if (errorMessage == null) {
 				return Restful.builder().code(Restful.CODE_OK).msg("创建分支成功").build();
@@ -84,6 +84,8 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 		String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();
 		try {
+			// 删除临时目录下的该工程
+			FileUtil.del(path);
 			SvnUtil.checkout(srcUrl, path, username, password);
 			SvnUtil.mergeBranch(dstUrl, path, username, password);
 			SvnUtil.commit(path, username, password);
@@ -119,19 +121,23 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 		String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();
 		try {
+			// 删除临时目录下工程
+			FileUtil.del(path);
 			SvnUtil.checkout(srcUrl, path, username, password);
+			// 反向合并，回滚且不会删除任何提交记录
 			SvnUtil.mergeReverseBranch(srcUrl, path, SVNRevision.parse(commitId), username, password);
 			SvnUtil.commit(path, username, password);
 			return Restful.builder().code(Restful.CODE_OK).msg("回滚分支成功").build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
+			// 这里要不要加一个status判断冲突
 			return Restful.builder().code(Restful.CODE_ERROR).msg("回滚分支失败，发生异常").build();
 		}
 	}
 
 	@Override
 	public Restful conflictSolve(String repository, String branch) {
-		// 回滚到HEAD，即相当于放弃了本地所有更改，svn冲突状态不能直接回滚，可以使用dosolve解决冲突
+		// 回滚到远程HEAD，即相当于放弃了本地所有更改，svn冲突状态不能直接回滚，可以使用dosolve解决冲突
 		String path = svnProperties.getBaseLocalPath() + repository;
 		String username = svnProperties.getUsername();
         String password = svnProperties.getPassword();

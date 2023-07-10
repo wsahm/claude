@@ -564,12 +564,25 @@ public class GitUtil {
 	 * @param branchName
 	 * @throws GitAPIException
 	 */
-	public static void revertLocalBranch(Git git, String branchName) throws GitAPIException {
+	public static RevCommit revertLocalBranch(Git git, String branchName) throws GitAPIException {
 		ObjectId objectId = GitUtil.getLocalBranchCommit(git, branchName);
 
-		revertLocalBranch(git, objectId, branchName);
+		return revertLocalBranch(git, objectId, branchName);
 	}
-
+	/**
+	 * revert命令，会撤销指定提交内容，保留提交后内容，相当于与其前一提交进行合并
+	 * 
+	 * @param git
+	 * @param commitId
+	 * @param branchName
+	 * @throws GitAPIException
+	 * @throws RevisionSyntaxException
+	 * @throws IOException
+	 */
+	public static RevCommit revertLocalBranch(Git git, String commitId, String branchName) throws GitAPIException, RevisionSyntaxException, IOException {
+		return revertLocalBranch(git, git.getRepository().resolve(commitId), branchName);
+	}
+	
 	/**
 	 * revert命令
 	 * 
@@ -578,10 +591,10 @@ public class GitUtil {
 	 * @param branchName
 	 * @throws GitAPIException
 	 */
-	public static void revertLocalBranch(Git git, AnyObjectId objectId, String branchName) throws GitAPIException {
+	public static RevCommit revertLocalBranch(Git git, AnyObjectId objectId, String branchName) throws GitAPIException {
 		// 切换到需要回滚的分支
 		checkout(git, branchName);
-		git.revert().include(objectId).call();
+		return git.revert().include(objectId).call();
 	}
 
 	/**
@@ -617,7 +630,7 @@ public class GitUtil {
 		// 强行推送
 		push(git, localBranch, remoteBranch, true, username, password);
 	}
-
+	
 	/**
 	 * 查看指定分支的日志
 	 * 
@@ -771,12 +784,27 @@ public class GitUtil {
 	 * @throws IOException
 	 */
 	public static List<DiffEntry> diffHead(Git git) throws GitAPIException, IOException {
+		return diffHead(git, "");
+	}
+	/**
+	 * 工作区与最新提交，指定路径
+	 * 
+	 * @param git
+	 * @param path
+	 * @return
+	 * @throws GitAPIException
+	 * @throws IOException
+	 */
+	public static List<DiffEntry> diffHead(Git git, String path) throws GitAPIException, IOException {
 		DiffCommand diffCommand = git.diff();
 		Repository repository = git.getRepository();
 		FileTreeIterator worTreeIterator = new FileTreeIterator(repository);
 		RevCommit head = git.log().setMaxCount(1).call().iterator().next();
 		diffCommand.setOldTree(getTreeIterator(repository, head));
 		diffCommand.setNewTree(worTreeIterator);
+		if (CharSequenceUtil.isNotEmpty(path)) {
+			diffCommand.setPathFilter(PathFilter.create(path));
+		}
 		return diffCommand.call();
 	}
 

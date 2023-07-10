@@ -63,6 +63,6 @@ public class MiscUtils {
 	 * @return
 	 */
 	public static String getLocalTmpPath(String basePath, String repository) {
-		return basePath+File.separator+"tmp"+File.separator+repository;
+		return basePath+File.separator+TMP+File.separator+repository;
 	}
 }
