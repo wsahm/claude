@@ -2,7 +2,6 @@ package com.sunsheen.mom.version.gogs.service;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Collection;
 import java.util.List;
 
 import org.eclipse.jgit.api.Git;
@@ -12,8 +11,6 @@ import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.transport.PushResult;
-import org.eclipse.jgit.transport.RemoteRefUpdate;
-import org.eclipse.jgit.transport.RemoteRefUpdate.Status;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -97,15 +94,9 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
 			RedisUtil.removeKey(redisTemplate, GogsConstants.CONFLICT_KEY_REDIS + account);
 			Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
-			for (PushResult pushResult : pushResults) {
-				Collection<RemoteRefUpdate> pushRemoteRefUpdates = pushResult.getRemoteUpdates();
-				for (RemoteRefUpdate pushRemoteRefUpdate : pushRemoteRefUpdates) {
-					if (pushRemoteRefUpdate.getStatus() != Status.OK) {
-						return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败").build();
-					}
-				}
+			if (!MiscUtils.isPushSuccess(pushResults)) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败").build();
 			}
-
 		} catch (IOException | GitAPIException e) {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();

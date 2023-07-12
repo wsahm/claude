@@ -4,6 +4,10 @@
 package com.sunsheen.mom.version.gogs.utils;
 
 import java.io.File;
+import java.util.Collection;
+
+import org.eclipse.jgit.transport.PushResult;
+import org.eclipse.jgit.transport.RemoteRefUpdate;
 
 import com.sunsheen.mom.version.gogs.constants.GogsConstants;
 
@@ -16,6 +20,7 @@ public class MiscUtils {
 	private MiscUtils() {
 		throw new IllegalArgumentException("该类不能被实例化");
 	}
+
 	/**
 	 * git api中相关
 	 */
@@ -24,11 +29,12 @@ public class MiscUtils {
 	private static final String QUERY = "?";
 	private static final String EQUAL = "=";
 	public static final String AND = "&";
-	
+
 	public static final String TMP = "tmp";
-	
+
 	/**
 	 * 组装git仓库地址
+	 * 
 	 * @param baseUrl
 	 * @param repository
 	 * @return
@@ -36,14 +42,16 @@ public class MiscUtils {
 	public static String getGitRemoteRepositoryUrl(String baseUrl, String repository) {
 		return baseUrl + repository + REPOSITORY_SUFFIX;
 	}
+
 	/**
 	 * 获取gogs api地址
+	 * 
 	 * @param baseUrl
 	 * @param token
 	 * @param items
 	 * @return
 	 */
-	public static String getGosApi(String baseUrl,String token, String... items) {
+	public static String getGosApi(String baseUrl, String token, String... items) {
 		int length = items.length;
 		StringBuilder result = new StringBuilder(baseUrl);
 		for (int i = 0; i < length; i++) {
@@ -56,13 +64,34 @@ public class MiscUtils {
 		result.append(GogsConstants.TOKEN).append(EQUAL).append(token);
 		return result.toString();
 	}
+
 	/**
 	 * 获取工程临时目录文件夹
+	 * 
 	 * @param basePath
 	 * @param repository
 	 * @return
 	 */
 	public static String getLocalTmpPath(String basePath, String repository) {
-		return basePath+File.separator+TMP+File.separator+repository;
+		return basePath + File.separator + TMP + File.separator + repository;
+	}
+
+	/**
+	 * 判断push是否成功
+	 * 
+	 * @param pushResults
+	 * @return
+	 */
+	public static boolean isPushSuccess(Iterable<PushResult> pushResults) {
+		for (PushResult pushResult : pushResults) {
+			Collection<RemoteRefUpdate> remoteRefUpdates = pushResult.getRemoteUpdates();
+			for (RemoteRefUpdate remoteUpdate : remoteRefUpdates) {
+				if (remoteUpdate.getStatus() != RemoteRefUpdate.Status.OK) {
+					return false;
+				}
+			}
+		}
+
+		return true;
 	}
 }

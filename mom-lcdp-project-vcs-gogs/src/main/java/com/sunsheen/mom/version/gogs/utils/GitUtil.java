@@ -6,13 +6,14 @@ package com.sunsheen.mom.version.gogs.utils;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-
+import org.eclipse.jgit.api.ArchiveCommand;
 import org.eclipse.jgit.api.DiffCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.ListBranchCommand;
@@ -23,7 +24,9 @@ import org.eclipse.jgit.api.PullCommand;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
 import org.eclipse.jgit.api.Status;
+import org.eclipse.jgit.api.TagCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.archive.ZipFormat;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.errors.NoWorkTreeException;
@@ -39,6 +42,7 @@ import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevObject;
 import org.eclipse.jgit.revwalk.RevTree;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.eclipse.jgit.transport.PushResult;
@@ -76,9 +80,19 @@ public class GitUtil {
 	 */
 	private static final String BRANCH = "branch";
 	/**
+	 * config配置文件credential标签
+	 */
+	private static final String CREDENTIAL = "credential";
+	/**
 	 * config配置文件user标签
 	 */
 	private static final String USER = "user";
+	/**
+	 * config配置文件core标签
+	 */
+	private static final String CORE = "core";
+	
+	private static final String ARCHIVE_FORMAT = "zip";
 
 	/**
 	 * 获取Git
@@ -157,7 +171,7 @@ public class GitUtil {
 		Repository repository = new FileRepositoryBuilder().setGitDir(gitDir).build();
 		StoredConfig config = repository.getConfig();
 		// 指定凭据助手为默认方式，不指定也可，因为是默认，明文存储在配置文件
-		config.setString("credential", null, "helper", "store");
+		config.setString(CREDENTIAL, null, "helper", "store");
 		if (CharSequenceUtil.isNotEmpty(remoteUrl)) {
 			config.setString(REMOTE, Constants.DEFAULT_REMOTE_NAME, "url", remoteUrl);
 		}
@@ -175,6 +189,8 @@ public class GitUtil {
 			config.setString(USER, null, "user", username);
 			config.setString(USER, null, "password", password);
 		}
+		// 支持文件名中文显示 不会对编码大于0x80的字符进行转码
+		config.setBoolean(CORE, null, "quotepath", false);
 
 		config.save();
 	}
@@ -259,7 +275,57 @@ public class GitUtil {
 		}
 		return pullCommand.call();
 	}
-	/** 
+
+	/**
+	 * 推送 {@link #pushTag(Git, String, boolean, String, String)}
+	 * 
+	 * @param git
+	 * @param tagName
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Iterable<PushResult> pushTag(Git git, String tagName, String username, String password)
+			throws GitAPIException {
+		return pushTag(git, tagName, false, username, password);
+	}
+
+	/**
+	 * 推送tag
+	 * 
+	 * @param git
+	 * @param tagName
+	 * @param isForce
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Iterable<PushResult> pushTag(Git git, String tagName, boolean isForce, String username,
+			String password) throws GitAPIException {
+		// 相当于git push origin c:refs/tags/c。 refs/tags/ 可以不加
+		return push(git, tagName + ":" + Constants.R_TAGS + tagName, isForce, username, password);
+	}
+
+	/**
+	 * push
+	 * 
+	 * @param git
+	 * @param refSprc  推送表达式
+	 * @param isForce  是否强行推送
+	 * @param username 用户名
+	 * @param password 密码
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Iterable<PushResult> push(Git git, String refSprc, boolean isForce, String username, String password)
+			throws GitAPIException {
+		return git.push().setRefSpecs(new RefSpec(refSprc)).setForce(isForce)
+				.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
+	}
+
+	/**
 	 * push
 	 * 
 	 * @param git
@@ -271,7 +337,7 @@ public class GitUtil {
 	public static Iterable<PushResult> push(Git git, String username, String password) throws GitAPIException {
 		return git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
 	}
-	
+
 	/**
 	 * 从默认分支推送
 	 * 
@@ -414,10 +480,9 @@ public class GitUtil {
 		if (CharSequenceUtil.isEmpty(localBranch)) {
 			localBranch = Constants.MASTER;
 		}
-		// 相当于git push origin
-		// master:refs/heads/dev。refs/heads/可以去掉，master表示本地分支也可以为refs/heads/master
-		return git.push().setRefSpecs(new RefSpec(localBranch + ":" + Constants.R_HEADS + branchName)).setForce(isForce)
-				.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
+		// 相当于git push origin master:refs/heads/dev。
+		// refs/heads/可以去掉，master表示本地分支也可以为refs/heads/master
+		return push(git, localBranch + ":" + Constants.R_HEADS + branchName, isForce, username, password);
 	}
 
 	/**
@@ -430,9 +495,8 @@ public class GitUtil {
 	 */
 	public static Iterable<PushResult> deleteRemoteBranch(Git git, String branchName, String username, String password)
 			throws GitAPIException {
-		return git.push().setRemote(Constants.DEFAULT_REMOTE_NAME)
-				.setRefSpecs(new RefSpec().setSource(null).setDestination(Constants.R_HEADS + branchName))
-				.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).call();
+		// 即git push origin :refs/heads/dev。 显式设置远程仓库，使用配置文件中的。 :xx相当于 null:xx
+		return push(git, ":" + Constants.R_HEADS + branchName, false, username, password);
 	}
 
 	/**
@@ -581,6 +645,7 @@ public class GitUtil {
 
 		return revertLocalBranch(git, objectId, branchName);
 	}
+
 	/**
 	 * revert命令，会撤销指定提交内容，保留提交后内容，相当于与其前一提交进行合并
 	 * 
@@ -591,10 +656,11 @@ public class GitUtil {
 	 * @throws RevisionSyntaxException
 	 * @throws IOException
 	 */
-	public static RevCommit revertLocalBranch(Git git, String commitId, String branchName) throws GitAPIException, RevisionSyntaxException, IOException {
+	public static RevCommit revertLocalBranch(Git git, String commitId, String branchName)
+			throws GitAPIException, RevisionSyntaxException, IOException {
 		return revertLocalBranch(git, git.getRepository().resolve(commitId), branchName);
 	}
-	
+
 	/**
 	 * revert命令
 	 * 
@@ -642,7 +708,7 @@ public class GitUtil {
 		// 强行推送
 		push(git, localBranch, remoteBranch, true, username, password);
 	}
-	
+
 	/**
 	 * 查看指定分支的日志
 	 * 
@@ -798,6 +864,7 @@ public class GitUtil {
 	public static List<DiffEntry> diffHead(Git git) throws GitAPIException, IOException {
 		return diffHead(git, "");
 	}
+
 	/**
 	 * 工作区与最新提交，指定路径
 	 * 
@@ -979,16 +1046,16 @@ public class GitUtil {
 						String content = new String(contentBytes, StandardCharsets.UTF_8);
 						result.add(content);
 					}
-				} 
+				}
 				return result;
 			}
 			if (treeWalk.next() && treeWalk.getFileMode() == FileMode.REGULAR_FILE) {
 				ObjectId fileId = treeWalk.getObjectId(0);
 				ObjectLoader loader = repository.open(fileId);
 				byte[] contentBytes = loader.getBytes();
-		
-				return Collections.singletonList(new String(contentBytes, StandardCharsets.UTF_8));			
-			} 
+
+				return Collections.singletonList(new String(contentBytes, StandardCharsets.UTF_8));
+			}
 		}
 
 		return Collections.emptyList();
@@ -1025,5 +1092,136 @@ public class GitUtil {
 	 */
 	public static Collection<RevCommit> getStashList(Git git) throws GitAPIException {
 		return git.stashList().call();
+	}
+
+	/**
+	 * tag创建
+	 * 
+	 * @param git
+	 * @param name
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Ref tag(Git git, String name) throws GitAPIException {
+		return tag(git, name, false, "", null);
+	}
+
+	/**
+	 * tag创建
+	 * 
+	 * @see {@link #tag(Git, String, boolean, String, RevObject)}
+	 * @param git
+	 * @param name
+	 * @param message
+	 * @param revObjectId
+	 * @return
+	 * @throws GitAPIException
+	 * @throws RevisionSyntaxException
+	 * @throws IOException
+	 */
+	public static Ref tag(Git git, String name, String message, String revObjectId)
+			throws GitAPIException, RevisionSyntaxException, IOException {
+		Repository repository = git.getRepository();
+		return tag(git, name, false, message, repository.parseCommit(repository.resolve(revObjectId)));
+	}
+
+	/**
+	 * tag创建命令
+	 * 
+	 * @param git
+	 * @param name          tag名
+	 * @param isForceUpdate 是否强行创建，可能会替换已有的
+	 * @param message       信息
+	 * @param revObject     指向的提交
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static Ref tag(Git git, String name, boolean isForceUpdate, String message, RevObject revObject)
+			throws GitAPIException {
+		TagCommand tagCommand = git.tag();
+		tagCommand.setName(name).setForceUpdate(isForceUpdate);
+		if (CharSequenceUtil.isNotEmpty(message)) {
+			tagCommand.setMessage(message);
+		}
+		if (revObject != null) {
+			tagCommand.setObjectId(revObject);
+		}
+		return tagCommand.call();
+	}
+
+	/**
+	 * 删除tag
+	 * 
+	 * @param git
+	 * @param tags
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static List<String> tagDelete(Git git, String... tags) throws GitAPIException {
+		return git.tagDelete().setTags(tags).call();
+	}
+
+	/**
+	 * tag list
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static List<Ref> tagList(Git git) throws GitAPIException {
+		return git.tagList().call();
+	}
+
+	/**
+	 * archive {@link #archive(Git, String, String, ObjectId, String...)}
+	 * 
+	 * @param git
+	 * @param name
+	 * @param format
+	 * @param objectId
+	 * @param paths
+	 * @return
+	 * @throws GitAPIException
+	 * @throws RevisionSyntaxException
+	 * @throws IOException
+	 */
+	public static OutputStream archive(Git git, String name, String objectId, String... paths)
+			throws GitAPIException, RevisionSyntaxException, IOException {
+		Repository repository = git.getRepository();
+		RevCommit commit = repository.parseCommit(repository.resolve(objectId));
+		return archive(git, name, ARCHIVE_FORMAT, commit, paths);
+	}
+
+	/**
+	 * 导出指定格式文件
+	 * 
+	 * @param git
+	 * @param name     文件名，当输出流为FileOutputStream有用
+	 * @param format   没什么用的字段
+	 * @param objectId 导出提交Id
+	 * @param paths    该提交需要导出的内容,为空导出全部
+	 * @return 返回的ByteOutPutStream
+	 * @throws GitAPIException
+	 */
+	public static OutputStream archive(Git git, String name, String format, ObjectId objectId, String... paths)
+			throws GitAPIException {
+		if (CharSequenceUtil.isEmpty(format)) {
+			format = ARCHIVE_FORMAT;
+		}
+		// 注册格式
+		ArchiveCommand.registerFormat(format, new ZipFormat());
+		try {
+			ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+			ArchiveCommand archiveCommand = git.archive();
+			archiveCommand.setFilename(name).setFormat(format).setTree(objectId).setOutputStream(outputStream);
+			if (paths != null && paths.length > 0) {
+				archiveCommand.setPaths(paths);
+			}
+			archiveCommand.call();
+			return outputStream;
+		} finally {
+			ArchiveCommand.unregisterFormat(format);
+		}
+
 	}
 }

@@ -38,7 +38,7 @@ public class BranchController extends BaseController {
     @Operation(summary = "删除分支")
     @PostMapping("delete")
     public Restful delete(String account, String branchName, String repository) {
-        return toSuccess();
+        return branchService.deleteRemoteBranch(account, branchName, repository);
     }
 
     @Operation(summary = "重命名分支")

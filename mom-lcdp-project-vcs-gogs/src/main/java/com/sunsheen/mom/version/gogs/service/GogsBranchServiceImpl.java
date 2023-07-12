@@ -86,14 +86,8 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
 			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName, username,
 					password);
-			for (PushResult pushResult : pushResults) {
-				Collection<RemoteRefUpdate> remoteRefUpdates = pushResult.getRemoteUpdates();
-				for (RemoteRefUpdate remoteUpdate : remoteRefUpdates) {
-					if (remoteUpdate.getStatus() != RemoteRefUpdate.Status.OK) {
-						return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
-					}
-				}
-
+			if (!MiscUtils.isPushSuccess(pushResults)) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
 			}
 		} catch (IOException | GitAPIException e) {
 			log.error(e.getMessage(), e);

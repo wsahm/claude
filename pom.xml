@@ -107,6 +107,14 @@
                 <artifactId>org.eclipse.jgit</artifactId>
                 <version>${version.jgit}</version>
             </dependency>
+            
+            <!-- https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit.archive -->
+			<dependency>
+			    <groupId>org.eclipse.jgit</groupId>
+			    <artifactId>org.eclipse.jgit.archive</artifactId>
+			    <version>${version.jgit}</version>
+			</dependency>
+            
 			<!-- https://mvnrepository.com/artifact/com.github.javaparser/javaparser-core -->
 			<dependency>
 			    <groupId>com.github.javaparser</groupId>
