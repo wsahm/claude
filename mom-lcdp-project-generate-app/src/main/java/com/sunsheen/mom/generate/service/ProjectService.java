@@ -1,25 +1,17 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
 /**
- * 
+ *
  * @author wutengda
  * @Date 2023年7月7日
  * @Type ProjectService
  */
 public interface ProjectService {
-	/**
-	 * 创建工程
-	 * @param projectName
-	 * @return
-	 */
-    Restful create(String projectName);
-    /**
-     * 操作
-     * @param projectDto
-     * @return
-     */
+    Restful create(ProjectCreateDto projectCreateDto);
+
     Restful operate(ProjectDto projectDto);
     /**
      * react文件列表
@@ -50,7 +42,7 @@ public interface ProjectService {
      */
     Restful mvnPackage(String projectName, String projectType);
     /**
-     * 
+     *
      * @param projectName
      * @return
      */

@@ -3,11 +3,13 @@ package com.sunsheen.mom.generate.service.impl;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
+import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.properties.GenerateProperties;
@@ -17,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -37,6 +40,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String PROJECT_TYPE_JAVA = "java";
     private final static String PROJECT_TYPE_REACT = "react";
     private final static String PROJECT_BUILD_WEB = "web";
+    private final static String DOT_MOM = ".mom";
+    private final static String DOT_PROJECT = ".project";
+
 
     private final static String OPERATE_TYPE_DELETE = "delete";
     private final static String OPERATE_TYPE_ADD = "add";
@@ -58,9 +64,9 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful create(String projectName) {
+    public Restful create(ProjectCreateDto projectCreateDto) {
         String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
-        createDirectoriesAndFiles(generateProperties.getRootPath(), projectName, fileContent);
+        createDirectoriesAndFiles(generateProperties.getRootPath(), projectCreateDto, fileContent);
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
@@ -250,11 +256,21 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * 创建工程目录
      */
-    public void createDirectoriesAndFiles(String root, String projectName, String json) {
+    public void createDirectoriesAndFiles(String root, ProjectCreateDto projectCreateDto, String json) {
         ProjectNodeDto rootNode = new ProjectNodeDto(root);
         ProjectNodeDto projectNodeDto = JSON.parseObject(json, ProjectNodeDto.class);
-        projectNodeDto.setName(projectName);
-        createNode(rootNode, projectNodeDto, projectName);
+        projectNodeDto.setName(projectCreateDto.getProjectName());
+        createNode(rootNode, projectNodeDto, projectCreateDto.getProjectName());
+        //将创建工程信息写入 ~/.mom/.projec文件下
+        writeDotProject(projectCreateDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_MOM, DOT_PROJECT));
+    }
+
+    private void writeDotProject(ProjectCreateDto projectCreateDto, Path path) {
+        File file = path.toFile();
+        if (!file.isFile()) {
+            //抛出异常
+        }
+        FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
     /**
@@ -275,7 +291,13 @@ public class ProjectServiceImpl implements ProjectService {
                 writePom(path.toString(), classPathFilePath, projectName);
             } else {
                 try {
-                    Files.copy(ResourceUtil.getStream(classPathFilePath), path, StandardCopyOption.REPLACE_EXISTING);
+                    ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+                    InputStream inputStream = classLoader.getResourceAsStream(classPathFilePath);
+                    if (inputStream != null) {
+                        Files.copy(inputStream, path, StandardCopyOption.REPLACE_EXISTING);
+                    } else {
+                        path.toFile().createNewFile();
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -310,8 +332,8 @@ public class ProjectServiceImpl implements ProjectService {
     private Restful operateJavaFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
         try {
-        	
-            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replace(Matcher.quoteReplacement("."),Matcher.quoteReplacement(File.separator))).toFile();
+
+            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replace(Matcher.quoteReplacement("."), Matcher.quoteReplacement(File.separator))).toFile();
             if (!javaFileFolder.exists()) {
                 javaFileFolder.mkdirs();
             }

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,8 +26,8 @@ public class ProjectController {
 
     @Operation(summary = "创建项目")
     @PostMapping("create")
-    public Restful create(@RequestParam String projectName) {
-        return projectService.create(projectName);
+    public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
+        return projectService.create(projectCreateDto);
     }
 
     @Operation(summary = "文件操作")
