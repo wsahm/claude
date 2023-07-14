@@ -10,7 +10,7 @@ package com.sunsheen.mom.generate.constants;
  */
 public class EngineConstants {
 	/**
-	 * 保存路径，已未使用
+	 * @deprecated 保存路径，已未使用
 	 */
 	public static final String SAVE_PATH = "generate.save-path";
 	/**
@@ -122,6 +122,13 @@ public class EngineConstants {
 	 * 连线类型之else，常量
 	 */
 	public static final String METHOD_LINES_TYPE_ELSE = "else";
+	/**
+	 * 自定义节点注释
+	 */
+	public static final String CUSTOM_CODE_LINE_COMMENT = "//";
+	public static final String CUSTOM_CODE_BLOCK_COMMENT_PREFIX = "/*";
+	public static final String CUSTOM_CODE_BLOCK_COMMENT_SUFFIX = "*/";
+	
 	/**
 	 * 运算符"="
 	 */
