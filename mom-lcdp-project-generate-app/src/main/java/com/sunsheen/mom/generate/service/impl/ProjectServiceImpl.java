@@ -25,8 +25,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.regex.Matcher;
+
 /**
- * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type ProjectServiceImpl
@@ -40,6 +40,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String PROJECT_TYPE_JAVA = "java";
     private final static String PROJECT_TYPE_REACT = "react";
     private final static String PROJECT_BUILD_WEB = "web";
+    private final static String PROJECT_BUILD_BIZ = "biz";
     private final static String DOT_MOM = ".mom";
     private final static String DOT_PROJECT = ".project";
 
@@ -53,6 +54,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
     private final static String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_TYPE_JAVA;
     private final static String REACT_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_TYPE_REACT;
+    private final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_BUILD_BIZ;
 
     private final static String PROJECT_CLASSPATH_PATH = "classpath:project/";
     private final static String PROJECT_FOLDER_JSON_PATH = PROJECT_CLASSPATH_PATH + "folder.json";
@@ -99,6 +101,9 @@ public class ProjectServiceImpl implements ProjectService {
         } else if (PROJECT_TYPE_REACT.equals(projectType)) {
             projectFolder = Paths.get(project.getAbsolutePath(), REACT_PARENT_FOLDER).toFile();
             root = buildFileTree(projectFolder, PROJECT_TYPE_REACT);
+        } else if (PROJECT_BUILD_BIZ.equals(projectType)) {
+            projectFolder = Paths.get(project.getAbsolutePath(), BIZ_PARENT_FOLDER).toFile();
+            root = buildFileTree(projectFolder, PROJECT_BUILD_BIZ);
         } else if (PROJECT_BUILD_WEB.equals(projectType)) {
             projectFolder = Paths.get(project.getAbsolutePath(), BASE_PARENT_FOLDER).toFile();
             root = buildFileTree(projectFolder, BASE_PARENT_FOLDER);
