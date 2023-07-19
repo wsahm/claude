@@ -258,7 +258,6 @@ public class SvnUtil {
 		} finally {
 			clientManager.dispose();
 		}
-
 	}
 
 	/**

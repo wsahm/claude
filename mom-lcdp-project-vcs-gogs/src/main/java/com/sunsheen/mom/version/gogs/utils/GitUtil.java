@@ -91,7 +91,7 @@ public class GitUtil {
 	 * config配置文件core标签
 	 */
 	private static final String CORE = "core";
-	
+
 	private static final String ARCHIVE_FORMAT = "zip";
 
 	/**
@@ -1173,13 +1173,30 @@ public class GitUtil {
 	}
 
 	/**
-	 * archive {@link #archive(Git, String, String, ObjectId, String...)}
+	 * archive 导出所有
+	 * 
+	 * @param git
+	 * @param name
+	 * @param objectId
+	 * @return
+	 * @throws GitAPIException
+	 * @throws RevisionSyntaxException
+	 * @throws IOException
+	 */
+	public static OutputStream archive(Git git, String name, String objectId)
+			throws GitAPIException, RevisionSyntaxException, IOException {
+		return archive(git, name, ARCHIVE_FORMAT, objectId, null);
+	}
+
+	/**
+	 * archive archive命令，paths为路径，为空导出objectId对应全部
+	 * {@link #archive(Git, String, String, ObjectId, String...)}
 	 * 
 	 * @param git
 	 * @param name
 	 * @param format
 	 * @param objectId
-	 * @param paths
+	 * @param paths    null导出全部，不可为""
 	 * @return
 	 * @throws GitAPIException
 	 * @throws RevisionSyntaxException

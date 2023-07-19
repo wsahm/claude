@@ -32,6 +32,7 @@
         
         <version.javaparser>3.24.2</version.javaparser>
         <version.commons>1.4</version.commons>
+        <version.maven>3.0.1</version.maven>
     </properties>
 
     <dependencyManagement>
@@ -127,6 +128,12 @@
 			    <artifactId>commons-fileupload</artifactId>
 			    <version>${version.commons}</version>
 			</dependency>
+			<!-- maven -->
+			<dependency>
+	            <groupId>org.apache.maven.shared</groupId>
+	            <artifactId>maven-invoker</artifactId>
+	            <version>${version.maven}</version>
+	        </dependency>      
         </dependencies>
     </dependencyManagement>
 
