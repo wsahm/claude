@@ -188,7 +188,7 @@ public class SvnUtil {
 	}
 
 	/**
-	 * 创建分支，相当于svn copy命令，当目标地址存在时，会将源地址目录拷贝过去 本地用户名密码正确时可用
+	 * 创建分支与tag，相当于svn copy命令，当目标地址存在时，会将源地址目录拷贝过去 本地用户名密码正确时可用
 	 * 
 	 * @param srcUrl    源地址
 	 * @param dstUrl    目标地址
@@ -196,8 +196,8 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg) throws SVNException {
-		return createBranch(srcUrl, dstUrl, commitMsg, SVNRevision.HEAD, SVNRevision.HEAD);
+	public static SVNCommitInfo copy(String srcUrl, String dstUrl, String commitMsg) throws SVNException {
+		return copy(srcUrl, dstUrl, commitMsg, SVNRevision.HEAD, SVNRevision.HEAD);
 	}
 
 	/**
@@ -211,9 +211,9 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
+	public static SVNCommitInfo copy(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
 			SVNRevision endRevision) throws SVNException {
-		return createBranch(srcUrl, dstUrl, commitMsg, beginRevision, endRevision, null, null);
+		return copy(srcUrl, dstUrl, commitMsg, beginRevision, endRevision, null, null);
 	}
 
 	/**
@@ -227,9 +227,9 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, String username,
+	public static SVNCommitInfo copy(String srcUrl, String dstUrl, String commitMsg, String username,
 			String password) throws SVNException {
-		return createBranch(srcUrl, dstUrl, commitMsg, SVNRevision.HEAD, SVNRevision.HEAD, username, password);
+		return copy(srcUrl, dstUrl, commitMsg, SVNRevision.HEAD, SVNRevision.HEAD, username, password);
 	}
 
 	/**
@@ -245,7 +245,7 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo createBranch(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
+	public static SVNCommitInfo copy(String srcUrl, String dstUrl, String commitMsg, SVNRevision beginRevision,
 			SVNRevision endRevision, String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
@@ -268,8 +268,8 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo deleteBranch(String url, String commitMsg) throws SVNException {
-		return deleteBranch(url, commitMsg, null, null);
+	public static SVNCommitInfo delete(String url, String commitMsg) throws SVNException {
+		return delete(url, commitMsg, null, null);
 	}
 
 	/**
@@ -282,7 +282,7 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo deleteBranch(String url, String commitMsg, String username, String password)
+	public static SVNCommitInfo delete(String url, String commitMsg, String username, String password)
 			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {

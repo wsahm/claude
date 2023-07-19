@@ -163,7 +163,7 @@ public class SvnKitTest {
 	void deleteBranch() throws SVNException {
 		String url = "svn://172.18.195.101:3690/svn/branches/test-branch";
 		// String url = "https://zhengfan:8088/svn/demo/branches/test";
-		SVNCommitInfo commitInfo = SvnUtil.deleteBranch(url, "del");
+		SVNCommitInfo commitInfo = SvnUtil.delete(url, "del");
 		System.out.println(commitInfo);
 	}
 

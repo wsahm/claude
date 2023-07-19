@@ -13,6 +13,7 @@ import org.tmatesoft.svn.core.wc.SVNRevision;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
+import com.sunsheen.mom.version.svn.constants.SvnConstants;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
@@ -27,33 +28,28 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Service(value = "svn分支实现")
 @Slf4j
-public class SvnBranchServiceImpl implements RepositoryBranchService{
-	private static final String SEPERATOR = "/";
-	private static final String TRUNK = "trunk";
-	private static final String BRANCHES = "branches";
-	//private static final String TAGS = "tags";
-	private static final String TMP = "tmp";
-	
+public class SvnBranchServiceImpl implements RepositoryBranchService {
 	private final String username;
 	private final String password;
 	private final SvnProperties svnProperties;
-	
-	public SvnBranchServiceImpl (SvnProperties svnProperties) {
+
+	public SvnBranchServiceImpl(SvnProperties svnProperties) {
 		this.svnProperties = svnProperties;
 		this.username = svnProperties.getUsername();
 		this.password = svnProperties.getPassword();
 	}
-	
+
 	@Override
 	public Restful delete(String account, String branchName, String repository) {
-		String url = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
+		String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branchName;
 		try {
-			SVNCommitInfo commitInfo = SvnUtil.deleteBranch(url, "删除分支", svnProperties.getUsername(), svnProperties.getPassword());
+			SVNCommitInfo commitInfo = SvnUtil.delete(url, "删除分支", svnProperties.getUsername(),
+					svnProperties.getPassword());
 			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
 			if (errorMessage == null) {
 				return Restful.builder().code(Restful.CODE_OK).msg("删除分支成功").build();
 			}
-			return Restful.builder().code(Restful.CODE_ERROR ).msg("删除分支失败"+errorMessage.getMessage()).build();
+			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败" + errorMessage.getMessage()).build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败，发生异常").build();
@@ -62,17 +58,17 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 
 	@Override
 	public Restful create(String account, String localBranch, String branchName, String repository) {
-		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branchName;
-		localBranch = CharSequenceUtil.isEmpty(localBranch) ? TRUNK : localBranch;
-		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + localBranch;
-        String commitMsg = "创建分支"+branchName;
+		String dstUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branchName;
+		localBranch = CharSequenceUtil.isEmpty(localBranch) ? SvnConstants.TRUNK : localBranch;
+		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + localBranch;
+		String commitMsg = "创建分支" + branchName;
 		try {
-			SVNCommitInfo commitInfo = SvnUtil.createBranch(srcUrl, dstUrl, commitMsg, username, password);
+			SVNCommitInfo commitInfo = SvnUtil.copy(srcUrl, dstUrl, commitMsg, username, password);
 			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
 			if (errorMessage == null) {
 				return Restful.builder().code(Restful.CODE_OK).msg("创建分支成功").build();
 			}
-			return Restful.builder().code(Restful.CODE_ERROR ).msg("创建分支失败"+errorMessage.getMessage()).build();
+			return Restful.builder().code(Restful.CODE_ERROR).msg("创建分支失败" + errorMessage.getMessage()).build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("创建分支失败，发生异常").build();
@@ -80,10 +76,12 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	}
 
 	@Override
-	public Restful mergeRemoteBranch(String account, String repository, String sourceBranch, String targetSourceBranch) {
-		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + sourceBranch;
-		String dstUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + targetSourceBranch;
-		String path = svnProperties.getBaseLocalPath() + account + File.separator + TMP + File.separator + repository;
+	public Restful mergeRemoteBranch(String account, String repository, String sourceBranch,
+			String targetSourceBranch) {
+		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + sourceBranch;
+		String dstUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + targetSourceBranch;
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + SvnConstants.TMP + File.separator
+				+ repository;
 		try {
 			// 删除临时目录下的该工程
 			FileUtil.del(path);
@@ -99,9 +97,10 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 
 	@Override
 	public Restful rollBackLocalBranch(String account, String repository, String branch, String commitId) {
-		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository + SEPERATOR + branch;
-        
-        try {
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository + SvnConstants.SEPERATOR
+				+ branch;
+
+		try {
 			long[] rivision = SvnUtil.update(path, Long.parseLong(commitId), username, password);
 			if (rivision.length > 0 && rivision[0] > 0) {
 				return Restful.builder().code(Restful.CODE_OK).msg("回滚本地代码成功").build();
@@ -115,8 +114,9 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 
 	@Override
 	public Restful rollBackRemoteBranch(String account, String repository, String branch, String commitId) {
-		String srcUrl = svnProperties.getBaseUrl() + repository + SEPERATOR + branch;
-		String path = svnProperties.getBaseLocalPath() + account + File.separator + TMP + File.separator + repository;
+		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branch;
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + SvnConstants.TMP + File.separator
+				+ repository;
 		try {
 			// 删除临时目录下工程
 			FileUtil.del(path);
@@ -136,12 +136,12 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	public Restful conflictSolveAuto(String account, String repository, String branch) {
 		// 回滚到远程HEAD，即相当于放弃了本地所有更改，svn冲突状态不能直接回滚，可以使用dosolve解决冲突
 		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository;
-        try {
-        	//List<SVNStatus> statusList = SvnUtil.status(path, username, password);
-        	SvnUtil.resolve(path, username, password);
-        	SvnUtil.revert(path);
-        	SvnUtil.update(path, username, password);
-        	return Restful.builder().code(Restful.CODE_OK).msg("冲突自动解决成功").build();
+		try {
+			// List<SVNStatus> statusList = SvnUtil.status(path, username, password);
+			SvnUtil.resolve(path, username, password);
+			SvnUtil.revert(path);
+			SvnUtil.update(path, username, password);
+			return Restful.builder().code(Restful.CODE_OK).msg("冲突自动解决成功").build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("冲突自动解决失败，发生异常").build();
@@ -151,12 +151,12 @@ public class SvnBranchServiceImpl implements RepositoryBranchService{
 	@Override
 	public Restful getBranchList(String repository) {
 		String srcUrl = svnProperties.getBaseUrl() + repository;
-		String path = svnProperties.getBaseLocalPath() + TMP + File.separator + repository;
-        try {
-        	// 删除可能存在的工作区
-        	FileUtil.del(path);
+		String path = svnProperties.getBaseLocalPath() + SvnConstants.TMP + File.separator + repository;
+		try {
+			// 删除可能存在的工作区
+			FileUtil.del(path);
 			SvnUtil.checkout(srcUrl, path, username, password);
-			File branches = FileUtil.mkdir(path+File.separator+BRANCHES);
+			File branches = FileUtil.mkdir(path + File.separator + SvnConstants.BRANCHES);
 			return Restful.builder().code(Restful.CODE_OK).data(branches.list()).msg("分支列表获取成功").build();
 		} catch (SVNException e) {
 			e.printStackTrace();
