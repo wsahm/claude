@@ -13,6 +13,7 @@ import org.tmatesoft.svn.core.wc.SVNStatus;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import com.sunsheen.mom.version.svn.constants.SvnConstants;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
@@ -39,7 +40,7 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 
 	@Override
 	public Restful pull(String account, String repository) {
-		String url = svnProperties.getBaseUrl() + repository;
+		String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + SvnConstants.TRUNK;
 		String localPath = svnProperties.getBaseLocalPath() + account + File.separator + repository;
 		try {
 			long revision = SvnUtil.checkout(url, localPath, username, password);

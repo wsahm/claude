@@ -1,11 +1,11 @@
 package com.sunsheen.mom.version.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.service.BranchService;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 /**
  * 
  * @author zhengfan
@@ -26,4 +26,11 @@ public class BranchServiceImpl implements BranchService {
 	public Restful getRemoteBranchList(String repository) {
 		return repositoryBranchService.getBranchList(repository);
 	}
+	
+	@Override
+	public Restful createRemoteBranch(String account, String localBranch, String branchName, String repository) {
+		
+		return repositoryBranchService.create(account, localBranch, branchName, repository);
+	}
+
 }

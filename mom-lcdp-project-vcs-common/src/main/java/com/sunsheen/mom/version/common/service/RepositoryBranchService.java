@@ -12,18 +12,6 @@ import com.sunsheen.mom.common.pojo.Restful;
  */
 public interface RepositoryBranchService {
 	/**
-	 * 删除远程分支
-	 * 
-	 * @param account
-	 * @param branchName
-	 * @param repository
-	 * @return
-	 */
-	default Restful delete(String account, String branchName, String repository) {
-		return null;
-	}
-
-	/**
 	 * 创建远程分支
 	 * 
 	 * @param account
@@ -33,6 +21,18 @@ public interface RepositoryBranchService {
 	 * @return
 	 */
 	default Restful create(String account, String localBranch, String branchName, String repository) {
+		return null;
+	}
+	
+	/**
+	 * 删除远程分支
+	 * 
+	 * @param account
+	 * @param branchName
+	 * @param repository
+	 * @return
+	 */
+	default Restful delete(String account, String branchName, String repository) {
 		return null;
 	}
 
@@ -55,11 +55,10 @@ public interface RepositoryBranchService {
 	 * 
 	 * @param account
 	 * @param repository
-	 * @param branch
 	 * @param commitId
 	 * @return
 	 */
-	default Restful rollBackLocalBranch(String account, String repository, String branch, String commitId) {
+	default Restful rollBackLocalBranch(String account, String repository, String commitId) {
 		return null;
 	}
 

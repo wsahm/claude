@@ -33,19 +33,19 @@ public class TagController {
 		return tagService.createRelease(account, repository, tagName, commitId, tagMessage);
 	}
 
-	@Operation(summary = "版本列表")
-	@PostMapping("all")
-	public Restful getReleaseList(String account, String repository, String tagName) {
-		return tagService.getReleaseList(account, repository, tagName);
-	}
-
 	@Operation(summary = "版本删除")
 	@PostMapping("delete")
 	public Restful deleteRelease(String account, String repository, String tagName) {
 		return tagService.deleteRelease(account, repository, tagName);
 	}
 
-	@Operation(summary = "增强包导出")
+	@Operation(summary = "版本列表")
+	@PostMapping("all")
+	public Restful getReleaseList(String account, String repository) {
+		return tagService.getReleaseList(account, repository);
+	}
+
+	@Operation(summary = "增量包导出")
 	@PostMapping("export")
 	public Restful exportIncrementalPackage(String account, String repository, String name, String oldCommit,
 			String newCommit) {

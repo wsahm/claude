@@ -87,24 +87,6 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 	}
 
 	@Override
-	public Restful getReleaseList(String account, String repository, String tagName) {
-		// 可以调用gogs api获取，这里采用从git本地仓库获取
-		String localTmpPath = MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath() + account, repository);
-		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
-		try (Git git = GitUtil.cloneRepository(localTmpPath, remoteUrl, username, password)) {
-			List<Ref> tagList = GitUtil.tagList(git);
-			List<String> dataList = new ArrayList<>();
-			for (Ref ref : tagList) {
-				dataList.add(ref.getName());
-			}
-			return Restful.builder().code(Restful.CODE_OK).data(dataList).msg("获取tag列表成功").build();
-		} catch (GitAPIException | IOException e) {
-			log.error(e.getMessage(), e);
-			return Restful.builder().code(Restful.CODE_ERROR).msg("获取tag列表失败，发生异常").build();
-		}
-	}
-
-	@Override
 	public Restful deleteRelease(String account, String repository, String tagName) {
 		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
 		try (Git git = GitUtil.getGit(localPath, MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository))) {
@@ -118,6 +100,24 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 		} catch (IOException | GitAPIException e) {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("删除版本失败，发生异常").build();
+		}
+	}
+
+	@Override
+	public Restful getReleaseList(String account, String repository) {
+		// 可以调用gogs api获取，这里采用从git本地仓库获取
+		String localTmpPath = MiscUtils.getLocalTmpPath(gogs.getBaseLocalPath() + account, repository);
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
+		try (Git git = GitUtil.cloneRepository(localTmpPath, remoteUrl, username, password)) {
+			List<Ref> tagList = GitUtil.tagList(git);
+			List<String> dataList = new ArrayList<>();
+			for (Ref ref : tagList) {
+				dataList.add(ref.getName());
+			}
+			return Restful.builder().code(Restful.CODE_OK).data(dataList).msg("获取tag列表成功").build();
+		} catch (GitAPIException | IOException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("获取tag列表失败，发生异常").build();
 		}
 	}
 

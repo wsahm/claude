@@ -27,18 +27,6 @@ public interface RepositoryTagService {
 	}
 
 	/**
-	 * 查看版本列表即tag列表
-	 * 
-	 * @param account
-	 * @param repository
-	 * @param tagName
-	 * @return
-	 */
-	default Restful getReleaseList(String account, String repository, String tagName) {
-		return null;
-	}
-
-	/**
 	 * 删除版本
 	 * 
 	 * @param account
@@ -47,6 +35,17 @@ public interface RepositoryTagService {
 	 * @return
 	 */
 	default Restful deleteRelease(String account, String repository, String tagName) {
+		return null;
+	}
+
+	/**
+	 * 查看版本列表即tag列表
+	 * 
+	 * @param account
+	 * @param repository
+	 * @return
+	 */
+	default Restful getReleaseList(String account, String repository) {
 		return null;
 	}
 

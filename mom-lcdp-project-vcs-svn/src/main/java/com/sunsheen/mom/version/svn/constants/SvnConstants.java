@@ -12,7 +12,9 @@ public class SvnConstants {
 	public static final String SEPERATOR = "/";
 	public static final String TRUNK = "trunk";
 	public static final String BRANCHES = "branches";
+	public static final String BRANCHES_S = "branches/";
 	public static final String TAGS = "tags";
+	public static final String TAGS_S = "tags/";
 	public static final String TMP = "tmp";
 	
 	

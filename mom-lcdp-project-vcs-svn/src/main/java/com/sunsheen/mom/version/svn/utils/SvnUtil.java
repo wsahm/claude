@@ -233,7 +233,7 @@ public class SvnUtil {
 	}
 
 	/**
-	 * 创建分支，相当于svn copy命令 本地用户名与密码正确可用
+	 * 创建分支，相当于svn copy命令
 	 * 
 	 * @param srcUrl        源地址
 	 * @param dstUrl        目标地址

@@ -62,6 +62,21 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
+	public Restful create(String account, String localBranch, String branchName, String repository) {
+		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
+				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
+			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName, username,
+					password);
+			if (!MiscUtils.isPushSuccess(pushResults)) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
+			}
+		} catch (IOException | GitAPIException e) {
+			log.error(e.getMessage(), e);
+		}
+		return Restful.builder().code(Restful.CODE_OK).msg("创建远程分支成功").build();
+	}
+
+	@Override
 	public Restful delete(String account, String branchName, String repository) {
 		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
 				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
@@ -79,22 +94,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
 	}
-
-	@Override
-	public Restful create(String account, String localBranch, String branchName, String repository) {
-		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
-				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository));) {
-			Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName, username,
-					password);
-			if (!MiscUtils.isPushSuccess(pushResults)) {
-				return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
-			}
-		} catch (IOException | GitAPIException e) {
-			log.error(e.getMessage(), e);
-		}
-		return Restful.builder().code(Restful.CODE_OK).msg("创建远程分支成功").build();
-	}
-
+	
 	@Override
 	public Restful getBranchList(String repository) {
 		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, username, repository,
@@ -109,7 +109,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful rollBackLocalBranch(String account, String repository, String branch, String commitId) {
+	public Restful rollBackLocalBranch(String account, String repository, String commitId) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
 		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
 		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {

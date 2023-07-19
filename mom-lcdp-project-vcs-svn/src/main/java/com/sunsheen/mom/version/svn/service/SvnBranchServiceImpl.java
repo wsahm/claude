@@ -40,24 +40,8 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful delete(String account, String branchName, String repository) {
-		String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branchName;
-		try {
-			SVNCommitInfo commitInfo = SvnUtil.delete(url, "删除分支", svnProperties.getUsername(),
-					svnProperties.getPassword());
-			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
-			if (errorMessage == null) {
-				return Restful.builder().code(Restful.CODE_OK).msg("删除分支成功").build();
-			}
-			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败" + errorMessage.getMessage()).build();
-		} catch (SVNException e) {
-			log.error(e.getMessage(), e);
-			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败，发生异常").build();
-		}
-	}
-
-	@Override
 	public Restful create(String account, String localBranch, String branchName, String repository) {
+		branchName = SvnConstants.BRANCHES_S + branchName;
 		String dstUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branchName;
 		localBranch = CharSequenceUtil.isEmpty(localBranch) ? SvnConstants.TRUNK : localBranch;
 		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + localBranch;
@@ -76,8 +60,27 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
+	public Restful delete(String account, String branchName, String repository) {
+		branchName = SvnConstants.BRANCHES_S + branchName;
+		String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branchName;
+		try {
+			SVNCommitInfo commitInfo = SvnUtil.delete(url, "删除分支", username, password);
+			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
+			if (errorMessage == null) {
+				return Restful.builder().code(Restful.CODE_OK).msg("删除分支成功").build();
+			}
+			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败" + errorMessage.getMessage()).build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("删除分支失败，发生异常").build();
+		}
+	}
+
+	@Override
 	public Restful mergeRemoteBranch(String account, String repository, String sourceBranch,
 			String targetSourceBranch) {
+		sourceBranch = SvnConstants.BRANCHES_S + sourceBranch;
+		targetSourceBranch = SvnConstants.BRANCHES_S + targetSourceBranch;
 		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + sourceBranch;
 		String dstUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + targetSourceBranch;
 		String path = svnProperties.getBaseLocalPath() + account + File.separator + SvnConstants.TMP + File.separator
@@ -96,9 +99,8 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
-	public Restful rollBackLocalBranch(String account, String repository, String branch, String commitId) {
-		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository + SvnConstants.SEPERATOR
-				+ branch;
+	public Restful rollBackLocalBranch(String account, String repository, String commitId) {
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository;
 
 		try {
 			long[] rivision = SvnUtil.update(path, Long.parseLong(commitId), username, password);
@@ -114,6 +116,7 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful rollBackRemoteBranch(String account, String repository, String branch, String commitId) {
+		branch = SvnConstants.BRANCHES_S + branch;
 		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branch;
 		String path = svnProperties.getBaseLocalPath() + account + File.separator + SvnConstants.TMP + File.separator
 				+ repository;
@@ -166,6 +169,7 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getCommitList(String account, String repository, String branch) {
+		branch = SvnConstants.BRANCHES_S + branch;
 		return null;
 	}
 

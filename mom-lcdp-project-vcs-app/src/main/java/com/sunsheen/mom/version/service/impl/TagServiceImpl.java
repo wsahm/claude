@@ -27,13 +27,13 @@ public class TagServiceImpl implements TagService {
 	}
 
 	@Override
-	public Restful getReleaseList(String account, String repository, String tagName) {
-		return repositoryTagService.getReleaseList(account, repository, tagName);
+	public Restful deleteRelease(String account, String repository, String tagName) {
+		return repositoryTagService.deleteRelease(account, repository, tagName);
 	}
 
 	@Override
-	public Restful deleteRelease(String account, String repository, String tagName) {
-		return repositoryTagService.deleteRelease(account, repository, tagName);
+	public Restful getReleaseList(String account, String repository) {
+		return repositoryTagService.getReleaseList(account, repository);
 	}
 
 	@Override
