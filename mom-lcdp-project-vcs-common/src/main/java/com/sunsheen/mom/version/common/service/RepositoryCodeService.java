@@ -31,9 +31,7 @@ public interface RepositoryCodeService {
      * @param repository
      * @return
      */
-    default Restful getConfilict(String account, String repository) {
-    	return null;
-    }
+    Restful getConfilict(String account, String repository);
 
     /**
      * 提交操作

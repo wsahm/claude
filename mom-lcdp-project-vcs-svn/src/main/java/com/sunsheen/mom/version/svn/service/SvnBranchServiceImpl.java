@@ -4,19 +4,25 @@
 package com.sunsheen.mom.version.svn.service;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TimeZone;
 
 import org.springframework.stereotype.Service;
 import org.tmatesoft.svn.core.SVNCommitInfo;
 import org.tmatesoft.svn.core.SVNErrorMessage;
 import org.tmatesoft.svn.core.SVNException;
+import org.tmatesoft.svn.core.SVNLogEntry;
 import org.tmatesoft.svn.core.wc.SVNRevision;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.svn.constants.SvnConstants;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -63,8 +69,9 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 	public Restful delete(String account, String branchName, String repository) {
 		branchName = SvnConstants.BRANCHES_S + branchName;
 		String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branchName;
+		String commitMsg = "删除分支" + branchName;
 		try {
-			SVNCommitInfo commitInfo = SvnUtil.delete(url, "删除分支", username, password);
+			SVNCommitInfo commitInfo = SvnUtil.delete(url, commitMsg, username, password);
 			SVNErrorMessage errorMessage = commitInfo.getErrorMessage();
 			if (errorMessage == null) {
 				return Restful.builder().code(Restful.CODE_OK).msg("删除分支成功").build();
@@ -169,8 +176,22 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getCommitList(String account, String repository, String branch) {
-		branch = SvnConstants.BRANCHES_S + branch;
-		return null;
+		//branch = SvnConstants.BRANCHES_S + branch;
+		String path = svnProperties.getBaseLocalPath() + account + File.separator + repository;
+		List<Commit> result = new ArrayList<>();
+		try {
+			List<SVNLogEntry> logEntries = SvnUtil.log(new File[]{new File(path)}, SVNRevision.create(1), SVNRevision.HEAD, 100, username, password);
+			for (SVNLogEntry svnLogEntry : logEntries) {
+				Commit commit = new Commit();
+				commit.setCommitId(svnLogEntry.getRevision()+"");
+				commit.setMessage(svnLogEntry.getMessage());
+				commit.setDate(DateUtil.format(DateUtil.convertTimeZone(svnLogEntry.getDate(), TimeZone.getTimeZone("GMT+8:00")), "yyyy-MM-dd'T'HH:mm:ss"));
+				result.add(commit);
+			}
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+		}
+		return Restful.builder().code(Restful.CODE_OK).data(result).build();
 	}
 
 }

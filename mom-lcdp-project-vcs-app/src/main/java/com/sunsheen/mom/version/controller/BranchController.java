@@ -55,5 +55,11 @@ public class BranchController extends BaseController {
     public Restful all(String repository) {
         return branchService.getRemoteBranchList(repository);
     }
+    
+    @Operation(summary = "获取提交历史")
+    @GetMapping("history")
+    public Restful getCommitHistory(String account,String repository,String branch) {
+        return branchService.getCommitHistory(account, repository, branch);
+    }
 
 }

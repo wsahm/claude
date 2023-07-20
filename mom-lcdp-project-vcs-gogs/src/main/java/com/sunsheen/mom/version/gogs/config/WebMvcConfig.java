@@ -14,7 +14,7 @@ import com.sunsheen.mom.version.gogs.interceptor.PermissionInterceptor;
  * @Date 2023年6月27日
  * @Type WebMvcConfig
  */
-@Configuration
+@Configuration(value = "git webmvc")
 public class WebMvcConfig implements WebMvcConfigurer {
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {

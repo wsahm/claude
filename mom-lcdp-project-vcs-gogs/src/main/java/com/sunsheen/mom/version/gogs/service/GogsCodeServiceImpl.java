@@ -61,7 +61,6 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 				if (mergeResult.getMergeStatus() == MergeStatus.CONFLICTING) {
 					List<String> conflictFiles = GitUtil.getConflictFiles(git);
 					// 将其持久化，redis、数据库等。在add/commit时删除
-					//redisTemplate.opsForList().leftPushAll(GogsConstants.CONFLICT_KEY_REDIS + account, conflictFiles);
 					RedisUtil.pushAll(redisTemplate, GogsConstants.CONFLICT_KEY_REDIS + account, conflictFiles);
 					StringBuilder conflictDetails = new StringBuilder();
 					for (String conflictPath : conflictFiles) {

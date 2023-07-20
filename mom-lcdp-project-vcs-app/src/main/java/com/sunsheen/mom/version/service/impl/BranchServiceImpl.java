@@ -18,6 +18,12 @@ public class BranchServiceImpl implements BranchService {
 	private RepositoryBranchService repositoryBranchService;
 	
 	@Override
+	public Restful createRemoteBranch(String account, String localBranch, String branchName, String repository) {
+		
+		return repositoryBranchService.create(account, localBranch, branchName, repository);
+	}
+	
+	@Override
 	public Restful deleteRemoteBranch(String account, String branchName, String repository) {
 		return repositoryBranchService.delete(account, branchName, repository);
 	}
@@ -26,11 +32,11 @@ public class BranchServiceImpl implements BranchService {
 	public Restful getRemoteBranchList(String repository) {
 		return repositoryBranchService.getBranchList(repository);
 	}
-	
 	@Override
-	public Restful createRemoteBranch(String account, String localBranch, String branchName, String repository) {
-		
-		return repositoryBranchService.create(account, localBranch, branchName, repository);
+	public Restful getCommitHistory(String account, String repository, String branch) {
+		return repositoryBranchService.getCommitList(account, repository, branch);
 	}
+	
+	
 
 }

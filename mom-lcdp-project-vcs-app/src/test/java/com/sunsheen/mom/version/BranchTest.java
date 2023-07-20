@@ -54,4 +54,9 @@ class BranchTest {
 	void testConfilictSolve() {
 		branchService.conflictSolveAuto("test","test111", "master");
 	}
+	
+	@Test
+	void testCommitList() {
+		branchService.getCommitList("root", "demo", "");
+	}
 }

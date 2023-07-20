@@ -12,9 +12,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import org.tmatesoft.svn.core.ISVNLogEntryHandler;
 import org.tmatesoft.svn.core.SVNCommitInfo;
 import org.tmatesoft.svn.core.SVNDepth;
 import org.tmatesoft.svn.core.SVNException;
+import org.tmatesoft.svn.core.SVNLogEntry;
 import org.tmatesoft.svn.core.SVNURL;
 import org.tmatesoft.svn.core.auth.ISVNAuthenticationManager;
 import org.tmatesoft.svn.core.wc.ISVNStatusHandler;
@@ -164,7 +166,8 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo commit(String path, String commitMessage, String username, String password) throws SVNException {
+	public static SVNCommitInfo commit(String path, String commitMessage, String username, String password)
+			throws SVNException {
 		return commit(FileUtil.mkdir(path), commitMessage, username, password);
 	}
 
@@ -177,11 +180,12 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo commit(File path, String commitMessage, String username, String password) throws SVNException {
+	public static SVNCommitInfo commit(File path, String commitMessage, String username, String password)
+			throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		try {
-			return clientManager.getCommitClient().doCommit(new File[] { path }, true, commitMessage, null, null, true, false,
-					SVNDepth.INFINITY);
+			return clientManager.getCommitClient().doCommit(new File[] { path }, true, commitMessage, null, null, true,
+					false, SVNDepth.INFINITY);
 		} finally {
 			clientManager.dispose();
 		}
@@ -227,8 +231,8 @@ public class SvnUtil {
 	 * @return
 	 * @throws SVNException
 	 */
-	public static SVNCommitInfo copy(String srcUrl, String dstUrl, String commitMsg, String username,
-			String password) throws SVNException {
+	public static SVNCommitInfo copy(String srcUrl, String dstUrl, String commitMsg, String username, String password)
+			throws SVNException {
 		return copy(srcUrl, dstUrl, commitMsg, SVNRevision.HEAD, SVNRevision.HEAD, username, password);
 	}
 
@@ -833,5 +837,32 @@ public class SvnUtil {
 		} finally {
 			clientManager.dispose();
 		}
+	}
+	/**
+	 * log
+	 * 
+	 * @param paths
+	 * @param startRevision
+	 * @param endRevision
+	 * @param limit
+	 * @param username
+	 * @param password
+	 * @throws SVNException
+	 */
+	public static List<SVNLogEntry> log(File[] paths,SVNRevision startRevision, SVNRevision endRevision, long limit, String username,
+			String password) throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+		List<SVNLogEntry> result = new ArrayList<>();
+		try {
+			ISVNLogEntryHandler handler = new ISVNLogEntryHandler() {
+				@Override
+				public void handleLogEntry(SVNLogEntry logEntry) throws SVNException {
+					result.add(logEntry);
+				}};
+			clientManager.getLogClient().doLog(paths, startRevision, endRevision, false, false, limit, handler);
+		} finally {
+			clientManager.dispose();
+		}
+		return result;
 	}
 }

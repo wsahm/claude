@@ -10,6 +10,17 @@ import com.sunsheen.mom.common.pojo.Restful;
  */
 public interface BranchService {
 	/**
+	 * 创建远程分支
+	 * 
+	 * @param account
+	 * @param localBranch
+	 * @param branchName
+	 * @param repository
+	 * @return
+	 */
+	Restful createRemoteBranch(String account, String localBranch, String branchName, String repository);
+
+	/**
 	 * 删除远程分支
 	 * 
 	 * @param account
@@ -26,15 +37,13 @@ public interface BranchService {
 	 * @return
 	 */
 	Restful getRemoteBranchList(String repository);
-
 	/**
-	 * 创建远程分支
+	 * 获取提交历史
 	 * 
 	 * @param account
-	 * @param localBranch
-	 * @param branchName
 	 * @param repository
+	 * @param branch
 	 * @return
 	 */
-	Restful createRemoteBranch(String account, String localBranch, String branchName, String repository);
+	Restful getCommitHistory(String account, String repository, String branch);
 }

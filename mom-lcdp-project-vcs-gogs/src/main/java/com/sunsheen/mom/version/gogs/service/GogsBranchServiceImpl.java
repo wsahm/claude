@@ -8,9 +8,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.Date;
 import java.util.List;
-import java.util.Set;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -23,6 +22,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.gogs.constants.GogsConstants;
 import com.sunsheen.mom.version.gogs.core.RedisUtil;
@@ -32,6 +32,7 @@ import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
@@ -94,7 +95,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		}
 		return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
 	}
-	
+
 	@Override
 	public Restful getBranchList(String repository) {
 		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, username, repository,
@@ -196,9 +197,27 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getCommitList(String account, String repository, String branch) {
-		Set<CommitBo> result = new LinkedHashSet<>(recursionCommit(repository, branch));
-
-		return Restful.builder().code(Restful.CODE_OK).data(result).build();
+		// Set<CommitBo> result = new LinkedHashSet<>(recursionCommit(repository,
+		// branch));
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
+		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
+		List<Commit> result = new ArrayList<>();
+		try (Git git = GitUtil.getGit(localPath, remoteUrl)) {
+			Iterable<RevCommit> commits = GitUtil.log(git, branch);
+			for (RevCommit revCommit : commits) {
+				Commit commit = new Commit();
+				commit.setCommitId(revCommit.getId().getName());
+				commit.setMessage(revCommit.getFullMessage());
+				// commitTime是秒，时间戳是毫秒
+				long timestamp = revCommit.getCommitTime();
+				Date date = new Date(timestamp * 1000);
+				commit.setDate(DateUtil.format(date, "yyyy-MM-dd'T'HH:mm:ss"));
+				result.add(commit);
+			}
+		} catch (GitAPIException | IOException e) {
+			log.error(e.getMessage(), e);
+		}
+		return Restful.builder().code(Restful.CODE_OK).msg("获取提交列表成功").data(result).build();
 	}
 
 	/**
