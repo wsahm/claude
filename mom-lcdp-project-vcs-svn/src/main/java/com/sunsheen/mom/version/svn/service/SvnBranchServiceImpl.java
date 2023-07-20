@@ -77,6 +77,22 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 	}
 
 	@Override
+	public Restful getBranchList(String repository) {
+		String srcUrl = svnProperties.getBaseUrl() + repository;
+		String path = svnProperties.getBaseLocalPath() + SvnConstants.TMP + File.separator + repository;
+		try {
+			// 删除可能存在的工作区
+			FileUtil.del(path);
+			SvnUtil.checkout(srcUrl, path, username, password);
+			File branches = FileUtil.mkdir(path + File.separator + SvnConstants.BRANCHES);
+			return Restful.builder().code(Restful.CODE_OK).data(branches.list()).msg("分支列表获取成功").build();
+		} catch (SVNException e) {
+			e.printStackTrace();
+		}
+		return RepositoryBranchService.super.getBranchList(repository);
+	}
+
+	@Override
 	public Restful mergeRemoteBranch(String account, String repository, String sourceBranch,
 			String targetSourceBranch) {
 		sourceBranch = SvnConstants.BRANCHES_S + sourceBranch;
@@ -149,22 +165,6 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("冲突自动解决失败，发生异常").build();
 		}
-	}
-
-	@Override
-	public Restful getBranchList(String repository) {
-		String srcUrl = svnProperties.getBaseUrl() + repository;
-		String path = svnProperties.getBaseLocalPath() + SvnConstants.TMP + File.separator + repository;
-		try {
-			// 删除可能存在的工作区
-			FileUtil.del(path);
-			SvnUtil.checkout(srcUrl, path, username, password);
-			File branches = FileUtil.mkdir(path + File.separator + SvnConstants.BRANCHES);
-			return Restful.builder().code(Restful.CODE_OK).data(branches.list()).msg("分支列表获取成功").build();
-		} catch (SVNException e) {
-			e.printStackTrace();
-		}
-		return RepositoryBranchService.super.getBranchList(repository);
 	}
 
 	@Override

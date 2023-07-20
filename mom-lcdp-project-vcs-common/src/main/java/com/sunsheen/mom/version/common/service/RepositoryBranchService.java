@@ -23,7 +23,7 @@ public interface RepositoryBranchService {
 	default Restful create(String account, String localBranch, String branchName, String repository) {
 		return null;
 	}
-	
+
 	/**
 	 * 删除远程分支
 	 * 
@@ -33,6 +33,16 @@ public interface RepositoryBranchService {
 	 * @return
 	 */
 	default Restful delete(String account, String branchName, String repository) {
+		return null;
+	}
+
+	/**
+	 * 分支列表
+	 * 
+	 * @param repository
+	 * @return
+	 */
+	default Restful getBranchList(String repository) {
 		return null;
 	}
 
@@ -84,16 +94,6 @@ public interface RepositoryBranchService {
 	 * @return
 	 */
 	default Restful conflictSolveAuto(String account, String repository, String branch) {
-		return null;
-	}
-
-	/**
-	 * 分支列表
-	 * 
-	 * @param repository
-	 * @return
-	 */
-	default Restful getBranchList(String repository) {
 		return null;
 	}
 

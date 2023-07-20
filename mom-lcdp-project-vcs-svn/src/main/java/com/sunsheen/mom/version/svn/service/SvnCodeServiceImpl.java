@@ -45,10 +45,10 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 		try {
 			long revision = SvnUtil.checkout(url, localPath, username, password);
 
-			return Restful.builder().msg("Checkout完成").data(revision).build();
+			return Restful.builder().msg("拉取代码成功").data(revision).build();
 		} catch (SVNException e) {
 			log.error(e.getMessage(), e);
-			return Restful.builder().code(Restful.CODE_ERROR).msg("Checkout操作失败").build();
+			return Restful.builder().code(Restful.CODE_ERROR).msg("拉取代码失败").build();
 		}
 	}
 
