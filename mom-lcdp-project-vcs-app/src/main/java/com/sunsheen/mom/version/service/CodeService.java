@@ -26,4 +26,22 @@ public interface CodeService {
      * @return
      */
     Restful push(String account, String repository, String commitMsg);
+    /**
+     * 克隆
+     * 
+     * @param account
+     * @param repository
+     * @param isForce
+     * @return
+     */
+    Restful clone(String account, String repository, boolean isForce);
+    
+    /**
+     * 查看冲突详情
+     * 
+     * @param account
+     * @param repository
+     * @return
+     */
+    Restful getConfilict(String account, String repository);
 }

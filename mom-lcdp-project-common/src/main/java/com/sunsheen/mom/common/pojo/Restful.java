@@ -22,6 +22,7 @@ public class Restful {
     /**
      * 状态 0-表示成功  1-表示失败
      */
+    @Builder.Default
     private int code = CODE_OK;
 
     /**

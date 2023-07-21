@@ -34,8 +34,8 @@ public class CodeController extends BaseController {
 
     @Operation(summary = "克隆代码")
     @PostMapping("clone")
-    public Restful clone() {
-        return toSuccess();
+    public Restful clone(String account, String repository, boolean isForce) {
+        return codeService.clone(account, repository, isForce);
     }
 
     @Operation(summary = "推送代码")

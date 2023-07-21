@@ -28,4 +28,14 @@ public class CodeServiceImpl implements CodeService {
 	public Restful push(String account, String repository, String commitMsg) {
 		return repositoryCodeService.push(account, repository, commitMsg);
 	}
+
+	@Override
+	public Restful clone(String account, String repository, boolean isForce) {
+		return repositoryCodeService.clone(account, repository, isForce);
+	}
+
+	@Override
+	public Restful getConfilict(String account, String repository) {
+		return repositoryCodeService.getConfilict(account, repository);
+	}
 }

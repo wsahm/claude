@@ -24,6 +24,7 @@ import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.FileUtil;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -104,6 +105,25 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	}
 
 	@Override
+	public Restful clone(String account, String repository, boolean isForce) {
+		String path = gogs.getBaseLocalPath() + account + File.separator + repository;
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
+
+		if (FileUtil.exist(path) && !isForce) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("克隆失败，该地址下已有文件存在").build();
+		}
+		FileUtil.del(path);
+		try (Git git = GitUtil.cloneRepository(path, remoteUrl, username, password)) {
+
+		} catch (GitAPIException | IOException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("克隆失败，发生异常").build();
+		}
+
+		return null;
+	}
+
+	@Override
 	public Restful getConfilict(String account, String repository) {
 		try (Git git = GitUtil.getGit(gogs.getBaseLocalPath() + account + File.separator + repository,
 				MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository), username, password)) {
@@ -133,24 +153,6 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 			log.error(e.getMessage(), e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("获取冲突信息失败，发生异常").build();
 		}
-	}
-
-	/**
-	 * 组装储存地址
-	 * 
-	 * @param basePath      基地址，配置文件获取
-	 * @param account       用户名
-	 * @param repositoryUrl 仓库地址
-	 * @deprecated(现路径上未加用户名，同时，仓库地址现可直接用仓库名) @return
-	 */
-	@SuppressWarnings("unused")
-	@Deprecated
-	private String getLocalPath(String basePath, String account, String repositoryUrl) {
-		int index = repositoryUrl.lastIndexOf("/");
-
-		String repositoryName = index != -1 ? repositoryUrl.substring(index + 1) : "";
-		return basePath + File.separator + account + File.separator + repositoryName;
-
 	}
 
 }

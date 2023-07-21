@@ -17,6 +17,7 @@ import com.sunsheen.mom.version.svn.constants.SvnConstants;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
 import com.sunsheen.mom.version.svn.utils.SvnUtil;
 
+import cn.hutool.core.io.FileUtil;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -68,7 +69,26 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();
 		}
 	}
+	
+	@Override
+	public Restful clone(String account, String repository, boolean isForce) {
+		String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + SvnConstants.TRUNK;
+		String localPath = svnProperties.getBaseLocalPath() + account + File.separator + repository;
+		
+		if (FileUtil.exist(localPath) && !isForce) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("克隆失败，该地址下已有文件存在").build();
+		}
+		FileUtil.del(localPath);
+		try {
+			long revision = SvnUtil.checkout(url, localPath, username, password);
 
+			return Restful.builder().msg("克隆代码成功").data(revision).build();
+		} catch (SVNException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("克隆代码失败").build();
+		}
+	}
+	
 	@Override
 	public Restful getConfilict(String account, String repository) {
 		String localPath = svnProperties.getBaseLocalPath() + account + File.separator + repository;
@@ -87,6 +107,6 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("获取冲突信息失败，发生异常").build();
 		}
 	}
-	
+
 	
 }
