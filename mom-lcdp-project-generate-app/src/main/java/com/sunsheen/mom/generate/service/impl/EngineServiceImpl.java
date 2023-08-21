@@ -27,7 +27,7 @@ import com.sunsheen.mom.generate.helper.GenerateHelper;
 import com.sunsheen.mom.generate.pojo.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.JavaMetadata;
 import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
-import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.properties.GenerateProperties;
 import com.sunsheen.mom.generate.service.EngineService;
 import com.sunsheen.mom.generate.service.ProjectService;
@@ -66,8 +66,8 @@ public class EngineServiceImpl implements EngineService {
 			// 生成的java文件
 			File file = GenerateHelper.genarateJavaSourceCode(javaMetadata);
 			// 存入工程目录	
-			ProjectDto projectDto = new ProjectDto(convertFileToMultipartFile(file), EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
-			Restful restful = projectService.operate(projectDto);
+			ProjectOperateDto projectOperateDto = new ProjectOperateDto(convertFileToMultipartFile(file), EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
+			Restful restful = projectService.operate(projectOperateDto);
 			// 删除临时目录中的文件
 			String path = file.getAbsolutePath();
 			FileUtil.del(path.substring(0, path.indexOf(uuid) + uuid.length()));

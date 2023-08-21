@@ -2,7 +2,8 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
 
 /**
  * @author wutengda
@@ -10,6 +11,15 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
  * @Type ProjectService
  */
 public interface ProjectService {
+
+
+    /**
+     * 读取历史工程列表
+     *
+     * @return
+     */
+    Restful list(ProjectListDto projectListDto);
+
     /**
      * 创建工程
      *
@@ -21,10 +31,10 @@ public interface ProjectService {
     /**
      * 工程文件操作
      *
-     * @param projectDto
+     * @param projectOperateDto
      * @return
      */
-    Restful operate(ProjectDto projectDto);
+    Restful operate(ProjectOperateDto projectOperateDto);
 
     /**
      * react文件列表

@@ -20,19 +20,24 @@ public class ProjectCreateDto {
     private String projectAsName;
 
     /**
+     * 图标存放的文件地址
+     */
+    private String icon;
+
+    /**
+     * 工程模式
+     */
+    private String projectMode;
+
+    /**
+     * 领域
+     */
+    private String domain;
+
+    /**
      * 描述
      */
     private String description;
-
-    /**
-     * 行业分类
-     */
-    private String industryClassification;
-
-    /**
-     * 项目状态(创建中,开发中,已完成)
-     */
-    private String state;
 
     /**
      * 关联用户信息

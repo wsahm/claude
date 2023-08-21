@@ -2,13 +2,14 @@ package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
+
 /**
- * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type ProjectController
@@ -24,6 +25,12 @@ public class ProjectController {
         this.projectService = projectService;
     }
 
+    @Operation(summary = "读取工程列表")
+    @GetMapping("project/list")
+    public Restful list(ProjectListDto projectListDto) {
+        return projectService.list(projectListDto);
+    }
+
     @Operation(summary = "创建项目")
     @PostMapping("create")
     public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
@@ -32,8 +39,8 @@ public class ProjectController {
 
     @Operation(summary = "文件操作")
     @PostMapping("operate")
-    public Restful operate(ProjectDto projectDto) {
-        return projectService.operate(projectDto);
+    public Restful operate(@RequestBody ProjectOperateDto projectOperateDto) {
+        return projectService.operate(projectOperateDto);
     }
 
     @Operation(summary = "读取文件内容")
@@ -44,7 +51,7 @@ public class ProjectController {
     }
 
     @Operation(summary = "工程文件列表")
-    @GetMapping("list")
+    @GetMapping("file/list")
     public Restful listFile(@RequestParam("projectName") String projectName,
                             @RequestParam("projectType") String projectType) {
         return projectService.reactFileList(projectName, projectType);

@@ -11,7 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Data
 @AllArgsConstructor
-public class ProjectDto {
+public class ProjectOperateDto {
 
 	/**
 	 * 文件本体

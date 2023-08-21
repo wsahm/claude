@@ -10,8 +10,9 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.properties.GenerateProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.regex.Matcher;
 
 /**
@@ -66,6 +71,65 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    public Restful list(ProjectListDto projectListDto) {
+        List<ProjectCreateDto> projectOperateDtos = new ArrayList<>();
+        //获取所有数据
+        String rootPath = generateProperties.getRootPath();
+        File[] workSpaces = FileUtil.ls(rootPath);
+        for (File project : workSpaces) {
+            if (project.isFile()) {
+                continue;
+            }
+            File dotProjectFile = Paths.get(project.getAbsolutePath(), DOT_MOM, DOT_PROJECT).toFile();
+            if (dotProjectFile.exists()) {
+                String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
+                projectOperateDtos.add(JSON.parseObject(contents, ProjectCreateDto.class));
+            }
+        }
+
+        //筛选
+        List<ProjectCreateDto> result = new ArrayList<>();
+        for (ProjectCreateDto projectCreateDto : projectOperateDtos) {
+            String projectAsName = projectCreateDto.getProjectAsName();
+            String paramName = projectListDto.getProjectName();
+            if (StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) {
+                result.add(projectCreateDto);
+            }
+        }
+
+        //排序
+        boolean ascendingOrder = ProjectListDto.SORT_DESC_VALUE.equals(projectListDto.getSort()) ? false : true;
+        Collections.sort(result, new Comparator<ProjectCreateDto>() {
+            @Override
+            public int compare(ProjectCreateDto o1, ProjectCreateDto o2) {
+                if (ProjectListDto.ORDER_PROJECT_NAME_VALUE.equals(projectListDto.getOrder())) {
+                    String name1 = o1.getProjectAsName();
+                    String name2 = o2.getProjectAsName();
+                    int comparisonResult = name1.compareTo(name2);
+                    return ascendingOrder ? comparisonResult : -comparisonResult;
+                } else {
+                    long updateTime1 = o1.getUpdateTime();
+                    long updateTime2 = o2.getUpdateTime();
+                    int comparisonResult = Long.compare(updateTime1, updateTime2);
+                    return ascendingOrder ? comparisonResult : -comparisonResult; // 控制升序或降序
+                }
+            }
+        });
+
+        //分页
+        int limit = projectListDto.getLimit();
+        int page = projectListDto.getPage();
+        // 计算起始索引
+        int startIndex = Math.max((page - 1) * limit, 0);
+        // 计算结束索引，不能超过列表的大小
+        int endIndex = Math.min(startIndex + limit, result.size());
+        // 获取分页数据
+        List<ProjectCreateDto> pageItems = result.subList(startIndex, endIndex);
+
+        return Restful.builder().count(result.size()).data(pageItems).msg("查询工程").build();
+    }
+
+    @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
         String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
         createDirectoriesAndFiles(generateProperties.getRootPath(), projectCreateDto, fileContent);
@@ -73,17 +137,17 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful operate(ProjectDto projectDto) {
-        File project = Paths.get(generateProperties.getRootPath(), projectDto.getProjectName()).toFile();
+    public Restful operate(ProjectOperateDto projectOperateDto) {
+        File project = Paths.get(generateProperties.getRootPath(), projectOperateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        if (PROJECT_TYPE_JAVA.equals(projectDto.getProjectType())) {
-            return operateJavaFile(projectDto.getFile(), project.getAbsolutePath(), projectDto.getFolder(), projectDto.getOperate());
-        } else if (PROJECT_TYPE_REACT.equals(projectDto.getProjectType())) {
-            return operateReactFile(projectDto.getFile(), project.getAbsolutePath(), projectDto.getFolder(), projectDto.getOperate());
+        if (PROJECT_TYPE_JAVA.equals(projectOperateDto.getProjectType())) {
+            return operateJavaFile(projectOperateDto.getFile(), project.getAbsolutePath(), projectOperateDto.getFolder(), projectOperateDto.getOperate());
+        } else if (PROJECT_TYPE_REACT.equals(projectOperateDto.getProjectType())) {
+            return operateReactFile(projectOperateDto.getFile(), project.getAbsolutePath(), projectOperateDto.getFolder(), projectOperateDto.getOperate());
         } else {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectDto.getProjectType() + "项目").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
     }
 
