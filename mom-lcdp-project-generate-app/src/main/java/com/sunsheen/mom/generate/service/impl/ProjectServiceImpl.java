@@ -46,7 +46,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String PROJECT_TYPE_REACT = "react";
     private final static String PROJECT_BUILD_WEB = "web";
     private final static String PROJECT_BUILD_BIZ = "biz";
-    private final static String DOT_MOM = ".mom";
+    private final static String DOT_BUSINESS = ".business";
     private final static String DOT_PROJECT = ".project";
 
 
@@ -80,7 +80,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (project.isFile()) {
                 continue;
             }
-            File dotProjectFile = Paths.get(project.getAbsolutePath(), DOT_MOM, DOT_PROJECT).toFile();
+            File dotProjectFile = Paths.get(project.getAbsolutePath(), DOT_BUSINESS, DOT_PROJECT).toFile();
             if (dotProjectFile.exists()) {
                 String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
                 projectOperateDtos.add(JSON.parseObject(contents, ProjectCreateDto.class));
@@ -247,6 +247,19 @@ public class ProjectServiceImpl implements ProjectService {
         }
     }
 
+    @Override
+    public Restful delete(String projectName) {
+        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        if (project.exists()) {
+            if (FileUtil.del(project)) {
+                return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
+            } else {
+                return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
+            }
+        }
+        return Restful.builder().msg("工程[" + projectName + "]不存在!").build();
+    }
+
     /**
      * 打包整体项目(包含java和前端)
      */
@@ -330,8 +343,8 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectNodeDto projectNodeDto = JSON.parseObject(json, ProjectNodeDto.class);
         projectNodeDto.setName(projectCreateDto.getProjectName());
         createNode(rootNode, projectNodeDto, projectCreateDto.getProjectName());
-        //将创建工程信息写入 ~/.mom/.projec文件下
-        writeDotProject(projectCreateDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_MOM, DOT_PROJECT));
+        //将创建工程信息写入 ~/.business/.projec文件下
+        writeDotProject(projectCreateDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_BUSINESS, DOT_PROJECT));
     }
 
     private void writeDotProject(ProjectCreateDto projectCreateDto, Path path) {

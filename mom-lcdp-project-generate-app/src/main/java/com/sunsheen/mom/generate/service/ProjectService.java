@@ -87,4 +87,10 @@ public interface ProjectService {
      */
     Restful clear(String projectName, String projectType);
 
+    /**
+     * 删除操作
+     * @param projectName
+     * @return
+     */
+    Restful delete(String projectName);
 }

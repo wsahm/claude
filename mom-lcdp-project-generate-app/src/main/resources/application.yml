@@ -1,3 +1,32 @@
+#端口
+server:
+  port: 8081
+# 应用名称
 spring:
-  profiles:
-    active: dev
+  application:
+    name: 工程管理服务
+application:
+  registry:
+    client:
+      enabled: true
+    domain: 172.18.130.106
+  rpc:
+    port: 7171
+
+mom:
+  project:
+    root-path: /Users/wu_tengda/work/mom_project_workspace
+
+#自定义文档访问的地址，http://localhost:8080/api-doc
+springdoc:
+  swagger-ui:
+    path: /api-doc
+    #关闭在线文档SwaggerUI
+    enabled: true
+  api-docs:
+    #关闭在线文档JSON格式数据
+    enabled: true
+  #需要扫描的包路径
+  packagesToScan: com.sunsheen.mom.generate.controller
+  #匹配的url路径
+  pathsToMatch: /**

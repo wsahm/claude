@@ -37,6 +37,12 @@ public class ProjectController {
         return projectService.create(projectCreateDto);
     }
 
+    @Operation(summary = "删除项目")
+    @DeleteMapping("delete/{projectName}")
+    public Restful delete(@PathVariable("projectName") String projectName) {
+        return projectService.delete(projectName);
+    }
+
     @Operation(summary = "文件操作")
     @PostMapping("operate")
     public Restful operate(@RequestBody ProjectOperateDto projectOperateDto) {

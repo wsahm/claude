@@ -20,6 +20,11 @@
     <dependencies>
 
         <dependency>
+            <groupId>com.sunsheen.jfids.das</groupId>
+            <artifactId>hearken-das-springboot</artifactId>
+        </dependency>
+
+        <dependency>
             <groupId>com.sunsheen.mom</groupId>
             <artifactId>mom-lcdp-project-common</artifactId>
             <version>${project.version}</version>

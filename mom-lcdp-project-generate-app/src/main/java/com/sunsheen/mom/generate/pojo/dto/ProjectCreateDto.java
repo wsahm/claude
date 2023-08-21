@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -27,6 +29,9 @@ public class ProjectCreateDto {
 
     @Schema(description = "描述")
     private String description;
+
+    @Schema(description = "用户预选的基础资源")
+    private List<ProjectCreateBaseSourceDto> baseSourceDtos;
 
     @Schema(description = "关联用户信息")
     private String userId;

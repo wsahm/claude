@@ -33,11 +33,19 @@
         <version.javaparser>3.24.2</version.javaparser>
         <version.commons>1.4</version.commons>
         <version.maven>3.0.1</version.maven>
+        <version.hkdas>2.3.0</version.hkdas>
     </properties>
 
     <dependencyManagement>
 
         <dependencies>
+
+            <dependency>
+                <groupId>com.sunsheen.jfids.das</groupId>
+                <artifactId>hearken-das-springboot</artifactId>
+                <version>${version.hkdas}</version>
+            </dependency>
+
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-starter-web</artifactId>
