@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -14,24 +15,25 @@ public class ProjectListDto {
 
     public static String ORDER_PROJECT_NAME_VALUE = "projectName";
     public static String ORDER_PROJECT_UPDATE_TIME_VALUE = "projectUpdateTime";
+
     //正序
     public static String SORT_ASC_VALUE = "asc";
     //倒序
     public static String SORT_DESC_VALUE = "desc";
 
-    //项目名称
+    @Schema(description = "项目名称")
     private String projectName;
 
-    //排序字段
+    @Schema(description = "排序字段", allowableValues = {"projectName", "projectUpdateTime"})
     private String order;
 
-    //正排,倒排
+    @Schema(description = "正序还是倒序", allowableValues = {"asc", "desc"})
     private String sort;
 
-    //当前页
+    @Schema(description = "当前页")
     private int page;
 
-    //页大小
+    @Schema(description = "页大小")
     private int limit;
 
 
