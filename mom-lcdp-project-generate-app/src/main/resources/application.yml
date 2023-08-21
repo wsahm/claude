@@ -24,7 +24,7 @@ mom:
     linux-path: ${mom.base-path}/file_workspace/icon
     windows-path: ${mom.base-path}\\work\\icon\\
     ##获取文件地址信息配置,如果不配置,会自动获取,但是自动获取有可能不正确
-    endpoint-host: http://127.0.0.1:8081/mom-generate/file/
+    #endpoint-host: http://127.0.0.1:8081/mom-generate/file/
 
 #自定义文档访问的地址，http://localhost:8080/api-doc
 springdoc:

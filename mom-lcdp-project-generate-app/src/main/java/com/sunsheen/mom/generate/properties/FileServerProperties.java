@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.properties;
 
+import cn.hutool.core.util.StrUtil;
 import com.apple.eio.FileManager;
 import com.sun.javafx.PlatformUtil;
 import com.sunsheen.jfids.das.common.Const;
@@ -10,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 import java.io.File;
 import java.nio.file.Paths;
@@ -52,7 +52,7 @@ public class FileServerProperties {
      * @return 服务器存储路径
      */
     public String getStorePath(String storePath) {
-        if (!StringUtils.hasText(storePath)) {
+        if (StrUtil.isEmpty(storePath)) {
             throw new NullPointerException("StorePath is null");
         }
         String path;
@@ -65,7 +65,8 @@ public class FileServerProperties {
         } else {
             throw new AssertionError("Platform not found !");
         }
-        if (!StringUtils.hasText(path)) {
+
+        if (StrUtil.isEmpty(path)) {
             throw new NullPointerException("Path is null");
         }
         File file = Paths.get(path, storePath).toFile();
@@ -85,7 +86,7 @@ public class FileServerProperties {
      */
     public String getEndpointHostUrl() {
         StringBuffer url = new StringBuffer();
-        if (!StringUtils.hasText(endpointHost)) {
+        if (StrUtil.isEmpty(endpointHost)) {
             url.append(Const.PROTOCOL_HTTP)
                     .append("://")
                     .append(NetHelper.getLocalHost())
@@ -102,34 +103,5 @@ public class FileServerProperties {
             return endpointHostUrl.concat("/");
         }
         return endpointHostUrl;
-    }
-
-
-    public String getEndpointHost() {
-        return endpointHost;
-    }
-
-    public void setEndpointHost(String endpointHost) {
-        this.endpointHost = endpointHost;
-    }
-
-    public String getWindowsPath() {
-        return windowsPath;
-    }
-
-    public void setWindowsPath(String windowsPath) {
-        this.windowsPath = windowsPath;
-    }
-
-    public String getLinuxPath() {
-        return linuxPath;
-    }
-
-    public void setLinuxPath(String linuxPath) {
-        this.linuxPath = linuxPath;
-    }
-
-    public Logger getLogger() {
-        return logger;
     }
 }
