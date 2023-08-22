@@ -13,7 +13,7 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
-import com.sunsheen.mom.generate.properties.GenerateProperties;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -64,17 +64,17 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String PROJECT_CLASSPATH_PATH = "classpath:project/";
     private final static String PROJECT_FOLDER_JSON_PATH = PROJECT_CLASSPATH_PATH + "folder.json";
 
-    private final GenerateProperties generateProperties;
+    private final GlobalProperties globalProperties;
 
-    public ProjectServiceImpl(GenerateProperties generateProperties) {
-        this.generateProperties = generateProperties;
+    public ProjectServiceImpl(GlobalProperties globalProperties) {
+        this.globalProperties = globalProperties;
     }
 
     @Override
     public Restful list(ProjectListDto projectListDto) {
         List<ProjectCreateDto> projectOperateDtos = new ArrayList<>();
         //获取所有数据
-        String rootPath = generateProperties.getRootPath();
+        String rootPath = globalProperties.getProject().getRootPath();
         File[] workSpaces = FileUtil.ls(rootPath);
         for (File project : workSpaces) {
             if (project.isFile()) {
@@ -132,13 +132,13 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
         String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
-        createDirectoriesAndFiles(generateProperties.getRootPath(), projectCreateDto, fileContent);
+        createDirectoriesAndFiles(globalProperties.getProject().getRootPath(), projectCreateDto, fileContent);
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
     @Override
     public Restful operate(ProjectOperateDto projectOperateDto) {
-        File project = Paths.get(generateProperties.getRootPath(), projectOperateDto.getProjectName()).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectOperateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
@@ -153,7 +153,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful reactFileList(String projectName, String projectType) {
-        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
@@ -179,7 +179,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful readFile(String projectName, String fullName) {
-        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
@@ -193,7 +193,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful build(String projectName, String projectType) {
-        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
@@ -210,7 +210,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful mvnPackage(String projectName, String projectType) {
-        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
@@ -232,7 +232,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful clear(String projectName, String projectType) {
-        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
@@ -249,7 +249,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful delete(String projectName) {
-        File project = Paths.get(generateProperties.getRootPath(), projectName).toFile();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (project.exists()) {
             if (FileUtil.del(project)) {
                 return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();

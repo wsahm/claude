@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.service.impl;
 
 
 import cn.hutool.core.util.StrUtil;
-import com.sunsheen.mom.generate.properties.FileServerProperties;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.FileServerService;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -19,10 +19,10 @@ import java.util.UUID;
 @Service
 public class FileServerServiceImpl implements FileServerService {
 
-    private final FileServerProperties fileServerProperties;
+    private final GlobalProperties globalProperties;
 
-    public FileServerServiceImpl(FileServerProperties fileServerProperties) {
-        this.fileServerProperties = fileServerProperties;
+    public FileServerServiceImpl(GlobalProperties GlobalProperties) {
+        this.globalProperties = GlobalProperties;
     }
 
     public Map<String, Object> upload(MultipartFile file) throws IOException {
@@ -35,7 +35,7 @@ public class FileServerServiceImpl implements FileServerService {
             suffix = file.getOriginalFilename().substring(index);
         }
         String randomName = UUID.randomUUID().toString().replaceAll("\\-", "");
-        String storePath = fileServerProperties.getStorePath(fileServerProperties.BUCKET);
+        String storePath = globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().BUCKET);
         File local = new File(storePath, randomName.concat(suffix));
         file.transferTo(local);
         Map<String, Object> map = new HashMap<>(2);
@@ -49,12 +49,12 @@ public class FileServerServiceImpl implements FileServerService {
         if (StrUtil.isEmpty(fileKey)) {
             return new HashMap<>();
         }
-        String storePath = fileServerProperties.getStorePath(fileServerProperties.BUCKET);
+        String storePath = globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().BUCKET);
         File file = new File(storePath, fileKey);
         if (!file.isFile() || !file.exists()) {
             return new HashMap<>();
         }
-        String fileUrl = fileServerProperties.getEndpointHostUrl().concat(fileKey);
+        String fileUrl = globalProperties.getFileServer().getEndpointHostUrl().concat(fileKey);
         Map<String, Object> map = new HashMap<>(2);
         map.put("timestamp", System.currentTimeMillis());
         map.put("fileUrl", fileUrl);

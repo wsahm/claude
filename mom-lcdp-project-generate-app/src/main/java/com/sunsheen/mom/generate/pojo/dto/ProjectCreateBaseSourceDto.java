@@ -11,16 +11,16 @@ import lombok.NoArgsConstructor;
 public class ProjectCreateBaseSourceDto {
 
     @Schema(description = "唯一标识,通过这个可以去资源库下载指定的资源")
-    private String uuid;
+    private String id;
 
     @Schema(description = "资源名称-英文")
     private String sourceName;
 
     @Schema(description = "资源名称-汉语")
-    private String sourceAsName;
+    private String AsName;
 
     @Schema(description = "资源版本")
-    private String version;
+    private String sourceVersion;
 
     @Schema(description = "资源分类")
     private String sourceType;

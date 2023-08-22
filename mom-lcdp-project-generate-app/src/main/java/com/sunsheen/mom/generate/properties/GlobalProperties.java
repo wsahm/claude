@@ -1,0 +1,124 @@
+package com.sunsheen.mom.generate.properties;
+
+import cn.hutool.core.util.StrUtil;
+import com.sun.javafx.PlatformUtil;
+import com.sunsheen.jfids.das.common.Const;
+import com.sunsheen.jfids.das.common.helper.NetHelper;
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.io.File;
+import java.nio.file.Paths;
+
+@Data
+@ConfigurationProperties(prefix = GlobalProperties.PREFIX)
+public class GlobalProperties {
+
+    /**
+     * 自定义配置文件前缀
+     */
+    public final static String PREFIX = "mom";
+
+    private ProjectProperties project;
+
+    private FileServerProperties fileServer;
+
+
+    @Data
+    public static class ProjectProperties {
+
+        private String rootPath;
+
+    }
+
+    @Data
+    public static class FileServerProperties {
+
+        /**
+         * 文件服务器,上下问路径地址
+         */
+        public final static String FILE_SERVER_CONTEXT = "file";
+
+        /**
+         * 文件桶
+         */
+        public final static String BUCKET = "bucket";
+
+        /**
+         * 端点主机
+         */
+        private String endpointHost;
+        /**
+         * windows 路径
+         */
+        private String windowsPath;
+        /**
+         * linux 路径
+         */
+        private String linuxPath;
+        /*
+         * mac 路径
+         */
+        private String macPath;
+
+        /**
+         * 获取存储路径
+         *
+         * @param storePath 存储路径
+         * @return 服务器存储路径
+         */
+        public String getStorePath(String storePath) {
+            if (StrUtil.isEmpty(storePath)) {
+                throw new NullPointerException("StorePath is null");
+            }
+            String path;
+            if (PlatformUtil.isMac()) {
+                path = macPath;
+            } else if (PlatformUtil.isLinux()) {
+                path = linuxPath;
+            } else if (PlatformUtil.isWindows()) {
+                path = windowsPath;
+            } else {
+                throw new AssertionError("Platform not found !");
+            }
+
+            if (StrUtil.isEmpty(path)) {
+                throw new NullPointerException("Path is null");
+            }
+            File file = Paths.get(path, storePath).toFile();
+
+            if (!file.exists() || !file.isDirectory()) {
+                if (file.mkdirs()) {
+                    System.out.println(("Temporary folder created successfully"));
+                }
+            }
+            return file.getPath().concat(File.separator);
+        }
+
+        /**
+         * 获取校验后的端点
+         *
+         * @return 校验后的端点
+         */
+        public String getEndpointHostUrl() {
+            StringBuffer url = new StringBuffer();
+            if (StrUtil.isEmpty(endpointHost)) {
+                url.append(Const.PROTOCOL_HTTP)
+                        .append("://")
+                        .append(NetHelper.getLocalHost())
+                        .append(":")
+                        .append(Const.RESTFUL_PORT)
+                        .append(Const.RESTFUL_PREFIX)
+                        .append("/")
+                        .append(FILE_SERVER_CONTEXT);
+            } else {
+                url.append(endpointHost);
+            }
+            String endpointHostUrl = url.toString();
+            if (!endpointHostUrl.endsWith("/")) {
+                return endpointHostUrl.concat("/");
+            }
+            return endpointHostUrl;
+        }
+    }
+}
