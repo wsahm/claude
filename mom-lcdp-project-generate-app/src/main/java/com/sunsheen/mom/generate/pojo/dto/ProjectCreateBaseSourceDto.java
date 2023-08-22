@@ -13,8 +13,11 @@ public class ProjectCreateBaseSourceDto {
     @Schema(description = "唯一标识,通过这个可以去资源库下载指定的资源")
     private String id;
 
-    @Schema(description = "资源名称-英文")
+    @Schema(description = "磁盘存储名字")
     private String sourceName;
+
+    @Schema(description = "物质编码")
+    private String sourceCode;
 
     @Schema(description = "资源名称-汉语")
     private String AsName;
@@ -24,5 +27,8 @@ public class ProjectCreateBaseSourceDto {
 
     @Schema(description = "资源分类")
     private String sourceType;
+
+    @Schema(description = "是否下载成功")
+    private boolean isDownSuccess;
 
 }

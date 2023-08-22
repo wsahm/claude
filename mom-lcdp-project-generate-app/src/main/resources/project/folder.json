@@ -20,35 +20,12 @@
               "name": "biz",
               "directories": [
                 {
-                  "name": "base_store",
-                  "directories": [
+                  "name": "base_source",
+                  "files": [
                     {
-                      "name": "scene",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "scene_unit",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "service",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "component",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "domain",
-                      "directories": [],
-                      "files": []
+                      "name": "base_source.iml"
                     }
-                  ],
-                  "files": []
+                  ]
                 },
                 {
                   "name": "domain",

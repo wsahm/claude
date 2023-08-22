@@ -10,7 +10,7 @@ spring:
 application:
   registry:
     client:
-      enabled: true
+      enabled: false
     domain: 172.18.130.106
   rpc:
     port: 7171
@@ -25,6 +25,12 @@ mom:
     windows-path: ${mom.base-path}\\work\\icon\\
     ##获取文件地址信息配置,如果不配置,会自动获取,但是自动获取有可能不正确
     #endpoint-host: http://127.0.0.1:8081/mom-generate/file/
+  base-source-repository:
+    #远程资源库地址
+    remote-url: http://sslq.gnway.cc:8000
+    #本地仓库地址
+    local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
+
 
 #自定义文档访问的地址，http://localhost:8080/mom-generate/api-doc
 springdoc:

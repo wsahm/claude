@@ -5,14 +5,19 @@ import com.sun.javafx.PlatformUtil;
 import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.NetHelper;
 import lombok.Data;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import javax.annotation.PostConstruct;
 import java.io.File;
 import java.nio.file.Paths;
 
 @Data
 @ConfigurationProperties(prefix = GlobalProperties.PREFIX)
 public class GlobalProperties {
+
+    private static final Logger logger = LoggerFactory.getLogger(GlobalProperties.class);
 
     /**
      * 自定义配置文件前缀
@@ -23,12 +28,19 @@ public class GlobalProperties {
 
     private FileServerProperties fileServer;
 
+    private BaseSourceRepository baseSourceRepository;
 
     @Data
     public static class ProjectProperties {
-
         private String rootPath;
+    }
 
+    @Data
+    public static class BaseSourceRepository {
+
+        private String remoteUrl;
+
+        private String localPath;
     }
 
     @Data
@@ -89,7 +101,7 @@ public class GlobalProperties {
 
             if (!file.exists() || !file.isDirectory()) {
                 if (file.mkdirs()) {
-                    System.out.println(("Temporary folder created successfully"));
+                    logger.info("Temporary folder created successfully");
                 }
             }
             return file.getPath().concat(File.separator);
@@ -119,6 +131,16 @@ public class GlobalProperties {
                 return endpointHostUrl.concat("/");
             }
             return endpointHostUrl;
+        }
+    }
+
+    @PostConstruct
+    public void initBaseSourceRepository() {
+        File file = Paths.get(getBaseSourceRepository().getLocalPath()).toFile();
+        if (!file.exists() || !file.isDirectory()) {
+            if (file.mkdirs()) {
+                logger.info("Local base source repository folder created successfully");
+            }
         }
     }
 }

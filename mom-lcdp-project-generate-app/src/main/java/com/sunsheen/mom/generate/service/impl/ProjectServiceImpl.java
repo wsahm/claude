@@ -9,12 +9,13 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
-import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.pojo.dto.*;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -38,6 +39,9 @@ import java.util.regex.Matcher;
  */
 @Service
 public class ProjectServiceImpl implements ProjectService {
+
+
+    private static final Logger logger = LoggerFactory.getLogger(ProjectServiceImpl.class);
 
     private static final String EXCLUDED_FOLDER_NAME = "node_modules";
 
@@ -66,8 +70,11 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final GlobalProperties globalProperties;
 
-    public ProjectServiceImpl(GlobalProperties globalProperties) {
+    private final BaseSourceApi baseSourceApi;
+
+    public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi) {
         this.globalProperties = globalProperties;
+        this.baseSourceApi = baseSourceApi;
     }
 
     @Override
@@ -343,15 +350,45 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectNodeDto projectNodeDto = JSON.parseObject(json, ProjectNodeDto.class);
         projectNodeDto.setName(projectCreateDto.getProjectName());
         createNode(rootNode, projectNodeDto, projectCreateDto.getProjectName());
+        //下载所选择的基础资源
+        downBaseSource(projectCreateDto.getProjectName(), projectCreateDto.getBaseSourceDtos());
         //将创建工程信息写入 ~/.business/.projec文件下
         writeDotProject(projectCreateDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_BUSINESS, DOT_PROJECT));
     }
 
+    private void downBaseSource(String projectName, List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos) {
+        for (ProjectCreateBaseSourceDto projectCreateBaseSourceDto : projectCreateBaseSourceDtos) {
+            String sourceName = projectCreateBaseSourceDto.getSourceName();
+            String version = projectCreateBaseSourceDto.getSourceVersion();
+            String code = projectCreateBaseSourceDto.getSourceCode();
+            File destinationFile = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code, version, sourceName).toFile();
+            if (!destinationFile.exists()) {
+                //资源不存在再去下载
+                String id = projectCreateBaseSourceDto.getId();
+                String type = projectCreateBaseSourceDto.getSourceType();
+                Resource resource = baseSourceApi.downloadFile(type, id);
+                if (resource != null && resource.exists()) {
+                    try (InputStream inputStream = resource.getInputStream()) {
+                        FileUtil.writeFromStream(inputStream, destinationFile);
+                        projectCreateBaseSourceDto.setDownSuccess(true);
+                    } catch (IOException e) {
+                        projectCreateBaseSourceDto.setDownSuccess(false);
+                        logger.error("文件下载失败", e);
+                    }
+                } else {
+                    projectCreateBaseSourceDto.setDownSuccess(false);
+                    logger.error("[" + projectCreateBaseSourceDto.getAsName() + "]不存在,下载失败");
+                }
+            }
+        }
+        //写入关系引用文件
+        String imlJson = JSON.toJSONString(projectCreateBaseSourceDtos);
+        File baseSourceIml = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER, "base_source", "base_source.iml").toFile();
+        FileUtil.writeString(imlJson, baseSourceIml, CharsetUtil.CHARSET_UTF_8);
+    }
+
     private void writeDotProject(ProjectCreateDto projectCreateDto, Path path) {
         File file = path.toFile();
-        if (!file.isFile()) {
-            //抛出异常
-        }
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
@@ -381,7 +418,7 @@ public class ProjectServiceImpl implements ProjectService {
                         path.toFile().createNewFile();
                     }
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    logger.error("创建工程目录失败", e);
                 }
             }
 
@@ -436,7 +473,7 @@ public class ProjectServiceImpl implements ProjectService {
             }
             return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.error("文件操作异常", e);
             return Restful.builder().code(Restful.CODE_ERROR).msg("文件操作异常,操作:[" + operate + "]").build();
         }
 
