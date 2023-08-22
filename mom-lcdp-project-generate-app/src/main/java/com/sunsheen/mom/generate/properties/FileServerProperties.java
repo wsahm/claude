@@ -1,7 +1,6 @@
 package com.sunsheen.mom.generate.properties;
 
 import cn.hutool.core.util.StrUtil;
-import com.apple.eio.FileManager;
 import com.sun.javafx.PlatformUtil;
 import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.NetHelper;
@@ -20,7 +19,7 @@ import java.nio.file.Paths;
 @ConfigurationProperties(prefix = FileServerProperties.PREFIX)
 public class FileServerProperties {
 
-    private final Logger logger = LoggerFactory.getLogger(FileManager.class);
+    private final Logger logger = LoggerFactory.getLogger(FileServerProperties.class);
 
     public final static String PREFIX = GlobalConstants.PREFIX + ".share";
 
