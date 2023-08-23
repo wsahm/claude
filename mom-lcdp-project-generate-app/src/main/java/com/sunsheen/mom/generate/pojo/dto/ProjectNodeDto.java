@@ -4,8 +4,8 @@ import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
+
 /**
- * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type ProjectNodeDto
@@ -13,16 +13,29 @@ import java.util.List;
 @Data
 public class ProjectNodeDto {
 
-    /**
-     * 全路径
-     */
+    //文件,文件夹磁盘存储的全路径
     private String fullPath;
 
+    //磁盘上存储的文件名
     private String name;
+
+    //文件夹对应的中文名字
+    private String asName;
+
+    //物质编码
+    private String code;
 
     private List<ProjectNodeDto> directories;
 
     private List<FileNode> files;
+
+    public void putDirectorie(ProjectNodeDto projectNodeDto) {
+        directories.add(projectNodeDto);
+    }
+
+    public void putDirectorieAll(List<ProjectNodeDto> projectNodeDtos) {
+        directories.addAll(projectNodeDtos);
+    }
 
     public ProjectNodeDto(String name) {
         this.name = name;
@@ -33,6 +46,14 @@ public class ProjectNodeDto {
     public ProjectNodeDto(String fullPath, String name) {
         this.fullPath = fullPath;
         this.name = name;
+        this.directories = new ArrayList<>();
+        this.files = new ArrayList<>();
+    }
+
+    public ProjectNodeDto(String name, String asName, String code) {
+        this.name = name;
+        this.asName = asName;
+        this.code = code;
         this.directories = new ArrayList<>();
         this.files = new ArrayList<>();
     }
@@ -48,6 +69,12 @@ public class ProjectNodeDto {
 
         private String name;
 
+        //文件夹对应的中文名字
+        private String asName;
+
+        //物质编码
+        private String code;
+
         public FileNode(String name) {
             this.name = name;
         }
@@ -55,6 +82,12 @@ public class ProjectNodeDto {
         public FileNode(String fullPath, String name) {
             this.fullPath = fullPath;
             this.name = name;
+        }
+
+        public FileNode(String name, String asName, String code) {
+            this.name = name;
+            this.asName = asName;
+            this.code = code;
         }
 
     }

@@ -1,193 +1,58 @@
 {
   "name": "project_name",
+  "asName": "工程名",
   "directories": [
     {
       "name": ".business",
+      "asName": "工程描述信息",
       "directories": [],
       "files": [
         {
-          "name": ".project"
+          "name": ".project",
+          "asName": "工程描述信息"
         }
       ]
     },
     {
       "name": "src",
+      "asName": "src",
       "directories": [
         {
           "name": "main",
+          "asName": "main",
           "directories": [
             {
               "name": "biz",
+              "asName": "业务",
               "directories": [
                 {
                   "name": "base_source",
+                  "asName": "基础资源库",
                   "files": [
                     {
-                      "name": "base_source.iml"
+                      "name": "base_source.iml",
+                      "asName": "基础资源关联文件.iml"
                     }
                   ]
-                },
-                {
-                  "name": "domain",
-                  "directories": [
-                    {
-                      "name": "definition",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "assign",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "analyze",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "track",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "data_collection",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "scheduling",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "execute",
-                      "directories": [],
-                      "files": []
-                    },
-                    {
-                      "name": "resource",
-                      "directories": [
-                        {
-                          "name": "scene",
-                          "directories": [
-                            {
-                              "name": "sub_scene",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "biz_object",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "flow",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "page",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "page_flow",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "biz_flow",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "service",
-                              "directories": [],
-                              "files": []
-                            },
-                            {
-                              "name": "object",
-                              "directories": [
-                                {
-                                  "name": "role",
-                                  "directories": [],
-                                  "files": []
-                                },
-                                {
-                                  "name": "equipment",
-                                  "directories": [],
-                                  "files": []
-                                },
-                                {
-                                  "name": "materiel",
-                                  "directories": [],
-                                  "files": []
-                                },
-                                {
-                                  "name": "methodology",
-                                  "directories": [],
-                                  "files": []
-                                },
-                                {
-                                  "name": "environment",
-                                  "directories": [],
-                                  "files": []
-                                }
-                              ],
-                              "files": []
-                            },
-                            {
-                              "name": "data_model",
-                              "directories": [],
-                              "files": []
-                            }
-                          ],
-                          "files": [
-                            {
-                              "name": "scene.cfg"
-                            },
-                            {
-                              "name": "scene.info"
-                            },
-                            {
-                              "name": "scene.iml"
-                            }
-                          ]
-                        }
-                      ],
-                      "files": []
-                    }
-                  ],
-                  "files": [
-                    {
-                      "name": "domain.cfg"
-                    },
-                    {
-                      "name": "domain.info"
-                    }
-                  ]
-                },
-                {
-                  "name": "doc",
-                  "directories": [],
-                  "files": []
                 }
               ],
               "files": []
             },
             {
               "name": "react",
+              "asName": "前端代码",
               "directories": [],
               "files": []
             },
             {
               "name": "java",
+              "asName": "java代码",
               "directories": [],
               "files": []
             },
             {
               "name": "resources",
+              "asName": "资源",
               "directories": [],
               "files": []
             }
@@ -199,18 +64,21 @@
     },
     {
       "name": "target",
+      "asName": "编译",
       "directories": [],
       "files": []
     },
     {
       "name": "tmp",
+      "asName": "临时",
       "directories": [],
       "files": []
     }
   ],
   "files": [
     {
-      "name": "pom.xml"
+      "name": "pom.xml",
+      "asName": "依赖.xml"
     }
   ]
 }

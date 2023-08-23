@@ -56,11 +56,11 @@ public class ProjectController {
         return projectService.readFile(projectName, fullName);
     }
 
-    @Operation(summary = "工程文件列表")
+    @Operation(summary = "工程文件列表,folderName四个选项,1:biz,2:java,3.react,4.具体的工程名")
     @GetMapping("file/list")
     public Restful listFile(@RequestParam("projectName") String projectName,
-                            @RequestParam("projectType") String projectType) {
-        return projectService.reactFileList(projectName, projectType);
+                            @RequestParam("folderName") String folderName) {
+        return projectService.reactFileList(projectName, folderName);
     }
 
     @Operation(summary = "清理工程")
