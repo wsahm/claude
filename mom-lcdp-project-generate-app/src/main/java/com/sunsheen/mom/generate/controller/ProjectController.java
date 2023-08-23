@@ -62,33 +62,4 @@ public class ProjectController {
                             @RequestParam("folderName") String folderName) {
         return projectService.reactFileList(projectName, folderName);
     }
-
-    @Operation(summary = "清理工程")
-    @PostMapping("clear")
-    public Restful clear(@RequestParam("projectName") String projectName,
-                         @RequestParam("projectType") String projectType) {
-        return projectService.clear(projectName, projectType);
-    }
-
-    @Operation(summary = "编译工程")
-    @PostMapping("build")
-    public Restful build(@RequestParam("projectName") String projectName,
-                         @RequestParam("projectType") String projectType) {
-        return projectService.build(projectName, projectType);
-    }
-
-    @Operation(summary = "打包工程")
-    @PostMapping("package")
-    public Restful mvnPackage(@RequestParam("projectName") String projectName,
-                              @RequestParam("projectType") String projectType) {
-        return projectService.mvnPackage(projectName, projectType);
-    }
-
-    @Operation(summary = "打包结果下载,暂未实现")
-    @PostMapping("package/down")
-    public Restful packageDown(@RequestParam("projectName") String projectName) {
-        return projectService.packageDown(projectName);
-    }
-
-
 }

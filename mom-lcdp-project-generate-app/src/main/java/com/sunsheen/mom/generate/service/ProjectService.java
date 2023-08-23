@@ -55,39 +55,6 @@ public interface ProjectService {
     Restful readFile(String projectName, String fullName);
 
     /**
-     * 编译
-     *
-     * @param projectName
-     * @param projectType
-     * @return
-     */
-    Restful build(String projectName, String projectType);
-
-    /**
-     * 打包
-     *
-     * @param projectName
-     * @param projectType
-     * @return
-     */
-    Restful mvnPackage(String projectName, String projectType);
-
-    /**
-     * @param projectName
-     * @return
-     */
-    Restful packageDown(String projectName);
-
-    /**
-     * clear操作
-     *
-     * @param projectName
-     * @param projectType
-     * @return
-     */
-    Restful clear(String projectName, String projectType);
-
-    /**
      * 删除操作
      * @param projectName
      * @return
