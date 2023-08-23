@@ -20,7 +20,7 @@ public class ProjectCreateBaseSourceDto {
     private String sourceCode;
 
     @Schema(description = "资源名称-汉语")
-    private String AsName;
+    private String asName;
 
     @Schema(description = "资源版本")
     private String sourceVersion;
