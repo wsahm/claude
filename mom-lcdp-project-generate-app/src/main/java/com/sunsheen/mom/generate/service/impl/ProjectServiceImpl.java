@@ -8,7 +8,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.*;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -148,10 +147,16 @@ public class ProjectServiceImpl implements ProjectService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
+        String folder = projectOperateDto.getFolder();
+        if (StrUtil.isNotEmpty(folder)) {
+            folder = folder.replace(Matcher.quoteReplacement("."), Matcher.quoteReplacement(File.separator));
+        }
         if (PROJECT_TYPE_JAVA.equals(projectOperateDto.getProjectType())) {
-            return operateJavaFile(projectOperateDto.getFile(), project.getAbsolutePath(), projectOperateDto.getFolder(), projectOperateDto.getOperate());
+            return operateJavaFile(projectOperateDto.getFile(), project.getAbsolutePath(), folder, projectOperateDto.getOperate());
         } else if (PROJECT_TYPE_REACT.equals(projectOperateDto.getProjectType())) {
-            return operateReactFile(projectOperateDto.getFile(), project.getAbsolutePath(), projectOperateDto.getFolder(), projectOperateDto.getOperate());
+            return operateReactFile(projectOperateDto.getFile(), project.getAbsolutePath(), folder, projectOperateDto.getOperate());
+        } else if (PROJECT_BUILD_BIZ.equals(projectOperateDto.getProjectType())) {
+            return operateBizFile(projectOperateDto.getFile(), project.getAbsolutePath(), folder, projectOperateDto.getOperate());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
@@ -159,13 +164,16 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful reactFileList(String projectName, String folderName) {
+        if (!folderName.equals(PROJECT_TYPE_JAVA) && !folderName.equals(PROJECT_TYPE_REACT) && !folderName.equals(PROJECT_BUILD_BIZ)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("folderName参数不正确").build();
+        }
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         File dotImlFile = Paths.get(project.getAbsolutePath(), DOT_BUSINESS, DOT_IML).toFile();
         if (!dotImlFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("工程结构文件[~/.business/.iml]不存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程结构文件[~/" + DOT_BUSINESS + "/" + DOT_IML + "]不存在").build();
         }
         ProjectNodeDto root = buildFileTree(dotImlFile, folderName);
         return Restful.builder().msg("文件结构读取成功").data(root).build();
@@ -399,8 +407,7 @@ public class ProjectServiceImpl implements ProjectService {
     private Restful operateJavaFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
         try {
-
-            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder.replace(Matcher.quoteReplacement("."), Matcher.quoteReplacement(File.separator))).toFile();
+            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder).toFile();
             if (!javaFileFolder.exists()) {
                 javaFileFolder.mkdirs();
             }
@@ -432,15 +439,41 @@ public class ProjectServiceImpl implements ProjectService {
      */
     private Restful operateReactFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
-        Path path = Paths.get(projectPath, REACT_PARENT_FOLDER);
-        if (StrUtil.isNotEmpty(folder)) {
-            path = Paths.get(path.toFile().getAbsolutePath(), folder.replaceAll("\\.", File.separator));
-        }
-        File reactFileFolder = path.toFile();
+        File reactFileFolder = Paths.get(projectPath, REACT_PARENT_FOLDER, folder).toFile();
         if (!reactFileFolder.exists()) {
             reactFileFolder.mkdirs();
         }
         File reactFile = Paths.get(reactFileFolder.getAbsolutePath(), fileName).toFile();
+        if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
+            if (reactFile.exists()) {
+                //存再就删除
+                FileUtil.del(reactFile);
+            }
+            try {
+                file.transferTo(reactFile);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        } else if (OPERATE_TYPE_DELETE.equals(operate)) {
+            if (reactFile.exists()) {
+                FileUtil.del(reactFile);
+            }
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
+        }
+        return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
+    }
+
+    /**
+     * biz 项目文件写入
+     */
+    private Restful operateBizFile(MultipartFile file, String projectPath, String folder, String operate) {
+        String fileName = file.getOriginalFilename();
+        File bizFileFolder = Paths.get(projectPath, BIZ_PARENT_FOLDER, folder).toFile();
+        if (!bizFileFolder.exists()) {
+            bizFileFolder.mkdirs();
+        }
+        File reactFile = Paths.get(bizFileFolder.getAbsolutePath(), fileName).toFile();
         if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
             if (reactFile.exists()) {
                 //存再就删除
@@ -460,18 +493,19 @@ public class ProjectServiceImpl implements ProjectService {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
             }
 
-            if (!FileUtil.isDirEmpty(reactFileFolder)) {
-                FileUtil.clean(reactFileFolder);
+            if (!FileUtil.isDirEmpty(bizFileFolder)) {
+                FileUtil.clean(bizFileFolder);
             }
             File tmpFile = createTmp(file, projectPath);
             tmpFile = Paths.get(tmpFile.getAbsolutePath(), file.getOriginalFilename().split("\\.")[0]).toFile();
-            FileUtil.copyContent(tmpFile, reactFileFolder, true);
+            FileUtil.copyContent(tmpFile, bizFileFolder, true);
             FileUtil.clean(tmpFile.getParentFile());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
         }
         return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
     }
+
 
     private File createTmp(MultipartFile file, String projectPath) {
         File tmpFile = Paths.get(projectPath, SAVE_TMP_DIR, file.getOriginalFilename()).toFile();
@@ -490,7 +524,25 @@ public class ProjectServiceImpl implements ProjectService {
     private ProjectNodeDto buildFileTree(File dotIml, String folderName) {
         String iml = FileUtil.readString(dotIml, CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto imlNode = JSON.parseObject(iml, ProjectNodeDto.class);
-        return findNodeByName(imlNode, folderName);
+        ProjectNodeDto result = findNodeByName(imlNode, folderName);
+        //构建fullPath字段
+        fillFullPath(result, null);
+        return result;
     }
 
+    private void fillFullPath(ProjectNodeDto currentNode, String parentPath) {
+        if (currentNode == null) {
+            return;
+        }
+        // 构建当前节点的 fullPath
+        if (parentPath == null || parentPath.isEmpty()) {
+            currentNode.setFullPath(currentNode.getName());
+        } else {
+            currentNode.setFullPath(parentPath + "/" + currentNode.getName());
+        }
+        // 递归处理子节点
+        for (ProjectNodeDto directory : currentNode.getDirectories()) {
+            fillFullPath(directory, currentNode.getFullPath());
+        }
+    }
 }
