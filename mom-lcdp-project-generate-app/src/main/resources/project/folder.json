@@ -26,11 +26,11 @@
               "asName": "业务",
               "directories": [
                 {
-                  "name": "base_source",
+                  "name": ".base_source",
                   "asName": "基础资源库",
                   "files": [
                     {
-                      "name": "base_source.iml",
+                      "name": ".base_source.iml",
                       "asName": "基础资源关联文件.iml"
                     }
                   ]

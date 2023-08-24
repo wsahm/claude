@@ -33,6 +33,10 @@ public class ProjectNodeDto {
         directories.add(projectNodeDto);
     }
 
+    public void putFile(FileNode fileNode) {
+        files.add(fileNode);
+    }
+
     public void putDirectorieAll(List<ProjectNodeDto> projectNodeDtos) {
         directories.addAll(projectNodeDtos);
     }
@@ -72,9 +76,6 @@ public class ProjectNodeDto {
         //文件夹对应的中文名字
         private String asName;
 
-        //物质编码
-        private String code;
-
         public FileNode(String name) {
             this.name = name;
         }
@@ -82,12 +83,6 @@ public class ProjectNodeDto {
         public FileNode(String fullPath, String name) {
             this.fullPath = fullPath;
             this.name = name;
-        }
-
-        public FileNode(String name, String asName, String code) {
-            this.name = name;
-            this.asName = asName;
-            this.code = code;
         }
 
     }

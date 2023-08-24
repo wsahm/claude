@@ -25,10 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Matcher;
 
 /**
@@ -49,9 +46,10 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String DOT_BUSINESS = ".business";
     private final static String DOT_PROJECT = ".project";
     private final static String DOT_IML = ".iml";
-    private final static String BASE_SOURCE = "base_source";
-    private final static String BASE_SOURCE_IML = "base_source.iml";
+    private final static String DOT_BASE_SOURCE = ".base_source";
+    private final static String DOT_BASE_SOURCE_IML = ".base_source.iml";
 
+    private final static String SCENE = "scene";
 
     private final static String OPERATE_TYPE_DELETE = "delete";
     private final static String OPERATE_TYPE_ADD = "add";
@@ -66,6 +64,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final static String PROJECT_CLASSPATH_PATH = "classpath:project/";
     private final static String PROJECT_FOLDER_JSON_PATH = PROJECT_CLASSPATH_PATH + "folder.json";
+    private final static String SCENE_MAPPING_JSON_PATH = PROJECT_CLASSPATH_PATH + "scene_mapping.json";
 
     private final GlobalProperties globalProperties;
 
@@ -213,22 +212,27 @@ public class ProjectServiceImpl implements ProjectService {
         //下载所选择的基础资源
         List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos = downBaseSource(projectCreateDto.getBaseSourceDtos());
         //组装biz目录
-        List<ProjectNodeDto> projectNodeDtoAll = buildBizFolder(projectCreateBaseSourceDtos);
+        List<ProjectNodeDto> projectNodeDtoAll = buildBizFolder(projectCreateBaseSourceDtos, projectCreateDto.getProjectName());
         //将组装好的biz目录接入工程目录
         String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
         ProjectNodeDto projectNodeDto = JSON.parseObject(fileContent, ProjectNodeDto.class);
         projectNodeDto.setName(projectCreateDto.getProjectName());
         projectNodeDto.setAsName(projectCreateDto.getProjectAsName());
         projectNodeDto = buildProjectFolder(projectNodeDto, projectNodeDtoAll);
+        //使用序列化执行深拷贝,再此处直接序列化,以防止下面修改name字段
+        String cloneProjectNodeDto = JSON.toJSONString(projectNodeDto);
         //将完成的工程目录写入磁盘
         ProjectNodeDto rootNode = new ProjectNodeDto(root);
         createNode(rootNode, projectNodeDto, projectCreateDto.getProjectName());
         //将创建工程信息写入 ~/.business/.projec文件下
         writeDotProject(projectCreateDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_BUSINESS, DOT_PROJECT));
         //将工程结构信息写入 ~/.business/.iml文件下
-        writeDotIml(projectNodeDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_BUSINESS, DOT_IML));
+        writeDotIml(cloneProjectNodeDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_BUSINESS, DOT_IML));
         //将资源引用信息写入磁盘
         writeBaseIml(projectCreateDto.getProjectName(), projectCreateBaseSourceDtos);
+        //清空tmp文件夹
+        File tmpFile = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName(), SAVE_TMP_DIR).toFile();
+        FileUtil.clean(tmpFile);
     }
 
     private ProjectNodeDto buildProjectFolder(ProjectNodeDto projectNodeDto, List<ProjectNodeDto> projectNodeDtoAll) {
@@ -245,11 +249,9 @@ public class ProjectServiceImpl implements ProjectService {
         if (currentNode == null) {
             return null;
         }
-
         if (targetName.equals(currentNode.getName())) {
             return currentNode;
         }
-
         for (ProjectNodeDto child : currentNode.getDirectories()) {
             ProjectNodeDto result = findNodeByName(child, targetName);
             if (result != null) {
@@ -261,28 +263,37 @@ public class ProjectServiceImpl implements ProjectService {
 
     private void writeBaseIml(String projectName, List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos) {
         String imlJson = JSON.toJSONString(projectCreateBaseSourceDtos);
-        File baseSourceIml = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER, BASE_SOURCE, BASE_SOURCE_IML).toFile();
+        File baseSourceIml = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER, DOT_BASE_SOURCE, DOT_BASE_SOURCE_IML).toFile();
         FileUtil.writeString(imlJson, baseSourceIml, CharsetUtil.CHARSET_UTF_8);
     }
 
-    private List<ProjectNodeDto> buildBizFolder(List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos) {
+    private List<ProjectNodeDto> buildBizFolder(List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos, String projectName) {
         List<ProjectNodeDto> biz1 = new ArrayList<>();
         List<ProjectNodeDto> biz2 = new ArrayList<>();
         List<ProjectNodeDto> biz3 = new ArrayList<>();
-        //先分类
+
+        //先解压hpk
+        String outDir = Paths.get(globalProperties.getProject().getRootPath(), projectName, SAVE_TMP_DIR).toString();
+        unHpk(projectCreateBaseSourceDtos, outDir);
+
+        //分类
         for (ProjectCreateBaseSourceDto projectCreateBaseSourceDto : projectCreateBaseSourceDtos) {
             String code = projectCreateBaseSourceDto.getSourceCode();
-            ProjectNodeDto p = new ProjectNodeDto(projectCreateBaseSourceDto.getAsName(),
-                    projectCreateBaseSourceDto.getAsName(), code);
+            ProjectNodeDto p = new ProjectNodeDto(code, projectCreateBaseSourceDto.getAsName(), code);
             String[] codes = code.split("\\.");
             switch (codes.length) {
                 case 1:
+                    p.setFiles(loadDomain(outDir, code, p.getAsName()));
                     biz1.add(p);
                     break;
                 case 2:
+                    p.setFiles(loadDomain(outDir, code, p.getAsName()));
                     biz2.add(p);
                     break;
                 case 3:
+                    ProjectNodeDto p3 = loadSceneContent(outDir, code, p.getAsName());
+                    p.setDirectories(p3.getDirectories());
+                    p.setFiles(p3.getFiles());
                     biz3.add(p);
                     break;
             }
@@ -310,16 +321,102 @@ public class ProjectServiceImpl implements ProjectService {
         return biz1;
     }
 
+    private void unHpk(List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos, String outDir) {
+        for (ProjectCreateBaseSourceDto projectCreateBaseSourceDto : projectCreateBaseSourceDtos) {
+            if (SCENE.equals(projectCreateBaseSourceDto.getSourceType())) {
+                String code = projectCreateBaseSourceDto.getSourceCode();
+                String[] codes = code.split("\\.");
+                //解压场景hpk
+                String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(),
+                        codes[0], codes[0] + "." + codes[1], code, projectCreateBaseSourceDto.getSourceVersion(), code + ".hpk").toString();
+                ZipUtil.unzip(hpkFilePath, outDir);
+            }
+        }
+    }
+
+    private List<ProjectNodeDto.FileNode> loadDomain(String outDir, String code, String asName) {
+        String[] codes = code.split("\\.");
+        Path path = Paths.get(outDir, codes[0]);
+        if (codes.length == 2) {
+            path = Paths.get(path.toString(), codes[0] + "." + codes[1]);
+        }
+        File unzip = path.toFile();
+        if (unzip.isDirectory()) {
+            List<ProjectNodeDto.FileNode> fileNodes = readFolderFile(unzip, asName);
+            return fileNodes;
+        }
+        return new ArrayList<>();
+    }
+
+    private List<ProjectNodeDto.FileNode> readFolderFile(File unzip, String asName) {
+        File[] ls = FileUtil.ls(unzip.getAbsolutePath());
+        List<ProjectNodeDto.FileNode> fileNodes = new ArrayList<>();
+        for (File file : ls) {
+            if (file.isFile()) {
+                ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(file.getName());
+                fileNode.setAsName(asName + file.getName().substring(file.getName().lastIndexOf(".")));
+                fileNodes.add(fileNode);
+            }
+        }
+        return fileNodes;
+    }
+
+    private ProjectNodeDto loadSceneContent(String outDir, String code, String sceneAsName) {
+        String[] codes = code.split("\\.");
+        File unzip = Paths.get(outDir, codes[0], codes[0] + "." + codes[1], code).toFile();
+        if (unzip.isDirectory()) {
+            ProjectNodeDto projectNodeDto = readFolderContents(unzip, sceneAsName);
+            return projectNodeDto;
+        }
+        return null;
+    }
+
+    private ProjectNodeDto readFolderContents(File folder, String sceneAsName) {
+        String fileContent = ResourceUtil.readUtf8Str(SCENE_MAPPING_JSON_PATH);
+        List<SceneMappingDto> sceneMappingDtos = JSON.parseArray(fileContent, SceneMappingDto.class);
+        Map<String, String> map = sceneMappingAsMap(sceneMappingDtos);
+        ProjectNodeDto projectNodeDto = new ProjectNodeDto(folder.getName());
+        projectNodeDto.setAsName(map.getOrDefault(folder.getName().trim(), folder.getName()));
+        File[] files = folder.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isDirectory()) {
+                    ProjectNodeDto subDirectory = readFolderContents(file, sceneAsName);
+                    projectNodeDto.putDirectorie(subDirectory);
+                } else {
+                    ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(file.getName());
+                    fileNode.setAsName(sceneAsName + file.getName().substring(file.getName().lastIndexOf(".")));
+                    projectNodeDto.putFile(fileNode);
+                }
+            }
+        }
+        return projectNodeDto;
+    }
+
+
+    private Map<String, String> sceneMappingAsMap(List<SceneMappingDto> sceneMappingDtos) {
+        Map<String, String> map = new HashMap<>();
+        for (SceneMappingDto sceneMappingDto : sceneMappingDtos) {
+            map.put(sceneMappingDto.getName(), sceneMappingDto.getAsName());
+        }
+        return map;
+    }
+
     private List<ProjectCreateBaseSourceDto> downBaseSource(List<ProjectCreateBaseSourceDto> projectCreateBaseSourceDtos) {
         for (ProjectCreateBaseSourceDto projectCreateBaseSourceDto : projectCreateBaseSourceDtos) {
-            String sourceName = projectCreateBaseSourceDto.getSourceName();
+            String type = projectCreateBaseSourceDto.getSourceType();
+            //只需要下载场景级别的,因为场景已经包含了域名的东西
+            if (!SCENE.equals(type)) {
+                continue;
+            }
             String version = projectCreateBaseSourceDto.getSourceVersion();
             String code = projectCreateBaseSourceDto.getSourceCode();
-            File destinationFile = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code, version, sourceName).toFile();
+            String[] codes = code.split("\\.");
+            File destinationFile = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(),
+                    codes[0], codes[0] + "." + codes[1], code, version, code + ".hpk").toFile();
             if (!destinationFile.exists()) {
                 //资源不存在再去下载
                 String id = projectCreateBaseSourceDto.getId();
-                String type = projectCreateBaseSourceDto.getSourceType();
                 Resource resource = baseSourceApi.downloadFile(type, id);
                 if (resource != null && resource.exists()) {
                     try (InputStream inputStream = resource.getInputStream()) {
@@ -331,7 +428,7 @@ public class ProjectServiceImpl implements ProjectService {
                     }
                 } else {
                     projectCreateBaseSourceDto.setDownSuccess(false);
-                    logger.error("[" + projectCreateBaseSourceDto.getAsName() + "]不存在,下载失败");
+                    logger.error("[" + projectCreateBaseSourceDto.getAsName() + "]下载失败");
                 }
             }
         }
@@ -343,9 +440,9 @@ public class ProjectServiceImpl implements ProjectService {
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
-    private void writeDotIml(ProjectNodeDto projectNodeDto, Path path) {
+    private void writeDotIml(String cloneProjectNodeDto, Path path) {
         File file = path.toFile();
-        FileUtil.writeString(JSON.toJSONString(projectNodeDto), file, CharsetUtil.CHARSET_UTF_8);
+        FileUtil.writeString(cloneProjectNodeDto, file, CharsetUtil.CHARSET_UTF_8);
     }
 
     /**
@@ -368,8 +465,18 @@ public class ProjectServiceImpl implements ProjectService {
                 try {
                     ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
                     InputStream inputStream = classLoader.getResourceAsStream(classPathFilePath);
+                    String bizPath = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
+                    String currentPath = path.toFile().getCanonicalPath();
                     if (inputStream != null) {
+                        //复制jar包里面的文件
                         Files.copy(inputStream, path, StandardCopyOption.REPLACE_EXISTING);
+                    } else if (currentPath.startsWith(bizPath)) {
+                        //复制基础库的内容
+                        currentPath = currentPath.replace(bizPath, "");
+                        File file = Paths.get(globalProperties.getProject().getRootPath(), projectName, SAVE_TMP_DIR, currentPath).toFile();
+                        if (file.exists()) {
+                            FileUtil.copyFile(file.toPath(), path);
+                        }
                     } else {
                         path.toFile().createNewFile();
                     }
@@ -435,9 +542,9 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * react 项目文件写入
+     * biz 项目文件写入
      */
-    private Restful operateReactFile(MultipartFile file, String projectPath, String folder, String operate) {
+    private Restful operateBizFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
         File reactFileFolder = Paths.get(projectPath, REACT_PARENT_FOLDER, folder).toFile();
         if (!reactFileFolder.exists()) {
@@ -465,9 +572,9 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * biz 项目文件写入
+     * react 项目文件写入
      */
-    private Restful operateBizFile(MultipartFile file, String projectPath, String folder, String operate) {
+    private Restful operateReactFile(MultipartFile file, String projectPath, String folder, String operate) {
         String fileName = file.getOriginalFilename();
         File bizFileFolder = Paths.get(projectPath, BIZ_PARENT_FOLDER, folder).toFile();
         if (!bizFileFolder.exists()) {
@@ -538,7 +645,11 @@ public class ProjectServiceImpl implements ProjectService {
         if (parentPath == null || parentPath.isEmpty()) {
             currentNode.setFullPath(currentNode.getName());
         } else {
-            currentNode.setFullPath(parentPath + "/" + currentNode.getName());
+            currentNode.setFullPath(parentPath + File.separator + currentNode.getName());
+        }
+        // 处理文件
+        for (ProjectNodeDto.FileNode fileNode : currentNode.getFiles()) {
+            fileNode.setFullPath(currentNode.getFullPath() + File.separator + fileNode.getName());
         }
         // 递归处理子节点
         for (ProjectNodeDto directory : currentNode.getDirectories()) {
