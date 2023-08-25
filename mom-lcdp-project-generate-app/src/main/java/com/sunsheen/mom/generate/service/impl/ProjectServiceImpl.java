@@ -150,11 +150,11 @@ public class ProjectServiceImpl implements ProjectService {
             path = Paths.get(path.toString(), folder);
         }
         if (PROJECT_TYPE_JAVA.equals(projectOperateDto.getProjectType())) {
-            return operateJavaFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate());
+            return operateJavaFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate(), project.getAbsolutePath());
         } else if (PROJECT_TYPE_REACT.equals(projectOperateDto.getProjectType())) {
             return operateReactFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate(), project.getAbsolutePath());
         } else if (PROJECT_BUILD_BIZ.equals(projectOperateDto.getProjectType())) {
-            return operateBizFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate());
+            return operateBizFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate(), project.getAbsolutePath());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
@@ -527,56 +527,21 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * java 项目文件写入
      */
-    private Restful operateJavaFile(MultipartFile file, Path path, String operate) {
-        try {
-            File javaFileFolder = path.toFile();
-            if (!javaFileFolder.exists()) {
-                javaFileFolder.mkdirs();
-            }
-            File javaFile = Paths.get(javaFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
-            if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
-                if (javaFile.exists()) {
-                    //存再就删除
-                    FileUtil.del(javaFile);
-                }
-                file.transferTo(javaFile);
-            } else if (OPERATE_TYPE_DELETE.equals(operate)) {
-                if (javaFile.exists()) {
-                    FileUtil.del(javaFile);
-                }
-            } else {
-                return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
-            }
-            return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
-        } catch (IOException e) {
-            logger.error("文件操作异常", e);
-            return Restful.builder().code(Restful.CODE_ERROR).msg("文件操作异常,操作:[" + operate + "]").build();
+    private Restful operateJavaFile(MultipartFile file, Path path, String operate, String projectPath) {
+        File javaFileFolder = path.toFile();
+        if (!javaFileFolder.exists()) {
+            javaFileFolder.mkdirs();
         }
-
-    }
-
-    /**
-     * biz 项目文件写入
-     */
-    private Restful operateBizFile(MultipartFile file, Path path, String operate) {
-        File reactFileFolder = path.toFile();
-        if (!reactFileFolder.exists()) {
-            reactFileFolder.mkdirs();
-        }
-        File reactFile = Paths.get(reactFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
-        if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
-            if (reactFile.exists()) {
-                //存再就删除
-                FileUtil.del(reactFile);
-            }
-            try {
-                file.transferTo(reactFile);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+        File javaFile = Paths.get(javaFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
+        if (OPERATE_TYPE_ADD.equals(operate)) {
+            fileAdd(file, javaFile);
+            //然后修改树形映射关系
+            updateDotProject(projectPath, javaFileFolder, file.getOriginalFilename());
+        } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
+            fileAdd(file, javaFile);
         } else if (OPERATE_TYPE_DELETE.equals(operate)) {
-            if (reactFile.exists()) {
-                FileUtil.del(reactFile);
+            if (javaFile.exists()) {
+                FileUtil.del(javaFile);
             }
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
@@ -584,25 +549,86 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
     }
 
+    private void updateDotProject(String projectPath, File fileFolder, String fileName) {
+        ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
+        newFileNode.setAsName(fileName);
+        Path path1 = Paths.get(projectPath, DOT_BUSINESS, DOT_IML);
+        String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
+        addFileToNode(projectNodeDto, fileFolder.getName(), newFileNode);
+        writeDotIml(JSON.toJSONString(projectNodeDto), path1);
+    }
+
+    public boolean addFileToNode(ProjectNodeDto currentNode, String targetNodeName, ProjectNodeDto.FileNode newFileNode) {
+        if (currentNode.getName().equals(targetNodeName)) {
+            // 找到目标节点，将新文件节点添加到目标节点的文件列表中
+            currentNode.putFile(newFileNode);
+            return true; // 返回成功
+        } else {
+            // 递归搜索子节点
+            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
+                boolean added = addFileToNode(subDirectory, targetNodeName, newFileNode);
+                if (added) {
+                    return true; // 如果在子节点中找到目标节点，返回成功
+                }
+            }
+            return false; // 如果在当前节点及其子节点中都未找到目标节点，返回失败
+        }
+    }
+
+    /**
+     * biz 项目文件写入
+     */
+    private Restful operateBizFile(MultipartFile file, Path path, String operate, String projectPath) {
+        File fileFolder = path.toFile();
+        if (!fileFolder.exists()) {
+            fileFolder.mkdirs();
+        }
+        File bizFile = Paths.get(fileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
+        if (OPERATE_TYPE_ADD.equals(operate)) {
+            fileAdd(file, bizFile);
+            //然后修改树形映射关系
+            updateDotProject(projectPath, fileFolder, file.getOriginalFilename());
+        } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
+            fileAdd(file, bizFile);
+        } else if (OPERATE_TYPE_DELETE.equals(operate)) {
+            if (bizFile.exists()) {
+                FileUtil.del(bizFile);
+            }
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
+        }
+        return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
+    }
+
+    private void fileAdd(MultipartFile file, File file1) {
+        if (file1.exists()) {
+            //存再就删除
+            FileUtil.del(file1);
+        }
+        try {
+            file.transferTo(file1);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     /**
      * react 项目文件写入
      */
     private Restful operateReactFile(MultipartFile file, Path path, String operate, String projectPath) {
-        File bizFileFolder = path.toFile();
-        if (!bizFileFolder.exists()) {
-            bizFileFolder.mkdirs();
+        File fileFolder = path.toFile();
+        if (!fileFolder.exists()) {
+            fileFolder.mkdirs();
         }
-        File reactFile = Paths.get(bizFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
-        if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
-            if (reactFile.exists()) {
-                //存再就删除
-                FileUtil.del(reactFile);
-            }
-            try {
-                file.transferTo(reactFile);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+        File reactFile = Paths.get(fileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
+        if (OPERATE_TYPE_ADD.equals(operate)) {
+            fileAdd(file, reactFile);
+            //然后修改树形映射关系
+            updateDotProject(projectPath, fileFolder, file.getOriginalFilename());
+
+        } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
+            fileAdd(file, reactFile);
         } else if (OPERATE_TYPE_DELETE.equals(operate)) {
             if (reactFile.exists()) {
                 FileUtil.del(reactFile);
@@ -612,12 +638,12 @@ public class ProjectServiceImpl implements ProjectService {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
             }
 
-            if (!FileUtil.isDirEmpty(bizFileFolder)) {
-                FileUtil.clean(bizFileFolder);
+            if (!FileUtil.isDirEmpty(fileFolder)) {
+                FileUtil.clean(fileFolder);
             }
             File tmpFile = createTmp(file, projectPath);
             tmpFile = Paths.get(tmpFile.getAbsolutePath(), file.getOriginalFilename().split("\\.")[0]).toFile();
-            FileUtil.copyContent(tmpFile, bizFileFolder, true);
+            FileUtil.copyContent(tmpFile, fileFolder, true);
             FileUtil.clean(tmpFile.getParentFile());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
