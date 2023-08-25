@@ -83,7 +83,12 @@
               "name": "resources",
               "asName": "资源",
               "directories": [],
-              "files": []
+              "files": [
+                {
+                  "name": "application.yml",
+                  "asName": "工程配置.yml"
+                }
+              ]
             }
           ],
           "files": []

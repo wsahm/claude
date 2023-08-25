@@ -1,0 +1,20 @@
+#端口
+server:
+  port: 8080
+  servlet:
+    context-path: /${project-name}
+# 应用名称
+spring:
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  application:
+    name: ${project-as-name}
+application:
+  registry:
+    client:
+      enabled: true
+    domain: 172.18.130.106
+  rpc:
+    port: 7171

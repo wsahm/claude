@@ -40,6 +40,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final static String POM_XML_VALUE = "pom.xml";
     private final static String BOOTSTRAP_JAVA_VALUE = "Bootstrap.java";
+    private final static String APPLICATION_YML_VALUE = "application.yml";
     private final static String PROJECT_TYPE_JAVA = "java";
     private final static String PROJECT_TYPE_REACT = "react";
     private final static String PROJECT_BUILD_BIZ = "biz";
@@ -472,6 +473,8 @@ public class ProjectServiceImpl implements ProjectService {
                 writePom(path.toString(), classPathFilePath, projectCreateDto);
             } else if (BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
                 writeBootstrap(path.toString(), classPathFilePath, projectCreateDto.getProjectName());
+            } else if (APPLICATION_YML_VALUE.equals(fileNode.getName())) {
+                writeApplicationYml(path.toString(), classPathFilePath, projectCreateDto);
             } else {
                 try {
                     ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
@@ -502,6 +505,13 @@ public class ProjectServiceImpl implements ProjectService {
             currentNode.setName(directoryPath);
             createNode(currentNode, childNode, projectCreateDto);
         }
+    }
+
+    private void writeApplicationYml(String path, String classPathFilePath, ProjectCreateDto projectCreateDto) {
+        String template = IoUtil.read(ResourceUtil.getStream(classPathFilePath), "UTF-8");
+        template = template.replace("${project-name}", projectCreateDto.getProjectName())
+                .replace("${project-as-name}", projectCreateDto.getProjectAsName());
+        FileUtil.writeString(template, path, "UTF-8");
     }
 
     private void writeBootstrap(String path, String classPathFilePath, String projectName) {
