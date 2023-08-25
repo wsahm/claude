@@ -14,6 +14,7 @@
         <module>mom-lcdp-project-vcs-svn</module>
         <module>mom-lcdp-project-vcs-common</module>
         <module>mom-lcdp-project-generate-app</module>
+        <module>mom-lcdp-project-devops</module>
     </modules>
 
     <properties>
@@ -29,11 +30,16 @@
         <version.svnkit>1.10.11</version.svnkit>
         <!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
         <version.jgit>5.13.0.202109080827-r</version.jgit>
-        
         <version.javaparser>3.24.2</version.javaparser>
         <version.commons>1.4</version.commons>
         <version.maven>3.0.1</version.maven>
         <version.hkdas>2.3.0</version.hkdas>
+        <version.httpclient>4.3.1.wso2v1</version.httpclient>
+        <version.json>20220924</version.json>
+        <version.jenkins-core>2.85</version.jenkins-core>
+        <version.jenkins-client>0.3.8</version.jenkins-client>
+        <version.guava>30.1-jre</version.guava>
+
     </properties>
 
     <dependencyManagement>
@@ -70,12 +76,12 @@
                 <artifactId>spring-cloud-starter-openfeign</artifactId>
                 <version>${version.spring-cloud}</version>
             </dependency>
-            
+
             <dependency>
-			    <groupId>org.springframework.boot</groupId>
-			    <artifactId>spring-boot-starter-data-redis</artifactId>
-			    <version>${version.spring-boot}</version>
-			</dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-data-redis</artifactId>
+                <version>${version.spring-boot}</version>
+            </dependency>
 
             <dependency>
                 <groupId>cn.hutool</groupId>
@@ -116,32 +122,65 @@
                 <artifactId>org.eclipse.jgit</artifactId>
                 <version>${version.jgit}</version>
             </dependency>
-            
-            <!-- https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit.archive -->
-			<dependency>
-			    <groupId>org.eclipse.jgit</groupId>
-			    <artifactId>org.eclipse.jgit.archive</artifactId>
-			    <version>${version.jgit}</version>
-			</dependency>
-            
-			<!-- https://mvnrepository.com/artifact/com.github.javaparser/javaparser-core -->
-			<dependency>
-			    <groupId>com.github.javaparser</groupId>
-			    <artifactId>javaparser-core</artifactId>
-			    <version>${version.javaparser}</version>
-			</dependency>
 
-			<dependency>
-			    <groupId>commons-fileupload</groupId>
-			    <artifactId>commons-fileupload</artifactId>
-			    <version>${version.commons}</version>
-			</dependency>
-			<!-- maven -->
-			<dependency>
-	            <groupId>org.apache.maven.shared</groupId>
-	            <artifactId>maven-invoker</artifactId>
-	            <version>${version.maven}</version>
-	        </dependency>      
+            <!-- https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit.archive -->
+            <dependency>
+                <groupId>org.eclipse.jgit</groupId>
+                <artifactId>org.eclipse.jgit.archive</artifactId>
+                <version>${version.jgit}</version>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/com.github.javaparser/javaparser-core -->
+            <dependency>
+                <groupId>com.github.javaparser</groupId>
+                <artifactId>javaparser-core</artifactId>
+                <version>${version.javaparser}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>commons-fileupload</groupId>
+                <artifactId>commons-fileupload</artifactId>
+                <version>${version.commons}</version>
+            </dependency>
+            <!-- maven -->
+            <dependency>
+                <groupId>org.apache.maven.shared</groupId>
+                <artifactId>maven-invoker</artifactId>
+                <version>${version.maven}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.wso2.apache.httpcomponents</groupId>
+                <artifactId>httpclient</artifactId>
+                <version>${version.httpclient}</version>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/org.json/json -->
+            <dependency>
+                <groupId>org.json</groupId>
+                <artifactId>json</artifactId>
+                <version>${version.json}</version>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/org.jenkins-ci.main/jenkins-core -->
+            <dependency>
+                <groupId>org.jenkins-ci.main</groupId>
+                <artifactId>jenkins-core</artifactId>
+                <version>${version.jenkins-core}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.offbytwo.jenkins</groupId>
+                <artifactId>jenkins-client</artifactId>
+                <version>${version.jenkins-client}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${version.guava}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
