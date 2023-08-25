@@ -5,6 +5,10 @@ server:
     context-path: /mom-generate
 # 应用名称
 spring:
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
   application:
     name: 工程管理服务
 application:

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "工程生命周期管理")
 @RestController
-@RequestMapping("Lifecycle")
+@RequestMapping("lifecycle")
 public class LifecycleController {
 
     private final LifecycleService lifecycleService;

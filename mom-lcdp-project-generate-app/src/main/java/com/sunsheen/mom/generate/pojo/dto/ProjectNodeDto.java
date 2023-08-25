@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.pojo.dto;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -35,6 +36,18 @@ public class ProjectNodeDto {
 
     public void putFile(FileNode fileNode) {
         files.add(fileNode);
+    }
+
+    public void delFile(FileNode fileNode) {
+        Iterator<FileNode> iterator = files.iterator();
+        while (iterator.hasNext()) {
+            FileNode file = iterator.next();
+            if (file.getName().equals(fileNode.getName())) {
+                // 找到要删除的文件节点，从列表中移除
+                iterator.remove();
+                return;
+            }
+        }
     }
 
     public void putDirectorieAll(List<ProjectNodeDto> projectNodeDtos) {

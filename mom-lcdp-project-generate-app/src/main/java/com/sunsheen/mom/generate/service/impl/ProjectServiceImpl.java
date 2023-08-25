@@ -543,10 +543,21 @@ public class ProjectServiceImpl implements ProjectService {
             if (javaFile.exists()) {
                 FileUtil.del(javaFile);
             }
+            deleteDotProject(projectPath, javaFileFolder, file.getOriginalFilename());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
         }
         return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
+    }
+
+    private void deleteDotProject(String projectPath, File fileFolder, String fileName) {
+        ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
+        newFileNode.setAsName(fileName);
+        Path path1 = Paths.get(projectPath, DOT_BUSINESS, DOT_IML);
+        String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
+        deleteFileToNode(projectNodeDto, fileFolder.getName(), newFileNode);
+        writeDotIml(JSON.toJSONString(projectNodeDto), path1);
     }
 
     private void updateDotProject(String projectPath, File fileFolder, String fileName) {
@@ -559,7 +570,7 @@ public class ProjectServiceImpl implements ProjectService {
         writeDotIml(JSON.toJSONString(projectNodeDto), path1);
     }
 
-    public boolean addFileToNode(ProjectNodeDto currentNode, String targetNodeName, ProjectNodeDto.FileNode newFileNode) {
+    private boolean addFileToNode(ProjectNodeDto currentNode, String targetNodeName, ProjectNodeDto.FileNode newFileNode) {
         if (currentNode.getName().equals(targetNodeName)) {
             // 找到目标节点，将新文件节点添加到目标节点的文件列表中
             currentNode.putFile(newFileNode);
@@ -568,6 +579,23 @@ public class ProjectServiceImpl implements ProjectService {
             // 递归搜索子节点
             for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
                 boolean added = addFileToNode(subDirectory, targetNodeName, newFileNode);
+                if (added) {
+                    return true; // 如果在子节点中找到目标节点，返回成功
+                }
+            }
+            return false; // 如果在当前节点及其子节点中都未找到目标节点，返回失败
+        }
+    }
+
+    private boolean deleteFileToNode(ProjectNodeDto currentNode, String targetNodeName, ProjectNodeDto.FileNode newFileNode) {
+        if (currentNode.getName().equals(targetNodeName)) {
+            // 找到目标节点，将新文件节点添加到目标节点的文件列表中
+            currentNode.delFile(newFileNode);
+            return true;
+        } else {
+            // 递归搜索子节点
+            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
+                boolean added = deleteFileToNode(subDirectory, targetNodeName, newFileNode);
                 if (added) {
                     return true; // 如果在子节点中找到目标节点，返回成功
                 }
@@ -595,6 +623,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (bizFile.exists()) {
                 FileUtil.del(bizFile);
             }
+            deleteDotProject(projectPath, fileFolder, file.getOriginalFilename());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
         }
@@ -633,6 +662,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (reactFile.exists()) {
                 FileUtil.del(reactFile);
             }
+            deleteDotProject(projectPath, fileFolder, file.getOriginalFilename());
         } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
             if (!file.getOriginalFilename().endsWith(".zip")) {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
