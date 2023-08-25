@@ -47,7 +47,36 @@
             {
               "name": "java",
               "asName": "java代码",
-              "directories": [],
+              "directories": [
+                {
+                  "name": "com",
+                  "directories": [
+                    {
+                      "name": "sunsheen",
+                      "directories": [
+                        {
+                          "name": "mom",
+                          "directories": [
+                            {
+                              "name": "${project-name}",
+                              "directories": [],
+                              "files": [
+                                {
+                                  "name": "Bootstrap.java",
+                                  "asName": "启动类"
+                                }
+                              ]
+                            }
+                          ],
+                          "files": []
+                        }
+                      ],
+                      "files": []
+                    }
+                  ],
+                  "files": []
+                }
+              ],
               "files": []
             },
             {

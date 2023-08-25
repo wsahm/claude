@@ -40,6 +40,7 @@ public class ProjectServiceImpl implements ProjectService {
     private static final Logger logger = LoggerFactory.getLogger(ProjectServiceImpl.class);
 
     private final static String POM_XML_VALUE = "pom.xml";
+    private final static String BOOTSTRAP_JAVA_VALUE = "Bootstrap.java";
     private final static String PROJECT_TYPE_JAVA = "java";
     private final static String PROJECT_TYPE_REACT = "react";
     private final static String PROJECT_BUILD_BIZ = "biz";
@@ -215,15 +216,17 @@ public class ProjectServiceImpl implements ProjectService {
         List<ProjectNodeDto> projectNodeDtoAll = buildBizFolder(projectCreateBaseSourceDtos, projectCreateDto.getProjectName());
         //将组装好的biz目录接入工程目录
         String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
+        //替换模板动态数据
+        fileContent = replaceParams(fileContent, projectCreateDto);
         ProjectNodeDto projectNodeDto = JSON.parseObject(fileContent, ProjectNodeDto.class);
         projectNodeDto.setName(projectCreateDto.getProjectName());
         projectNodeDto.setAsName(projectCreateDto.getProjectAsName());
         projectNodeDto = buildProjectFolder(projectNodeDto, projectNodeDtoAll);
         //使用序列化执行深拷贝,再此处直接序列化,以防止下面修改name字段
         String cloneProjectNodeDto = JSON.toJSONString(projectNodeDto);
-        //将完成的工程目录写入磁盘
+        //将完整的工程目录写入磁盘
         ProjectNodeDto rootNode = new ProjectNodeDto(root);
-        createNode(rootNode, projectNodeDto, projectCreateDto.getProjectName());
+        createNode(rootNode, projectNodeDto, projectCreateDto);
         //将创建工程信息写入 ~/.business/.projec文件下
         writeDotProject(projectCreateDto, Paths.get(root, projectCreateDto.getProjectName(), DOT_BUSINESS, DOT_PROJECT));
         //将工程结构信息写入 ~/.business/.iml文件下
@@ -233,6 +236,10 @@ public class ProjectServiceImpl implements ProjectService {
         //清空tmp文件夹
         File tmpFile = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName(), SAVE_TMP_DIR).toFile();
         FileUtil.clean(tmpFile);
+    }
+
+    private String replaceParams(String fileContent, ProjectCreateDto projectCreateDto) {
+        return fileContent.replace("${project-name}", projectCreateDto.getProjectName());
     }
 
     private ProjectNodeDto buildProjectFolder(ProjectNodeDto projectNodeDto, List<ProjectNodeDto> projectNodeDtoAll) {
@@ -448,7 +455,7 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * 迭代创建工程文件目录
      */
-    private void createNode(ProjectNodeDto parentNode, ProjectNodeDto currentNode, String projectName) {
+    private void createNode(ProjectNodeDto parentNode, ProjectNodeDto currentNode, ProjectCreateDto projectCreateDto) {
         // 创建文件夹
         String directoryPath = parentNode.getName() + File.separator + currentNode.getName();
         File directory = new File(directoryPath);
@@ -460,12 +467,14 @@ public class ProjectServiceImpl implements ProjectService {
             Path path = Paths.get(directoryPath, fileNode.getName());
             String classPathFilePath = PROJECT_CLASSPATH_PATH + fileNode.getName();
             if (POM_XML_VALUE.equals(fileNode.getName())) {
-                writePom(path.toString(), classPathFilePath, projectName);
+                writePom(path.toString(), classPathFilePath, projectCreateDto);
+            } else if (BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
+                writeBootstrap(path.toString(), classPathFilePath, projectCreateDto.getProjectName());
             } else {
                 try {
                     ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
                     InputStream inputStream = classLoader.getResourceAsStream(classPathFilePath);
-                    String bizPath = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
+                    String bizPath = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName(), BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
                     String currentPath = path.toFile().getCanonicalPath();
                     if (inputStream != null) {
                         //复制jar包里面的文件
@@ -473,7 +482,7 @@ public class ProjectServiceImpl implements ProjectService {
                     } else if (currentPath.startsWith(bizPath)) {
                         //复制基础库的内容
                         currentPath = currentPath.replace(bizPath, "");
-                        File file = Paths.get(globalProperties.getProject().getRootPath(), projectName, SAVE_TMP_DIR, currentPath).toFile();
+                        File file = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName(), SAVE_TMP_DIR, currentPath).toFile();
                         if (file.exists()) {
                             FileUtil.copyFile(file.toPath(), path);
                         }
@@ -489,23 +498,28 @@ public class ProjectServiceImpl implements ProjectService {
         // 递归创建子文件夹和文件
         for (ProjectNodeDto childNode : currentNode.getDirectories()) {
             currentNode.setName(directoryPath);
-            createNode(currentNode, childNode, projectName);
+            createNode(currentNode, childNode, projectCreateDto);
         }
     }
 
-    private void writePom(String path, String classPathFilePath, String projectName) {
+    private void writeBootstrap(String path, String classPathFilePath, String projectName) {
+        String template = IoUtil.read(ResourceUtil.getStream(classPathFilePath), "UTF-8");
+        template = template.replace("${project-name}", projectName);
+        FileUtil.writeString(template, path, "UTF-8");
+    }
+
+    private void writePom(String path, String classPathFilePath, ProjectCreateDto projectCreateDto) {
         String template = IoUtil.read(ResourceUtil.getStream(classPathFilePath), "UTF-8");
         // 设置替换的参数
-        String projectGroupId = "com.sunsheen";
+        String projectGroupId = "com.sunsheen.mom";
         String projectVersion = "1.0-SNAPSHOT";
-        String projectDescription = "测试样例工程";
         // 替换模板中的占位符
         String replacedXml = template.replace("${project-groupId}", projectGroupId)
-                .replace("${project-artifactId}", projectName)
+                .replace("${project-artifactId}", projectCreateDto.getProjectName())
                 .replace("${project-version}", projectVersion)
-                .replace("${project-name}", projectName)
-                .replace("${project-description}", projectDescription);
-        FileUtil.writeString(replacedXml, path.toString(), "UTF-8");
+                .replace("${project-name}", projectCreateDto.getProjectName())
+                .replace("${project-description}", projectCreateDto.getDescription());
+        FileUtil.writeString(replacedXml, path, "UTF-8");
     }
 
     /**
