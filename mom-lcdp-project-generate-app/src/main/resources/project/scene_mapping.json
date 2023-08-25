@@ -54,5 +54,9 @@
   {
     "name": "data_model",
     "asName": "数据模型"
+  },
+  {
+    "name": ".page_pageflow.iml",
+    "asName": "页面与页面逻辑流关系.iml"
   }
 ]

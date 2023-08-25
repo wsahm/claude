@@ -48,7 +48,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String DOT_IML = ".iml";
     private final static String DOT_BASE_SOURCE = ".base_source";
     private final static String DOT_BASE_SOURCE_IML = ".base_source.iml";
-
+    private final static String DOT_PAGE_PAGEFLOW_IML = ".page_pageflow.iml";
     private final static String SCENE = "scene";
 
     private final static String OPERATE_TYPE_DELETE = "delete";
@@ -58,8 +58,6 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final static String SAVE_TMP_DIR = "tmp";
     private final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
-    private final static String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_TYPE_JAVA;
-    private final static String REACT_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_TYPE_REACT;
     private final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_BUILD_BIZ;
 
     private final static String PROJECT_CLASSPATH_PATH = "classpath:project/";
@@ -392,7 +390,11 @@ public class ProjectServiceImpl implements ProjectService {
                     projectNodeDto.putDirectorie(subDirectory);
                 } else {
                     ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(file.getName());
-                    fileNode.setAsName(sceneAsName + file.getName().substring(file.getName().lastIndexOf(".")));
+                    if (DOT_PAGE_PAGEFLOW_IML.equals(file.getName())) {
+                        fileNode.setAsName(map.getOrDefault(DOT_PAGE_PAGEFLOW_IML, DOT_PAGE_PAGEFLOW_IML));
+                    } else {
+                        fileNode.setAsName(sceneAsName + file.getName().substring(file.getName().lastIndexOf(".")));
+                    }
                     projectNodeDto.putFile(fileNode);
                 }
             }
