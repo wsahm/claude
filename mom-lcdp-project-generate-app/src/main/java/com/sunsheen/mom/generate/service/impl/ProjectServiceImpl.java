@@ -374,7 +374,7 @@ public class ProjectServiceImpl implements ProjectService {
             ProjectNodeDto projectNodeDto = readFolderContents(unzip, sceneAsName);
             return projectNodeDto;
         }
-        return null;
+        return new ProjectNodeDto(sceneAsName);
     }
 
     private ProjectNodeDto readFolderContents(File folder, String sceneAsName) {
