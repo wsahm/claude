@@ -45,7 +45,7 @@ public class ProjectController {
 
     @Operation(summary = "文件操作")
     @PostMapping("operate")
-    public Restful operate(@RequestBody ProjectOperateDto projectOperateDto) {
+    public Restful operate(ProjectOperateDto projectOperateDto) {
         return projectService.operate(projectOperateDto);
     }
 

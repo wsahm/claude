@@ -14,7 +14,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * @Type Bootstrap
  */
 @SpringBootApplication
-//@EnableRegistryClient
+@EnableRegistryClient
 @EnableConfigurationProperties({GlobalProperties.class})
 @EnableFeignClients(defaultConfiguration = FeignConfig.class)
 public class Bootstrap {

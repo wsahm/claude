@@ -526,14 +526,16 @@ public class ProjectServiceImpl implements ProjectService {
      * java 项目文件写入
      */
     private Restful operateJavaFile(MultipartFile file, String projectPath, String folder, String operate) {
-        String fileName = file.getOriginalFilename();
         try {
-            File javaFileFolder = Paths.get(projectPath, JAVA_PARENT_FOLDER, folder).toFile();
+            Path path = Paths.get(projectPath, JAVA_PARENT_FOLDER);
+            if (StrUtil.isNotEmpty(folder)) {
+                path = Paths.get(path.toString(), folder);
+            }
+            File javaFileFolder = path.toFile();
             if (!javaFileFolder.exists()) {
                 javaFileFolder.mkdirs();
             }
-            File javaFile = Paths.get(javaFileFolder.getAbsolutePath(), fileName).toFile();
-
+            File javaFile = Paths.get(javaFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
             if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
                 if (javaFile.exists()) {
                     //存再就删除
@@ -559,12 +561,15 @@ public class ProjectServiceImpl implements ProjectService {
      * biz 项目文件写入
      */
     private Restful operateBizFile(MultipartFile file, String projectPath, String folder, String operate) {
-        String fileName = file.getOriginalFilename();
-        File reactFileFolder = Paths.get(projectPath, REACT_PARENT_FOLDER, folder).toFile();
+        Path path = Paths.get(projectPath, BIZ_PARENT_FOLDER);
+        if (StrUtil.isNotEmpty(folder)) {
+            path = Paths.get(path.toString(), folder);
+        }
+        File reactFileFolder = path.toFile();
         if (!reactFileFolder.exists()) {
             reactFileFolder.mkdirs();
         }
-        File reactFile = Paths.get(reactFileFolder.getAbsolutePath(), fileName).toFile();
+        File reactFile = Paths.get(reactFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
         if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
             if (reactFile.exists()) {
                 //存再就删除
@@ -589,12 +594,15 @@ public class ProjectServiceImpl implements ProjectService {
      * react 项目文件写入
      */
     private Restful operateReactFile(MultipartFile file, String projectPath, String folder, String operate) {
-        String fileName = file.getOriginalFilename();
-        File bizFileFolder = Paths.get(projectPath, BIZ_PARENT_FOLDER, folder).toFile();
+        Path path = Paths.get(projectPath, REACT_PARENT_FOLDER);
+        if (StrUtil.isNotEmpty(folder)) {
+            path = Paths.get(path.toString(), folder);
+        }
+        File bizFileFolder = path.toFile();
         if (!bizFileFolder.exists()) {
             bizFileFolder.mkdirs();
         }
-        File reactFile = Paths.get(bizFileFolder.getAbsolutePath(), fileName).toFile();
+        File reactFile = Paths.get(bizFileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
         if (OPERATE_TYPE_ADD.equals(operate) || OPERATE_TYPE_UPDATE.equals(operate)) {
             if (reactFile.exists()) {
                 //存再就删除
@@ -610,7 +618,7 @@ public class ProjectServiceImpl implements ProjectService {
                 FileUtil.del(reactFile);
             }
         } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
-            if (!fileName.endsWith(".zip")) {
+            if (!file.getOriginalFilename().endsWith(".zip")) {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
             }
 
