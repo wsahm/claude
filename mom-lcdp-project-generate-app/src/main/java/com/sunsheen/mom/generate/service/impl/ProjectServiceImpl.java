@@ -26,7 +26,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.regex.Matcher;
 
 /**
  * @author wutengda
@@ -148,15 +147,16 @@ public class ProjectServiceImpl implements ProjectService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String folder = projectOperateDto.getFolder();
+        Path path = Paths.get(project.getAbsolutePath(), BASE_PARENT_FOLDER);
         if (StrUtil.isNotEmpty(folder)) {
-            folder = folder.replace(Matcher.quoteReplacement("."), Matcher.quoteReplacement(File.separator));
+            path = Paths.get(path.toString(), folder);
         }
         if (PROJECT_TYPE_JAVA.equals(projectOperateDto.getProjectType())) {
-            return operateJavaFile(projectOperateDto.getFile(), project.getAbsolutePath(), folder, projectOperateDto.getOperate());
+            return operateJavaFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate());
         } else if (PROJECT_TYPE_REACT.equals(projectOperateDto.getProjectType())) {
-            return operateReactFile(projectOperateDto.getFile(), project.getAbsolutePath(), folder, projectOperateDto.getOperate());
+            return operateReactFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate(), project.getAbsolutePath());
         } else if (PROJECT_BUILD_BIZ.equals(projectOperateDto.getProjectType())) {
-            return operateBizFile(projectOperateDto.getFile(), project.getAbsolutePath(), folder, projectOperateDto.getOperate());
+            return operateBizFile(projectOperateDto.getFile(), path, projectOperateDto.getOperate());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
@@ -525,12 +525,8 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * java 项目文件写入
      */
-    private Restful operateJavaFile(MultipartFile file, String projectPath, String folder, String operate) {
+    private Restful operateJavaFile(MultipartFile file, Path path, String operate) {
         try {
-            Path path = Paths.get(projectPath, JAVA_PARENT_FOLDER);
-            if (StrUtil.isNotEmpty(folder)) {
-                path = Paths.get(path.toString(), folder);
-            }
             File javaFileFolder = path.toFile();
             if (!javaFileFolder.exists()) {
                 javaFileFolder.mkdirs();
@@ -560,11 +556,7 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * biz 项目文件写入
      */
-    private Restful operateBizFile(MultipartFile file, String projectPath, String folder, String operate) {
-        Path path = Paths.get(projectPath, BIZ_PARENT_FOLDER);
-        if (StrUtil.isNotEmpty(folder)) {
-            path = Paths.get(path.toString(), folder);
-        }
+    private Restful operateBizFile(MultipartFile file, Path path, String operate) {
         File reactFileFolder = path.toFile();
         if (!reactFileFolder.exists()) {
             reactFileFolder.mkdirs();
@@ -593,11 +585,7 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * react 项目文件写入
      */
-    private Restful operateReactFile(MultipartFile file, String projectPath, String folder, String operate) {
-        Path path = Paths.get(projectPath, REACT_PARENT_FOLDER);
-        if (StrUtil.isNotEmpty(folder)) {
-            path = Paths.get(path.toString(), folder);
-        }
+    private Restful operateReactFile(MultipartFile file, Path path, String operate, String projectPath) {
         File bizFileFolder = path.toFile();
         if (!bizFileFolder.exists()) {
             bizFileFolder.mkdirs();
