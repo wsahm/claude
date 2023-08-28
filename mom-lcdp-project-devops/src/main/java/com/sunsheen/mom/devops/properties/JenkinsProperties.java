@@ -1,0 +1,18 @@
+package com.sunsheen.mom.devops.properties;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@Data
+@ConfigurationProperties(prefix = JenkinsProperties.PREFIX)
+public class JenkinsProperties {
+
+    public final static String PREFIX = "mom.jenkins";
+
+    private String url;
+
+    private String username;
+
+    private String password;
+
+}

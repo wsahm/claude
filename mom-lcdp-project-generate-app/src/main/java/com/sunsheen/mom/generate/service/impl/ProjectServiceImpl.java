@@ -7,11 +7,18 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.*;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
+import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
+import com.sunsheen.mom.version.common.service.RepositoryService;
+import com.sunsheen.mom.version.gogs.pojo.CreateRepoDto;
+import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
@@ -38,6 +45,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private static final Logger logger = LoggerFactory.getLogger(ProjectServiceImpl.class);
 
+    private final static String CONTENT_TYPE_VALUE = "json";
     private final static String POM_XML_VALUE = "pom.xml";
     private final static String BOOTSTRAP_JAVA_VALUE = "Bootstrap.java";
     private final static String APPLICATION_YML_VALUE = "application.yml";
@@ -61,7 +69,10 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
     private final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_BUILD_BIZ;
 
-    private final static String PROJECT_CLASSPATH_PATH = "classpath:project/";
+    private final static String CLASSPATH_PATH = "classpath:";
+    private final static String PROJECT_CLASSPATH_PATH = CLASSPATH_PATH + "project/";
+    private final static String JENKINS_CLASSPATH_PATH = CLASSPATH_PATH + "jenkins/";
+    private final static String JENKINS_XML_CLASSPATH_PATH = JENKINS_CLASSPATH_PATH + "jenkins.xml";
     private final static String PROJECT_FOLDER_JSON_PATH = PROJECT_CLASSPATH_PATH + "folder.json";
     private final static String SCENE_MAPPING_JSON_PATH = PROJECT_CLASSPATH_PATH + "scene_mapping.json";
 
@@ -69,9 +80,16 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final BaseSourceApi baseSourceApi;
 
-    public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi) {
+    private final RepositoryService repositoryService;
+
+    private final JenkinsService jenkinsService;
+
+    public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
+                              RepositoryService repositoryService, JenkinsService jenkinsService) {
         this.globalProperties = globalProperties;
         this.baseSourceApi = baseSourceApi;
+        this.repositoryService = repositoryService;
+        this.jenkinsService = jenkinsService;
     }
 
     @Override
@@ -135,6 +153,10 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
+        File projectFile = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName()).toFile();
+        if (projectFile.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectCreateDto.getProjectName() + "]工程已存在").build();
+        }
         createDirectoriesAndFiles(globalProperties.getProject().getRootPath(), projectCreateDto);
         return Restful.builder().msg("工程目录创建成功").build();
     }
@@ -195,8 +217,14 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful delete(String projectName) {
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        String token = globalProperties.getVcs().getGogs().getToken();
+        String userName = globalProperties.getVcs().getGogs().getUsername();
         if (project.exists()) {
             if (FileUtil.del(project)) {
+                //删除jenkins的作业
+                jenkinsService.delJob(projectName);
+                //删除版本管理系统上的代码仓库
+                repositoryService.delRepos(token, userName, projectName);
                 return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
             } else {
                 return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
@@ -235,6 +263,67 @@ public class ProjectServiceImpl implements ProjectService {
         //清空tmp文件夹
         File tmpFile = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName(), SAVE_TMP_DIR).toFile();
         FileUtil.clean(tmpFile);
+        //初始化版本管理
+        CreateRepoDto createRepoDto = initRepos(projectCreateDto.getProjectName(), projectCreateDto.getDescription());
+        //初始化jenkins作业
+        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
+        //初始化本地仓库,初始化提交
+        initLocalRepository(projectCreateDto.getProjectName(), createRepoDto.getCloneUrl());
+    }
+
+    private void initJenkinsJob(ProjectCreateDto projectCreateDto, String cloneUrl) {
+        String template = IoUtil.read(ResourceUtil.getStream(JENKINS_XML_CLASSPATH_PATH), "UTF-8");
+        template = template.replace("${project_description}", projectCreateDto.getDescription())
+                .replace("${default_docker_url}", globalProperties.getDocker().getUrl())
+                .replace("${project_name}", projectCreateDto.getProjectName())
+                .replace("${default_registry_url}", Const.REGISTRY_DOMAIN)
+                .replace("${git_repository_url}", cloneUrl);
+        jenkinsService.createJob(projectCreateDto.getProjectName(), template);
+    }
+
+    private CreateRepoDto initRepos(String projectName, String description) {
+        //创建远程仓库
+        CreateRepoDto createRepoDto = createRepos(projectName, description);
+        //创建远程仓库的钩子
+        createHooks(projectName);
+        return createRepoDto;
+    }
+
+    private void initLocalRepository(String projectName, String cloneUrl) {
+        Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName);
+        String username = globalProperties.getVcs().getGogs().getUsername();
+        String password = globalProperties.getVcs().getGogs().getPassword();
+        //初始化.git文件
+        repositoryService.initGitDir(path);
+        //关联远程仓库
+        repositoryService.relRemoteRepo(username, password, path, cloneUrl);
+        //初始化提交
+        repositoryService.initCommit(username, password, path, cloneUrl);
+
+    }
+
+    private GogsCreateHooksDto createHooks(String projectName) {
+        String token = globalProperties.getVcs().getGogs().getToken();
+        String userName = globalProperties.getVcs().getGogs().getUsername();
+        GogsCreateHooksPo gogsCreateHooksPo = new GogsCreateHooksPo();
+        gogsCreateHooksPo.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
+        gogsCreateHooksPo.setActive(true);
+        gogsCreateHooksPo.setEvents(Arrays.asList(GogsCreateHooksPo.HOOK_EVENT_PUSH_VALUE, GogsCreateHooksPo.HOOK_EVENT_RELEASE_VALUE));
+        GogsCreateHooksPo.Config config = new GogsCreateHooksPo.Config();
+        Restful<String> hook = jenkinsService.getHookUrl(projectName);
+        config.setUrl(hook.getData());
+        config.setContentType(CONTENT_TYPE_VALUE);
+        gogsCreateHooksPo.setConfig(config);
+        Restful<GogsCreateHooksDto> restful = repositoryService.createHooks(token, userName, projectName, gogsCreateHooksPo);
+        return restful.getData();
+    }
+
+    private CreateRepoDto createRepos(String projectName, String description) {
+        String token = globalProperties.getVcs().getGogs().getToken();
+        GogsCreateReposPo gogsCreateReposPo = new GogsCreateReposPo(projectName, description);
+        gogsCreateReposPo.setPrivate(false);
+        Restful<CreateRepoDto> repos = repositoryService.createRepos(token, gogsCreateReposPo);
+        return repos.getData();
     }
 
     private String replaceParams(String fileContent, ProjectCreateDto projectCreateDto) {

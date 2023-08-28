@@ -14,5 +14,4 @@ public class FeignConfig {
             // Add any other headers you need
         };
     }
-
 }

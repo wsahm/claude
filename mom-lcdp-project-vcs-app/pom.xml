@@ -28,13 +28,7 @@
 
         <dependency>
             <groupId>com.sunsheen.mom</groupId>
-            <artifactId>mom-lcdp-project-vcs-common</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.sunsheen.mom</groupId>
-            <artifactId>mom-lcdp-project-vcs-svn</artifactId>
+            <artifactId>mom-lcdp-project-vcs-gogs</artifactId>
             <version>${project.version}</version>
         </dependency>
 

@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Restful {
+public class Restful<T> {
 
     public static final int CODE_OK = 0;
     public static final int CODE_ERROR = 1;
@@ -38,6 +38,6 @@ public class Restful {
     /**
      * 数据
      */
-    private Object data;
+    private T data;
 
 }
