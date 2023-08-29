@@ -242,15 +242,32 @@ public class ProjectServiceImpl implements ProjectService {
         if (!path.toFile().exists()) {
             return Restful.<Path>builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
+        //将项目中关于场景的数据信息一起打包过去
+        buildHpkImlFile(projectName);
+
         String srcPath = Paths.get(path.toString(), BIZ_PARENT_FOLDER).toString();
         String outDir = Paths.get(globalProperties.getProject().getRootPath(), projectName, SAVE_TMP_DIR, filename).toString();
         File zipFile = ZipUtil.zip(srcPath, outDir);
         Path path1 = Paths.get(zipFile.getAbsolutePath());
-        deleteZipFile(zipFile);
+        deleteTmpFile(zipFile, projectName);
         return Restful.<Path>builder().data(path1).build();
     }
 
-    private void deleteZipFile(File zipFile) {
+    private void buildHpkImlFile(String projectName) {
+        File imlFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, DOT_BUSINESS, DOT_IML).toFile();
+        String imlJson = FileUtil.readString(imlFile, CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto projectNodeDto = JSON.parseObject(imlJson, ProjectNodeDto.class);
+        ProjectNodeDto p1 = findNodeByName(projectNodeDto, PROJECT_BUILD_BIZ);
+        String s1 = JSON.toJSONString(p1);
+        File f1 = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER, DOT_BUSINESS, DOT_IML).toFile();
+        FileUtil.writeString(s1, f1, CharsetUtil.CHARSET_UTF_8);
+    }
+
+    private void deleteTmpFile(File zipFile, String projectName) {
+        File tmp1 = Paths.get(globalProperties.getProject().getRootPath(), projectName, BIZ_PARENT_FOLDER, DOT_BUSINESS).toFile();
+        if (tmp1.exists()) {
+            FileUtil.del(tmp1);
+        }
         // 定时线程,删除下载完成后,无用的zip文件
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         executorService.execute(new Runnable() {
