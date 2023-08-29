@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.version.gogs.config;
+package com.sunsheen.mom.version.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

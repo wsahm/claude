@@ -17,6 +17,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.pojo.CreateRepoDto;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
@@ -49,6 +50,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private static final Logger logger = LoggerFactory.getLogger(ProjectServiceImpl.class);
 
+    private final static String FIRST_COMMIT_VALUE = "first commit";
     private final static String CONTENT_TYPE_VALUE = "json";
     private final static String POM_XML_VALUE = "pom.xml";
     private final static String BOOTSTRAP_JAVA_VALUE = "Bootstrap.java";
@@ -88,12 +90,16 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final JenkinsService jenkinsService;
 
+    private final RepositoryCodeService repositoryCodeService;
+
     public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
-                              RepositoryService repositoryService, JenkinsService jenkinsService) {
+                              RepositoryService repositoryService, JenkinsService jenkinsService,
+                              RepositoryCodeService repositoryCodeService) {
         this.globalProperties = globalProperties;
         this.baseSourceApi = baseSourceApi;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
+        this.repositoryCodeService = repositoryCodeService;
     }
 
     @Override
@@ -321,11 +327,13 @@ public class ProjectServiceImpl implements ProjectService {
         File tmpFile = Paths.get(globalProperties.getProject().getRootPath(), projectCreateDto.getProjectName(), SAVE_TMP_DIR).toFile();
         FileUtil.clean(tmpFile);
         //初始化版本管理
-        CreateRepoDto createRepoDto = initRepos(projectCreateDto.getProjectName(), projectCreateDto.getDescription());
-        //初始化jenkins作业
-        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
+        CreateRepoDto createRepoDto = createRepos(projectCreateDto.getProjectName(), projectCreateDto.getDescription());
         //初始化本地仓库,初始化提交
         initLocalRepository(projectCreateDto.getProjectName(), createRepoDto.getCloneUrl());
+        //初始化jenkins作业
+        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
+        //创建远程仓库的钩子
+        createHooks(projectCreateDto.getProjectName());
     }
 
     private void initJenkinsJob(ProjectCreateDto projectCreateDto, String cloneUrl) {
@@ -338,23 +346,15 @@ public class ProjectServiceImpl implements ProjectService {
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 
-    private CreateRepoDto initRepos(String projectName, String description) {
-        //创建远程仓库
-        CreateRepoDto createRepoDto = createRepos(projectName, description);
-        //创建远程仓库的钩子
-        createHooks(projectName);
-        return createRepoDto;
-    }
-
     private void initLocalRepository(String projectName, String cloneUrl) {
         Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName);
         //初始化.git文件
         repositoryService.initGitDir(path);
         //关联远程仓库
         repositoryService.relRemoteRepo(path, cloneUrl);
-        //初始化提交
-        repositoryService.initCommit(path, cloneUrl);
-
+        //提交代码
+        repositoryCodeService.push(path.toString(), cloneUrl, FIRST_COMMIT_VALUE);
+//        repositoryService.initCommit(path, cloneUrl);
     }
 
     private GogsCreateHooksDto createHooks(String projectName) {

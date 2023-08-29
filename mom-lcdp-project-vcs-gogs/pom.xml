@@ -63,12 +63,6 @@
             <artifactId>org.eclipse.jgit.archive</artifactId>
         </dependency>
 
-        <!-- 之后会删除 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-
         <dependency>
             <groupId>org.apache.maven.shared</groupId>
             <artifactId>maven-invoker</artifactId>

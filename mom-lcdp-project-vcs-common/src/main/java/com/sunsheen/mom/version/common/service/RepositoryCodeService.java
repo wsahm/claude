@@ -1,6 +1,9 @@
 package com.sunsheen.mom.version.common.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import org.eclipse.jgit.diff.DiffEntry;
+
+import java.util.List;
 
 /**
  * @author wutengda
@@ -11,45 +14,40 @@ public interface RepositoryCodeService {
     /**
      * 拉取
      *
-     * @param account       用户名
-     * @param repository 仓库名称
      * @return
      */
-    Restful pull(String account, String repository);
+    Restful pull(String projectPath, String repositoryName);
+
     /**
      * 推送
      *
-     * @param account       用户名
-     * @param repository 仓库名称
      * @return
      */
-    Restful push(String account, String repository, String commitMsg);
-    /**
-     * 克隆
-     * 
-     * @param account
-     * @param repository
-     * @param isForce
-     * @return
-     */
-    Restful clone(String account, String repository, boolean isForce);
-    
-    /**
-     * 查看冲突详情
-     * 
-     * @param account
-     * @param repository
-     * @return
-     */
-    Restful getConfilict(String account, String repository);
+    Restful push(String projectPath, String repositoryName, String commitMsg);
 
     /**
-     * 提交操作
+     * 克隆
      *
-     * @param account       用户名
-     * @param repository 仓库名称
      * @return
-     * @deprecated 根据理解（业务功能与兼容svn），提交与推送将放一起
      */
-    default Restful commit(String account, String repository, String commitMsg) {return null;}
+    Restful clone(String projectPath, String repositoryName, boolean isForce);
+
+    /**
+     * @return
+     */
+    default Restful getConflictFiles(String projectPath, String repositoryName) {
+        return Restful.builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
+    }
+
+    default Restful getConflictInfo(String projectPath, String repositoryName, List<Object> redisConflictList) {
+        return Restful.builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
+    }
+
+    default Restful diffHead(String projectPath, String repositoryName, String conflictPath) {
+        return Restful.builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
+    }
+
+    default Restful convertDiffEntry(String projectPath, String repositoryName, DiffEntry diffEntry) {
+        return Restful.builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
+    }
 }

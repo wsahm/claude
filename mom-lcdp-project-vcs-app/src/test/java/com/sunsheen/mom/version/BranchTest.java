@@ -43,13 +43,6 @@ class BranchTest {
 		// svn
 		branchService.mergeRemoteBranch("test","demo", "branches/devs", "branches/dev");
 	}
-	
-	@Test
-	void testRollbackBranch() {
-		branchService.rollBackRemoteBranch("test","test111", "master", "HEAD^");
-		//branchService.rollBackRemoteBranch("test","demo", "branches/devs", "29");
-	}
-	
 	@Test
 	void testConfilictSolve() {
 		branchService.conflictSolveAuto("test","test111", "master");

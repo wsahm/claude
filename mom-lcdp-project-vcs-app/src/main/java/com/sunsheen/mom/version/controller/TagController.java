@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package com.sunsheen.mom.version.controller;
 
@@ -23,32 +23,25 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("tag")
 public class TagController {
-	@Autowired
-	private TagService tagService;
+    @Autowired
+    private TagService tagService;
 
-	@Operation(summary = "版本发布")
-	@PostMapping("create")
-	public Restful createRelease(String account, String repository, String tagName, String commitId,
-			String tagMessage) {
-		return tagService.createRelease(account, repository, tagName, commitId, tagMessage);
-	}
+    @Operation(summary = "版本发布")
+    @PostMapping("create")
+    public Restful createRelease(String account, String repository, String tagName, String commitId,
+                                 String tagMessage) {
+        return tagService.createRelease(account, repository, tagName, commitId, tagMessage);
+    }
 
-	@Operation(summary = "版本删除")
-	@PostMapping("delete")
-	public Restful deleteRelease(String account, String repository, String tagName) {
-		return tagService.deleteRelease(account, repository, tagName);
-	}
+    @Operation(summary = "版本删除")
+    @PostMapping("delete")
+    public Restful deleteRelease(String account, String repository, String tagName) {
+        return tagService.deleteRelease(account, repository, tagName);
+    }
 
-	@Operation(summary = "版本列表")
-	@PostMapping("all")
-	public Restful getReleaseList(String account, String repository) {
-		return tagService.getReleaseList(account, repository);
-	}
-
-	@Operation(summary = "增量包导出")
-	@PostMapping("export")
-	public Restful exportIncrementalPackage(String account, String repository, String name, String oldCommit,
-			String newCommit) {
-		return tagService.exportIncrementalPackage(account, repository, name, oldCommit, newCommit);
-	}
+    @Operation(summary = "版本列表")
+    @PostMapping("all")
+    public Restful getReleaseList(String account, String repository) {
+        return tagService.getReleaseList(account, repository);
+    }
 }

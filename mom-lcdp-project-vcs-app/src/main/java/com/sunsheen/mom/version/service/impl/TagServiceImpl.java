@@ -36,10 +36,4 @@ public class TagServiceImpl implements TagService {
 		return repositoryTagService.getReleaseList(account, repository);
 	}
 
-	@Override
-	public Restful exportIncrementalPackage(String account, String repository, String name, String oldCommit,
-			String newCommit) {
-		return repositoryTagService.exportIncrementalPackage(account, repository, name, oldCommit, newCommit);
-	}
-
 }

@@ -3,14 +3,12 @@
  */
 package com.sunsheen.mom.version.gogs.properties;
 
-import cn.hutool.core.text.CharSequenceUtil;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
-import java.io.File;
 
 /**
  * @author zhengfan
@@ -23,12 +21,6 @@ import java.io.File;
 @ConfigurationProperties(prefix = "mom.vcs.gogs")
 public class GogsProperties {
     private static final String END = "/";
-
-    private String baseUrl;
-
-    private String baseApi;
-
-    private String baseLocalPath;
 
     private String baseGogsUrl;
 

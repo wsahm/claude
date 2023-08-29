@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.version.gogs.core;
+package com.sunsheen.mom.version.core;
 
 import java.util.ArrayList;
 import java.util.List;
