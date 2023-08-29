@@ -6,11 +6,6 @@
     <properties>
         <hudson.model.ParametersDefinitionProperty>
             <parameterDefinitions>
-                <hudson.model.StringParameterDefinition>
-                    <name>DOCKER_URL</name>
-                    <description>docker私有仓库地址</description>
-                    <defaultValue>${default_docker_url}</defaultValue>
-                </hudson.model.StringParameterDefinition>
                 <hudson.model.TextParameterDefinition>
                     <name>REGISTRY_URL</name>
                     <description>注册中心地址</description>
@@ -37,7 +32,6 @@
         <configVersion>2</configVersion>
         <userRemoteConfigs>
             <hudson.plugins.git.UserRemoteConfig>
-                <!--                <url>http://git.hearker.com/hearken/hearken-cm-parent.git</url>-->
                 <url>${git_repository_url}</url>
                 <credentialsId>f408d559-00df-4f4c-84e6-6f70758f30f7</credentialsId>
             </hudson.plugins.git.UserRemoteConfig>
@@ -109,58 +103,12 @@
         <hudson.tasks.Shell>
             <command>
                 <![CDATA[
-                    #Docker仓库ip地址,需要定义全局变量,General->This project is parameterized(参数化构件过程)->String Parameter(字符参数)中定义
-                    #DOCKER_REPOSITORY_IP=172.18.130.106
-                    #Docker仓库端口号,General->This project is parameterized(参数化构件过程)->String Parameter(字符参数)中定义
-                    #DOCKER_REPOSITORY_PORT=8000
                     #将应用发布注册106注册中心
-                    cd ${PROJECT_NAME}
                     curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -X POST "${REGISTRY_URL}/registry/resource/application/upload"
-
-                    #docker仓库地址和镜像名称:版本
-                    REPOSITORY=$DOCKER_URL/hearken-das-app/${PROJECT_NAME}:${POM_VERSION}
-
-                    echo '================开始构建镜像================'
-                    cat > Dockerfile << EOF
-                    FROM $DOCKER_URL/hearken-library/hearken-das:2.3.0
-                    #RUN rm -rf /home/hearken-das/HKDAS/app
-                    COPY target/${PROJECT_NAME}-${POM_VERSION}-executor.jar /home/das
-
-                    CMD ["/home/das/run.sh"]
-                    EXPOSE 8089
-                    EOF
-                    docker build -t $REPOSITORY .
-
-                    echo '================开始推送镜像================'
-                    docker login  --username das --password-stdin < ~/HKCI/conf/harbor_passwd     $DOCKER_URL
-                    docker push $REPOSITORY
-                    echo '================删除ci机器镜像=============='
-                    docker image rm $REPOSITORY |true
-                    #获取镜像id
-                    imagesid=`docker images|grep -i hearken-library/hearken-das|awk '{print $3}'`
-                    #获取容器id
-                    #dockerid=`docker ps -a|grep -i docker-test|awk '{print $1}' `
-                    docker rmi $imagesid
                    ]]>
             </command>
             <configuredLocalRules/>
         </hudson.tasks.Shell>
-        <org.jvnet.hudson.plugins.SSHBuilder plugin="ssh@2.6.1">
-            <siteName>pod@172.18.130.106:22</siteName>
-            <command>
-                <![CDATA[
-                    #部署构件管理应用
-                    REPOSITORY=$$DOCKER_URL/hearken-das-app/${PROJECT_NAME}:${POM_VERSION}
-                    # 部署
-                    docker rm -f ${PROJECT_NAME} |true
-                    docker image rm $REPOSITORY |true
-                    docker run -it -d --name ${PROJECT_NAME} --net=host  $REPOSITORY
-    ]]>
-            </command>
-            <execEachLine>false</execEachLine>
-            <hideCommand>false</hideCommand>
-        </org.jvnet.hudson.plugins.SSHBuilder>
-
     </postbuilders>
     <runPostStepsIfResult>
         <name>SUCCESS</name>

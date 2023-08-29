@@ -24,7 +24,7 @@ public class AuthorizationTest {
 
     @BeforeEach
     public void testBefore() throws URISyntaxException {
-        this.server = new JenkinsServer(new URI("http://ci.das.sunsheen.cn"), "hearken", "hearken");
+        this.server = new JenkinsServer(new URI("http://ci.das.sunsheen.cn"), "hearken", "1108e9580f905440a0c723cbc2c68a6eb7");
     }
 
     // 测试获取所有的Job任务

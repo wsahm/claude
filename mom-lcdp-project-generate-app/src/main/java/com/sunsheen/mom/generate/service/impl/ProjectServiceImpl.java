@@ -217,14 +217,12 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful delete(String projectName) {
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
-        String token = globalProperties.getVcs().getGogs().getToken();
-        String userName = globalProperties.getVcs().getGogs().getUsername();
         if (project.exists()) {
             if (FileUtil.del(project)) {
                 //删除jenkins的作业
                 jenkinsService.delJob(projectName);
                 //删除版本管理系统上的代码仓库
-                repositoryService.delRepos(token, userName, projectName);
+                repositoryService.delRepos(projectName);
                 return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
             } else {
                 return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
@@ -291,20 +289,16 @@ public class ProjectServiceImpl implements ProjectService {
 
     private void initLocalRepository(String projectName, String cloneUrl) {
         Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName);
-        String username = globalProperties.getVcs().getGogs().getUsername();
-        String password = globalProperties.getVcs().getGogs().getPassword();
         //初始化.git文件
         repositoryService.initGitDir(path);
         //关联远程仓库
-        repositoryService.relRemoteRepo(username, password, path, cloneUrl);
+        repositoryService.relRemoteRepo(path, cloneUrl);
         //初始化提交
-        repositoryService.initCommit(username, password, path, cloneUrl);
+        repositoryService.initCommit(path, cloneUrl);
 
     }
 
     private GogsCreateHooksDto createHooks(String projectName) {
-        String token = globalProperties.getVcs().getGogs().getToken();
-        String userName = globalProperties.getVcs().getGogs().getUsername();
         GogsCreateHooksPo gogsCreateHooksPo = new GogsCreateHooksPo();
         gogsCreateHooksPo.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
         gogsCreateHooksPo.setActive(true);
@@ -314,15 +308,14 @@ public class ProjectServiceImpl implements ProjectService {
         config.setUrl(hook.getData());
         config.setContentType(CONTENT_TYPE_VALUE);
         gogsCreateHooksPo.setConfig(config);
-        Restful<GogsCreateHooksDto> restful = repositoryService.createHooks(token, userName, projectName, gogsCreateHooksPo);
+        Restful<GogsCreateHooksDto> restful = repositoryService.createHooks(projectName, gogsCreateHooksPo);
         return restful.getData();
     }
 
     private CreateRepoDto createRepos(String projectName, String description) {
-        String token = globalProperties.getVcs().getGogs().getToken();
         GogsCreateReposPo gogsCreateReposPo = new GogsCreateReposPo(projectName, description);
         gogsCreateReposPo.setPrivate(false);
-        Restful<CreateRepoDto> repos = repositoryService.createRepos(token, gogsCreateReposPo);
+        Restful<CreateRepoDto> repos = repositoryService.createRepos(gogsCreateReposPo);
         return repos.getData();
     }
 

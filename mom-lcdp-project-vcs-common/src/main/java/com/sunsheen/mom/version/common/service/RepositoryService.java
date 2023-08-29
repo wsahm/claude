@@ -13,10 +13,10 @@ public interface RepositoryService {
      *
      * @return
      */
-    Restful createRepos(String token, GogsCreateReposPo gogsCreateReposPo);
+    Restful createRepos(GogsCreateReposPo gogsCreateReposPo);
 
 
-    Restful delRepos(String token, String userName, String repoName);
+    Restful delRepos(String repoName);
 
 
     /**
@@ -24,7 +24,7 @@ public interface RepositoryService {
      *
      * @return
      */
-    Restful createHooks(String token, String userName, String repoName, GogsCreateHooksPo gogsCreateHooksPo);
+    Restful createHooks(String repoName, GogsCreateHooksPo gogsCreateHooksPo);
 
     /**
      * 初始化本地项目
@@ -38,12 +38,12 @@ public interface RepositoryService {
      *
      * @return
      */
-    Restful relRemoteRepo(String username, String password, Path projectPath, String cloneUrl);
+    Restful relRemoteRepo(Path projectPath, String cloneUrl);
 
     /**
      * 首次同步代码
      *
      * @return
      */
-    Restful initCommit(String username, String password, Path localPath, String cloneUrl);
+    Restful initCommit(Path localPath, String cloneUrl);
 }

@@ -19,9 +19,10 @@ import lombok.Setter;
 @Getter
 @Setter
 @Component
-@ConfigurationProperties(prefix = "mom.project.version.svn")
+@ConfigurationProperties(prefix = "mom.vcs.svn")
 public class SvnProperties {
 	private static final String END = "/";
+
     private String baseUrl;
 
     private String baseLocalPath;

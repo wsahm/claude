@@ -7,7 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "gogs", url = "${mom.vcs.gogs.repository-url}")
+@FeignClient(name = "gogs", url = "${mom.vcs.gogs.base-gogs-url}")
 public interface GogsApi {
 
     @PostMapping(value = "/api/v1/user/repos", consumes = MediaType.APPLICATION_JSON_VALUE)

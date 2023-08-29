@@ -30,8 +30,6 @@ public class GlobalProperties {
 
     private BaseSourceRepository baseSourceRepository;
 
-    private Vcs vcs;
-
     private Docker docker;
 
     @Data
@@ -42,23 +40,6 @@ public class GlobalProperties {
     @Data
     public static class ProjectProperties {
         private String rootPath;
-    }
-
-    @Data
-    public static class Vcs {
-        private Gogs gogs;
-    }
-
-    @Data
-    public static class Gogs {
-        private String repositoryUrl;
-
-        private String username;
-
-        private String password;
-
-        private String token;
-
     }
 
     @Data

@@ -3,16 +3,14 @@
  */
 package com.sunsheen.mom.version.gogs.properties;
 
-import java.io.File;
-
-import javax.annotation.PostConstruct;
-
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
-
 import cn.hutool.core.text.CharSequenceUtil;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.PostConstruct;
+import java.io.File;
 
 /**
  * @author zhengfan
@@ -22,12 +20,17 @@ import lombok.Setter;
 @Getter
 @Setter
 @Component
-@ConfigurationProperties(prefix = "mom.project.version.git")
+@ConfigurationProperties(prefix = "mom.vcs.gogs")
 public class GogsProperties {
     private static final String END = "/";
+
     private String baseUrl;
 
+    private String baseApi;
+
     private String baseLocalPath;
+
+    private String baseGogsUrl;
 
     private String username;
 
@@ -35,24 +38,23 @@ public class GogsProperties {
 
     private String token;
 
-    private String baseApi;
 
     @PostConstruct
     public void validate() {
-//		if (CharSequenceUtil.isEmpty(baseUrl) || CharSequenceUtil.isEmpty(baseLocalPath) || CharSequenceUtil.isEmpty(username)
-//				|| CharSequenceUtil.isEmpty(password)) {
-//			throw new IllegalArgumentException("请检查Git必要配置[mom.project.version.git.baseUrl,"
-//					+ "mom.project.version.git.baseLocalPath,mom.project.version.git.username,"
-//					+ "mom.project.version.git.password]");
-//		}
-//		if (!baseUrl.endsWith(END)) {
-//			baseUrl += END;
-//		}
-//		if (!baseLocalPath.endsWith(File.separator)) {
-//			baseLocalPath += File.separator;
-//		}
-//		if (!baseApi.endsWith(END)) {
-//			baseApi += END;
-//		}
+//        if (CharSequenceUtil.isEmpty(baseUrl) || CharSequenceUtil.isEmpty(baseLocalPath) || CharSequenceUtil.isEmpty(username)
+//                || CharSequenceUtil.isEmpty(password)) {
+//            throw new IllegalArgumentException("请检查Git必要配置[mom.project.version.git.baseUrl,"
+//                    + "mom.project.version.git.baseLocalPath,mom.project.version.git.username,"
+//                    + "mom.project.version.git.password]");
+//        }
+//        if (!baseUrl.endsWith(END)) {
+//            baseUrl += END;
+//        }
+//        if (!baseLocalPath.endsWith(File.separator)) {
+//            baseLocalPath += File.separator;
+//        }
+//        if (!baseApi.endsWith(END)) {
+//            baseApi += END;
+//        }
     }
 }

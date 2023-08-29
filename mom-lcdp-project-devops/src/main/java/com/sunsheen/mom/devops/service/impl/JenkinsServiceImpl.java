@@ -100,7 +100,7 @@ public class JenkinsServiceImpl implements JenkinsService {
                 address.append(":");
                 address.append(uri.getPort());
             }
-            String url = "http://" + jenkinsProperties.getUsername() + ":" + jenkinsProperties.getPassword()
+            String url = "http://" + jenkinsProperties.getUsername() + ":" + jenkinsProperties.getToken()
                     + "@" + address + "/generic-webhook-trigger/invoke?token=" + projectName;
             return Restful.<String>builder().data(url).build();
         } catch (URISyntaxException e) {
