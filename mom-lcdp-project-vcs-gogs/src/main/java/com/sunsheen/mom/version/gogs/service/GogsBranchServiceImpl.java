@@ -7,7 +7,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -26,14 +25,12 @@ import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.gogs.constants.GogsConstants;
 import com.sunsheen.mom.version.gogs.core.RedisUtil;
-import com.sunsheen.mom.version.gogs.pojo.CommitBo;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpStatus;
@@ -197,8 +194,6 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
 	public Restful getCommitList(String account, String repository, String branch) {
-		// Set<CommitBo> result = new LinkedHashSet<>(recursionCommit(repository,
-		// branch));
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseUrl(), repository);
 		String localPath = gogs.getBaseLocalPath() + account + File.separator + repository;
 		List<Commit> result = new ArrayList<>();
@@ -220,44 +215,4 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 		return Restful.builder().code(Restful.CODE_OK).msg("获取提交列表成功").data(result).build();
 	}
 
-	/**
-	 * 递归获取提交列表
-	 * 
-	 * @param repository
-	 * @param sha
-	 * @return
-	 */
-	private List<CommitBo> recursionCommit(String repository, String sha) {
-		if (CharSequenceUtil.isEmpty(sha)) {
-			return Collections.emptyList();
-		}
-		List<CommitBo> result = new ArrayList<>();
-		String url = MiscUtils.getGosApi(gogs.getBaseApi(), gogs.getToken(), GogsConstants.REPOS, username, repository,
-				GogsConstants.COMMITS, sha);
-		HttpResponse httpResponse = HttpRequest.get(url).execute();
-		if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
-			String body = httpResponse.body();
-			if (JSONUtil.isTypeJSONArray(body)) {
-				List<CommitBo> parents = JSONUtil.toList(body, CommitBo.class);
-				result.addAll(parents);
-				for (CommitBo commitBo : parents) {
-					for (String parentSha : commitBo.queryParentsShas()) {
-						result.addAll(recursionCommit(repository, parentSha));
-					}
-				}
-				return result;
-			}
-
-			CommitBo commitBo = JSONUtil.toBean(httpResponse.body(), CommitBo.class);
-			if (commitBo == null) {
-				return result;
-			}
-			result.add(commitBo);
-			for (String parentSha : commitBo.queryParentsShas()) {
-				result.addAll(recursionCommit(repository, parentSha));
-			}
-
-		}
-		return result;
-	}
 }

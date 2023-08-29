@@ -838,6 +838,7 @@ public class SvnUtil {
 			clientManager.dispose();
 		}
 	}
+
 	/**
 	 * log
 	 * 
@@ -849,8 +850,8 @@ public class SvnUtil {
 	 * @param password
 	 * @throws SVNException
 	 */
-	public static List<SVNLogEntry> log(File[] paths,SVNRevision startRevision, SVNRevision endRevision, long limit, String username,
-			String password) throws SVNException {
+	public static List<SVNLogEntry> log(File[] paths, SVNRevision startRevision, SVNRevision endRevision, long limit,
+			String username, String password) throws SVNException {
 		SVNClientManager clientManager = getSvnClient(username, password);
 		List<SVNLogEntry> result = new ArrayList<>();
 		try {
@@ -858,11 +859,38 @@ public class SvnUtil {
 				@Override
 				public void handleLogEntry(SVNLogEntry logEntry) throws SVNException {
 					result.add(logEntry);
-				}};
+				}
+			};
 			clientManager.getLogClient().doLog(paths, startRevision, endRevision, false, false, limit, handler);
 		} finally {
 			clientManager.dispose();
 		}
 		return result;
+	}
+
+	/**
+	 * 导出url到指定目录
+	 * 
+	 * @param url
+	 * @param dstPath
+	 * @param revision
+	 * @param username
+	 * @param password
+	 * @return
+	 * @throws SVNException
+	 */
+	public static long export(SVNURL url, File dstPath, long revision, String username, String password)
+			throws SVNException {
+		SVNClientManager clientManager = getSvnClient(username, password);
+
+		try {
+			SVNRevision svnRevision = SVNRevision.create(revision);
+			// pegRevision会覆盖其他参数，diff中也一样
+			// eolStyle为换行符风格，null表示不变
+			return clientManager.getUpdateClient().doExport(url, dstPath, svnRevision, svnRevision, null, true,
+					SVNDepth.INFINITY);
+		} finally {
+			clientManager.dispose();
+		}
 	}
 }

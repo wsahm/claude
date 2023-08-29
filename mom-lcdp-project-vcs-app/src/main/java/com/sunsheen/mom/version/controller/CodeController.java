@@ -1,18 +1,22 @@
 package com.sunsheen.mom.version.controller;
 
-import com.sunsheen.mom.common.controller.BaseController;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.service.CodeService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.common.controller.BaseController;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.service.CodeService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 /**
  * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type CodeController
+ * @descrip 后续account会从token中获取
  */
 @Tag(name = "代码管理")
 @RestController
@@ -42,5 +46,11 @@ public class CodeController extends BaseController {
     @PostMapping("push")
     public Restful push(String account, String repository, String commitMsg) {
         return codeService.push(account, repository, commitMsg);
+    }
+    
+    @Operation(summary = "查看冲突详情")
+    @GetMapping("conflict-detail")
+    public Restful getConfilict(String account, String repository) {
+    	return codeService.getConfilict(account, repository);
     }
 }
