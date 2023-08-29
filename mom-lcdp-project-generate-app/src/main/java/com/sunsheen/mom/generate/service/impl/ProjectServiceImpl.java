@@ -8,6 +8,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.common.Const;
+import com.sunsheen.jfids.das.common.helper.FileHelper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
@@ -33,6 +34,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author wutengda
@@ -229,6 +233,44 @@ public class ProjectServiceImpl implements ProjectService {
             }
         }
         return Restful.builder().msg("工程[" + projectName + "]不存在!").build();
+    }
+
+    @Override
+    public Restful<Path> zipHpk(String filename) {
+        String projectName = filename.substring(0, filename.indexOf("."));
+        Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName);
+        if (!path.toFile().exists()) {
+            return Restful.<Path>builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        String srcPath = Paths.get(path.toString(), BIZ_PARENT_FOLDER).toString();
+        String outDir = Paths.get(globalProperties.getProject().getRootPath(), projectName, SAVE_TMP_DIR, filename).toString();
+        File zipFile = ZipUtil.zip(srcPath, outDir);
+        Path path1 = Paths.get(zipFile.getAbsolutePath());
+        deleteZipFile(zipFile);
+        return Restful.<Path>builder().data(path1).build();
+    }
+
+    private void deleteZipFile(File zipFile) {
+        // 定时线程,删除下载完成后,无用的zip文件
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        executorService.execute(new Runnable() {
+            @Override
+            public void run() {
+                Boolean noStop = true;
+                while (noStop) {
+                    try {
+                        // 3分钟后删除临时文件
+                        TimeUnit.SECONDS.sleep(180);
+                        if (FileHelper.deleteFile(zipFile)) {
+                            noStop = false;
+                        }
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                        logger.error("删除应用文件出错-" + e.getMessage());
+                    }
+                }
+            }
+        });
     }
 
     /**

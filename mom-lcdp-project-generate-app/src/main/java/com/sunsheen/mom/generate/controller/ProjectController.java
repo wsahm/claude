@@ -7,7 +7,15 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  * @author wutengda
@@ -61,5 +69,26 @@ public class ProjectController {
     public Restful listFile(@RequestParam("projectName") String projectName,
                             @RequestParam("folderName") String folderName) {
         return projectService.reactFileList(projectName, folderName);
+    }
+
+    @Operation(summary = "下载hkp文件")
+    @GetMapping("/{filename:.+\\.hpk}")
+    public ResponseEntity<Resource> downHpk(@PathVariable String filename) {
+        Restful<Path> pathRestful = projectService.zipHpk(filename);
+        // 创建文件资源
+        Resource resource = new FileSystemResource(pathRestful.getData().toFile());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentLength(resource.contentLength())
+                    .body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
     }
 }

@@ -5,6 +5,8 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
 
+import java.nio.file.Path;
+
 /**
  * @author wutengda
  * @Date 2023年7月7日
@@ -56,8 +58,17 @@ public interface ProjectService {
 
     /**
      * 删除操作
+     *
      * @param projectName
      * @return
      */
     Restful delete(String projectName);
+
+    /**
+     * 打包hpk,下载
+     *
+     * @param filename
+     * @return
+     */
+    Restful<Path> zipHpk(String filename);
 }
