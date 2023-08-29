@@ -1,12 +1,26 @@
 package com.sunsheen.mom.generate.controller;
 
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "代码版本管理")
 @RestController
 @RequestMapping("vcs/code")
 public class VcsCodeController {
-    
+
+    private final VcsCodeService vcsCodeService;
+
+    public VcsCodeController(VcsCodeService vcsCodeService) {
+        this.vcsCodeService = vcsCodeService;
+    }
+
+    @Operation(summary = "推送代码")
+    @PostMapping("push/{projectName}")
+    public Restful push(@PathVariable("projectName") String projectName,
+                        @RequestParam("commiitMsg") String commiitMsg) {
+        return vcsCodeService.push(projectName, commiitMsg);
+    }
 }

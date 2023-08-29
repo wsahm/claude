@@ -48,6 +48,8 @@ mom:
     token: 1108e9580f905440a0c723cbc2c68a6eb7
   docker:
     url: 172.18.130.106:8000
+  registry:
+    url: 172.18.130.106:9999
 
 
 #自定义文档访问的地址，http://localhost:8080/mom-generate/api-doc

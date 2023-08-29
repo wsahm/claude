@@ -32,6 +32,13 @@ public class GlobalProperties {
 
     private Docker docker;
 
+    private Registry registry;
+
+    @Data
+    public static class Registry {
+        private String url;
+    }
+
     @Data
     public static class Docker {
         private String url;
