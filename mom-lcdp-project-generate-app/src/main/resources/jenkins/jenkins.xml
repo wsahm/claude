@@ -104,7 +104,7 @@
             <command>
                 <![CDATA[
                     #将应用发布注册106注册中心
-                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -X POST "http://${REGISTRY_URL}/registry/resource/application/upload"
+                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
                    ]]>
             </command>
             <configuredLocalRules/>
