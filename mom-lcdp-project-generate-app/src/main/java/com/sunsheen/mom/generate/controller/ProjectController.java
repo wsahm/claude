@@ -34,7 +34,7 @@ public class ProjectController {
     }
 
     @Operation(summary = "读取工程列表")
-    @GetMapping("project/list")
+    @GetMapping("list")
     public Restful list(ProjectListDto projectListDto) {
         return projectService.list(projectListDto);
     }
@@ -73,8 +73,11 @@ public class ProjectController {
 
     @Operation(summary = "下载hkp文件")
     @GetMapping("/{filename:.+\\.hpk}")
-    public ResponseEntity<Resource> downHpk(@PathVariable String filename) {
+    public ResponseEntity downHpk(@PathVariable String filename) {
         Restful<Path> pathRestful = projectService.zipHpk(filename);
+        if (pathRestful.getCode() == Restful.CODE_ERROR) {
+            return ResponseEntity.ok().body(pathRestful.getMsg());
+        }
         // 创建文件资源
         Resource resource = new FileSystemResource(pathRestful.getData().toFile());
         // 设置响应头
