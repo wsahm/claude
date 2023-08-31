@@ -365,7 +365,7 @@ public class ProjectServiceImpl implements ProjectService {
     private ProjectNodeDto buildProjectFolder(String projectName, ProjectNodeDto projectNodeDto, List<ProjectNodeDto> projectNodeDtoAll) {
         //构建fullPath字段
         ProjectNodeUtil.fillFullPath(projectNodeDto, null);
-        String bizFullPath = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectNodeConstants.BIZ_PARENT_FOLDER).toString();
+        String bizFullPath = Paths.get(projectName, ProjectNodeConstants.BIZ_PARENT_FOLDER).toString();
         ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, bizFullPath);
         for (ProjectNodeDto directory : projectNodeDtoAll) {
             p1.putDirectorie(directory);
