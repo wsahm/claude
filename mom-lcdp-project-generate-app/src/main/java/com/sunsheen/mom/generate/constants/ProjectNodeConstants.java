@@ -1,0 +1,34 @@
+package com.sunsheen.mom.generate.constants;
+
+import java.io.File;
+
+/**
+ * 关于工程目录的常量数据信息
+ */
+public class ProjectNodeConstants {
+
+
+    public final static String DOT_BUSINESS = ".business";
+
+    public final static String DOT_IML = ".iml";
+
+    public final static String CLASSPATH_PATH = "classpath:";
+
+    public final static String PROJECT_CLASSPATH_PATH = CLASSPATH_PATH + "project/";
+
+    public final static String JENKINS_CLASSPATH_PATH = CLASSPATH_PATH + "jenkins/";
+
+    public final static String POM_XML_VALUE = "pom.xml";
+
+    public final static String BOOTSTRAP_JAVA_VALUE = "Bootstrap.java";
+
+    public final static String APPLICATION_YML_VALUE = "application.yml";
+
+    public final static String PROJECT_BUILD_BIZ = "biz";
+
+    public final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
+
+    public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_BUILD_BIZ;
+
+    public final static String SAVE_TMP_DIR = "tmp";
+}

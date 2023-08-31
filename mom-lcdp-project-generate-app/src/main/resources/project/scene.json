@@ -1,0 +1,87 @@
+{
+  "name": "scene",
+  "directories": [
+    {
+      "name": "sub_scene",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "biz_object",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "flow",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "page",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "page_flow",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "biz_flow",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "service",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "object",
+      "directories": [
+        {
+          "name": "role",
+          "directories": [],
+          "files": []
+        },
+        {
+          "name": "equipment",
+          "directories": [],
+          "files": []
+        },
+        {
+          "name": "materiel",
+          "directories": [],
+          "files": []
+        },
+        {
+          "name": "methodology",
+          "directories": [],
+          "files": []
+        },
+        {
+          "name": "environment",
+          "directories": [],
+          "files": []
+        }
+      ],
+      "files": []
+    },
+    {
+      "name": "data_model",
+      "directories": [],
+      "files": []
+    }
+  ],
+  "files": [
+    {
+      "name": "scene.cfg"
+    },
+    {
+      "name": "scene.info"
+    },
+    {
+      "name": "scene.iml"
+    }
+  ]
+}
