@@ -113,6 +113,28 @@ public class ProjectNodeUtil {
 
 
     /**
+     * 删除指定节点下的文件
+     *
+     * @return
+     */
+    public static boolean deleteFileToNode(ProjectNodeDto currentNode, String targetFullPath, ProjectNodeDto.FileNode newFileNode) {
+        if (currentNode.getFullPath().equals(targetFullPath)) {
+            // 找到目标节点，将新文件节点添加到目标节点的文件列表中
+            currentNode.delFile(newFileNode);
+            return true;
+        } else {
+            // 递归搜索子节点
+            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
+                boolean added = deleteFileToNode(subDirectory, targetFullPath, newFileNode);
+                if (added) {
+                    return true; // 如果在子节点中找到目标节点，返回成功
+                }
+            }
+            return false; // 如果在当前节点及其子节点中都未找到目标节点，返回失败
+        }
+    }
+
+    /**
      * 将工程树结构写入
      *
      * @param cloneProjectNodeDto ~/.business/.iml

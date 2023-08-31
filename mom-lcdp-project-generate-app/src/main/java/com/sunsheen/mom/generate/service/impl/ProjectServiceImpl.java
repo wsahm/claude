@@ -556,13 +556,13 @@ public class ProjectServiceImpl implements ProjectService {
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
-    private void deleteDotProject(String projectPath, File fileFolder, String fileName) {
+    private void deleteDotProject(String projectPath, String fileFolder, String fileName) {
         ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
         newFileNode.setAsName(fileName);
         Path path1 = Paths.get(projectPath, ProjectNodeConstants.DOT_BUSINESS, ProjectNodeConstants.DOT_IML);
         String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
-        deleteFileToNode(projectNodeDto, fileFolder.getName(), newFileNode);
+        ProjectNodeUtil.deleteFileToNode(projectNodeDto, fileFolder, newFileNode);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path1);
     }
 
@@ -586,23 +586,6 @@ public class ProjectServiceImpl implements ProjectService {
             // 递归搜索子节点
             for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
                 boolean added = addFileToNode(subDirectory, targetFillPath, newFileNode);
-                if (added) {
-                    return true; // 如果在子节点中找到目标节点，返回成功
-                }
-            }
-            return false; // 如果在当前节点及其子节点中都未找到目标节点，返回失败
-        }
-    }
-
-    private boolean deleteFileToNode(ProjectNodeDto currentNode, String targetNodeName, ProjectNodeDto.FileNode newFileNode) {
-        if (currentNode.getName().equals(targetNodeName)) {
-            // 找到目标节点，将新文件节点添加到目标节点的文件列表中
-            currentNode.delFile(newFileNode);
-            return true;
-        } else {
-            // 递归搜索子节点
-            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
-                boolean added = deleteFileToNode(subDirectory, targetNodeName, newFileNode);
                 if (added) {
                     return true; // 如果在子节点中找到目标节点，返回成功
                 }
@@ -642,7 +625,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (reactFile.exists()) {
                 FileUtil.del(reactFile);
             }
-            deleteDotProject(projectPath, fileFolder, file.getOriginalFilename());
+            deleteDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
         } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
             if (!file.getOriginalFilename().endsWith(".zip")) {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
