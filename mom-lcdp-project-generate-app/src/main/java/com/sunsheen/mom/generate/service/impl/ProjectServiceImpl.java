@@ -326,7 +326,8 @@ public class ProjectServiceImpl implements ProjectService {
                 .replace("${project_name}", projectCreateDto.getProjectName())
                 .replace("${default_registry_url}", globalProperties.getRegistry().getUrl())
                 .replace("${git_repository_url}", cloneUrl)
-                .replace("${project-manager-url}", projectManagerUrl);
+                .replace("${project-manager-url}", projectManagerUrl)
+                .replace("${default_manager_appid}", globalProperties.getRegistry().getManagerAppId());
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 

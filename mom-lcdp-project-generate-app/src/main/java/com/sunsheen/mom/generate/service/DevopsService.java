@@ -6,7 +6,7 @@ public interface DevopsService {
 
     Restful build(String projectName);
 
-    Restful delSignal(String projectName);
+    Restful delSignal(String projectName, String appId);
 
     Restful addSignal(String projectName);
 

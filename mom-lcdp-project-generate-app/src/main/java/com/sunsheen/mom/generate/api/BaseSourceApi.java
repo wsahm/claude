@@ -6,7 +6,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "base-source", url = "${mom.base-source-repository.remote-url}")
+@FeignClient(name = "base-source", url = "${mom.base-source-repository.url}")
 public interface BaseSourceApi {
 
     @GetMapping("/api/down/file")

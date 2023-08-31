@@ -31,7 +31,7 @@ public class DevopsServiceImpl implements DevopsService {
     }
 
     @Override
-    public Restful delSignal(String projectName) {
+    public Restful delSignal(String projectName, String appId) {
         devopsSignal.remove(projectName);
         return Restful.builder().msg("[" + projectName + "]发布完成").build();
     }

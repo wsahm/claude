@@ -36,7 +36,10 @@ public class GlobalProperties {
 
     @Data
     public static class Registry {
+
         private String url;
+        
+        private String managerAppId;
     }
 
     @Data
@@ -52,7 +55,7 @@ public class GlobalProperties {
     @Data
     public static class BaseSourceRepository {
 
-        private String remoteUrl;
+        private String url;
 
         private String localPath;
     }
