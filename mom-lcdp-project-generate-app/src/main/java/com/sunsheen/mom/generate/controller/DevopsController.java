@@ -25,4 +25,10 @@ public class DevopsController {
     public Restful build(@RequestParam("projectName") String projectName) {
         return devopsService.build(projectName);
     }
+
+    @Operation(summary = "回调方法,用于jenkins执行完成后回调通知")
+    @PostMapping("hooks")
+    public Restful hooks(@RequestParam("projectName") String projectName) {
+        return devopsService.build(projectName);
+    }
 }

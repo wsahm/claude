@@ -90,6 +90,27 @@ public class ProjectNodeUtil {
         }
     }
 
+    /**
+     * 删除指定节点下的文件夹
+     *
+     * @return
+     */
+    public static boolean deleteDirectoriesToNode(ProjectNodeDto currentNode, String targetFullPath, ProjectNodeDto delNode) {
+        if (currentNode.getFullPath().equals(targetFullPath)) {
+            currentNode.delDirectories(delNode);
+            return true;
+        } else {
+            // 递归搜索子节点
+            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
+                boolean delete = deleteDirectoriesToNode(subDirectory, targetFullPath, delNode);
+                if (delete) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
 
     /**
      * 将工程树结构写入
@@ -104,6 +125,20 @@ public class ProjectNodeUtil {
         ProjectNodeUtil.fillFullPath(projectNodeDto, null);
         FileUtil.writeString(JSON.toJSONString(projectNodeDto), file, CharsetUtil.CHARSET_UTF_8);
     }
+
+
+    /**
+     * 读取工程师结构
+     *
+     * @param file
+     * @return
+     */
+    public static ProjectNodeDto readIml(File file) {
+        String imlJson = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto projectNodeDto = JSON.parseObject(imlJson, ProjectNodeDto.class);
+        return projectNodeDto;
+    }
+
 
     /**
      * 迭代创建工程文件目录

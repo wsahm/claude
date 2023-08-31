@@ -50,6 +50,18 @@ public class ProjectNodeDto {
         }
     }
 
+    public void delDirectories(ProjectNodeDto projectNodeDto) {
+        Iterator<ProjectNodeDto> iterator = directories.iterator();
+        while (iterator.hasNext()) {
+            ProjectNodeDto d1 = iterator.next();
+            if (d1.getName().equals(projectNodeDto.getName())) {
+                // 找到要删除的文件节点，从列表中移除
+                iterator.remove();
+                return;
+            }
+        }
+    }
+
     public void putDirectorieAll(List<ProjectNodeDto> projectNodeDtos) {
         directories.addAll(projectNodeDtos);
     }

@@ -24,16 +24,16 @@ public class DirectoryController {
         return directorService.add(projectDirectorDto);
     }
 
+    @Operation(summary = "删除工程目录指定目录")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestBody ProjectDirectorDto projectDirectorDto) {
+        return directorService.delete(projectDirectorDto);
+    }
+
     @Operation(summary = "修改工程目录的名字")
     @PostMapping("update")
     public Restful update(ProjectDirectorDto projectDirectorDto) {
         return directorService.update(projectDirectorDto);
-    }
-
-    @Operation(summary = "删除工程目录指定目录")
-    @DeleteMapping("delete")
-    public Restful delete(ProjectDirectorDto projectDirectorDto) {
-        return directorService.delete(projectDirectorDto);
     }
 
 }

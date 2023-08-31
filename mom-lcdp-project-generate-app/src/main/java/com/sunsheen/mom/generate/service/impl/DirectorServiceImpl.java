@@ -38,8 +38,7 @@ public class DirectorServiceImpl implements DirectorService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         File file = Paths.get(projectFile.getAbsolutePath(), ProjectNodeConstants.DOT_BUSINESS, ProjectNodeConstants.DOT_IML).toFile();
-        String imlJson = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        ProjectNodeDto projectNodeDto = JSON.parseObject(imlJson, ProjectNodeDto.class);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
         //新建场景
         String projectRelativePath = Paths.get(projectDirectorDto.getProjectName(),
                 ProjectNodeConstants.BASE_PARENT_FOLDER, projectDirectorDto.getParentFullPath()).toString();
@@ -67,7 +66,20 @@ public class DirectorServiceImpl implements DirectorService {
 
     @Override
     public Restful delete(ProjectDirectorDto projectDirectorDto) {
-        return null;
+        File delFile = Paths.get(globalProperties.getProject().getRootPath(), projectDirectorDto.getProjectName(), ProjectNodeConstants.BASE_PARENT_FOLDER,
+                projectDirectorDto.getParentFullPath(), projectDirectorDto.getName()).toFile();
+        if (!delFile.exists() || delFile.isFile()) {
+            Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectDirectorDto.getName() + "]目录不存在").build();
+        }
+        FileUtil.del(delFile);
+        File file = Paths.get(globalProperties.getProject().getRootPath(), projectDirectorDto.getProjectName(),
+                ProjectNodeConstants.DOT_BUSINESS, ProjectNodeConstants.DOT_IML).toFile();
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
+        ProjectNodeDto d1 = new ProjectNodeDto(projectDirectorDto.getName());
+        String targetFullPath = Paths.get(projectDirectorDto.getProjectName(), ProjectNodeConstants.BASE_PARENT_FOLDER, projectDirectorDto.getParentFullPath()).toString();
+        ProjectNodeUtil.deleteDirectoriesToNode(projectNodeDto, targetFullPath, d1);
+        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());
+        return Restful.builder().msg("场景删除成功").build();
     }
 
     @Override

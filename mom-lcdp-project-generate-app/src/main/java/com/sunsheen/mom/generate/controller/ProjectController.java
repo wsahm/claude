@@ -51,7 +51,7 @@ public class ProjectController {
         return projectService.delete(projectName);
     }
 
-    @Operation(summary = "文件操作")
+    @Operation(summary = "文件的增删改")
     @PostMapping("operate")
     public Restful operate(ProjectOperateDto projectOperateDto) {
         return projectService.operate(projectOperateDto);
