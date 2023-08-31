@@ -7,7 +7,9 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.FileHelper;
+import com.sunsheen.jfids.das.common.helper.NetHelper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
@@ -318,11 +320,13 @@ public class ProjectServiceImpl implements ProjectService {
 
     private void initJenkinsJob(ProjectCreateDto projectCreateDto, String cloneUrl) {
         String template = IoUtil.read(ResourceUtil.getStream(JENKINS_XML_CLASSPATH_PATH), "UTF-8");
+        String projectManagerUrl = NetHelper.getLocalHost() + ":" + Const.RESTFUL_PORT + Const.RESTFUL_PREFIX;
         template = template.replace("${project_description}", projectCreateDto.getDescription())
                 .replace("${default_docker_url}", globalProperties.getDocker().getUrl())
                 .replace("${project_name}", projectCreateDto.getProjectName())
                 .replace("${default_registry_url}", globalProperties.getRegistry().getUrl())
-                .replace("${git_repository_url}", cloneUrl);
+                .replace("${git_repository_url}", cloneUrl)
+                .replace("${project-manager-url}", projectManagerUrl);
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 

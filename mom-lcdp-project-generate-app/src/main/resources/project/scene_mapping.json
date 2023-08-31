@@ -8,6 +8,10 @@
     "asName": "主业务对象"
   },
   {
+    "name": "scene_unit",
+    "asName": "场景单元"
+  },
+  {
     "name": "flow",
     "asName": "场景流程"
   },

@@ -56,8 +56,7 @@ public class RepositoryServiceImpl implements RepositoryService {
     public Restful delRepos(String repoName) {
         String token = gogsProperties.getToken();
         String userName = gogsProperties.getUsername();
-        ResponseEntity<String> responseEntity = gogsApi.delRepos(token, userName, repoName);
-        System.out.println(responseEntity.getBody());
+        gogsApi.delRepos(token, userName, repoName);
         return Restful.builder().build();
     }
 

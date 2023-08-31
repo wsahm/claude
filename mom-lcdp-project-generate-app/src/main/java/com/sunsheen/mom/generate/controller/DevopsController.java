@@ -4,10 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.DevopsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "ci/cd流程")
 @RestController
@@ -27,8 +24,14 @@ public class DevopsController {
     }
 
     @Operation(summary = "回调方法,用于jenkins执行完成后回调通知")
-    @PostMapping("hooks")
-    public Restful hooks(@RequestParam("projectName") String projectName) {
-        return devopsService.build(projectName);
+    @DeleteMapping("hooks/{projectName}")
+    public Restful delSignal(@PathVariable("projectName") String projectName) {
+        return devopsService.delSignal(projectName);
+    }
+
+    @Operation(summary = "获取工程的发布状态")
+    @GetMapping("hooks/{projectName}")
+    public Restful getSignal(@PathVariable("projectName") String projectName) {
+        return devopsService.getSignal(projectName);
     }
 }

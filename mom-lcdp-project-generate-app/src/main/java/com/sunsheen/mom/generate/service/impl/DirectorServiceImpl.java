@@ -51,7 +51,7 @@ public class DirectorServiceImpl implements DirectorService {
             ProjectNodeDto p2 = JSON.parseObject(fileContent, ProjectNodeDto.class);
             p2.setAsName(projectDirectorDto.getAsName());
             p2.setName(projectDirectorDto.getName());
-            p2.setCode("物质编码");
+            p2.setCode(projectDirectorDto.getCode());
             p1.putDirectorie(p2);
 
             ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());

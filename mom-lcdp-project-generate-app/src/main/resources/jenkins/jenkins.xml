@@ -105,6 +105,8 @@
                 <![CDATA[
                     #将应用发布注册106注册中心
                     curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
+                    #发布完成后,通知工程管理项目
+                    curl -X DELETE http://${project-manager-url}/devops/hooks/${PROJECT_NAME}
                    ]]>
             </command>
             <configuredLocalRules/>
