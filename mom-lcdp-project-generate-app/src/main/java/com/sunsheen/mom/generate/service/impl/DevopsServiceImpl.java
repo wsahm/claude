@@ -2,9 +2,12 @@ package com.sunsheen.mom.generate.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.DasApi;
 import com.sunsheen.mom.generate.service.DevopsService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -13,13 +16,17 @@ import java.util.Set;
 @Service
 public class DevopsServiceImpl implements DevopsService {
 
+    private final DasApi dasApi;
+
     private final JenkinsService jenkinsService;
 
     private final Set<String> devopsSignal;
 
-    public DevopsServiceImpl(JenkinsService jenkinsService, @Qualifier("devops-signal") Set<String> devopsSignal) {
+    public DevopsServiceImpl(JenkinsService jenkinsService, DasApi dasApi,
+                             @Qualifier("devops-signal") Set<String> devopsSignal) {
         this.jenkinsService = jenkinsService;
         this.devopsSignal = devopsSignal;
+        this.dasApi = dasApi;
     }
 
     @Override
@@ -32,6 +39,10 @@ public class DevopsServiceImpl implements DevopsService {
 
     @Override
     public Restful delSignal(String projectName, String appId) {
+        MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+        formData.add("appId", appId);
+        dasApi.stop(formData);
+        dasApi.start(formData);
         devopsSignal.remove(projectName);
         return Restful.builder().msg("[" + projectName + "]发布完成").build();
     }
@@ -50,6 +61,7 @@ public class DevopsServiceImpl implements DevopsService {
         if (devopsSignal.contains(projectName)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]发布中").build();
         }
-        return Restful.builder().msg("[" + projectName + "]未发布").build();
+        String result = "http://gateway.das.sunsheen.cn/" + projectName;
+        return Restful.builder().data(result).msg("[" + projectName + "]未发布").build();
     }
 }
