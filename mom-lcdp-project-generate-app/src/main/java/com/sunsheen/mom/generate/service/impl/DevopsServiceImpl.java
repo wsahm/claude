@@ -9,9 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class DevopsServiceImpl implements DevopsService {
@@ -40,10 +38,19 @@ public class DevopsServiceImpl implements DevopsService {
     @Override
     public Restful delSignal(String projectName, String appId) {
         MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
-        formData.add("appId", appId);
-        dasApi.stop(formData);
-        dasApi.start(formData);
-        devopsSignal.remove(projectName);
+        System.out.println(projectName + ":" + appId);
+        Timer timer = new Timer();
+        TimerTask task = new TimerTask() {
+            @Override
+            public void run() {
+                formData.add("appId", appId);
+                dasApi.stop(formData);
+                dasApi.start(formData);
+                devopsSignal.remove(projectName);
+            }
+        };
+        // 在10秒后执行任务
+        timer.schedule(task, 1000 * 20);
         return Restful.builder().msg("[" + projectName + "]发布完成").build();
     }
 

@@ -109,7 +109,7 @@
             <command>
                 <![CDATA[
                     #将应用发布注册中心
-                    appId=$(curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "appId=${MANAGER_APPID}" -X POST "http://${REGISTRY_URL}/das-registry/node/application/deploy" | grep -o '"data":"[^"]*' | cut -d':' -f2)
+                    appId=$(curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "appId=${MANAGER_APPID}" -X POST "http://${REGISTRY_URL}/das-registry/node/application/deploy" | grep -o '"data":"[^"]*' | cut -d':' -f2 | sed 's/"//')
                     #发布完成后,通知工程管理项目
                     curl  -F "projectName=${PROJECT_NAME}"  -F "appId=${appId}" -X POST http://${project-manager-url}/devops/hooks
                    ]]>
