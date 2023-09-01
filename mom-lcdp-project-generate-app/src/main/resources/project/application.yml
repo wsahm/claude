@@ -1,6 +1,6 @@
 #端口
 server:
-  port: 8080
+  port: 0
   servlet:
     context-path: /${project-name}
 # 应用名称
