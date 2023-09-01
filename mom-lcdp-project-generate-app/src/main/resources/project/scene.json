@@ -97,15 +97,15 @@
   ],
   "files": [
     {
-      "name": "scene.cfg",
+      "name": "${scene.cfg}",
       "asName": "场景全局配置.cfg"
     },
     {
-      "name": "scene.info",
+      "name": "${scene.info}",
       "asName": "场景信息.info"
     },
     {
-      "name": "scene.iml",
+      "name": "${scene.iml}",
       "asName": "场景引用资源库信息.iml"
     }
   ]
