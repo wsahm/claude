@@ -23,7 +23,7 @@ public class DevopsController {
         return devopsService.build(projectName);
     }
 
-    @Operation(summary = "回调方法,用于jenkins执行完成后回调通知")
+    @Operation(summary = "回调方法,用于jenkins执行完成后回调通知,包含应用的上下线")
     @PostMapping("hooks")
     public Restful delSignal(@RequestParam("projectName") String projectName, @RequestParam("appId") String appId) {
         return devopsService.delSignal(projectName, appId);
@@ -34,4 +34,11 @@ public class DevopsController {
     public Restful getSignal(@PathVariable("projectName") String projectName) {
         return devopsService.getSignal(projectName);
     }
+
+    @Operation(summary = "清楚发布状态,不包含应用上下线,用来对于ci/cd失败的项目,清除应用发布状态")
+    @DeleteMapping("hooks/{projectName}")
+    public Restful clearSignal(@PathVariable("projectName") String projectName) {
+        return devopsService.clearSignal(projectName);
+    }
+
 }

@@ -71,4 +71,10 @@ public class DevopsServiceImpl implements DevopsService {
         String result = "http://gateway.das.sunsheen.cn/" + projectName;
         return Restful.builder().data(result).msg("[" + projectName + "]未发布").build();
     }
+
+    @Override
+    public Restful clearSignal(String projectName) {
+        devopsSignal.remove(projectName);
+        return Restful.builder().msg("应用发布状态清除成功").build();
+    }
 }

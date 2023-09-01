@@ -11,4 +11,6 @@ public interface DevopsService {
     Restful addSignal(String projectName);
 
     Restful getSignal(String projectName);
+
+    Restful clearSignal(String projectName);
 }

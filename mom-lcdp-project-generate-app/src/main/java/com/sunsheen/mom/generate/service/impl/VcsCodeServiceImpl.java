@@ -28,6 +28,10 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 
     @Override
     public Restful push(String projectName, String commiitMsg) {
+        Restful r1 = devopsService.getSignal(projectName);
+        if (r1.getCode() == Restful.CODE_ERROR) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("上一次发布还未完成").build();
+        }
         String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
         Restful restful = repositoryCodeService.push(projectPath, projectName, commiitMsg);
         if (restful.getCode() == Restful.CODE_OK) {
