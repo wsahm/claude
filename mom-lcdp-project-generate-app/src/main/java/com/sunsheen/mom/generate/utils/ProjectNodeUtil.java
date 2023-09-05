@@ -5,7 +5,7 @@ import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.generate.constants.ProjectNodeConstants;
+import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 
@@ -162,6 +162,16 @@ public class ProjectNodeUtil {
     }
 
 
+    public static ProjectNodeDto buildFileTree(File dotIml, String folderName) {
+        String iml = FileUtil.readString(dotIml, CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto imlNode = JSON.parseObject(iml, ProjectNodeDto.class);
+        ProjectNodeDto result = ProjectNodeUtil.findNodeByName(imlNode, folderName);
+        //构建fullPath字段
+        ProjectNodeUtil.fillFullPath(result, null);
+        return result;
+    }
+
+
     /**
      * 迭代创建工程文件目录
      */
@@ -176,18 +186,18 @@ public class ProjectNodeUtil {
         // 创建文件
         for (ProjectNodeDto.FileNode fileNode : currentNode.getFiles()) {
             Path path = Paths.get(directoryPath, fileNode.getName());
-            String classPathFilePath = ProjectNodeConstants.PROJECT_CLASSPATH_PATH + fileNode.getName();
-            if (ProjectNodeConstants.POM_XML_VALUE.equals(fileNode.getName())) {
+            String classPathFilePath = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + fileNode.getName();
+            if (ProjectManagerConstants.POM_XML_VALUE.equals(fileNode.getName())) {
                 writePom(path.toString(), classPathFilePath, projectCreateDto);
-            } else if (ProjectNodeConstants.BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
+            } else if (ProjectManagerConstants.BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
                 writeBootstrap(path.toString(), classPathFilePath, projectCreateDto.getProjectName());
-            } else if (ProjectNodeConstants.APPLICATION_YML_VALUE.equals(fileNode.getName())) {
+            } else if (ProjectManagerConstants.APPLICATION_YML_VALUE.equals(fileNode.getName())) {
                 writeApplicationYml(path.toString(), classPathFilePath, projectCreateDto);
             } else {
                 try {
                     ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
                     InputStream inputStream = classLoader.getResourceAsStream(classPathFilePath);
-                    String bizPath = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectNodeConstants.BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
+                    String bizPath = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
                     String currentPath = path.toFile().getCanonicalPath();
                     if (inputStream != null) {
                         //复制jar包里面的文件
@@ -195,7 +205,7 @@ public class ProjectNodeUtil {
                     } else if (currentPath.startsWith(bizPath) && isInitProject) {
                         //复制基础库的内容
                         currentPath = currentPath.replace(bizPath, "");
-                        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectNodeConstants.SAVE_TMP_DIR, currentPath).toFile();
+                        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.SAVE_TMP_DIR, currentPath).toFile();
                         if (file.exists()) {
                             FileUtil.copyFile(file.toPath(), path);
                         }

@@ -38,7 +38,7 @@ public class GlobalProperties {
     public static class Registry {
 
         private String url;
-        
+
         private String managerAppId;
     }
 
@@ -49,7 +49,11 @@ public class GlobalProperties {
 
     @Data
     public static class ProjectProperties {
+
         private String rootPath;
+
+        private String examplePath;
+        
     }
 
     @Data

@@ -5,7 +5,7 @@ import java.io.File;
 /**
  * 关于工程目录的常量数据信息
  */
-public class ProjectNodeConstants {
+public class ProjectManagerConstants {
 
 
     public final static String DOT_BUSINESS = ".business";
@@ -31,4 +31,8 @@ public class ProjectNodeConstants {
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_BUILD_BIZ;
 
     public final static String SAVE_TMP_DIR = "tmp";
+
+    public final static String EXAMPLE_PROJECT = "example";
+
 }
+

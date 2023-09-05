@@ -22,6 +22,7 @@ application:
 mom:
   base-path: /Users/wu_tengda/work
   project:
+    example-path: ${mom.base-path}/example_workspace
     root-path: ${mom.base-path}/mom_project_workspace
   file-server:
     mac-path: ${mom.base-path}/mom_project_workspace/icon
