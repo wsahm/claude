@@ -54,8 +54,6 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String FIRST_COMMIT_VALUE = "first commit";
     private final static String CONTENT_TYPE_VALUE = "json";
 
-    private final static String PROJECT_TYPE_JAVA = "java";
-    private final static String PROJECT_TYPE_REACT = "react";
     private final static String DOT_PROJECT = ".project";
     private final static String DOT_BASE_SOURCE = ".base_source";
     private final static String DOT_BASE_SOURCE_IML = ".base_source.iml";
@@ -160,7 +158,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful operate(ProjectOperateDto projectOperateDto) {
+    public Restful save(ProjectOperateDto projectOperateDto) {
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectOperateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
@@ -171,16 +169,57 @@ public class ProjectServiceImpl implements ProjectService {
             path = Paths.get(path.toString(), folder);
         }
         String type = projectOperateDto.getProjectType();
-        if (!PROJECT_TYPE_JAVA.equals(type) && !PROJECT_TYPE_REACT.equals(type) && !ProjectManagerConstants.PROJECT_BUILD_BIZ.equals(type)) {
+        if (!ProjectManagerConstants.PROJECT_TYPE_JAVA.equals(type)
+                && !ProjectManagerConstants.PROJECT_TYPE_REACT.equals(type)
+                && !ProjectManagerConstants.PROJECT_BUILD_BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         String projectRelativePath = Paths.get(projectOperateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, folder).toString();
-        return operateFile(projectOperateDto.getFile(), path, projectRelativePath, projectOperateDto.getOperate(), project.getAbsolutePath());
+        return save(projectOperateDto.getFile(), path, projectRelativePath, projectOperateDto.getOperate(), project.getAbsolutePath());
     }
 
     @Override
+    public Restful save(MultipartFile file, Path path, String projectRelativePath, String operate, String projectPath) {
+        File fileFolder = path.toFile();
+        if (!fileFolder.exists()) {
+            fileFolder.mkdirs();
+        }
+        File reactFile = Paths.get(fileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
+        if (OPERATE_TYPE_ADD.equals(operate)) {
+            fileAdd(file, reactFile);
+            //然后修改树形映射关系
+            updateDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
+        } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
+            fileAdd(file, reactFile);
+        } else if (OPERATE_TYPE_DELETE.equals(operate)) {
+            if (reactFile.exists()) {
+                FileUtil.del(reactFile);
+            }
+            deleteDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
+        } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
+            if (!file.getOriginalFilename().endsWith(".zip")) {
+                return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
+            }
+
+            if (!FileUtil.isDirEmpty(fileFolder)) {
+                FileUtil.clean(fileFolder);
+            }
+            File tmpFile = createTmp(file, projectPath);
+            tmpFile = Paths.get(tmpFile.getAbsolutePath(), file.getOriginalFilename().split("\\.")[0]).toFile();
+            FileUtil.copyContent(tmpFile, fileFolder, true);
+            FileUtil.clean(tmpFile.getParentFile());
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
+        }
+        return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
+    }
+
+
+    @Override
     public Restful reactFileList(String projectName, String folderName) {
-        if (!folderName.equals(PROJECT_TYPE_JAVA) && !folderName.equals(PROJECT_TYPE_REACT) && !folderName.equals(ProjectManagerConstants.PROJECT_BUILD_BIZ)) {
+        if (!folderName.equals(ProjectManagerConstants.PROJECT_TYPE_JAVA) &&
+                !folderName.equals(ProjectManagerConstants.PROJECT_TYPE_REACT) &&
+                !folderName.equals(ProjectManagerConstants.PROJECT_BUILD_BIZ)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("folderName参数不正确").build();
         }
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
@@ -610,45 +649,6 @@ public class ProjectServiceImpl implements ProjectService {
             e.printStackTrace();
         }
     }
-
-    /**
-     * react 项目文件写入
-     */
-    private Restful operateFile(MultipartFile file, Path path, String projectRelativePath, String operate, String projectPath) {
-        File fileFolder = path.toFile();
-        if (!fileFolder.exists()) {
-            fileFolder.mkdirs();
-        }
-        File reactFile = Paths.get(fileFolder.getAbsolutePath(), file.getOriginalFilename()).toFile();
-        if (OPERATE_TYPE_ADD.equals(operate)) {
-            fileAdd(file, reactFile);
-            //然后修改树形映射关系
-            updateDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
-        } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
-            fileAdd(file, reactFile);
-        } else if (OPERATE_TYPE_DELETE.equals(operate)) {
-            if (reactFile.exists()) {
-                FileUtil.del(reactFile);
-            }
-            deleteDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
-        } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
-            if (!file.getOriginalFilename().endsWith(".zip")) {
-                return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
-            }
-
-            if (!FileUtil.isDirEmpty(fileFolder)) {
-                FileUtil.clean(fileFolder);
-            }
-            File tmpFile = createTmp(file, projectPath);
-            tmpFile = Paths.get(tmpFile.getAbsolutePath(), file.getOriginalFilename().split("\\.")[0]).toFile();
-            FileUtil.copyContent(tmpFile, fileFolder, true);
-            FileUtil.clean(tmpFile.getParentFile());
-        } else {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("不支持的文件操作:[" + operate + "]").build();
-        }
-        return Restful.builder().msg("文件操作成功,操作:[" + operate + "]").build();
-    }
-
 
     private File createTmp(MultipartFile file, String projectPath) {
         File tmpFile = Paths.get(projectPath, ProjectManagerConstants.SAVE_TMP_DIR, file.getOriginalFilename()).toFile();

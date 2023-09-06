@@ -51,10 +51,10 @@ public class ProjectController {
         return projectService.delete(projectName);
     }
 
-    @Operation(summary = "文件的增删改")
+    @Operation(summary = "保存工程文件")
     @PostMapping("operate")
-    public Restful operate(ProjectOperateDto projectOperateDto) {
-        return projectService.operate(projectOperateDto);
+    public Restful save(ProjectOperateDto projectOperateDto) {
+        return projectService.save(projectOperateDto);
     }
 
     @Operation(summary = "读取文件内容")

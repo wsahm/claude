@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
 
@@ -36,7 +37,10 @@ public interface ProjectService {
      * @param projectOperateDto
      * @return
      */
-    Restful operate(ProjectOperateDto projectOperateDto);
+    Restful save(ProjectOperateDto projectOperateDto);
+
+
+    Restful save(MultipartFile file, Path path, String projectRelativePath, String operate, String projectPath);
 
     /**
      * react文件列表

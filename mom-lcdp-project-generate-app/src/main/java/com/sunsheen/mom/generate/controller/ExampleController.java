@@ -1,13 +1,11 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.service.ExampleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -33,4 +31,11 @@ public class ExampleController {
     public Restful readFile(HttpServletRequest request, @RequestParam String fullName) {
         return exampleService.readFile(request.getRemoteAddr(), fullName);
     }
+
+    @Operation(summary = "文件的增删改")
+    @PostMapping("save")
+    public Restful save(HttpServletRequest request, ProjectOperateDto projectOperateDto) {
+        return exampleService.save(request.getRemoteAddr(), projectOperateDto);
+    }
+
 }

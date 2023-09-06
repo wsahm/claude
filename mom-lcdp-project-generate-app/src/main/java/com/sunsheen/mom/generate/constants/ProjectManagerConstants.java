@@ -26,6 +26,10 @@ public class ProjectManagerConstants {
 
     public final static String PROJECT_BUILD_BIZ = "biz";
 
+    public final static String PROJECT_TYPE_JAVA = "java";
+
+    public final static String PROJECT_TYPE_REACT = "react";
+
     public final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
 
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + PROJECT_BUILD_BIZ;
