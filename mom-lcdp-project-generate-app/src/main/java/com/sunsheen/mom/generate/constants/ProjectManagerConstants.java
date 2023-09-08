@@ -16,6 +16,8 @@ public class ProjectManagerConstants {
 
     public final static String PROJECT_CLASSPATH_PATH = CLASSPATH_PATH + "project/";
 
+    public final static String SCENE_JONS_PATH = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + "scene.json";
+
     public final static String JENKINS_CLASSPATH_PATH = CLASSPATH_PATH + "jenkins/";
 
     public final static String POM_XML_VALUE = "pom.xml";
@@ -37,6 +39,14 @@ public class ProjectManagerConstants {
     public final static String SAVE_TMP_DIR = "tmp";
 
     public final static String EXAMPLE_PROJECT = "example";
+
+    public final static String SUFFIX_SCEN_CFG = ".scen.cfg";
+
+    public final static String SUFFIX_SCEN_INFO = ".scen.info";
+
+    public final static String SUFFIX_SCEN_IML = ".scen.iml";
+
+
 
 }
 

@@ -22,8 +22,6 @@ public class DirectorServiceImpl implements DirectorService {
 
     private final GlobalProperties globalProperties;
 
-    private final static String SCENE_JONS_PATH = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + "scene.json";
-
     public DirectorServiceImpl(GlobalProperties globalProperties) {
         this.globalProperties = globalProperties;
     }
@@ -45,10 +43,10 @@ public class DirectorServiceImpl implements DirectorService {
         if (ProjectDirectorDto.BIZ_TYPE_SCENE_VALUE.equals(bizType)) {
             ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, projectRelativePath);
 
-            String fileContent = ResourceUtil.readUtf8Str(SCENE_JONS_PATH);
-            fileContent = fileContent.replace("${scene.cfg}", projectDirectorDto.getCode() + ".scen.cfg")
-                    .replace("${scene.info}", projectDirectorDto.getCode() + ".scen.info")
-                    .replace("${scene.iml}", projectDirectorDto.getCode() + ".scen.iml");
+            String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_JONS_PATH);
+            fileContent = fileContent.replace("${scene.cfg}", projectDirectorDto.getCode() + ProjectManagerConstants.SUFFIX_SCEN_CFG)
+                    .replace("${scene.info}", projectDirectorDto.getCode() + ProjectManagerConstants.SUFFIX_SCEN_INFO)
+                    .replace("${scene.iml}", projectDirectorDto.getCode() + ProjectManagerConstants.SUFFIX_SCEN_IML);
             ProjectNodeDto p2 = JSON.parseObject(fileContent, ProjectNodeDto.class);
             p2.setAsName(projectDirectorDto.getAsName());
             p2.setName(projectDirectorDto.getName());

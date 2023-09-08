@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -30,5 +32,8 @@ public class ProjectCreateBaseSourceDto {
 
     @Schema(description = "是否下载成功")
     private boolean isDownSuccess;
+
+    @Schema(description = "子集")
+    private List<ProjectCreateBaseSourceDto> children;
 
 }
