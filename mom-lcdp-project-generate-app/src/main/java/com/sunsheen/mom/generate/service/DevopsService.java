@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 public interface DevopsService {
 
@@ -13,4 +14,6 @@ public interface DevopsService {
     Restful getSignal(String projectName);
 
     Restful clearSignal(String projectName);
+
+    SseEmitter getJobConsole(String projectName);
 }

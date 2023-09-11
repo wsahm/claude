@@ -4,7 +4,9 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.DevopsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Tag(name = "ci/cd流程")
 @RestController
@@ -39,6 +41,12 @@ public class DevopsController {
     @DeleteMapping("hooks/{projectName}")
     public Restful clearSignal(@PathVariable("projectName") String projectName) {
         return devopsService.clearSignal(projectName);
+    }
+
+    @Operation(summary = "获取工程的发布状态")
+    @GetMapping(value = "console", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter getJobConsole(@RequestParam String projectName) {
+        return devopsService.getJobConsole(projectName);
     }
 
 }

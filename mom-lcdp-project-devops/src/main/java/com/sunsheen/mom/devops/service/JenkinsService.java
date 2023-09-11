@@ -1,5 +1,6 @@
 package com.sunsheen.mom.devops.service;
 
+import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
 import com.sunsheen.mom.common.pojo.Restful;
 
 import java.util.Map;
@@ -63,7 +64,16 @@ public interface JenkinsService {
      * @param jobName
      * @return
      */
-    Restful TerminateJob(String jobName);
+    Restful terminateJob(String jobName);
+
+
+    /**
+     * 获取实时的作业信息
+     *
+     * @return
+     */
+    Restful getJobConsole(String jobName, BuildConsoleStreamListener listener,
+                          int poolingInterval, int poolingTimeout);
 
     /**
      * 根据项目名获取回调url

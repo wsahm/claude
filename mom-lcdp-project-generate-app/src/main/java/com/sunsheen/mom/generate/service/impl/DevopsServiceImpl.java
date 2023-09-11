@@ -1,15 +1,20 @@
 package com.sunsheen.mom.generate.service.impl;
 
+import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.DasApi;
+import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
 import com.sunsheen.mom.generate.service.DevopsService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Service
 public class DevopsServiceImpl implements DevopsService {
@@ -76,5 +81,18 @@ public class DevopsServiceImpl implements DevopsService {
     public Restful clearSignal(String projectName) {
         devopsSignal.remove(projectName);
         return Restful.builder().msg("应用发布状态清除成功").build();
+    }
+
+    static int a = 0;
+
+    @Override
+    public SseEmitter getJobConsole(String projectName) {
+        SseEmitter sseEmitter = new SseEmitter(-1L);
+        BuildConsoleStreamListener buildConsoleStreamListener = new JenkinsBuildConsoleStreamListener(sseEmitter);
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        executorService.execute(() -> {
+            jenkinsService.getJobConsole(projectName, buildConsoleStreamListener, 1, 60 * 10);
+        });
+        return sseEmitter;
     }
 }

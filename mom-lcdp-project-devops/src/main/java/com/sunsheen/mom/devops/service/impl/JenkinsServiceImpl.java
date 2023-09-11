@@ -1,6 +1,7 @@
 package com.sunsheen.mom.devops.service.impl;
 
 import com.offbytwo.jenkins.JenkinsServer;
+import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
 import com.offbytwo.jenkins.model.Executable;
 import com.offbytwo.jenkins.model.JobWithDetails;
 import com.offbytwo.jenkins.model.QueueItem;
@@ -87,8 +88,22 @@ public class JenkinsServiceImpl implements JenkinsService {
     }
 
     @Override
-    public Restful TerminateJob(String jobName) {
+    public Restful terminateJob(String jobName) {
         return null;
+    }
+
+    @Override
+    public Restful getJobConsole(String jobName, BuildConsoleStreamListener listener,
+                                 int poolingInterval, int poolingTimeout) {
+        try {
+            JobWithDetails job = jenkinsServer.getJob(jobName);
+            job.getLastBuild().details().streamConsoleOutput(listener, poolingInterval, poolingTimeout);
+        } catch (IOException e) {
+            e.printStackTrace();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        return Restful.builder().build();
     }
 
     @Override
