@@ -17,7 +17,7 @@ public interface RepositoryBranchService {
      *
      * @return
      */
-    default Restful create(String projectPath, String repository, String localBranch, String branchName) {
+    default Restful create(String projectPath, String repositoryName, String localBranch, String remoteBranch) {
         return null;
     }
 
@@ -26,7 +26,7 @@ public interface RepositoryBranchService {
      *
      * @return
      */
-    default Restful delete(String projectPath, String repository, String branchName) {
+    default Restful delete(String projectPath, String repositoryName, String branchName) {
         return null;
     }
 
@@ -42,7 +42,11 @@ public interface RepositoryBranchService {
 
     /**
      * 合并分支
-     *
+     * 
+     * @param projectPath  应该是临时目录
+     * @param repository
+     * @param sourceBranch
+     * @param targetSourceBranch
      * @return
      */
     default Restful mergeRemoteBranch(String projectPath, String repository, String sourceBranch,
@@ -59,16 +63,16 @@ public interface RepositoryBranchService {
         return null;
     }
 
-    default Restful<RevCommit> revertLocalBranch(String projectPath, String repositoryName, String branch, String commitId) {
-        return null;
-    }
-
     /**
      * 回滚远程分支，保留提交历史，撤销指定提交
      *
      * @return
      */
     default Restful rollBackRemoteBranch(String projectPath, String repository, String branch, String commitId) {
+        return null;
+    }
+    
+    default Restful revertLocalBranch(String projectPath, String repositoryName, String branch, String commitId) {
         return null;
     }
 

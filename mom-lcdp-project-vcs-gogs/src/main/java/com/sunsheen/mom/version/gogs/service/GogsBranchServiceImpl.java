@@ -95,6 +95,18 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     }
 
     @Override
+    public Restful mergeRemoteBranch(String projectPath, String repositoryName, String sourceBranch, String targetSourceBranch) {
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        try {
+            GitUtil.mergeRemoteBranch(projectPath, remoteUrl, username, password, sourceBranch, targetSourceBranch);
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            return Restful.builder().code(Restful.CODE_ERROR).msg("合并分支失败，发生异常").build();
+        }
+        return Restful.builder().code(Restful.CODE_OK).msg("合并分支成功").build();
+    }
+    
+    @Override
     public Restful rollBackLocalBranch(String projectPath, String repositoryName, String commitId) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
@@ -116,19 +128,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
             log.error(e.getMessage(), e);
             return Restful.<RevCommit>builder().code(Restful.CODE_ERROR).msg("回滚失败，发生异常").build();
         }
-    }
-
-    @Override
-    public Restful mergeRemoteBranch(String projectPath, String repositoryName, String sourceBranch, String targetSourceBranch) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
-        try {
-            GitUtil.mergeRemoteBranch(projectPath, remoteUrl, username, password, sourceBranch, targetSourceBranch);
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-            return Restful.builder().code(Restful.CODE_ERROR).msg("合并分支失败，发生异常").build();
-        }
-        return Restful.builder().code(Restful.CODE_OK).msg("合并分支成功").build();
-    }
+    }  
 
     @Override
     public Restful conflictSolveAuto(String projectPath, String repositoryName, String branch) {
