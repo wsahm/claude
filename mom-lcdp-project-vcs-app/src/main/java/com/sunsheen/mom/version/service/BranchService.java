@@ -13,14 +13,14 @@ public interface BranchService {
      *
      * @return
      */
-    Restful createRemoteBranch(String account, String localBranch, String branchName, String repository);
+    Restful createRemoteBranch(String projectPath, String repositoryName, String localBranch, String branchName);
 
     /**
      * 删除远程分支
      *
      * @return
      */
-    Restful deleteRemoteBranch(String account, String branchName, String repository);
+    Restful deleteRemoteBranch(String projectPath, String repository, String branchName);
 
     /**
      * 获取远程分支列表
@@ -34,19 +34,19 @@ public interface BranchService {
      *
      * @return
      */
-    Restful getCommitHistory(String account, String repository, String branch);
+    Restful getCommitHistory(String projectPath, String repository, String branch);
 
     /**
      * 远程分支回滚
      *
      * @return
      */
-    Restful rollBackRemoteBranch(String account, String repository, String branch, String commitId);
+    Restful rollBackRemoteBranch(String projectPath, String repository, String branch, String commitId);
 
     /**
      * 冲突结局
      *
      * @return
      */
-    Restful conflictSolveAuto(String account, String repository, String branch);
+    Restful conflictSolveAuto(String projectPath, String repository, String branch);
 }

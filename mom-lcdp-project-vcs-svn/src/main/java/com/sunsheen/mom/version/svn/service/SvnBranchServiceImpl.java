@@ -158,7 +158,7 @@ public class SvnBranchServiceImpl implements RepositoryBranchService {
 		String srcUrl = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + branch;
 		// String path = svnProperties.getBaseLocalPath() + account + File.separator +
 		// SvnConstants.TMP + File.separator + repository;
-
+		
 		try {
 			// 删除临时目录下工程
 			FileUtil.del(projectPath);
