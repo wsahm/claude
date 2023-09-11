@@ -28,6 +28,10 @@ springdoc:
   pathsToMatch: /**
 
 mom:
+  base-path: /Users/wu_tengda/work
+  project:
+    example-path: ${mom.base-path}/example_workspace
+    root-path: ${mom.base-path}/mom_project_workspace 
   vcs:
     gogs:
       #      repository-url: http://172.18.195.101:1030

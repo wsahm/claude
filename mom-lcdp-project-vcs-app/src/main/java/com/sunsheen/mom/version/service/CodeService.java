@@ -8,32 +8,38 @@ import com.sunsheen.mom.common.pojo.Restful;
  * @Type CodeService
  */
 public interface CodeService {
-    /**
-     * 拉取
-     *
-     * @return
-     */
-    Restful pull(String projectPath, String repository);
+	/**
+	 * 拉取
+	 * 
+	 * @param repository
+	 * @return
+	 */
+	Restful pull(String repository);
 
-    /**
-     * 推送
-     *
-     * @return
-     */
-    Restful push(String projectPath, String repository, String commitMsg);
+	/**
+	 * 推送
+	 *
+	 * @param repository
+	 * @param commitMsg
+	 * @return
+	 */
+	Restful push(String repository, String commitMsg);
 
-    /**
-     * 克隆
-     *
-     * @return
-     */
-    Restful clone(String projectPath, String repository, boolean isForce);
+	/**
+	 * 克隆
+	 *
+	 * @param repository
+	 * @param isForce
+	 * @return
+	 */
+	Restful clone(String repository, boolean isForce);
 
-    /**
-     * 查看冲突详情
-     *
-     * @return
-     */
-    Restful getConfilict(String projectPath, String repository);
+	/**
+	 * 查看冲突详情
+	 * 
+	 * @param repository
+	 * @return
+	 */
+	Restful getConfilict(String repository);
 
 }

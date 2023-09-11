@@ -33,16 +33,16 @@ public class BranchController extends BaseController {
 
 	@Operation(summary = "创建分支")
 	@PostMapping("create")
-	public Restful create(String projectPath, String repositoryName,
+	public Restful create(String repositoryName,
 			@Parameter(allowEmptyValue = true, name = "localBranch") @RequestParam String localBranch,
 			String remoteBranch) {
-		return branchService.createRemoteBranch(projectPath, localBranch, remoteBranch, repositoryName);
+		return branchService.createRemoteBranch(localBranch, remoteBranch, repositoryName);
 	}
 
 	@Operation(summary = "删除分支")
 	@PostMapping("delete")
-	public Restful delete(String projectPath, String repositoryName, String branchName) {
-		return branchService.deleteRemoteBranch(projectPath, repositoryName, branchName);
+	public Restful delete(String repositoryName, String branchName) {
+		return branchService.deleteRemoteBranch(repositoryName, branchName);
 	}
 
 	@Operation(summary = "重命名分支")
@@ -59,8 +59,8 @@ public class BranchController extends BaseController {
 
 	@Operation(summary = "获取提交历史")
 	@GetMapping("history")
-	public Restful getCommitHistory(String projectPath, String repositoryName, String branch) {
-		return branchService.getCommitHistory(projectPath, repositoryName, branch);
+	public Restful getCommitHistory(String repositoryName, String branch) {
+		return branchService.getCommitHistory(repositoryName, branch);
 	}
 
 }
