@@ -108,6 +108,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
         }
     }
 
+    @Override
     public Restful<String> getConflictInfo(String projectPath, String repositoryName, List<Object> redisConflictList) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, MiscUtils.getGitRemoteRepositoryUrl(remoteUrl, repositoryName), username, password)) {

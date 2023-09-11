@@ -3,39 +3,24 @@
  */
 package com.sunsheen.mom.version.gogs.service;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.ZipUtil;
-import com.github.javaparser.StaticJavaParser;
-import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.PackageDeclaration;
-import com.github.javaparser.ast.body.AnnotationDeclaration;
-import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
-import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.TypeDeclaration;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.common.constants.ExtConstants;
-import com.sunsheen.mom.version.common.constants.MavenDirectoryConstants;
-import com.sunsheen.mom.version.common.service.RepositoryTagService;
-import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
-import com.sunsheen.mom.version.gogs.utils.MavenUtil;
-import com.sunsheen.mom.version.gogs.utils.MiscUtils;
-import lombok.extern.slf4j.Slf4j;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.diff.DiffEntry;
-import org.eclipse.jgit.diff.DiffEntry.ChangeType;
-import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.transport.PushResult;
 import org.springframework.stereotype.Service;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.util.*;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.service.RepositoryTagService;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
+import com.sunsheen.mom.version.gogs.utils.GitUtil;
+import com.sunsheen.mom.version.gogs.utils.MiscUtils;
+
+import cn.hutool.core.io.FileUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan

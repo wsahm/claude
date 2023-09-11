@@ -559,8 +559,8 @@ public class SvnUtil {
 	 * diff 远程地址的不同版本
 	 * 
 	 * @param url
-	 * @param prevision
-	 * @param revision
+	 * @param prevision 老版本
+	 * @param revision  新版本
 	 * @param username
 	 * @param password
 	 * @return
