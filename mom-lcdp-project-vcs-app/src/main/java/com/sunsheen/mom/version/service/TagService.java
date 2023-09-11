@@ -16,7 +16,7 @@ public interface TagService {
      *
      * @return
      */
-    Restful createRelease(String account, String repository, String tagName, String commitId, String tagMessage);
+    Restful createRelease(String projectPath, String repositoryName, String tagName, String commitId, String tagMessage);
 
     /**
      * 删除版本
@@ -26,7 +26,7 @@ public interface TagService {
      * @param tagName
      * @return
      */
-    Restful deleteRelease(String account, String repository, String tagName);
+    Restful deleteRelease(String projectPath, String repositoryName, String tagName);
 
     /**
      * 查看版本列表即tag列表
@@ -35,7 +35,7 @@ public interface TagService {
      * @param repository
      * @return
      */
-    Restful getReleaseList(String account, String repository);
+    Restful getReleaseList(String projectPath, String repositoryName);
 
 
 }

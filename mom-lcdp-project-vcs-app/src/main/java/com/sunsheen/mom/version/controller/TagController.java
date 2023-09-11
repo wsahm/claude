@@ -28,20 +28,20 @@ public class TagController {
 
     @Operation(summary = "版本发布")
     @PostMapping("create")
-    public Restful createRelease(String account, String repository, String tagName, String commitId,
+    public Restful createRelease(String projectPath, String repositoryName, String tagName, String commitId,
                                  String tagMessage) {
-        return tagService.createRelease(account, repository, tagName, commitId, tagMessage);
+        return tagService.createRelease(projectPath, repositoryName, tagName, commitId, tagMessage);
     }
 
     @Operation(summary = "版本删除")
     @PostMapping("delete")
-    public Restful deleteRelease(String account, String repository, String tagName) {
-        return tagService.deleteRelease(account, repository, tagName);
+    public Restful deleteRelease(String projectPath, String repositoryName, String tagName) {
+        return tagService.deleteRelease(projectPath, repositoryName, tagName);
     }
 
     @Operation(summary = "版本列表")
     @PostMapping("all")
-    public Restful getReleaseList(String account, String repository) {
-        return tagService.getReleaseList(account, repository);
+    public Restful getReleaseList(String projectPath, String repositoryName) {
+        return tagService.getReleaseList(projectPath, repositoryName);
     }
 }

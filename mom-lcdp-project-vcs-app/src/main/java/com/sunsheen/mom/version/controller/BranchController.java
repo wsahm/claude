@@ -13,6 +13,7 @@ import com.sunsheen.mom.version.service.BranchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * 
  * @author zhegnfan
@@ -24,42 +25,42 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("branch")
 public class BranchController extends BaseController {
 
+	private final BranchService branchService;
 
-    private final BranchService branchService;
+	public BranchController(BranchService branchService) {
+		this.branchService = branchService;
+	}
 
-    public BranchController(BranchService branchService) {
-        this.branchService = branchService;
-    }
+	@Operation(summary = "创建分支")
+	@PostMapping("create")
+	public Restful create(String projectPath, String repositoryName,
+			@Parameter(allowEmptyValue = true, name = "localBranch") @RequestParam String localBranch,
+			String remoteBranch) {
+		return branchService.createRemoteBranch(projectPath, localBranch, remoteBranch, repositoryName);
+	}
 
-    @Operation(summary = "创建分支")
-    
-    @PostMapping("create")
-    public Restful create(String account, @Parameter(allowEmptyValue = true,name = "localBranch") @RequestParam String localBranch, String branchName, String repository) {
-        return branchService.createRemoteBranch(account, localBranch, branchName, repository);
-    }
+	@Operation(summary = "删除分支")
+	@PostMapping("delete")
+	public Restful delete(String projectPath, String repositoryName, String branchName) {
+		return branchService.deleteRemoteBranch(projectPath, repositoryName, branchName);
+	}
 
-    @Operation(summary = "删除分支")
-    @PostMapping("delete")
-    public Restful delete(String account, String branchName, String repository) {
-        return branchService.deleteRemoteBranch(account, branchName, repository);
-    }
+	@Operation(summary = "重命名分支")
+	@PostMapping("rename")
+	public Restful rename() {
+		return toSuccess();
+	}
 
-    @Operation(summary = "重命名分支")
-    @PostMapping("rename")
-    public Restful rename() {
-        return toSuccess();
-    }
-    
-    @Operation(summary = "查看分支列表")
-    @GetMapping("all")
-    public Restful all(String repository) {
-        return branchService.getRemoteBranchList(repository);
-    }
-    
-    @Operation(summary = "获取提交历史")
-    @GetMapping("history")
-    public Restful getCommitHistory(String account,String repository,String branch) {
-        return branchService.getCommitHistory(account, repository, branch);
-    }
+	@Operation(summary = "查看分支列表")
+	@GetMapping("all")
+	public Restful all(String repositoryName) {
+		return branchService.getRemoteBranchList(repositoryName);
+	}
+
+	@Operation(summary = "获取提交历史")
+	@GetMapping("history")
+	public Restful getCommitHistory(String projectPath, String repositoryName, String branch) {
+		return branchService.getCommitHistory(projectPath, repositoryName, branch);
+	}
 
 }

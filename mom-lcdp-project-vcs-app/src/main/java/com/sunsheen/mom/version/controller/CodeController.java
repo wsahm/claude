@@ -31,26 +31,26 @@ public class CodeController extends BaseController {
 
     @Operation(summary = "拉取代码")
     @PostMapping("pull")
-    public Restful pull(String account, String repository) {
+    public Restful pull(String projectPath, String repositoryName) {
         
-        return codeService.pull(account, repository);
+        return codeService.pull(projectPath, repositoryName);
     }
 
     @Operation(summary = "克隆代码")
     @PostMapping("clone")
-    public Restful clone(String account, String repository, boolean isForce) {
-        return codeService.clone(account, repository, isForce);
+    public Restful clone(String projectPath, String repositoryName, boolean isForce) {
+        return codeService.clone(projectPath, repositoryName, isForce);
     }
 
     @Operation(summary = "推送代码")
     @PostMapping("push")
-    public Restful push(String account, String repository, String commitMsg) {
-        return codeService.push(account, repository, commitMsg);
+    public Restful push(String projectPath, String repositoryName, String commitMsg) {
+        return codeService.push(projectPath, repositoryName, commitMsg);
     }
     
     @Operation(summary = "查看冲突详情")
-    @GetMapping("conflict-detail")
-    public Restful getConfilict(String account, String repository) {
-    	return codeService.getConfilict(account, repository);
+    @GetMapping("conflict/detail")
+    public Restful getConfilict(String projectPath, String repositoryName) {
+    	return codeService.getConfilict(projectPath, repositoryName);
     }
 }
