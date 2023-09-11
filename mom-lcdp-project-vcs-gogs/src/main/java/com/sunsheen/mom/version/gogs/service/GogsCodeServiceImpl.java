@@ -1,12 +1,8 @@
 package com.sunsheen.mom.version.gogs.service;
 
-import cn.hutool.core.io.FileUtil;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.common.service.RepositoryCodeService;
-import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
-import com.sunsheen.mom.version.gogs.utils.MiscUtils;
-import lombok.extern.slf4j.Slf4j;
+import java.io.IOException;
+import java.util.List;
+
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.MergeResult;
 import org.eclipse.jgit.api.MergeResult.MergeStatus;
@@ -16,9 +12,14 @@ import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.transport.PushResult;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.List;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
+import com.sunsheen.mom.version.gogs.utils.GitUtil;
+import com.sunsheen.mom.version.gogs.utils.MiscUtils;
+
+import cn.hutool.core.io.FileUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
@@ -79,13 +80,13 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
     }
 
     @Override
-    public Restful clone(String account, String repositoryName, boolean isForce) {
+    public Restful clone(String projectPath, String repositoryName, boolean isForce) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
-        if (FileUtil.exist(account) && !isForce) {
+        if (FileUtil.exist(projectPath) && !isForce) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("克隆失败，该地址下已有文件存在").build();
         }
-        FileUtil.del(account);
-        try (Git git = GitUtil.cloneRepository(account, remoteUrl, username, password)) {
+        FileUtil.del(projectPath);
+        try (Git git = GitUtil.cloneRepository(projectPath, remoteUrl, username, password)) {
 
         } catch (GitAPIException | IOException e) {
             log.error(e.getMessage(), e);
