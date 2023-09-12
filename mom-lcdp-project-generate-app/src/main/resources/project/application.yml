@@ -17,4 +17,4 @@ application:
       enabled: true
     domain: 172.18.130.106
   rpc:
-    port: 7171
+    port: 0
