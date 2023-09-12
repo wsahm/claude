@@ -7,13 +7,11 @@ public interface DevopsService {
 
     Restful build(String projectName);
 
-    Restful delSignal(String projectName, String appId);
+    Restful appStart(String projectName, String appId);
 
     Restful addSignal(String projectName);
 
-    Restful getSignal(String projectName);
-
-    Restful clearSignal(String projectName);
+    Restful devopsState(String projectName);
 
     SseEmitter getJobConsole(String projectName);
 }

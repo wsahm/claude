@@ -25,25 +25,19 @@ public class DevopsController {
         return devopsService.build(projectName);
     }
 
-    @Operation(summary = "回调方法,用于jenkins执行完成后回调通知,包含应用的上下线")
-    @PostMapping("hooks")
-    public Restful delSignal(@RequestParam("projectName") String projectName, @RequestParam("appId") String appId) {
-        return devopsService.delSignal(projectName, appId);
+    @Operation(summary = "jenkins打包成功后.调用此方法应用上线")
+    @PostMapping("app/start")
+    public Restful appStart(@RequestParam("projectName") String projectName, @RequestParam("appId") String appId) {
+        return devopsService.appStart(projectName, appId);
     }
 
     @Operation(summary = "获取工程的发布状态")
-    @GetMapping("hooks/{projectName}")
-    public Restful getSignal(@PathVariable("projectName") String projectName) {
-        return devopsService.getSignal(projectName);
+    @GetMapping("state/{projectName}")
+    public Restful devopsState(@PathVariable("projectName") String projectName) {
+        return devopsService.devopsState(projectName);
     }
 
-    @Operation(summary = "清楚发布状态,不包含应用上下线,用来对于ci/cd失败的项目,清除应用发布状态")
-    @DeleteMapping("hooks/{projectName}")
-    public Restful clearSignal(@PathVariable("projectName") String projectName) {
-        return devopsService.clearSignal(projectName);
-    }
-
-    @Operation(summary = "获取工程的发布状态")
+    @Operation(summary = "获取工程发布实时输出流")
     @GetMapping(value = "console", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter getJobConsole(@RequestParam String projectName) {
         return devopsService.getJobConsole(projectName);

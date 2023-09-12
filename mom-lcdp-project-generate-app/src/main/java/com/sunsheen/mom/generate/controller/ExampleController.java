@@ -26,6 +26,13 @@ public class ExampleController {
         return exampleService.getExample(request.getRemoteAddr(), folderName);
     }
 
+    @Operation(summary = "项目还原")
+    @PostMapping("reset")
+    public Restful reset(HttpServletRequest request, @RequestParam(required = false) String fullPath) {
+        return exampleService.reset(request.getRemoteAddr(), fullPath);
+    }
+
+
     @Operation(summary = "读取文件")
     @GetMapping("file")
     public Restful readFile(HttpServletRequest request, @RequestParam String fullName) {

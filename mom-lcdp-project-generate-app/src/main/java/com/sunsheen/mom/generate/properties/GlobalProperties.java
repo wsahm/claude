@@ -26,6 +26,8 @@ public class GlobalProperties {
 
     private ProjectProperties project;
 
+    private Example example;
+
     private FileServerProperties fileServer;
 
     private BaseSourceRepository baseSourceRepository;
@@ -49,11 +51,16 @@ public class GlobalProperties {
 
     @Data
     public static class ProjectProperties {
+        private String rootPath;
+    }
+
+    @Data
+    public static class Example {
 
         private String rootPath;
 
-        private String examplePath;
-        
+        private String projectName;
+
     }
 
     @Data

@@ -46,6 +46,7 @@ public class ProjectManagerConstants {
 
     public final static String SUFFIX_SCEN_IML = ".scen.iml";
 
+    public final static String PROJECT_GIT_FOLDER = ".git";
 
 
 }

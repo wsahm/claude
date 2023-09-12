@@ -12,4 +12,8 @@ public interface ExampleService {
     Restful readFile(String ip, String fullName);
 
     Restful save(String ip, ProjectOperateDto projectOperateDto);
+
+    Restful reset(String remoteAddr, String fullPath);
+
+    Restful clearAll();
 }
