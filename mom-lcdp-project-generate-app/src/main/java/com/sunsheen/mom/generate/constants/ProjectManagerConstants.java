@@ -38,8 +38,6 @@ public class ProjectManagerConstants {
 
     public final static String SAVE_TMP_DIR = "tmp";
 
-    public final static String EXAMPLE_PROJECT = "example";
-
     public final static String SUFFIX_SCEN_CFG = ".scen.cfg";
 
     public final static String SUFFIX_SCEN_INFO = ".scen.info";
