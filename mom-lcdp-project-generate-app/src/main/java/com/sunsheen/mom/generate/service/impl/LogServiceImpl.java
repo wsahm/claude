@@ -52,12 +52,13 @@ public class LogServiceImpl implements LogService {
 		for (String commitItem : commitList) {
 			if (!commitItem.matches(branchRegex)) {
 				continue;
-			}
-			if (startIndex <= count && endIndex >= count) {
+			}	
+			count++;
+			if (startIndex < count && endIndex >= count) {
 				CommitHistoryDto commitHistoryDto = JsonHelper.toBean(commitItem, CommitHistoryDto.class);
 				result.add(commitHistoryDto);
 			} 
-			count++;
+			
 		}
 		return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(count).build();
 	}
