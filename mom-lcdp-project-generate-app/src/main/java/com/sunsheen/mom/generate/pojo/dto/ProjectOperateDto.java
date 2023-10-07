@@ -17,6 +17,9 @@ public class ProjectOperateDto {
     @Schema(description = "文件本体")
     private MultipartFile file;
 
+    @Schema(description = "文件别名(中文名字)")
+    private String asName;
+
     @Schema(description = "文件类型", allowableValues = {"java", "react"})
     private String projectType;
 

@@ -101,7 +101,7 @@ public class ExampleServiceImpl implements ExampleService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         String projectRelativePath = Paths.get(globalProperties.getExample().getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, folder).toString();
-        return projectService.save(projectOperateDto.getFile(), path, projectRelativePath, projectOperateDto.getOperate(), project.getAbsolutePath());
+        return projectService.save(projectOperateDto, path, projectRelativePath, project.getAbsolutePath());
     }
 
     @Override

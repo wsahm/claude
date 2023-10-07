@@ -175,11 +175,14 @@ public class ProjectServiceImpl implements ProjectService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         String projectRelativePath = Paths.get(projectOperateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, folder).toString();
-        return save(projectOperateDto.getFile(), path, projectRelativePath, projectOperateDto.getOperate(), project.getAbsolutePath());
+        return save(projectOperateDto, path, projectRelativePath, project.getAbsolutePath());
     }
 
     @Override
-    public Restful save(MultipartFile file, Path path, String projectRelativePath, String operate, String projectPath) {
+    public Restful save(ProjectOperateDto projectOperateDto, Path path, String projectRelativePath, String projectPath) {
+        MultipartFile file = projectOperateDto.getFile();
+        String operate = projectOperateDto.getOperate();
+        String asName = projectOperateDto.getAsName();
         File fileFolder = path.toFile();
         if (!fileFolder.exists()) {
             fileFolder.mkdirs();
@@ -188,14 +191,14 @@ public class ProjectServiceImpl implements ProjectService {
         if (OPERATE_TYPE_ADD.equals(operate)) {
             fileAdd(file, reactFile);
             //然后修改树形映射关系
-            updateDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
+            updateDotProject(projectPath, projectRelativePath, file.getOriginalFilename(), asName);
         } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
             fileAdd(file, reactFile);
         } else if (OPERATE_TYPE_DELETE.equals(operate)) {
             if (reactFile.exists()) {
                 FileUtil.del(reactFile);
             }
-            deleteDotProject(projectPath, projectRelativePath, file.getOriginalFilename());
+            deleteDotProject(projectPath, projectRelativePath, file.getOriginalFilename(), asName);
         } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
             if (!file.getOriginalFilename().endsWith(".zip")) {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("react工程替换,必须是zip文件").build();
@@ -545,9 +548,12 @@ public class ProjectServiceImpl implements ProjectService {
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
-    private void deleteDotProject(String projectPath, String fileFolder, String fileName) {
+    private void deleteDotProject(String projectPath, String fileFolder, String fileName, String asName) {
         ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
-        newFileNode.setAsName(fileName);
+        newFileNode.setAsName(asName);
+        if (StrUtil.isEmpty(asName)) {
+            newFileNode.setAsName(fileName);
+        }
         Path path1 = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
         String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
@@ -555,9 +561,12 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path1);
     }
 
-    private void updateDotProject(String projectPath, String folder, String fileName) {
+    private void updateDotProject(String projectPath, String folder, String fileName, String asName) {
         ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
-        newFileNode.setAsName(fileName);
+        newFileNode.setAsName(asName);
+        if (StrUtil.isEmpty(asName)) {
+            newFileNode.setAsName(fileName);
+        }
         newFileNode.setFullPath(folder + File.separator + fileName);
         Path path1 = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
         String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);

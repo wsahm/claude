@@ -67,7 +67,7 @@ public class EngineServiceImpl implements EngineService {
             // 生成的java文件
             File file = GenerateHelper.genarateJavaSourceCode(javaMetadata);
             // 存入工程目录
-            ProjectOperateDto projectOperateDto = new ProjectOperateDto(convertFileToMultipartFile(file), EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
+            ProjectOperateDto projectOperateDto = new ProjectOperateDto(convertFileToMultipartFile(file), projectName, EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
             Restful restful = projectService.save(projectOperateDto);
             // 删除临时目录中的文件
             String path = file.getAbsolutePath();

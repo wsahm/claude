@@ -40,7 +40,7 @@ public interface ProjectService {
     Restful save(ProjectOperateDto projectOperateDto);
 
 
-    Restful save(MultipartFile file, Path path, String projectRelativePath, String operate, String projectPath);
+    Restful save(ProjectOperateDto projectOperateDto, Path path, String projectRelativePath, String projectPath);
 
     /**
      * react文件列表

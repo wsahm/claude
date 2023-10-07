@@ -56,7 +56,7 @@ mom:
     manager-app-id: bf57462679504d49b252f94e1eecc14a
 
 
-#自定义文档访问的地址，http://localhost:8080/mom-generate/api-doc
+#自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:
   swagger-ui:
     path: /api-doc
