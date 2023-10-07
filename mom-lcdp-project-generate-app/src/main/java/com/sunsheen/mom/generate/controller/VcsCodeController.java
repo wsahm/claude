@@ -11,16 +11,17 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("vcs/code")
 public class VcsCodeController {
 
-    private final VcsCodeService vcsCodeService;
+	private final VcsCodeService vcsCodeService;
 
-    public VcsCodeController(VcsCodeService vcsCodeService) {
-        this.vcsCodeService = vcsCodeService;
-    }
+	public VcsCodeController(VcsCodeService vcsCodeService) {
+		this.vcsCodeService = vcsCodeService;
+	}
 
-    @Operation(summary = "推送代码")
-    @PostMapping("push/{projectName}")
-    public Restful push(@PathVariable("projectName") String projectName,
-                        @RequestParam("commiitMsg") String commiitMsg) {
-        return vcsCodeService.push(projectName, commiitMsg);
-    }
+	@Operation(summary = "推送代码")
+	@PostMapping("push/{projectName}")
+	public Restful push(@PathVariable("projectName") String projectName, @RequestParam("commitMsg") String commitMsg,
+			@RequestHeader("das-access-token") String token) {
+
+		return vcsCodeService.push(projectName, commitMsg, token);
+	}
 }

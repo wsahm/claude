@@ -5,6 +5,7 @@ import java.util.List;
 import org.eclipse.jgit.diff.DiffEntry;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.Commit;
 
 /**
  * @author wutengda
@@ -20,12 +21,21 @@ public interface RepositoryCodeService {
     Restful pull(String projectPath, String repositoryName);
 
     /**
-     * 推送
+     * 推送,返回推送信息
      *
      * @return
      */
-    Restful push(String projectPath, String repositoryName, String commitMsg);
+    Restful<Commit> push(String projectPath, String repositoryName, String commitMsg);
 
+    /**
+     * 当前所在分支
+     * 
+     * @param projectPath
+     * @return
+     */
+    default Restful<String> getCurrentBranch(String projectPath, String repositoryName) {
+    	return Restful.<String>builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
+    }
     /**
      * 克隆
      *

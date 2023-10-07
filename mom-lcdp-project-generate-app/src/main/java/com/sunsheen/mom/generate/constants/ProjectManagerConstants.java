@@ -46,6 +46,7 @@ public class ProjectManagerConstants {
 
     public final static String PROJECT_GIT_FOLDER = ".git";
 
+    public static final String COMMIT_HISTORY_LOG = "commit-history.log";
 
 }
 

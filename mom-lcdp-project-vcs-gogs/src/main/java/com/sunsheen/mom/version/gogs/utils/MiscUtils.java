@@ -3,12 +3,18 @@
  */
 package com.sunsheen.mom.version.gogs.utils;
 
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.gogs.constants.GogsConstants;
+
+import cn.hutool.core.date.DateUtil;
+
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.PushResult;
 import org.eclipse.jgit.transport.RemoteRefUpdate;
 
 import java.io.File;
 import java.util.Collection;
+import java.util.Date;
 
 /**
  * @author zhengfan
@@ -99,4 +105,21 @@ public class MiscUtils {
 
         return true;
     }
+    /**
+     * 将RevCommit转为Commit
+     * 
+     * @param revCommit
+     * @return
+     */
+    public static Commit convertRevCommitToCommit(RevCommit revCommit) {
+    	Commit commit = new Commit();
+        commit.setCommitId(revCommit.getId().getName());
+        commit.setMessage(revCommit.getFullMessage());
+        // commitTime是秒，时间戳是毫秒
+        long timestamp = revCommit.getCommitTime();
+        Date date = new Date(timestamp * 1000);
+        commit.setDate(DateUtil.format(date, "yyyy-MM-dd'T'HH:mm:ss"));
+        
+        return commit;
+	}
 }

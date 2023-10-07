@@ -234,8 +234,8 @@ public class GitUtil {
 	 * 
 	 * @param git
 	 */
-	public static void commit(Git git, String message) throws GitAPIException {
-		git.commit().setMessage(message).call();
+	public static RevCommit commit(Git git, String message) throws GitAPIException {
+		return git.commit().setMessage(message).call();
 	}
 
 	/**
@@ -791,6 +791,17 @@ public class GitUtil {
 		return null;
 	}
 
+	/**
+	 * 获取当前代码所在分支
+	 * 
+	 * @param git
+	 * @return
+	 * @throws IOException
+	 */
+	public static String currentBranch(Git git) throws IOException {
+		return git.getRepository().getBranch();
+	}
+	
 	/**
 	 * 回滚指定目录或文件
 	 * 

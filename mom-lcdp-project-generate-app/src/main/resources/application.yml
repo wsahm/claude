@@ -54,7 +54,15 @@ mom:
   registry:
     url: 172.18.130.106:9999
     manager-app-id: bf57462679504d49b252f94e1eecc14a
+  iam:
+    url: 172.18.130.106:8686
 
+# 日志配置
+#logging:
+#  file: 
+#    path: ${mom.project.root-path}
+#  level:
+#    root: INFO 
 
 #自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:

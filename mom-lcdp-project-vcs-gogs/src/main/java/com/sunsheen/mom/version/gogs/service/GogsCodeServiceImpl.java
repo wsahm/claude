@@ -9,10 +9,12 @@ import org.eclipse.jgit.api.MergeResult.MergeStatus;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.PushResult;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
@@ -40,6 +42,20 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
     }
 
     @Override
+	public Restful<String> getCurrentBranch(String projectPath, String repositoryName) {
+    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+        	String branchName = GitUtil.currentBranch(git);
+        	
+        	return Restful.<String>builder().code(Restful.CODE_OK).data(branchName).build();
+        } catch (IOException | GitAPIException e) {
+        	log.error(e.getMessage(), e);
+            return Restful.<String>builder().code(Restful.CODE_ERROR).msg("操作失败，发生异常" + e.getMessage()).build();
+		}
+		
+	}
+
+	@Override
     public Restful<List<String>> pull(String projectPath, String repositoryName) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
@@ -67,16 +83,20 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             GitUtil.add(git);
-            GitUtil.commit(git, commitMsg);
+            RevCommit revCommit = GitUtil.commit(git, commitMsg);
             Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
             if (!MiscUtils.isPushSuccess(pushResults)) {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败").build();
             }
+            
+            Commit commit = MiscUtils.convertRevCommitToCommit(revCommit); 
+            
+            return Restful.builder().code(Restful.CODE_OK).data(commit).msg("推送成功").build();
         } catch (IOException | GitAPIException e) {
             log.error(e.getMessage(), e);
             return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();
         }
-        return Restful.builder().code(Restful.CODE_OK).msg("推送成功").build();
+        
     }
 
     @Override
