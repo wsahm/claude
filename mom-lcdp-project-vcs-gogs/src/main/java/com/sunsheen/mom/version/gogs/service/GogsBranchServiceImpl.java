@@ -3,31 +3,34 @@
  */
 package com.sunsheen.mom.version.gogs.service;
 
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.http.HttpRequest;
-import cn.hutool.http.HttpResponse;
-import cn.hutool.http.HttpStatus;
-import cn.hutool.json.JSONUtil;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.Ref;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.transport.PushResult;
+import org.eclipse.jgit.transport.RemoteRefUpdate;
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.BranchListDto;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.gogs.constants.GogsConstants;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
-import lombok.extern.slf4j.Slf4j;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.revwalk.RevCommit;
-import org.eclipse.jgit.transport.PushResult;
-import org.eclipse.jgit.transport.RemoteRefUpdate;
-import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Date;
-import java.util.List;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
+import cn.hutool.http.HttpStatus;
+import cn.hutool.json.JSONUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
@@ -56,7 +59,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
             if (!MiscUtils.isPushSuccess(pushResults)) {
                 return Restful.builder().code(Restful.CODE_ERROR).msg("创建远程分支失败").build();
             }
-        } catch (IOException | GitAPIException e) {
+        } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
         return Restful.builder().code(Restful.CODE_OK).msg("创建远程分支成功").build();
@@ -75,7 +78,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
                     }
                 }
             }
-        } catch (IOException | GitAPIException e) {
+        } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
         return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
@@ -92,6 +95,24 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
         }
 
         return Restful.builder().code(Restful.CODE_ERROR).msg("获取分支列表失败").build();
+    }
+    
+    @Override
+    public Restful<List<BranchListDto>> getBranchList(String projectPath, String repositoryName) {
+    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+        	List<Ref> branchRefList = GitUtil.branchAll(git);
+        	List<BranchListDto> result = new ArrayList<>();
+        	for (Ref branchRefItem : branchRefList) {
+        		BranchListDto branchListDto = new BranchListDto(branchRefItem.getName().replace(Constants.R_HEADS, ""));
+				result.add(branchListDto);
+			}
+        	return Restful.<List<BranchListDto>>builder().code(Restful.CODE_OK).data(result).build();
+    		
+        } catch (Exception e) {
+        	log.error(e.getMessage(), e);
+            return Restful.<List<BranchListDto>>builder().code(Restful.CODE_ERROR).msg("获取分支列表失败，发生异常").build();
+		}
     }
 
     @Override
@@ -160,7 +181,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
                 commit.setDate(DateUtil.format(date, "yyyy-MM-dd'T'HH:mm:ss"));
                 result.add(commit);
             }
-        } catch (GitAPIException | IOException e) {
+        } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
         return Restful.builder().code(Restful.CODE_OK).msg("获取提交列表成功").data(result).build();

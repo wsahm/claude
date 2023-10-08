@@ -803,6 +803,16 @@ public class GitUtil {
 	}
 	
 	/**
+	 * 分支列表，本地分支，形式为refs/heads/*
+	 * 
+	 * @param git
+	 * @return
+	 * @throws GitAPIException
+	 */
+	public static List<Ref> branchAll(Git git) throws GitAPIException {
+		return git.branchList().call();
+	}
+	/**
 	 * 回滚指定目录或文件
 	 * 
 	 * @param git

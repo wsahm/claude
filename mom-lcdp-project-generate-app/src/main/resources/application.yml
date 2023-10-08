@@ -14,7 +14,7 @@ spring:
 application:
   registry:
     client:
-      enabled: false
+      enabled: true
     domain: 172.18.130.106
   rpc:
     port: 7171
