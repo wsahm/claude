@@ -85,6 +85,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     }
 
     @Override
+    @Deprecated
     public Restful getBranchList(String repository) {
         String baseApi = gogs.getBaseGogsUrl() + "/api/v1";
         String url = MiscUtils.getGosApi(baseApi, gogs.getToken(), GogsConstants.REPOS, username, repository, GogsConstants.BRANCHES);
@@ -116,6 +117,18 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     }
 
     @Override
+	public Restful<String> getBranchCommitId(String projectPath, String repositoryName) {
+    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+        	String commitId = GitUtil.getBranchCommitId(git, remoteUrl, false);
+        	return Restful.<String>builder().code(Restful.CODE_OK).data(commitId).build();
+        } catch (Exception e) {
+        	log.error(e.getMessage(), e);
+            return Restful.<String>builder().code(Restful.CODE_ERROR).msg("获取分支提交失败，发生异常").build();
+		}
+	}
+
+	@Override
     public Restful mergeRemoteBranch(String projectPath, String repositoryName, String sourceBranch, String targetSourceBranch) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try {

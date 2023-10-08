@@ -3,18 +3,18 @@
  */
 package com.sunsheen.mom.version.gogs.utils;
 
-import com.sunsheen.mom.version.common.pojo.Commit;
-import com.sunsheen.mom.version.gogs.constants.GogsConstants;
-
-import cn.hutool.core.date.DateUtil;
+import java.io.File;
+import java.util.Collection;
+import java.util.Date;
 
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.PushResult;
 import org.eclipse.jgit.transport.RemoteRefUpdate;
 
-import java.io.File;
-import java.util.Collection;
-import java.util.Date;
+import com.sunsheen.mom.version.common.pojo.Commit;
+import com.sunsheen.mom.version.gogs.constants.GogsConstants;
+
+import cn.hutool.core.date.DateUtil;
 
 /**
  * @author zhengfan

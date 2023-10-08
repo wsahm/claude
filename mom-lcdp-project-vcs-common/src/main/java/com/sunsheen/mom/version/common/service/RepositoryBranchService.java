@@ -38,6 +38,7 @@ public interface RepositoryBranchService {
 	 * 分支列表
 	 *
 	 * @param repository
+	 * @deprecated
 	 * @return
 	 */
 	default Restful getBranchList(String repository) {
@@ -52,6 +53,17 @@ public interface RepositoryBranchService {
 	 * @return
 	 */
 	default Restful<List<BranchListDto>> getBranchList(String projectPath, String repositoryName) {
+		return null;
+	}
+
+	/**
+	 * 当前分支指向提交
+	 * 
+	 * @param projectPath
+	 * @param repositoryName
+	 * @return
+	 */
+	default Restful<String> getBranchCommitId(String projectPath, String repositoryName) {
 		return null;
 	}
 

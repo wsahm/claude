@@ -801,7 +801,7 @@ public class GitUtil {
 	public static String currentBranch(Git git) throws IOException {
 		return git.getRepository().getBranch();
 	}
-	
+
 	/**
 	 * 分支列表，本地分支，形式为refs/heads/*
 	 * 
@@ -812,6 +812,7 @@ public class GitUtil {
 	public static List<Ref> branchAll(Git git) throws GitAPIException {
 		return git.branchList().call();
 	}
+
 	/**
 	 * 回滚指定目录或文件
 	 * 
@@ -1143,7 +1144,9 @@ public class GitUtil {
 	public static Ref tag(Git git, String name, String message, String revObjectId)
 			throws GitAPIException, RevisionSyntaxException, IOException {
 		Repository repository = git.getRepository();
-		return tag(git, name, false, message, repository.parseCommit(repository.resolve(revObjectId)));
+		RevObject revObject = CharSequenceUtil.isEmpty(revObjectId) ? null
+				: repository.parseCommit(repository.resolve(revObjectId));
+		return tag(git, name, false, message, revObject);
 	}
 
 	/**

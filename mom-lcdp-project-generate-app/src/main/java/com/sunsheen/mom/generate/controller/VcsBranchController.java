@@ -6,10 +6,7 @@ package com.sunsheen.mom.generate.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -32,7 +29,7 @@ public class VcsBranchController {
 	
 	@Operation(summary = "分支列表")
 	@GetMapping("all/{projectName}")
-	public Restful push(@PathVariable("projectName") String projectName) {
+	public Restful all(@PathVariable("projectName") String projectName) {
 
 		return vcsBranchService.getBranchList(projectName);
 	}

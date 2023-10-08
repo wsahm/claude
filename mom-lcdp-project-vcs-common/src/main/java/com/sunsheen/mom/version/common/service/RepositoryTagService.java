@@ -3,7 +3,10 @@
  */
 package com.sunsheen.mom.version.common.service;
 
+import java.util.List;
+
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 
 /**
  * @author zhengfan
@@ -35,7 +38,7 @@ public interface RepositoryTagService {
      *
      * @return
      */
-    default Restful getReleaseList(String projectPath, String repository) {
+    default Restful<List<ProjectReleaseDto>> getReleaseList(String projectPath, String repository) {
         return null;
     }
 
