@@ -1,19 +1,24 @@
 package com.sunsheen.mom.generate.service.impl;
 
 
-import cn.hutool.core.util.StrUtil;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.FileServerService;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.FileServerService;
+
+import cn.hutool.core.util.StrUtil;
 
 
 @Service
@@ -60,5 +65,21 @@ public class FileServerServiceImpl implements FileServerService {
         map.put("fileUrl", fileUrl);
         return map;
     }
+
+	@Override
+	public Restful<List<String>> getDefaultFiles() {
+		String baseUrl = globalProperties.getFileServer().getEndpointHostUrl();
+		String iconLibraryPath = globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().ICON_DEFAULT);
+		File folder = new File(iconLibraryPath);
+		String[] iconNames = folder.list();
+		List<String> urlList = new ArrayList<>();
+		for (String iconName : iconNames) {
+			String url = baseUrl.concat(globalProperties.getFileServer().BUCKET_DEFAULT).concat("/").concat(iconName);
+			urlList.add(url);
+		}
+		return Restful.<List<String>>builder().code(Restful.CODE_OK).data(urlList).msg("获取默认图标库成功").build();
+	}
+    
+    
 
 }

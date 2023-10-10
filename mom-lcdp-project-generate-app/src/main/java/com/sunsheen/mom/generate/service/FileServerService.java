@@ -2,11 +2,34 @@ package com.sunsheen.mom.generate.service;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import com.sunsheen.mom.common.pojo.Restful;
+
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 public interface FileServerService {
-    Map<String, Object> upload(MultipartFile file) throws IOException;
+	/**
+	 * 上传
+	 * 
+	 * @param file
+	 * @return
+	 * @throws IOException
+	 */
+	Map<String, Object> upload(MultipartFile file) throws IOException;
 
-    Map<String, Object> getFileByFileKey(String fileKey);
+	/**
+	 * 获取路径
+	 * 
+	 * @param fileKey
+	 * @return
+	 */
+	Map<String, Object> getFileByFileKey(String fileKey);
+
+	/**
+	 * 默认图标库地址
+	 * 
+	 * @return
+	 */
+	Restful<List<String>> getDefaultFiles();
 }

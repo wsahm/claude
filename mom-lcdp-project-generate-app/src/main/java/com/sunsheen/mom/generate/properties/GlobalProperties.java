@@ -1,31 +1,29 @@
 package com.sunsheen.mom.generate.properties;
 
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.StrUtil;
-import com.sun.javafx.PlatformUtil;
-import com.sunsheen.jfids.das.common.Const;
-import com.sunsheen.jfids.das.common.helper.NetHelper;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
-
-import lombok.Data;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-
-import javax.annotation.PostConstruct;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
-import java.util.Arrays;
+
+import javax.annotation.PostConstruct;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import com.sun.javafx.PlatformUtil;
+import com.sunsheen.jfids.das.common.Const;
+import com.sunsheen.jfids.das.common.helper.NetHelper;
+import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.StrUtil;
+import lombok.Data;
 
 @Data
 @ConfigurationProperties(prefix = GlobalProperties.PREFIX)
@@ -98,9 +96,13 @@ public class GlobalProperties {
 		 */
 		public final static String BUCKET = "bucket";
 		/**
+		 * 文件桶下文件夹名
+		 */
+		public static final String BUCKET_DEFAULT = "default";
+		/**
 		 * 默认图标库所在位置
 		 */
-		public static final String ICON_DEFAULT = BUCKET  + File.separator +"default";
+		public static final String ICON_DEFAULT = BUCKET + File.separator + BUCKET_DEFAULT;
 
 		/**
 		 * 端点主机

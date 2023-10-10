@@ -50,4 +50,11 @@ public class FileController {
         }
         return Restful.builder().msg("获取文件Url成功").data(map).build();
     }
+    
+    @Operation(summary = "获取默认图标库")
+    @GetMapping("/url/default")
+    public Restful getDefaultFile() {
+        
+        return fileServerService.getDefaultFiles();
+    }
 }
