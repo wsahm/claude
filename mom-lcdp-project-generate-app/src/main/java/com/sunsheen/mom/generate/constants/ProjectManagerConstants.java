@@ -15,6 +15,14 @@ public class ProjectManagerConstants {
     public final static String CLASSPATH_PATH = "classpath:";
 
     public final static String PROJECT_CLASSPATH_PATH = CLASSPATH_PATH + "project/";
+    /**
+     * 默认图标库
+     */
+    public static final String ICON_LIBRARY_PATH = PROJECT_CLASSPATH_PATH + "icon/";
+    /**
+     * 图标说明文件，存储图标文件名，因为jar包中只能通过输入流或Reader来处理
+     */
+    public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
 
     public final static String SCENE_JONS_PATH = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + "scene.json";
 
