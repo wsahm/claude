@@ -1,11 +1,6 @@
 package com.sunsheen.mom.generate.properties;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 
 import javax.annotation.PostConstruct;
@@ -17,11 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import com.sun.javafx.PlatformUtil;
 import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.NetHelper;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.Data;
 
@@ -103,7 +94,10 @@ public class GlobalProperties {
 		 * 默认图标库所在位置
 		 */
 		public static final String ICON_DEFAULT = BUCKET + File.separator + BUCKET_DEFAULT;
-
+		/**
+		 * 默认图标名
+		 */
+		public static final String DEFAULT_ICON_NAME = "default";
 		/**
 		 * 端点主机
 		 */

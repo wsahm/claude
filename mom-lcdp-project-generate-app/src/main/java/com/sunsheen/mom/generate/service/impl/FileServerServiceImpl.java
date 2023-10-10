@@ -67,17 +67,26 @@ public class FileServerServiceImpl implements FileServerService {
     }
 
 	@Override
-	public Restful<List<String>> getDefaultFiles() {
+	public Restful<Map<String,Object>> getDefaultFiles() {
 		String baseUrl = globalProperties.getFileServer().getEndpointHostUrl();
 		String iconLibraryPath = globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().ICON_DEFAULT);
 		File folder = new File(iconLibraryPath);
 		String[] iconNames = folder.list();
+		if (iconNames == null || iconNames.length == 0) {
+			return Restful.<Map<String,Object>>builder().code(Restful.CODE_ERROR).msg("不存在默认图标库").build();
+		}
+		Map<String, Object> result = new HashMap<>();
 		List<String> urlList = new ArrayList<>();
 		for (String iconName : iconNames) {
 			String url = baseUrl.concat(globalProperties.getFileServer().BUCKET_DEFAULT).concat("/").concat(iconName);
 			urlList.add(url);
+			// 默认图标名
+			if (iconName.contains(globalProperties.getFileServer().DEFAULT_ICON_NAME)) {
+				result.put("defaultIcon", url);
+			}
 		}
-		return Restful.<List<String>>builder().code(Restful.CODE_OK).data(urlList).msg("获取默认图标库成功").build();
+		result.put("defaultIconList", urlList);
+		return Restful.<Map<String,Object>>builder().code(Restful.CODE_OK).data(result).msg("获取默认图标库成功").build();
 	}
     
     

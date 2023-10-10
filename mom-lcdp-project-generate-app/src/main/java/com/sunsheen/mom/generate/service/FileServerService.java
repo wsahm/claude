@@ -31,5 +31,5 @@ public interface FileServerService {
 	 * 
 	 * @return
 	 */
-	Restful<List<String>> getDefaultFiles();
+	Restful<Map<String,Object>> getDefaultFiles();
 }
