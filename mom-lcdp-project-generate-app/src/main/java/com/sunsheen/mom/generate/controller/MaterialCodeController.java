@@ -1,0 +1,74 @@
+package com.sunsheen.mom.generate.controller;
+
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.service.MaterialCodeService;
+import com.sunsheen.mom.generate.strategy.impl.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "物质编码")
+@RestController
+@RequestMapping("material/code")
+public class MaterialCodeController {
+
+    private final MaterialCodeService materialCodeService;
+
+    public MaterialCodeController(MaterialCodeService materialCodeService) {
+        this.materialCodeService = materialCodeService;
+    }
+
+    @Operation(summary = "获取域的物质编码")
+    @GetMapping("domain")
+    public Restful<String> domain(@RequestParam String type, @RequestParam String name) {
+        return materialCodeService.getCode(DomainCodeStrategy.class.getAnnotation(Service.class).value(), type, name);
+    }
+
+
+    @Operation(summary = "获取子域的物质编码")
+    @GetMapping("sub-domain")
+    public Restful<String> subDomain(@RequestParam String fullPath, @RequestParam String name, @RequestParam String isPlaceholder) {
+        return materialCodeService.getCode(SubDomainCodeStrategy.class.getAnnotation(Service.class).value(), fullPath, name, isPlaceholder);
+    }
+
+    @Operation(summary = "获取场景的物质编码")
+    @GetMapping("scene")
+    public Restful<String> scene(@RequestParam String fullPath, @RequestParam String bizCode) {
+        return materialCodeService.getCode(SceneCodeStrategy.class.getAnnotation(Service.class).value(), fullPath, bizCode);
+    }
+
+    @Operation(summary = "获取场景单元的物质编码")
+    @GetMapping("scene-unit")
+    public Restful<String> sceneUnit(@RequestParam String fullPath, @RequestParam String bizCode) {
+        return materialCodeService.getCode(SceneUnitCodeStrategy.class.getAnnotation(Service.class).value(), fullPath, bizCode);
+    }
+
+    @Operation(summary = "获取页面的物质编码")
+    @GetMapping("page")
+    public Restful<String> page() {
+        return materialCodeService.getCode(PageCodeStrategy.class.getAnnotation(Service.class).value());
+    }
+
+    @Operation(summary = "获取页面逻辑流的物质编码")
+    @GetMapping("page-flow")
+    public Restful<String> pageFlow() {
+        return materialCodeService.getCode(PageFlowCodeStrategy.class.getAnnotation(Service.class).value());
+    }
+
+    @Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")
+    @GetMapping("object")
+    public Restful<String> object(@RequestParam String type) {
+        return materialCodeService.getCode(ObjectCodeStrategy.class.getAnnotation(Service.class).value(), type);
+    }
+
+    @Operation(summary = "获取业务逻辑流的物质编码")
+    @GetMapping("biz-flow")
+    public Restful<String> bizFlow() {
+        return materialCodeService.getCode(BizFlowCodeStrategy.class.getAnnotation(Service.class).value());
+    }
+}

@@ -4,10 +4,11 @@ import cn.hutool.core.io.FileUtil;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.regex.Matcher;
+
 /**
- * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type FileTest
@@ -21,13 +22,29 @@ public class FileTest {
         FileUtil.copyContent(file, file1, true);
 
 
-        
     }
-    
+
     @Test
     public void replaceAll() {
-    	String folder = "com.def.demo";
-    	System.out.println(folder.replace(Matcher.quoteReplacement("."),Matcher.quoteReplacement(File.separator)));
-    	
+        String folder = "com.def.demo";
+        System.out.println(folder.replace(Matcher.quoteReplacement("."), Matcher.quoteReplacement(File.separator)));
+
+    }
+
+    @Test
+    public void getPath() {
+        Path filePath = Paths.get("/Users/wu_tengda/Documents/project1/project");
+        System.out.println(filePath.getParent().getFileName().toString());
+    }
+
+    @Test
+    public void getCode() {
+        String subDomainCode = "ZY.S.0000.JHYX.0000";
+        subDomainCode = subDomainCode.substring(subDomainCode.indexOf(".") + 1);
+        System.out.println(subDomainCode);
+
+        String sceneCode = "CJ.S.0000.JHYX.0000.0.0000.0000.L.WLXQ.BZWL";
+        sceneCode = sceneCode.substring(3, 19);
+        System.out.println(sceneCode);
     }
 }
