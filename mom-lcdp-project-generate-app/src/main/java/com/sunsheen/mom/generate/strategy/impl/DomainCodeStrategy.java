@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.strategy.impl;
 import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
-import com.sunsheen.mom.generate.pojo.enums.DomainEnums;
+import com.sunsheen.mom.generate.pojo.enums.code.DomainEnums;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
 

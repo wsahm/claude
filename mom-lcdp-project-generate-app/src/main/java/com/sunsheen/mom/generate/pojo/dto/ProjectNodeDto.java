@@ -23,9 +23,6 @@ public class ProjectNodeDto {
     //文件夹对应的中文名字
     private String asName;
 
-    //物质编码
-    private String code;
-
     private List<ProjectNodeDto> directories;
 
     private List<FileNode> files;
@@ -78,15 +75,6 @@ public class ProjectNodeDto {
         this.directories = new ArrayList<>();
         this.files = new ArrayList<>();
     }
-
-    public ProjectNodeDto(String name, String asName, String code) {
-        this.name = name;
-        this.asName = asName;
-        this.code = code;
-        this.directories = new ArrayList<>();
-        this.files = new ArrayList<>();
-    }
-
 
     @Data
     public static class FileNode {

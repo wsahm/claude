@@ -22,9 +22,6 @@ public class ProjectDirectorDto {
             allowableValues = {"domain(域)", "subDomain(子域)", "scene(场景)"})
     private String bizType;
 
-    @Schema(description = "物质编码")
-    private String code;
-
     @Schema(description = "中文名字")
     private String asName;
 

@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.enums;
+package com.sunsheen.mom.generate.pojo.enums.code;
 
 public enum SubDomainEnums {
 

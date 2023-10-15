@@ -71,4 +71,10 @@ public class MaterialCodeController {
     public Restful<String> bizFlow() {
         return materialCodeService.getCode(BizFlowCodeStrategy.class.getAnnotation(Service.class).value());
     }
+
+    @Operation(summary = "获取构件的物资编码")
+    @GetMapping("component")
+    public Restful<String> component(@RequestParam String type, String isAlone) {
+        return materialCodeService.getCode(ComponentCodeStrategy.class.getAnnotation(Service.class).value(), type, isAlone);
+    }
 }

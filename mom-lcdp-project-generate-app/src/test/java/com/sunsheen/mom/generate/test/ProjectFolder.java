@@ -9,8 +9,8 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+
 /**
- * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type ProjectFolder
@@ -155,6 +155,38 @@ public class ProjectFolder {
             currentNode.setName(directoryPath);
             createNode(currentNode, childNode);
         }
+    }
+
+
+    public ProjectNodeDto readDirectory(String directoryPath) {
+        File directory = new File(directoryPath);
+        if (!directory.exists() || !directory.isDirectory()) {
+            return null; // 目录不存在或不是目录，返回null
+        }
+
+        return readDirectoryRecursive(directory);
+    }
+
+    private ProjectNodeDto readDirectoryRecursive(File directory) {
+        ProjectNodeDto projectNode = new ProjectNodeDto(directory.getName());
+        for (File file : directory.listFiles()) {
+            if (file.isDirectory()) {
+                ProjectNodeDto subDirectory = readDirectoryRecursive(file);
+                projectNode.putDirectorie(subDirectory);
+            } else {
+                ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(file.getName());
+                projectNode.putFile(fileNode);
+            }
+        }
+        return projectNode;
+    }
+
+    @Test
+    public void main() {
+        String directoryPath = "/Users/wu_tengda/work/mom_project_workspace/base_source_repository/CJ.S.0000.SCYX.DYGL.X.XXXX.XXXX.X.XXXX.PHQI/1.11/YW.S.0000.SCYX";
+        ProjectNodeDto projectNodeDto = readDirectory(directoryPath);
+        System.out.println(JSON.toJSONString(projectNodeDto));
+        // 使用projectNodeDto表示文件目录结构
     }
 
 }

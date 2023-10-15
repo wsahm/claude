@@ -25,6 +25,7 @@ public class ProjectManagerConstants {
     public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
 
     public final static String SCENE_JONS_PATH = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + "scene.json";
+    public final static String SCENE_UNIT_JONS_PATH = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + "scene_unit.json";
 
     public final static String JENKINS_CLASSPATH_PATH = CLASSPATH_PATH + "jenkins/";
 
@@ -46,11 +47,21 @@ public class ProjectManagerConstants {
 
     public final static String SAVE_TMP_DIR = "tmp";
 
+    public final static String SUFFIX_SCEN = ".scen";
+
+    public final static String SUFFIX_UNIT = ".unit";
+
     public final static String SUFFIX_SCEN_CFG = ".scen.cfg";
 
     public final static String SUFFIX_SCEN_INFO = ".scen.info";
 
     public final static String SUFFIX_SCEN_IML = ".scen.iml";
+
+    public final static String SUFFIX_UNIT_CFG = ".unit.cfg";
+
+    public final static String SUFFIX_UNIT_INFO = ".unit.info";
+
+    public final static String SUFFIX_UNIT_IML = ".unit.iml";
 
     public final static String PROJECT_GIT_FOLDER = ".git";
 

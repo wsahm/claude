@@ -25,6 +25,12 @@ public class FileTest {
     }
 
     @Test
+    public void subStr() {
+        String a = "aaaa.scene.info";
+        System.out.println(a.substring(a.lastIndexOf(".")));
+    }
+
+    @Test
     public void replaceAll() {
         String folder = "com.def.demo";
         System.out.println(folder.replace(Matcher.quoteReplacement("."), Matcher.quoteReplacement(File.separator)));

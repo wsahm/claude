@@ -16,6 +16,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 工程树的公共方法
@@ -222,6 +224,23 @@ public class ProjectNodeUtil {
         for (ProjectNodeDto childNode : currentNode.getDirectories()) {
             currentNode.setName(directoryPath);
             createNode(rootPath, currentNode, childNode, projectCreateDto, isInitProject);
+        }
+    }
+
+    public static List<ProjectNodeDto> searchByPrefix(String prefix, ProjectNodeDto root) {
+        List<ProjectNodeDto> result = new ArrayList<>();
+        searchByPrefixRecursive(prefix, root, result);
+        return result;
+    }
+
+    private static void searchByPrefixRecursive(String prefix, ProjectNodeDto node, List<ProjectNodeDto> result) {
+        if (node.getName().startsWith(prefix)) {
+            ProjectNodeDto p = new ProjectNodeDto(node.getFullPath(), node.getName());
+            p.setAsName(node.getAsName());
+            result.add(p);
+        }
+        for (ProjectNodeDto subNode : node.getDirectories()) {
+            searchByPrefixRecursive(prefix, subNode, result);
         }
     }
 

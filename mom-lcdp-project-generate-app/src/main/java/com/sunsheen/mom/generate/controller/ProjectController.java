@@ -64,11 +64,11 @@ public class ProjectController {
         return projectService.readFile(projectName, fullName);
     }
 
-    @Operation(summary = "读取工程文件列表,folderName四个选项,1:biz,2:java,3.react")
+    @Operation(summary = "读取工程列表")
     @GetMapping("file/list")
-    public Restful listFile(@RequestParam("projectName") String projectName,
-                            @RequestParam("folderName") String folderName) {
-        return projectService.reactFileList(projectName, folderName);
+    public Restful listFile(@RequestParam String projectName,
+                            @RequestParam String fullPath) {
+        return projectService.reactFileList(projectName, fullPath);
     }
 
     @Operation(summary = "下载hkp文件")

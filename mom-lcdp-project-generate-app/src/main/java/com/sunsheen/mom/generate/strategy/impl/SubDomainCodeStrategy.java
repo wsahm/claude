@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.strategy.impl;
 import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
-import com.sunsheen.mom.generate.pojo.enums.SubDomainEnums;
+import com.sunsheen.mom.generate.pojo.enums.code.SubDomainEnums;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
 
@@ -55,6 +55,7 @@ public class SubDomainCodeStrategy implements MaterialCodeStrategy {
     private String twoCode(String fullPath) {
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
+        code = code.substring(0, code.indexOf("_"));
         if (code.length() == SUB_DOMAIN_CODE_LENGTH) {
             return code.substring(3);
         } else {

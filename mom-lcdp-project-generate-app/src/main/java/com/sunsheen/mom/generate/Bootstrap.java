@@ -16,7 +16,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
  * @Type Bootstrap
  */
 @SpringBootApplication
-@EnableRegistryClient
+//@EnableRegistryClient
 @EnableConfigurationProperties({GlobalProperties.class})
 @EnableFeignClients(defaultConfiguration = FeignConfig.class)
 @EnableScheduling

@@ -23,20 +23,7 @@
     {
       "name": "scene_unit",
       "asName": "场景单元",
-      "directories": [
-        {
-          "name": "page",
-          "asName": "页面",
-          "directories": [],
-          "files": []
-        },
-        {
-          "name": "page_flow",
-          "asName": "页面逻辑流",
-          "directories": [],
-          "files": []
-        }
-      ],
+      "directories": [],
       "files": []
     },
     {
@@ -62,26 +49,20 @@
           "files": []
         },
         {
-          "name": "equipment",
-          "asName": "设备",
+          "name": "in_service",
+          "asName": "内部接口",
           "directories": [],
           "files": []
         },
         {
-          "name": "materiel",
-          "asName": "物料",
+          "name": "out_service",
+          "asName": "外部接口",
           "directories": [],
           "files": []
         },
         {
-          "name": "methodology",
-          "asName": "方法",
-          "directories": [],
-          "files": []
-        },
-        {
-          "name": "environment",
-          "asName": "环境",
+          "name": "data",
+          "asName": "数据对象",
           "directories": [],
           "files": []
         }
@@ -97,16 +78,20 @@
   ],
   "files": [
     {
+      "name": "${scene_content.scene}",
+      "asName": "${as_name.scene}"
+    },
+    {
       "name": "${scene.cfg}",
-      "asName": "场景全局配置.cfg"
+      "asName": "${as_name.cfg}"
     },
     {
       "name": "${scene.info}",
-      "asName": "场景信息.info"
+      "asName": "${as_name.info}"
     },
     {
       "name": "${scene.iml}",
-      "asName": "场景引用资源库信息.iml"
+      "asName": "${as_name.iml}"
     }
   ]
 }

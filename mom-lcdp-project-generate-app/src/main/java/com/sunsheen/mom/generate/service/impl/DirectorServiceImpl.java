@@ -44,13 +44,12 @@ public class DirectorServiceImpl implements DirectorService {
             ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, projectRelativePath);
 
             String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_JONS_PATH);
-            fileContent = fileContent.replace("${scene.cfg}", projectDirectorDto.getCode() + ProjectManagerConstants.SUFFIX_SCEN_CFG)
-                    .replace("${scene.info}", projectDirectorDto.getCode() + ProjectManagerConstants.SUFFIX_SCEN_INFO)
-                    .replace("${scene.iml}", projectDirectorDto.getCode() + ProjectManagerConstants.SUFFIX_SCEN_IML);
+            fileContent = fileContent.replace("${scene.cfg}", projectDirectorDto.getName() + ProjectManagerConstants.SUFFIX_SCEN_CFG)
+                    .replace("${scene.info}", projectDirectorDto.getName() + ProjectManagerConstants.SUFFIX_SCEN_INFO)
+                    .replace("${scene.iml}", projectDirectorDto.getName() + ProjectManagerConstants.SUFFIX_SCEN_IML);
             ProjectNodeDto p2 = JSON.parseObject(fileContent, ProjectNodeDto.class);
             p2.setAsName(projectDirectorDto.getAsName());
             p2.setName(projectDirectorDto.getName());
-            p2.setCode(projectDirectorDto.getCode());
             p1.putDirectorie(p2);
 
             ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());

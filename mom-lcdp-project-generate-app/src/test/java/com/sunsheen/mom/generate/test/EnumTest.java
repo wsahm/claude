@@ -1,8 +1,7 @@
 package com.sunsheen.mom.generate.test;
 
 import cn.hutool.core.util.EnumUtil;
-import com.sunsheen.mom.generate.pojo.enums.DomainEnums;
-import com.sunsheen.mom.generate.pojo.enums.ObjectEnums;
+import com.sunsheen.mom.generate.pojo.enums.code.DomainEnums;
 import org.junit.jupiter.api.Test;
 
 public class EnumTest {

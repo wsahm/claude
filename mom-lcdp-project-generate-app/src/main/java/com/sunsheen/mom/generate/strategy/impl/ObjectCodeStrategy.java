@@ -2,12 +2,9 @@ package com.sunsheen.mom.generate.strategy.impl;
 
 import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.RandomUtil;
-import com.sunsheen.mom.generate.pojo.enums.ObjectEnums;
+import com.sunsheen.mom.generate.pojo.enums.code.ObjectEnums;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
-
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 /**
  * 对象的物质编码(人,机,料,法,环,外部服务,内部服务,数据对象)

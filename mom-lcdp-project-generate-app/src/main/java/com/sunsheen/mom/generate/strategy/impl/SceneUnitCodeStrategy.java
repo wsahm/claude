@@ -58,7 +58,8 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
     private String twoCode(String fullPath) {
         String resultCode;
         Path filePath = Paths.get(fullPath);
-        String code = filePath.getParent().getFileName().toString();
+        String code = filePath.getFileName().toString();
+        code = code.substring(0, code.indexOf("_"));
         if (code.length() == SCENE_CODE_LENGTH) {
             //长度43,表示这是场景,获取二级之后的全部编码
             resultCode = code.substring(3);

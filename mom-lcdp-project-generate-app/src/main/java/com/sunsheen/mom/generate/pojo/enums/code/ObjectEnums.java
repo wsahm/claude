@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.enums;
+package com.sunsheen.mom.generate.pojo.enums.code;
 
 /**
  * 对象目录的,(人,机,料,法,环,外部接口,内部接口,数据对象)的枚举类
