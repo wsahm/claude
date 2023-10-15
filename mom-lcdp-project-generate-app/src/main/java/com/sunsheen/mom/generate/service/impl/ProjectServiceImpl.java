@@ -360,15 +360,15 @@ public class ProjectServiceImpl implements ProjectService {
         writeBaseIml(projectCreateDto.getProjectName(), projectCreateBaseSourceDtos);
         //清空tmp文件夹
         File tmpFile = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.SAVE_TMP_DIR).toFile();
-//        FileUtil.clean(tmpFile);
-//        //初始化版本管理
-//        CreateRepoDto createRepoDto = createRepos(projectCreateDto.getProjectName(), projectCreateDto.getDescription());
-//        //初始化本地仓库,初始化提交
-//        initLocalRepository(projectCreateDto.getProjectName(), createRepoDto.getCloneUrl());
-//        //初始化jenkins作业
-//        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
-//        //创建远程仓库的钩子
-//        createHooks(projectCreateDto.getProjectName());
+        FileUtil.clean(tmpFile);
+        //初始化版本管理
+        CreateRepoDto createRepoDto = createRepos(projectCreateDto.getProjectName(), projectCreateDto.getDescription());
+        //初始化本地仓库,初始化提交
+        initLocalRepository(projectCreateDto.getProjectName(), createRepoDto.getCloneUrl());
+        //初始化jenkins作业
+        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
+        //创建远程仓库的钩子
+        createHooks(projectCreateDto.getProjectName());
     }
 
     private void initJenkinsJob(ProjectCreateDto projectCreateDto, String cloneUrl) {
