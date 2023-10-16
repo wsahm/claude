@@ -95,9 +95,9 @@ public class ExampleServiceImpl implements ExampleService {
             path = Paths.get(path.toString(), folder);
         }
         String type = projectOperateDto.getProjectType();
-        if (!ProjectManagerConstants.PROJECT_TYPE_JAVA.equals(type)
-                && !ProjectManagerConstants.PROJECT_TYPE_REACT.equals(type)
-                && !ProjectManagerConstants.PROJECT_BUILD_BIZ.equals(type)) {
+        if (!ProjectManagerConstants.JAVA.equals(type)
+                && !ProjectManagerConstants.REACT.equals(type)
+                && !ProjectManagerConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         String projectRelativePath = Paths.get(globalProperties.getExample().getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, folder).toString();
@@ -110,7 +110,7 @@ public class ExampleServiceImpl implements ExampleService {
         //为空代表整个项目还原
         if (StrUtil.isEmpty(fullPath)) {
             FileUtil.del(project);
-            getExample(ip, ProjectManagerConstants.PROJECT_BUILD_BIZ);
+            getExample(ip, ProjectManagerConstants.BIZ);
         } else {
             File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
             Path src = Paths.get(globalProperties.getProject().getRootPath(), globalProperties.getExample().getProjectName(),
@@ -128,7 +128,7 @@ public class ExampleServiceImpl implements ExampleService {
         File iml = Paths.get(globalProperties.getExample().getRootPath(), ip,
                 globalProperties.getExample().getProjectName(), ProjectManagerConstants.DOT_BUSINESS,
                 ProjectManagerConstants.DOT_IML).toFile();
-        return Restful.builder().data(ProjectNodeUtil.buildFileTree(iml, ProjectManagerConstants.PROJECT_BUILD_BIZ)).msg("重置成功").build();
+        return Restful.builder().data(ProjectNodeUtil.buildFileTree(iml, ProjectManagerConstants.BIZ)).msg("重置成功").build();
     }
 
     @Override

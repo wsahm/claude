@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
 import org.springframework.web.multipart.MultipartFile;
@@ -43,13 +44,13 @@ public interface ProjectService {
     Restful save(ProjectOperateDto projectOperateDto, Path path, String projectRelativePath, String projectPath);
 
     /**
-     * react文件列表
+     * 读取指定目录下的文件列表
      *
      * @param projectName
-     * @param projectType
+     * @param fullPath
      * @return
      */
-    Restful reactFileList(String projectName, String projectType);
+    Restful<ProjectNodeDto> reactFileList(String projectName, String fullPath);
 
     /**
      * 读取文件

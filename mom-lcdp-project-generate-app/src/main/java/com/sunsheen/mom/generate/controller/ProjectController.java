@@ -64,7 +64,7 @@ public class ProjectController {
         return projectService.readFile(projectName, fullName);
     }
 
-    @Operation(summary = "读取工程列表")
+    @Operation(summary = "读取指定目录下的文件列表")
     @GetMapping("file/list")
     public Restful listFile(@RequestParam String projectName,
                             @RequestParam String fullPath) {

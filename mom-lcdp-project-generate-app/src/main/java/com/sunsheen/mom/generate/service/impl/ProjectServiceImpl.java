@@ -171,9 +171,9 @@ public class ProjectServiceImpl implements ProjectService {
             path = Paths.get(path.toString(), folder);
         }
         String type = projectOperateDto.getProjectType();
-        if (!ProjectManagerConstants.PROJECT_TYPE_JAVA.equals(type)
-                && !ProjectManagerConstants.PROJECT_TYPE_REACT.equals(type)
-                && !ProjectManagerConstants.PROJECT_BUILD_BIZ.equals(type)) {
+        if (!ProjectManagerConstants.JAVA.equals(type)
+                && !ProjectManagerConstants.REACT.equals(type)
+                && !ProjectManagerConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         String projectRelativePath = Paths.get(projectOperateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, folder).toString();
@@ -221,10 +221,10 @@ public class ProjectServiceImpl implements ProjectService {
 
 
     @Override
-    public Restful reactFileList(String projectName, String fullPath) {
+    public Restful<ProjectNodeDto> reactFileList(String projectName, String fullPath) {
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (!project.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+            return Restful.<ProjectNodeDto>builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String root = Paths.get(fullPath).getName(0).toString();
         String fileName = Paths.get(fullPath).getFileName().toString();
@@ -234,13 +234,13 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectNodeDto result = ProjectNodeUtil.findNodeByName(imlNode, root);
         //构建fullPath字段
         ProjectNodeUtil.fillFullPath(result, null);
-        if (!root.equals(ProjectManagerConstants.PROJECT_TYPE_JAVA) &&
-                !root.equals(ProjectManagerConstants.PROJECT_TYPE_REACT) &&
-                !root.equals(ProjectManagerConstants.PROJECT_BUILD_BIZ)) {
-            return Restful.builder().msg("文件结构读取成功").data(result).build();
+        if (!root.equals(ProjectManagerConstants.JAVA) &&
+                !root.equals(ProjectManagerConstants.REACT) &&
+                !root.equals(ProjectManagerConstants.BIZ)) {
+            return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(result).build();
         }
         result = ProjectNodeUtil.findNodeByName(result, fileName);
-        return Restful.builder().msg("文件结构读取成功").data(result).build();
+        return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(result).build();
     }
 
     @Override
@@ -295,7 +295,7 @@ public class ProjectServiceImpl implements ProjectService {
     private void buildHpkImlFile(String projectName) {
         String rootPath = globalProperties.getProject().getRootPath();
         File imlFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto p1 = ProjectNodeUtil.buildFileTree(imlFile, ProjectManagerConstants.PROJECT_BUILD_BIZ);
+        ProjectNodeDto p1 = ProjectNodeUtil.buildFileTree(imlFile, ProjectManagerConstants.BIZ);
         String s1 = JSON.toJSONString(p1);
         File f1 = Paths.get(rootPath, projectName, ProjectManagerConstants.BIZ_PARENT_FOLDER, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
         FileUtil.writeString(s1, f1, CharsetUtil.CHARSET_UTF_8);

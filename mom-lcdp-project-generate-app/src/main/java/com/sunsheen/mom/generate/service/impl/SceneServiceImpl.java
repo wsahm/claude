@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.SceneCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.SceneSaveDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
@@ -28,9 +29,11 @@ public class SceneServiceImpl implements SceneService {
 
     private final GlobalProperties globalProperties;
 
+    private final ProjectService projectService;
 
-    public SceneServiceImpl(GlobalProperties globalProperties) {
+    public SceneServiceImpl(GlobalProperties globalProperties, ProjectService projectService) {
         this.globalProperties = globalProperties;
+        this.projectService = projectService;
     }
 
 
@@ -40,9 +43,8 @@ public class SceneServiceImpl implements SceneService {
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
-        List<ProjectNodeDto> result = ProjectNodeUtil.searchByPrefix("CJ", projectNodeDto);
+        Restful<ProjectNodeDto> restful = projectService.reactFileList(projectName, ProjectManagerConstants.BIZ);
+        List<ProjectNodeDto> result = ProjectNodeUtil.searchByPrefix("CJ", restful.getData());
         return Restful.builder().data(result).build();
     }
 
