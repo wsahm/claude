@@ -1,38 +1,38 @@
-package com.sunsheen.mom.generate.controller;
+package com.sunsheen.mom.generate.controller.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleCreateDto;
-import com.sunsheen.mom.generate.service.ObjectService;
+import com.sunsheen.mom.generate.service.object.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "场景下的对象属性操作")
+@Tag(name = "角色")
 @RestController
-@RequestMapping("object")
-public class ObjectController {
+@RequestMapping("object/role")
+public class RoleController {
 
-    private final ObjectService objectService;
+    private final RoleService roleService;
 
-    public ObjectController(ObjectService objectService) {
-        this.objectService = objectService;
+    public RoleController(RoleService roleService) {
+        this.roleService = roleService;
     }
 
     @Operation(summary = "获取角色数据信息")
-    @GetMapping("role/all")
+    @GetMapping("all")
     public Restful getRole(@RequestParam String projectName, @RequestParam String fullPath) {
-        return objectService.getRoleAll(projectName, fullPath);
+        return roleService.getAll(projectName, fullPath);
     }
 
     @Operation(summary = "创建角色")
-    @PostMapping("role/create")
+    @PostMapping("create")
     public Restful createRole(@RequestBody RoleCreateDto roleCreateDto) {
-        return objectService.createRole(roleCreateDto);
+        return roleService.create(roleCreateDto);
     }
 
     @Operation(summary = "修改角色")
-    @PutMapping("role/update")
+    @PutMapping("update")
     public Restful updateRole(@RequestBody RoleCreateDto roleCreateDto) {
-        return objectService.updateRole(roleCreateDto);
+        return roleService.update(roleCreateDto);
     }
 }

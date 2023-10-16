@@ -67,6 +67,10 @@ public class ProjectManagerConstants {
 
     public final static String SUFFIX_ROLE_INFO = ".role.info";
 
+    public final static String SUFFIX_IN_SERVICE_INFO = ".iser.info";
+
+    public final static String SUFFIX_OUT_SERVICE_INFO = ".oser.info";
+
     public final static String PROJECT_GIT_FOLDER = ".git";
 
     public static final String COMMIT_HISTORY_LOG = "commit-history.log";

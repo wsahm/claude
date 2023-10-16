@@ -1,0 +1,86 @@
+package com.sunsheen.mom.generate.service.impl.object;
+
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.object.InServiceService;
+import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import org.springframework.stereotype.Service;
+
+import java.io.File;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class InServiceServiceImpl implements InServiceService {
+
+
+    private final GlobalProperties globalProperties;
+
+    public InServiceServiceImpl(GlobalProperties globalProperties) {
+        this.globalProperties = globalProperties;
+    }
+
+    @Override
+    public Restful getAll(String projectName, String fullPath) {
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        List<InServiceDto> inServiceDtos = new ArrayList<>();
+        String parent = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        File[] files = FileUtil.ls(parent);
+        for (File file : files) {
+            if (file.isFile()) {
+                String fileName = file.getName();
+                if (fileName.startsWith("DX.I")) {
+                    String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+                    InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
+                    inServiceDtos.add(inServiceDto);
+                }
+            }
+        }
+        return Restful.builder().msg("获取全部内部接口信息成功").data(inServiceDtos).build();
+    }
+
+    @Override
+    public Restful create(InServiceCreateDto inServiceCreateDto) {
+        File project = Paths.get(globalProperties.getProject().getRootPath(), inServiceCreateDto.getProjectName()).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        String fileName = inServiceCreateDto.getInService().getName() + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
+        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER,
+                inServiceCreateDto.getFullPath(), fileName).toFile();
+        long dateTime = DateUtil.current();
+        if (StrUtil.isEmpty(inServiceCreateDto.getInService().getId())) {
+            inServiceCreateDto.getInService().setId(StrUtil.uuid().replace("-", ""));
+        }
+        for (InServiceDto.Attribute attribute : inServiceCreateDto.getInService().getAttributes()) {
+            if (StrUtil.isEmpty(attribute.getId())) {
+                attribute.setId(StrUtil.uuid().replace("-", ""));
+            }
+        }
+        inServiceCreateDto.getInService().setId(StrUtil.uuid().replace("-", ""));
+        inServiceCreateDto.getInService().setUpdateTime(dateTime);
+        inServiceCreateDto.getInService().setCreateTime(dateTime);
+        FileUtil.writeString(JSON.toJSONString(inServiceCreateDto.getInService()), file, CharsetUtil.CHARSET_UTF_8);
+        String projectRelativePath = Paths.get(inServiceCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, inServiceCreateDto.getFullPath()).toString();
+        ProjectNodeUtil.updateDotProject(project.getAbsolutePath(), projectRelativePath, fileName, inServiceCreateDto.getInService().getAsName());
+        return Restful.builder().msg("新建内部接口成功").build();
+    }
+
+    @Override
+    public Restful update(InServiceCreateDto inServiceCreateDto) {
+        return null;
+    }
+
+}

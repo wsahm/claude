@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.pojo.dto.object.role;
 
-import com.sunsheen.mom.generate.pojo.dto.ObjectRoleDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,5 +17,5 @@ public class RoleCreateDto {
     private String projectName;
 
     @Schema(title = "角色详细信息")
-    private ObjectRoleDto objectRole;
+    private RoleDto role;
 }
