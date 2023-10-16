@@ -57,7 +57,7 @@ mom:
   iam:
     url: 172.18.130.106:8686
   task-panel:
-    url: http://gateway.das.sunsheen.cn/task-manage
+    url: http://gateway.das.sunsheen.cn
 
 # 日志配置
 #logging:

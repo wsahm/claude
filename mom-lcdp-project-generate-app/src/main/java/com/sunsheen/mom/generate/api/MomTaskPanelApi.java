@@ -22,15 +22,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 @FeignClient(name = "mom.task-panel", url = "${task-panel.url}")
 public interface MomTaskPanelApi {
 	
-	@GetMapping("/list/{projectId}")
+	@GetMapping("/task-manage/task/list/{projectId}")
 	ResponseEntity<String> getTaskAll(@PathVariable("projectId") String projectId);
 
 	@PostMapping("/task-manage/task/addTask")
 	ResponseEntity<String> addTask(@RequestBody List<Map<String, Object>> formdataList);
 	
-	@PostMapping("updateTask")
+	@PostMapping("/task-manage/task/updateTask")
 	ResponseEntity<String> updateTask(@RequestBody Map<String, Object> formdata) ;
 	
-	@DeleteMapping("/delTask/{taskId}")
+	@DeleteMapping("/task-manage/task/delTask/{taskId}")
 	ResponseEntity<String> delTask(@PathVariable("taskId") String taskId);
 }
