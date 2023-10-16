@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.controller;
+package com.sunsheen.mom.generate.controller.vcs;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.CommitListDto;
-import com.sunsheen.mom.generate.service.LogService;
+import com.sunsheen.mom.generate.service.VcsLogService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,13 +21,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @Tag(name = "代码日志管理")
 @RestController
-@RequestMapping("/log")
-public class LogController {
+@RequestMapping("vcs/log")
+public class VcsLogController {
 	
-	private LogService logService;
+	private VcsLogService vcsLogService;
 	
-	public LogController(LogService logService) {
-		this.logService = logService;
+	public VcsLogController(VcsLogService vcsLogService) {
+		this.vcsLogService = vcsLogService;
 	}
 	
 	
@@ -35,7 +35,7 @@ public class LogController {
 	@GetMapping("/commit/history")
 	public Restful getCommitHistory(CommitListDto commitListDto) {
 		
-		return logService.getCommitHistory(commitListDto);
+		return vcsLogService.getCommitHistory(commitListDto);
 	}
 	
 

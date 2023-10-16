@@ -63,19 +63,19 @@ public class SceneServiceImpl implements SceneService {
         String projectAbsolutelyPath = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, parentFullPath).toString();
         ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, projectRelativePath);
         String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_JONS_PATH);
-        String infoName = name + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_SCEN_INFO;
-        fileContent = fileContent.replace("${scene.cfg}", name + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_SCEN_CFG)
+        name = name + "_" + DateUtil.current();
+        String infoName = name + ProjectManagerConstants.SUFFIX_SCEN_INFO;
+        fileContent = fileContent.replace("${scene.cfg}", name + ProjectManagerConstants.SUFFIX_SCEN_CFG)
                 .replace("${scene.info}", infoName)
-                .replace("${scene.iml}", name + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_SCEN_IML)
-                .replace("${scene_content.scene}", name + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_SCEN)
+                .replace("${scene.iml}", name + ProjectManagerConstants.SUFFIX_SCEN_IML)
+                .replace("${scene_content.scene}", name + ProjectManagerConstants.SUFFIX_SCEN)
                 .replace("${as_name.scene}", asName + ProjectManagerConstants.SUFFIX_SCEN.substring(ProjectManagerConstants.SUFFIX_SCEN.lastIndexOf(".")))
                 .replace("${as_name.cfg}", asName + ProjectManagerConstants.SUFFIX_SCEN_CFG.substring(ProjectManagerConstants.SUFFIX_SCEN_CFG.lastIndexOf(".")))
                 .replace("${as_name.info}", asName + ProjectManagerConstants.SUFFIX_SCEN_INFO.substring(ProjectManagerConstants.SUFFIX_SCEN_INFO.lastIndexOf(".")))
                 .replace("${as_name.iml}", asName + ProjectManagerConstants.SUFFIX_SCEN_IML.substring(ProjectManagerConstants.SUFFIX_SCEN_IML.lastIndexOf(".")));
         ProjectNodeDto p2 = JSON.parseObject(fileContent, ProjectNodeDto.class);
         p2.setAsName(asName);
-        String sceneName = name + "_" + DateUtil.current();
-        p2.setName(sceneName);
+        p2.setName(name);
         p1.putDirectorie(p2);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());
         ProjectNodeDto rootNode = new ProjectNodeDto(projectAbsolutelyPath);
@@ -83,11 +83,11 @@ public class SceneServiceImpl implements SceneService {
         projectCreateDto.setProjectName(projectName);
         ProjectNodeUtil.createNode(globalProperties.getProject().getRootPath(), rootNode, p2, projectCreateDto, false);
         //将新建场景的数据信息写入到info文件下
-        File infoFile = Paths.get(projectAbsolutelyPath, sceneName, infoName).toFile();
+        File infoFile = Paths.get(projectAbsolutelyPath, name, infoName).toFile();
         InfoFileMetadata infoFileMetadata = new InfoFileMetadata();
         InfoFileMetadata.Describe describe = new InfoFileMetadata.Describe();
         describe.setId(StrUtil.uuid().replace("-", ""));
-        describe.setName(name);
+        describe.setName(name.substring(0, name.indexOf("_")));
         describe.setAsName(asName);
         describe.setVersion("1.0");
         describe.setDesc(sceneCreateDto.getDesc());

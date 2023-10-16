@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.controller;
+package com.sunsheen.mom.generate.controller.vcs;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.VcsCodeService;

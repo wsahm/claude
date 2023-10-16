@@ -16,8 +16,8 @@ public class HpkTest {
 
     @Test
     public void zip() {
-        String srcPath = "/Users/wu_tengda/work/mom_project_workspace/test999/src/main/biz";
-        String outDir = "/Users/wu_tengda/work/mom_project_workspace/test999/tmp/test999.hpk";
+        String srcPath = "/Users/wu_tengda/Desktop/YW.S.0000.SCYX_1697386328578";
+        String outDir = "/Users/wu_tengda/Desktop/YW.S.0000.SCYX_1697386328578.hpk";
         File zipFile = ZipUtil.zip(srcPath, outDir);
         System.out.println(zipFile.getAbsolutePath());
     }

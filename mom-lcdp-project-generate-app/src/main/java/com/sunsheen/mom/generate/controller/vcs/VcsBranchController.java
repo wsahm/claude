@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.controller;
+package com.sunsheen.mom.generate.controller.vcs;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;

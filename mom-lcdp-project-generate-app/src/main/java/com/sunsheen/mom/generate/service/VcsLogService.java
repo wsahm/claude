@@ -14,7 +14,7 @@ import com.sunsheen.mom.generate.pojo.dto.CommitListDto;
  * @Date 2023年10月7日
  * @Type LogService
  */
-public interface LogService {
+public interface VcsLogService {
 
 	/**
 	 * 获取提交记录

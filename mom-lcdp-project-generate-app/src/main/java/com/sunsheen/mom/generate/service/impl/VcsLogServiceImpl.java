@@ -17,7 +17,7 @@ import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.CommitHistoryDto;
 import com.sunsheen.mom.generate.pojo.dto.CommitListDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.LogService;
+import com.sunsheen.mom.generate.service.VcsLogService;
 
 /**
  * @author zhengfan
@@ -25,10 +25,10 @@ import com.sunsheen.mom.generate.service.LogService;
  * @Type LogServiceImpl
  */
 @Service
-public class LogServiceImpl implements LogService {
+public class VcsLogServiceImpl implements VcsLogService {
 	private final GlobalProperties globalProperties;
 
-	public LogServiceImpl(GlobalProperties globalProperties) {
+	public VcsLogServiceImpl(GlobalProperties globalProperties) {
 		this.globalProperties = globalProperties;
 	}
 
