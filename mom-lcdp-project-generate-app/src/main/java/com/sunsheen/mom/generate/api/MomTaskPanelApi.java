@@ -1,0 +1,36 @@
+/**
+ * 
+ */
+package com.sunsheen.mom.generate.api;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+/**
+ * @author zhengfan
+ * @Date 2023年10月16日
+ * @Type MomTaskPanelApi
+ */
+@FeignClient(name = "mom.task-panel", url = "${task-panel.url}")
+public interface MomTaskPanelApi {
+	
+	@GetMapping("/list/{projectId}")
+	ResponseEntity<String> getTaskAll(@PathVariable("projectId") String projectId);
+
+	@PostMapping("/task-manage/task/addTask")
+	ResponseEntity<String> addTask(@RequestBody List<Map<String, Object>> formdataList);
+	
+	@PostMapping("updateTask")
+	ResponseEntity<String> updateTask(@RequestBody Map<String, Object> formdata) ;
+	
+	@DeleteMapping("/delTask/{taskId}")
+	ResponseEntity<String> delTask(@PathVariable("taskId") String taskId);
+}

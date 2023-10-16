@@ -56,6 +56,8 @@ mom:
     manager-app-id: bf57462679504d49b252f94e1eecc14a
   iam:
     url: 172.18.130.106:8686
+  task-panel:
+    url: http://gateway.das.sunsheen.cn/task-manage
 
 # 日志配置
 #logging:
