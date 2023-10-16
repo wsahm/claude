@@ -6,7 +6,9 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.DasRegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
@@ -25,10 +27,13 @@ import java.util.List;
 public class InServiceServiceImpl implements InServiceService {
 
 
+    private final DasRegistryApi dasRegistryApi;
+
     private final GlobalProperties globalProperties;
 
-    public InServiceServiceImpl(GlobalProperties globalProperties) {
+    public InServiceServiceImpl(GlobalProperties globalProperties, DasRegistryApi dasRegistryApi) {
         this.globalProperties = globalProperties;
+        this.dasRegistryApi = dasRegistryApi;
     }
 
     @Override
@@ -114,8 +119,8 @@ public class InServiceServiceImpl implements InServiceService {
 
     @Override
     public Restful getDasService() {
-
-        return null;
+        List<DasServiceProviderDto> dasServiceProviderDto = dasRegistryApi.getProviders("工程管理服务").getBody();
+        return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDto).build();
     }
 
 }
