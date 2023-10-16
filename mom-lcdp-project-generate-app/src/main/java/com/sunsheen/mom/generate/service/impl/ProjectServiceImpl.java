@@ -227,7 +227,6 @@ public class ProjectServiceImpl implements ProjectService {
             return Restful.<ProjectNodeDto>builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String root = Paths.get(fullPath).getName(0).toString();
-        String fileName = Paths.get(fullPath).getFileName().toString();
         File dotImlFile = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
         String iml = FileUtil.readString(dotImlFile, CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto imlNode = JSON.parseObject(iml, ProjectNodeDto.class);
@@ -239,7 +238,7 @@ public class ProjectServiceImpl implements ProjectService {
                 !root.equals(ProjectManagerConstants.BIZ)) {
             return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(result).build();
         }
-        result = ProjectNodeUtil.findNodeByName(result, fileName);
+        result = ProjectNodeUtil.findNodeByFullPath(result, fullPath);
         return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(result).build();
     }
 
