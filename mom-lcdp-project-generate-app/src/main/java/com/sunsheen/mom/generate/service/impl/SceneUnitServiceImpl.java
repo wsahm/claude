@@ -74,7 +74,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         describe.setName(name.substring(0, name.indexOf("_")));
         describe.setAsName(asName);
         describe.setVersion("1.0");
-        describe.setDesc(sceneUnitCreateDto.getDesc());
+        describe.setDesc(sceneUnitCreateDto.getDescribe());
         describe.setCreateUserId(sceneUnitCreateDto.getCreateUserId());
         long dateTime = DateUtil.current();
         describe.setCreateTime(dateTime);

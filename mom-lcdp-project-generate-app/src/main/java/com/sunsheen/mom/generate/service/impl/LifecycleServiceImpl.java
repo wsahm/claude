@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
+import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.LifecycleService;
 import org.slf4j.Logger;
@@ -16,10 +17,6 @@ public class LifecycleServiceImpl implements LifecycleService {
 
     private static final Logger logger = LoggerFactory.getLogger(LifecycleServiceImpl.class);
 
-    private final static String PROJECT_TYPE_JAVA = "java";
-    private final static String PROJECT_TYPE_REACT = "react";
-    private final static String PROJECT_BUILD_WEB = "web";
-
     private final GlobalProperties globalProperties;
 
     public LifecycleServiceImpl(GlobalProperties globalProperties) {
@@ -33,11 +30,11 @@ public class LifecycleServiceImpl implements LifecycleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        if (PROJECT_TYPE_JAVA.equals(projectType)) {
+        if (ProjectManagerConstants.JAVA.equals(projectType)) {
             return buildJavaProject(project.getAbsolutePath());
-        } else if (PROJECT_TYPE_REACT.equals(projectType)) {
+        } else if (ProjectManagerConstants.REACT.equals(projectType)) {
             return buildReactProject(project.getAbsolutePath());
-        } else if (PROJECT_BUILD_WEB.equals(projectType)) {
+        } else if (ProjectManagerConstants.WEB.equals(projectType)) {
             return buildWebProject(project.getAbsolutePath());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持" + projectType + "类型的项目编译").build();
@@ -50,11 +47,11 @@ public class LifecycleServiceImpl implements LifecycleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        if (PROJECT_TYPE_JAVA.equals(projectType)) {
+        if (ProjectManagerConstants.JAVA.equals(projectType)) {
             return packageJavaProject(project.getAbsolutePath());
-        } else if (PROJECT_TYPE_REACT.equals(projectType)) {
+        } else if (ProjectManagerConstants.REACT.equals(projectType)) {
             return packageReactProject(project.getAbsolutePath());
-        } else if (PROJECT_BUILD_WEB.equals(projectType)) {
+        } else if (ProjectManagerConstants.WEB.equals(projectType)) {
             return packageWebProject(project.getAbsolutePath());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持" + projectType + "类型的项目打包").build();
@@ -72,11 +69,11 @@ public class LifecycleServiceImpl implements LifecycleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        if (PROJECT_TYPE_JAVA.equals(projectType)) {
+        if (ProjectManagerConstants.JAVA.equals(projectType)) {
             return clearJavaProject(project.getAbsolutePath());
-        } else if (PROJECT_TYPE_REACT.equals(projectType)) {
+        } else if (ProjectManagerConstants.REACT.equals(projectType)) {
             return clearReactProject(project.getAbsolutePath());
-        } else if (PROJECT_BUILD_WEB.equals(projectType)) {
+        } else if (ProjectManagerConstants.WEB.equals(projectType)) {
             return clearWebProject(project.getAbsolutePath());
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg("不支持" + projectType + "类型的项目编译").build();

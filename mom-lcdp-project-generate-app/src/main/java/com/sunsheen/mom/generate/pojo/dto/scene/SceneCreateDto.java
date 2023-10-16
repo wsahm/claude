@@ -23,7 +23,7 @@ public class SceneCreateDto {
     private String asName;
 
     @Schema(title = "描述")
-    private String desc;
+    private String describe;
 
     @Schema(title = "创建人ID")
     private String createUserId;

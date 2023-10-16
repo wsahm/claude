@@ -193,7 +193,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (OPERATE_TYPE_ADD.equals(operate)) {
             fileAdd(file, reactFile);
             //然后修改树形映射关系
-            updateDotProject(projectPath, projectRelativePath, file.getOriginalFilename(), asName);
+            ProjectNodeUtil.updateDotProject(projectPath, projectRelativePath, file.getOriginalFilename(), asName);
         } else if (OPERATE_TYPE_UPDATE.equals(operate)) {
             fileAdd(file, reactFile);
         } else if (OPERATE_TYPE_DELETE.equals(operate)) {
@@ -643,37 +643,6 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
         ProjectNodeUtil.deleteFileToNode(projectNodeDto, fileFolder, newFileNode);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path1);
-    }
-
-    private void updateDotProject(String projectPath, String folder, String fileName, String asName) {
-        ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
-        newFileNode.setAsName(asName);
-        if (StrUtil.isEmpty(asName)) {
-            newFileNode.setAsName(fileName);
-        }
-        newFileNode.setFullPath(folder + File.separator + fileName);
-        Path path1 = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
-        ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
-        addFileToNode(projectNodeDto, folder, newFileNode);
-        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path1);
-    }
-
-    private boolean addFileToNode(ProjectNodeDto currentNode, String targetFillPath, ProjectNodeDto.FileNode newFileNode) {
-        if (currentNode.getFullPath().equals(targetFillPath)) {
-            // 找到目标节点，将新文件节点添加到目标节点的文件列表中
-            currentNode.putFile(newFileNode);
-            return true; // 返回成功
-        } else {
-            // 递归搜索子节点
-            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
-                boolean added = addFileToNode(subDirectory, targetFillPath, newFileNode);
-                if (added) {
-                    return true; // 如果在子节点中找到目标节点，返回成功
-                }
-            }
-            return false; // 如果在当前节点及其子节点中都未找到目标节点，返回失败
-        }
     }
 
     private void fileAdd(MultipartFile file, File file1) {

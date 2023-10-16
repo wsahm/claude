@@ -92,7 +92,7 @@ public class SceneServiceImpl implements SceneService {
         describe.setName(name.substring(0, name.indexOf("_")));
         describe.setAsName(asName);
         describe.setVersion("1.0");
-        describe.setDesc(sceneCreateDto.getDesc());
+        describe.setDesc(sceneCreateDto.getDescribe());
         describe.setCreateUserId(sceneCreateDto.getCreateUserId());
         long dateTime = DateUtil.current();
         describe.setCreateTime(dateTime);

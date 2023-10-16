@@ -41,6 +41,8 @@ public class ProjectManagerConstants {
 
     public final static String REACT = "react";
 
+    public final static String WEB = "web";
+
     public final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
 
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ;
@@ -62,6 +64,8 @@ public class ProjectManagerConstants {
     public final static String SUFFIX_UNIT_INFO = ".unit.info";
 
     public final static String SUFFIX_UNIT_IML = ".unit.iml";
+
+    public final static String SUFFIX_ROLE_INFO = ".role.info";
 
     public final static String PROJECT_GIT_FOLDER = ".git";
 

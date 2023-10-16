@@ -4,6 +4,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
@@ -150,12 +151,45 @@ public class ProjectNodeUtil {
         FileUtil.writeString(JSON.toJSONString(projectNodeDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
+    public static void updateDotProject(String projectPath, String folder, String fileName, String asName) {
+        ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
+        newFileNode.setAsName(asName);
+        if (StrUtil.isEmpty(asName)) {
+            newFileNode.setAsName(fileName);
+        }
+        newFileNode.setFullPath(folder + File.separator + fileName);
+        Path path1 = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto projectNodeDto = JSON.parseObject(projectInfo, ProjectNodeDto.class);
+        addFileToNode(projectNodeDto, folder, newFileNode);
+        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path1);
+    }
+
+    public static boolean addFileToNode(ProjectNodeDto currentNode, String targetFillPath, ProjectNodeDto.FileNode newFileNode) {
+        if (currentNode.getFullPath().equals(targetFillPath)) {
+            // 找到目标节点，将新文件节点添加到目标节点的文件列表中
+            currentNode.putFile(newFileNode);
+            return true; // 返回成功
+        } else {
+            // 递归搜索子节点
+            for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
+                boolean added = addFileToNode(subDirectory, targetFillPath, newFileNode);
+                if (added) {
+                    // 如果在子节点中找到目标节点，返回成功
+                    return true;
+                }
+            }
+            // 如果在当前节点及其子节点中都未找到目标节点，返回失败
+            return false;
+        }
+    }
+
 
     /**
      * 读取工程师结构
      *
-     * @param file
-     * @return
+     * @PARAM FILE
+     * @RETURN
      */
     public static ProjectNodeDto readIml(File file) {
         String imlJson = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
