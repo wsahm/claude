@@ -16,6 +16,10 @@ public class DataDto {
     @Schema(description = "唯一ID")
     private String id;
 
+    @Schema(description = "文件名")
+    @JSONField(name = "full_path")
+    private String fullPath;
+
     @Schema(title = "物质编码")
     private String name;
 

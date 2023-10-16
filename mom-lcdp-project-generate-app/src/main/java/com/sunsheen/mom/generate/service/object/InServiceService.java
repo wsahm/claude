@@ -10,4 +10,6 @@ public interface InServiceService {
     Restful create(InServiceCreateDto inServiceCreateDto);
 
     Restful update(InServiceCreateDto inServiceCreateDto);
+
+    Restful getDasService();
 }

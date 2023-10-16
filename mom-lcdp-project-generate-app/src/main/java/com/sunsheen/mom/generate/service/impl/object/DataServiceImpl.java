@@ -55,13 +55,14 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful create(DataCreateDto dataCreateDto) {
+        String fullPath = dataCreateDto.getFullPath();
         File project = Paths.get(globalProperties.getProject().getRootPath(), dataCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String fileName = dataCreateDto.getData().getName() + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
         File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER,
-                dataCreateDto.getFullPath(), fileName).toFile();
+                fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(dataCreateDto.getData().getId())) {
             dataCreateDto.getData().setId(StrUtil.uuid().replace("-", ""));
@@ -71,11 +72,12 @@ public class DataServiceImpl implements DataService {
                 attribute.setId(StrUtil.uuid().replace("-", ""));
             }
         }
+        dataCreateDto.getData().setFullPath(Paths.get(fullPath, fileName).toString());
         dataCreateDto.getData().setId(StrUtil.uuid().replace("-", ""));
         dataCreateDto.getData().setUpdateTime(dateTime);
         dataCreateDto.getData().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(dataCreateDto.getData()), file, CharsetUtil.CHARSET_UTF_8);
-        String projectRelativePath = Paths.get(dataCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, dataCreateDto.getFullPath()).toString();
+        String projectRelativePath = Paths.get(dataCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
         ProjectNodeUtil.updateDotProject(project.getAbsolutePath(), projectRelativePath, fileName, dataCreateDto.getData().getAsName());
         return Restful.builder().msg("新建数据对象成功").build();
     }
@@ -92,13 +94,14 @@ public class DataServiceImpl implements DataService {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         DataDto dataDto = JSON.parseObject(content, DataDto.class);
         dataDto.setName(dataCreateDto.getData().getName());
+        String fileName = Paths.get(fullPath).getFileName().toString();
+        String newName = dataDto.getName() + fileName.substring(fileName.indexOf("_"));
+        dataDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         dataDto.setAsName(dataCreateDto.getData().getAsName());
         dataDto.setDescribe(dataCreateDto.getData().getDescribe());
         dataDto.setAttributes(dataCreateDto.getData().getAttributes());
         dataDto.setUpdateTime(DateUtil.current());
         FileUtil.writeString(JSON.toJSONString(dataDto), file, CharsetUtil.CHARSET_UTF_8);
-        String fileName = Paths.get(fullPath).getFileName().toString();
-        String newName = dataDto.getName() + fileName.substring(fileName.indexOf("_"));
         //修改文件名字
         FileUtil.rename(file, newName, false);
         ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);

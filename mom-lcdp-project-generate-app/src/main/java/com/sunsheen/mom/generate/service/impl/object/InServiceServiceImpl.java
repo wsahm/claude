@@ -55,13 +55,13 @@ public class InServiceServiceImpl implements InServiceService {
 
     @Override
     public Restful create(InServiceCreateDto inServiceCreateDto) {
+        String fullPath = inServiceCreateDto.getFullPath();
         File project = Paths.get(globalProperties.getProject().getRootPath(), inServiceCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String fileName = inServiceCreateDto.getInService().getName() + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER,
-                inServiceCreateDto.getFullPath(), fileName).toFile();
+        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(inServiceCreateDto.getInService().getId())) {
             inServiceCreateDto.getInService().setId(StrUtil.uuid().replace("-", ""));
@@ -71,11 +71,12 @@ public class InServiceServiceImpl implements InServiceService {
                 attribute.setId(StrUtil.uuid().replace("-", ""));
             }
         }
+        inServiceCreateDto.getInService().setFullPath(Paths.get(fullPath, fileName).toString());
         inServiceCreateDto.getInService().setId(StrUtil.uuid().replace("-", ""));
         inServiceCreateDto.getInService().setUpdateTime(dateTime);
         inServiceCreateDto.getInService().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(inServiceCreateDto.getInService()), file, CharsetUtil.CHARSET_UTF_8);
-        String projectRelativePath = Paths.get(inServiceCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, inServiceCreateDto.getFullPath()).toString();
+        String projectRelativePath = Paths.get(inServiceCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
         ProjectNodeUtil.updateDotProject(project.getAbsolutePath(), projectRelativePath, fileName, inServiceCreateDto.getInService().getAsName());
         return Restful.builder().msg("新建内部接口成功").build();
     }
@@ -92,14 +93,15 @@ public class InServiceServiceImpl implements InServiceService {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
         inServiceDto.setName(inServiceCreateDto.getInService().getName());
+        String fileName = Paths.get(fullPath).getFileName().toString();
+        String newName = inServiceDto.getName() + fileName.substring(fileName.indexOf("_"));
+        inServiceDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         inServiceDto.setAsName(inServiceCreateDto.getInService().getAsName());
         inServiceDto.setDescribe(inServiceCreateDto.getInService().getDescribe());
         inServiceDto.setBind(inServiceCreateDto.getInService().getBind());
         inServiceDto.setAttributes(inServiceCreateDto.getInService().getAttributes());
         inServiceDto.setUpdateTime(DateUtil.current());
         FileUtil.writeString(JSON.toJSONString(inServiceDto), file, CharsetUtil.CHARSET_UTF_8);
-        String fileName = Paths.get(fullPath).getFileName().toString();
-        String newName = inServiceDto.getName() + fileName.substring(fileName.indexOf("_"));
         //修改文件名字
         FileUtil.rename(file, newName, false);
         ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);
@@ -108,6 +110,12 @@ public class InServiceServiceImpl implements InServiceService {
         Path iml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
         ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
         return Restful.builder().msg("修改内部接口成功").build();
+    }
+
+    @Override
+    public Restful getDasService() {
+
+        return null;
     }
 
 }

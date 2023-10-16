@@ -55,21 +55,22 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Restful create(RoleCreateDto roleCreateDto) {
+        String fullPath = roleCreateDto.getFullPath();
         File project = Paths.get(globalProperties.getProject().getRootPath(), roleCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String fileName = roleCreateDto.getRole().getName() + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER,
-                roleCreateDto.getFullPath(), fileName).toFile();
+        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(roleCreateDto.getRole().getId())) {
             roleCreateDto.getRole().setId(StrUtil.uuid().replace("-", ""));
         }
+        roleCreateDto.getRole().setFullPath(Paths.get(fullPath, fileName).toString());
         roleCreateDto.getRole().setUpdateTime(dateTime);
         roleCreateDto.getRole().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(roleCreateDto.getRole()), file, CharsetUtil.CHARSET_UTF_8);
-        String projectRelativePath = Paths.get(roleCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, roleCreateDto.getFullPath()).toString();
+        String projectRelativePath = Paths.get(roleCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
         ProjectNodeUtil.updateDotProject(project.getAbsolutePath(), projectRelativePath, fileName, roleCreateDto.getRole().getAsName());
         return Restful.builder().msg("新建角色成功").build();
     }
@@ -87,12 +88,13 @@ public class RoleServiceImpl implements RoleService {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         RoleDto roleDto = JSON.parseObject(content, RoleDto.class);
         roleDto.setName(roleCreateDto.getRole().getName());
+        String fileName = Paths.get(fullPath).getFileName().toString();
+        String newName = roleDto.getName() + fileName.substring(fileName.indexOf("_"));
+        roleDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         roleDto.setAsName(roleCreateDto.getRole().getAsName());
         roleDto.setDescribe(roleCreateDto.getRole().getDescribe());
         roleDto.setUpdateTime(DateUtil.current());
         FileUtil.writeString(JSON.toJSONString(roleDto), file, CharsetUtil.CHARSET_UTF_8);
-        String fileName = Paths.get(fullPath).getFileName().toString();
-        String newName = roleDto.getName() + fileName.substring(fileName.indexOf("_"));
         //修改文件名字
         FileUtil.rename(file, newName, false);
         ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);

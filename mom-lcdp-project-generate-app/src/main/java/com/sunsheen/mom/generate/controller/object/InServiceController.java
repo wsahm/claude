@@ -35,4 +35,10 @@ public class InServiceController {
     public Restful updateInService(@RequestBody InServiceCreateDto inServiceCreateDto) {
         return inServiceService.update(inServiceCreateDto);
     }
+
+    @Operation(summary = "查询das注册中心的接口")
+    @GetMapping("das-service")
+    public Restful getDasService() {
+        return inServiceService.getDasService();
+    }
 }
