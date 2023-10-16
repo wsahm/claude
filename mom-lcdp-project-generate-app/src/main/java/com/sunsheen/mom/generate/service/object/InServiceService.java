@@ -11,5 +11,5 @@ public interface InServiceService {
 
     Restful update(InServiceCreateDto inServiceCreateDto);
 
-    Restful getDasService();
+    Restful getDasService(String projectName);
 }

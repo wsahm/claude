@@ -36,9 +36,9 @@ public class InServiceController {
         return inServiceService.update(inServiceCreateDto);
     }
 
-    @Operation(summary = "查询das注册中心的接口")
+    @Operation(summary = "根据工程名字,查询das注册中心的接口")
     @GetMapping("das-service")
-    public Restful getDasService() {
-        return inServiceService.getDasService();
+    public Restful getDasService(@RequestParam String projectName) {
+        return inServiceService.getDasService(projectName);
     }
 }

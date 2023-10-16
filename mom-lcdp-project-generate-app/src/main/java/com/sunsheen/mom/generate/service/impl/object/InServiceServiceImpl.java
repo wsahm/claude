@@ -118,8 +118,8 @@ public class InServiceServiceImpl implements InServiceService {
     }
 
     @Override
-    public Restful getDasService() {
-        List<DasServiceProviderDto> dasServiceProviderDto = dasRegistryApi.getProviders("工程管理服务").getBody();
+    public Restful getDasService(String projectName) {
+        List<DasServiceProviderDto> dasServiceProviderDto = dasRegistryApi.getProviders(projectName).getBody();
         return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDto).build();
     }
 
