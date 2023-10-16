@@ -3,7 +3,6 @@
  */
 package com.sunsheen.mom.generate.controller.vcs;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,8 +23,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("vcs/branch")
 public class VcsBranchController {
-	@Autowired
-	private VcsBranchService vcsBranchService;
+	
+	private final VcsBranchService vcsBranchService;
+	
+	public VcsBranchController(VcsBranchService vcsBranchService) {
+		this.vcsBranchService = vcsBranchService;
+	}
 	
 	@Operation(summary = "分支列表")
 	@GetMapping("all/{projectName}")
