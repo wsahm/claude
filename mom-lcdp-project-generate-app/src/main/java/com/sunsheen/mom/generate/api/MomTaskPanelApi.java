@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
  * @Date 2023年10月16日
  * @Type MomTaskPanelApi
  */
-@FeignClient(name = "mom.task-panel", url = "${task-panel.url}")
+@FeignClient(name = "mom.task-panel", url = "${mom.task-panel.url}")
 public interface MomTaskPanelApi {
 	
 	@GetMapping("/task-manage/task/list/{projectId}")
