@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.service;
+package com.sunsheen.mom.generate.service.vcs;
 
 import com.sunsheen.mom.common.pojo.Restful;
 

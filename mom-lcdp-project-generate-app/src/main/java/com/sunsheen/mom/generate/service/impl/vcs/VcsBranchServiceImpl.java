@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.service.impl;
+package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 import java.util.List;
@@ -9,10 +9,9 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.google.j2objc.annotations.AutoreleasePool;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.VcsBranchService;
+import com.sunsheen.mom.generate.service.vcs.VcsBranchService;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 

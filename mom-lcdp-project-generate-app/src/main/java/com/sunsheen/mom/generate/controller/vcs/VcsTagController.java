@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.service.VcsTagService;
+import com.sunsheen.mom.generate.service.vcs.VcsTagService;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 
 import io.swagger.v3.oas.annotations.Operation;

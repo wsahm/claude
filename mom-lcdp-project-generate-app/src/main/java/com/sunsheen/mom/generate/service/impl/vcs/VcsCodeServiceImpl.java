@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.service.impl;
+package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.io.File;
 import java.nio.file.Paths;
@@ -17,7 +17,7 @@ import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.CommitHistoryDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
-import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.service.vcs.VcsCodeService;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 

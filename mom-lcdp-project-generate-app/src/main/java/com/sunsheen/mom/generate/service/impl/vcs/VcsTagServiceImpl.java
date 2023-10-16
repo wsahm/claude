@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.service.impl;
+package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 
@@ -10,12 +10,11 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.VcsTagService;
+import com.sunsheen.mom.generate.service.vcs.VcsTagService;
 import com.sunsheen.mom.version.common.constants.CodeConstants;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
 
 import cn.hutool.core.text.CharSequenceUtil;
 
