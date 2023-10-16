@@ -61,7 +61,6 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String DOT_BASE_SOURCE = ".base_source";
     private final static String DOT_BASE_SOURCE_IML = ".base_source.iml";
     private final static String SCENE = "scene";
-    private final static String SUB_SCENE = "sub_scene";
 
     private final static String OPERATE_TYPE_DELETE = "delete";
     private final static String OPERATE_TYPE_ADD = "add";

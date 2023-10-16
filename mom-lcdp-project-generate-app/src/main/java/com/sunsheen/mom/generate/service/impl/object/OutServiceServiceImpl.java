@@ -7,7 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
-import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -16,6 +16,7 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +37,7 @@ public class OutServiceServiceImpl implements OutServiceService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        List<InServiceDto> inServiceDtos = new ArrayList<>();
+        List<OutServiceDto> outServiceDtos = new ArrayList<>();
         String parent = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
         File[] files = FileUtil.ls(parent);
         for (File file : files) {
@@ -44,12 +45,12 @@ public class OutServiceServiceImpl implements OutServiceService {
                 String fileName = file.getName();
                 if (fileName.startsWith("DX.O")) {
                     String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-                    InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
-                    inServiceDtos.add(inServiceDto);
+                    OutServiceDto outServiceDto = JSON.parseObject(content, OutServiceDto.class);
+                    outServiceDtos.add(outServiceDto);
                 }
             }
         }
-        return Restful.builder().msg("获取全部外部接口信息成功").data(inServiceDtos).build();
+        return Restful.builder().msg("获取全部外部接口信息成功").data(outServiceDtos).build();
     }
 
     @Override
@@ -80,7 +81,29 @@ public class OutServiceServiceImpl implements OutServiceService {
 
     @Override
     public Restful update(OutServiceCreateDto outServiceCreateDto) {
-        return null;
+        String fullPath = outServiceCreateDto.getFullPath();
+        String projectName = outServiceCreateDto.getProjectName();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        OutServiceDto outService = JSON.parseObject(content, OutServiceDto.class);
+        outService.setName(outServiceCreateDto.getOutService().getName());
+        outService.setAsName(outServiceCreateDto.getOutService().getAsName());
+        outService.setDescribe(outServiceCreateDto.getOutService().getDescribe());
+        outService.setBind(outServiceCreateDto.getOutService().getBind());
+        outService.setAttributes(outServiceCreateDto.getOutService().getAttributes());
+        outService.setUpdateTime(DateUtil.current());
+        FileUtil.writeString(JSON.toJSONString(outService), file, CharsetUtil.CHARSET_UTF_8);
+        String fileName = Paths.get(fullPath).getFileName().toString();
+        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(outService.getName() + fileName.substring(fileName.indexOf("_")));
+        fileNode.setAsName(outService.getAsName());
+        String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        Path iml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
+        return Restful.builder().msg("修改角色成功").build();
     }
 
 }

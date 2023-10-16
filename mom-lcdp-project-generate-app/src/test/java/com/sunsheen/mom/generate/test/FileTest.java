@@ -26,8 +26,8 @@ public class FileTest {
 
     @Test
     public void subStr() {
-        String a = "aaaa.scene.info";
-        System.out.println(a.substring(a.lastIndexOf(".")));
+        String a = "aaaa.scene_info";
+        System.out.println(a.substring(a.indexOf("_")));
     }
 
     @Test

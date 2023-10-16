@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -15,6 +16,7 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +77,25 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Restful update(RoleCreateDto roleCreateDto) {
-        return null;
+        File project = Paths.get(globalProperties.getProject().getRootPath(), roleCreateDto.getProjectName()).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, roleCreateDto.getFullPath()).toFile();
+        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        RoleDto roleDto = JSON.parseObject(content, RoleDto.class);
+        roleDto.setName(roleCreateDto.getRole().getName());
+        roleDto.setAsName(roleCreateDto.getRole().getAsName());
+        roleDto.setDescribe(roleCreateDto.getRole().getDescribe());
+        roleDto.setUpdateTime(DateUtil.current());
+        FileUtil.writeString(JSON.toJSONString(roleDto), file, CharsetUtil.CHARSET_UTF_8);
+        String fileName = Paths.get(roleCreateDto.getFullPath()).getFileName().toString();
+        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(roleDto.getName() + fileName.substring(fileName.indexOf("_")));
+        fileNode.setAsName(roleDto.getAsName());
+        String targetFullPath = Paths.get(roleCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, roleCreateDto.getFullPath()).toString();
+        Path iml = Paths.get(globalProperties.getProject().getRootPath(),
+                roleCreateDto.getProjectName(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
+        return Restful.builder().msg("修改角色成功").build();
     }
-
 }

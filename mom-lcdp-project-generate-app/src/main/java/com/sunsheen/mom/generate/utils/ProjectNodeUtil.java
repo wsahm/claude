@@ -267,6 +267,52 @@ public class ProjectNodeUtil {
         return result;
     }
 
+    /**
+     * 修改文件夹属性
+     *
+     * @return
+     */
+    public static ProjectNodeDto modifyNode(String fullPath, ProjectNodeDto newNode, Path imlPath) {
+        ProjectNodeDto currentNode = readIml(imlPath.toFile());
+        ProjectNodeDto projectNodeDto = findNodeByFullPath(currentNode, fullPath);
+        projectNodeDto.setName(newNode.getName());
+        projectNodeDto.setAsName(newNode.getAsName());
+        writeDotIml(JSON.toJSONString(currentNode), imlPath);
+        return currentNode;
+    }
+
+
+    /**
+     * 修改文件属性
+     */
+    public static ProjectNodeDto modifyFile(String fullPath, ProjectNodeDto.FileNode newFileNode, Path imlPath) {
+        ProjectNodeDto currentNode = readIml(imlPath.toFile());
+        ProjectNodeDto.FileNode fileNode = findFileByFullPath(currentNode, fullPath);
+        fileNode.setName(newFileNode.getName());
+        fileNode.setAsName(newFileNode.getAsName());
+        writeDotIml(JSON.toJSONString(currentNode), imlPath);
+        return currentNode;
+    }
+
+    /**
+     * 根据fullPath查找文件
+     */
+    public static ProjectNodeDto.FileNode findFileByFullPath(ProjectNodeDto node, String fullPath) {
+        for (ProjectNodeDto.FileNode fileNode : node.getFiles()) {
+            if (fileNode.getFullPath().equals(fullPath)) {
+                return fileNode;
+            }
+        }
+        for (ProjectNodeDto subNode : node.getDirectories()) {
+            ProjectNodeDto.FileNode foundNode = findFileByFullPath(subNode, fullPath);
+            if (foundNode != null) {
+                return foundNode;
+            }
+        }
+        return null;
+    }
+
+
     private static void searchByPrefixRecursive(String prefix, ProjectNodeDto node, List<ProjectNodeDto> result) {
         if (node.getName().startsWith(prefix)) {
             ProjectNodeDto p = new ProjectNodeDto(node.getFullPath(), node.getName());

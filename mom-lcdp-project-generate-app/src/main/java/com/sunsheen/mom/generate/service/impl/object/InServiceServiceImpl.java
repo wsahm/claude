@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -15,6 +16,7 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +82,29 @@ public class InServiceServiceImpl implements InServiceService {
 
     @Override
     public Restful update(InServiceCreateDto inServiceCreateDto) {
-        return null;
+        String fullPath = inServiceCreateDto.getFullPath();
+        String projectName = inServiceCreateDto.getProjectName();
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        if (!project.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        }
+        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
+        inServiceDto.setName(inServiceCreateDto.getInService().getName());
+        inServiceDto.setAsName(inServiceCreateDto.getInService().getAsName());
+        inServiceDto.setDescribe(inServiceCreateDto.getInService().getDescribe());
+        inServiceDto.setBind(inServiceCreateDto.getInService().getBind());
+        inServiceDto.setAttributes(inServiceCreateDto.getInService().getAttributes());
+        inServiceDto.setUpdateTime(DateUtil.current());
+        FileUtil.writeString(JSON.toJSONString(inServiceDto), file, CharsetUtil.CHARSET_UTF_8);
+        String fileName = Paths.get(fullPath).getFileName().toString();
+        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(inServiceDto.getName() + fileName.substring(fileName.indexOf("_")));
+        fileNode.setAsName(inServiceDto.getAsName());
+        String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        Path iml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
+        return Restful.builder().msg("修改角色成功").build();
     }
 
 }
