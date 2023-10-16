@@ -24,6 +24,13 @@ public class FileTest {
 
     }
 
+
+    @Test
+    public void rename() {
+        File file = new File("/Users/wu_tengda/work/mom_project_workspace/ceshigongcheng/src/main/biz/YW.S.0000.SCYX_1697386328599/ZY.S.0000.SCYX.DYGL_1697386328578/CJ.S.0000.SCYX.DYGL.X.XXXX.XXXX.X.XXXX.PHQI_1697386338590/object/role/aaaa.info");
+        FileUtil.rename(file, "bbbb.info", true);
+    }
+
     @Test
     public void subStr() {
         String a = "aaaa.scene_info";

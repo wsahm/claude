@@ -99,12 +99,15 @@ public class InServiceServiceImpl implements InServiceService {
         inServiceDto.setUpdateTime(DateUtil.current());
         FileUtil.writeString(JSON.toJSONString(inServiceDto), file, CharsetUtil.CHARSET_UTF_8);
         String fileName = Paths.get(fullPath).getFileName().toString();
-        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(inServiceDto.getName() + fileName.substring(fileName.indexOf("_")));
+        String newName = inServiceDto.getName() + fileName.substring(fileName.indexOf("_"));
+        //修改文件名字
+        FileUtil.rename(file, newName, false);
+        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);
         fileNode.setAsName(inServiceDto.getAsName());
         String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
         Path iml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
         ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
-        return Restful.builder().msg("修改角色成功").build();
+        return Restful.builder().msg("修改内部接口成功").build();
     }
 
 }
