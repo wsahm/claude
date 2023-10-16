@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.service.impl;
 import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
-import com.sunsheen.mom.generate.api.DasApi;
+import com.sunsheen.mom.generate.api.DasRegistryApi;
 import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
 import com.sunsheen.mom.generate.service.DevopsService;
 import org.springframework.stereotype.Service;
@@ -21,11 +21,11 @@ import java.util.concurrent.Executors;
 @Service
 public class DevopsServiceImpl implements DevopsService {
 
-    private final DasApi dasApi;
+    private final DasRegistryApi dasApi;
 
     private final JenkinsService jenkinsService;
 
-    public DevopsServiceImpl(JenkinsService jenkinsService, DasApi dasApi) {
+    public DevopsServiceImpl(JenkinsService jenkinsService, DasRegistryApi dasApi) {
         this.jenkinsService = jenkinsService;
         this.dasApi = dasApi;
     }

@@ -1,3 +1,6 @@
+/**
+ * 
+ */
 package com.sunsheen.mom.generate.api;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -9,15 +12,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "das", url = "${mom.registry.url}")
-public interface DasApi {
-
-	@PostMapping(value = "/das-registry/app/start")
-	ResponseEntity<String> start(@RequestBody MultiValueMap<String, Object> formData);
-
-	@PostMapping(value = "/das-registry/app/stop")
-	ResponseEntity<String> stop(@RequestBody MultiValueMap<String, Object> formData);
-
+/**
+ * @author zhengfan
+ * @Date 2023年10月16日
+ * @Type DasGatewayApi
+ */
+@FeignClient(name = "das.gateway", url = "${mom.registry.url}")
+public interface DasGatewayApi {
 	/**
 	 * 网关列表
 	 * 
@@ -72,5 +73,4 @@ public interface DasApi {
 			@RequestParam("appId") String appId, @RequestBody MultiValueMap<String, Object> formData,
 			@RequestHeader("das-access-token") String token,
 			@RequestHeader("das-access-refresh-token") String refreshToken);
-
 }
