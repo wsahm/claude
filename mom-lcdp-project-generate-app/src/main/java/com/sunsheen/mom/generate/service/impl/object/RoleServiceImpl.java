@@ -64,7 +64,7 @@ public class RoleServiceImpl implements RoleService {
         File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(roleCreateDto.getRole().getId())) {
-            roleCreateDto.getRole().setId(StrUtil.uuid().replace("-", ""));
+            roleCreateDto.getRole().setId(StrUtil.uuid());
         }
         roleCreateDto.getRole().setFullPath(Paths.get(fullPath, fileName).toString());
         roleCreateDto.getRole().setUpdateTime(dateTime);

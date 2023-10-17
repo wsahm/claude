@@ -62,11 +62,11 @@ public class OutServiceServiceImpl implements OutServiceService {
                 fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(outServiceCreateDto.getOutService().getId())) {
-            outServiceCreateDto.getOutService().setId(StrUtil.uuid().replace("-", ""));
+            outServiceCreateDto.getOutService().setId(StrUtil.uuid());
         }
         for (OutServiceDto.Attribute attribute : outServiceCreateDto.getOutService().getAttributes()) {
             if (StrUtil.isEmpty(attribute.getId())) {
-                attribute.setId(StrUtil.uuid().replace("-", ""));
+                attribute.setId(StrUtil.uuid());
             }
         }
         outServiceCreateDto.getOutService().setFullPath(Paths.get(fullPath, fileName).toString());

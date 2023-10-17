@@ -65,15 +65,14 @@ public class DataServiceImpl implements DataService {
                 fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(dataCreateDto.getData().getId())) {
-            dataCreateDto.getData().setId(StrUtil.uuid().replace("-", ""));
+            dataCreateDto.getData().setId(StrUtil.uuid());
         }
         for (DataDto.Attribute attribute : dataCreateDto.getData().getAttributes()) {
             if (StrUtil.isEmpty(attribute.getId())) {
-                attribute.setId(StrUtil.uuid().replace("-", ""));
+                attribute.setId(StrUtil.uuid());
             }
         }
         dataCreateDto.getData().setFullPath(Paths.get(fullPath, fileName).toString());
-        dataCreateDto.getData().setId(StrUtil.uuid().replace("-", ""));
         dataCreateDto.getData().setUpdateTime(dateTime);
         dataCreateDto.getData().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(dataCreateDto.getData()), file, CharsetUtil.CHARSET_UTF_8);

@@ -66,15 +66,14 @@ public class InServiceServiceImpl implements InServiceService {
         File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(inServiceCreateDto.getInService().getId())) {
-            inServiceCreateDto.getInService().setId(StrUtil.uuid().replace("-", ""));
+            inServiceCreateDto.getInService().setId(StrUtil.uuid());
         }
         for (InServiceDto.Attribute attribute : inServiceCreateDto.getInService().getAttributes()) {
             if (StrUtil.isEmpty(attribute.getId())) {
-                attribute.setId(StrUtil.uuid().replace("-", ""));
+                attribute.setId(StrUtil.uuid());
             }
         }
         inServiceCreateDto.getInService().setFullPath(Paths.get(fullPath, fileName).toString());
-        inServiceCreateDto.getInService().setId(StrUtil.uuid().replace("-", ""));
         inServiceCreateDto.getInService().setUpdateTime(dateTime);
         inServiceCreateDto.getInService().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(inServiceCreateDto.getInService()), file, CharsetUtil.CHARSET_UTF_8);
