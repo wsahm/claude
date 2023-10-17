@@ -12,7 +12,7 @@ import java.util.Map;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class SceneDto {
+public class SceneDto extends BaseSceneDto {
 
     @Schema(title = "文件名称", description = "物质编码")
     private String name;
@@ -44,9 +44,5 @@ public class SceneDto {
 
     @Schema(title = "工作流数据")
     private Map<String, Object> flow;
-
-    @Schema(title = "数据对象", description = "key为具体的节点ID")
-    @JSONField(name = "flow_data")
-    private Map<String, FlowDataDto> flowData;
 
 }

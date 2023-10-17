@@ -9,7 +9,10 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.InfoFileMetadata;
-import com.sunsheen.mom.generate.pojo.dto.*;
+import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
@@ -18,6 +21,7 @@ import com.sunsheen.mom.generate.pojo.dto.scene.unit.SceneUnitCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.unit.SceneUnitSaveDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
+import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
@@ -31,8 +35,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private final GlobalProperties globalProperties;
 
-    public SceneUnitServiceImpl(GlobalProperties globalProperties) {
+    private final TaskService taskService;
+
+    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService) {
         this.globalProperties = globalProperties;
+        this.taskService = taskService;
     }
 
     @Override
@@ -115,6 +122,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String fullPath = sceneUnitSaveDto.getFullPath();
         File sceneFile = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto.getSceneUnit()), sceneFile, CharsetUtil.CHARSET_UTF_8);
+        taskService.addTask(projectFile.getAbsolutePath(), sceneUnitSaveDto.getSceneUnit());
         return Restful.builder().msg("场景保存成功").build();
     }
 

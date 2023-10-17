@@ -22,6 +22,7 @@ import com.sunsheen.mom.generate.pojo.dto.scene.SceneSaveDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.SceneService;
+import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
@@ -34,14 +35,16 @@ import java.util.Map;
 @Service
 public class SceneServiceImpl implements SceneService {
 
+    private final TaskService taskService;
 
     private final GlobalProperties globalProperties;
 
     private final ProjectService projectService;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, ProjectService projectService) {
+    public SceneServiceImpl(GlobalProperties globalProperties, ProjectService projectService, TaskService taskService) {
         this.globalProperties = globalProperties;
         this.projectService = projectService;
+        this.taskService = taskService;
     }
 
 
@@ -120,6 +123,7 @@ public class SceneServiceImpl implements SceneService {
         String fullPath = sceneSaveDto.getFullPath();
         File sceneFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneSaveDto.getScene()), sceneFile, CharsetUtil.CHARSET_UTF_8);
+        taskService.addTask(projectFile.getAbsolutePath(), sceneSaveDto.getScene());
         return Restful.builder().msg("场景保存成功").build();
     }
 
