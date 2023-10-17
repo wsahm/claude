@@ -42,12 +42,9 @@ public class OutServiceServiceImpl implements OutServiceService {
         File[] files = FileUtil.ls(parent);
         for (File file : files) {
             if (file.isFile()) {
-                String fileName = file.getName();
-                if (fileName.startsWith("DX.O")) {
-                    String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-                    OutServiceDto outServiceDto = JSON.parseObject(content, OutServiceDto.class);
-                    outServiceDtos.add(outServiceDto);
-                }
+                String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+                OutServiceDto outServiceDto = JSON.parseObject(content, OutServiceDto.class);
+                outServiceDtos.add(outServiceDto);
             }
         }
         return Restful.builder().msg("获取全部外部接口信息成功").data(outServiceDtos).build();

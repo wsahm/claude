@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.pojo.dto.object.data;
 
 import com.alibaba.fastjson2.annotation.JSONField;
+import com.sunsheen.mom.generate.pojo.dto.object.ObjectDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -11,14 +12,10 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class DataDto {
+public class DataDto extends ObjectDto {
 
     @Schema(description = "唯一ID")
     private String id;
-
-    @Schema(description = "文件名")
-    @JSONField(name = "full_path")
-    private String fullPath;
 
     @Schema(title = "物质编码")
     private String name;

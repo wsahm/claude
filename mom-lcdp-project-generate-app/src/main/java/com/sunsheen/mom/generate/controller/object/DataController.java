@@ -19,19 +19,19 @@ public class DataController {
         this.dataService = dataService;
     }
 
-    @Operation(summary = "获取所有内部接口")
+    @Operation(summary = "获取所有数据对象")
     @GetMapping("all")
     public Restful getInService(@RequestParam String projectName, @RequestParam String fullPath) {
         return dataService.getAll(projectName, fullPath);
     }
 
-    @Operation(summary = "创建内部接口")
+    @Operation(summary = "创建数据对象")
     @PostMapping("create")
     public Restful createInService(@RequestBody DataCreateDto dataCreateDto) {
         return dataService.create(dataCreateDto);
     }
 
-    @Operation(summary = "修改内部接口")
+    @Operation(summary = "修改数据对象")
     @PutMapping("update")
     public Restful updateInService(@RequestBody DataCreateDto dataCreateDto) {
         return dataService.update(dataCreateDto);

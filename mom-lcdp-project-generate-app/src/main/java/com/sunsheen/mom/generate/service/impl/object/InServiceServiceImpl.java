@@ -47,12 +47,9 @@ public class InServiceServiceImpl implements InServiceService {
         File[] files = FileUtil.ls(parent);
         for (File file : files) {
             if (file.isFile()) {
-                String fileName = file.getName();
-                if (fileName.startsWith("DX.I")) {
-                    String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-                    InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
-                    inServiceDtos.add(inServiceDto);
-                }
+                String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+                InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
+                inServiceDtos.add(inServiceDto);
             }
         }
         return Restful.builder().msg("获取全部内部接口信息成功").data(inServiceDtos).build();

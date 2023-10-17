@@ -11,6 +11,12 @@ import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.InfoFileMetadata;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.SceneDto;
+import com.sunsheen.mom.generate.pojo.dto.object.ObjectDto;
+import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.SceneCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.SceneSaveDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -20,8 +26,11 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class SceneServiceImpl implements SceneService {
@@ -111,7 +120,7 @@ public class SceneServiceImpl implements SceneService {
         }
         String fullPath = sceneSaveDto.getFullPath();
         File sceneFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
-        FileUtil.writeString(JSON.toJSONString(sceneSaveDto), sceneFile, CharsetUtil.CHARSET_UTF_8);
+        FileUtil.writeString(JSON.toJSONString(sceneSaveDto.getScene()), sceneFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("场景保存成功").build();
     }
 
@@ -135,7 +144,52 @@ public class SceneServiceImpl implements SceneService {
     public Restful get(String projectName, String fullPath) {
         File file = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("读取场景内容").data(content).build();
+        if (StrUtil.isEmpty(content)) {
+            return Restful.builder().msg("读取场景内容").data(content).build();
+        }
+        SceneDto sceneDto = JSON.parseObject(content, SceneDto.class);
+        Map<String, SceneDto.FlowData> flowData = sceneDto.getFlowData();
+        for (String key : flowData.keySet()) {
+            SceneDto.FlowData data = flowData.get(key);
+            data.setInService(readData(InServiceDto.class, data, projectName));
+            data.setOutService(readData(OutServiceDto.class, data, projectName));
+            data.setRole(readData(RoleDto.class, data, projectName));
+            data.setData(readData(DataDto.class, data, projectName));
+        }
+        return Restful.builder().msg("读取场景内容").data(sceneDto).build();
+    }
+
+    /**
+     * 查找文件
+     */
+    private File getFile(Path path) {
+        File f1 = path.toFile();
+        //文件不存在表示修改物质编码了,就采用后缀时间戳来查找文件.
+        if (!f1.exists()) {
+            String fileName = f1.getName();
+            String suffix = fileName.substring(fileName.indexOf("_"));
+            File[] files = FileUtil.ls(f1.getParent());
+            for (File f2 : files) {
+                if (f2.getName().endsWith(suffix)) {
+                    f1 = f2;
+                }
+            }
+        }
+        return f1;
+    }
+
+    /**
+     * 数据转换
+     */
+    private <T extends ObjectDto> List<T> readData(Class<T> clazz, SceneDto.FlowData data, String projectName) {
+        List<T> result = new ArrayList<>();
+        for (T objectData : data.getFlowData(clazz)) {
+            Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, objectData.getFullPath());
+            File f1 = getFile(path);
+            String s1 = FileUtil.readString(f1, CharsetUtil.CHARSET_UTF_8);
+            result.add(JSON.parseObject(s1, clazz));
+        }
+        return result;
     }
 
 }
