@@ -1,37 +1,53 @@
 {
   "name": "project_name",
   "asName": "工程名",
+  "id": "25e9bb5b-9e81-af19-02f9-59d3a1a81c97",
+  "version": "1.0",
   "directories": [
     {
       "name": ".business",
       "asName": "工程描述信息",
+      "id": "1cf15096-866d-bb7a-b109-ff4114837cd9",
+      "version": "1.0",
       "directories": [],
       "files": [
         {
           "name": ".project",
-          "asName": "工程描述信息"
+          "asName": "工程描述信息",
+          "id": "99507dba-4e6b-c2ea-2de1-860a8f6ac1cf",
+          "version": "1.0"
         }
       ]
     },
     {
       "name": "src",
       "asName": "src",
+      "id": "1efed059-c915-97ac-6759-573a8f337605",
+      "version": "1.0",
       "directories": [
         {
           "name": "main",
           "asName": "main",
+          "id": "07bd6a1a-cdb0-74df-d41e-fca6c2cccd7b",
+          "version": "1.0",
           "directories": [
             {
               "name": "biz",
+              "id": "18519479-5688-ddeb-d46d-5162172f02eb",
+              "version": "1.0",
               "asName": "业务",
               "directories": [
                 {
                   "name": ".base_source",
                   "asName": "基础资源库",
+                  "id": "c3212987-e036-9b27-8e38-a4d4ddefb4af",
+                  "version": "1.0",
                   "files": [
                     {
                       "name": ".base_source.iml",
-                      "asName": "基础资源关联文件.iml"
+                      "asName": "基础资源关联文件.iml",
+                      "id": "06a63933-f9cd-a1e8-49e0-e4b6584509db",
+                      "version": "1.0"
                     }
                   ]
                 }
@@ -41,29 +57,47 @@
             {
               "name": "react",
               "asName": "前端代码",
+              "id": "9ebbb46a-231b-4ce7-e6e7-a6ce65554daf",
+              "version": "1.0",
               "directories": [],
               "files": []
             },
             {
               "name": "java",
               "asName": "java代码",
+              "id": "e7d0a3ab-4047-a677-5cfb-968c7b76f53b",
+              "version": "1.0",
               "directories": [
                 {
                   "name": "com",
+                  "asName": "com",
+                  "id": "7eeb64ff-fd3f-89c9-4b84-33c52a674704",
+                  "version": "1.0",
                   "directories": [
                     {
                       "name": "sunsheen",
+                      "asName": "sunsheen",
+                      "id": "03b01e95-c072-0ce8-1223-f3ea65a4eeef",
+                      "version": "1.0",
                       "directories": [
                         {
                           "name": "mom",
+                          "asName": "mom",
+                          "id": "13337c6f-d987-fd9b-48dd-2bd7e7611fc7",
+                          "version": "1.0",
                           "directories": [
                             {
                               "name": "${project-name}",
+                              "asName": "${project-name}",
+                              "id": "27043527-7aba-b926-9340-61deeb206697",
+                              "version": "1.0",
                               "directories": [],
                               "files": [
                                 {
                                   "name": "Bootstrap.java",
-                                  "asName": "启动类"
+                                  "asName": "启动类",
+                                  "id": "e1898b9a-98b2-38b6-e3a9-469f8e295711",
+                                  "version": "1.0"
                                 }
                               ]
                             }
@@ -82,11 +116,15 @@
             {
               "name": "resources",
               "asName": "资源",
+              "id": "60585f41-c52f-28e9-cd62-65f65a307dc8",
+              "version": "1.0",
               "directories": [],
               "files": [
                 {
                   "name": "application.yml",
-                  "asName": "工程配置.yml"
+                  "asName": "工程配置.yml",
+                  "id": "dd15fde0-d34a-e60b-9e86-81242409452f",
+                  "version": "1.0"
                 }
               ]
             }
@@ -99,12 +137,16 @@
     {
       "name": "target",
       "asName": "编译",
+      "id": "2af35b29-ac4f-fea8-f378-2ba1e354cd55",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "tmp",
-      "asName": "临时",
+      "asName": "临时目录",
+      "id": "02b4eb6d-dac6-bd1d-2555-5c8387eda258",
+      "version": "1.0",
       "directories": [],
       "files": []
     }
@@ -112,7 +154,9 @@
   "files": [
     {
       "name": "pom.xml",
-      "asName": "依赖.xml"
+      "asName": "依赖.xml",
+      "id": "a4b10396-03da-75f4-5daa-0b20a1eedd64",
+      "version": "1.0"
     }
   ]
 }

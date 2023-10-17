@@ -28,6 +28,8 @@ import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +57,7 @@ public class SceneServiceImpl implements SceneService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Restful<ProjectNodeDto> restful = projectService.reactFileList(projectName, ProjectManagerConstants.BIZ);
-        List<ProjectNodeDto> result = ProjectNodeUtil.searchByPrefix("CJ", restful.getData());
+        List<ProjectNodeDto> result = ProjectNodeUtil.searchByPrefix(restful.getData(), "CJ");
         return Restful.builder().data(result).build();
     }
 
@@ -69,14 +71,13 @@ public class SceneServiceImpl implements SceneService {
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
+        Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
         //新建场景
         String projectRelativePath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, parentFullPath).toString();
         String projectAbsolutelyPath = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, parentFullPath).toString();
         ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, projectRelativePath);
         String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_JONS_PATH);
-        name = name + "_" + DateUtil.current();
         String infoName = name + ProjectManagerConstants.SUFFIX_SCEN_INFO;
         fileContent = fileContent.replace("${scene.cfg}", name + ProjectManagerConstants.SUFFIX_SCEN_CFG)
                 .replace("${scene.info}", infoName)
@@ -89,8 +90,9 @@ public class SceneServiceImpl implements SceneService {
         ProjectNodeDto p2 = JSON.parseObject(fileContent, ProjectNodeDto.class);
         p2.setAsName(asName);
         p2.setName(name);
+        ProjectNodeUtil.addId(p2);
         p1.putDirectorie(p2);
-        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());
+        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
         ProjectNodeDto rootNode = new ProjectNodeDto(projectAbsolutelyPath);
         ProjectCreateDto projectCreateDto = new ProjectCreateDto();
         projectCreateDto.setProjectName(projectName);
@@ -99,8 +101,8 @@ public class SceneServiceImpl implements SceneService {
         File infoFile = Paths.get(projectAbsolutelyPath, name, infoName).toFile();
         InfoFileMetadata infoFileMetadata = new InfoFileMetadata();
         InfoFileMetadata.Describe describe = new InfoFileMetadata.Describe();
-        describe.setId(StrUtil.uuid().replace("-", ""));
-        describe.setName(name.substring(0, name.indexOf("_")));
+        describe.setId(StrUtil.uuid());
+        describe.setName(name);
         describe.setAsName(asName);
         describe.setVersion("1.0");
         describe.setDesc(sceneCreateDto.getDescribe());
@@ -134,12 +136,12 @@ public class SceneServiceImpl implements SceneService {
             Restful.builder().code(Restful.CODE_ERROR).msg("[" + delFile.getName() + "]目录不存在").build();
         }
         FileUtil.del(delFile);
-        File file = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
+        Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
         ProjectNodeDto d1 = new ProjectNodeDto(delFile.getName());
         String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, Paths.get(fullPath).getParent().toString()).toString();
         ProjectNodeUtil.deleteDirectoriesToNode(projectNodeDto, targetFullPath, d1);
-        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());
+        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
         return Restful.builder().msg("场景删除成功").build();
     }
 
@@ -147,6 +149,13 @@ public class SceneServiceImpl implements SceneService {
     public Restful get(String projectName, String fullPath) {
         String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
         File file = Paths.get(projectPath, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        if (!file.exists()) {
+            try {
+                file.createNewFile();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {
             return Restful.builder().msg("读取场景内容").data(content).build();

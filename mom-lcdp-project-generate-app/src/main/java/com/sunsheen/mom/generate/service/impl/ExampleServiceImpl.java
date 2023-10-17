@@ -46,7 +46,7 @@ public class ExampleServiceImpl implements ExampleService {
         File ipFile = Paths.get(examplePath, ip, globalProperties.getExample().getProjectName()).toFile();
         if (ipFile.exists()) {
             File iml = Paths.get(ipFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-            return Restful.builder().data(ProjectNodeUtil.buildFileTree(iml, folderName)).build();
+            return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, folderName)).build();
         }
         return createExample(ip, folderName);
     }
@@ -66,7 +66,7 @@ public class ExampleServiceImpl implements ExampleService {
         //删除.git文件
         FileUtil.del(Paths.get(dir.getAbsolutePath(), ProjectManagerConstants.PROJECT_GIT_FOLDER));
         File iml = Paths.get(examplePath, ip, globalProperties.getExample().getProjectName(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        return Restful.builder().data(ProjectNodeUtil.buildFileTree(iml, folderName)).build();
+        return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, folderName)).build();
     }
 
     @Override
@@ -100,8 +100,7 @@ public class ExampleServiceImpl implements ExampleService {
                 && !ProjectManagerConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
-        String projectRelativePath = Paths.get(globalProperties.getExample().getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, folder).toString();
-        return projectService.save(projectOperateDto, path, projectRelativePath, project.getAbsolutePath());
+        return projectService.save(projectOperateDto, path, folder, project.getAbsolutePath());
     }
 
     @Override
@@ -128,7 +127,7 @@ public class ExampleServiceImpl implements ExampleService {
         File iml = Paths.get(globalProperties.getExample().getRootPath(), ip,
                 globalProperties.getExample().getProjectName(), ProjectManagerConstants.DOT_BUSINESS,
                 ProjectManagerConstants.DOT_IML).toFile();
-        return Restful.builder().data(ProjectNodeUtil.buildFileTree(iml, ProjectManagerConstants.BIZ)).msg("重置成功").build();
+        return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, ProjectManagerConstants.BIZ)).msg("重置成功").build();
     }
 
     @Override

@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
 @Service
@@ -33,8 +34,8 @@ public class DirectorServiceImpl implements DirectorService {
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
+        Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
         //新建场景
         String projectRelativePath = Paths.get(projectDirectorDto.getProjectName(),
                 ProjectManagerConstants.BASE_PARENT_FOLDER, projectDirectorDto.getParentFullPath()).toString();
@@ -52,7 +53,7 @@ public class DirectorServiceImpl implements DirectorService {
             p2.setName(projectDirectorDto.getName());
             p1.putDirectorie(p2);
 
-            ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());
+            ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
 
             ProjectNodeDto rootNode = new ProjectNodeDto(projectAbsolutelyPath);
             ProjectCreateDto projectCreateDto = new ProjectCreateDto();
@@ -70,13 +71,13 @@ public class DirectorServiceImpl implements DirectorService {
             Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectDirectorDto.getName() + "]目录不存在").build();
         }
         FileUtil.del(delFile);
-        File file = Paths.get(globalProperties.getProject().getRootPath(), projectDirectorDto.getProjectName(),
-                ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(file);
+        Path path = Paths.get(globalProperties.getProject().getRootPath(), projectDirectorDto.getProjectName(),
+                ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
         ProjectNodeDto d1 = new ProjectNodeDto(projectDirectorDto.getName());
         String targetFullPath = Paths.get(projectDirectorDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, projectDirectorDto.getParentFullPath()).toString();
         ProjectNodeUtil.deleteDirectoriesToNode(projectNodeDto, targetFullPath, d1);
-        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), file.toPath());
+        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
         return Restful.builder().msg("场景删除成功").build();
     }
 

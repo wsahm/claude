@@ -16,7 +16,6 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +59,7 @@ public class RoleServiceImpl implements RoleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        String fileName = roleCreateDto.getRole().getName() + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
+        String fileName = roleCreateDto.getRole().getName() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
         File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(roleCreateDto.getRole().getId())) {
@@ -70,8 +69,17 @@ public class RoleServiceImpl implements RoleService {
         roleCreateDto.getRole().setUpdateTime(dateTime);
         roleCreateDto.getRole().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(roleCreateDto.getRole()), file, CharsetUtil.CHARSET_UTF_8);
-        String projectRelativePath = Paths.get(roleCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
-        ProjectNodeUtil.updateDotProject(project.getAbsolutePath(), projectRelativePath, fileName, roleCreateDto.getRole().getAsName());
+
+        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
+        String id = ProjectNodeUtil.findNodeIdByFullPath(project.getAbsolutePath(), fullPath);
+
+        ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
+        newFileNode.setAsName(roleCreateDto.getRole().getAsName());
+        newFileNode.setId(StrUtil.uuid());
+        newFileNode.setVersion("1.0");
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), id, newFileNode);
+
+
         return Restful.builder().msg("新建角色成功").build();
     }
 
@@ -88,8 +96,7 @@ public class RoleServiceImpl implements RoleService {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         RoleDto roleDto = JSON.parseObject(content, RoleDto.class);
         roleDto.setName(roleCreateDto.getRole().getName());
-        String fileName = Paths.get(fullPath).getFileName().toString();
-        String newName = roleDto.getName() + fileName.substring(fileName.indexOf("_"));
+        String newName = roleDto.getName() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
         roleDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         roleDto.setAsName(roleCreateDto.getRole().getAsName());
         roleDto.setDescribe(roleCreateDto.getRole().getDescribe());
@@ -99,9 +106,12 @@ public class RoleServiceImpl implements RoleService {
         FileUtil.rename(file, newName, false);
         ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);
         fileNode.setAsName(roleDto.getAsName());
-        String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
-        Path iml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
+
+        String projectPath = project.getAbsolutePath();
+        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
+        String id = ProjectNodeUtil.findFileIdByFullPath(project.getAbsolutePath(), fullPath);
+        ProjectNodeUtil.modifyFileById(projectPath, id, fileNode);
+
         return Restful.builder().msg("修改角色成功").build();
     }
 }

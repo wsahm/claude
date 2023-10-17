@@ -23,6 +23,12 @@ public class ProjectNodeDto {
     //文件夹对应的中文名字
     private String asName;
 
+    //标识文件夹的唯一值
+    private String id;
+
+    //文件夹版本
+    private String version;
+
     private List<ProjectNodeDto> directories;
 
     private List<FileNode> files;
@@ -35,11 +41,11 @@ public class ProjectNodeDto {
         files.add(fileNode);
     }
 
-    public void delFile(FileNode fileNode) {
+    public void delFile(String fileId) {
         Iterator<FileNode> iterator = files.iterator();
         while (iterator.hasNext()) {
             FileNode file = iterator.next();
-            if (file.getName().equals(fileNode.getName())) {
+            if (file.getId().equals(fileId)) {
                 // 找到要删除的文件节点，从列表中移除
                 iterator.remove();
                 return;
@@ -85,6 +91,12 @@ public class ProjectNodeDto {
         private String fullPath;
 
         private String name;
+
+        //标识文件的唯一值
+        private String id;
+
+        //文件版本
+        private String version;
 
         //文件夹对应的中文名字
         private String asName;

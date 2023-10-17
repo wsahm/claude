@@ -55,7 +55,6 @@ public class SubDomainCodeStrategy implements MaterialCodeStrategy {
     private String twoCode(String fullPath) {
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        code = code.substring(0, code.indexOf("_"));
         if (code.length() == SUB_DOMAIN_CODE_LENGTH) {
             return code.substring(3);
         } else {

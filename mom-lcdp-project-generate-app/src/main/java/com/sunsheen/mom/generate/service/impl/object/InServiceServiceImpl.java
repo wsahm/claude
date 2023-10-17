@@ -18,7 +18,6 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +61,7 @@ public class InServiceServiceImpl implements InServiceService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        String fileName = inServiceCreateDto.getInService().getName() + "_" + DateUtil.current() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
+        String fileName = inServiceCreateDto.getInService().getName() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
         File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
         if (StrUtil.isEmpty(inServiceCreateDto.getInService().getId())) {
@@ -77,8 +76,16 @@ public class InServiceServiceImpl implements InServiceService {
         inServiceCreateDto.getInService().setUpdateTime(dateTime);
         inServiceCreateDto.getInService().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(inServiceCreateDto.getInService()), file, CharsetUtil.CHARSET_UTF_8);
-        String projectRelativePath = Paths.get(inServiceCreateDto.getProjectName(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
-        ProjectNodeUtil.updateDotProject(project.getAbsolutePath(), projectRelativePath, fileName, inServiceCreateDto.getInService().getAsName());
+
+        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
+        String id = ProjectNodeUtil.findNodeIdByFullPath(project.getAbsolutePath(), fullPath);
+
+        ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
+        newFileNode.setAsName(inServiceCreateDto.getInService().getAsName());
+        newFileNode.setId(StrUtil.uuid());
+        newFileNode.setVersion("1.0");
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), id, newFileNode);
+
         return Restful.builder().msg("新建内部接口成功").build();
     }
 
@@ -94,8 +101,7 @@ public class InServiceServiceImpl implements InServiceService {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
         inServiceDto.setName(inServiceCreateDto.getInService().getName());
-        String fileName = Paths.get(fullPath).getFileName().toString();
-        String newName = inServiceDto.getName() + fileName.substring(fileName.indexOf("_"));
+        String newName = inServiceDto.getName() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
         inServiceDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         inServiceDto.setAsName(inServiceCreateDto.getInService().getAsName());
         inServiceDto.setDescribe(inServiceCreateDto.getInService().getDescribe());
@@ -107,9 +113,13 @@ public class InServiceServiceImpl implements InServiceService {
         FileUtil.rename(file, newName, false);
         ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);
         fileNode.setAsName(inServiceDto.getAsName());
-        String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
-        Path iml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        ProjectNodeUtil.modifyFile(targetFullPath, fileNode, iml);
+
+        String projectPath = project.getAbsolutePath();
+        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
+        String id = ProjectNodeUtil.findFileIdByFullPath(project.getAbsolutePath(), fullPath);
+        ProjectNodeUtil.modifyFileById(projectPath, id, fileNode);
+
+
         return Restful.builder().msg("修改内部接口成功").build();
     }
 

@@ -43,7 +43,7 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
         sb.append(threeCode(fullPath)).append(".");
         sb.append(fourCode(fullPath)).append(".");
         sb.append(fiveCode(bizCode)).append(".");
-        sb.append(sixCode(bizCode));
+        sb.append(sixCode());
         return sb.toString();
     }
 
@@ -69,7 +69,6 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
         String resultCode;
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        code = code.substring(0, code.indexOf("_"));
         if (code.length() == SUB_DOMAIN_CODE_LENGTH) {
             //长度19,表示这是子域
             resultCode = code.substring(3);
@@ -92,7 +91,6 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
     private String threeCode(String fullPath) {
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        code = code.substring(0, code.indexOf("_"));
         if (code.length() != SUB_DOMAIN_CODE_LENGTH && code.length() != SCENE_CODE_LENGTH) {
             throw new MaterialCodeException("物质编码参数异常");
         }
@@ -114,7 +112,6 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
     private String fourCode(String fullPath) {
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        code = code.substring(0, code.indexOf("_"));
         if (code.length() != SUB_DOMAIN_CODE_LENGTH && code.length() != SCENE_CODE_LENGTH) {
             throw new MaterialCodeException("物质编码参数异常");
         }
@@ -149,12 +146,8 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
      *
      * @return
      */
-    private String sixCode(String bizCode) {
-        String resultCode = PLACEHOLDER2;
-        if (StrUtil.isNotEmpty(bizCode)) {
-            resultCode = getRandomCode();
-        }
-        return resultCode;
+    private String sixCode() {
+        return RandomUtil.randomString(BASESTRING, 4);
     }
 
     private String getRandomCode() {

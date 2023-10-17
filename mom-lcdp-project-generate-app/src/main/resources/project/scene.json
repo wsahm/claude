@@ -1,68 +1,80 @@
 {
   "name": "scene",
   "asName": "场景",
+  "version": "1.0",
   "directories": [
     {
       "name": "sub_scene",
       "asName": "子场景",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "biz_object",
       "asName": "主业务对象",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "flow",
       "asName": "场景流程",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "scene_unit",
       "asName": "场景单元",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "biz_flow",
       "asName": "业务逻辑流",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "service",
       "asName": "服务装配",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "object",
       "asName": "对象",
+      "version": "1.0",
       "directories": [
         {
           "name": "role",
           "asName": "角色",
+          "version": "1.0",
           "directories": [],
           "files": []
         },
         {
           "name": "in_service",
           "asName": "内部接口",
+          "version": "1.0",
           "directories": [],
           "files": []
         },
         {
           "name": "out_service",
           "asName": "外部接口",
+          "version": "1.0",
           "directories": [],
           "files": []
         },
         {
           "name": "data",
           "asName": "数据对象",
+          "version": "1.0",
           "directories": [],
           "files": []
         }
@@ -72,6 +84,7 @@
     {
       "name": "data_model",
       "asName": "数据模型",
+      "version": "1.0",
       "directories": [],
       "files": []
     }
@@ -79,19 +92,23 @@
   "files": [
     {
       "name": "${scene_content.scene}",
-      "asName": "${as_name.scene}"
+      "asName": "${as_name.scene}",
+      "version": "1.0"
     },
     {
       "name": "${scene.cfg}",
-      "asName": "${as_name.cfg}"
+      "asName": "${as_name.cfg}",
+      "version": "1.0"
     },
     {
       "name": "${scene.info}",
-      "asName": "${as_name.info}"
+      "asName": "${as_name.info}",
+      "version": "1.0"
     },
     {
       "name": "${scene.iml}",
-      "asName": "${as_name.iml}"
+      "asName": "${as_name.iml}",
+      "version": "1.0"
     }
   ]
 }

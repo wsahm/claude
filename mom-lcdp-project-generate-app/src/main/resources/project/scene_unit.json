@@ -1,16 +1,19 @@
 {
   "name": "scene_unit",
   "asName": "场景单元",
+  "version": "1.0",
   "directories": [
     {
       "name": "page",
       "asName": "页面",
+      "version": "1.0",
       "directories": [],
       "files": []
     },
     {
       "name": "page_flow",
       "asName": "页面逻辑流",
+      "version": "1.0",
       "directories": [],
       "files": []
     }
@@ -18,19 +21,23 @@
   "files": [
     {
       "name": "${scene_unit_content.unit}",
-      "asName": "${as_name.unit}"
+      "asName": "${as_name.unit}",
+      "version": "1.0"
     },
     {
       "name": "${scene_unit.cfg}",
-      "asName": "${as_name.cfg}"
+      "asName": "${as_name.cfg}",
+      "version": "1.0"
     },
     {
       "name": "${scene_unit.info}",
-      "asName": "${as_name.info}"
+      "asName": "${as_name.info}",
+      "version": "1.0"
     },
     {
       "name": "${scene_unit.iml}",
-      "asName": "${as_name.iml}"
+      "asName": "${as_name.iml}",
+      "version": "1.0"
     }
   ]
 }
