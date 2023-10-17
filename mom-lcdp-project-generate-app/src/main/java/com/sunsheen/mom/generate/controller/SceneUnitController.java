@@ -19,6 +19,11 @@ public class SceneUnitController {
         this.sceneUnitService = sceneUnitService;
     }
 
+    @Operation(summary = "获取场景单元内容")
+    @GetMapping("get")
+    public Restful get(@RequestParam String projectName, @RequestParam String fullPath) {
+        return sceneUnitService.get(projectName, fullPath);
+    }
 
     @Operation(summary = "新建场景单元")
     @PostMapping("create")

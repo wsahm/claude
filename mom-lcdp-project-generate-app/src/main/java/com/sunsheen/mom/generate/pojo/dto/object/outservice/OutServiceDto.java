@@ -24,10 +24,6 @@ public class OutServiceDto extends ObjectDto {
     @JSONField(name = "as_name")
     private String asName;
 
-    @Schema(title = "是否选中")
-    @JSONField(name = "selected")
-    private boolean selected;
-
     @Schema(title = "绑定真实服务")
     private String bind;
 

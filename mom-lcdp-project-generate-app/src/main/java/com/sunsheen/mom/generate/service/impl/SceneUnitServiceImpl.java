@@ -9,17 +9,22 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.InfoFileMetadata;
-import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.*;
+import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.unit.SceneUnitCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.scene.unit.SceneUnitSaveDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.Map;
 
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
@@ -108,8 +113,28 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String fullPath = sceneUnitSaveDto.getFullPath();
-        File sceneUnitFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
-        FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto), sceneUnitFile, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("场景单元保存成功").build();
+        File sceneFile = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto.getSceneUnit()), sceneFile, CharsetUtil.CHARSET_UTF_8);
+        return Restful.builder().msg("场景保存成功").build();
+    }
+
+    @Override
+    public Restful get(String projectName, String fullPath) {
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+        File file = Paths.get(projectPath, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        if (StrUtil.isEmpty(content)) {
+            return Restful.builder().msg("读取场景内容").data(content).build();
+        }
+        SceneUnitDto sceneUnitDto = JSON.parseObject(content, SceneUnitDto.class);
+        Map<String, FlowDataDto> flowData = sceneUnitDto.getFlowData();
+        for (String key : flowData.keySet()) {
+            FlowDataDto data = flowData.get(key);
+            data.setInService(SceneUtil.readData(InServiceDto.class, data, projectPath));
+            data.setOutService(SceneUtil.readData(OutServiceDto.class, data, projectPath));
+            data.setRole(SceneUtil.readData(RoleDto.class, data, projectPath));
+            data.setData(SceneUtil.readData(DataDto.class, data, projectPath));
+        }
+        return Restful.builder().msg("读取场景单元内容成功").data(sceneUnitDto).build();
     }
 }

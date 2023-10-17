@@ -24,10 +24,6 @@ public class DataDto extends ObjectDto {
     @JSONField(name = "as_name")
     private String asName;
 
-    @Schema(title = "是否选中")
-    @JSONField(name = "selected")
-    private boolean selected;
-
     @Schema(title = "描述")
     private String describe;
 

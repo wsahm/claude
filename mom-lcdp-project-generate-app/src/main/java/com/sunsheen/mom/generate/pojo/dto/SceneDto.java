@@ -1,10 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto;
 
 import com.alibaba.fastjson2.annotation.JSONField;
-import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
-import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
-import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
-import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -25,56 +21,32 @@ public class SceneDto {
     @JSONField(name = "as_name")
     private String asName;
 
-    @Schema(title = "主业务域")
-    @JSONField(name = "biz_domain")
-    private String bizDomain;
-
-    @Schema(title = "业务对象")
-    private String object;
-
-    @Schema(title = "关联业务域对象")
-    @JSONField(name = "associate_domain")
-    private String associateDomain;
-
     @Schema(title = "场景描述")
     private String describe;
 
+    @Schema(title = "主业务对象的属性")
+    private Map<String, Object> arguments;
+
+    @Schema(title = "前置场景")
+    @JSONField(name = "pre_scene")
+    private Map<String, Object> preScene;
+
+    @Schema(title = "主业务域")
+    @JSONField(name = "biz_domain")
+    private Map<String, Object> bizDomain;
+
+    @Schema(title = "业务对象")
+    private Map<String, Object> object;
+
+    @Schema(title = "关联业务域对象")
+    @JSONField(name = "associate_domain")
+    private List<Map<String, Object>> associateDomain;
+
     @Schema(title = "工作流数据")
-    private String flow;
+    private Map<String, Object> flow;
 
     @Schema(title = "数据对象", description = "key为具体的节点ID")
     @JSONField(name = "flow_data")
-    private Map<String, FlowData> flowData;
+    private Map<String, FlowDataDto> flowData;
 
-    @Data
-    public static class FlowData {
-
-        @Schema(title = "角色")
-        private List<RoleDto> role;
-
-        @Schema(title = "数据对象")
-        private List<DataDto> data;
-
-        @Schema(title = "内部接口")
-        @JSONField(name = "in_service")
-        private List<InServiceDto> inService;
-
-        @Schema(title = "外部接口")
-        @JSONField(name = "out_service")
-        private List<OutServiceDto> outService;
-
-        public <T> List<T> getFlowData(Class<T> clazz) {
-            if (clazz.equals(RoleDto.class)) {
-                return (List<T>) this.role;
-            } else if (clazz.equals(DataDto.class)) {
-                return (List<T>) this.data;
-            } else if (clazz.equals(InServiceDto.class)) {
-                return (List<T>) this.inService;
-            } else if (clazz.equals(OutServiceDto.class)) {
-                return (List<T>) this.outService;
-            } else {
-                throw new IllegalArgumentException("Invalid class type provided.");
-            }
-        }
-    }
 }

@@ -9,10 +9,10 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.InfoFileMetadata;
+import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.SceneDto;
-import com.sunsheen.mom.generate.pojo.dto.object.ObjectDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
@@ -23,12 +23,11 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -142,54 +141,22 @@ public class SceneServiceImpl implements SceneService {
 
     @Override
     public Restful get(String projectName, String fullPath) {
-        File file = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+        File file = Paths.get(projectPath, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {
             return Restful.builder().msg("读取场景内容").data(content).build();
         }
         SceneDto sceneDto = JSON.parseObject(content, SceneDto.class);
-        Map<String, SceneDto.FlowData> flowData = sceneDto.getFlowData();
+        Map<String, FlowDataDto> flowData = sceneDto.getFlowData();
         for (String key : flowData.keySet()) {
-            SceneDto.FlowData data = flowData.get(key);
-            data.setInService(readData(InServiceDto.class, data, projectName));
-            data.setOutService(readData(OutServiceDto.class, data, projectName));
-            data.setRole(readData(RoleDto.class, data, projectName));
-            data.setData(readData(DataDto.class, data, projectName));
+            FlowDataDto data = flowData.get(key);
+            data.setInService(SceneUtil.readData(InServiceDto.class, data, projectPath));
+            data.setOutService(SceneUtil.readData(OutServiceDto.class, data, projectPath));
+            data.setRole(SceneUtil.readData(RoleDto.class, data, projectPath));
+            data.setData(SceneUtil.readData(DataDto.class, data, projectPath));
         }
-        return Restful.builder().msg("读取场景内容").data(sceneDto).build();
-    }
-
-    /**
-     * 查找文件
-     */
-    private File getFile(Path path) {
-        File f1 = path.toFile();
-        //文件不存在表示修改物质编码了,就采用后缀时间戳来查找文件.
-        if (!f1.exists()) {
-            String fileName = f1.getName();
-            String suffix = fileName.substring(fileName.indexOf("_"));
-            File[] files = FileUtil.ls(f1.getParent());
-            for (File f2 : files) {
-                if (f2.getName().endsWith(suffix)) {
-                    f1 = f2;
-                }
-            }
-        }
-        return f1;
-    }
-
-    /**
-     * 数据转换
-     */
-    private <T extends ObjectDto> List<T> readData(Class<T> clazz, SceneDto.FlowData data, String projectName) {
-        List<T> result = new ArrayList<>();
-        for (T objectData : data.getFlowData(clazz)) {
-            Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, objectData.getFullPath());
-            File f1 = getFile(path);
-            String s1 = FileUtil.readString(f1, CharsetUtil.CHARSET_UTF_8);
-            result.add(JSON.parseObject(s1, clazz));
-        }
-        return result;
+        return Restful.builder().msg("读取场景内容成功").data(sceneDto).build();
     }
 
 }

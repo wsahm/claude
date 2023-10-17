@@ -11,4 +11,6 @@ public interface SceneUnitService {
     Restful delete(String projectName, String fullPath);
 
     Restful save(SceneUnitSaveDto sceneUnitSaveDto);
+
+    Restful get(String projectName, String fullPath);
 }
