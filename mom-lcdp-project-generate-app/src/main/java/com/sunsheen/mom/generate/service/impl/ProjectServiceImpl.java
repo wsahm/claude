@@ -212,7 +212,7 @@ public class ProjectServiceImpl implements ProjectService {
             String filePath = Paths.get(fullPath, file.getOriginalFilename()).toString();
 
             String id = ProjectNodeUtil.findNodeIdByFullPath(projectPath, fullPath);
-            String fileId = ProjectNodeUtil.findNodeIdByFullPath(projectPath, filePath);
+            String fileId = ProjectNodeUtil.findFileIdByFullPath(projectPath, filePath);
             ProjectNodeUtil.deleteFileToNode(projectPath, id, fileId);
 
         } else if (OPERATE_TYPE_REPLACE.equals(operate)) {
