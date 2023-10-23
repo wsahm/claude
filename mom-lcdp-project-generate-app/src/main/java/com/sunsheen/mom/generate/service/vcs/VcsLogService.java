@@ -6,8 +6,8 @@ package com.sunsheen.mom.generate.service.vcs;
 import java.util.List;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.CommitHistoryDto;
-import com.sunsheen.mom.generate.pojo.dto.CommitListDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitListDto;
 
 /**
  * @author zhengfan

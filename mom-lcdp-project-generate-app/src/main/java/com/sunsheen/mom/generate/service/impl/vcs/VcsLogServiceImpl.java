@@ -14,8 +14,8 @@ import com.sunsheen.jfids.das.common.helper.FileHelper;
 import com.sunsheen.jfids.das.common.helper.JsonHelper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
-import com.sunsheen.mom.generate.pojo.dto.CommitHistoryDto;
-import com.sunsheen.mom.generate.pojo.dto.CommitListDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitListDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.vcs.VcsLogService;
 
