@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo;
 
+import com.alibaba.fastjson2.annotation.JSONField;
 import lombok.Data;
 
 import java.util.List;
@@ -18,26 +19,27 @@ public class ImlFileMetadata {
     public static class Describe {
 
         /**
-         * 父级目录_后面的13位时间戳
+         * 父级目录
          */
         private String parent;
 
         /**
+         * 业务从属关系
+         */
+        @JSONField(name = "belong_to")
+        private String belongTo;
+
+        /**
          * 前置关系(场景使用)
-         * 里面存放文件目录_后面的13位时间戳
+         * 里面存放文件目录
          */
         private String before;
 
         /**
          * 后置关系(场景使用)
-         * 里面存放文件目录_后面的13位时间戳
+         * 里面存放文件目录
          */
         private String after;
 
-        /**
-         * 场景关联的角色信息
-         * 里面存放文件目录_后面的13位时间戳
-         */
-        private List<String> role;
     }
 }
