@@ -76,6 +76,8 @@ public class ProjectManagerConstants {
     public final static String PROJECT_GIT_FOLDER = ".git";
 
     public static final String COMMIT_HISTORY_LOG = "commit-history.log";
+    
+    public static final String SUFFIX_COMMIT_LOG = ".commit.log";
 
     public final static String SUFFIX_DOMN_INFO = ".domn.info";
 

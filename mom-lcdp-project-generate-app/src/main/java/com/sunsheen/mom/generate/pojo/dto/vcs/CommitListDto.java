@@ -15,12 +15,18 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class CommitListDto {
+	/**
+	 * 工程名
+	 */
 	private String projectName;
 	
+	/**
+	 * 分支名
+	 */
 	private String branchName;
 	
-	private int page;
+	private Integer page;
 	
-	private int limit;
+	private Integer limit;
 
 }
