@@ -57,9 +57,9 @@ public class VcsTagServiceImpl implements VcsTagService {
 			return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), "",
 					fullMessage);
 		}
-		// 提交id为空，获取分支指向最新id
+		// 提交id为空，获取所在分支最新id
 		if (CharSequenceUtil.isEmpty(commitId)) {
-			Restful<String> restful = repositoryBranchService.getBranchCommitId(projectPath, projectName);
+			Restful<String> restful = repositoryBranchService.getBranchCommitId(projectPath, projectName, branchName);
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return restful;
 			}
