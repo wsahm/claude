@@ -5,7 +5,6 @@ package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -25,14 +24,19 @@ import cn.hutool.core.text.CharSequenceUtil;
  */
 @Service
 public class VcsTagServiceImpl implements VcsTagService {
-	@Autowired
-	private RepositoryTagService repositoryTagService;
-	
-	@Autowired
-	private RepositoryBranchService repositoryBranchService;
 
-	@Autowired
-	private GlobalProperties globalProperties;
+	private final RepositoryTagService repositoryTagService;
+
+	private final RepositoryBranchService repositoryBranchService;
+
+	private final GlobalProperties globalProperties;
+
+	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
+			GlobalProperties globalProperties) {
+		this.repositoryTagService = repositoryTagService;
+		this.repositoryBranchService = repositoryBranchService;
+		this.globalProperties = globalProperties;
+	}
 
 	@Override
 	public Restful getTagList(String projectName) {
@@ -45,17 +49,23 @@ public class VcsTagServiceImpl implements VcsTagService {
 	public Restful add(String projectName, ProjectReleaseDto projectReleaseDto) {
 		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 		String branchName = projectReleaseDto.getBranchName();
+		String commitId = projectReleaseDto.getCommitId();
 		String fullMessage = projectReleaseDto.getAuthor().getAccount() + CodeConstants.SEPERATOR
 				+ projectReleaseDto.getDescription();
+		// 分支名为空
 		if (CharSequenceUtil.isEmpty(branchName)) {
 			return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), "",
 					fullMessage);
 		}
-		Restful<String> restful = repositoryBranchService.getBranchCommitId(projectPath, projectName);		
-		if (restful.getCode() == Restful.CODE_ERROR) {
-			return restful;
+		// 提交id为空，获取所在分支最新id
+		if (CharSequenceUtil.isEmpty(commitId)) {
+			Restful<String> restful = repositoryBranchService.getBranchCommitId(projectPath, projectName, branchName);
+			if (restful.getCode() == Restful.CODE_ERROR) {
+				return restful;
+			}
+			commitId = restful.getData();
 		}
-		String commitId = restful.getData();
+
 		return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), commitId,
 				fullMessage);
 	}

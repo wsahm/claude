@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.pojo.dto;
+package com.sunsheen.mom.generate.pojo.dto.vcs;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,12 +15,18 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class CommitListDto {
+	/**
+	 * 工程名
+	 */
 	private String projectName;
 	
+	/**
+	 * 分支名
+	 */
 	private String branchName;
 	
-	private int page;
+	private Integer page;
 	
-	private int limit;
+	private Integer limit;
 
 }

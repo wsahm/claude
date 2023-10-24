@@ -60,7 +60,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 /**
  * @author zhengfan
  * @Date 2023年5月30日
- * @Type GogsUtil git操作工具类，通用，支持多种git
+ * @Type GogsUtil git操作工具类，通用，支持多种git-依赖hutool，jgit
  */
 public class GitUtil {
 	private GitUtil() {

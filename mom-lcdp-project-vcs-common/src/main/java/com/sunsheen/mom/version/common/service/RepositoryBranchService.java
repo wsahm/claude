@@ -61,9 +61,10 @@ public interface RepositoryBranchService {
 	 * 
 	 * @param projectPath
 	 * @param repositoryName
+	 * @param branchName
 	 * @return
 	 */
-	default Restful<String> getBranchCommitId(String projectPath, String repositoryName) {
+	default Restful<String> getBranchCommitId(String projectPath, String repositoryName, String branchName) {
 		return null;
 	}
 

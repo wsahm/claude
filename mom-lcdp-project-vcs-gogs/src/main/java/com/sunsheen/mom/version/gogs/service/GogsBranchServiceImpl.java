@@ -5,7 +5,6 @@ package com.sunsheen.mom.version.gogs.service;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Date;
 import java.util.List;
 
 import org.eclipse.jgit.api.Git;
@@ -25,7 +24,6 @@ import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpStatus;
@@ -117,10 +115,10 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     }
 
     @Override
-	public Restful<String> getBranchCommitId(String projectPath, String repositoryName) {
+	public Restful<String> getBranchCommitId(String projectPath, String repositoryName, String branchName) {
     	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
-        	String commitId = GitUtil.getBranchCommitId(git, remoteUrl, false);
+        	String commitId = GitUtil.getBranchCommitId(git, branchName, false);
         	return Restful.<String>builder().code(Restful.CODE_OK).data(commitId).build();
         } catch (Exception e) {
         	log.error(e.getMessage(), e);
@@ -185,13 +183,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
         try (Git git = GitUtil.getGit(projectPath, remoteUrl)) {
             Iterable<RevCommit> commits = GitUtil.log(git, branch);
             for (RevCommit revCommit : commits) {
-                Commit commit = new Commit();
-                commit.setCommitId(revCommit.getId().getName());
-                commit.setMessage(revCommit.getFullMessage());
-                // commitTime是秒，时间戳是毫秒
-                long timestamp = revCommit.getCommitTime();
-                Date date = new Date(timestamp * 1000);
-                commit.setDate(DateUtil.format(date, "yyyy-MM-dd'T'HH:mm:ss"));
+                Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
                 result.add(commit);
             }
         } catch (Exception e) {

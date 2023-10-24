@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.pojo.dto;
+package com.sunsheen.mom.generate.pojo.dto.vcs;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

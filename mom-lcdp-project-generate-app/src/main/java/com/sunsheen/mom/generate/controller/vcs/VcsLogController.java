@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.CommitListDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitListDto;
 import com.sunsheen.mom.generate.service.vcs.VcsLogService;
 
 import io.swagger.v3.oas.annotations.Operation;
