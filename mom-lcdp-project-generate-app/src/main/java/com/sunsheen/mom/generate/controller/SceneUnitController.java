@@ -21,8 +21,8 @@ public class SceneUnitController {
 
     @Operation(summary = "获取场景单元内容")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName, @RequestParam String fullPath) {
-        return sceneUnitService.get(projectName, fullPath);
+    public Restful get(@RequestParam String projectName, @RequestParam String id) {
+        return sceneUnitService.get(projectName, id);
     }
 
     @Operation(summary = "新建场景单元")
@@ -39,7 +39,7 @@ public class SceneUnitController {
 
     @Operation(summary = "删除场景单元")
     @DeleteMapping("delete")
-    public Restful delete(@RequestParam String projectName, @RequestParam String fullPath) {
-        return sceneUnitService.delete(projectName, fullPath);
+    public Restful delete(@RequestParam String projectName, @RequestParam String id) {
+        return sceneUnitService.delete(projectName, id);
     }
 }

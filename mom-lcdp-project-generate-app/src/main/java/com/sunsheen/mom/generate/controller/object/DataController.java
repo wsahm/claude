@@ -21,8 +21,8 @@ public class DataController {
 
     @Operation(summary = "获取所有数据对象")
     @GetMapping("all")
-    public Restful getInService(@RequestParam String projectName, @RequestParam String fullPath) {
-        return dataService.getAll(projectName, fullPath);
+    public Restful getInService(@RequestParam String projectName, @RequestParam String parentId) {
+        return dataService.getAll(projectName, parentId);
     }
 
     @Operation(summary = "创建数据对象")

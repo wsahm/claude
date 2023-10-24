@@ -5,7 +5,6 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
 
@@ -47,10 +46,10 @@ public interface ProjectService {
      * 读取指定目录下的文件列表
      *
      * @param projectName
-     * @param fullPath
+     * @param id
      * @return
      */
-    Restful<ProjectNodeDto> reactFileList(String projectName, String fullPath);
+    Restful<ProjectNodeDto> fileList(String projectName, String id);
 
     /**
      * 读取文件
@@ -76,4 +75,13 @@ public interface ProjectService {
      * @return
      */
     Restful<Path> zipHpk(String filename);
+
+    /**
+     * 工程视图
+     *
+     * @param projectName
+     * @param type
+     * @return
+     */
+    Restful view(String projectName, String type);
 }

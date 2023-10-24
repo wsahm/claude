@@ -22,8 +22,8 @@ public class ExampleController {
 
     @Operation(summary = "获取示例工程")
     @GetMapping("project")
-    public Restful getExample(HttpServletRequest request, @RequestParam String folderName) {
-        return exampleService.getExample(request.getRemoteAddr(), folderName);
+    public Restful getExample(HttpServletRequest request, @RequestParam String type) {
+        return exampleService.getExample(request.getRemoteAddr(), type);
     }
 
     @Operation(summary = "项目还原")
@@ -31,7 +31,6 @@ public class ExampleController {
     public Restful reset(HttpServletRequest request, @RequestParam(required = false) String fullPath) {
         return exampleService.reset(request.getRemoteAddr(), fullPath);
     }
-
 
     @Operation(summary = "读取文件")
     @GetMapping("file")

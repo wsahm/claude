@@ -91,11 +91,6 @@
   ],
   "files": [
     {
-      "name": "${scene_content.scene}",
-      "asName": "${as_name.scene}",
-      "version": "1.0"
-    },
-    {
       "name": "${scene.cfg}",
       "asName": "${as_name.cfg}",
       "version": "1.0"

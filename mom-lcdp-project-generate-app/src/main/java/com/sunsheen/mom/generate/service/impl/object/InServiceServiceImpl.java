@@ -18,6 +18,7 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,19 +31,24 @@ public class InServiceServiceImpl implements InServiceService {
 
     private final GlobalProperties globalProperties;
 
+    private final String rootPath;
+
     public InServiceServiceImpl(GlobalProperties globalProperties, DasRegistryApi dasRegistryApi) {
         this.globalProperties = globalProperties;
         this.dasRegistryApi = dasRegistryApi;
+        this.rootPath = globalProperties.getProject().getRootPath();
     }
 
     @Override
-    public Restful getAll(String projectName, String fullPath) {
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+    public Restful getAll(String projectName, String parentId) {
+        File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
         List<InServiceDto> inServiceDtos = new ArrayList<>();
-        String parent = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        String parent = Paths.get(rootPath, fullPath).toString();
         File[] files = FileUtil.ls(parent);
         for (File file : files) {
             if (file.isFile()) {
@@ -56,53 +62,54 @@ public class InServiceServiceImpl implements InServiceService {
 
     @Override
     public Restful create(InServiceCreateDto inServiceCreateDto) {
-        String fullPath = inServiceCreateDto.getFullPath();
-        File project = Paths.get(globalProperties.getProject().getRootPath(), inServiceCreateDto.getProjectName()).toFile();
+        String parentId = inServiceCreateDto.getId();
+        File project = Paths.get(rootPath, inServiceCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
         String fileName = inServiceCreateDto.getInService().getName() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath, fileName).toFile();
+        File file = Paths.get(rootPath, fullPath, fileName).toFile();
+
         long dateTime = DateUtil.current();
+        String id = inServiceCreateDto.getInService().getId();
         if (StrUtil.isEmpty(inServiceCreateDto.getInService().getId())) {
-            inServiceCreateDto.getInService().setId(StrUtil.uuid());
+            String id1 = StrUtil.uuid();
+            inServiceCreateDto.getInService().setId(id1);
+            id = id1;
         }
         for (InServiceDto.Attribute attribute : inServiceCreateDto.getInService().getAttributes()) {
             if (StrUtil.isEmpty(attribute.getId())) {
                 attribute.setId(StrUtil.uuid());
             }
         }
-        inServiceCreateDto.getInService().setFullPath(Paths.get(fullPath, fileName).toString());
         inServiceCreateDto.getInService().setUpdateTime(dateTime);
         inServiceCreateDto.getInService().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(inServiceCreateDto.getInService()), file, CharsetUtil.CHARSET_UTF_8);
-
-        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
-        String id = ProjectNodeUtil.findNodeIdByFullPath(project.getAbsolutePath(), fullPath);
-
         ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
         newFileNode.setAsName(inServiceCreateDto.getInService().getAsName());
-        newFileNode.setId(StrUtil.uuid());
+        newFileNode.setId(id);
         newFileNode.setVersion("1.0");
-        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), id, newFileNode);
-
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), inServiceCreateDto.getId(), newFileNode);
         return Restful.builder().msg("新建内部接口成功").build();
     }
 
     @Override
     public Restful update(InServiceCreateDto inServiceCreateDto) {
-        String fullPath = inServiceCreateDto.getFullPath();
+        String id = inServiceCreateDto.getId();
         String projectName = inServiceCreateDto.getProjectName();
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
+        File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         InServiceDto inServiceDto = JSON.parseObject(content, InServiceDto.class);
         inServiceDto.setName(inServiceCreateDto.getInService().getName());
         String newName = inServiceDto.getName() + ProjectManagerConstants.SUFFIX_IN_SERVICE_INFO;
-        inServiceDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         inServiceDto.setAsName(inServiceCreateDto.getInService().getAsName());
         inServiceDto.setDescribe(inServiceCreateDto.getInService().getDescribe());
         inServiceDto.setBind(inServiceCreateDto.getInService().getBind());
@@ -111,16 +118,9 @@ public class InServiceServiceImpl implements InServiceService {
         FileUtil.writeString(JSON.toJSONString(inServiceDto), file, CharsetUtil.CHARSET_UTF_8);
         //修改文件名字
         FileUtil.rename(file, newName, false);
-        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);
-        fileNode.setAsName(inServiceDto.getAsName());
-
-        String projectPath = project.getAbsolutePath();
-        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
-        String id = ProjectNodeUtil.findFileIdByFullPath(project.getAbsolutePath(), fullPath);
-        ProjectNodeUtil.modifyFileById(projectPath, id, fileNode);
-
-
+        ProjectNodeUtil.modifyFileById(project.getAbsolutePath(), id, new ProjectNodeDto.FileNode(inServiceDto.getAsName(), newName));
         return Restful.builder().msg("修改内部接口成功").build();
+
     }
 
     @Override

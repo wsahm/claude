@@ -1,9 +1,7 @@
 package com.sunsheen.mom.generate.controller.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceCreateDto;
-import com.sunsheen.mom.generate.service.object.InServiceService;
 import com.sunsheen.mom.generate.service.object.OutServiceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,8 +20,8 @@ public class OutServiceController {
 
     @Operation(summary = "获取所有外部接口")
     @GetMapping("all")
-    public Restful getInService(@RequestParam String projectName, @RequestParam String fullPath) {
-        return outServiceService.getAll(projectName, fullPath);
+    public Restful getInService(@RequestParam String projectName, @RequestParam String parentId) {
+        return outServiceService.getAll(projectName, parentId);
     }
 
     @Operation(summary = "创建外部接口")

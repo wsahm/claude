@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class SceneUnitCreateDto {
 
-    @Schema(description = "父文件夹的fullPath")
-    private String parentFullPath;
+    @Schema(description = "父文件夹的ID")
+    private String parentId;
 
     @Schema(title = "项目名")
     private String projectName;

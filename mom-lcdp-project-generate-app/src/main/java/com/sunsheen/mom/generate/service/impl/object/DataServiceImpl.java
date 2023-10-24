@@ -16,6 +16,7 @@ import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,18 +27,23 @@ public class DataServiceImpl implements DataService {
 
     private final GlobalProperties globalProperties;
 
+    private final String rootPath;
+
     public DataServiceImpl(GlobalProperties globalProperties) {
         this.globalProperties = globalProperties;
+        this.rootPath = globalProperties.getProject().getRootPath();
     }
 
     @Override
-    public Restful getAll(String projectName, String fullPath) {
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+    public Restful getAll(String projectName, String parentId) {
+        File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, parentId);
         List<DataDto> dataDtos = new ArrayList<>();
-        String parent = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        String parent = Paths.get(rootPath, projectNodeDto.getFullPath()).toString();
         File[] files = FileUtil.ls(parent);
         for (File file : files) {
             if (file.isFile()) {
@@ -54,70 +60,61 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful create(DataCreateDto dataCreateDto) {
-        String fullPath = dataCreateDto.getFullPath();
-        File project = Paths.get(globalProperties.getProject().getRootPath(), dataCreateDto.getProjectName()).toFile();
+        String parentId = dataCreateDto.getId();
+        File project = Paths.get(rootPath, dataCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
         String fileName = dataCreateDto.getData().getName() + ProjectManagerConstants.SUFFIX_DATA_INFO;
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER,
-                fullPath, fileName).toFile();
+        File file = Paths.get(rootPath, fullPath, fileName).toFile();
         long dateTime = DateUtil.current();
+        String id = dataCreateDto.getData().getId();
         if (StrUtil.isEmpty(dataCreateDto.getData().getId())) {
-            dataCreateDto.getData().setId(StrUtil.uuid());
+            String id1 = StrUtil.uuid();
+            dataCreateDto.getData().setId(id1);
+            id = id1;
         }
         for (DataDto.Attribute attribute : dataCreateDto.getData().getAttributes()) {
             if (StrUtil.isEmpty(attribute.getId())) {
                 attribute.setId(StrUtil.uuid());
             }
         }
-        dataCreateDto.getData().setFullPath(Paths.get(fullPath, fileName).toString());
         dataCreateDto.getData().setUpdateTime(dateTime);
         dataCreateDto.getData().setCreateTime(dateTime);
         FileUtil.writeString(JSON.toJSONString(dataCreateDto.getData()), file, CharsetUtil.CHARSET_UTF_8);
-
-        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
-        String id = ProjectNodeUtil.findNodeIdByFullPath(project.getAbsolutePath(), fullPath);
-
         ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(fileName);
         newFileNode.setAsName(dataCreateDto.getData().getAsName());
-        newFileNode.setId(StrUtil.uuid());
+        newFileNode.setId(id);
         newFileNode.setVersion("1.0");
-        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), id, newFileNode);
-
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), dataCreateDto.getId(), newFileNode);
         return Restful.builder().msg("新建数据对象成功").build();
     }
 
     @Override
     public Restful update(DataCreateDto dataCreateDto) {
-        String fullPath = dataCreateDto.getFullPath();
+        String id = dataCreateDto.getId();
         String projectName = dataCreateDto.getProjectName();
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
+        File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         DataDto dataDto = JSON.parseObject(content, DataDto.class);
         dataDto.setName(dataCreateDto.getData().getName());
         String newName = dataDto.getName() + ProjectManagerConstants.SUFFIX_DATA_INFO;
-        dataDto.setFullPath(Paths.get(Paths.get(fullPath).getParent().toString(), newName).toString());
         dataDto.setAsName(dataCreateDto.getData().getAsName());
         dataDto.setDescribe(dataCreateDto.getData().getDescribe());
         dataDto.setAttributes(dataCreateDto.getData().getAttributes());
         dataDto.setUpdateTime(DateUtil.current());
-
         FileUtil.writeString(JSON.toJSONString(dataDto), file, CharsetUtil.CHARSET_UTF_8);
         //修改文件名字
         FileUtil.rename(file, newName, false);
-        ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(newName);
-        fileNode.setAsName(dataDto.getAsName());
-
-        String projectPath = project.getAbsolutePath();
-        // TODO: 2023/10/17 后续由前端直接传递过来id,就不需要在这里转一层了
-        String id = ProjectNodeUtil.findFileIdByFullPath(project.getAbsolutePath(), fullPath);
-        ProjectNodeUtil.modifyFileById(projectPath, id, fileNode);
-
+        ProjectNodeUtil.modifyFileById(project.getAbsolutePath(), id, new ProjectNodeDto.FileNode(dataDto.getAsName(), newName));
         return Restful.builder().msg("修改数据对象成功").build();
     }
 

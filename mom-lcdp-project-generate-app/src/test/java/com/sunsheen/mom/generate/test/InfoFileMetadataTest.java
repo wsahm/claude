@@ -40,7 +40,6 @@ public class InfoFileMetadataTest {
         List<String> str = new ArrayList<>();
         str.add("1634124311000");
         str.add("1634124311000");
-        describe.setRole(str);
         System.out.println(JSON.toJSONString(infoFileMetadata));
     }
 }

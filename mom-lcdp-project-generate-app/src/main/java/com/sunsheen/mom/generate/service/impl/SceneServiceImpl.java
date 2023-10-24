@@ -28,7 +28,6 @@ import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
@@ -43,20 +42,23 @@ public class SceneServiceImpl implements SceneService {
 
     private final ProjectService projectService;
 
+    private final String rootPath;
+
     public SceneServiceImpl(GlobalProperties globalProperties, ProjectService projectService, TaskService taskService) {
         this.globalProperties = globalProperties;
         this.projectService = projectService;
         this.taskService = taskService;
+        this.rootPath = globalProperties.getProject().getRootPath();
     }
 
 
     @Override
     public Restful getAll(String projectName) {
-        File projectFile = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        File projectFile = Paths.get(rootPath, projectName).toFile();
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Restful<ProjectNodeDto> restful = projectService.reactFileList(projectName, ProjectManagerConstants.BIZ);
+        Restful<ProjectNodeDto> restful = projectService.view(projectName, ProjectManagerConstants.BIZ);
         List<ProjectNodeDto> result = ProjectNodeUtil.searchByPrefix(restful.getData(), "CJ");
         return Restful.builder().data(result).build();
     }
@@ -66,24 +68,21 @@ public class SceneServiceImpl implements SceneService {
         String projectName = sceneCreateDto.getProjectName();
         String name = sceneCreateDto.getName();
         String asName = sceneCreateDto.getAsName();
-        String parentFullPath = sceneCreateDto.getParentFullPath();
-        File projectFile = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        String parentId = sceneCreateDto.getParentId();
+        File projectFile = Paths.get(rootPath, projectName).toFile();
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
         ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
+        ProjectNodeDto p1 = ProjectNodeUtil.findNodeById(projectNodeDto, parentId);
         //新建场景
-        String projectRelativePath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, parentFullPath).toString();
-        String projectAbsolutelyPath = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, parentFullPath).toString();
-        ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, projectRelativePath);
+        String projectAbsolutelyPath = Paths.get(rootPath, p1.getFullPath()).toString();
         String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_JONS_PATH);
         String infoName = name + ProjectManagerConstants.SUFFIX_SCEN_INFO;
         fileContent = fileContent.replace("${scene.cfg}", name + ProjectManagerConstants.SUFFIX_SCEN_CFG)
                 .replace("${scene.info}", infoName)
                 .replace("${scene.iml}", name + ProjectManagerConstants.SUFFIX_SCEN_IML)
-                .replace("${scene_content.scene}", name + ProjectManagerConstants.SUFFIX_SCEN)
-                .replace("${as_name.scene}", asName + ProjectManagerConstants.SUFFIX_SCEN.substring(ProjectManagerConstants.SUFFIX_SCEN.lastIndexOf(".")))
                 .replace("${as_name.cfg}", asName + ProjectManagerConstants.SUFFIX_SCEN_CFG.substring(ProjectManagerConstants.SUFFIX_SCEN_CFG.lastIndexOf(".")))
                 .replace("${as_name.info}", asName + ProjectManagerConstants.SUFFIX_SCEN_INFO.substring(ProjectManagerConstants.SUFFIX_SCEN_INFO.lastIndexOf(".")))
                 .replace("${as_name.iml}", asName + ProjectManagerConstants.SUFFIX_SCEN_IML.substring(ProjectManagerConstants.SUFFIX_SCEN_IML.lastIndexOf(".")));
@@ -91,17 +90,21 @@ public class SceneServiceImpl implements SceneService {
         p2.setAsName(asName);
         p2.setName(name);
         ProjectNodeUtil.addId(p2);
+        String id = StrUtil.uuid();
+        p2.setId(id);
         p1.putDirectorie(p2);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
+
         ProjectNodeDto rootNode = new ProjectNodeDto(projectAbsolutelyPath);
         ProjectCreateDto projectCreateDto = new ProjectCreateDto();
         projectCreateDto.setProjectName(projectName);
-        ProjectNodeUtil.createNode(globalProperties.getProject().getRootPath(), rootNode, p2, projectCreateDto, false);
+        ProjectNodeUtil.createNode(rootPath, rootNode, p2, projectCreateDto, false);
+
         //将新建场景的数据信息写入到info文件下
         File infoFile = Paths.get(projectAbsolutelyPath, name, infoName).toFile();
         InfoFileMetadata infoFileMetadata = new InfoFileMetadata();
         InfoFileMetadata.Describe describe = new InfoFileMetadata.Describe();
-        describe.setId(StrUtil.uuid());
+        describe.setId(id);
         describe.setName(name);
         describe.setAsName(asName);
         describe.setVersion("1.0");
@@ -118,44 +121,37 @@ public class SceneServiceImpl implements SceneService {
     @Override
     public Restful save(SceneSaveDto sceneSaveDto) {
         String projectName = sceneSaveDto.getProjectName();
-        File projectFile = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        File projectFile = Paths.get(rootPath, projectName).toFile();
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        String fullPath = sceneSaveDto.getFullPath();
-        File sceneFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+        Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findFileFullPathById(path, sceneSaveDto.getId());
+        File sceneFile = Paths.get(rootPath, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneSaveDto.getScene()), sceneFile, CharsetUtil.CHARSET_UTF_8);
-        taskService.addTask(projectFile.getAbsolutePath(), sceneSaveDto.getScene());
+        taskService.addTask(projectName, sceneSaveDto.getScene());
         return Restful.builder().msg("场景保存成功").build();
     }
 
     @Override
-    public Restful delete(String projectName, String fullPath) {
-        File delFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
-        if (!delFile.exists() || delFile.isFile()) {
-            Restful.builder().code(Restful.CODE_ERROR).msg("[" + delFile.getName() + "]目录不存在").build();
-        }
-        FileUtil.del(delFile);
-        Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+    public Restful delete(String projectName, String id) {
+        Path path = Paths.get(rootPath, projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
         ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
-        ProjectNodeDto d1 = new ProjectNodeDto(delFile.getName());
-        String targetFullPath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, Paths.get(fullPath).getParent().toString()).toString();
-        ProjectNodeUtil.deleteDirectoriesToNode(projectNodeDto, targetFullPath, d1);
+        ProjectNodeDto delNode = ProjectNodeUtil.findNodeById(projectNodeDto, id);
+        //删文件
+        FileUtil.del(Paths.get(rootPath, delNode.getFullPath()));
+        //删除iml树结构
+        ProjectNodeUtil.delDirById(projectNodeDto, delNode);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
         return Restful.builder().msg("场景删除成功").build();
     }
 
     @Override
-    public Restful get(String projectName, String fullPath) {
-        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-        File file = Paths.get(projectPath, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
-        if (!file.exists()) {
-            try {
-                file.createNewFile();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
+    public Restful get(String projectName, String id) {
+        String projectPath = Paths.get(rootPath, projectName).toString();
+        Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
+        File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {
             return Restful.builder().msg("读取场景内容").data(content).build();
@@ -164,10 +160,10 @@ public class SceneServiceImpl implements SceneService {
         Map<String, FlowDataDto> flowData = sceneDto.getFlowData();
         for (String key : flowData.keySet()) {
             FlowDataDto data = flowData.get(key);
-            data.setInService(SceneUtil.readData(InServiceDto.class, data, projectPath));
-            data.setOutService(SceneUtil.readData(OutServiceDto.class, data, projectPath));
-            data.setRole(SceneUtil.readData(RoleDto.class, data, projectPath));
-            data.setData(SceneUtil.readData(DataDto.class, data, projectPath));
+            data.setInService(SceneUtil.readData(InServiceDto.class, data, path, rootPath));
+            data.setOutService(SceneUtil.readData(OutServiceDto.class, data, path, rootPath));
+            data.setRole(SceneUtil.readData(RoleDto.class, data, path, rootPath));
+            data.setData(SceneUtil.readData(DataDto.class, data, path, rootPath));
         }
         return Restful.builder().msg("读取场景内容成功").data(sceneDto).build();
     }

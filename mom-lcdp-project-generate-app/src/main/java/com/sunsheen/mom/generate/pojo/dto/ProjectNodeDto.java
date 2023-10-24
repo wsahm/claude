@@ -5,6 +5,7 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * @author wutengda
@@ -57,16 +58,12 @@ public class ProjectNodeDto {
         Iterator<ProjectNodeDto> iterator = directories.iterator();
         while (iterator.hasNext()) {
             ProjectNodeDto d1 = iterator.next();
-            if (d1.getName().equals(projectNodeDto.getName())) {
+            if (d1.getId().equals(projectNodeDto.getId())) {
                 // 找到要删除的文件节点，从列表中移除
                 iterator.remove();
                 return;
             }
         }
-    }
-
-    public void putDirectorieAll(List<ProjectNodeDto> projectNodeDtos) {
-        directories.addAll(projectNodeDtos);
     }
 
     public ProjectNodeDto(String name) {
@@ -80,6 +77,19 @@ public class ProjectNodeDto {
         this.name = name;
         this.directories = new ArrayList<>();
         this.files = new ArrayList<>();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ProjectNodeDto)) return false;
+        ProjectNodeDto that = (ProjectNodeDto) o;
+        return id.equals(that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 
     @Data
@@ -105,8 +115,8 @@ public class ProjectNodeDto {
             this.name = name;
         }
 
-        public FileNode(String fullPath, String name) {
-            this.fullPath = fullPath;
+        public FileNode(String asName, String name) {
+            this.asName = asName;
             this.name = name;
         }
 

@@ -118,18 +118,20 @@ public class ProjectNodeUtil {
     }
 
     /**
-     * 删除指定节点下的文件夹
+     * 删除节点
      *
+     * @param currentNode 当前节点
+     * @param delNode     要删除的节点
      * @return
      */
-    public static boolean deleteDirectoriesToNode(ProjectNodeDto currentNode, String targetFullPath, ProjectNodeDto delNode) {
-        if (currentNode.getFullPath().equals(targetFullPath)) {
+    public static boolean delDirById(ProjectNodeDto currentNode, ProjectNodeDto delNode) {
+        if (currentNode.getDirectories().contains(delNode)) {
             currentNode.delDirectories(delNode);
             return true;
         } else {
             // 递归搜索子节点
             for (ProjectNodeDto subDirectory : currentNode.getDirectories()) {
-                boolean delete = deleteDirectoriesToNode(subDirectory, targetFullPath, delNode);
+                boolean delete = delDirById(subDirectory, delNode);
                 if (delete) {
                     return true;
                 }
@@ -246,6 +248,31 @@ public class ProjectNodeUtil {
     /**
      * 根据ID查找树形节点
      *
+     * @param path 项目中iml文件存在地方
+     * @param id   id
+     * @return
+     */
+    public static ProjectNodeDto findNodeById(Path path, String id) {
+        ProjectNodeDto projectNodeDto = readIml(path);
+        return findNodeById(projectNodeDto, id);
+    }
+
+    /**
+     * 根据ID查找树形节点的fullPath
+     *
+     * @param path 项目中iml文件存在地方
+     * @param id   id
+     * @return
+     */
+    public static String findNodeFullPathById(Path path, String id) {
+        ProjectNodeDto projectNodeDto = readIml(path);
+        return findNodeById(projectNodeDto, id).getFullPath();
+    }
+
+
+    /**
+     * 根据ID查找树形节点
+     *
      * @param currentNode 要查找的树形结构范围
      * @param id          id
      * @return
@@ -258,7 +285,7 @@ public class ProjectNodeUtil {
             return currentNode;
         }
         for (ProjectNodeDto child : currentNode.getDirectories()) {
-            ProjectNodeDto result = findNodeByFullPath(child, id);
+            ProjectNodeDto result = findNodeById(child, id);
             if (result != null) {
                 return result;
             }
@@ -303,23 +330,37 @@ public class ProjectNodeUtil {
         return projectNodeDto;
     }
 
-
     /**
-     * 构造目录树的fullPath
+     * 根据名字查找节点,并根据当前节点构造出fullPath的返回结果
      *
      * @param dotIml
-     * @param folderName
+     * @param name
      * @return
      */
-    public static ProjectNodeDto buildProjectNodTree(File dotIml, String folderName) {
+    public static ProjectNodeDto buildProjectNodTree(File dotIml, String name) {
         String iml = FileUtil.readString(dotIml, CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto imlNode = JSON.parseObject(iml, ProjectNodeDto.class);
-        ProjectNodeDto result = ProjectNodeUtil.findNodeByName(imlNode, folderName);
+        ProjectNodeDto result = ProjectNodeUtil.findNodeByName(imlNode, name);
         //构建fullPath字段
         ProjectNodeUtil.buildFullPath(result, null);
         return result;
     }
 
+    /**
+     * 根据名字查找节点,并根据当前节点构造出fullPath的返回结果
+     *
+     * @param path
+     * @param name
+     * @return
+     */
+    public static ProjectNodeDto buildProjectNodTree(Path path, String name) {
+        String iml = FileUtil.readString(path.toFile(), CharsetUtil.CHARSET_UTF_8);
+        ProjectNodeDto imlNode = JSON.parseObject(iml, ProjectNodeDto.class);
+        ProjectNodeDto result = ProjectNodeUtil.findNodeByName(imlNode, name);
+        //构建fullPath字段
+        ProjectNodeUtil.buildFullPath(result, null);
+        return result;
+    }
 
     /**
      * 迭代创建工程文件
@@ -450,6 +491,31 @@ public class ProjectNodeUtil {
             }
         }
         return null;
+    }
+
+
+    /**
+     * 根据文件id查找文件
+     *
+     * @param path iml文件的path
+     * @param id   文件id
+     * @return
+     */
+    public static ProjectNodeDto.FileNode findFileById(Path path, String id) {
+        ProjectNodeDto projectNodeDto = readIml(path);
+        return findFileById(projectNodeDto, id);
+    }
+
+    /**
+     * 根据文件id查找文件的fullPath
+     *
+     * @param path iml文件的path
+     * @param id   文件id
+     * @return
+     */
+    public static String findFileFullPathById(Path path, String id) {
+        ProjectNodeDto projectNodeDto = readIml(path);
+        return findFileById(projectNodeDto, id).getFullPath();
     }
 
     /**

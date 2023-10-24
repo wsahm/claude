@@ -14,9 +14,6 @@ import java.util.List;
 @NoArgsConstructor
 public class InServiceDto extends ObjectDto {
 
-    @Schema(description = "唯一ID")
-    private String id;
-
     @Schema(title = "物质编码")
     private String name;
 

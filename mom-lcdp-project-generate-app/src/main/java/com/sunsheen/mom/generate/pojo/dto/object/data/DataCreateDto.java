@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class DataCreateDto {
 
-    @Schema(title = "绝对路径")
-    private String fullPath;
+    @Schema(title = "文件或文件夹的唯一ID标识")
+    private String id;
 
     @Schema(title = "工程名字")
     private String projectName;

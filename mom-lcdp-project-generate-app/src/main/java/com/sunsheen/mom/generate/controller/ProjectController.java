@@ -66,9 +66,14 @@ public class ProjectController {
 
     @Operation(summary = "读取指定目录下的文件列表")
     @GetMapping("file/list")
-    public Restful listFile(@RequestParam String projectName,
-                            @RequestParam String fullPath) {
-        return projectService.reactFileList(projectName, fullPath);
+    public Restful fileList(@RequestParam String projectName, @RequestParam String id) {
+        return projectService.fileList(projectName, id);
+    }
+
+    @Operation(summary = "打开工程视图")
+    @GetMapping("view")
+    public Restful view(@RequestParam String projectName, @RequestParam String type) {
+        return projectService.view(projectName, type);
     }
 
     @Operation(summary = "下载hkp文件")

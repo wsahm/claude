@@ -5,7 +5,7 @@ import com.sunsheen.mom.generate.pojo.dto.object.data.DataCreateDto;
 
 public interface DataService {
 
-    Restful getAll(String projectName, String fullPath);
+    Restful getAll(String projectName, String parentId);
 
     Restful create(DataCreateDto dataCreateDto);
 

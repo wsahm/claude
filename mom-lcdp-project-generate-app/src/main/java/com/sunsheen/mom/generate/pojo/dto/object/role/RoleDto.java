@@ -12,9 +12,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class RoleDto extends ObjectDto {
 
-    @Schema(description = "唯一ID")
-    private String id;
-    
     @Schema(title = "物质编码")
     private String name;
 

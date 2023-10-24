@@ -20,11 +20,6 @@
   ],
   "files": [
     {
-      "name": "${scene_unit_content.unit}",
-      "asName": "${as_name.unit}",
-      "version": "1.0"
-    },
-    {
       "name": "${scene_unit.cfg}",
       "asName": "${as_name.cfg}",
       "version": "1.0"

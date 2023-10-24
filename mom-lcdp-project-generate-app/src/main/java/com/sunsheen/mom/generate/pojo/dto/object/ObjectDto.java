@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class ObjectDto {
 
-    @Schema(description = "文件名")
-    @JSONField(name = "full_path")
-    private String fullPath;
+    @Schema(description = "文件的唯一标识")
+    @JSONField(name = "id")
+    private String id;
 }

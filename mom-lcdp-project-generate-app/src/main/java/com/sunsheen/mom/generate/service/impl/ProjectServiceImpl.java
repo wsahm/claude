@@ -80,6 +80,8 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final RepositoryCodeService repositoryCodeService;
 
+    private final String rootPath;
+
     public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
                               RepositoryService repositoryService, JenkinsService jenkinsService,
                               RepositoryCodeService repositoryCodeService) {
@@ -88,6 +90,7 @@ public class ProjectServiceImpl implements ProjectService {
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
         this.repositoryCodeService = repositoryCodeService;
+        this.rootPath = globalProperties.getProject().getRootPath();
     }
 
     @Override
@@ -236,25 +239,15 @@ public class ProjectServiceImpl implements ProjectService {
 
 
     @Override
-    public Restful<ProjectNodeDto> reactFileList(String projectName, String fullPath) {
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
-        if (!project.exists()) {
-            return Restful.<ProjectNodeDto>builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
-        }
-        String root = Paths.get(fullPath).getName(0).toString();
-        File dotImlFile = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        String iml = FileUtil.readString(dotImlFile, CharsetUtil.CHARSET_UTF_8);
-        ProjectNodeDto imlNode = JSON.parseObject(iml, ProjectNodeDto.class);
-        ProjectNodeDto result = ProjectNodeUtil.findNodeByName(imlNode, root);
+    public Restful<ProjectNodeDto> fileList(String projectName, String id) {
+        File project = Paths.get(rootPath, projectName).toFile();
+        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, id);
         //构建fullPath字段
-        ProjectNodeUtil.buildFullPath(result, null);
-        if (!root.equals(ProjectManagerConstants.JAVA) &&
-                !root.equals(ProjectManagerConstants.REACT) &&
-                !root.equals(ProjectManagerConstants.BIZ)) {
-            return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(result).build();
-        }
-        result = ProjectNodeUtil.findNodeByFullPath(result, fullPath);
-        return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(result).build();
+        Path p1 = Paths.get(projectNodeDto.getFullPath());
+        p1 = p1.subpath(3, path.getNameCount() - 1);
+        ProjectNodeUtil.buildFullPath(projectNodeDto, p1.toString());
+        return Restful.<ProjectNodeDto>builder().msg("文件结构读取成功").data(projectNodeDto).build();
     }
 
     @Override
@@ -304,6 +297,18 @@ public class ProjectServiceImpl implements ProjectService {
         Path path1 = Paths.get(zipFile.getAbsolutePath());
         deleteTmpFile(zipFile, projectName);
         return Restful.<Path>builder().data(path1).build();
+    }
+
+    @Override
+    public Restful view(String projectName, String type) {
+        if (!type.equals(ProjectManagerConstants.JAVA) &&
+                !type.equals(ProjectManagerConstants.REACT) &&
+                !type.equals(ProjectManagerConstants.BIZ)) {
+            return Restful.<ProjectNodeDto>builder().msg("未知的工程视图").build();
+        }
+        Path path = Paths.get(rootPath, projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        ProjectNodeDto result = ProjectNodeUtil.buildProjectNodTree(path, type);
+        return Restful.<ProjectNodeDto>builder().msg("工程视图读取成功").data(result).build();
     }
 
     private void buildHpkImlFile(String projectName) {

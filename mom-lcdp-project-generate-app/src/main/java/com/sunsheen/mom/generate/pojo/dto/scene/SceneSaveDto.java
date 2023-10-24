@@ -12,11 +12,11 @@ import lombok.NoArgsConstructor;
 public class SceneSaveDto {
 
 
+    @Schema(title = "场景文件的id")
+    private String id;
+
     @Schema(title = "项目名")
     private String projectName;
-
-    @Schema(title = "场景文件的路径")
-    private String fullPath;
 
     @Schema(title = "场景单元内容文件")
     private SceneDto scene;

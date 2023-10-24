@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 
 /**
@@ -26,6 +27,13 @@ public class ProjectFolder {
         FileReader fileReader = new FileReader(filePath);
         String result = fileReader.readString();
         createDirectoriesAndFiles("/Users/wu_tengda/Downloads", "project-test", result);
+    }
+
+    @Test
+    public void path() {
+        Path path = Paths.get("ceshi/src/main/biz/YW.S.0000.JHYX/ZY.S.0000.JHYX.ZXGL/CJ.S.0000.JHYX.ZXGL.X.XXXX.XXXX.X.XXXX.JOZH/scene_unit/DY.S.0000.JHYX.ZXGL.X.XXXX.XXXX.X.XXXX.JOZH.X.XXXX.JOZH/DY.S.0000.JHYX.ZXGL.X.XXXX.XXXX.X.XXXX.JOZH.X.XXXX.JOZH.unit.cfg");
+        path = path.subpath(3, path.getNameCount());
+        System.out.println(path);
     }
 
     @Test
