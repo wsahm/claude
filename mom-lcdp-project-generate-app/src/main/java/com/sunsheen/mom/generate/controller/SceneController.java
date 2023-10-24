@@ -28,8 +28,8 @@ public class SceneController {
 
     @Operation(summary = "获取场景内容")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName, @RequestParam String id) {
-        return sceneService.get(projectName, id);
+    public Restful get(@RequestParam String projectName, @RequestParam String sceneId) {
+        return sceneService.get(projectName, sceneId);
     }
 
     @Operation(summary = "新建场景")

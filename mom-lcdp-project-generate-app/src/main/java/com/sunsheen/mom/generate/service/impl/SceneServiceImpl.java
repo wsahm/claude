@@ -24,6 +24,7 @@ import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
 
@@ -126,7 +127,7 @@ public class SceneServiceImpl implements SceneService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findFileFullPathById(path, sceneSaveDto.getId());
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneSaveDto.getSceneId());
         File sceneFile = Paths.get(rootPath, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneSaveDto.getScene()), sceneFile, CharsetUtil.CHARSET_UTF_8);
         taskService.addTask(projectName, sceneSaveDto.getScene());
@@ -147,10 +148,10 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
-    public Restful get(String projectName, String id) {
+    public Restful get(String projectName, String sceneId) {
         String projectPath = Paths.get(rootPath, projectName).toString();
         Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneId);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {

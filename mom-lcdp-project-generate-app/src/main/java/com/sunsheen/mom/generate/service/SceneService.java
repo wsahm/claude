@@ -12,7 +12,7 @@ public interface SceneService {
 
     Restful delete(String projectName, String id);
 
-    Restful get(String projectName, String id);
+    Restful get(String projectName, String sceneId);
 
     Restful getAll(String projectName);
 }

@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.utils;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
+import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.enums.project.ProjectNodeEnums;
@@ -54,6 +55,41 @@ public class ProjectUtil {
         }
         return null;
     }
+
+
+    /**
+     * 根据场景ID查找场景内容文件的fullPath
+     *
+     * @param path    iml文件的path
+     * @param sceneId 场景id
+     * @return
+     */
+    public static String findSceneInfoFileFullPathBySceneId(Path path, String sceneId) {
+        ProjectNodeDto.FileNode fileNode = findSceneInfoFileBySceneId(path, sceneId);
+        if (fileNode != null) {
+            return fileNode.getFullPath();
+        }
+        return null;
+    }
+
+    /**
+     * 根据场景ID查找场景内容文件
+     *
+     * @param path    iml文件的path
+     * @param sceneId 场景id
+     * @return
+     */
+    public static ProjectNodeDto.FileNode findSceneInfoFileBySceneId(Path path, String sceneId) {
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, sceneId);
+        List<ProjectNodeDto.FileNode> fileNodes = projectNodeDto.getFiles();
+        for (ProjectNodeDto.FileNode fileNode : fileNodes) {
+            if (fileNode.getName().endsWith(ProjectManagerConstants.SUFFIX_SCEN_INFO)) {
+                return fileNode;
+            }
+        }
+        return null;
+    }
+
 
     public static void writePom(String path, String classPathFilePath, ProjectCreateDto projectCreateDto) {
         String template = IoUtil.read(ResourceUtil.getStream(classPathFilePath), "UTF-8");

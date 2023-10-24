@@ -12,8 +12,8 @@ import lombok.NoArgsConstructor;
 public class SceneSaveDto {
 
 
-    @Schema(title = "场景文件的id")
-    private String id;
+    @Schema(title = "场景id")
+    private String sceneId;
 
     @Schema(title = "项目名")
     private String projectName;

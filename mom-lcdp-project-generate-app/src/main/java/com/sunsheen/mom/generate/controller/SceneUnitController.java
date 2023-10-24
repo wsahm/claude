@@ -21,8 +21,8 @@ public class SceneUnitController {
 
     @Operation(summary = "获取场景单元内容")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName, @RequestParam String id) {
-        return sceneUnitService.get(projectName, id);
+    public Restful get(@RequestParam String projectName, @RequestParam String sceneUnitId) {
+        return sceneUnitService.get(projectName, sceneUnitId);
     }
 
     @Operation(summary = "新建场景单元")

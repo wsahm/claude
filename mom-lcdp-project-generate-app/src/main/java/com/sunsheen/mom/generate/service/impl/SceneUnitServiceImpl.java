@@ -23,6 +23,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.SceneUtil;
 import org.springframework.stereotype.Service;
 
@@ -122,18 +123,18 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findFileFullPathById(path, sceneUnitSaveDto.getId());
-        File sceneFile = Paths.get(rootPath, fullPath).toFile();
-        FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto.getSceneUnit()), sceneFile, CharsetUtil.CHARSET_UTF_8);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitSaveDto.getSceneUnitId());
+        File file = Paths.get(rootPath, fullPath).toFile();
+        FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto.getSceneUnit()), file, CharsetUtil.CHARSET_UTF_8);
         taskService.addTask(projectName, sceneUnitSaveDto.getSceneUnit());
         return Restful.builder().msg("场景保存成功").build();
     }
 
     @Override
-    public Restful get(String projectName, String id) {
+    public Restful get(String projectName, String sceneUnitId) {
         String projectPath = Paths.get(rootPath, projectName).toString();
         Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitId);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {
