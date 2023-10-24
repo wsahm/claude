@@ -20,8 +20,8 @@ public class RoleController {
 
     @Operation(summary = "获取角色数据信息")
     @GetMapping("all")
-    public Restful getRole(@RequestParam String projectName, @RequestParam String parentId) {
-        return roleService.getAll(projectName, parentId);
+    public Restful getRole(@RequestParam String projectName, @RequestParam String sceneId) {
+        return roleService.getAll(projectName, sceneId);
     }
 
     @Operation(summary = "创建角色")

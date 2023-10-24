@@ -10,9 +10,11 @@ import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
+import com.sunsheen.mom.generate.pojo.enums.project.ProjectNodeEnums;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.object.DataService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -35,17 +37,16 @@ public class DataServiceImpl implements DataService {
     }
 
     @Override
-    public Restful getAll(String projectName, String parentId) {
+    public Restful getAll(String projectName, String sceneId) {
         File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, parentId);
+        List<ProjectNodeDto.FileNode> fileNodes = ProjectUtil.findObjectFileBySceneId(path, sceneId, ProjectNodeEnums.data.name());
         List<DataDto> dataDtos = new ArrayList<>();
-        String parent = Paths.get(rootPath, projectNodeDto.getFullPath()).toString();
-        File[] files = FileUtil.ls(parent);
-        for (File file : files) {
+        for (ProjectNodeDto.FileNode fileNode : fileNodes) {
+            File file = Paths.get(rootPath, fileNode.getFullPath()).toFile();
             if (file.isFile()) {
                 String fileName = file.getName();
                 if (fileName.startsWith("DX.D")) {
@@ -60,15 +61,15 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful create(DataCreateDto dataCreateDto) {
-        String parentId = dataCreateDto.getId();
+        String sceneId = dataCreateDto.getId();
         File project = Paths.get(rootPath, dataCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
+        ProjectNodeDto data = ProjectUtil.findObjectNodeBySceneId(path, sceneId, ProjectNodeEnums.data.name());
         String fileName = dataCreateDto.getData().getName() + ProjectManagerConstants.SUFFIX_DATA_INFO;
-        File file = Paths.get(rootPath, fullPath, fileName).toFile();
+        File file = Paths.get(rootPath, data.getFullPath(), fileName).toFile();
         long dateTime = DateUtil.current();
         String id = dataCreateDto.getData().getId();
         if (StrUtil.isEmpty(dataCreateDto.getData().getId())) {
@@ -88,7 +89,7 @@ public class DataServiceImpl implements DataService {
         newFileNode.setAsName(dataCreateDto.getData().getAsName());
         newFileNode.setId(id);
         newFileNode.setVersion("1.0");
-        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), dataCreateDto.getId(), newFileNode);
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), data.getId(), newFileNode);
         return Restful.builder().msg("新建数据对象成功").build();
     }
 

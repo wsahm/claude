@@ -5,7 +5,7 @@ import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceCreateDto;
 
 public interface OutServiceService {
 
-    Restful getAll(String projectName, String parentId);
+    Restful getAll(String projectName, String sceneId);
 
     Restful create(OutServiceCreateDto outServiceCreateDto);
 

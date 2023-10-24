@@ -10,9 +10,11 @@ import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
+import com.sunsheen.mom.generate.pojo.enums.project.ProjectNodeEnums;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.object.OutServiceService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -35,17 +37,16 @@ public class OutServiceServiceImpl implements OutServiceService {
     }
 
     @Override
-    public Restful getAll(String projectName, String parentId) {
+    public Restful getAll(String projectName, String sceneId) {
         File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
-        String parent = Paths.get(rootPath, fullPath).toString();
+        List<ProjectNodeDto.FileNode> fileNodes = ProjectUtil.findObjectFileBySceneId(path, sceneId, ProjectNodeEnums.out_service.name());
         List<OutServiceDto> outServiceDtos = new ArrayList<>();
-        File[] files = FileUtil.ls(parent);
-        for (File file : files) {
+        for (ProjectNodeDto.FileNode fileNode : fileNodes) {
+            File file = Paths.get(rootPath, fileNode.getFullPath()).toFile();
             if (file.isFile()) {
                 String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
                 OutServiceDto outServiceDto = JSON.parseObject(content, OutServiceDto.class);
@@ -57,15 +58,15 @@ public class OutServiceServiceImpl implements OutServiceService {
 
     @Override
     public Restful create(OutServiceCreateDto outServiceCreateDto) {
-        String parentId = outServiceCreateDto.getId();
+        String sceneId = outServiceCreateDto.getId();
         File project = Paths.get(rootPath, outServiceCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
+        ProjectNodeDto out = ProjectUtil.findObjectNodeBySceneId(path, sceneId, ProjectNodeEnums.out_service.name());
         String fileName = outServiceCreateDto.getOutService().getName() + ProjectManagerConstants.SUFFIX_OUT_SERVICE_INFO;
-        File file = Paths.get(rootPath, fullPath, fileName).toFile();
+        File file = Paths.get(rootPath, out.getFullPath(), fileName).toFile();
         long dateTime = DateUtil.current();
         String id = outServiceCreateDto.getOutService().getId();
         if (StrUtil.isEmpty(outServiceCreateDto.getOutService().getId())) {
@@ -85,7 +86,7 @@ public class OutServiceServiceImpl implements OutServiceService {
         newFileNode.setAsName(outServiceCreateDto.getOutService().getAsName());
         newFileNode.setId(id);
         newFileNode.setVersion("1.0");
-        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), outServiceCreateDto.getId(), newFileNode);
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), out.getId(), newFileNode);
         return Restful.builder().msg("新建外部接口成功").build();
     }
 

@@ -20,8 +20,8 @@ public class InServiceController {
 
     @Operation(summary = "获取所有内部接口")
     @GetMapping("all")
-    public Restful getInService(@RequestParam String projectName, @RequestParam String parentId) {
-        return inServiceService.getAll(projectName, parentId);
+    public Restful getInService(@RequestParam String projectName, @RequestParam String sceneId) {
+        return inServiceService.getAll(projectName, sceneId);
     }
 
     @Operation(summary = "创建内部接口")

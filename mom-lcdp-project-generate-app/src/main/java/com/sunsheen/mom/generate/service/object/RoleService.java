@@ -5,7 +5,7 @@ import com.sunsheen.mom.generate.pojo.dto.object.role.RoleCreateDto;
 
 public interface RoleService {
 
-    Restful getAll(String projectName, String parentId);
+    Restful getAll(String projectName, String sceneId);
 
     Restful create(RoleCreateDto roleCreateDto);
 

@@ -59,13 +59,6 @@ mom:
   task-panel:
     url: http://gateway.das.sunsheen.cn
 
-# 日志配置
-#logging:
-#  file: 
-#    path: ${mom.project.root-path}
-#  level:
-#    root: INFO 
-
 #自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:
   swagger-ui:

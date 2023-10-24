@@ -10,9 +10,11 @@ import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
+import com.sunsheen.mom.generate.pojo.enums.project.ProjectNodeEnums;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.object.RoleService;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -34,17 +36,16 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
-    public Restful getAll(String projectName, String parentId) {
+    public Restful getAll(String projectName, String sceneId) {
         File project = Paths.get(rootPath, projectName).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
-        String parent = Paths.get(rootPath, fullPath).toString();
+        List<ProjectNodeDto.FileNode> fileNodes = ProjectUtil.findObjectFileBySceneId(path, sceneId, ProjectNodeEnums.role.name());
         List<RoleDto> roleDtoList = new ArrayList<>();
-        File[] files = FileUtil.ls(parent);
-        for (File file : files) {
+        for (ProjectNodeDto.FileNode fileNode : fileNodes) {
+            File file = Paths.get(rootPath, fileNode.getFullPath()).toFile();
             if (file.isFile()) {
                 String fileName = file.getName();
                 if (fileName.startsWith("DX.R")) {
@@ -60,15 +61,15 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Restful create(RoleCreateDto roleCreateDto) {
-        String parentId = roleCreateDto.getId();
+        String sceneId = roleCreateDto.getId();
         File project = Paths.get(rootPath, roleCreateDto.getProjectName()).toFile();
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectNodeUtil.findNodeFullPathById(path, parentId);
+        ProjectNodeDto role = ProjectUtil.findObjectNodeBySceneId(path, sceneId, ProjectNodeEnums.role.name());
         String fileName = roleCreateDto.getRole().getName() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
-        File file = Paths.get(rootPath, fullPath, fileName).toFile();
+        File file = Paths.get(rootPath, role.getFullPath(), fileName).toFile();
         long dateTime = DateUtil.current();
 
         String id = roleCreateDto.getRole().getId();
@@ -84,7 +85,7 @@ public class RoleServiceImpl implements RoleService {
         newFileNode.setAsName(roleCreateDto.getRole().getAsName());
         newFileNode.setId(id);
         newFileNode.setVersion("1.0");
-        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), roleCreateDto.getId(), newFileNode);
+        ProjectNodeUtil.addFileToNode(project.getAbsolutePath(), role.getId(), newFileNode);
         return Restful.builder().msg("新建角色成功").build();
     }
 

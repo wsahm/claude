@@ -4,9 +4,56 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
+import com.sunsheen.mom.generate.pojo.enums.project.ProjectNodeEnums;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ProjectUtil {
 
+
+    /**
+     * 根据场景id查找场景下的对象属性目录下的文件
+     *
+     * @param path    iml文件的path
+     * @param sceneId 场景id
+     * @param type    对象下属性类型(data,in_service,out_service,role)
+     * @return
+     */
+    public static List<ProjectNodeDto.FileNode> findObjectFileBySceneId(Path path, String sceneId, String type) {
+        List<ProjectNodeDto.FileNode> result = new ArrayList<>();
+        ProjectNodeDto projectNodeDto = findObjectNodeBySceneId(path, sceneId, type);
+        if (projectNodeDto != null) {
+            result.addAll(projectNodeDto.getFiles());
+        }
+        return result;
+    }
+
+    /**
+     * 根据场景id查找场景下的对象属性目录下的节点
+     *
+     * @param path    iml文件的path
+     * @param sceneId 场景id
+     * @param type    对象下属性类型(data,in_service,out_service,role)
+     * @return
+     */
+    public static ProjectNodeDto findObjectNodeBySceneId(Path path, String sceneId, String type) {
+        ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, sceneId);
+        List<ProjectNodeDto> projectNodeDtos = projectNodeDto.getDirectories();
+        for (ProjectNodeDto p1 : projectNodeDtos) {
+            if (ProjectNodeEnums.object.name().equals(p1.getName())) {
+                List<ProjectNodeDto> objects = p1.getDirectories();
+                for (ProjectNodeDto p2 : objects) {
+                    if (type.equals(p2.getName())) {
+                        return p2;
+                    }
+                }
+            }
+        }
+        return null;
+    }
 
     public static void writePom(String path, String classPathFilePath, ProjectCreateDto projectCreateDto) {
         String template = IoUtil.read(ResourceUtil.getStream(classPathFilePath), "UTF-8");
