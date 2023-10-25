@@ -123,7 +123,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitSaveDto.getSceneUnitId());
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitSaveDto.getSceneUnitId(), ProjectManagerConstants.SUFFIX_UNIT_INFO);
         File file = Paths.get(rootPath, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto.getSceneUnit()), file, CharsetUtil.CHARSET_UTF_8);
         taskService.addTask(projectName, sceneUnitSaveDto.getSceneUnit());
@@ -134,7 +134,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful get(String projectName, String sceneUnitId) {
         String projectPath = Paths.get(rootPath, projectName).toString();
         Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitId);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitId, ProjectManagerConstants.SUFFIX_UNIT_INFO);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {

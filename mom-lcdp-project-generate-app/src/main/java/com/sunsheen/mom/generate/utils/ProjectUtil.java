@@ -64,8 +64,8 @@ public class ProjectUtil {
      * @param sceneId 场景id
      * @return
      */
-    public static String findSceneInfoFileFullPathBySceneId(Path path, String sceneId) {
-        ProjectNodeDto.FileNode fileNode = findSceneInfoFileBySceneId(path, sceneId);
+    public static String findSceneInfoFileFullPathBySceneId(Path path, String sceneId, String suffix) {
+        ProjectNodeDto.FileNode fileNode = findSceneInfoFileBySceneId(path, sceneId, suffix);
         if (fileNode != null) {
             return fileNode.getFullPath();
         }
@@ -79,11 +79,11 @@ public class ProjectUtil {
      * @param sceneId 场景id
      * @return
      */
-    public static ProjectNodeDto.FileNode findSceneInfoFileBySceneId(Path path, String sceneId) {
+    public static ProjectNodeDto.FileNode findSceneInfoFileBySceneId(Path path, String sceneId, String suffix) {
         ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, sceneId);
         List<ProjectNodeDto.FileNode> fileNodes = projectNodeDto.getFiles();
         for (ProjectNodeDto.FileNode fileNode : fileNodes) {
-            if (fileNode.getName().endsWith(ProjectManagerConstants.SUFFIX_SCEN_INFO)) {
+            if (fileNode.getName().endsWith(suffix)) {
                 return fileNode;
             }
         }
