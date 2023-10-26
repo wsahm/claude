@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.service.impl;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.MomTaskPanelApi;
 import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
-import com.sunsheen.mom.generate.pojo.TaskDto;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.BaseSceneDto;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
 import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;

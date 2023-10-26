@@ -93,6 +93,7 @@ public class SceneServiceImpl implements SceneService {
         ProjectNodeUtil.addId(p2);
         String id = StrUtil.uuid();
         p2.setId(id);
+        String result = JSON.toJSONString(p2);
         p1.putDirectorie(p2);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
 
@@ -116,7 +117,7 @@ public class SceneServiceImpl implements SceneService {
         describe.setUpdateTime(dateTime);
         infoFileMetadata.setDescribe(describe);
         FileUtil.writeString(JSON.toJSONString(infoFileMetadata), infoFile, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("场景新建成功").build();
+        return Restful.builder().data(JSON.parseObject(result, ProjectNodeDto.class)).msg("场景新建成功").build();
     }
 
     @Override
@@ -127,7 +128,7 @@ public class SceneServiceImpl implements SceneService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneSaveDto.getSceneId(),ProjectManagerConstants.SUFFIX_SCEN_INFO);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneSaveDto.getSceneId(), ProjectManagerConstants.SUFFIX_SCEN_INFO);
         File sceneFile = Paths.get(rootPath, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneSaveDto.getScene()), sceneFile, CharsetUtil.CHARSET_UTF_8);
         taskService.addTask(projectName, sceneSaveDto.getScene());

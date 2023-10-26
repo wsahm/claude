@@ -76,6 +76,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         ProjectNodeUtil.addId(p2);
         String id = StrUtil.uuid();
         p2.setId(id);
+        String result = JSON.toJSONString(p2);
         p1.putDirectorie(p2);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
 
@@ -99,7 +100,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         describe.setUpdateTime(dateTime);
         infoFileMetadata.setDescribe(describe);
         FileUtil.writeString(JSON.toJSONString(infoFileMetadata), infoFile, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("场景单元新建成功").build();
+        return Restful.builder().data(JSON.parseObject(result, ProjectNodeDto.class)).msg("场景单元新建成功").build();
     }
 
     @Override

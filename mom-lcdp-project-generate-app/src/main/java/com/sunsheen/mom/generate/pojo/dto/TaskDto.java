@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo;
+package com.sunsheen.mom.generate.pojo.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

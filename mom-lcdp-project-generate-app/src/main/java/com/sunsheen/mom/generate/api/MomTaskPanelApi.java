@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.TaskDto;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
