@@ -12,7 +12,7 @@ import java.util.Map;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class PageFlowMetadata extends BaseMetadata {
+public class PageFlowMetadata extends BaseMetaMetadata {
 
     /**
      * 存放引用关系

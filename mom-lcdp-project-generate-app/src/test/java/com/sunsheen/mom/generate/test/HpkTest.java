@@ -9,7 +9,7 @@ public class HpkTest {
 
     @Test
     public void unHkp() {
-        File unzip = ZipUtil.unzip("/Users/wu_tengda/Desktop/20101.02.Scenexxx061.hpk",
+        File unzip = ZipUtil.unzip("/Users/wu_tengda/Desktop/CJ.S.0000.JHYX.ZXGL.X.XXXX.XXXX.X.XXXX.ICUP.hpk",
                 "/Users/wu_tengda/Desktop");
         System.out.println(unzip.getAbsolutePath());
     }

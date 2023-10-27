@@ -1,7 +1,6 @@
 package com.sunsheen.mom.generate.pojo;
 
 import com.alibaba.fastjson2.annotation.JSONField;
-import com.sunsheen.mom.generate.pojo.dto.BaseSceneDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,7 +12,7 @@ import java.util.Map;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class SceneMetadata extends BaseMetadata {
+public class SceneMetadata extends BaseMetaMetadata {
 
     @Schema(title = "主业务对象的属性")
     private Map<String, Object> arguments;

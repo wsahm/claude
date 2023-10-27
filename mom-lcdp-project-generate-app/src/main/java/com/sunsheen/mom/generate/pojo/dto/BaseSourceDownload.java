@@ -5,12 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
-
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ProjectCreateBaseSourceDto {
+public class BaseSourceDownload {
 
     @Schema(description = "唯一标识,通过这个可以去资源库下载指定的资源")
     private String id;
@@ -32,8 +30,5 @@ public class ProjectCreateBaseSourceDto {
 
     @Schema(description = "是否下载成功")
     private boolean isDownSuccess;
-
-    @Schema(description = "子集")
-    private List<ProjectCreateBaseSourceDto> children;
 
 }

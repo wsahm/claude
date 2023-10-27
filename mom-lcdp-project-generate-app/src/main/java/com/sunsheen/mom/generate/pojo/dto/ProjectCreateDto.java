@@ -31,7 +31,7 @@ public class ProjectCreateDto {
     private String description;
 
     @Schema(description = "用户预选的基础资源")
-    private List<ProjectCreateBaseSourceDto> baseSourceDtos;
+    private List<BaseSourceDownload> baseSourceDtos;
 
     @Schema(description = "关联用户信息")
     private String userId;

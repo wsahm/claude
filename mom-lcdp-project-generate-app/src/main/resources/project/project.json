@@ -1,0 +1,123 @@
+{
+  "name": "${project-name}",
+  "asName": "工程名",
+  "directories": [
+    {
+      "name": ".business",
+      "asName": "工程描述信息",
+      "directories": [],
+      "files": [
+        {
+          "name": ".project",
+          "asName": "工程描述信息"
+        }
+      ]
+    },
+    {
+      "name": "src",
+      "asName": "src",
+      "directories": [
+        {
+          "name": "main",
+          "asName": "main",
+          "directories": [
+            {
+              "name": "biz",
+              "asName": "业务",
+              "directories": [],
+              "files": [
+                {
+                  "name": "domain.domn.info",
+                  "asName": "域数据信息"
+                }
+              ]
+            },
+            {
+              "name": "biz_target",
+              "asName": "biz的编译目录",
+              "directories": [],
+              "files": []
+            },
+            {
+              "name": "react",
+              "asName": "前端代码",
+              "directories": [],
+              "files": []
+            },
+            {
+              "name": "java",
+              "asName": "java代码",
+              "directories": [
+                {
+                  "name": "com",
+                  "asName": "com",
+                  "directories": [
+                    {
+                      "name": "sunsheen",
+                      "asName": "sunsheen",
+                      "directories": [
+                        {
+                          "name": "mom",
+                          "asName": "mom",
+                          "directories": [
+                            {
+                              "name": "${project-name}",
+                              "asName": "${project-name}",
+                              "directories": [],
+                              "files": [
+                                {
+                                  "name": "Bootstrap.java",
+                                  "asName": "启动类"
+                                }
+                              ]
+                            }
+                          ],
+                          "files": []
+                        }
+                      ],
+                      "files": []
+                    }
+                  ],
+                  "files": []
+                }
+              ],
+              "files": []
+            },
+            {
+              "name": "resources",
+              "asName": "资源",
+              "directories": [],
+              "files": [
+                {
+                  "name": "application.yml",
+                  "asName": "工程配置.yml"
+                }
+              ]
+            }
+          ],
+          "files": []
+        }
+      ],
+      "files": []
+    },
+    {
+      "name": "target",
+      "asName": "编译",
+      "directories": [],
+      "files": []
+    },
+    {
+      "name": "tmp",
+      "asName": "临时目录",
+      "directories": [],
+      "files": []
+    }
+  ],
+  "files": [
+    {
+      "name": "pom.xml",
+      "asName": "MAVEN依赖.xml"
+    }
+  ]
+}
+

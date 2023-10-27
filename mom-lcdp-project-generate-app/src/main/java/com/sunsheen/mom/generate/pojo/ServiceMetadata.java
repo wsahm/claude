@@ -12,7 +12,7 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ServiceMetadata extends BaseMetadata {
+public class ServiceMetadata extends BaseMetaMetadata {
 
     private Source source;
 

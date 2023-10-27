@@ -14,7 +14,7 @@ import java.util.Map;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class PageMetadata extends BaseMetadata {
+public class PageMetadata extends BaseMetaMetadata {
 
     /**
      * 存放引用关系

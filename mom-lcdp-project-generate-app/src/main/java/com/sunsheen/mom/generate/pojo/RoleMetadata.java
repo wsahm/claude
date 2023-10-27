@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.pojo;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,7 +10,7 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class RoleMetadata extends BaseMetadata {
+public class RoleMetadata extends BaseMetaMetadata {
 
     private String id;
 

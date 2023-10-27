@@ -6,7 +6,7 @@ import lombok.Data;
 import java.util.List;
 
 @Data
-public class BasePageMetadata extends BaseMetadata {
+public class BasePageMetadata extends BaseMetaMetadata {
 
     /**
      * 页面与虚服务绑定关系
