@@ -46,6 +46,8 @@ public class ProjectManagerConstants {
     public final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
 
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ;
+    
+    public final static String BIZ_TRAGET_PARENT_FOLDER = BASE_PARENT_FOLDER + "biz_target";
 
     public final static String SAVE_TMP_DIR = "tmp";
 
@@ -54,12 +56,16 @@ public class ProjectManagerConstants {
     public final static String SUFFIX_SCEN_INFO = ".scen.info";
 
     public final static String SUFFIX_SCEN_IML = ".scen.iml";
+    
+    public final static String SUFFIX_SCEN_OML = ".scen.iml";
 
     public final static String SUFFIX_UNIT_CFG = ".unit.cfg";
 
     public final static String SUFFIX_UNIT_INFO = ".unit.info";
 
     public final static String SUFFIX_UNIT_IML = ".unit.iml";
+    
+    public final static String SUFFIX_UNIT_OML = ".unit.oml";
 
     public final static String SUFFIX_ROLE_INFO = ".role.info";
 
