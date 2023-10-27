@@ -58,7 +58,8 @@ public class VcsLogServiceImpl implements VcsLogService {
 				+ File.separator + branchName + ProjectManagerConstants.SUFFIX_COMMIT_LOG;
 
 		List<CommitHistoryDto> result = new ArrayList<>();
-		List<String> commitList = FileUtil.readLines(commitHistoryLogPath, StandardCharsets.UTF_8);
+		
+		List<String> commitList = FileUtil.readLines(FileUtil.touch(commitHistoryLogPath), StandardCharsets.UTF_8);
 		if (commitListDto.getPage() == null || commitListDto.getLimit() == null) {
 			for (String commitItem : commitList) {
 				if (CharSequenceUtil.isBlank(commitItem)) {
