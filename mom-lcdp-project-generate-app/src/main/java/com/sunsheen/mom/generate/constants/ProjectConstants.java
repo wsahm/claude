@@ -55,10 +55,13 @@ public class ProjectConstants {
 
     public final static String SAVE_TMP_DIR = "tmp";
 
-
     public final static String SUFFIX_SCEN_INFO = ".scen.info";
+    
+    public final static String SUFFIX_SCEN_OML = ".scen.oml";
 
     public final static String SUFFIX_UNIT_INFO = ".unit.info";
+    
+    public final static String SUFFIX_UNIT_OML = ".unit.oml";
 
     public final static String SUFFIX_ROLE_INFO = ".role.info";
 
