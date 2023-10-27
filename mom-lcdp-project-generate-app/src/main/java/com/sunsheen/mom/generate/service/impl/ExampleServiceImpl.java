@@ -4,7 +4,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ExampleService;
@@ -45,7 +45,7 @@ public class ExampleServiceImpl implements ExampleService {
 
         File ipFile = Paths.get(examplePath, ip, globalProperties.getExample().getProjectName()).toFile();
         if (ipFile.exists()) {
-            File iml = Paths.get(ipFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
+            File iml = Paths.get(ipFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML).toFile();
             return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, folderName)).build();
         }
         return createExample(ip, folderName);
@@ -64,8 +64,8 @@ public class ExampleServiceImpl implements ExampleService {
         Path ex = Paths.get(rootPath, exName);
         FileUtil.copyContent(ex, dir.toPath());
         //删除.git文件
-        FileUtil.del(Paths.get(dir.getAbsolutePath(), ProjectManagerConstants.PROJECT_GIT_FOLDER));
-        File iml = Paths.get(examplePath, ip, globalProperties.getExample().getProjectName(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
+        FileUtil.del(Paths.get(dir.getAbsolutePath(), ProjectConstants.PROJECT_GIT_FOLDER));
+        File iml = Paths.get(examplePath, ip, globalProperties.getExample().getProjectName(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML).toFile();
         return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, folderName)).build();
     }
 
@@ -75,7 +75,7 @@ public class ExampleServiceImpl implements ExampleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullName).toFile();
+        File file = Paths.get(project.getAbsolutePath(), ProjectConstants.BASE_PARENT_FOLDER, fullName).toFile();
         if (!file.isFile()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("读取的目标不是文件").build();
         }
@@ -90,14 +90,14 @@ public class ExampleServiceImpl implements ExampleService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String folder = projectOperateDto.getFolder();
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.BASE_PARENT_FOLDER);
         if (StrUtil.isNotEmpty(folder)) {
             path = Paths.get(path.toString(), folder);
         }
         String type = projectOperateDto.getProjectType();
-        if (!ProjectManagerConstants.JAVA.equals(type)
-                && !ProjectManagerConstants.REACT.equals(type)
-                && !ProjectManagerConstants.BIZ.equals(type)) {
+        if (!ProjectConstants.JAVA.equals(type)
+                && !ProjectConstants.REACT.equals(type)
+                && !ProjectConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         return projectService.save(projectOperateDto, path, folder, project.getAbsolutePath());
@@ -109,11 +109,11 @@ public class ExampleServiceImpl implements ExampleService {
         //为空代表整个项目还原
         if (StrUtil.isEmpty(fullPath)) {
             FileUtil.del(project);
-            getExample(ip, ProjectManagerConstants.BIZ);
+            getExample(ip, ProjectConstants.BIZ);
         } else {
-            File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toFile();
+            File file = Paths.get(project.getAbsolutePath(), ProjectConstants.BASE_PARENT_FOLDER, fullPath).toFile();
             Path src = Paths.get(globalProperties.getProject().getRootPath(), globalProperties.getExample().getProjectName(),
-                    ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath);
+                    ProjectConstants.BASE_PARENT_FOLDER, fullPath);
             if (file.isFile()) {
                 //还原的是文件
                 FileUtil.del(file);
@@ -125,9 +125,9 @@ public class ExampleServiceImpl implements ExampleService {
             }
         }
         File iml = Paths.get(globalProperties.getExample().getRootPath(), ip,
-                globalProperties.getExample().getProjectName(), ProjectManagerConstants.DOT_BUSINESS,
-                ProjectManagerConstants.DOT_IML).toFile();
-        return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, ProjectManagerConstants.BIZ)).msg("重置成功").build();
+                globalProperties.getExample().getProjectName(), ProjectConstants.DOT_BUSINESS,
+                ProjectConstants.DOT_IML).toFile();
+        return Restful.builder().data(ProjectNodeUtil.buildProjectNodTree(iml, ProjectConstants.BIZ)).msg("重置成功").build();
     }
 
     @Override

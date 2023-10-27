@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.pojo;
 
+import com.sunsheen.mom.generate.pojo.base.BaseAttributeMetadata;
+import com.sunsheen.mom.generate.pojo.base.BaseMetaMetadata;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -32,5 +34,6 @@ public class ServiceMetadata extends BaseMetaMetadata {
 
     @Data
     public static class Attribute extends BaseAttributeMetadata {
+
     }
 }

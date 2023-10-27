@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import com.sunsheen.jfids.das.common.helper.JsonHelper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.DasIamApi;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitListDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -55,7 +55,7 @@ public class VcsLogServiceImpl implements VcsLogService {
 		String branchName = commitListDto.getBranchName();
 
 		String commitHistoryLogPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString()
-				+ File.separator + branchName + ProjectManagerConstants.SUFFIX_COMMIT_LOG;
+				+ File.separator + branchName + ProjectConstants.SUFFIX_COMMIT_LOG;
 
 		List<CommitHistoryDto> result = new ArrayList<>();
 		List<String> commitList = FileUtil.readLines(commitHistoryLogPath, StandardCharsets.UTF_8);
@@ -115,7 +115,7 @@ public class VcsLogServiceImpl implements VcsLogService {
 		commitHistory.getAuthor().setAccount(account);
 
 		FileUtil.appendUtf8Lines(Arrays.asList(JsonHelper.toJson(commitHistory)),
-				projectPath + File.separator + branchName + ProjectManagerConstants.SUFFIX_COMMIT_LOG);
+				projectPath + File.separator + branchName + ProjectConstants.SUFFIX_COMMIT_LOG);
 
 		return Restful.builder().msg("增加提交信息成功").build();
 	}

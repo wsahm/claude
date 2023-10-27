@@ -6,7 +6,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
@@ -42,7 +42,7 @@ public class OutServiceServiceImpl implements OutServiceService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         List<ProjectNodeDto.FileNode> fileNodes = ProjectUtil.findObjectFileBySceneId(path, sceneId, ProjectNodeEnums.out_service.name());
         List<OutServiceDto> outServiceDtos = new ArrayList<>();
         for (ProjectNodeDto.FileNode fileNode : fileNodes) {
@@ -63,9 +63,9 @@ public class OutServiceServiceImpl implements OutServiceService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto out = ProjectUtil.findObjectNodeBySceneId(path, sceneId, ProjectNodeEnums.out_service.name());
-        String fileName = outServiceCreateDto.getOutService().getName() + ProjectManagerConstants.SUFFIX_OUT_SERVICE_INFO;
+        String fileName = outServiceCreateDto.getOutService().getName() + ProjectConstants.SUFFIX_OUT_SERVICE_INFO;
         File file = Paths.get(rootPath, out.getFullPath(), fileName).toFile();
         long dateTime = DateUtil.current();
         String id = outServiceCreateDto.getOutService().getId();
@@ -99,13 +99,13 @@ public class OutServiceServiceImpl implements OutServiceService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
 
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         OutServiceDto outServiceDto = JSON.parseObject(content, OutServiceDto.class);
         outServiceDto.setName(outServiceCreateDto.getOutService().getName());
-        String newName = outServiceDto.getName() + ProjectManagerConstants.SUFFIX_OUT_SERVICE_INFO;
+        String newName = outServiceDto.getName() + ProjectConstants.SUFFIX_OUT_SERVICE_INFO;
         outServiceDto.setAsName(outServiceCreateDto.getOutService().getAsName());
         outServiceDto.setDescribe(outServiceCreateDto.getOutService().getDescribe());
         outServiceDto.setBind(outServiceCreateDto.getOutService().getBind());

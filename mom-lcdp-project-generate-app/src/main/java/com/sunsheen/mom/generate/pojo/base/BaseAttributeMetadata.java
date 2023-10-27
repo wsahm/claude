@@ -1,9 +1,12 @@
-package com.sunsheen.mom.generate.pojo;
+package com.sunsheen.mom.generate.pojo.base;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * 接口实体的共同属性
+ */
 @Data
 public class BaseAttributeMetadata {
 

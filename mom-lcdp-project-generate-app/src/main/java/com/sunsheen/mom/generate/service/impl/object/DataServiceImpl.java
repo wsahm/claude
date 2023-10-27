@@ -6,7 +6,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
@@ -42,7 +42,7 @@ public class DataServiceImpl implements DataService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         List<ProjectNodeDto.FileNode> fileNodes = ProjectUtil.findObjectFileBySceneId(path, sceneId, ProjectNodeEnums.data.name());
         List<DataDto> dataDtos = new ArrayList<>();
         for (ProjectNodeDto.FileNode fileNode : fileNodes) {
@@ -66,9 +66,9 @@ public class DataServiceImpl implements DataService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto data = ProjectUtil.findObjectNodeBySceneId(path, sceneId, ProjectNodeEnums.data.name());
-        String fileName = dataCreateDto.getData().getName() + ProjectManagerConstants.SUFFIX_DATA_INFO;
+        String fileName = dataCreateDto.getData().getName() + ProjectConstants.SUFFIX_DATA_INFO;
         File file = Paths.get(rootPath, data.getFullPath(), fileName).toFile();
         long dateTime = DateUtil.current();
         String id = dataCreateDto.getData().getId();
@@ -101,13 +101,13 @@ public class DataServiceImpl implements DataService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         DataDto dataDto = JSON.parseObject(content, DataDto.class);
         dataDto.setName(dataCreateDto.getData().getName());
-        String newName = dataDto.getName() + ProjectManagerConstants.SUFFIX_DATA_INFO;
+        String newName = dataDto.getName() + ProjectConstants.SUFFIX_DATA_INFO;
         dataDto.setAsName(dataCreateDto.getData().getAsName());
         dataDto.setDescribe(dataCreateDto.getData().getDescribe());
         dataDto.setAttributes(dataCreateDto.getData().getAttributes());

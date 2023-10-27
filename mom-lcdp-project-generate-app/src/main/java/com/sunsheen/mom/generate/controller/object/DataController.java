@@ -1,4 +1,3 @@
-
 package com.sunsheen.mom.generate.controller.object;
 
 import com.sunsheen.mom.common.pojo.Restful;

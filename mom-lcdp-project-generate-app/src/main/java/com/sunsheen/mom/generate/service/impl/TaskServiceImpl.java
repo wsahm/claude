@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.MomTaskPanelApi;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.BaseSceneDto;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
@@ -36,7 +36,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public <T extends BaseSceneDto> Restful addTask(String projectName, T s) {
-        Path path = Paths.get(rootPath, projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         Map<String, FlowDataDto> flowDataDtoMap = s.getFlowData();
         List<TaskDto> taskDtos = new ArrayList<>();
         for (String key : flowDataDtoMap.keySet()) {

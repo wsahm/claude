@@ -6,7 +6,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
@@ -41,7 +41,7 @@ public class RoleServiceImpl implements RoleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         List<ProjectNodeDto.FileNode> fileNodes = ProjectUtil.findObjectFileBySceneId(path, sceneId, ProjectNodeEnums.role.name());
         List<RoleDto> roleDtoList = new ArrayList<>();
         for (ProjectNodeDto.FileNode fileNode : fileNodes) {
@@ -66,9 +66,9 @@ public class RoleServiceImpl implements RoleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto role = ProjectUtil.findObjectNodeBySceneId(path, sceneId, ProjectNodeEnums.role.name());
-        String fileName = roleCreateDto.getRole().getName() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
+        String fileName = roleCreateDto.getRole().getName() + ProjectConstants.SUFFIX_ROLE_INFO;
         File file = Paths.get(rootPath, role.getFullPath(), fileName).toFile();
         long dateTime = DateUtil.current();
 
@@ -98,13 +98,13 @@ public class RoleServiceImpl implements RoleService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         String fullPath = ProjectNodeUtil.findFileFullPathById(path, id);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         RoleDto roleDto = JSON.parseObject(content, RoleDto.class);
         roleDto.setName(roleCreateDto.getRole().getName());
-        String newName = roleDto.getName() + ProjectManagerConstants.SUFFIX_ROLE_INFO;
+        String newName = roleDto.getName() + ProjectConstants.SUFFIX_ROLE_INFO;
         roleDto.setAsName(roleCreateDto.getRole().getAsName());
         roleDto.setDescribe(roleCreateDto.getRole().getDescribe());
         roleDto.setUpdateTime(DateUtil.current());

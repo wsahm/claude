@@ -40,10 +40,4 @@ public interface RepositoryService {
      */
     Restful relRemoteRepo(Path projectPath, String cloneUrl);
 
-    /**
-     * 首次同步代码
-     *
-     * @return
-     */
-    Restful initCommit(Path localPath, String cloneUrl);
 }

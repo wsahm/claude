@@ -1,22 +1,18 @@
-package com.sunsheen.mom.generate.pojo;
+package com.sunsheen.mom.generate.pojo.base;
 
 import com.alibaba.fastjson2.annotation.JSONField;
 import lombok.Data;
 
 /**
- * info文件结构实体
+ * 所有的文件中都要有的描述信息
  */
 @Data
-public class InfoFileMetadata {
+public class BaseMetaMetadata extends BaseMetadata {
 
-    private Describe describe;
+    private Meta meta;
 
     @Data
-    public static class Describe {
-        /**
-         * id  采用三十二为UUID
-         */
-        private String id;
+    public static class Meta {
 
         /**
          * 物质编码
@@ -37,13 +33,13 @@ public class InfoFileMetadata {
         /**
          * 描述信息
          */
-        private String desc;
+        private String describe;
 
         /**
          * 创建人
          */
-        @JSONField(name = "create_user_id")
-        private String createUserId;
+        @JSONField(name = "create_user")
+        private String createUser;
 
         /**
          * 创建时间戳  采用13位的时间戳
@@ -57,5 +53,4 @@ public class InfoFileMetadata {
         @JSONField(name = "update_time")
         private long updateTime;
     }
-
 }

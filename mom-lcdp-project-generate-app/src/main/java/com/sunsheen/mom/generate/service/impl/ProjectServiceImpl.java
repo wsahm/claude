@@ -7,21 +7,16 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.FileHelper;
-import com.sunsheen.jfids.das.common.helper.NetHelper;
-import com.sunsheen.mom.common.exception.ProjectTreeException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
-import com.sunsheen.mom.generate.pojo.InfoFileMetadata;
 import com.sunsheen.mom.generate.pojo.dto.*;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -30,6 +25,7 @@ import com.sunsheen.mom.version.gogs.pojo.CreateRepoDto;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -37,10 +33,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -61,17 +55,12 @@ public class ProjectServiceImpl implements ProjectService {
     private final static String CONTENT_TYPE_VALUE = "json";
 
     private final static String DOT_PROJECT = ".project";
-    private final static String DOT_BASE_SOURCE = ".base_source";
-    private final static String DOT_BASE_SOURCE_IML = ".base_source.iml";
     private final static String SCENE = "scene";
 
     private final static String OPERATE_TYPE_DELETE = "delete";
     private final static String OPERATE_TYPE_ADD = "add";
     private final static String OPERATE_TYPE_UPDATE = "update";
     private final static String OPERATE_TYPE_REPLACE = "replace";
-
-    private final static String JENKINS_XML_CLASSPATH_PATH = ProjectManagerConstants.JENKINS_CLASSPATH_PATH + "jenkins.xml";
-    private final static String PROJECT_FOLDER_JSON_PATH = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + "folder.json";
 
     private final GlobalProperties globalProperties;
 
@@ -83,17 +72,21 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final RepositoryCodeService repositoryCodeService;
 
+    private final ApplicationContext applicationContext;
+
     private final String rootPath;
 
     public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
                               RepositoryService repositoryService, JenkinsService jenkinsService,
-                              RepositoryCodeService repositoryCodeService) {
+                              RepositoryCodeService repositoryCodeService,
+                              ApplicationContext applicationContext) {
         this.globalProperties = globalProperties;
         this.baseSourceApi = baseSourceApi;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
         this.repositoryCodeService = repositoryCodeService;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.applicationContext = applicationContext;
     }
 
     @Override
@@ -106,7 +99,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (project.isFile()) {
                 continue;
             }
-            File dotProjectFile = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, DOT_PROJECT).toFile();
+            File dotProjectFile = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, DOT_PROJECT).toFile();
             if (dotProjectFile.exists()) {
                 String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
                 projectOperateDtos.add(JSON.parseObject(contents, ProjectCreateDto.class));
@@ -156,11 +149,28 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
+        String projectName = projectCreateDto.getProjectName();
         File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
         if (projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectCreateDto.getProjectName() + "]工程已存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程已存在").build();
         }
+        //下载所选择的基础资源
+        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectCreateDto.getBaseSourceDtos());
+        //创建工程结构
         createDirectoriesAndFiles(projectCreateDto);
+        //加载导入的场景
+        loadScene(baseSourceDownloads, projectName);
+        //将创建工程信息写入 ~/.business/.projec文件下
+        writeDotProject(projectCreateDto);
+        //初始化版本管理
+        CreateRepoDto createRepoDto = createRepos(projectName, projectCreateDto.getDescription());
+        //初始化本地仓库,初始化提交
+        initRepository(projectName, createRepoDto.getCloneUrl());
+        //初始化jenkins作业
+        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
+        //创建远程仓库的钩子
+        createHooks(projectName);
+        logger.info("工程创建成功[" + projectName + "]");
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
@@ -171,14 +181,14 @@ public class ProjectServiceImpl implements ProjectService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
         String folder = projectOperateDto.getFolder();
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.BASE_PARENT_FOLDER);
         if (StrUtil.isNotEmpty(folder)) {
             path = Paths.get(path.toString(), folder);
         }
         String type = projectOperateDto.getProjectType();
-        if (!ProjectManagerConstants.JAVA.equals(type)
-                && !ProjectManagerConstants.REACT.equals(type)
-                && !ProjectManagerConstants.BIZ.equals(type)) {
+        if (!ProjectConstants.JAVA.equals(type)
+                && !ProjectConstants.REACT.equals(type)
+                && !ProjectConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
         return save(projectOperateDto, path, folder, project.getAbsolutePath());
@@ -244,7 +254,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful<ProjectNodeDto> fileList(String projectName, String id) {
         File project = Paths.get(rootPath, projectName).toFile();
-        Path path = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto projectNodeDto = ProjectNodeUtil.findNodeById(path, id);
         //构建fullPath字段
         Path p1 = Paths.get(projectNodeDto.getFullPath());
@@ -259,7 +269,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (!project.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        File file = Paths.get(project.getAbsolutePath(), ProjectManagerConstants.BASE_PARENT_FOLDER, fullName).toFile();
+        File file = Paths.get(project.getAbsolutePath(), ProjectConstants.BASE_PARENT_FOLDER, fullName).toFile();
         if (!file.isFile()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("读取的目标不是文件").build();
         }
@@ -276,6 +286,7 @@ public class ProjectServiceImpl implements ProjectService {
                 jenkinsService.delJob(projectName);
                 //删除版本管理系统上的代码仓库
                 repositoryService.delRepos(projectName);
+                logger.info("工程[" + projectName + "]删除成功!");
                 return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
             } else {
                 return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
@@ -294,8 +305,8 @@ public class ProjectServiceImpl implements ProjectService {
         //将项目中关于场景的数据信息一起打包过去
         buildHpkImlFile(projectName);
 
-        String srcPath = Paths.get(path.toString(), ProjectManagerConstants.BIZ_PARENT_FOLDER).toString();
-        String outDir = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.SAVE_TMP_DIR, filename).toString();
+        String srcPath = Paths.get(path.toString(), ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        String outDir = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectConstants.SAVE_TMP_DIR, filename).toString();
         File zipFile = ZipUtil.zip(srcPath, outDir);
         Path path1 = Paths.get(zipFile.getAbsolutePath());
         deleteTmpFile(zipFile, projectName);
@@ -304,27 +315,27 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful view(String projectName, String type) {
-        if (!type.equals(ProjectManagerConstants.JAVA) &&
-                !type.equals(ProjectManagerConstants.REACT) &&
-                !type.equals(ProjectManagerConstants.BIZ)) {
+        if (!type.equals(ProjectConstants.JAVA) &&
+                !type.equals(ProjectConstants.REACT) &&
+                !type.equals(ProjectConstants.BIZ)) {
             return Restful.<ProjectNodeDto>builder().msg("未知的工程视图").build();
         }
-        Path path = Paths.get(rootPath, projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto result = ProjectNodeUtil.buildProjectNodTree(path, type);
         return Restful.<ProjectNodeDto>builder().msg("工程视图读取成功").data(result).build();
     }
 
     private void buildHpkImlFile(String projectName) {
         String rootPath = globalProperties.getProject().getRootPath();
-        File imlFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
-        ProjectNodeDto p1 = ProjectNodeUtil.buildProjectNodTree(imlFile, ProjectManagerConstants.BIZ);
+        File imlFile = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML).toFile();
+        ProjectNodeDto p1 = ProjectNodeUtil.buildProjectNodTree(imlFile, ProjectConstants.BIZ);
         String s1 = JSON.toJSONString(p1);
-        File f1 = Paths.get(rootPath, projectName, ProjectManagerConstants.BIZ_PARENT_FOLDER, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML).toFile();
+        File f1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML).toFile();
         FileUtil.writeString(s1, f1, CharsetUtil.CHARSET_UTF_8);
     }
 
     private void deleteTmpFile(File zipFile, String projectName) {
-        File tmp1 = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BIZ_PARENT_FOLDER, ProjectManagerConstants.DOT_BUSINESS).toFile();
+        File tmp1 = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.DOT_BUSINESS).toFile();
         if (tmp1.exists()) {
             FileUtil.del(tmp1);
         }
@@ -351,58 +362,17 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * 创建工程目录
-     */
-    public void createDirectoriesAndFiles(ProjectCreateDto projectCreateDto) {
-        //下载所选择的基础资源
-        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectCreateDto.getBaseSourceDtos());
-        //创建工程结构
-        createProject(projectCreateDto.getProjectName());
-        //解压hpk到临时目录
-        unHpk(baseSourceDownloads, projectCreateDto.getProjectName());
-        //组装biz目录
-        List<ProjectNodeDto> projectNodeDtoAll = buildBizFolder(projectCreateDto.getProjectName());
-        //获取工程模板数据
-        String fileContent = replaceParams(projectCreateDto);
-        ProjectNodeDto projectNodeDto = JSON.parseObject(fileContent, ProjectNodeDto.class);
-        projectNodeDto.setName(projectCreateDto.getProjectName());
-        projectNodeDto.setAsName(projectCreateDto.getProjectAsName());
-        projectNodeDto = buildProjectFolder(projectCreateDto.getProjectName(), projectNodeDto, projectNodeDtoAll);
-        //使用序列化执行深拷贝,再此处直接序列化,以防止下面修改name字段
-        String cloneProjectNodeDto = JSON.toJSONString(projectNodeDto);
-        //将完整的工程目录写入磁盘
-        ProjectNodeDto rootNode = new ProjectNodeDto(rootPath);
-        ProjectNodeUtil.createNode(rootPath, rootNode, projectNodeDto, projectCreateDto, true);
-        //将创建工程信息写入 ~/.business/.projec文件下
-        writeDotProject(projectCreateDto, Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.DOT_BUSINESS, DOT_PROJECT));
-        //将工程结构信息写入 ~/.business/.iml文件下
-        ProjectNodeUtil.writeDotIml(cloneProjectNodeDto, Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML));
-        //将资源引用信息写入磁盘
-        writeBaseIml(projectCreateDto.getProjectName(), baseSourceDownloads);
-        //清空tmp文件夹
-        File tmpFile = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.SAVE_TMP_DIR).toFile();
-        FileUtil.clean(tmpFile);
-        //初始化版本管理
-        CreateRepoDto createRepoDto = createRepos(projectCreateDto.getProjectName(), projectCreateDto.getDescription());
-        //初始化本地仓库,初始化提交
-        initLocalRepository(projectCreateDto.getProjectName(), createRepoDto.getCloneUrl());
-        //初始化jenkins作业
-        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
-        //创建远程仓库的钩子
-        createHooks(projectCreateDto.getProjectName());
-    }
-
-    /**
      * 创建工程结构
      */
-    private void createProject(String projectName) {
-        String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
-        fileContent = fileContent.replace("${project-name}", projectName);
-        ProjectNodeDto projectNodeDto = JSON.parseObject(fileContent, ProjectNodeDto.class);
-
+    private void createDirectoriesAndFiles(ProjectCreateDto projectCreateDto) {
+        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.PROJECT_JSON);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.PROJECT_JSON, TemplateStrategy.class);
+        template = templateStrategy.replace(template, projectCreateDto);
+        ProjectNodeDto projectNodeDto = JSON.parseObject(template, ProjectNodeDto.class);
+        createDirectoriesAndFiles(rootPath, projectNodeDto, projectCreateDto);
     }
 
-    private void createProjectStructure(String absolutePath, ProjectNodeDto projectNodeDto) {
+    private void createDirectoriesAndFiles(String absolutePath, ProjectNodeDto projectNodeDto, ProjectCreateDto projectCreateDto) {
         // 创建文件夹
         absolutePath = Paths.get(absolutePath, projectNodeDto.getName()).toString();
         File directory = new File(absolutePath);
@@ -418,35 +388,31 @@ public class ProjectServiceImpl implements ProjectService {
                 e.printStackTrace();
                 throw new RuntimeException(e);
             }
-            InputStream inputStream = ResourceUtil.getStreamSafe(ProjectConstants.CLASSPATH_PATH + fileNode.getName());
+            InputStream inputStream = ResourceUtil.getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getName());
             if (inputStream != null) {
                 String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
-                
-
+                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getName(), TemplateStrategy.class);
+                template = templateStrategy.replace(template, projectCreateDto);
                 FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
             }
-
         }
         // 递归创建子文件夹和文件
         for (ProjectNodeDto childNode : projectNodeDto.getDirectories()) {
-            createProjectStructure(absolutePath, childNode);
+            createDirectoriesAndFiles(absolutePath, childNode, projectCreateDto);
         }
     }
 
     private void initJenkinsJob(ProjectCreateDto projectCreateDto, String cloneUrl) {
-        String template = IoUtil.read(ResourceUtil.getStream(JENKINS_XML_CLASSPATH_PATH), "UTF-8");
-        String projectManagerUrl = NetHelper.getLocalHost() + ":" + Const.RESTFUL_PORT + Const.RESTFUL_PREFIX;
-        template = template.replace("${project_description}", projectCreateDto.getDescription())
-                .replace("${default_docker_url}", globalProperties.getDocker().getUrl())
-                .replace("${project_name}", projectCreateDto.getProjectName())
-                .replace("${default_registry_url}", globalProperties.getRegistry().getUrl())
-                .replace("${git_repository_url}", cloneUrl)
-                .replace("${project-manager-url}", projectManagerUrl)
-                .replace("${default_manager_appid}", globalProperties.getRegistry().getManagerAppId());
+        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON, TemplateStrategy.class);
+        template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 
-    private void initLocalRepository(String projectName, String cloneUrl) {
+    /**
+     * 初始化仓库
+     */
+    private void initRepository(String projectName, String cloneUrl) {
         Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName);
         //初始化.git文件
         repositoryService.initGitDir(path);
@@ -454,7 +420,6 @@ public class ProjectServiceImpl implements ProjectService {
         repositoryService.relRemoteRepo(path, cloneUrl);
         //提交代码
         repositoryCodeService.push(path.toString(), cloneUrl, FIRST_COMMIT_VALUE);
-//        repositoryService.initCommit(path, cloneUrl);
     }
 
     private GogsCreateHooksDto createHooks(String projectName) {
@@ -478,146 +443,48 @@ public class ProjectServiceImpl implements ProjectService {
         return repos.getData();
     }
 
-    private String replaceParams(ProjectCreateDto projectCreateDto) {
-        String fileContent = ResourceUtil.readUtf8Str(PROJECT_FOLDER_JSON_PATH);
-        return fileContent.replace("${project-name}", projectCreateDto.getProjectName());
-    }
 
-    private ProjectNodeDto buildProjectFolder(String projectName, ProjectNodeDto projectNodeDto, List<ProjectNodeDto> projectNodeDtoAll) {
-        //构建fullPath字段
-        ProjectNodeUtil.buildFullPath(projectNodeDto, null);
-        String bizFullPath = Paths.get(projectName, ProjectManagerConstants.BIZ_PARENT_FOLDER).toString();
-        ProjectNodeDto p1 = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, bizFullPath);
-        for (ProjectNodeDto directory : projectNodeDtoAll) {
-            p1.putDirectorie(directory);
-        }
-        return projectNodeDto;
-    }
-
-    private void writeBaseIml(String projectName, List<BaseSourceDownload> baseSourceDownloads) {
-        String imlJson = JSON.toJSONString(baseSourceDownloads);
-        File baseSourceIml = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectManagerConstants.BIZ_PARENT_FOLDER, DOT_BASE_SOURCE, DOT_BASE_SOURCE_IML).toFile();
-        FileUtil.writeString(imlJson, baseSourceIml, CharsetUtil.CHARSET_UTF_8);
-    }
-
-    private List<ProjectNodeDto> convert(String absolutePath) {
-        File directory = new File(absolutePath);
-        if (!directory.exists() || !directory.isDirectory()) {
-            throw new ProjectTreeException("tmp目录不存在");
-        }
-        //获取场景的数据信息
-        String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_JONS_PATH);
-        ProjectNodeDto p1 = JSON.parseObject(fileContent, ProjectNodeDto.class);
-        Map<String, String> map = convertToMap(p1);
-        //获取场景单元的数据信息
-        String s1 = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_UNIT_JONS_PATH);
-        ProjectNodeDto p2 = JSON.parseObject(s1, ProjectNodeDto.class);
-        map.putAll(convertToMap(p2));
-
-        ProjectNodeDto projectNodeDto = readDirectoryRecursive(directory, map);
-        return projectNodeDto.getDirectories();
-    }
-
-    private ProjectNodeDto readDirectoryRecursive(File directory, Map<String, String> map) {
-        String asName = getAsName(directory, map);
-        ProjectNodeDto projectNode = new ProjectNodeDto(directory.getName());
-        projectNode.setAsName(asName);
-        projectNode.setId(StrUtil.uuid());
-        projectNode.setVersion("1.0");
-        for (File file : directory.listFiles()) {
-            if (file.isDirectory()) {
-                ProjectNodeDto subDirectory = readDirectoryRecursive(file, map);
-                projectNode.putDirectorie(subDirectory);
-            } else {
-                ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(file.getName());
-                fileNode.setAsName(asName + file.getName().substring(file.getName().lastIndexOf(".")));
-                fileNode.setId(StrUtil.uuid());
-                fileNode.setVersion("1.0");
-                projectNode.putFile(fileNode);
-            }
-        }
-        return projectNode;
-    }
-
-    public String getAsName(File directory, Map<String, String> map) {
-        String fileName = directory.getName();
-        Boolean flag = false;
-        String suffix = "";
-        if (fileName.startsWith("YW") || fileName.startsWith("ZY")) {
-            suffix = ProjectManagerConstants.SUFFIX_DOMN_INFO;
-        } else if (fileName.startsWith("CJ")) {
-            suffix = ProjectManagerConstants.SUFFIX_SCEN_INFO;
-        } else if (fileName.startsWith("DY")) {
-            suffix = ProjectManagerConstants.SUFFIX_UNIT_INFO;
-        } else {
-            if (map.containsKey(fileName)) {
-                flag = true;
-            }
-        }
-        String asName = fileName;
-        if (flag) {
-            asName = map.get(fileName);
-        } else {
-            File f1 = Paths.get(directory.getAbsolutePath(), fileName + suffix).toFile();
-            if (f1.exists() && f1.isFile()) {
-                String s1 = FileUtil.readString(f1, CharsetUtil.CHARSET_UTF_8);
-                InfoFileMetadata infoFileMetadata = JSON.parseObject(s1, InfoFileMetadata.class);
-                asName = infoFileMetadata.getDescribe().getAsName();
-            }
-        }
-        return asName;
-    }
-
-    public Map<String, String> convertToMap(ProjectNodeDto projectNodeDto) {
-        Map<String, String> result = new HashMap<>();
-        if (projectNodeDto != null) {
-            result.put(projectNodeDto.getName(), projectNodeDto.getAsName());
-            List<ProjectNodeDto> directories = projectNodeDto.getDirectories();
-            if (directories != null && !directories.isEmpty()) {
-                for (ProjectNodeDto subNode : directories) {
-                    result.putAll(convertToMap(subNode));
-                }
-            }
-        }
-        return result;
-    }
-
-    private List<ProjectNodeDto> buildBizFolder(String projectName) {
-        String absolutePath = Paths.get(rootPath, projectName, ProjectManagerConstants.SAVE_TMP_DIR).toString();
-        List<ProjectNodeDto> projectNodeDtos = convert(absolutePath);
-        return projectNodeDtos;
-    }
-
-    private void unHpk(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
-        String outDir = Paths.get(rootPath, projectName, ProjectManagerConstants.SAVE_TMP_DIR).toString();
+    private void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
+        String outDir = Paths.get(rootPath, projectName, ProjectConstants.SAVE_TMP_DIR).toString();
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
             if (SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
                 //解压场景hpk
                 String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(),
-                        code, baseSourceDownload.getSourceVersion(), code + ".hpk").toString();
+                        code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
                 ZipUtil.unzip(hpkFilePath, outDir);
-                //解压完成后,复制到biz目录下
-                Paths.get(outDir, code, ProjectConstants.OBJECT_DIRECTORY);
+                moveObjectContent(outDir, code, projectName);
+                moveSceneContent(outDir, code, projectName);
+                //清空目录
+                FileUtil.clean(outDir);
             }
         }
     }
 
-    private List<BaseSourceDownload> screen(List<BaseSourceDownload> baseSourceDownloads) {
-//        List<BaseSourceDownload> result = new ArrayList<>();
-//        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
-//            List<BaseSourceDownload> children = baseSourceDownload.getChildren();
-//            if (CollUtil.isNotEmpty(children)) {
-//                result.addAll(screen(children));
-//            } else {
-//                String type = baseSourceDownload.getSourceType();
-//                if (SCENE.equals(type)) {
-//                    result.add(baseSourceDownload);
-//                }
-//            }
-//        }
-//        return result;
-        return null;
+    /**
+     * 移动场景文件
+     */
+    private void moveSceneContent(String tmpPath, String sceneName, String projectName) {
+        String scenePath = Paths.get(tmpPath, sceneName).toString();
+        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ);
+        File[] files = FileUtil.ls(scenePath);
+        for (File file : files) {
+            if (file.isDirectory() && file.getName().startsWith("CJ")) {
+                //移动场景目录
+                FileUtil.move(file.toPath(), target, false);
+            }
+        }
+    }
+
+    /**
+     * 移动对象文件
+     */
+    private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
+        Path src = Paths.get(tmpPath, sceneName, ProjectConstants.OBJECT_DIRECTORY);
+        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
+                ProjectConstants.OBJECT_DIRECTORY);
+        //移动对象目录
+        FileUtil.moveContent(src, target, false);
     }
 
     private List<BaseSourceDownload> downBaseSource(List<BaseSourceDownload> baseSourceDownloads) {
@@ -647,8 +514,11 @@ public class ProjectServiceImpl implements ProjectService {
         return baseSourceDownloads;
     }
 
-    private void writeDotProject(ProjectCreateDto projectCreateDto, Path path) {
-        File file = path.toFile();
+    /**
+     * 写入工程描述信息
+     */
+    private void writeDotProject(ProjectCreateDto projectCreateDto) {
+        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.DOT_BUSINESS, DOT_PROJECT).toFile();
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 
@@ -666,7 +536,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     private File createTmp(MultipartFile file, String projectPath) {
-        File tmpFile = Paths.get(projectPath, ProjectManagerConstants.SAVE_TMP_DIR, file.getOriginalFilename()).toFile();
+        File tmpFile = Paths.get(projectPath, ProjectConstants.SAVE_TMP_DIR, file.getOriginalFilename()).toFile();
         if (tmpFile.exists()) {
             //存再就删除
             FileUtil.del(tmpFile);
@@ -676,6 +546,6 @@ public class ProjectServiceImpl implements ProjectService {
         } catch (IOException e) {
             e.printStackTrace();
         }
-        return ZipUtil.unzip(tmpFile, Paths.get(projectPath, ProjectManagerConstants.SAVE_TMP_DIR).toFile());
+        return ZipUtil.unzip(tmpFile, Paths.get(projectPath, ProjectConstants.SAVE_TMP_DIR).toFile());
     }
 }

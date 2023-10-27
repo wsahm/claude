@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.config;
 
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 
 import cn.hutool.core.io.FileUtil;
@@ -43,7 +43,7 @@ public class FileServerConfig implements WebMvcConfigurer {
     @PostConstruct
 	public void initDefaultIconLibarary() throws IOException {
 		// 类路径下图标库说明文件，存储图标文件名列表
-		InputStream in = ResourceUtil.getStream(ProjectManagerConstants.ICON_LIBRARY_DESCRIPTION_PATH);
+		InputStream in = ResourceUtil.getStream(ProjectConstants.ICON_LIBRARY_DESCRIPTION_PATH);
 		// 读取后自动关闭
 		String data = IoUtil.read(in, StandardCharsets.UTF_8);
 		String[] iconNames = data.split("\n");
@@ -65,8 +65,8 @@ public class FileServerConfig implements WebMvcConfigurer {
 			}
 			iconFile = FileUtil.touch(iconFile);
 			try (InputStream iconInputStream = ResourceUtil
-					.getStream(ProjectManagerConstants.ICON_LIBRARY_PATH + iconName);
-					OutputStream out = new FileOutputStream(iconFile);) {
+					.getStream(ProjectConstants.ICON_LIBRARY_PATH + iconName);
+				 OutputStream out = new FileOutputStream(iconFile);) {
 				IoUtil.copy(iconInputStream, out);
 			}
 		}

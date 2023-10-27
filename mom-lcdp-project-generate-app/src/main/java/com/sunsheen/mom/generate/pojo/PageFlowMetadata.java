@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.pojo;
 
+import com.sunsheen.mom.generate.pojo.base.BaseMetaMetadata;
+import com.sunsheen.mom.generate.pojo.base.BasePageImportMetadata;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,7 +27,7 @@ public class PageFlowMetadata extends BaseMetaMetadata {
     public Map<String, Object> source;
 
     @Data
-    public static class Import extends BasePageMetadata {
+    public static class Import extends BasePageImportMetadata {
 
     }
 }

@@ -4,7 +4,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 
@@ -150,7 +150,7 @@ public class ProjectNodeUtil {
      * @return
      */
     public static void deleteFileToNode(String projectPath, String id, String fileId) {
-        Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto projectNodeDto = readIml(path);
         ProjectNodeUtil.deleteFileToNode(projectNodeDto, id, fileId);
         ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
@@ -204,7 +204,7 @@ public class ProjectNodeUtil {
      * @param newFileNode 要添加的文件内容
      */
     public static void addFileToNode(String projectPath, String id, ProjectNodeDto.FileNode newFileNode) {
-        Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto projectNodeDto = readIml(path);
         addFileToNode(projectNodeDto, id, newFileNode);
         writeDotIml(JSON.toJSONString(projectNodeDto), path);
@@ -219,8 +219,8 @@ public class ProjectNodeUtil {
      */
     public static String findNodeIdByFullPath(String projectPath, String fullPath) {
         String projectName = Paths.get(projectPath).getFileName().toString();
-        String projectRelativePath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
-        Path path1 = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String projectRelativePath = Paths.get(projectName, ProjectConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        Path path1 = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto projectNodeDto = com.alibaba.fastjson2.JSON.parseObject(projectInfo, ProjectNodeDto.class);
         String id = ProjectNodeUtil.findNodeByFullPath(projectNodeDto, projectRelativePath).getId();
@@ -236,8 +236,8 @@ public class ProjectNodeUtil {
      */
     public static String findFileIdByFullPath(String projectPath, String fullPath) {
         String projectName = Paths.get(projectPath).getFileName().toString();
-        String projectRelativePath = Paths.get(projectName, ProjectManagerConstants.BASE_PARENT_FOLDER, fullPath).toString();
-        Path path1 = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        String projectRelativePath = Paths.get(projectName, ProjectConstants.BASE_PARENT_FOLDER, fullPath).toString();
+        Path path1 = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         String projectInfo = FileUtil.readString(path1.toFile(), CharsetUtil.CHARSET_UTF_8);
         ProjectNodeDto projectNodeDto = com.alibaba.fastjson2.JSON.parseObject(projectInfo, ProjectNodeDto.class);
         String id = ProjectNodeUtil.findFileByFullPath(projectNodeDto, projectRelativePath).getId();
@@ -382,18 +382,18 @@ public class ProjectNodeUtil {
         // 创建文件
         for (ProjectNodeDto.FileNode fileNode : currentNode.getFiles()) {
             Path path = Paths.get(directoryPath, fileNode.getName());
-            String classPathFilePath = ProjectManagerConstants.PROJECT_CLASSPATH_PATH + fileNode.getName();
-            if (ProjectManagerConstants.POM_XML_VALUE.equals(fileNode.getName())) {
+            String classPathFilePath = ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getName();
+            if (ProjectConstants.POM_XML_VALUE.equals(fileNode.getName())) {
                 ProjectUtil.writePom(path.toString(), classPathFilePath, projectCreateDto);
-            } else if (ProjectManagerConstants.BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
+            } else if (ProjectConstants.BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
                 ProjectUtil.writeBootstrap(path.toString(), classPathFilePath, projectCreateDto.getProjectName());
-            } else if (ProjectManagerConstants.APPLICATION_YML_VALUE.equals(fileNode.getName())) {
+            } else if (ProjectConstants.APPLICATION_YML_VALUE.equals(fileNode.getName())) {
                 ProjectUtil.writeApplicationYml(path.toString(), classPathFilePath, projectCreateDto);
             } else {
                 try {
                     ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
                     InputStream inputStream = classLoader.getResourceAsStream(classPathFilePath);
-                    String bizPath = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
+                    String bizPath = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
                     String currentPath = path.toFile().getCanonicalPath();
                     if (inputStream != null) {
                         //复制jar包里面的文件
@@ -401,7 +401,7 @@ public class ProjectNodeUtil {
                     } else if (currentPath.startsWith(bizPath) && isInitProject) {
                         //复制基础库的内容
                         currentPath = currentPath.replace(bizPath, "");
-                        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectManagerConstants.SAVE_TMP_DIR, currentPath).toFile();
+                        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.SAVE_TMP_DIR, currentPath).toFile();
                         if (file.exists()) {
                             FileUtil.copyFile(file.toPath(), path);
                         }
@@ -443,7 +443,7 @@ public class ProjectNodeUtil {
      * @return
      */
     public static ProjectNodeDto modifyNodeById(String projectPath, String id, ProjectNodeDto newNode) {
-        Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto currentNode = readIml(path);
         ProjectNodeDto projectNodeDto = findNodeById(currentNode, id);
         projectNodeDto.setName(newNode.getName());
@@ -462,7 +462,7 @@ public class ProjectNodeUtil {
      * @return
      */
     public static ProjectNodeDto modifyFileById(String projectPath, String id, ProjectNodeDto.FileNode newFileNode) {
-        Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto currentNode = readIml(path);
         ProjectNodeDto.FileNode fileNode = findFileById(currentNode, id);
         fileNode.setName(newFileNode.getName());

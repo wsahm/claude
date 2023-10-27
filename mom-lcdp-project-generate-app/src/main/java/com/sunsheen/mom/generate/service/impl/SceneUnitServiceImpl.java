@@ -1,16 +1,12 @@
 package com.sunsheen.mom.generate.service.impl;
 
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectManagerConstants;
-import com.sunsheen.mom.generate.pojo.InfoFileMetadata;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
@@ -51,61 +47,18 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful create(SceneUnitCreateDto sceneUnitCreateDto) {
         String projectName = sceneUnitCreateDto.getProjectName();
         String name = sceneUnitCreateDto.getName();
-        String asName = sceneUnitCreateDto.getAsName();
-        String parentId = sceneUnitCreateDto.getParentId();
         File projectFile = Paths.get(rootPath, projectName).toFile();
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
-        ProjectNodeDto p1 = ProjectNodeUtil.findNodeById(projectNodeDto, parentId);
         //新建场景单元
-        String projectAbsolutelyPath = Paths.get(rootPath, p1.getFullPath()).toString();
-        String fileContent = ResourceUtil.readUtf8Str(ProjectManagerConstants.SCENE_UNIT_JONS_PATH);
-        String infoName = name + ProjectManagerConstants.SUFFIX_UNIT_INFO;
-        fileContent = fileContent.replace("${scene_unit.cfg}", name + ProjectManagerConstants.SUFFIX_UNIT_CFG)
-                .replace("${scene_unit.info}", infoName)
-                .replace("${scene_unit.iml}", name + ProjectManagerConstants.SUFFIX_UNIT_IML)
-                .replace("${as_name.cfg}", asName + ProjectManagerConstants.SUFFIX_UNIT_CFG.substring(ProjectManagerConstants.SUFFIX_UNIT_CFG.lastIndexOf(".")))
-                .replace("${as_name.info}", asName + ProjectManagerConstants.SUFFIX_UNIT_INFO.substring(ProjectManagerConstants.SUFFIX_UNIT_INFO.lastIndexOf(".")))
-                .replace("${as_name.iml}", asName + ProjectManagerConstants.SUFFIX_UNIT_IML.substring(ProjectManagerConstants.SUFFIX_UNIT_IML.lastIndexOf(".")));
-        ProjectNodeDto p2 = JSON.parseObject(fileContent, ProjectNodeDto.class);
-        p2.setAsName(asName);
-        p2.setName(name);
-        ProjectNodeUtil.addId(p2);
-        String id = StrUtil.uuid();
-        p2.setId(id);
-        String result = JSON.toJSONString(p2);
-        p1.putDirectorie(p2);
-        ProjectNodeUtil.writeDotIml(JSON.toJSONString(projectNodeDto), path);
 
-        ProjectNodeDto rootNode = new ProjectNodeDto(projectAbsolutelyPath);
-        ProjectCreateDto projectCreateDto = new ProjectCreateDto();
-        projectCreateDto.setProjectName(projectName);
-        ProjectNodeUtil.createNode(rootPath, rootNode, p2, projectCreateDto, false);
-
-        //将新建场景单元的数据信息写入到info文件下
-        File infoFile = Paths.get(projectAbsolutelyPath, name, infoName).toFile();
-        InfoFileMetadata infoFileMetadata = new InfoFileMetadata();
-        InfoFileMetadata.Describe describe = new InfoFileMetadata.Describe();
-        describe.setId(id);
-        describe.setName(name);
-        describe.setAsName(asName);
-        describe.setVersion("1.0");
-        describe.setDesc(sceneUnitCreateDto.getDescribe());
-        describe.setCreateUserId(sceneUnitCreateDto.getCreateUserId());
-        long dateTime = DateUtil.current();
-        describe.setCreateTime(dateTime);
-        describe.setUpdateTime(dateTime);
-        infoFileMetadata.setDescribe(describe);
-        FileUtil.writeString(JSON.toJSONString(infoFileMetadata), infoFile, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().data(JSON.parseObject(result, ProjectNodeDto.class)).msg("场景单元新建成功").build();
+        return Restful.builder().msg("场景单元新建成功").build();
     }
 
     @Override
     public Restful delete(String projectName, String id) {
-        Path path = Paths.get(rootPath, projectName, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
         ProjectNodeDto projectNodeDto = ProjectNodeUtil.readIml(path);
         ProjectNodeDto delNode = ProjectNodeUtil.findNodeById(projectNodeDto, id);
         //删文件
@@ -123,8 +76,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-        Path path = Paths.get(projectFile.getAbsolutePath(), ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitSaveDto.getSceneUnitId(), ProjectManagerConstants.SUFFIX_UNIT_INFO);
+        Path path = Paths.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitSaveDto.getSceneUnitId(), ProjectConstants.SUFFIX_UNIT_INFO);
         File file = Paths.get(rootPath, fullPath).toFile();
         FileUtil.writeString(JSON.toJSONString(sceneUnitSaveDto.getSceneUnit()), file, CharsetUtil.CHARSET_UTF_8);
         taskService.addTask(projectName, sceneUnitSaveDto.getSceneUnit());
@@ -134,8 +87,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     @Override
     public Restful get(String projectName, String sceneUnitId) {
         String projectPath = Paths.get(rootPath, projectName).toString();
-        Path path = Paths.get(projectPath, ProjectManagerConstants.DOT_BUSINESS, ProjectManagerConstants.DOT_IML);
-        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitId, ProjectManagerConstants.SUFFIX_UNIT_INFO);
+        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
+        String fullPath = ProjectUtil.findSceneInfoFileFullPathBySceneId(path, sceneUnitId, ProjectConstants.SUFFIX_UNIT_INFO);
         File file = Paths.get(rootPath, fullPath).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         if (StrUtil.isEmpty(content)) {

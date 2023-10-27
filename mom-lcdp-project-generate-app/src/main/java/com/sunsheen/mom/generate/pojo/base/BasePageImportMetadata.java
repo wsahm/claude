@@ -1,12 +1,15 @@
-package com.sunsheen.mom.generate.pojo;
+package com.sunsheen.mom.generate.pojo.base;
 
 import com.alibaba.fastjson2.annotation.JSONField;
 import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 页面和页面逻辑流的import中的共同属性
+ */
 @Data
-public class BasePageMetadata extends BaseMetaMetadata {
+public class BasePageImportMetadata {
 
     /**
      * 页面与虚服务绑定关系

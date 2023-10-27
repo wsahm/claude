@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.pojo;
 
 import com.alibaba.fastjson2.annotation.JSONField;
+import com.sunsheen.mom.generate.pojo.base.BaseMetaMetadata;
+import com.sunsheen.mom.generate.pojo.base.BaseSceneImportMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,6 +15,10 @@ import java.util.Map;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SceneMetadata extends BaseMetaMetadata {
+
+
+    @Schema(title = "引用关系")
+    private Import imports;
 
     @Schema(title = "主业务对象的属性")
     private Map<String, Object> arguments;
@@ -35,4 +41,8 @@ public class SceneMetadata extends BaseMetaMetadata {
     @Schema(title = "工作流数据")
     private Map<String, Object> flow;
 
+    @Data
+    public static class Import extends BaseSceneImportMetadata {
+
+    }
 }

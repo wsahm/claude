@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo;
 
+import com.sunsheen.mom.generate.pojo.base.BaseMetaMetadata;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

@@ -109,24 +109,4 @@ public class RepositoryServiceImpl implements RepositoryService {
         }
         return null;
     }
-
-    @Override
-    public Restful initCommit(Path localPath, String cloneUrl) {
-
-        String username = gogsProperties.getUsername();
-        String password = gogsProperties.getPassword();
-
-        try (Git git = Git.open(localPath.toFile())) {
-            git.add().addFilepattern(".").call();
-            //提交
-            git.commit().setMessage(FIRST_COMMIT_VALUE).call();
-            //推送
-            RefSpec refSpec = new RefSpec(REMOTE_MASTER_VALUE);
-            git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password)).setRemote(cloneUrl).setRefSpecs(refSpec).call();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).build();
-        }
-        return Restful.builder().build();
-    }
 }
