@@ -51,6 +51,8 @@ public class ProjectConstants {
 
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ;
 
+    public final static String BIZ_TRAGET_PARENT_FOLDER = BASE_PARENT_FOLDER + "biz_target";
+
     public final static String SAVE_TMP_DIR = "tmp";
 
 
