@@ -4,10 +4,12 @@
 package com.sunsheen.mom.generate.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.structure.diagram.StructureNodeDetailDto;
 import com.sunsheen.mom.generate.service.StructureDiagramService;
 
 /**
@@ -19,13 +21,13 @@ import com.sunsheen.mom.generate.service.StructureDiagramService;
 public class StructureDiagramController {
 
 	private final StructureDiagramService structureDiagramService;
-	
+
 	public StructureDiagramController(StructureDiagramService structureDiagramService) {
 		this.structureDiagramService = structureDiagramService;
 	}
-	
-	@GetMapping("/view") 
-	public Restful viewProject(String projectName, String code) {
-		return structureDiagramService.getStructureDiagramById(projectName, code);
+
+	@GetMapping("/view")
+	public Restful viewProject(@RequestBody StructureNodeDetailDto structureNodeDetailDto) {
+		return structureDiagramService.getStructureDiagramById(structureNodeDetailDto);
 	}
 }

@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.structure.diagram.StructureDiagramDto;
+import com.sunsheen.mom.generate.pojo.dto.structure.diagram.StructureNodeDetailDto;
 
 /**
  * @author zhengfan
@@ -12,5 +13,5 @@ import com.sunsheen.mom.generate.pojo.dto.structure.diagram.StructureDiagramDto;
  */
 public interface StructureDiagramService {
 
-	Restful<StructureDiagramDto> getStructureDiagramById(String projectName, String id);
+	Restful<StructureDiagramDto> getStructureDiagramById(StructureNodeDetailDto structureNodeDetailDto);
 }
