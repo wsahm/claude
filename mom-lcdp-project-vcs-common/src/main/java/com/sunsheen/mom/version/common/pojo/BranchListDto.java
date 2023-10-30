@@ -16,6 +16,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BranchListDto {
+	/**
+	 * 分支名
+	 */
 	private String name;
+	/**
+	 * 当前分支最新提交
+	 */
+	private String commitId;
 
 }

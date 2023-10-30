@@ -127,7 +127,6 @@ public class StructureDiagramImpl implements StructureDiagramService {
 		Map<String, Object> sonMap = assembleStructureDiagramData(projectPath, meterialCode, true, sonSceneList);
 		subNodeList.addAll((List<StructureNodeDto>) sonMap.getOrDefault(NODE, new ArrayList<>()));
 		subLineSet.addAll((Set<StructureLineDto>) sonMap.getOrDefault(LINE, new HashSet<>()));
-
 		// 同级前置
 		Map<String, Object> beforeMap = assembleStructureDiagramData(projectPath, meterialCode, false,
 				Collections.singletonList(before));
@@ -156,6 +155,7 @@ public class StructureDiagramImpl implements StructureDiagramService {
 			if (CharSequenceUtil.isEmpty(sceneName)) {
 				continue;
 			}
+			
 			StructureNodeDto nodeDto = assembleNodeByScene(projectPath, sceneName);
 			StructureLineDto lineDto = null;
 			if (isSource) {
@@ -175,7 +175,6 @@ public class StructureDiagramImpl implements StructureDiagramService {
 			String fullPath) {
 		List<StructureNodeDto> subNodeList = new ArrayList<>();
 		Set<StructureLineDto> subLineSet = new HashSet<>();
-
 		StructureDiagramDto result = new StructureDiagramDto();
 		String bizTargetPath = Paths.get(projectPath, ProjectConstants.BIZ_TRAGET_PARENT_FOLDER).toString();
 
@@ -247,7 +246,6 @@ public class StructureDiagramImpl implements StructureDiagramService {
 	 * @return
 	 */
 	private List<StructureLineDto> assembleLineDtoByScene(Map<String, Object> map, String sceneName) {
-
 		List<StructureLineDto> lineList = new ArrayList<>();
 		StructureLineDto lineDto = new StructureLineDto();
 		Map<String, Object> before = (Map<String, Object>) map.getOrDefault(BEFORE, new HashMap<>());
@@ -293,12 +291,13 @@ public class StructureDiagramImpl implements StructureDiagramService {
 
 		return nodeDto;
 	}
-
+	
 	private StructureNodeDto assembleNodeBySceneUnit(String projectPath, String sceneName, String sceneUnitName) {
 		Map<String, Object> sceneMap = findSceneUnitDataBySceneUnitName(projectPath, sceneName, sceneUnitName);
 		StructureNodeDto nodeDto = new StructureNodeDto();
 		nodeDto.setType(SCENE_UNIT);
 		nodeDto.setId(sceneUnitName);
+		
 		nodeDto.setLabel(sceneMap.get(AS_NAME).toString());
 		nodeDto.setFullPath(
 				Paths.get(projectPath, ProjectConstants.BIZ_PARENT_FOLDER, sceneName, sceneUnitName).toString());
@@ -315,7 +314,7 @@ public class StructureDiagramImpl implements StructureDiagramService {
 		nodeDto.setLabel(sceneMap.get(AS_NAME).toString());
 		nodeDto.setFullPath(Paths
 				.get(projectPath, ProjectConstants.BIZ_PARENT_FOLDER, sceneName, sceneUnitName, pageName).toString());
-
+		
 		return nodeDto;
 	}
 
