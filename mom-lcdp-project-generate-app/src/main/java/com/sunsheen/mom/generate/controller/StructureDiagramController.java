@@ -27,7 +27,7 @@ public class StructureDiagramController {
 	}
 
 	@GetMapping("/view")
-	public Restful viewProject(@RequestBody StructureNodeDetailDto structureNodeDetailDto) {
-		return structureDiagramService.getStructureDiagramById(structureNodeDetailDto);
+	public Restful viewProject(StructureNodeDetailDto structureNodeDetailDto) {
+		return structureDiagramService.getStructureDiagramDataByNode(structureNodeDetailDto);
 	}
 }

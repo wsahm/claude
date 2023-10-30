@@ -13,5 +13,5 @@ import com.sunsheen.mom.generate.pojo.dto.structure.diagram.StructureNodeDetailD
  */
 public interface StructureDiagramService {
 
-	Restful<StructureDiagramDto> getStructureDiagramById(StructureNodeDetailDto structureNodeDetailDto);
+	Restful<StructureDiagramDto> getStructureDiagramDataByNode(StructureNodeDetailDto structureNodeDetailDto);
 }

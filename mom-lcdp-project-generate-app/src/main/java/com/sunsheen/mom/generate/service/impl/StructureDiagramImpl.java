@@ -7,12 +7,15 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.benf.cfr.reader.bytecode.analysis.parse.expression.NewAnonymousArray;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -38,6 +41,7 @@ import cn.hutool.json.JSONUtil;
 public class StructureDiagramImpl implements StructureDiagramService {
 	private static final String SCENE = "scene";
 	private static final String SCENE_UNIT = "sceneUnit";
+	private static final String PAGE = "page";
 
 	private static final String CJ = "CJ";
 	private static final String ZY = "ZY";
@@ -55,7 +59,7 @@ public class StructureDiagramImpl implements StructureDiagramService {
 	}
 
 	@Override
-	public Restful<StructureDiagramDto> getStructureDiagramById(StructureNodeDetailDto structureNodeDetailDto) {
+	public Restful<StructureDiagramDto> getStructureDiagramDataByNode(StructureNodeDetailDto structureNodeDetailDto) {
 		String projectName = structureNodeDetailDto.getProjectName();
 		String meterialCode = structureNodeDetailDto.getMeterialCode();
 		String type = structureNodeDetailDto.getType();
@@ -65,12 +69,20 @@ public class StructureDiagramImpl implements StructureDiagramService {
 
 		if (CharSequenceUtil.isEmpty(meterialCode)) {
 			// 只展示场景
-			return getStructureDiagramScene(projectPath);
+			return getStructureDiagramOnlyScene(projectPath);
 		}
-		return getStructureDiagramData(projectPath, meterialCode, type, fullPath);
+		// TODO 是否需要使用策略模式，感觉可能也没必要，才三种
+		if (PAGE.equals(type)) {
+			Restful.<StructureDiagramDto>builder().code(Restful.CODE_ERROR).build();
+		}
+		if (SCENE.equals(type)) {
+			return getStructureDiagramDataByScene(projectPath, meterialCode, fullPath);
+		}
+
+		return getStructureDiagramDataBySceneUnit(projectPath, meterialCode, fullPath);
 	}
 
-	private Restful<StructureDiagramDto> getStructureDiagramData(String projectPath, String meterialCode, String type,
+	private Restful<StructureDiagramDto> getStructureDiagramDataByScene(String projectPath, String meterialCode,
 			String fullPath) {
 		List<StructureNodeDto> subNodeList = new ArrayList<>();
 		Set<StructureLineDto> subLineSet = new HashSet<>();
@@ -81,72 +93,84 @@ public class StructureDiagramImpl implements StructureDiagramService {
 		StructureDiagramDto result = new StructureDiagramDto();
 		String bizTargetPath = Paths.get(projectPath, ProjectConstants.BIZ_TRAGET_PARENT_FOLDER).toString();
 
-		if (SCENE.equals(type)) {
-			// 获取场景oml
-			Map<String, Object> sceneOml = findSceneReferBySceneName(bizTargetPath, meterialCode);
-			String belong = sceneOml.getOrDefault("belong", "").toString();
-			if (!belong.startsWith(ZY)) {
-				StructureNodeDto nodeDto = assembleNodeByScene(projectPath, belong);
-				result.setFront(nodeDto);
-			}
-			result.setCurrent(assembleNodeByScene(projectPath, meterialCode));
-
-			Map<String, Object> before = (Map<String, Object>) sceneOml.get(BEFORE);
-			List<Map<String, Object>> sonSceneList = (List<Map<String, Object>>) sceneOml.get(SUB_SCENE);
-			List<Map<String, Object>> afterSceneList = (List<Map<String, Object>>) sceneOml.get(AFTER);
-
-			File[] files = FileUtil.ls(bizTargetPath);
-			for (File file : files) {
-				if (file.isFile()) {
-					continue;
-				}
-				String sceneUnitName = file.getName();
-				StructureNodeDto nodeDto = assembleNodeBySceneUnit(projectPath, meterialCode, sceneUnitName);
-				siblingNodeList.add(nodeDto);
-				StructureLineDto lineDto = new StructureLineDto();
-				lineDto.setSource(meterialCode);
-				lineDto.setTarget(sceneUnitName);
-				siblingLineSet.add(lineDto);
-			}
-
-			for (Map<String, Object> sonScene : sonSceneList) {
-				String sonSceneName = sonScene.get("name").toString();
-				StructureNodeDto nodeDto = assembleNodeByScene(projectPath, sonSceneName);
-				subNodeList.add(nodeDto);
-				StructureLineDto lineDto = new StructureLineDto();
-				lineDto.setSource(meterialCode);
-				lineDto.setTarget(sonSceneName);
-				subLineSet.add(lineDto);
-			}
-			// 同级前置
-			String prevSceneName = before.get("name").toString();
-			StructureNodeDto nodeDto = assembleNodeByScene(projectPath, prevSceneName);
-			siblingNodeList.add(nodeDto);
-			StructureLineDto lineDto = new StructureLineDto();
-			lineDto.setSource(prevSceneName);
-			lineDto.setTarget(meterialCode);
-			siblingLineSet.add(lineDto);
-			// 同级后置
-			for (Map<String, Object> afterScene : afterSceneList) {
-				String sceneName = afterScene.get("name").toString();
-				nodeDto = assembleNodeByScene(projectPath, sceneName);
-				siblingNodeList.add(nodeDto);
-				lineDto = new StructureLineDto();
-				lineDto.setSource(meterialCode);
-				lineDto.setTarget(sceneName);
-				siblingLineSet.add(lineDto);
-			}
-			StructureDiagram subStructureDiagram = new StructureDiagram();
-			subStructureDiagram.setEdges(subLineSet);
-			subStructureDiagram.setNodes(subNodeList);
-			result.setBehind(subStructureDiagram);
-			StructureDiagram sblingStructureDiagram = new StructureDiagram();
-			sblingStructureDiagram.setEdges(siblingLineSet);
-			sblingStructureDiagram.setNodes(siblingNodeList);
-			result.setSibling(sblingStructureDiagram);
-
-			return Restful.<StructureDiagramDto>builder().data(result).build();
+		// 获取场景oml
+		Map<String, Object> sceneOml = findSceneReferBySceneName(bizTargetPath, meterialCode);
+		String belong = sceneOml.getOrDefault("belong", "").toString();
+		if (!belong.startsWith(ZY)) {
+			StructureNodeDto nodeDto = assembleNodeByScene(projectPath, belong);
+			result.setFront(nodeDto);
 		}
+		result.setCurrent(assembleNodeByScene(projectPath, meterialCode));
+
+		Map<String, Object> before = (Map<String, Object>) sceneOml.get(BEFORE);
+		List<Map<String, Object>> sonSceneList = (List<Map<String, Object>>) sceneOml.get(SUB_SCENE);
+		List<Map<String, Object>> afterSceneList = (List<Map<String, Object>>) sceneOml.get(AFTER);
+
+		String scenePath = Paths.get(bizTargetPath, meterialCode).toString();
+		File[] files = FileUtil.ls(scenePath);
+		// 处理场景单元
+		for (File file : files) {
+			if (file.isFile()) {
+				continue;
+			}
+			String sceneUnitName = file.getName();
+			StructureNodeDto nodeDto = assembleNodeBySceneUnit(projectPath, meterialCode, sceneUnitName);
+			subNodeList.add(nodeDto);
+			StructureLineDto lineDto = new StructureLineDto("", meterialCode, sceneUnitName);
+			subLineSet.add(lineDto);
+		}
+		// 子场景
+		Map<String, Object> sonMap = assembleStructureDiagramData(projectPath, meterialCode, true, sonSceneList);
+		subNodeList.addAll((List<StructureNodeDto>)sonMap.getOrDefault("node", new ArrayList<>()));
+		subLineSet.addAll((Set<StructureLineDto>)sonMap.getOrDefault("line", new HashSet<>()));
+
+		// 同级前置
+		Map<String, Object> beforeMap = assembleStructureDiagramData(projectPath, meterialCode, false, Collections.singletonList(before));
+		siblingNodeList.addAll((List<StructureNodeDto>)beforeMap.getOrDefault("node", new ArrayList<>()));
+		siblingLineSet.addAll((Set<StructureLineDto>)beforeMap.getOrDefault("line", new HashSet<>()));
+		// 同级后置
+		Map<String, Object> behindMap = assembleStructureDiagramData(projectPath, meterialCode, true, afterSceneList);
+		siblingNodeList.addAll((List<StructureNodeDto>)behindMap.getOrDefault("node", new ArrayList<>()));
+		siblingLineSet.addAll((Set<StructureLineDto>)behindMap.getOrDefault("line", new HashSet<>()));
+		// 组装返回
+		StructureDiagram subStructureDiagram = new StructureDiagram(subNodeList, subLineSet);
+		result.setBehind(subStructureDiagram);
+		StructureDiagram sblingStructureDiagram = new StructureDiagram(siblingNodeList, siblingLineSet);
+		result.setSibling(sblingStructureDiagram);
+
+		return Restful.<StructureDiagramDto>builder().data(result).build();
+	}
+
+	private Map<String, Object> assembleStructureDiagramData(String projectPath, String meterialCode, boolean isSource,
+			Collection<Map<String, Object>> sceneMaps) {
+		Map<String, Object> resultMap = new HashMap<>();
+		List<StructureNodeDto> nodeList = new ArrayList<>();
+		Set<StructureLineDto> lineSet = new HashSet<>();
+		for (Map<String, Object> sceneMap : sceneMaps) {
+			String sceneName = sceneMap.get("name").toString();
+			StructureNodeDto nodeDto = assembleNodeByScene(projectPath, sceneName);
+			StructureLineDto lineDto = null;
+			if (isSource) {
+				lineDto = new StructureLineDto("", meterialCode, sceneName);
+			} else {
+				lineDto = new StructureLineDto("", sceneName, meterialCode);
+			}
+			nodeList.add(nodeDto);
+			lineSet.add(lineDto);
+		}
+		resultMap.put("node", nodeList);
+		resultMap.put("line", lineSet);
+		return resultMap;
+	}
+
+	private Restful<StructureDiagramDto> getStructureDiagramDataBySceneUnit(String projectPath, String meterialCode,
+			String fullPath) {
+		List<StructureNodeDto> subNodeList = new ArrayList<>();
+		Set<StructureLineDto> subLineSet = new HashSet<>();
+
+		StructureDiagramDto result = new StructureDiagramDto();
+		String bizTargetPath = Paths.get(projectPath, ProjectConstants.BIZ_TRAGET_PARENT_FOLDER).toString();
+
 		// 场景单元 没有同级
 		int start = fullPath.indexOf(ProjectConstants.BIZ_PARENT_FOLDER) + ProjectConstants.BIZ_PARENT_FOLDER.length()
 				+ 1;
@@ -161,6 +185,9 @@ public class StructureDiagramImpl implements StructureDiagramService {
 
 		for (Map<String, Object> subPage : subPageList) {
 			String pageName = subPage.get("page_name").toString();
+			if (CharSequenceUtil.isEmpty(pageName)) {
+				continue;
+			}
 			subNodeList.add(assembleNodeByPage(projectPath, sceneName, meterialCode, pageName));
 			StructureLineDto lineDto = new StructureLineDto();
 			lineDto.setSource(meterialCode);
@@ -174,13 +201,18 @@ public class StructureDiagramImpl implements StructureDiagramService {
 		return Restful.<StructureDiagramDto>builder().data(result).build();
 	}
 
-	private Restful<StructureDiagramDto> getStructureDiagramScene(String projectPath) {
+	private Restful<StructureDiagramDto> getStructureDiagramOnlyScene(String projectPath) {
 		String bizTargetPath = Paths.get(projectPath, ProjectConstants.BIZ_TRAGET_PARENT_FOLDER).toString();
-		List<String> fileNameList = FileUtil.listFileNames(bizTargetPath);
+		File[] fileList = FileUtil.ls(bizTargetPath);
+
 		List<StructureNodeDto> nodeList = new ArrayList<>();
 		Set<StructureLineDto> lineSet = new HashSet<>();
 
-		for (String fileName : fileNameList) {
+		for (File file : fileList) {
+			if (!file.isDirectory()) {
+				continue;
+			}
+			String fileName = file.getName();
 			Map<String, Object> map = findSceneReferBySceneName(bizTargetPath, fileName);
 			String belong = map.getOrDefault("belong", "").toString();
 			if (belong.startsWith(CJ)) {
@@ -190,7 +222,7 @@ public class StructureDiagramImpl implements StructureDiagramService {
 			StructureNodeDto nodeDto = assembleNodeByScene(projectPath, fileName);
 			nodeList.add(nodeDto);
 
-			lineSet.addAll(assembleLineDto(map, fileName));
+			lineSet.addAll(assembleLineDtoByScene(map, fileName));
 		}
 		StructureDiagramDto structureDiagramDto = new StructureDiagramDto();
 		StructureDiagram structureDiagram = new StructureDiagram();
@@ -208,7 +240,7 @@ public class StructureDiagramImpl implements StructureDiagramService {
 	 * @param sceneName
 	 * @return
 	 */
-	private List<StructureLineDto> assembleLineDto(Map<String, Object> map, String sceneName) {
+	private List<StructureLineDto> assembleLineDtoByScene(Map<String, Object> map, String sceneName) {
 
 		List<StructureLineDto> lineList = new ArrayList<>();
 		StructureLineDto lineDto = new StructureLineDto();
@@ -264,7 +296,7 @@ public class StructureDiagramImpl implements StructureDiagramService {
 			String pageName) {
 		Map<String, Object> sceneMap = findPageDataByName(projectPath, sceneName, sceneUnitName, pageName);
 		StructureNodeDto nodeDto = new StructureNodeDto();
-		// nodeDto.setType(SCENE_UNIT);
+		nodeDto.setType(PAGE);
 		nodeDto.setId(sceneUnitName);
 		nodeDto.setLabel(sceneMap.get("as_name").toString());
 		nodeDto.setFullPath(Paths
@@ -298,7 +330,8 @@ public class StructureDiagramImpl implements StructureDiagramService {
 	 */
 	private Map<String, Object> findSceneUnitReferBySceneName(String bizTargetPath, String sceneName,
 			String sceneUnitName) {
-		String unitPath = Paths.get(bizTargetPath, sceneName, sceneUnitName + ProjectConstants.SUFFIX_UNIT_OML)
+		String unitPath = Paths
+				.get(bizTargetPath, sceneName, sceneUnitName, sceneUnitName + ProjectConstants.SUFFIX_UNIT_OML)
 				.toString();
 
 		String omlString = FileUtil.readString(unitPath, StandardCharsets.UTF_8);
@@ -337,8 +370,9 @@ public class StructureDiagramImpl implements StructureDiagramService {
 
 	private Map<String, Object> findPageDataByName(String projectPath, String sceneName, String sceneUnitName,
 			String pageName) {
-		String scenePath = Paths.get(projectPath, ProjectConstants.BIZ_PARENT_FOLDER, sceneName, sceneUnitName,
-				sceneUnitName, pageName + ".page.info").toString();
+		String scenePath = Paths
+				.get(projectPath, ProjectConstants.BIZ_PARENT_FOLDER, sceneName, sceneUnitName, pageName + ".page.info")
+				.toString();
 
 		String sceneDataString = FileUtil.readString(scenePath, StandardCharsets.UTF_8);
 		Map<String, Object> map = JSONUtil.toBean(sceneDataString, Map.class);
