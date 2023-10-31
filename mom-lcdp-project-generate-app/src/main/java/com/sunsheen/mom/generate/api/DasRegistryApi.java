@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.api;
 
+import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
@@ -47,7 +48,7 @@ public interface DasRegistryApi {
 	 * @return
 	 */
 	@GetMapping(value = "/das-registry/node/application/root")
-	ResponseEntity<String> getManageNodes(@RequestHeader("das-access-token") String token,
+	ResponseEntity<Result> getManageNodes(@RequestHeader("das-access-token") String token,
 			@RequestHeader("das-access-refresh-token") String refreshToken);
 
 	/**

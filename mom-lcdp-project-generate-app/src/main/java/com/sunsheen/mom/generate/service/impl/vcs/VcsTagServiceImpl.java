@@ -4,10 +4,15 @@
 package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
+import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.DasRegistryApi;
+import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.vcs.VcsTagService;
 import com.sunsheen.mom.version.common.constants.CodeConstants;
@@ -16,6 +21,8 @@ import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
 
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 
 /**
  * @author zhengfan
@@ -29,12 +36,15 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 	private final RepositoryBranchService repositoryBranchService;
 
+	private final DasRegistryApi dasRegistryApi;
+
 	private final GlobalProperties globalProperties;
 
 	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
-			GlobalProperties globalProperties) {
+			DasRegistryApi dasRegistryApi, GlobalProperties globalProperties) {
 		this.repositoryTagService = repositoryTagService;
 		this.repositoryBranchService = repositoryBranchService;
+		this.dasRegistryApi = dasRegistryApi;
 		this.globalProperties = globalProperties;
 	}
 
@@ -75,6 +85,19 @@ public class VcsTagServiceImpl implements VcsTagService {
 		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 
 		return repositoryTagService.deleteRelease(projectPath, projectName, tagName);
+	}
+
+	@Override
+	public Restful getManagerNodes(String token, String refreshToken) {
+		Result data = dasRegistryApi.getManageNodes(token, refreshToken).getBody();
+		
+		return Restful.builder().data(data).build();
+	}
+
+	@Override
+	public Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken) {
+		// TODO Auto-generated method stub
+		return null;
 	}
 
 }
