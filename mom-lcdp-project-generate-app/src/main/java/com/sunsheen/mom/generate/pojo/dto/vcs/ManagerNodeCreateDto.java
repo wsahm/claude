@@ -22,7 +22,7 @@ public class ManagerNodeCreateDto {
 	/**
 	 * ip
 	 */
-	private String port;
+	private int port;
 	/**
 	 * 用户名
 	 */

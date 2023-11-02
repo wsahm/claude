@@ -4,10 +4,11 @@
 package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
-import java.util.List;
-import java.util.Map;
+import java.time.Instant;
 
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -21,8 +22,6 @@ import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
 
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 
 /**
  * @author zhengfan
@@ -60,8 +59,9 @@ public class VcsTagServiceImpl implements VcsTagService {
 		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 		String branchName = projectReleaseDto.getBranchName();
 		String commitId = projectReleaseDto.getCommitId();
+		// 提交信息  提交账号  提交时间戳
 		String fullMessage = projectReleaseDto.getAuthor().getAccount() + CodeConstants.SEPERATOR
-				+ projectReleaseDto.getDescription();
+				+ projectReleaseDto.getDescription() + CodeConstants.SEPERATOR + Instant.now().toEpochMilli();
 		// 分支名为空
 		if (CharSequenceUtil.isEmpty(branchName)) {
 			return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), "",
@@ -90,14 +90,26 @@ public class VcsTagServiceImpl implements VcsTagService {
 	@Override
 	public Restful getManagerNodes(String token, String refreshToken) {
 		Result data = dasRegistryApi.getManageNodes(token, refreshToken).getBody();
-		
-		return Restful.builder().data(data).build();
+
+		return Restful.builder().data(data.getData()).count(data.getCount()).build();
 	}
 
 	@Override
 	public Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken) {
-		// TODO Auto-generated method stub
-		return null;
+		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+		formData.add("host", managerNodeCreateDto.getHost());
+		formData.add("port", managerNodeCreateDto.getPort());
+		formData.add("userName", managerNodeCreateDto.getUserName());
+		formData.add("password", managerNodeCreateDto.getPassword());
+		String result = dasRegistryApi.addManageNode(formData, token, refreshToken).getBody();
+		return Restful.builder().data(result).build();
 	}
 
+	@Override
+	public Restful deploy(String appId, String tagId) {
+		// 根据tagId获取文件包，先导出
+		// 实际是与jerkins对接
+
+		return Restful.builder().data("").build();
+	}
 }

@@ -34,8 +34,10 @@ public class ProjectReleaseDto {
 	 * 基准分支
 	 */
 	private String branchName;
-	
-	private String date;
+	/**
+	 * 创建时间戳
+	 */
+	private long date;
 
 	private Author author;
 

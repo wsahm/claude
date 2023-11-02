@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.constants.CodeConstants;
-import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -115,13 +114,14 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 					dataList.add(projectReleaseDto);
 					continue;
 				}
-				Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
+				// 所在提交信息，可在查看详情时加入
+				// Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
 				// 获取tag相关信息
 				RevTag tag = walk.parseTag(tagId);
 				String fullMessage = tag.getFullMessage();
 				
 				projectReleaseDto.setTagName(tag.getTagName());
-				projectReleaseDto.setDate(commit.getDate());
+				// projectReleaseDto.setDate(commit.getDate());
 				
 				// fullMessage中包括用户账号与实际的tag信息
 				String[] message = fullMessage.split(CodeConstants.SEPERATOR);
@@ -129,8 +129,10 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 				if (message.length == 1) {
 					projectReleaseDto.setDescription(message[0]);
 				} else {
+					// TODO 这个信息可以换为json格式
 					projectReleaseDto.getAuthor().setAccount(message[0]);
 					projectReleaseDto.setDescription(message[1]);
+					projectReleaseDto.setDate(Long.parseLong(message[2]));
 				}
 				dataList.add(projectReleaseDto);
 			}

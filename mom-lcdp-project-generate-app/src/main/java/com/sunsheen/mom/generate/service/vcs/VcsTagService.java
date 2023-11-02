@@ -55,4 +55,10 @@ public interface VcsTagService {
 	 */
 	Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken);
 
+	/**
+	 * @param file
+	 * @return
+	 */
+	Restful deploy(String appId, String tagId);
+
 }

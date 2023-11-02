@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -73,4 +74,12 @@ public class VcsTagController {
 
 		return vcsTagService.addManagerNode(managerNodeCreateDto, token, refreshToken);
 	}
+
+	@Operation(summary = "部署并上线")
+	@PostMapping("deploy")
+	public Restful deploy(@RequestParam("appId") String appId, @RequestParam("tagId") String tagId) {
+
+		return vcsTagService.deploy(appId, tagId);
+	}
+
 }

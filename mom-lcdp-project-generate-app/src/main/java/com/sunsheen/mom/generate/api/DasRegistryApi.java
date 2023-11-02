@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.api;
 
-import com.sunsheen.jfids.das.common.model.Result;
-import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
+import java.util.List;
+
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -11,7 +11,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.List;
+import com.sunsheen.jfids.das.common.model.Entity;
+import com.sunsheen.jfids.das.common.model.Result;
+import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
+
+import feign.Headers;
+import feign.Param;
 
 @FeignClient(name = "das", url = "${mom.registry.url}")
 public interface DasRegistryApi {
@@ -63,5 +68,15 @@ public interface DasRegistryApi {
 	ResponseEntity<String> addManageNode(@RequestBody MultiValueMap<String, Object> formData,
 			@RequestHeader("das-access-token") String token,
 			@RequestHeader("das-access-refresh-token") String refreshToken);
+
+	/**
+	 * 部署--fegin发起失败
+	 * 
+	 * @param file
+	 * @return
+	 */
+	@PostMapping(value = "/das-registry/node/application/deploy")
+	@Headers("Content-Type: multipart/form-data")
+	ResponseEntity<Entity> deploy();
 
 }
