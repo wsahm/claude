@@ -8,9 +8,9 @@ public interface SceneUnitService {
 
     Restful create(SceneUnitCreateDto sceneUnitCreateDto);
 
-    Restful delete(String projectName, String id);
+    Restful delete(String projectName, String code);
 
     Restful save(SceneUnitSaveDto sceneUnitSaveDto);
 
-    Restful get(String projectName, String sceneUnitId);
+    Restful get(String projectName, String code);
 }

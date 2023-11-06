@@ -40,13 +40,7 @@
               ]
             },
             {
-              "name": "biz_target",
-              "asName": "biz的编译目录",
-              "directories": [],
-              "files": []
-            },
-            {
-              "name": "react",
+              "name": "web",
               "asName": "前端代码",
               "directories": [],
               "files": []

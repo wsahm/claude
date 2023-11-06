@@ -1,16 +1,88 @@
 package com.sunsheen.mom.generate.pojo.base;
 
-import com.alibaba.fastjson2.annotation.JSONField;
 import lombok.Data;
 
+import java.util.List;
+
 /**
- * 顶级继承类,所有写入文件的树形都必须含有这个属性
+ * 所有的文件中都要有的描述信息
  */
 @Data
-public class BaseMetadata {
+public class BaseMetadata<T1 extends BaseMetadata.Reference, T2 extends BaseMetadata.Source> extends BaseModelMetadata {
+
     /**
-     * 工程模型解释器的版本
+     * 存放元数据
      */
-    @JSONField(name = "model_version")
-    private String modelVersion;
+    public Meta meta;
+
+    /**
+     * 存放引用关系
+     */
+    public T1 reference;
+
+    /**
+     * 存放文件源数据
+     */
+    public T2 source;
+
+
+    @Data
+    public static class Meta {
+
+        /**
+         * 物质编码
+         */
+        private String code;
+
+        /**
+         * 中文名称
+         */
+        private String name;
+
+        /**
+         * 版本  初始版本1.0
+         */
+        private String version;
+
+        /**
+         * 描述信息
+         */
+        private String describe;
+
+        /**
+         * 创建人
+         */
+        private String creator;
+
+        /**
+         * 创建时间戳  采用13位的时间戳
+         */
+        private long createTime;
+
+        /**
+         * 修改时间戳  采用13位的时间戳
+         */
+        private long updateTime;
+    }
+
+
+    @Data
+    public static class Reference {
+        /**
+         * 直属,只到父级别
+         */
+        public String belong;
+
+        /**
+         * 子集
+         */
+        public List<String> children;
+    }
+
+
+    @Data
+    public static class Source {
+    }
+
+
 }

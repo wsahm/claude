@@ -16,7 +16,7 @@ public class BaseSourceDownload {
     @Schema(description = "磁盘存储名字")
     private String sourceName;
 
-    @Schema(description = "物质编码")
+    @Schema(description = "物资编码")
     private String sourceCode;
 
     @Schema(description = "资源名称-汉语")

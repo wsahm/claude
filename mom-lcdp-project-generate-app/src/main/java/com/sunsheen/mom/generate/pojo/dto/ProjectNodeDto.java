@@ -15,19 +15,29 @@ import java.util.Objects;
 @Data
 public class ProjectNodeDto {
 
-    //文件,文件夹磁盘存储的全路径
+    /**
+     * 文件,文件夹磁盘存储的全路径
+     */
     private String fullPath;
 
-    //磁盘上存储的文件名
+    /**
+     * 磁盘上存储的文件名(物质编码)
+     */
+    private String code;
+
+    /**
+     * 文件夹对应的中文名字
+     */
     private String name;
 
-    //文件夹对应的中文名字
-    private String asName;
-
-    //标识文件夹的唯一值
+    /**
+     * 标识文件夹的唯一值
+     */
     private String id;
 
-    //文件夹版本
+    /**
+     * 文件夹版本
+     */
     private String version;
 
     private List<ProjectNodeDto> directories;
@@ -66,15 +76,15 @@ public class ProjectNodeDto {
         }
     }
 
-    public ProjectNodeDto(String name) {
-        this.name = name;
+    public ProjectNodeDto(String code) {
+        this.code = code;
         this.directories = new ArrayList<>();
         this.files = new ArrayList<>();
     }
 
-    public ProjectNodeDto(String fullPath, String name) {
+    public ProjectNodeDto(String fullPath, String code) {
         this.fullPath = fullPath;
-        this.name = name;
+        this.code = code;
         this.directories = new ArrayList<>();
         this.files = new ArrayList<>();
     }
@@ -100,24 +110,34 @@ public class ProjectNodeDto {
          */
         private String fullPath;
 
+        /**
+         * 文件夹对应的中文名字
+         */
         private String name;
 
-        //标识文件的唯一值
+        /**
+         * 磁盘上存储的文件名(物质编码)
+         */
+        private String code;
+
+        /**
+         * 标识文件的唯一值
+         */
         private String id;
 
-        //文件版本
+        /**
+         * 文件版本
+         */
         private String version;
 
-        //文件夹对应的中文名字
-        private String asName;
 
-        public FileNode(String name) {
-            this.name = name;
+        public FileNode(String code) {
+            this.code = code;
         }
 
-        public FileNode(String asName, String name) {
-            this.asName = asName;
+        public FileNode(String name, String code) {
             this.name = name;
+            this.code = code;
         }
 
     }

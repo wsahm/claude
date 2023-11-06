@@ -12,6 +12,8 @@ public class ProjectConstants {
 
     public final static String DOT_IML = ".iml";
 
+    public final static String DOT_OML = ".oml";
+
     /**
      * classpath地址
      */
@@ -33,47 +35,70 @@ public class ProjectConstants {
     public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
 
 
-    public final static String POM_XML_VALUE = "pom.xml";
-
-    public final static String BOOTSTRAP_JAVA_VALUE = "Bootstrap.java";
-
-    public final static String APPLICATION_YML_VALUE = "application.yml";
-
     public final static String BIZ = "biz";
 
     public final static String JAVA = "java";
 
-    public final static String REACT = "react";
-
     public final static String WEB = "web";
 
+    /**
+     * src/main/目录
+     */
     public final static String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
 
+    /**
+     * 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的biz目录
+     */
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ;
 
-    public final static String BIZ_TRAGET_PARENT_FOLDER = BASE_PARENT_FOLDER + "biz_target";
 
+    /**
+     * 工程的tmp文件夹
+     */
     public final static String SAVE_TMP_DIR = "tmp";
 
+    /**
+     * 场景文件后缀
+     */
     public final static String SUFFIX_SCEN_INFO = ".scen.info";
-    
-    public final static String SUFFIX_SCEN_OML = ".scen.oml";
 
+    /**
+     * 场景单元文件后缀
+     */
     public final static String SUFFIX_UNIT_INFO = ".unit.info";
-    
-    public final static String SUFFIX_UNIT_OML = ".unit.oml";
 
+    /**
+     * 页面文件后缀
+     */
+    public static final String SUFFIX_PAGE_INFO = ".page.info";
+
+    /**
+     * 页面逻辑流文件后缀
+     */
+    public static final String SUFFIX_PFLO_INFO = ".pflo.info";
+
+    /**
+     * 角色对象文件后缀
+     */
     public final static String SUFFIX_ROLE_INFO = ".role.info";
 
+    /**
+     * 数据对象文件后缀
+     */
     public final static String SUFFIX_DATA_INFO = ".data.info";
 
-    public final static String SUFFIX_IN_SERVICE_INFO = ".iser.info";
+    public final static String SUFFIX_SERVICE_INFO = ".serv.info";
 
-    public final static String SUFFIX_OUT_SERVICE_INFO = ".oser.info";
 
     public final static String PROJECT_GIT_FOLDER = ".git";
 
     public static final String SUFFIX_COMMIT_LOG = ".commit.log";
+
+
+    /**
+     * 首次提交的日志记录
+     */
+    public final static String FIRST_COMMIT_VALUE = "first commit";
 
     /**
      * 对象目录名字
@@ -94,6 +119,22 @@ public class ProjectConstants {
      * 工程模板
      */
     public final static String JENKINS_JSON = "jenkins.json";
+
+
+    /**
+     * JSON
+     */
+    public final static String CONTENT_TYPE_VALUE = "json";
+
+    /**
+     * 工程信息存储文件.project
+     */
+    public final static String DOT_PROJECT = ".project";
+
+    /**
+     * 场景 scene
+     */
+    public final static String SCENE = "scene";
 
 }
 

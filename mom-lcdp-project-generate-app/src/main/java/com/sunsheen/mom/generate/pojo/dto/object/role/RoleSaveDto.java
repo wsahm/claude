@@ -8,10 +8,11 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class RoleCreateDto {
+public class RoleSaveDto {
 
-    @Schema(title = "文件或文件夹的唯一ID标识")
-    private String id;
+    @Schema(title = "原来的物资编码,如果是新增则为null")
+    private String code;
+
 
     @Schema(title = "工程名字")
     private String projectName;

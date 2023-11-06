@@ -12,9 +12,11 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.dto.*;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.utils.ProjectNodeUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
@@ -50,13 +52,6 @@ public class ProjectServiceImpl implements ProjectService {
 
 
     private static final Logger logger = LoggerFactory.getLogger(ProjectServiceImpl.class);
-
-    private final static String FIRST_COMMIT_VALUE = "first commit";
-    private final static String CONTENT_TYPE_VALUE = "json";
-
-    private final static String DOT_PROJECT = ".project";
-    private final static String SCENE = "scene";
-
     private final static String OPERATE_TYPE_DELETE = "delete";
     private final static String OPERATE_TYPE_ADD = "add";
     private final static String OPERATE_TYPE_UPDATE = "update";
@@ -99,7 +94,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (project.isFile()) {
                 continue;
             }
-            File dotProjectFile = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, DOT_PROJECT).toFile();
+            File dotProjectFile = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
             if (dotProjectFile.exists()) {
                 String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
                 projectOperateDtos.add(JSON.parseObject(contents, ProjectCreateDto.class));
@@ -160,8 +155,10 @@ public class ProjectServiceImpl implements ProjectService {
         createDirectoriesAndFiles(projectCreateDto);
         //加载导入的场景
         loadScene(baseSourceDownloads, projectName);
-        //将创建工程信息写入 ~/.business/.projec文件下
+        //将创建工程信息写入 ~/.business/.project文件下
         writeDotProject(projectCreateDto);
+        //编译工程各文件的引用关系,写入 ~/.business/.oml文件下
+        buildProject(baseSourceDownloads, projectName);
         //初始化版本管理
         CreateRepoDto createRepoDto = createRepos(projectName, projectCreateDto.getDescription());
         //初始化本地仓库,初始化提交
@@ -172,6 +169,46 @@ public class ProjectServiceImpl implements ProjectService {
         createHooks(projectName);
         logger.info("工程创建成功[" + projectName + "]");
         return Restful.builder().msg("工程目录创建成功").build();
+    }
+
+    /**
+     * 编译工程文件各引用信息
+     */
+    private void buildProject(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
+        String biz = Paths.get(globalProperties.getProject().getRootPath(), projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
+            if (baseSourceDownload.isDownSuccess()) {
+                String code = baseSourceDownload.getSourceCode();
+                String scenePath = Paths.get(biz, code).toString();
+                buildScene(scenePath);
+            }
+        }
+    }
+
+    private Map<String, OmlMetadata.Reference> buildScene(String path) {
+        File[] files = FileUtil.ls(path);
+        Map<String, OmlMetadata.Reference> result = new HashMap<>();
+        for (File file : files) {
+            if (file.isFile()) {
+                //文件
+                OmlMetadata.Reference reference = buildFile(file);
+                result.put(reference.getCode(), reference);
+            } else {
+                result.putAll(buildScene(file.getAbsolutePath()));
+            }
+        }
+        return result;
+    }
+
+
+    /**
+     * 编译文件
+     */
+    private OmlMetadata.Reference buildFile(File file) {
+        String fileName = file.getName();
+        String suffix = fileName.substring(fileName.length() - 10);
+        CompileStrategy compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+        return compileStrategy.compile(file.getPath());
     }
 
     @Override
@@ -187,7 +224,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
         String type = projectOperateDto.getProjectType();
         if (!ProjectConstants.JAVA.equals(type)
-                && !ProjectConstants.REACT.equals(type)
+                && !ProjectConstants.WEB.equals(type)
                 && !ProjectConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }
@@ -212,7 +249,6 @@ public class ProjectServiceImpl implements ProjectService {
 
             //然后修改树形映射关系
             ProjectNodeDto.FileNode newFileNode = new ProjectNodeDto.FileNode(file.getOriginalFilename());
-            newFileNode.setAsName(asName);
             newFileNode.setId(StrUtil.uuid());
             newFileNode.setVersion("1.0");
             ProjectNodeUtil.addFileToNode(projectPath, id, newFileNode);
@@ -316,7 +352,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful view(String projectName, String type) {
         if (!type.equals(ProjectConstants.JAVA) &&
-                !type.equals(ProjectConstants.REACT) &&
+                !type.equals(ProjectConstants.WEB) &&
                 !type.equals(ProjectConstants.BIZ)) {
             return Restful.<ProjectNodeDto>builder().msg("未知的工程视图").build();
         }
@@ -419,7 +455,7 @@ public class ProjectServiceImpl implements ProjectService {
         //关联远程仓库
         repositoryService.relRemoteRepo(path, cloneUrl);
         //提交代码
-        repositoryCodeService.push(path.toString(), cloneUrl, FIRST_COMMIT_VALUE);
+        repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
     }
 
     private GogsCreateHooksDto createHooks(String projectName) {
@@ -430,7 +466,7 @@ public class ProjectServiceImpl implements ProjectService {
         GogsCreateHooksPo.Config config = new GogsCreateHooksPo.Config();
         Restful<String> hook = jenkinsService.getHookUrl(projectName);
         config.setUrl(hook.getData());
-        config.setContentType(CONTENT_TYPE_VALUE);
+        config.setContentType(ProjectConstants.CONTENT_TYPE_VALUE);
         gogsCreateHooksPo.setConfig(config);
         Restful<GogsCreateHooksDto> restful = repositoryService.createHooks(projectName, gogsCreateHooksPo);
         return restful.getData();
@@ -447,7 +483,7 @@ public class ProjectServiceImpl implements ProjectService {
     private void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
         String outDir = Paths.get(rootPath, projectName, ProjectConstants.SAVE_TMP_DIR).toString();
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
-            if (SCENE.equals(baseSourceDownload.getSourceType())) {
+            if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
                 //解压场景hpk
                 String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(),
@@ -518,7 +554,7 @@ public class ProjectServiceImpl implements ProjectService {
      * 写入工程描述信息
      */
     private void writeDotProject(ProjectCreateDto projectCreateDto) {
-        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.DOT_BUSINESS, DOT_PROJECT).toFile();
+        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 

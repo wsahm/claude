@@ -49,25 +49,6 @@ public class ProjectController {
     public Restful delete(@PathVariable("projectName") String projectName) {
         return projectService.delete(projectName);
     }
-//
-//    @Operation(summary = "保存工程文件")
-//    @PostMapping("operate")
-//    public Restful save(ProjectOperateDto projectOperateDto) {
-//        return projectService.save(projectOperateDto);
-//    }
-//
-//    @Operation(summary = "读取文件内容")
-//    @GetMapping("read")
-//    public Restful readFile(@RequestParam("projectName") String projectName,
-//                            @RequestParam("fullName") String fullName) {
-//        return projectService.readFile(projectName, fullName);
-//    }
-//
-//    @Operation(summary = "读取指定目录下的文件列表")
-//    @GetMapping("file/list")
-//    public Restful fileList(@RequestParam String projectName, @RequestParam String id) {
-//        return projectService.fileList(projectName, id);
-//    }
 
     @Operation(summary = "打开工程")
     @GetMapping("view")

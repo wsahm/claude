@@ -96,7 +96,7 @@ public class ExampleServiceImpl implements ExampleService {
         }
         String type = projectOperateDto.getProjectType();
         if (!ProjectConstants.JAVA.equals(type)
-                && !ProjectConstants.REACT.equals(type)
+                && !ProjectConstants.WEB.equals(type)
                 && !ProjectConstants.BIZ.equals(type)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("暂不支持" + projectOperateDto.getProjectType() + "项目").build();
         }

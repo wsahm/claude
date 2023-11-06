@@ -2,10 +2,18 @@ package com.sunsheen.mom.generate.test;
 
 import cn.hutool.core.io.FileUtil;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.core.io.support.PropertiesLoaderUtils;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Properties;
 import java.util.regex.Matcher;
 
 /**
@@ -33,8 +41,13 @@ public class FileTest {
 
     @Test
     public void subStr() {
-        String a = "aaaa.scene_info";
-        System.out.println(a.substring(a.indexOf("_")));
+//        String a = "aaaa.scene_info";
+//        System.out.println(a.substring(a.indexOf("_")));
+
+
+        String fileName = "PG.XXX.page.info";
+        String suffix = fileName.substring(fileName.length() - 10);
+        System.out.println(suffix);
     }
 
     @Test

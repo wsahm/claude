@@ -20,7 +20,6 @@ public class ProjectNodeDtoReader {
 
     private ProjectNodeDto readFolderContents(File folder) {
         ProjectNodeDto projectNodeDto = new ProjectNodeDto(folder.getAbsolutePath(), folder.getName());
-        projectNodeDto.setAsName(folder.getName()); // 使用文件夹名作为中文名字
 
         File[] files = folder.listFiles();
         if (files != null) {

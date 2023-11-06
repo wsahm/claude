@@ -1,29 +1,18 @@
 package com.sunsheen.mom.generate.pojo;
 
-import com.alibaba.fastjson2.annotation.JSONField;
-import com.sunsheen.mom.generate.pojo.dto.BaseSceneDto;
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
+import com.sunsheen.mom.generate.pojo.base.BaseMetadata;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.util.Map;
 
 @Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class SceneUnitMetadata extends BaseSceneDto {
+public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Reference, SceneUnitMetadata.Source> {
 
-    @Schema(title = "文件名称", description = "物质编码")
-    private String name;
 
-    @Schema(title = "中文名称")
-    @JSONField(name = "as_name")
-    private String asName;
+    @Data
+    public static class Source extends BaseMetadata.Source {
 
-    @Schema(title = "场景描述")
-    private String describe;
+        private Map<String, Object> flow;
+    }
 
-    @Schema(title = "工作流数据")
-    private Map<String, Object> flow;
 }

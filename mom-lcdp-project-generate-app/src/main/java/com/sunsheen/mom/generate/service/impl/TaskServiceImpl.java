@@ -3,11 +3,10 @@ package com.sunsheen.mom.generate.service.impl;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.MomTaskPanelApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.BaseSceneDto;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
-import com.sunsheen.mom.generate.pojo.dto.object.inservice.InServiceDto;
-import com.sunsheen.mom.generate.pojo.dto.object.outservice.OutServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
+import com.sunsheen.mom.generate.pojo.dto.object.service.ServiceDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.SceneUtil;
@@ -41,20 +40,12 @@ public class TaskServiceImpl implements TaskService {
         List<TaskDto> taskDtos = new ArrayList<>();
         for (String key : flowDataDtoMap.keySet()) {
             FlowDataDto flowDataDto = flowDataDtoMap.get(key);
-            List<InServiceDto> inServiceDtos = SceneUtil.readData(InServiceDto.class, flowDataDto, path, rootPath);
-            List<OutServiceDto> outServiceDtos = SceneUtil.readData(OutServiceDto.class, flowDataDto, path, rootPath);
-            for (InServiceDto inServiceDto : inServiceDtos) {
+            List<ServiceDto> serviceDtos = SceneUtil.readData(ServiceDto.class, flowDataDto, path, rootPath);
+            for (ServiceDto serviceDto : serviceDtos) {
                 TaskDto taskDto = new TaskDto();
-                taskDto.setTaskTitle(inServiceDto.getAsName());
+                taskDto.setTaskTitle(serviceDto.getName());
                 taskDto.setProjectId(projectName);
-                taskDto.setTaskDescription(inServiceDto.getDescribe());
-                taskDtos.add(taskDto);
-            }
-            for (OutServiceDto outServiceDto : outServiceDtos) {
-                TaskDto taskDto = new TaskDto();
-                taskDto.setTaskTitle(outServiceDto.getAsName());
-                taskDto.setProjectId(projectName);
-                taskDto.setTaskDescription(outServiceDto.getDescribe());
+                taskDto.setTaskDescription(serviceDto.getDescribe());
                 taskDtos.add(taskDto);
             }
         }

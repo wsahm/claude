@@ -10,9 +10,9 @@ public interface SceneService {
 
     Restful save(SceneSaveDto sceneSaveDto);
 
-    Restful delete(String projectName, String id);
+    Restful delete(String projectName, String code);
 
-    Restful get(String projectName, String sceneId);
+    Restful get(String projectName, String code);
 
     Restful getAll(String projectName);
 }

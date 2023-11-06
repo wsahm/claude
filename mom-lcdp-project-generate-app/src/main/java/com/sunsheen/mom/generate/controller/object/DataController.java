@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.controller.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.object.data.DataCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.object.data.DataSaveDto;
 import com.sunsheen.mom.generate.service.object.DataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,21 +18,21 @@ public class DataController {
         this.dataService = dataService;
     }
 
-    @Operation(summary = "获取所有数据对象")
+    @Operation(summary = "获取指定物质编码下的所有数据对象")
     @GetMapping("all")
-    public Restful getInService(@RequestParam String projectName, @RequestParam String sceneId) {
-        return dataService.getAll(projectName, sceneId);
+    public Restful getAll(@RequestParam String projectName, @RequestParam String code) {
+        return dataService.getAll(projectName, code);
     }
 
     @Operation(summary = "创建数据对象")
     @PostMapping("create")
-    public Restful createInService(@RequestBody DataCreateDto dataCreateDto) {
-        return dataService.create(dataCreateDto);
+    public Restful create(@RequestBody DataSaveDto dataSaveDto) {
+        return dataService.create(dataSaveDto);
     }
 
     @Operation(summary = "修改数据对象")
     @PutMapping("update")
-    public Restful updateInService(@RequestBody DataCreateDto dataCreateDto) {
-        return dataService.update(dataCreateDto);
+    public Restful update(@RequestBody DataSaveDto dataSaveDto) {
+        return dataService.update(dataSaveDto);
     }
 }

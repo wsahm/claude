@@ -1,6 +1,5 @@
-package com.sunsheen.mom.generate.pojo.dto.object.inservice;
+package com.sunsheen.mom.generate.pojo.dto.object.service;
 
-import com.alibaba.fastjson2.annotation.JSONField;
 import com.sunsheen.mom.generate.pojo.dto.object.ObjectDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -12,14 +11,13 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class InServiceDto extends ObjectDto {
+public class ServiceDto extends ObjectDto {
 
     @Schema(title = "物质编码")
-    private String name;
+    private String code;
 
     @Schema(title = "中文名字")
-    @JSONField(name = "as_name")
-    private String asName;
+    private String name;
 
     @Schema(title = "绑定真实服务")
     private String bind;
@@ -31,15 +29,12 @@ public class InServiceDto extends ObjectDto {
     private List<Attribute> attributes;
 
     @Schema(title = "创建人")
-    @JSONField(name = "create_user_id")
-    private String createUserId;
+    private String creator;
 
     @Schema(title = "创建时间")
-    @JSONField(name = "create_time")
     private long createTime;
 
     @Schema(title = "修改时间")
-    @JSONField(name = "update_time")
     private long updateTime;
 
     @Data

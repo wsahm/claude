@@ -2,19 +2,13 @@ package com.sunsheen.mom.generate.utils;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,26 +62,6 @@ public class ProjectNodeUtil {
             }
         }
         return null;
-    }
-
-    /**
-     * 生成ID
-     *
-     * @param currentNode 要生成id的节点
-     */
-    public static void addId(ProjectNodeDto currentNode) {
-        if (currentNode == null) {
-            return;
-        }
-        currentNode.setId(StrUtil.uuid());
-        // 处理文件
-        for (ProjectNodeDto.FileNode fileNode : currentNode.getFiles()) {
-            fileNode.setId(StrUtil.uuid());
-        }
-        // 递归处理子节点
-        for (ProjectNodeDto directory : currentNode.getDirectories()) {
-            addId(directory);
-        }
     }
 
 
@@ -257,18 +231,6 @@ public class ProjectNodeUtil {
         return findNodeById(projectNodeDto, id);
     }
 
-    /**
-     * 根据ID查找树形节点的fullPath
-     *
-     * @param path 项目中iml文件存在地方
-     * @param id   id
-     * @return
-     */
-    public static String findNodeFullPathById(Path path, String id) {
-        ProjectNodeDto projectNodeDto = readIml(path);
-        return findNodeById(projectNodeDto, id).getFullPath();
-    }
-
 
     /**
      * 根据ID查找树形节点
@@ -362,64 +324,6 @@ public class ProjectNodeUtil {
         return result;
     }
 
-    /**
-     * 迭代创建工程文件
-     *
-     * @param rootPath
-     * @param parentNode
-     * @param currentNode
-     * @param projectCreateDto
-     * @param isInitProject
-     */
-    public static void createNode(String rootPath, ProjectNodeDto parentNode,
-                                  ProjectNodeDto currentNode, ProjectCreateDto projectCreateDto, boolean isInitProject) {
-        // 创建文件夹
-        String directoryPath = parentNode.getName() + File.separator + currentNode.getName();
-        File directory = new File(directoryPath);
-        if (!directory.exists()) {
-            directory.mkdirs();
-        }
-        // 创建文件
-        for (ProjectNodeDto.FileNode fileNode : currentNode.getFiles()) {
-            Path path = Paths.get(directoryPath, fileNode.getName());
-            String classPathFilePath = ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getName();
-            if (ProjectConstants.POM_XML_VALUE.equals(fileNode.getName())) {
-                ProjectUtil.writePom(path.toString(), classPathFilePath, projectCreateDto);
-            } else if (ProjectConstants.BOOTSTRAP_JAVA_VALUE.equals(fileNode.getName())) {
-                ProjectUtil.writeBootstrap(path.toString(), classPathFilePath, projectCreateDto.getProjectName());
-            } else if (ProjectConstants.APPLICATION_YML_VALUE.equals(fileNode.getName())) {
-                ProjectUtil.writeApplicationYml(path.toString(), classPathFilePath, projectCreateDto);
-            } else {
-                try {
-                    ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-                    InputStream inputStream = classLoader.getResourceAsStream(classPathFilePath);
-                    String bizPath = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.BIZ_PARENT_FOLDER).toFile().getCanonicalPath();
-                    String currentPath = path.toFile().getCanonicalPath();
-                    if (inputStream != null) {
-                        //复制jar包里面的文件
-                        Files.copy(inputStream, path, StandardCopyOption.REPLACE_EXISTING);
-                    } else if (currentPath.startsWith(bizPath) && isInitProject) {
-                        //复制基础库的内容
-                        currentPath = currentPath.replace(bizPath, "");
-                        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.SAVE_TMP_DIR, currentPath).toFile();
-                        if (file.exists()) {
-                            FileUtil.copyFile(file.toPath(), path);
-                        }
-                    } else {
-                        path.toFile().createNewFile();
-                    }
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
-
-        }
-        // 递归创建子文件夹和文件
-        for (ProjectNodeDto childNode : currentNode.getDirectories()) {
-            currentNode.setName(directoryPath);
-            createNode(rootPath, currentNode, childNode, projectCreateDto, isInitProject);
-        }
-    }
 
     /**
      * 根据前缀查找符合条件的目录
@@ -432,43 +336,6 @@ public class ProjectNodeUtil {
         List<ProjectNodeDto> result = new ArrayList<>();
         searchByPrefixRecursive(projectNodeDto, prefix, result);
         return result;
-    }
-
-    /**
-     * 根据id修改文件夹属性
-     *
-     * @param projectPath 项目的绝对路径
-     * @param id          文件夹id
-     * @param newNode     新文件夹内容
-     * @return
-     */
-    public static ProjectNodeDto modifyNodeById(String projectPath, String id, ProjectNodeDto newNode) {
-        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
-        ProjectNodeDto currentNode = readIml(path);
-        ProjectNodeDto projectNodeDto = findNodeById(currentNode, id);
-        projectNodeDto.setName(newNode.getName());
-        projectNodeDto.setAsName(newNode.getAsName());
-        writeDotIml(JSON.toJSONString(currentNode), path);
-        return currentNode;
-    }
-
-
-    /**
-     * 根据id修改文件属性
-     *
-     * @param projectPath 项目的绝对路径
-     * @param id          文件id
-     * @param newFileNode 新文件属性
-     * @return
-     */
-    public static ProjectNodeDto modifyFileById(String projectPath, String id, ProjectNodeDto.FileNode newFileNode) {
-        Path path = Paths.get(projectPath, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_IML);
-        ProjectNodeDto currentNode = readIml(path);
-        ProjectNodeDto.FileNode fileNode = findFileById(currentNode, id);
-        fileNode.setName(newFileNode.getName());
-        fileNode.setAsName(newFileNode.getAsName());
-        writeDotIml(JSON.toJSONString(currentNode), path);
-        return currentNode;
     }
 
     /**
@@ -491,19 +358,6 @@ public class ProjectNodeUtil {
             }
         }
         return null;
-    }
-
-
-    /**
-     * 根据文件id查找文件
-     *
-     * @param path iml文件的path
-     * @param id   文件id
-     * @return
-     */
-    public static ProjectNodeDto.FileNode findFileById(Path path, String id) {
-        ProjectNodeDto projectNodeDto = readIml(path);
-        return findFileById(projectNodeDto, id);
     }
 
     /**
@@ -551,7 +405,6 @@ public class ProjectNodeUtil {
     private static void searchByPrefixRecursive(ProjectNodeDto projectNodeDto, String prefix, List<ProjectNodeDto> result) {
         if (projectNodeDto.getName().startsWith(prefix)) {
             ProjectNodeDto p = new ProjectNodeDto(projectNodeDto.getFullPath(), projectNodeDto.getName());
-            p.setAsName(projectNodeDto.getAsName());
             result.add(p);
         }
         for (ProjectNodeDto subNode : projectNodeDto.getDirectories()) {

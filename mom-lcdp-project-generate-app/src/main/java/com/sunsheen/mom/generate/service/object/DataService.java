@@ -1,13 +1,13 @@
 package com.sunsheen.mom.generate.service.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.object.data.DataCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.object.data.DataSaveDto;
 
 public interface DataService {
 
-    Restful getAll(String projectName, String sceneId);
+    Restful getAll(String projectName, String code);
 
-    Restful create(DataCreateDto dataCreateDto);
+    Restful create(DataSaveDto dataSaveDto);
 
-    Restful update(DataCreateDto dataCreateDto);
+    Restful update(DataSaveDto dataSaveDto);
 }

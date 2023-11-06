@@ -1,14 +1,14 @@
 package com.sunsheen.mom.generate.service.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.object.role.RoleCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.object.role.RoleSaveDto;
 
 public interface RoleService {
 
-    Restful getAll(String projectName, String sceneId);
+    Restful getAll(String projectName, String code);
 
-    Restful create(RoleCreateDto roleCreateDto);
+    Restful create(RoleSaveDto roleSaveDto);
 
-    Restful update(RoleCreateDto roleCreateDto);
+    Restful update(RoleSaveDto roleSaveDto);
 
 }
