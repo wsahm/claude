@@ -97,13 +97,14 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     }
     
     @Override
-    public Restful<List<BranchListDto>> getBranchList(String projectPath, String repositoryName) {
+	public Restful<List<BranchListDto>> getBranchList(String projectPath, String repositoryName) {
     	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
         	List<Ref> branchRefList = GitUtil.branchAll(git);
         	List<BranchListDto> result = new ArrayList<>();
         	for (Ref branchRefItem : branchRefList) {
-        		BranchListDto branchListDto = new BranchListDto(branchRefItem.getName().replace(Constants.R_HEADS, ""));
+        		
+        		BranchListDto branchListDto = new BranchListDto(branchRefItem.getName().replace(Constants.R_HEADS, ""),branchRefItem.getObjectId().getName());
 				result.add(branchListDto);
 			}
         	return Restful.<List<BranchListDto>>builder().code(Restful.CODE_OK).data(result).build();

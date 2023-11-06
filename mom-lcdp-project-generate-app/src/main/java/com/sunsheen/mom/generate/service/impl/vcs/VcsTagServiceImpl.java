@@ -4,10 +4,16 @@
 package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
+import java.time.Instant;
 
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
+import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.DasRegistryApi;
+import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.vcs.VcsTagService;
 import com.sunsheen.mom.version.common.constants.CodeConstants;
@@ -29,12 +35,15 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 	private final RepositoryBranchService repositoryBranchService;
 
+	private final DasRegistryApi dasRegistryApi;
+
 	private final GlobalProperties globalProperties;
 
 	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
-			GlobalProperties globalProperties) {
+			DasRegistryApi dasRegistryApi, GlobalProperties globalProperties) {
 		this.repositoryTagService = repositoryTagService;
 		this.repositoryBranchService = repositoryBranchService;
+		this.dasRegistryApi = dasRegistryApi;
 		this.globalProperties = globalProperties;
 	}
 
@@ -50,8 +59,9 @@ public class VcsTagServiceImpl implements VcsTagService {
 		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 		String branchName = projectReleaseDto.getBranchName();
 		String commitId = projectReleaseDto.getCommitId();
+		// 提交信息  提交账号  提交时间戳
 		String fullMessage = projectReleaseDto.getAuthor().getAccount() + CodeConstants.SEPERATOR
-				+ projectReleaseDto.getDescription();
+				+ projectReleaseDto.getDescription() + CodeConstants.SEPERATOR + Instant.now().toEpochMilli();
 		// 分支名为空
 		if (CharSequenceUtil.isEmpty(branchName)) {
 			return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), "",
@@ -77,4 +87,29 @@ public class VcsTagServiceImpl implements VcsTagService {
 		return repositoryTagService.deleteRelease(projectPath, projectName, tagName);
 	}
 
+	@Override
+	public Restful getManagerNodes(String token, String refreshToken) {
+		Result data = dasRegistryApi.getManageNodes(token, refreshToken).getBody();
+
+		return Restful.builder().data(data.getData()).count(data.getCount()).build();
+	}
+
+	@Override
+	public Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken) {
+		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+		formData.add("host", managerNodeCreateDto.getHost());
+		formData.add("port", managerNodeCreateDto.getPort());
+		formData.add("userName", managerNodeCreateDto.getUserName());
+		formData.add("password", managerNodeCreateDto.getPassword());
+		String result = dasRegistryApi.addManageNode(formData, token, refreshToken).getBody();
+		return Restful.builder().data(result).build();
+	}
+
+	@Override
+	public Restful deploy(String appId, String tagId) {
+		// 根据tagId获取文件包，先导出
+		// 实际是与jerkins对接
+
+		return Restful.builder().data("").build();
+	}
 }

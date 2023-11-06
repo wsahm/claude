@@ -31,7 +31,7 @@ public class VcsBranchServiceImpl implements VcsBranchService {
 	}
 
 	@Override
-	public Restful getBranchList(String projectName) {
+	public Restful<List<BranchListDto>> getBranchList(String projectName) {
 		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 		Restful<List<BranchListDto>> branchListRestful = repositoryBranchService.getBranchList(projectPath,
 				projectName);
