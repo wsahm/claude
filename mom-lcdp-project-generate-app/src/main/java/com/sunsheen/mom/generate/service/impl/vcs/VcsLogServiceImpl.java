@@ -22,7 +22,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitListDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.vcs.VcsLogService;
+import com.sunsheen.mom.generate.service.VcsLogService;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.vcs.VcsBranchService;
+import com.sunsheen.mom.generate.service.VcsBranchService;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 

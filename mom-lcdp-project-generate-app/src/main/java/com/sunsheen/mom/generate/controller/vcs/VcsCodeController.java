@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.controller.vcs;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.service.vcs.VcsCodeService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;

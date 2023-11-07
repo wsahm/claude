@@ -1,0 +1,38 @@
+package com.sunsheen.mom.generate.controller.project.object;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataSaveDto;
+import com.sunsheen.mom.generate.service.DataService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "数据对象")
+@RestController
+@RequestMapping("object/data")
+public class DataController {
+
+    private final DataService dataService;
+
+    public DataController(DataService dataService) {
+        this.dataService = dataService;
+    }
+
+    @Operation(summary = "获取指定物质编码下的所有数据对象")
+    @GetMapping("all")
+    public Restful getAll(@RequestParam String projectName, @RequestParam String code) {
+        return dataService.getAll(projectName, code);
+    }
+
+    @Operation(summary = "创建数据对象")
+    @PostMapping("create")
+    public Restful create(@RequestBody DataSaveDto dataSaveDto) {
+        return dataService.create(dataSaveDto);
+    }
+
+    @Operation(summary = "修改数据对象")
+    @PutMapping("update")
+    public Restful update(@RequestBody DataSaveDto dataSaveDto) {
+        return dataService.update(dataSaveDto);
+    }
+}

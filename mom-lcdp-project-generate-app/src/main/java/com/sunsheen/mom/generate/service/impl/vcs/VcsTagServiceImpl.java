@@ -15,7 +15,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.DasRegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.vcs.VcsTagService;
+import com.sunsheen.mom.generate.service.VcsTagService;
 import com.sunsheen.mom.version.common.constants.CodeConstants;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;

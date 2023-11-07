@@ -1,0 +1,44 @@
+package com.sunsheen.mom.generate.controller.project;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.service.PageFlowService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "页面逻辑流管理")
+@RestController
+@RequestMapping("page-flow")
+public class PageFlowController {
+
+    private final PageFlowService pageFlowService;
+
+    public PageFlowController(PageFlowService pageFlowService) {
+        this.pageFlowService = pageFlowService;
+    }
+
+    @Operation(summary = "获取页面逻辑流内容")
+    @GetMapping("get")
+    public Restful get(@RequestParam String projectName, @RequestParam String code) {
+        return pageFlowService.get(projectName, code);
+    }
+
+    @Operation(summary = "新建页面逻辑流")
+    @PostMapping("create")
+    public Restful create(@RequestBody AddDto addDto) {
+        return pageFlowService.create(addDto);
+    }
+
+    @Operation(summary = "保存页面逻辑流")
+    @PostMapping("save")
+    public Restful save(@RequestBody AddDto addDto) {
+        return pageFlowService.save(addDto);
+    }
+
+    @Operation(summary = "删除页面逻辑流")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestParam String projectName, @RequestParam String code) {
+        return pageFlowService.delete(projectName, code);
+    }
+}

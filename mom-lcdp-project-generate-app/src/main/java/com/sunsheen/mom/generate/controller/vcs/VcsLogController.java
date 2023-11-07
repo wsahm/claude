@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitListDto;
-import com.sunsheen.mom.generate.service.vcs.VcsLogService;
+import com.sunsheen.mom.generate.service.VcsLogService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

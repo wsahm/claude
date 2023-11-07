@@ -1,8 +1,8 @@
 package com.sunsheen.mom.generate.pojo.dto;
 
-import com.sunsheen.mom.generate.pojo.dto.object.data.DataDto;
-import com.sunsheen.mom.generate.pojo.dto.object.role.RoleDto;
-import com.sunsheen.mom.generate.pojo.dto.object.service.ServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;

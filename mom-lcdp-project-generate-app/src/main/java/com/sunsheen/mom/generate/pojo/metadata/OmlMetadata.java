@@ -1,0 +1,69 @@
+package com.sunsheen.mom.generate.pojo.metadata;
+
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+
+/**
+ * .oml文件实体
+ */
+@Data
+public class OmlMetadata {
+
+    /**
+     * key为物资编码
+     */
+    private Map<String, Reference> reference;
+
+
+    @Data
+    public static class Reference {
+        /**
+         * 自己的物质编码
+         */
+        private String code;
+
+        /**
+         * 自己的汉语名称
+         */
+        private String name;
+
+        /**
+         * 直属父级的物资编码
+         */
+        private String belong;
+
+        /**
+         * 前置关系
+         */
+        private String pre;
+
+        /**
+         * 页面逻辑流(为页面服务)
+         */
+        private List<String> pageFlow;
+
+        /**
+         * 虚服务(为页面逻辑流和页面服务)
+         */
+        private List<String> service;
+
+        public Reference() {
+            pageFlow = new ArrayList<>();
+            service = new ArrayList<>();
+        }
+
+        public void addPageFlow(List<String> pageFlow) {
+            this.pageFlow.addAll(pageFlow);
+        }
+
+        public void addService(List<String> service) {
+            this.service.addAll(service);
+        }
+
+    }
+
+}

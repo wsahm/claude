@@ -1,0 +1,46 @@
+package com.sunsheen.mom.generate.controller.project;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.service.PageService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "页面管理")
+@RestController
+@RequestMapping("page")
+public class PageController {
+
+    private final PageService pageService;
+
+    public PageController(PageService pageService) {
+        this.pageService = pageService;
+    }
+
+    @Operation(summary = "获取页面内容")
+    @GetMapping("get")
+    public Restful get(@RequestParam String projectName, @RequestParam String code) {
+        return pageService.get(projectName,code);
+    }
+
+    @Operation(summary = "新建页面")
+    @PostMapping("create")
+    public Restful create(@RequestBody AddDto addDto) {
+        return pageService.create(addDto);
+    }
+
+
+    @Operation(summary = "保存页面")
+    @PostMapping("save")
+    public Restful save(@RequestBody AddDto addDto) {
+        return pageService.save(addDto);
+    }
+
+    @Operation(summary = "删除页面")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestParam String projectName, @RequestParam String code) {
+        return pageService.delete(projectName, code);
+    }
+
+}

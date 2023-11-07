@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.service.vcs.VcsBranchService;
+import com.sunsheen.mom.generate.service.VcsBranchService;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
 
 import io.swagger.v3.oas.annotations.Operation;

@@ -1,0 +1,52 @@
+package com.sunsheen.mom.generate.controller.project;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
+import com.sunsheen.mom.generate.service.SceneService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "场景管理")
+@RestController
+@RequestMapping("scene")
+public class SceneController {
+
+
+    private final SceneService sceneService;
+
+    public SceneController(SceneService sceneService) {
+        this.sceneService = sceneService;
+    }
+
+    @Operation(summary = "获取工程下所有场景")
+    @GetMapping("all")
+    public Restful getAll(@RequestParam String projectName) {
+        return sceneService.getAll(projectName);
+    }
+
+    @Operation(summary = "获取场景内容")
+    @GetMapping("get")
+    public Restful get(@RequestParam String projectName, @RequestParam String code) {
+        return sceneService.get(projectName, code);
+    }
+
+    @Operation(summary = "新建场景")
+    @PostMapping("create")
+    public Restful create(@RequestBody AddDto addDto) {
+        return sceneService.create(addDto);
+    }
+
+    @Operation(summary = "保存场景")
+    @PostMapping("save")
+    public Restful save(@RequestBody SceneSaveDto sceneSaveDto) {
+        return sceneService.save(sceneSaveDto);
+    }
+
+    @Operation(summary = "删除场景")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestParam String projectName, @RequestParam String code) {
+        return sceneService.delete(projectName, code);
+    }
+}

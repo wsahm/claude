@@ -2,14 +2,13 @@ package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
-import com.sunsheen.mom.generate.service.vcs.VcsCodeService;
-import com.sunsheen.mom.generate.service.vcs.VcsLogService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.service.VcsLogService;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 

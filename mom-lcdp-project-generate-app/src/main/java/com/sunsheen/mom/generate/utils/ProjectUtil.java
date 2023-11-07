@@ -1,14 +1,8 @@
 package com.sunsheen.mom.generate.utils;
 
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import com.sunsheen.mom.generate.pojo.dto.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
-import com.sunsheen.mom.generate.pojo.enums.project.ProjectNodeEnums;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 public class ProjectUtil {

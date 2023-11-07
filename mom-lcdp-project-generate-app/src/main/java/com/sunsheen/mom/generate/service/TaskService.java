@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.BaseSceneDto;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseSceneDto;
 
 public interface TaskService {
 
