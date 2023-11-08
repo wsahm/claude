@@ -6,6 +6,8 @@ import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
+import cn.hutool.json.JSONUtil;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.common.helper.FileHelper;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -184,7 +186,17 @@ public class ProjectServiceImpl implements ProjectService {
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
         }
-        writeDotProject(projectCreateDto);
+        File dotProjectFile = Paths.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
+        if (dotProjectFile.exists()) {
+            String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
+            ProjectCreateDto originProjectCreateDto = JSONUtil.toBean(contents, ProjectCreateDto.class);
+            originProjectCreateDto.setUpdateTime(projectCreateDto.getUpdateTime());
+            originProjectCreateDto.setDescription(projectCreateDto.getDescription());
+            originProjectCreateDto.setProjectAsName(projectCreateDto.getProjectAsName());
+            originProjectCreateDto.setIcon(projectCreateDto.getIcon());
+            writeDotProject(originProjectCreateDto);
+        }
+      
 		return Restful.builder().msg("工程目录修改成功").build();
 	}
 
