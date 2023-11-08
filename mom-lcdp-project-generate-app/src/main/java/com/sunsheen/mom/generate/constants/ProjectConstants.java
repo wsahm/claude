@@ -136,6 +136,11 @@ public class ProjectConstants {
      * 导出的包后缀
      */
     public final static String SUFFIX_HPK = ".hpk";
+    
+    /**
+     * 出码临时文件后缀
+     */
+    public static final String SUFFIX_JSON = ".json";
 
     /**
      * 工程模板

@@ -93,4 +93,10 @@ public class ProjectController {
         }
         return ResponseEntity.status(500).body(null);
     }
+    
+    @Operation(summary = "出码")
+    @PostMapping("compile/{projectName}")
+    public Restful complie(@PathVariable("projectName") String prjectName) {
+        return projectService.compile(prjectName);
+    }
 }

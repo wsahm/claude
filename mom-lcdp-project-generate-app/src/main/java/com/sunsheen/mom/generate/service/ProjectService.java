@@ -92,4 +92,12 @@ public interface ProjectService {
 	 * @return
 	 */
 	Restful update(ProjectCreateDto projectCreateDto);
+
+	/**
+	 * 工程出码
+	 * 
+	 * @param prjectName
+	 * @return
+	 */
+	Restful compile(String prjectName);
 }
