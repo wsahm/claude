@@ -176,8 +176,19 @@ public class ProjectServiceImpl implements ProjectService {
         logger.info("工程创建成功[" + projectName + "]");
         return Restful.builder().msg("工程目录创建成功").build();
     }
+    
+    @Override
+	public Restful update(ProjectCreateDto projectCreateDto) {
+    	String projectName = projectCreateDto.getProjectName();
+        File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
+        if (!projectFile.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
+        }
+        writeDotProject(projectCreateDto);
+		return Restful.builder().msg("工程目录修改成功").build();
+	}
 
-    /**
+	/**
      * 编译工程文件各引用信息
      */
     private void buildProject(List<BaseSourceDownload> baseSourceDownloads, String projectName) {

@@ -44,6 +44,12 @@ public class ProjectController {
     public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
         return projectService.create(projectCreateDto);
     }
+    
+    @Operation(summary = "修改项目")
+    @PutMapping("update")
+    public Restful update(@RequestBody ProjectCreateDto projectCreateDto) {
+        return projectService.update(projectCreateDto);
+    }
 
     @Operation(summary = "删除项目")
     @DeleteMapping("delete/{projectName}")

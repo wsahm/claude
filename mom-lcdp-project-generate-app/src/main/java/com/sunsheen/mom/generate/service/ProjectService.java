@@ -84,4 +84,12 @@ public interface ProjectService {
      * @return
      */
     Restful view(String projectName, String type);
+
+	/**
+	 * 修改项目
+	 * 
+	 * @param projectCreateDto
+	 * @return
+	 */
+	Restful update(ProjectCreateDto projectCreateDto);
 }
