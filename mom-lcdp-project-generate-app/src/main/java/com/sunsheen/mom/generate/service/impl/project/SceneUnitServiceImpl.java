@@ -82,7 +82,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         SceneUnitDto sceneUnit = sceneUnitSaveDto.getSceneUnit();
         String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                parentCode, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toString();
+                parentCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
         String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
         //组装source
@@ -91,7 +91,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         source.setMainBizObject(sceneUnit.getMainBizObject());
         //从source中读取出来解析完放入ref
         SceneUnitMetadata.Reference reference = unit.getReference();
-        reference.setMainBizObject(source.getMainBizObject().get("code").toString());
+        reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
         //修改元数据
         BaseMetadata.Meta meta = unit.getMeta();
         meta.setName(sceneUnit.getName());

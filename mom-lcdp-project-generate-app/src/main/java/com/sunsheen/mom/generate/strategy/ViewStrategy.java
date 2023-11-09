@@ -11,11 +11,5 @@ import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
  */
 public interface ViewStrategy<T extends ViewBaseDto> {
 
-    T view(String path);
-
-    default OmlMetadata getOmlText(String path) {
-        String content = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
-        OmlMetadata oml = JSON.parseObject(content, OmlMetadata.class);
-        return oml;
-    }
+    T view(String projectName);
 }

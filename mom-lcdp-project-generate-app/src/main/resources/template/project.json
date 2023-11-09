@@ -1,74 +1,74 @@
 {
-  "name": "${project-name}",
-  "asName": "工程名",
+  "code": "${project-name}",
+  "name": "工程名",
   "directories": [
     {
-      "name": ".business",
-      "asName": "工程描述信息",
+      "code": ".business",
+      "name": "工程描述信息",
       "directories": [],
       "files": [
         {
-          "name": ".project",
-          "asName": "工程描述信息"
+          "code": ".project",
+          "name": "工程描述信息"
         }
       ]
     },
     {
+      "code": "src",
       "name": "src",
-      "asName": "src",
       "directories": [
         {
+          "code": "main",
           "name": "main",
-          "asName": "main",
           "directories": [
             {
-              "name": "biz",
-              "asName": "业务",
+              "code": "biz",
+              "name": "业务",
               "directories": [
                 {
-                  "name": "object",
-                  "asName": "对象",
+                  "code": "object",
+                  "name": "对象",
                   "directories": [],
                   "files": []
                 }
               ],
               "files": [
                 {
-                  "name": "domain.domn.info",
-                  "asName": "域数据信息"
+                  "code": "domain.domn.info",
+                  "name": "域数据信息"
                 }
               ]
             },
             {
-              "name": "web",
-              "asName": "前端代码",
+              "code": "web",
+              "name": "前端代码",
               "directories": [],
               "files": []
             },
             {
-              "name": "java",
-              "asName": "java代码",
+              "code": "java",
+              "name": "java代码",
               "directories": [
                 {
+                  "code": "com",
                   "name": "com",
-                  "asName": "com",
                   "directories": [
                     {
+                      "code": "sunsheen",
                       "name": "sunsheen",
-                      "asName": "sunsheen",
                       "directories": [
                         {
+                          "code": "mom",
                           "name": "mom",
-                          "asName": "mom",
                           "directories": [
                             {
+                              "code": "${project-name}",
                               "name": "${project-name}",
-                              "asName": "${project-name}",
                               "directories": [],
                               "files": [
                                 {
-                                  "name": "Bootstrap.java",
-                                  "asName": "启动类"
+                                  "code": "Bootstrap.java",
+                                  "name": "启动类"
                                 }
                               ]
                             }
@@ -85,13 +85,13 @@
               "files": []
             },
             {
-              "name": "resources",
-              "asName": "资源",
+              "code": "resources",
+              "name": "资源",
               "directories": [],
               "files": [
                 {
-                  "name": "application.yml",
-                  "asName": "工程配置.yml"
+                  "code": "application.yml",
+                  "name": "工程配置.yml"
                 }
               ]
             }
@@ -102,22 +102,22 @@
       "files": []
     },
     {
-      "name": "target",
-      "asName": "编译",
+      "code": "target",
+      "name": "编译",
       "directories": [],
       "files": []
     },
     {
-      "name": "tmp",
-      "asName": "临时目录",
+      "code": "tmp",
+      "name": "临时目录",
       "directories": [],
       "files": []
     }
   ],
   "files": [
     {
-      "name": "pom.xml",
-      "asName": "MAVEN依赖.xml"
+      "code": "pom.xml",
+      "name": "MAVEN依赖.xml"
     }
   ]
 }

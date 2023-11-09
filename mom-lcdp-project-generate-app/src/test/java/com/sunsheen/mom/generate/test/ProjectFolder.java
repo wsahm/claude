@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.test;
 
 import cn.hutool.core.io.file.FileReader;
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import org.junit.jupiter.api.Test;
 
 import java.io.*;
@@ -39,35 +39,15 @@ public class ProjectFolder {
     @Test
     public void listReactFile() {
         File projectFolder = new File("/Users/wu_tengda/Downloads/test/src/main/react");
-        ProjectNodeDto root = buildFileTree(projectFolder, REACT_PARENT_FOLDER);
+        TreeNodeDto root = buildFileTree(projectFolder, REACT_PARENT_FOLDER);
         // 打印树形结构
 //        printTree(root, 0);
         System.out.println(JSON.toJSONString(root));
     }
 
-    public ProjectNodeDto buildFileTree(File folder, String rootFolderName) {
-        ProjectNodeDto root = new ProjectNodeDto(rootFolderName);
-        buildFileTree(folder, root, folder.toPath());
+    public TreeNodeDto buildFileTree(File folder, String rootFolderName) {
+        TreeNodeDto root = new TreeNodeDto(rootFolderName);
         return root;
-    }
-
-    private void buildFileTree(File folder, ProjectNodeDto parentNode, Path basePath) {
-        if (isExcludedFolder(folder.getName())) {
-            return; // 排除指定文件夹
-        }
-        File[] files = folder.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (file.isDirectory()) {
-                    ProjectNodeDto childNode = new ProjectNodeDto(getRelativePath(basePath, file.toPath()).toString(), file.getName());
-                    parentNode.getDirectories().add(childNode);
-                    buildFileTree(file, childNode, basePath);
-                } else {
-                    ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(getRelativePath(basePath, file.toPath()).toString(), file.getName());
-                    parentNode.getFiles().add(fileNode);
-                }
-            }
-        }
     }
 
     private static Path getRelativePath(Path basePath, Path filePath) {
@@ -78,13 +58,12 @@ public class ProjectFolder {
         return EXCLUDED_FOLDER_NAME.equals(folderName);
     }
 
-    public void printTree(ProjectNodeDto node, int depth) {
+    public void printTree(TreeNodeDto node, int depth) {
         StringBuilder indent = new StringBuilder();
         for (int i = 0; i < depth; i++) {
             indent.append("  ");
         }
-        System.out.println(indent + "- " + node.getName() + " (" + node.getFullPath() + ")");
-        for (ProjectNodeDto child : node.getDirectories()) {
+        for (TreeNodeDto child : node.getDirectories()) {
             printTree(child, depth + 1);
         }
     }
@@ -118,15 +97,15 @@ public class ProjectFolder {
     }
 
     public static void createDirectoriesAndFiles(String root, String projectName, String json) {
-        ProjectNodeDto rootNode = new ProjectNodeDto(root);
-        ProjectNodeDto projectNodeDto = new ProjectNodeDto(projectName);
-        List<ProjectNodeDto> projectNodeDtos = JSON.parseArray(json, ProjectNodeDto.class);
+        TreeNodeDto rootNode = new TreeNodeDto(root);
+        TreeNodeDto projectNodeDto = new TreeNodeDto(projectName);
+        List<TreeNodeDto> projectNodeDtos = JSON.parseArray(json, TreeNodeDto.class);
         projectNodeDto.setDirectories(projectNodeDtos);
 
         createNode(rootNode, projectNodeDto);
     }
 
-    private static void createNode(ProjectNodeDto parentNode, ProjectNodeDto currentNode) {
+    private static void createNode(TreeNodeDto parentNode, TreeNodeDto currentNode) {
         // 创建文件夹
         String directoryPath = parentNode.getName() + File.separator + currentNode.getName();
         File directory = new File(directoryPath);
@@ -142,7 +121,7 @@ public class ProjectFolder {
         }
 
         // 创建文件
-        for (ProjectNodeDto.FileNode fileNode : currentNode.getFiles()) {
+        for (TreeNodeDto.FileNode fileNode : currentNode.getFiles()) {
             String filePath = directoryPath + File.separator + fileNode.getName();
             File file = new File(filePath);
             try {
@@ -159,42 +138,11 @@ public class ProjectFolder {
         }
 
         // 递归创建子文件夹和文件
-        for (ProjectNodeDto childNode : currentNode.getDirectories()) {
+        for (TreeNodeDto childNode : currentNode.getDirectories()) {
             currentNode.setName(directoryPath);
             createNode(currentNode, childNode);
         }
     }
 
-
-    public ProjectNodeDto readDirectory(String directoryPath) {
-        File directory = new File(directoryPath);
-        if (!directory.exists() || !directory.isDirectory()) {
-            return null; // 目录不存在或不是目录，返回null
-        }
-
-        return readDirectoryRecursive(directory);
-    }
-
-    private ProjectNodeDto readDirectoryRecursive(File directory) {
-        ProjectNodeDto projectNode = new ProjectNodeDto(directory.getName());
-        for (File file : directory.listFiles()) {
-            if (file.isDirectory()) {
-                ProjectNodeDto subDirectory = readDirectoryRecursive(file);
-                projectNode.putDirectorie(subDirectory);
-            } else {
-                ProjectNodeDto.FileNode fileNode = new ProjectNodeDto.FileNode(file.getName());
-                projectNode.putFile(fileNode);
-            }
-        }
-        return projectNode;
-    }
-
-    @Test
-    public void main() {
-        String directoryPath = "/Users/wu_tengda/work/mom_project_workspace/base_source_repository/CJ.S.0000.SCYX.DYGL.X.XXXX.XXXX.X.XXXX.PHQI/1.11/YW.S.0000.SCYX";
-        ProjectNodeDto projectNodeDto = readDirectory(directoryPath);
-        System.out.println(JSON.toJSONString(projectNodeDto));
-        // 使用projectNodeDto表示文件目录结构
-    }
 
 }

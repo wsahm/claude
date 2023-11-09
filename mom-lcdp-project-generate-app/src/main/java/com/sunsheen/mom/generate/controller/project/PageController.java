@@ -19,8 +19,6 @@ public class PageController {
         this.pageService = pageService;
     }
 
-
-
     @Operation(summary = "获取页面内容")
     @GetMapping("get")
     public Restful get(@RequestParam String projectName, @RequestParam String code) {

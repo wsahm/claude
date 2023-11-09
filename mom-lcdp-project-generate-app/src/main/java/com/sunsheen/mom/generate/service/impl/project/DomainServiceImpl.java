@@ -9,6 +9,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.DomainCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.vo.DomainVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
@@ -44,7 +45,8 @@ public class DomainServiceImpl implements DomainService {
         Map<String, DomainMetadata> map = JSON.parseObject(text, Map.class);
         List<DomainVo> domainVos = new ArrayList<>();
         for (String key : map.keySet()) {
-            DomainVo domainVo = BeanUtil.copyProperties(map.get(key).getMeta(), DomainVo.class);
+            BaseMetadata.Meta meta = map.get(key).getMeta();
+            DomainVo domainVo = BeanUtil.copyProperties(meta, DomainVo.class);
             if (key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
                 if (!domainVos.contains(domainVo)) {
                     domainVos.add(domainVo);

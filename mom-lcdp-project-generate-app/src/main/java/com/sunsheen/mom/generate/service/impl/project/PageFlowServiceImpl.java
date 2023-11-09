@@ -72,11 +72,15 @@ public class PageFlowServiceImpl implements PageFlowService {
         String projectName = pageFlowSaveDto.getProjectName();
         String code = pageFlowSaveDto.getCode();
         Map<String, Object> map = pageFlowSaveDto.getPageDto();
+
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-
-
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
+        pageFlowMetadata.getSource();
         return null;
     }
 

@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.pojo.dto.view;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -12,13 +11,13 @@ import java.util.List;
 @Data
 public class TileViewDto extends ViewBaseDto {
 
-    private List<View> scene;
+    private List<ViewDto> scene;
 
-    private List<View> sceneUnit;
+    private List<ViewDto> sceneUnit;
 
-    private List<View> page;
+    private List<ViewDto> page;
 
-    private List<View> pageFlow;
+    private List<ViewDto> pageFlow;
 
     public TileViewDto() {
         scene = new ArrayList<>();
@@ -27,28 +26,20 @@ public class TileViewDto extends ViewBaseDto {
         pageFlow = new ArrayList<>();
     }
 
-    public void addScene(View view) {
+    public void addScene(ViewDto view) {
         this.scene.add(view);
     }
 
-    public void addSceneUnit(View view) {
+    public void addSceneUnit(ViewDto view) {
         this.sceneUnit.add(view);
     }
 
-    public void addPage(View view) {
+    public void addPage(ViewDto view) {
         this.page.add(view);
     }
 
-    public void addPageFlow(View view) {
+    public void addPageFlow(ViewDto view) {
         this.pageFlow.add(view);
-    }
-
-    @Data
-    public static class View {
-
-        private String code;
-
-        private String name;
     }
 
 }

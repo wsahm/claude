@@ -38,7 +38,7 @@ public class OmlUtil {
     }
 
     public static String findBelong(String rootPath, String projectName, String code) {
-        return get(rootPath, projectName, code).getBelong();
+        return Optional.ofNullable(get(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong).orElse("");
     }
 
     public static OmlMetadata readOml(String rootPath, String projectName) {

@@ -25,4 +25,10 @@ public class OmlController {
     public Restful belong(@RequestParam String projectName, @RequestParam String code) {
         return omlService.belong(projectName, code);
     }
+
+    @Operation(summary = "获取顶级场景下的所有页面")
+    @GetMapping("page/all")
+    public Restful belong(@RequestParam String projectName) {
+        return omlService.pageAll(projectName);
+    }
 }

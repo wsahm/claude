@@ -58,6 +58,7 @@ public class EngineServiceImpl implements EngineService {
     @Override
     public Restful generateJavaFileToProjectDirectory(EngineMetadataBo engineMetadataBo) {
         try {
+            //todo 生成java代码,需要修改生成后文件的存储
             JavaMetadata javaMetadata = engineMetadataBo.getJavaMetadata();
             String projectName = javaMetadata.getProjectName();
             String packageName = javaMetadata.getPackageName();
@@ -68,15 +69,11 @@ public class EngineServiceImpl implements EngineService {
             File file = GenerateHelper.genarateJavaSourceCode(javaMetadata);
             // 存入工程目录
             ProjectOperateDto projectOperateDto = new ProjectOperateDto(convertFileToMultipartFile(file), projectName, EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
-            Restful restful = projectService.save(projectOperateDto);
             // 删除临时目录中的文件
             String path = file.getAbsolutePath();
             FileUtil.del(path.substring(0, path.indexOf(uuid) + uuid.length()));
             // 更新pom.xml
             boolean isSuccess = updatePomXml(engineMetadataBo.getDenpendencyMetadatas(), projectName, packageName, javaMetadata.getClassName());
-            if ((restful.getCode() == Restful.CODE_OK) && isSuccess) {
-                return new Restful(0, "生成成功", 0, "");
-            }
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
