@@ -6,6 +6,10 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 
+import com.alibaba.druid.sql.ast.SQLStructDataType.Field;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.utils.TmpUtil;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -94,4 +98,15 @@ public class FileTest {
 		
 		return result;
 	}
+    
+    @Test
+    public void testRefer() {
+    	String path = "D:\\33.json";
+    	List<PageCompMetadata> list = TmpUtil.build(FileUtil.readUtf8String(path));
+    	System.out.println(list.size());
+    	for (PageCompMetadata pageCompMetadata : list) {
+			System.out.println(pageCompMetadata.getMeta().getCode() + "----" + pageCompMetadata.getReference().getPageFlow());
+		}
+    	//System.out.println(list);
+    }
 }
