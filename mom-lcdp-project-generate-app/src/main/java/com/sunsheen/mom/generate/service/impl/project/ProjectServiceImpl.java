@@ -244,7 +244,7 @@ public class ProjectServiceImpl implements ProjectService {
 				.toString();
 		File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
 		// 生成目标地址
-		String dstPath = Paths.get(rootPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
+		String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
 		String[] commands = { PlatformUtil.isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i",
 				file.getName(), "-o", dstPath, "-s", "icejs3" };
 		// 执行命令
