@@ -7,9 +7,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "内部接口")
+@Tag(name = "接口服务")
 @RestController
-@RequestMapping("object/in-service")
+@RequestMapping("object/service")
 public class ServiceController {
 
     private final ServiceService serviceService;
@@ -18,19 +18,19 @@ public class ServiceController {
         this.serviceService = objectService;
     }
 
-    @Operation(summary = "获取所有内部接口")
+    @Operation(summary = "获取所有接口")
     @GetMapping("all")
-    public Restful getAll(@RequestParam String projectName, @RequestParam String sceneId) {
-        return serviceService.getAll(projectName, sceneId);
+    public Restful getAll(@RequestParam String projectName, @RequestParam String parentCode) {
+        return serviceService.getAll(projectName, parentCode);
     }
 
-    @Operation(summary = "创建内部接口")
+    @Operation(summary = "创建接口")
     @PostMapping("create")
     public Restful create(@RequestBody ServiceSaveDto serviceSaveDto) {
         return serviceService.create(serviceSaveDto);
     }
 
-    @Operation(summary = "修改内部接口")
+    @Operation(summary = "修改接口")
     @PutMapping("update")
     public Restful update(@RequestBody ServiceSaveDto serviceSaveDto) {
         return serviceService.update(serviceSaveDto);

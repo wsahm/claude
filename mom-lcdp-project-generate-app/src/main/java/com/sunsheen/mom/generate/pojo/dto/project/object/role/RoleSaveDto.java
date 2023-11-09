@@ -11,8 +11,10 @@ import lombok.NoArgsConstructor;
 public class RoleSaveDto {
 
     @Schema(title = "原来的物资编码,如果是新增则为null")
-    private String code;
+    private String parentCode;
 
+    @Schema(title = "原来的物资编码,如果是新增则为null")
+    private String code;
 
     @Schema(title = "工程名字")
     private String projectName;

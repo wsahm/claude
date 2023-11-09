@@ -8,7 +8,7 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
 
 /**
- * 对象的物质编码(人,机,料,法,环,外部服务,内部服务,数据对象)
+ * 对象的物质编码(人,机,料,法,环,服务,数据对象)
  */
 @Service("object")
 public class ObjectCodeStrategy implements MaterialCodeStrategy {
@@ -41,7 +41,7 @@ public class ObjectCodeStrategy implements MaterialCodeStrategy {
     /**
      * 获取二级编码
      * <p>
-     * 二级编码:R,J,L,F,H,O,I,D其中一个
+     * 二级编码:R,J,L,F,H,V,D其中一个
      */
     private String twoCode(String type) {
         return EnumUtil.fromString(ObjectEnums.class, type).getValue();

@@ -227,5 +227,20 @@ public class ProjectConstants {
      */
     public final static String OBJECT_CODE_PREFIX_DX = "DX";
 
+    /**
+     * 角色对象物质编码的前缀
+     */
+    public final static String ROLE_CODE_PREFIX_DX_R = "DX.R";
+
+    /**
+     * 数据对象物质编码的前缀
+     */
+    public final static String DATA_CODE_PREFIX_DX_D = "DX.D";
+
+    /**
+     * 角色对象物质编码的前缀
+     */
+    public final static String SERVICE_CODE_PREFIX_DX_V = "DX.V";
+
 }
 

@@ -5,7 +5,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
 
 public interface ServiceService {
 
-    Restful getAll(String projectName, String sceneId);
+    Restful getAll(String projectName, String parentCode);
 
     Restful create(ServiceSaveDto serviceSaveDto);
 

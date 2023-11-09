@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.pojo.metadata;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,9 @@ public class OmlMetadata {
      */
     private Map<String, Reference> reference;
 
+    public OmlMetadata() {
+        reference = new HashMap<>();
+    }
 
     @Data
     public static class Reference {

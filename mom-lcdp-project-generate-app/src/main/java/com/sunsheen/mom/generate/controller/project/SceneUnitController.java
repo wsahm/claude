@@ -25,6 +25,12 @@ public class SceneUnitController {
         return sceneUnitService.get(projectName, code);
     }
 
+    @Operation(summary = "获取场景单元下的页面,页面逻辑流,服务等关系")
+    @GetMapping("ref")
+    public Restful getAllPageAndRef(@RequestParam String projectName, @RequestParam String code) {
+        return sceneUnitService.getRef(projectName, code);
+    }
+
     @Operation(summary = "新建场景单元")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {

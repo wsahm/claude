@@ -15,9 +15,7 @@ public enum ObjectEnums {
     //环境(环)
     environment("H"),
     //外部接口
-    out_service("O"),
-    //内部接口
-    in_service("I"),
+    service("V"),
     //数据对象
     data("D");
 

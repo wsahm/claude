@@ -8,18 +8,25 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.DasRegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ServiceService;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class ServiceServiceImpl implements ServiceService {
@@ -38,8 +45,51 @@ public class ServiceServiceImpl implements ServiceService {
     }
 
     @Override
-    public Restful getAll(String projectName, String sceneId) {
-        return Restful.builder().msg("获取全部内部接口信息成功").build();
+    public Restful getAll(String projectName, String parentCode) {
+        List<SceneMetadata.Service> codes = new ArrayList<>();
+        List<SceneMetadata.Service> services = new ArrayList<>();
+        if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+            services = Optional.ofNullable(sceneMetadata)
+                    .map(SceneMetadata::getSource)
+                    .map(SceneMetadata.Source::getFlowData)
+                    .map(stringFlowDataMap -> {
+                        return stringFlowDataMap.getOrDefault(parentCode, new SceneMetadata.FlowData()).getService();
+                    }).orElse(new ArrayList<>());
+        } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+            services = Optional.ofNullable(sceneMetadata)
+                    .map(SceneMetadata::getSource)
+                    .map(SceneMetadata.Source::getObjectData)
+                    .map(stringFlowDataMap -> {
+                        return stringFlowDataMap.getService();
+                    }).orElse(new ArrayList<>());
+        }
+        codes.addAll(services);
+        List<ServiceDto> serviceDtos = new ArrayList<>();
+
+        for (SceneMetadata.Service service : codes) {
+            String code = service.getCode();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    ProjectConstants.OBJECT_DIRECTORY, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+            String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
+            ServiceMetadata serviceMetadata = JSON.parseObject(text1, ServiceMetadata.class);
+            ServiceMetadata.Meta meta = serviceMetadata.getMeta();
+            ServiceDto serviceDto = BeanUtil.copyProperties(meta, ServiceDto.class);
+            ServiceMetadata.Source source = serviceMetadata.getSource();
+            List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(source.getAttribute(), ServiceDto.Attribute.class);
+            serviceDto.setAttributes(attributes);
+            serviceDtos.add(serviceDto);
+        }
+
+        return Restful.builder().msg("获取全部内部接口信息成功").data(serviceDtos).build();
     }
 
     @Override
@@ -47,6 +97,7 @@ public class ServiceServiceImpl implements ServiceService {
         String projectName = serviceSaveDto.getProjectName();
         ServiceDto serviceDto = serviceSaveDto.getService();
         String code = serviceDto.getCode();
+        String parentCode = serviceSaveDto.getParentCode();
         String fileName = code + ProjectConstants.SUFFIX_SERVICE_INFO;
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIRECTORY, fileName).toFile();
         if (file.exists()) {
@@ -68,6 +119,16 @@ public class ServiceServiceImpl implements ServiceService {
         serviceMetadata.setReference(new BaseMetadata.Reference());
         serviceMetadata.setSource(source);
         FileUtil.writeString(JSON.toJSONString(serviceMetadata), file, CharsetUtil.CHARSET_UTF_8);
+        //更新场景对于接口对象的引用关系
+        List<String> parentCodes = new ArrayList<>();
+        String pc = parentCode;
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        do {
+            parentCodes.add(pc);
+            pc = referenceMap.get(pc).getBelong();
+        } while (pc.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
+        ProjectUtil.addSceneObject(code, serviceDto.getType(), rootPath, projectName, parentCodes);
         return Restful.builder().msg("新建服务接口成功").build();
     }
 
@@ -86,6 +147,7 @@ public class ServiceServiceImpl implements ServiceService {
         serviceMetadata.getMeta().setDescribe(serviceSaveDto.getService().getDescribe());
         serviceMetadata.getMeta().setUpdateTime(DateUtil.current());
         serviceMetadata.getSource().setAttribute(BeanUtil.copyToList(serviceSaveDto.getService().getAttributes(), ServiceMetadata.Attribute.class));
+        FileUtil.writeString(JSON.toJSONString(serviceMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("服务接口接口成功").build();
 
     }

@@ -13,4 +13,6 @@ public interface SceneUnitService {
     Restful save(SceneUnitSaveDto sceneUnitSaveDto);
 
     Restful get(String projectName, String code);
+
+    Restful getRef(String projectName, String code);
 }

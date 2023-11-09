@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class SceneUnitSaveDto {
 
-    @Schema(title = "场景单元的ID")
-    private String sceneUnitId;
+    @Schema(title = "场景code")
+    private String code;
 
     @Schema(title = "项目名")
     private String projectName;

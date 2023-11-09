@@ -29,23 +29,22 @@ public class MaterialCodeController {
         return materialCodeService.getCode(DomainCodeStrategy.class.getAnnotation(Service.class).value(), type, name);
     }
 
-
     @Operation(summary = "获取子域的物质编码")
     @GetMapping("sub-domain")
-    public Restful<String> subDomain(@RequestParam String fullPath, @RequestParam String name, @RequestParam String isPlaceholder) {
-        return materialCodeService.getCode(SubDomainCodeStrategy.class.getAnnotation(Service.class).value(), fullPath, name, isPlaceholder);
+    public Restful<String> subDomain(@RequestParam String parentCode, @RequestParam String name, @RequestParam String isPlaceholder) {
+        return materialCodeService.getCode(SubDomainCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, name, isPlaceholder);
     }
 
     @Operation(summary = "获取场景的物质编码")
     @GetMapping("scene")
-    public Restful<String> scene(@RequestParam String fullPath, @RequestParam String bizCode) {
-        return materialCodeService.getCode(SceneCodeStrategy.class.getAnnotation(Service.class).value(), fullPath, bizCode);
+    public Restful<String> scene(@RequestParam String parentCode, @RequestParam String bizCode) {
+        return materialCodeService.getCode(SceneCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, bizCode);
     }
 
     @Operation(summary = "获取场景单元的物质编码")
     @GetMapping("scene-unit")
-    public Restful<String> sceneUnit(@RequestParam String fullPath, @RequestParam String bizCode) {
-        return materialCodeService.getCode(SceneUnitCodeStrategy.class.getAnnotation(Service.class).value(), fullPath, bizCode);
+    public Restful<String> sceneUnit(@RequestParam String parentCode, @RequestParam String bizCode) {
+        return materialCodeService.getCode(SceneUnitCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, bizCode);
     }
 
     @Operation(summary = "获取页面的物质编码")

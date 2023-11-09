@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
 import com.sunsheen.mom.generate.service.PageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,10 +19,12 @@ public class PageController {
         this.pageService = pageService;
     }
 
+
+
     @Operation(summary = "获取页面内容")
     @GetMapping("get")
     public Restful get(@RequestParam String projectName, @RequestParam String code) {
-        return pageService.get(projectName,code);
+        return pageService.get(projectName, code);
     }
 
     @Operation(summary = "新建页面")
@@ -33,8 +36,8 @@ public class PageController {
 
     @Operation(summary = "保存页面")
     @PostMapping("save")
-    public Restful save(@RequestBody AddDto addDto) {
-        return pageService.save(addDto);
+    public Restful save(@RequestBody PageSaveDto pageSaveDto) {
+        return pageService.save(pageSaveDto);
     }
 
     @Operation(summary = "删除页面")

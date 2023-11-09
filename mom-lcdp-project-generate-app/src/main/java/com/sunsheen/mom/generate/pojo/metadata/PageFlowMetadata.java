@@ -4,6 +4,7 @@ import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import lombok.Data;
 
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -15,4 +16,7 @@ public class PageFlowMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetada
 
     public List<PageFlowCompMetadata> component;
 
+    public static class Source extends BaseMetadata.Source {
+
+    }
 }

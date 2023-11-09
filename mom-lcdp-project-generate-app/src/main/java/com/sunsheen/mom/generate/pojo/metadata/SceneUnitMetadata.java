@@ -6,7 +6,7 @@ import lombok.Data;
 import java.util.Map;
 
 @Data
-public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.Reference, SceneUnitMetadata.Source> {
+public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnitMetadata.Reference, SceneUnitMetadata.Source> {
 
     @Data
     public static class Reference extends BaseMetadata.Reference {
@@ -20,6 +20,11 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetad
     public static class Source extends BaseMetadata.Source {
 
         private Map<String, Object> flow;
+
+        /**
+         * 主业务对象
+         */
+        private Map<String, Object> mainBizObject;
     }
 
 }

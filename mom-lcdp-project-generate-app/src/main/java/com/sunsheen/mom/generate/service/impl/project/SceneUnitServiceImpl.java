@@ -8,14 +8,15 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.OmlService;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
+import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -29,14 +30,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private final TaskService taskService;
 
-    private final OmlService omlService;
-
     private final String rootPath;
 
-    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, OmlService omlService) {
+    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
-        this.omlService = omlService;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -61,30 +59,44 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         sn.setSource(new SceneUnitMetadata.Source());
         FileUtil.writeString(JSON.toJSONString(sn), file, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
-        omlService.add(projectName, code, name, addDto.getParentCode());
-        return Restful.builder().msg("场景单元[" + name + "]新建成功").build();
+        OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+        return Restful.builder().msg("场景单元[" + name + "]新建成功").data(addDto).build();
     }
 
     @Override
     public Restful delete(String projectName, String code) {
-        OmlMetadata.Reference ref = omlService.get(projectName, code);
+        OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, code);
         String sceneCode = ref.getBelong();
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code).toFile();
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
-        OmlMetadata.Reference reference = omlService.delete(projectName, code);
+        OmlMetadata.Reference reference = OmlUtil.delete(rootPath, projectName, code);
         return Restful.builder().msg("场景单元[" + reference.getName() + "]删除成功").build();
     }
 
     @Override
     public Restful save(SceneUnitSaveDto sceneUnitSaveDto) {
         String projectName = sceneUnitSaveDto.getProjectName();
-        File projectFile = Paths.get(rootPath, projectName).toFile();
-        if (!projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
-        }
-
+        String code = sceneUnitSaveDto.getCode();
+        SceneUnitDto sceneUnit = sceneUnitSaveDto.getSceneUnit();
+        String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                parentCode, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toString();
+        String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
+        SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
+        //组装source
+        SceneUnitMetadata.Source source = unit.getSource();
+        source.setFlow(sceneUnit.getFlow());
+        source.setMainBizObject(sceneUnit.getMainBizObject());
+        //从source中读取出来解析完放入ref
+        SceneUnitMetadata.Reference reference = unit.getReference();
+        reference.setMainBizObject(source.getMainBizObject().get("code").toString());
+        //修改元数据
+        BaseMetadata.Meta meta = unit.getMeta();
+        meta.setName(sceneUnit.getName());
+        meta.setDescribe(sceneUnit.getDescribe());
+        FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
         //通知任务面板
         taskService.addTask(projectName, sceneUnitSaveDto.getSceneUnit());
         return Restful.builder().msg("场景保存成功").build();
@@ -92,8 +104,22 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     @Override
     public Restful get(String projectName, String code) {
+        String belong = OmlUtil.findBelong(rootPath, projectName, code);
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
+        SceneUnitDto unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.class);
+        SceneUnitMetadata.Source source = unitMetadata.getSource();
+        unitDto.setFlow(source.getFlow());
+        unitDto.setMainBizObject(source.getMainBizObject());
+        return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
+    }
 
-        return Restful.builder().msg("读取场景单元内容成功").build();
+    @Override
+    public Restful getRef(String projectName, String code) {
+
+        return null;
     }
 
     /**

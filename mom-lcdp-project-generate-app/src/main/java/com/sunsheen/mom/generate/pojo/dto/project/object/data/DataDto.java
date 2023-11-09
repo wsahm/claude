@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.pojo.dto.project.object.data;
 
-import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -11,7 +10,7 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class DataDto extends ObjectDto {
+public class DataDto {
 
     @Schema(title = "物质编码")
     private String code;

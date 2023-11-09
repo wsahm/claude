@@ -11,15 +11,19 @@ import java.util.List;
 
 
 @Data
-public class ServiceMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.Reference, ServiceMetadata.Source> {
+public class ServiceMetadata extends BaseMetadata<ServiceMetadata.Meta, BaseMetadata.Reference, ServiceMetadata.Source> {
+
+    @Data
+    public static class Meta extends BaseMetadata.Meta {
+
+        /**
+         * 接口类型,(in/out)
+         */
+        private String type;
+    }
 
     @Data
     public static class Source extends BaseMetadata.Source {
-
-        /**
-         * 类型:内部接口/外部接口  in/out
-         */
-        private String type;
         /**
          * 属性字段
          */

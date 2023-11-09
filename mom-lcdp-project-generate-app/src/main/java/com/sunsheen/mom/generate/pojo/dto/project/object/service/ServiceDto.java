@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.pojo.dto.project.object.service;
 
-import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -11,7 +10,7 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ServiceDto extends ObjectDto {
+public class ServiceDto {
 
     @Schema(title = "物质编码")
     private String code;
@@ -24,6 +23,9 @@ public class ServiceDto extends ObjectDto {
 
     @Schema(title = "描述")
     private String describe;
+
+    @Schema(title = "类型:内部接口/外部接口(in/out)")
+    private String type;
 
     @Schema(title = "属性")
     private List<Attribute> attributes;
