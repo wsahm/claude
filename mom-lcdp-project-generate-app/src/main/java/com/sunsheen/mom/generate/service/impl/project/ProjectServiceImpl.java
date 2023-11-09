@@ -37,6 +37,7 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
@@ -221,10 +222,12 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful compile(String projectName) {
-		String result = assembleCompileJson(projectName);
+		// key为页面物资编码，value为biz开始的相对路径
+		Map<String, String> pagePathMap = new HashMap<>();
+		String result = assembleCompileJson(projectName, pagePathMap);
 		String dstPath = executeComplie(projectName, result);
-		compileAfter(dstPath);
-		
+		compileAfter(projectName, dstPath, pagePathMap);
+
 		return Restful.builder().msg("工程出码成功").build();
 	}
 
@@ -248,7 +251,7 @@ public class ProjectServiceImpl implements ProjectService {
 		CmdUtil.cmdByFolder(commands, tmpPath);
 		// 删除临时文件
 		FileUtil.del(file);
-		
+
 		return dstPath;
 	}
 
@@ -257,8 +260,99 @@ public class ProjectServiceImpl implements ProjectService {
 	 * 
 	 * @param dstPath
 	 */
-	private void compileAfter(String dstPath) {
+	private void compileAfter(String projectName, String dstPath, Map<String, String> pagePathMap) {
+		List<File> files = getFiles(dstPath);
+		// 对每一个file进行操作
+		for (File file : files) {
+			rebuildFile(projectName, file, pagePathMap);
+		}
+	}
 
+	/**
+	 * 对出码后的文件进行处理
+	 * 
+	 * @param file
+	 */
+	private void rebuildFile(String projectName, File file, Map<String, String> pagePathMap) {
+		String fileName = file.getName();
+		String path = file.getAbsolutePath().replace(File.separator, "/");
+
+		if (fileName.endsWith("index.html") || fileName.endsWith(".eslintrc.js") || fileName.endsWith(".eslintignore")
+				|| fileName.endsWith(".stylelintignore") || fileName.endsWith(".stylelintrc.js")) {
+			FileUtil.del(file);
+		} else if (fileName.endsWith("global.scss")) {
+			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.GLOBAL_SCSS);
+			FileUtil.writeFromStream(in, file);
+		} else if (fileName.endsWith("build.json")) {
+			String content = FileUtil.readUtf8String(file);
+			Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
+			contentMap.put("outputDir", "../../../target/classes/static");
+			contentMap.put("publicPath", "./");
+			FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
+		} else if (fileName.endsWith("package.json")) {
+			String content = FileUtil.readUtf8String(file);
+			Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
+			Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies",
+					new HashMap<>());
+			Map<String, Object> dependencies = (Map<String, Object>) contentMap.getOrDefault("dependencies",
+					new HashMap<>());
+			devDendencies.remove("stylelint");
+			devDendencies.remove("eslint");
+			dependencies.remove("undefined");
+			FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
+		} else if (fileName.endsWith("menuConfig.js")) {
+			FileUtil.writeUtf8String(assembleMenuConfigJson(projectName, pagePathMap), file);
+		} else if (path.endsWith("src/layouts/BasicLayout/index.jsx")) {
+			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.LAYOUT_JS);
+			FileUtil.writeFromStream(in, file);
+		} else if (path.endsWith("src/layouts/BasicLayout/components/PageNav/index.jsx")) {
+			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
+			FileUtil.writeFromStream(in, file);
+		}
+	}
+
+	private String assembleMenuConfigJson(String projectName, Map<String, String> pagePathMap) {
+		if (pagePathMap == null) {
+			String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
+			content = content.replace("${asideMenuConfig}", "[]").replace("${name}", projectName);
+			return content;
+		}
+		List<MenuConfigDto> menuConfigDtoList = new ArrayList<>();
+		for (Map.Entry<String, String> entry : pagePathMap.entrySet()) {
+			String pageCode = entry.getKey();
+			String pagePath = entry.getValue();
+			MenuConfigDto menuConfigDto = new MenuConfigDto();
+			menuConfigDto.setKey(pageCode);
+			menuConfigDto.setLink(pagePath);
+
+			String code[] = pagePath.split("-");
+			// TODO 此处需要修改，新pojo或使用多值map
+			PageMetadata pageMetadata = getPageMetadata(projectName, code[0], code[1], pageCode, null);
+			menuConfigDto.setName(pageMetadata.getMeta().getName());
+			menuConfigDtoList.add(menuConfigDto);
+		}
+		String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
+		content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}", projectName);
+		return content;
+	}
+
+	/**
+	 * 获取全部文件
+	 * 
+	 * @param dstPath
+	 * @return
+	 */
+	private List<File> getFiles(String dstPath) {
+		File[] list = FileUtil.ls(dstPath);
+		List<File> result = new ArrayList<>();
+		for (File file : list) {
+			if (file.isDirectory()) {
+				result.addAll(getFiles(file.getAbsolutePath()));
+			}
+			result.add(file);
+		}
+
+		return result;
 	}
 
 	/**
@@ -267,7 +361,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param projectName
 	 * @return
 	 */
-	private String assembleCompileJson(String projectName) {
+	private String assembleCompileJson(String projectName, Map<String, String> pagePathMap) {
 		PageMetadata.Source result = new PageMetadata.Source();
 		List<Map<String, Object>> componentsMap = new ArrayList<>();
 		List<Map<String, Object>> componentsTree = new ArrayList<>();
@@ -292,7 +386,8 @@ public class ProjectServiceImpl implements ProjectService {
 			// 子场景也无所谓
 			OmlMetadata.Reference sceneReference = omlService.get(projectName, sceneUnitReference.getBelong());
 			String sceneCode = sceneReference.getCode();
-			PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
+			PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code, pagePathMap);
+			String pageName = pageMetadata.getMeta().getName();
 			Source pageSource = pageMetadata.getSource();
 			if (pageSource == null) {
 				continue;
@@ -303,7 +398,12 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 			List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
 			if (CollUtil.isNotEmpty(pageComponetsTree)) {
-				componentsTree.addAll(pageComponetsTree);
+				Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
+				Map<String, String> router = new HashMap<>();
+				router.put("router", sceneCode + "-" + sceneUnitCode + "-" + code);
+				validPageComponetsTree.put("meta", router);
+				validPageComponetsTree.put("fileName", pageName);
+				componentsTree.add(validPageComponetsTree);
 			}
 			// 这部分是公有数据
 			if (isFirst) {
@@ -324,12 +424,15 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param pageCode
 	 * @return
 	 */
-	private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode) {
-		File pageInfoFile = Paths
-				.get(rootPath, projectName, sceneCode, sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO)
-				.toFile();
+	private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode,
+			Map<String, String> pagePathMap) {
+		File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
+				sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
 		if (!pageInfoFile.exists()) {
 			return new PageMetadata();
+		}
+		if (pagePathMap != null) {
+			pagePathMap.put(pageCode, sceneCode + "-" + sceneUnitCode + "-" + pageCode);
 		}
 		String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
 

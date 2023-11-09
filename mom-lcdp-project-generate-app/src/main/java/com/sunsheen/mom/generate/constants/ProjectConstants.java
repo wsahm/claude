@@ -46,11 +46,24 @@ public class ProjectConstants {
      * 默认图标库
      */
     public static final String ICON_LIBRARY_PATH = CLASSPATH_PATH + "icon/";
-
+    
     /**
      * 图标说明文件，存储图标文件名，因为jar包中只能通过输入流或Reader来处理
      */
     public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
+    
+    /**
+     * 前端模版文件
+     */
+    public static final String WEB_CLASSPATH = CLASSPATH_PATH + "web/";
+    
+    public static final String LAYOUT_JS = "layout.js";
+    
+    public static final String PAGE_NAV_JS = "pageNav.js";
+    
+    public static final String GLOBAL_SCSS = "global.scss";
+    
+    public static final String MENU_CONFIG_JS = "menuConfig.js";
 
 
     public final static String BIZ = "biz";

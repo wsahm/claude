@@ -13,6 +13,8 @@ import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 import java.util.regex.Matcher;
 
@@ -73,4 +75,23 @@ public class FileTest {
         sceneCode = sceneCode.substring(3, 19);
         System.out.println(sceneCode);
     }
+    
+    @Test 
+    public void ls() {
+    	String dstPath = "D:\\MOM-LowCodePlatform\\newtest";
+    	System.out.println(getFiles(dstPath));
+    }
+    
+    private List<File> getFiles(String dstPath) {
+		File[] list = FileUtil.ls(dstPath);
+		List<File> result = new ArrayList<>();
+		for (File file : list) {
+			if (file.isDirectory()) {
+				result.addAll(getFiles(file.getAbsolutePath()));
+			}
+			result.add(file);
+		}
+		
+		return result;
+	}
 }
