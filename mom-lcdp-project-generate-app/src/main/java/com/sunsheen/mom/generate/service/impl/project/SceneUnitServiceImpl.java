@@ -91,7 +91,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         source.setMainBizObject(sceneUnit.getMainBizObject());
         //从source中读取出来解析完放入ref
         SceneUnitMetadata.Reference reference = unit.getReference();
-        reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
+        if (source.getMainBizObject() != null) {
+            reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
+        }
         //修改元数据
         BaseMetadata.Meta meta = unit.getMeta();
         meta.setName(sceneUnit.getName());
