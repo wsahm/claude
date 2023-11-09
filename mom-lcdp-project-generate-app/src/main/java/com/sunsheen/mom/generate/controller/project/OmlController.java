@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "关系信息")
 @RestController
 @RequestMapping("oml")
-public class OmlInfoController {
+public class OmlController {
 
     private final OmlService omlService;
 
-    public OmlInfoController(OmlService omlService) {
+    public OmlController(OmlService omlService) {
         this.omlService = omlService;
     }
 
