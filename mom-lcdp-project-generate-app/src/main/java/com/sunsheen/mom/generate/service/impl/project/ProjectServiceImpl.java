@@ -239,16 +239,16 @@ public class ProjectServiceImpl implements ProjectService {
 	 */
 	private String executeComplie(String projectName, String json) {
 		// tmp文件路径
-		String tmpPath = Paths
+		String tmpFilePath = Paths
 				.get(rootPath, projectName, ProjectConstants.SAVE_TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
 				.toString();
-		File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpPath));
+		File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
 		// 生成目标地址
 		String dstPath = Paths.get(rootPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
 		String[] commands = { PlatformUtil.isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i",
 				file.getName(), "-o", dstPath, "-s", "icejs3" };
 		// 执行命令
-		CmdUtil.cmdByFolder(commands, tmpPath);
+		CmdUtil.cmdByFolder(commands, file.getParent());
 		// 删除临时文件
 		FileUtil.del(file);
 
