@@ -224,12 +224,9 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful compile(String projectName) {
-		// key为页面物资编码，value为biz开始的相对路径
-		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
-
-		String result = assembleCompileJson(projectName, pagePathMap);
-		String dstPath = executeComplie(projectName, result);
-		compileAfter(projectName, dstPath, pagePathMap);
+		Map<String, Object> result = assembleCompileJson(projectName);
+		String dstPath = executeComplie(projectName, result.get("data").toString());
+		compileAfter(projectName, dstPath, (MultiValueMap<String, String>)result.get("pagePath"));
 
 		return Restful.builder().msg("工程出码成功").build();
 	}
@@ -314,6 +311,13 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 	}
 
+	/**
+	 * 组装menuConfig.js所需数据
+	 * 
+	 * @param projectName
+	 * @param pagePathMap
+	 * @return
+	 */
 	private String assembleMenuConfigJson(String projectName, MultiValueMap<String, String> pagePathMap) {
 		if (pagePathMap == null) {
 			String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
@@ -365,7 +369,9 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param projectName
 	 * @return
 	 */
-	private String assembleCompileJson(String projectName, MultiValueMap<String, String> pagePathMap) {
+	private Map<String, Object> assembleCompileJson(String projectName) {
+		Map<String, Object> resultMap = new HashMap<>();
+		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
 		PageMetadata.Source result = new PageMetadata.Source();
 		List<Map<String, Object>> componentsMap = new ArrayList<>();
 		List<Map<String, Object>> componentsTree = new ArrayList<>();
@@ -390,12 +396,16 @@ public class ProjectServiceImpl implements ProjectService {
 			// 子场景也无所谓
 			OmlMetadata.Reference sceneReference = omlService.get(projectName, sceneUnitReference.getBelong());
 			String sceneCode = sceneReference.getCode();
-			PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code, pagePathMap);
-			String pageName = pageMetadata.getMeta().getName();
+			PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
+			// 页面本身数据
 			Source pageSource = pageMetadata.getSource();
 			if (pageSource == null) {
 				continue;
 			}
+			String pageName = pageMetadata.getMeta().getName();
+			pagePathMap.add(code, sceneCode + "-" + sceneUnitCode + "-" + code);
+			pagePathMap.add(code, pageName);
+
 			List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
 			if (CollUtil.isNotEmpty(pageComponetsMap)) {
 				componentsMap.addAll(pageComponetsMap);
@@ -416,7 +426,9 @@ public class ProjectServiceImpl implements ProjectService {
 				isFirst = false;
 			}
 		}
-		return JSONUtil.toJsonStr(result);
+		resultMap.put("data", JSONUtil.toJsonStr(result));
+		resultMap.put("pagePath", pagePathMap);
+		return resultMap;
 	}
 
 	/**
@@ -428,20 +440,15 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param pageCode
 	 * @return
 	 */
-	private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode,
-			MultiValueMap<String, String> pagePathMap) {
+	private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode) {
 		File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
 				sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
 		if (!pageInfoFile.exists()) {
 			return new PageMetadata();
 		}
-		if (pagePathMap != null) {
-			pagePathMap.add(pageCode, sceneCode + "-" + sceneUnitCode + "-" + pageCode);
-		}
 		String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
-		PageMetadata pageMetadata = JSONUtil.toBean(content, PageMetadata.class);
-		pagePathMap.add(pageCode, pageMetadata.getMeta().getName());
-		return pageMetadata;
+
+		return JSONUtil.toBean(content, PageMetadata.class);
 	}
 
 	/**
