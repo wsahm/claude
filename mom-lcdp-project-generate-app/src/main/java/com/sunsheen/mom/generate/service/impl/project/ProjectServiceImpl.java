@@ -22,6 +22,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.fastjson2.JSON;
@@ -223,7 +225,8 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful compile(String projectName) {
 		// key为页面物资编码，value为biz开始的相对路径
-		Map<String, String> pagePathMap = new HashMap<>();
+		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
+
 		String result = assembleCompileJson(projectName, pagePathMap);
 		String dstPath = executeComplie(projectName, result);
 		compileAfter(projectName, dstPath, pagePathMap);
@@ -260,7 +263,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * 
 	 * @param dstPath
 	 */
-	private void compileAfter(String projectName, String dstPath, Map<String, String> pagePathMap) {
+	private void compileAfter(String projectName, String dstPath, MultiValueMap<String, String> pagePathMap) {
 		List<File> files = getFiles(dstPath);
 		// 对每一个file进行操作
 		for (File file : files) {
@@ -273,7 +276,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * 
 	 * @param file
 	 */
-	private void rebuildFile(String projectName, File file, Map<String, String> pagePathMap) {
+	private void rebuildFile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		String fileName = file.getName();
 		String path = file.getAbsolutePath().replace(File.separator, "/");
 
@@ -311,28 +314,29 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 	}
 
-	private String assembleMenuConfigJson(String projectName, Map<String, String> pagePathMap) {
+	private String assembleMenuConfigJson(String projectName, MultiValueMap<String, String> pagePathMap) {
 		if (pagePathMap == null) {
 			String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
 			content = content.replace("${asideMenuConfig}", "[]").replace("${name}", projectName);
 			return content;
 		}
 		List<MenuConfigDto> menuConfigDtoList = new ArrayList<>();
-		for (Map.Entry<String, String> entry : pagePathMap.entrySet()) {
+		for (Map.Entry<String, List<String>> entry : pagePathMap.entrySet()) {
 			String pageCode = entry.getKey();
-			String pagePath = entry.getValue();
+			List<String> values = entry.getValue();
+			String pagePath = values.get(0);
+			String pageName = values.get(1);
+
 			MenuConfigDto menuConfigDto = new MenuConfigDto();
 			menuConfigDto.setKey(pageCode);
 			menuConfigDto.setLink(pagePath);
+			menuConfigDto.setName(pageName);
 
-			String code[] = pagePath.split("-");
-			// TODO 此处需要修改，新pojo或使用多值map
-			PageMetadata pageMetadata = getPageMetadata(projectName, code[0], code[1], pageCode, null);
-			menuConfigDto.setName(pageMetadata.getMeta().getName());
 			menuConfigDtoList.add(menuConfigDto);
 		}
 		String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
-		content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}", projectName);
+		content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}",
+				projectName);
 		return content;
 	}
 
@@ -361,7 +365,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param projectName
 	 * @return
 	 */
-	private String assembleCompileJson(String projectName, Map<String, String> pagePathMap) {
+	private String assembleCompileJson(String projectName, MultiValueMap<String, String> pagePathMap) {
 		PageMetadata.Source result = new PageMetadata.Source();
 		List<Map<String, Object>> componentsMap = new ArrayList<>();
 		List<Map<String, Object>> componentsTree = new ArrayList<>();
@@ -379,7 +383,7 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 			// 页面肯定在场景单元下，不管他了
 			OmlMetadata.Reference pageReference = entry.getValue();
-			String pageBelong = pageReference.getCode();
+			String pageBelong = pageReference.getBelong();
 			// 场景单元肯定在场景下，不用校验
 			OmlMetadata.Reference sceneUnitReference = omlService.get(projectName, pageBelong);
 			String sceneUnitCode = sceneUnitReference.getCode();
@@ -425,18 +429,19 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @return
 	 */
 	private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode,
-			Map<String, String> pagePathMap) {
+			MultiValueMap<String, String> pagePathMap) {
 		File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
 				sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
 		if (!pageInfoFile.exists()) {
 			return new PageMetadata();
 		}
 		if (pagePathMap != null) {
-			pagePathMap.put(pageCode, sceneCode + "-" + sceneUnitCode + "-" + pageCode);
+			pagePathMap.add(pageCode, sceneCode + "-" + sceneUnitCode + "-" + pageCode);
 		}
 		String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
-
-		return JSONUtil.toBean(content, PageMetadata.class);
+		PageMetadata pageMetadata = JSONUtil.toBean(content, PageMetadata.class);
+		pagePathMap.add(pageCode, pageMetadata.getMeta().getName());
+		return pageMetadata;
 	}
 
 	/**
