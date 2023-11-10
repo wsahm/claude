@@ -34,12 +34,10 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.pojo.CreateRepoDto;
-import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -178,8 +176,6 @@ public class ProjectServiceImpl implements ProjectService {
         initRepository(projectName, createRepoDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
-        //创建远程仓库的钩子
-        createHooks(projectName);
         logger.info("工程创建成功[" + projectName + "]");
         return Restful.builder().msg("工程目录创建成功").build();
     }
@@ -679,21 +675,6 @@ public class ProjectServiceImpl implements ProjectService {
         repositoryService.relRemoteRepo(path, cloneUrl);
         // 提交代码
         repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
-    }
-
-    private GogsCreateHooksDto createHooks(String projectName) {
-        GogsCreateHooksPo gogsCreateHooksPo = new GogsCreateHooksPo();
-        gogsCreateHooksPo.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
-        gogsCreateHooksPo.setActive(true);
-        gogsCreateHooksPo.setEvents(
-                Arrays.asList(GogsCreateHooksPo.HOOK_EVENT_PUSH_VALUE, GogsCreateHooksPo.HOOK_EVENT_RELEASE_VALUE));
-        GogsCreateHooksPo.Config config = new GogsCreateHooksPo.Config();
-        Restful<String> hook = jenkinsService.getHookUrl(projectName);
-        config.setUrl(hook.getData());
-        config.setContentType(ProjectConstants.CONTENT_TYPE_VALUE);
-        gogsCreateHooksPo.setConfig(config);
-        Restful<GogsCreateHooksDto> restful = repositoryService.createHooks(projectName, gogsCreateHooksPo);
-        return restful.getData();
     }
 
     private CreateRepoDto createRepos(String projectName, String description) {
