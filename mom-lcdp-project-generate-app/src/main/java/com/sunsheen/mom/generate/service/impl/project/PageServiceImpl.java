@@ -55,7 +55,8 @@ public class PageServiceImpl implements PageService {
         String name = addDto.getName();
         //创建场景文件夹和文件
         OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(),
+                code + ProjectConstants.SUFFIX_PAGE_INFO);
         //将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
