@@ -44,35 +44,8 @@ public class TmpUtil {
 				return result;
 			}
 			// 组装
-			String componentName = jsonObject.getStr(COMPONENT_NAME);
-			String id = jsonObject.getStr(COMPONENT_ID);
-			Object conponetProps = jsonObject.get(COMPONENT_PROPS);
-
-			PageCompMetadata pageCompMetadata = new PageCompMetadata();
+			PageCompMetadata pageCompMetadata = assembleSinglePageCompMetadata(jsonObject);
 			result.add(pageCompMetadata);
-			BaseCompMetadata.Meta meta = new BaseCompMetadata.Meta();
-			PageCompMetadata.Reference reference = new PageCompMetadata.Reference();
-			pageCompMetadata.setMeta(meta);
-			pageCompMetadata.setReference(reference);
-
-			meta.setCode(id);
-			meta.setName(componentName);
-
-			if (conponetProps != null) {
-				JSONObject props = JSONUtil.parseObj(conponetProps);
-				if (props.containsKey(COMPONENT_EVENTS)) {
-					JSONObject conponentEvents = JSONUtil.parseObj(props.get(COMPONENT_EVENTS));
-					JSONArray eventDataArray = conponentEvents.get(COMPONENT_EVENTS_DATA, JSONArray.class);
-					eventDataArray.forEach((item) -> {
-						JSONObject itemObject = JSONUtil.parseObj(item);
-
-						List<String> pageFlowList = Optional.ofNullable(reference.getPageFlow()).orElse(new ArrayList<>());
-						
-						pageFlowList.add(itemObject.getStr("url"));
-						reference.setPageFlow(pageFlowList);
-					});
-				}
-			}
 			// 遍历其他字段
 			for (Entry<String, Object> entry : jsonObject.entrySet()) {
 				Object value = entry.getValue();
@@ -87,14 +60,46 @@ public class TmpUtil {
 		}
 		if (JSONUtil.isTypeJSONArray(json)) {
 			JSONArray jsonArray = JSONUtil.parseArray(json);
-			jsonArray.forEach((item) -> {
+			jsonArray.forEach(item -> {
 				if (item instanceof JSONObject) {
 					result.addAll(build(JSONUtil.toJsonStr(item)));
 				}
 			});
-			
+
 		}
 		return result;
-		
+
+	}
+
+	private static PageCompMetadata assembleSinglePageCompMetadata(JSONObject jsonObject) {
+		PageCompMetadata pageCompMetadata = new PageCompMetadata();
+		BaseCompMetadata.Meta meta = new BaseCompMetadata.Meta();
+		PageCompMetadata.Reference reference = new PageCompMetadata.Reference();
+		pageCompMetadata.setMeta(meta);
+		pageCompMetadata.setReference(reference);
+		String componentName = jsonObject.getStr(COMPONENT_NAME);
+		String id = jsonObject.getStr(COMPONENT_ID);
+		Object conponetProps = jsonObject.get(COMPONENT_PROPS);
+
+		meta.setCode(id);
+		meta.setName(componentName);
+
+		if (conponetProps != null) {
+			JSONObject props = JSONUtil.parseObj(conponetProps);
+			if (props.containsKey(COMPONENT_EVENTS)) {
+				JSONObject conponentEvents = JSONUtil.parseObj(props.get(COMPONENT_EVENTS));
+				JSONArray eventDataArray = conponentEvents.get(COMPONENT_EVENTS_DATA, JSONArray.class);
+				eventDataArray.forEach(item -> {
+					JSONObject itemObject = JSONUtil.parseObj(item);
+
+					List<String> pageFlowList = Optional.ofNullable(reference.getPageFlow()).orElse(new ArrayList<>());
+
+					pageFlowList.add(itemObject.getStr("url"));
+					reference.setPageFlow(pageFlowList);
+				});
+			}
+		}
+
+		return pageCompMetadata;
 	}
 }

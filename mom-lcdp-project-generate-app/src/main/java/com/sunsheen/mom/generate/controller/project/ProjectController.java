@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
@@ -22,6 +23,7 @@ import java.nio.file.Path;
  * @Date 2023年7月7日
  * @Type ProjectController
  */
+@CheckProjectExist
 @Tag(name = "项目管理")
 @RestController
 @RequestMapping("project")
@@ -39,6 +41,7 @@ public class ProjectController {
         return projectService.list(projectListDto);
     }
 
+    @CheckProjectExist(validated = false)
     @Operation(summary = "创建项目")
     @PostMapping("create")
     public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
@@ -70,6 +73,7 @@ public class ProjectController {
         return projectService.view(projectName, type);
     }
 
+    @CheckProjectExist(validated = false)
     @Operation(summary = "下载hkp文件")
     @GetMapping("/{filename:.+\\.hpk}")
     public ResponseEntity downHpk(@PathVariable String filename) {
