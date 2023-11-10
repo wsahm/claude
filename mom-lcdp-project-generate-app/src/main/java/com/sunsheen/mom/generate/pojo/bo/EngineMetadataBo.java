@@ -5,8 +5,8 @@ package com.sunsheen.mom.generate.pojo.bo;
 
 import java.util.List;
 
-import com.sunsheen.mom.generate.pojo.DependencyMetadata;
-import com.sunsheen.mom.generate.pojo.JavaMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.engine.DependencyMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.engine.JavaMetadata;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

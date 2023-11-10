@@ -23,9 +23,9 @@ import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.type.ReferenceType;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
-import com.sunsheen.mom.generate.pojo.FieldMetadata;
-import com.sunsheen.mom.generate.pojo.JavaMetadata;
-import com.sunsheen.mom.generate.pojo.MethodMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.engine.FieldMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.engine.JavaMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.engine.MethodMetadata;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;

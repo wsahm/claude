@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.pojo;
+package com.sunsheen.mom.generate.pojo.metadata.engine;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
