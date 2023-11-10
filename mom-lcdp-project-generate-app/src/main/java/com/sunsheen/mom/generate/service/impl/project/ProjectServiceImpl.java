@@ -630,14 +630,14 @@ public class ProjectServiceImpl implements ProjectService {
     private void createDirectoriesAndFiles(String absolutePath, TreeNodeDto projectNodeDto,
                                            ProjectCreateDto projectCreateDto) {
         // 创建文件夹
-        absolutePath = Paths.get(absolutePath, projectNodeDto.getName()).toString();
+        absolutePath = Paths.get(absolutePath, projectNodeDto.getCode()).toString();
         File directory = new File(absolutePath);
         if (!directory.exists()) {
             directory.mkdirs();
         }
         // 创建文件
         for (TreeNodeDto.FileNode fileNode : projectNodeDto.getFiles()) {
-            File file = Paths.get(absolutePath, fileNode.getName()).toFile();
+            File file = Paths.get(absolutePath, fileNode.getCode()).toFile();
             try {
                 file.createNewFile();
             } catch (IOException e) {
@@ -645,10 +645,10 @@ public class ProjectServiceImpl implements ProjectService {
                 throw new RuntimeException(e);
             }
             InputStream inputStream = ResourceUtil
-                    .getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getName());
+                    .getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getCode());
             if (inputStream != null) {
                 String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
-                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getName(),
+                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(),
                         TemplateStrategy.class);
                 template = templateStrategy.replace(template, projectCreateDto);
                 FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
