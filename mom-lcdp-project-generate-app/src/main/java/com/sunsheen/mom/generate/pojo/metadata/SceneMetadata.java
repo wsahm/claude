@@ -34,6 +34,16 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          * 前置场景
          */
         private String preScene;
+
+        /**
+         * 直属域
+         */
+        private String belongDomain;
+
+        /**
+         * 直属子域
+         */
+        private String belongSubDomain;
     }
 
 

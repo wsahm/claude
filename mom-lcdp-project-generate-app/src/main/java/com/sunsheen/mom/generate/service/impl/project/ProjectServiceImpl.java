@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -10,7 +11,6 @@ import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sun.javafx.PlatformUtil;
-import com.sunsheen.jfids.das.common.helper.FileHelper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -22,9 +22,12 @@ import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
+import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
+import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
@@ -44,7 +47,6 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
@@ -223,7 +225,7 @@ public class ProjectServiceImpl implements ProjectService {
     private String executeComplie(String projectName, String json) {
         // tmp文件路径
         String tmpFilePath = Paths
-                .get(rootPath, projectName, ProjectConstants.SAVE_TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
+                .get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
                 .toString();
         File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
         // 生成目标地址
@@ -502,20 +504,85 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful<Path> zipHpk(String filename) {
+    public Restful<File> zipHpk(String filename, List<String> codes) {
         String projectName = filename.substring(0, filename.indexOf("."));
-        Path path = Paths.get(globalProperties.getProject().getRootPath(), projectName);
-        if (!path.toFile().exists()) {
-            return Restful.<Path>builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
+        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        String domainText = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
+        Map<String, Object> domainMap = JSON.parseObject(domainText, Map.class);
+        Map<String, DomainMetadata> domainResult = new HashMap<>();
+        for (String code : codes) {
+            File scene = Paths.get(path, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
+            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+            //处理域信息
+            SceneMetadata.Reference reference = sceneMetadata.getReference();
+            domainResult.putAll(findDomain(domainMap, reference));
+            //处理对象信息
+            SceneMetadata.Source source = sceneMetadata.getSource();
+            copyObjectToTmp(projectName, source.getObjectData());
+            Path path1 = Paths.get(path, code);
+            FileUtil.copy(path1, tmpObjectDir);
         }
-        String srcPath = Paths.get(path.toString(), ProjectConstants.BIZ_PARENT_FOLDER).toString();
-        String outDir = Paths
-                .get(globalProperties.getProject().getRootPath(), projectName, ProjectConstants.SAVE_TMP_DIR, filename)
-                .toString();
-        File zipFile = ZipUtil.zip(srcPath, outDir);
-        Path path1 = Paths.get(zipFile.getAbsolutePath());
-        deleteTmpFile(zipFile, projectName);
-        return Restful.<Path>builder().data(path1).build();
+        File f1 = Paths.get(tmpObjectDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
+        FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
+        File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
+        //清空tmp目录
+        deleteTmpFile(projectName);
+        return Restful.<File>builder().msg("打包成功").data(zipFile).build();
+    }
+
+    private Map<String, DomainMetadata> findDomain(Map<String, Object> domainMap, SceneMetadata.Reference reference) {
+        String belong = reference.getBelong();
+        Map<String, DomainMetadata> domainResult = new HashMap<>();
+        if (StrUtil.isNotEmpty(belong) && (belong.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)
+                || belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY))) {
+            DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(belong).toString(), DomainMetadata.class);
+            domainResult.putIfAbsent(belong, domainMetadata);
+        }
+        String mainBizDomain = reference.getMainBizDomain();
+        if (StrUtil.isNotEmpty(mainBizDomain)) {
+            DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(mainBizDomain).toString(), DomainMetadata.class);
+            domainResult.putIfAbsent(mainBizDomain, domainMetadata);
+        }
+        List<String> associateDomain = reference.getAssociateDomain();
+        if (CollUtil.isNotEmpty(associateDomain)) {
+            for (String ad : associateDomain) {
+                DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
+                domainResult.putIfAbsent(ad, domainMetadata);
+            }
+        }
+        return domainResult;
+    }
+
+    private void copyObjectToTmp(String projectName, FlowDataMetadata flowDataMetadata) {
+        String objectDir = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                ProjectConstants.OBJECT_DIR).toString();
+        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR,
+                projectName, ProjectConstants.OBJECT_DIR);
+        FileUtil.mkdir(tmpObjectDir);
+        flowDataMetadata.getData().forEach(s -> {
+            String fileName = s + ProjectConstants.SUFFIX_DATA_INFO;
+            Path src = Paths.get(objectDir, fileName);
+            if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
+                FileUtil.copy(src, tmpObjectDir);
+            }
+        });
+        flowDataMetadata.getRole().forEach(s -> {
+            String fileName = s + ProjectConstants.SUFFIX_ROLE_INFO;
+            Path src = Paths.get(objectDir, fileName);
+            if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
+                FileUtil.copy(src, tmpObjectDir);
+            }
+        });
+        flowDataMetadata.getService().forEach(s -> {
+            String fileName = s.getCode() + ProjectConstants.SUFFIX_SERVICE_INFO;
+            Path src = Paths.get(objectDir, fileName);
+            if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
+                FileUtil.copy(src, tmpObjectDir);
+            }
+        });
     }
 
     @Override
@@ -525,13 +592,8 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.<ViewBaseDto>builder().msg("工程视图读取成功").data(viewBaseDto).build();
     }
 
-    private void deleteTmpFile(File zipFile, String projectName) {
-        File tmp1 = Paths.get(globalProperties.getProject().getRootPath(), projectName,
-                ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.DOT_BUSINESS).toFile();
-        if (tmp1.exists()) {
-            FileUtil.del(tmp1);
-        }
-        // 定时线程,删除下载完成后,无用的zip文件
+    private void deleteTmpFile(String projectName) {
+        File tmp = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toFile();
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         executorService.execute(new Runnable() {
             @Override
@@ -540,11 +602,11 @@ public class ProjectServiceImpl implements ProjectService {
                 while (noStop) {
                     try {
                         // 3分钟后删除临时文件
-                        TimeUnit.SECONDS.sleep(180);
-                        if (FileHelper.deleteFile(zipFile)) {
+                        TimeUnit.SECONDS.sleep(60 * 1000);
+                        if (FileUtil.clean(tmp)) {
                             noStop = false;
                         }
-                    } catch (InterruptedException e) {
+                    } catch (InterruptedException | IORuntimeException e) {
                         e.printStackTrace();
                         logger.error("删除应用文件出错-" + e.getMessage());
                     }
@@ -568,14 +630,14 @@ public class ProjectServiceImpl implements ProjectService {
     private void createDirectoriesAndFiles(String absolutePath, TreeNodeDto projectNodeDto,
                                            ProjectCreateDto projectCreateDto) {
         // 创建文件夹
-        absolutePath = Paths.get(absolutePath, projectNodeDto.getName()).toString();
+        absolutePath = Paths.get(absolutePath, projectNodeDto.getCode()).toString();
         File directory = new File(absolutePath);
         if (!directory.exists()) {
             directory.mkdirs();
         }
         // 创建文件
         for (TreeNodeDto.FileNode fileNode : projectNodeDto.getFiles()) {
-            File file = Paths.get(absolutePath, fileNode.getName()).toFile();
+            File file = Paths.get(absolutePath, fileNode.getCode()).toFile();
             try {
                 file.createNewFile();
             } catch (IOException e) {
@@ -583,10 +645,10 @@ public class ProjectServiceImpl implements ProjectService {
                 throw new RuntimeException(e);
             }
             InputStream inputStream = ResourceUtil
-                    .getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getName());
+                    .getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getCode());
             if (inputStream != null) {
                 String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
-                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getName(),
+                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(),
                         TemplateStrategy.class);
                 template = templateStrategy.replace(template, projectCreateDto);
                 FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
@@ -642,7 +704,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     private void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
-        String outDir = Paths.get(rootPath, projectName, ProjectConstants.SAVE_TMP_DIR).toString();
+        String outDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toString();
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
             if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
@@ -677,9 +739,9 @@ public class ProjectServiceImpl implements ProjectService {
      * 移动对象文件
      */
     private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
-        Path src = Paths.get(tmpPath, sceneName, ProjectConstants.OBJECT_DIRECTORY);
+        Path src = Paths.get(tmpPath, sceneName, ProjectConstants.OBJECT_DIR);
         Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
-                ProjectConstants.OBJECT_DIRECTORY);
+                ProjectConstants.OBJECT_DIR);
         // 移动对象目录
         FileUtil.moveContent(src, target, false);
     }

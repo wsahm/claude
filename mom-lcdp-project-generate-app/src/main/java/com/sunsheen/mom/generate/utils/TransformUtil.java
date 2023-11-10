@@ -84,7 +84,7 @@ public class TransformUtil {
         flowDataDto.setData(flowDataMetadata.getData().stream()
                 .map(s -> {
                     File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                            ProjectConstants.OBJECT_DIRECTORY, s + ProjectConstants.SUFFIX_DATA_INFO).toFile();
+                            ProjectConstants.OBJECT_DIR, s + ProjectConstants.SUFFIX_DATA_INFO).toFile();
                     return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
                 }).map(s -> {
                     DataMetadata dataMetadata = com.alibaba.fastjson2.JSON.parseObject(s, DataMetadata.class);
@@ -97,7 +97,7 @@ public class TransformUtil {
         flowDataDto.setRole(flowDataMetadata.getRole().stream()
                 .map(s -> {
                     File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                            ProjectConstants.OBJECT_DIRECTORY, s + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
+                            ProjectConstants.OBJECT_DIR, s + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
                     return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
                 }).map(s -> {
                     RoleMetadata roleMetadata = com.alibaba.fastjson2.JSON.parseObject(s, RoleMetadata.class);
@@ -109,7 +109,7 @@ public class TransformUtil {
                 .map(service -> {
                     String c = service.getCode();
                     File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                            ProjectConstants.OBJECT_DIRECTORY, c + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+                            ProjectConstants.OBJECT_DIR, c + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
                     String text = FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
                     ServiceMetadata serviceMetadata = com.alibaba.fastjson2.JSON.parseObject(text, ServiceMetadata.class);
                     ServiceDto serviceDto = BeanUtil.copyProperties(serviceMetadata.getMeta(), ServiceDto.class);

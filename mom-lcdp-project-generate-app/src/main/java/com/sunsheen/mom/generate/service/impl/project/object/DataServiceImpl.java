@@ -73,7 +73,7 @@ public class DataServiceImpl implements DataService {
         List<DataDto> dataDtos = new ArrayList<>();
         for (String code : codes) {
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    ProjectConstants.OBJECT_DIRECTORY, code + ProjectConstants.SUFFIX_DATA_INFO).toFile();
+                    ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_DATA_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             DataMetadata dataMetadata = JSON.parseObject(text1, DataMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
@@ -93,7 +93,7 @@ public class DataServiceImpl implements DataService {
         String code = dataDto.getCode();
         String parentCode = dataSaveDto.getParentCode();
         String fileName = code + ProjectConstants.SUFFIX_DATA_INFO;
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIRECTORY, fileName).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
         if (file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("数据对象已存在[根据物质编码检测],无法新增").build();
         }
@@ -131,7 +131,7 @@ public class DataServiceImpl implements DataService {
         String projectName = dataSaveDto.getProjectName();
         String oldCode = dataSaveDto.getCode();
         String fileName = oldCode + ProjectConstants.SUFFIX_DATA_INFO;
-        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIRECTORY, fileName).toFile();
+        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("数据对象不存在[根据物质编码检测],无法修改").build();
         }

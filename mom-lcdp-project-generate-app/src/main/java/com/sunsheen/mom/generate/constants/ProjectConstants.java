@@ -46,23 +46,23 @@ public class ProjectConstants {
      * 默认图标库
      */
     public static final String ICON_LIBRARY_PATH = CLASSPATH_PATH + "icon/";
-    
+
     /**
      * 图标说明文件，存储图标文件名，因为jar包中只能通过输入流或Reader来处理
      */
     public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
-    
+
     /**
      * 前端模版文件
      */
     public static final String WEB_CLASSPATH = CLASSPATH_PATH + "web/";
-    
+
     public static final String LAYOUT_JS = "layout.js";
-    
+
     public static final String PAGE_NAV_JS = "pageNav.js";
-    
+
     public static final String GLOBAL_SCSS = "global.scss";
-    
+
     public static final String MENU_CONFIG_JS = "menuConfig.js";
 
 
@@ -95,7 +95,7 @@ public class ProjectConstants {
     /**
      * 工程的tmp文件夹
      */
-    public final static String SAVE_TMP_DIR = "tmp";
+    public final static String TMP_DIR = "tmp";
 
     /**
      * 场景文件后缀
@@ -143,13 +143,13 @@ public class ProjectConstants {
     /**
      * 对象目录名字
      */
-    public static final String OBJECT_DIRECTORY = "object";
+    public static final String OBJECT_DIR = "object";
 
     /**
      * 导出的包后缀
      */
     public final static String SUFFIX_HPK = ".hpk";
-    
+
     /**
      * 出码临时文件后缀
      */
