@@ -23,7 +23,6 @@ import java.nio.file.Path;
  * @Date 2023年7月7日
  * @Type ProjectController
  */
-@CheckProjectExist
 @Tag(name = "项目管理")
 @RestController
 @RequestMapping("project")
