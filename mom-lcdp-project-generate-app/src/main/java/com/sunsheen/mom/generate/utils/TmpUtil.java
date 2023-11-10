@@ -10,7 +10,9 @@ import java.util.Optional;
 
 import com.sunsheen.mom.generate.pojo.metadata.component.BaseCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -27,7 +29,7 @@ public class TmpUtil {
 	private static final String COMPONENT_EVENTS_DATA = "eventDataList";
 
 	// TODO 之后优化代码
-	public static List<PageCompMetadata> build(String json) {
+	public static List<PageCompMetadata> buildPageCompMetadatas(String json) {
 		List<PageCompMetadata> result = new ArrayList<>();
 		if (JSONUtil.isTypeJSONObject(json)) {
 			JSONObject jsonObject = JSONUtil.parseObj(json);
@@ -39,7 +41,7 @@ public class TmpUtil {
 					if (value == null || value instanceof String) {
 						continue;
 					}
-					result.addAll(build(JSONUtil.toJsonStr(value)));
+					result.addAll(buildPageCompMetadatas(JSONUtil.toJsonStr(value)));
 				}
 				return result;
 			}
@@ -53,7 +55,7 @@ public class TmpUtil {
 					continue;
 				}
 
-				result.addAll(build(JSONUtil.toJsonStr(value)));
+				result.addAll(buildPageCompMetadatas(JSONUtil.toJsonStr(value)));
 			}
 
 			return result;
@@ -62,13 +64,11 @@ public class TmpUtil {
 			JSONArray jsonArray = JSONUtil.parseArray(json);
 			jsonArray.forEach(item -> {
 				if (item instanceof JSONObject) {
-					result.addAll(build(JSONUtil.toJsonStr(item)));
+					result.addAll(buildPageCompMetadatas(JSONUtil.toJsonStr(item)));
 				}
 			});
-
 		}
 		return result;
-
 	}
 
 	private static PageCompMetadata assembleSinglePageCompMetadata(JSONObject jsonObject) {
@@ -101,5 +101,83 @@ public class TmpUtil {
 		}
 
 		return pageCompMetadata;
+	}
+
+	private static final String PAGE_FLOW_RETURN_JSON = "returnJson";
+	private static final String PAGE_FLOW_NODES = "nodes";
+	private static final String PAGE_FLOW_ARGUMENTS = "flowArgumentsData";
+	private static final String PAGE_FLOW_ATTRS = "attrs";
+	private static final String PAGE_FLOW_CODE = "code";
+	private static final String PAGE_FLOW_ATTRS_TEXT = "text";
+	private static final String PAGE_FLOW_ATTRS_TEXT_TEXT = "text";
+
+	public static List<PageFlowCompMetadata> buildPageFlowCompMetadatas(String json) {
+		List<PageFlowCompMetadata> result = new ArrayList<>();
+		if (JSONUtil.isTypeJSONObject(json)) {
+			JSONObject jsonObject = JSONUtil.parseObj(json);
+			Object returnJsonData = jsonObject.get(PAGE_FLOW_RETURN_JSON);
+			if (returnJsonData == null) {
+				//
+				return result;
+			}
+			JSONObject returnJsonObject = JSONUtil.parseObj(returnJsonData);
+			Object nodes = returnJsonObject.get(PAGE_FLOW_NODES);
+			if (nodes == null) {
+				return result;
+			}
+
+			JSONObject nodesObj = JSONUtil.parseObj(nodes);
+			Object argumentsObject = jsonObject.get(PAGE_FLOW_ARGUMENTS);
+
+			JSONObject argumentJsonObject = argumentsObject != null ? JSONUtil.parseObj(argumentsObject) : null;
+
+			for (Entry<String, Object> entry : nodesObj.entrySet()) {
+				String key = entry.getKey();
+				Object value = entry.getValue();
+				JSONObject node = JSONUtil.parseObj(value);
+				String code = node.getStr(PAGE_FLOW_CODE);
+				// 非系统构件才有code
+				if (CharSequenceUtil.isEmpty(code)) {
+					continue;
+				}
+				PageFlowCompMetadata pageFlowCompMetadata = new PageFlowCompMetadata();
+				result.add(pageFlowCompMetadata);
+				PageFlowCompMetadata.Meta metadata = new PageFlowCompMetadata.Meta();
+				PageFlowCompMetadata.Reference reference = new PageFlowCompMetadata.Reference();
+
+				pageFlowCompMetadata.setMeta(metadata);
+				pageFlowCompMetadata.setReference(reference);
+				Object attrsObject = node.get(PAGE_FLOW_ATTRS);
+				JSONObject attrsJsonObject = JSONUtil.parseObj(attrsObject);
+				Object textObject = attrsJsonObject.get(PAGE_FLOW_ATTRS_TEXT);
+				JSONObject textJsonObject = textObject != null ? JSONUtil.parseObj(textObject) : new JSONObject();
+				String name = textJsonObject.getStr(PAGE_FLOW_ATTRS_TEXT_TEXT, "");
+				metadata.setName(name);
+				metadata.setCode(code);
+
+				if (argumentJsonObject == null) {
+					continue;
+				}
+				Object argumentItemObject = argumentJsonObject.get(key);
+				if (argumentItemObject instanceof JSONArray) {
+					JSONArray jsonArray = JSONUtil.parseArray(argumentItemObject);
+
+					jsonArray.forEach(item -> {
+						JSONObject itemJsonObject = JSONUtil.parseObj(item);
+						if (itemJsonObject.getStr("name", "").equals("url")) {
+							List<String> serviceList = Optional.ofNullable(reference.getService())
+									.orElse(new ArrayList<>());
+							serviceList.add(itemJsonObject.getStr("value"));
+							reference.setService(serviceList);
+						}
+					});
+				}
+			}
+
+			return result;
+		}
+
+		return result;
+
 	}
 }

@@ -8,6 +8,7 @@ import org.springframework.core.io.support.PropertiesLoaderUtils;
 
 import com.alibaba.druid.sql.ast.SQLStructDataType.Field;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.utils.TmpUtil;
 
 import java.io.File;
@@ -102,10 +103,21 @@ public class FileTest {
     @Test
     public void testRefer() {
     	String path = "D:\\33.json";
-    	List<PageCompMetadata> list = TmpUtil.build(FileUtil.readUtf8String(path));
+    	List<PageCompMetadata> list = TmpUtil.buildPageCompMetadatas(FileUtil.readUtf8String(path));
     	System.out.println(list.size());
     	for (PageCompMetadata pageCompMetadata : list) {
 			System.out.println(pageCompMetadata.getMeta().getCode() + "----" + pageCompMetadata.getReference().getPageFlow());
+		}
+    	//System.out.println(list);
+    }
+    
+    @Test
+    public void testPageFlowCompRefer() {
+    	String path = "D:\\pageFlowComp1.json";
+    	List<PageFlowCompMetadata> list = TmpUtil.buildPageFlowCompMetadatas(FileUtil.readUtf8String(path));
+    	System.out.println(list.size());
+    	for (PageFlowCompMetadata pageCompMetadata : list) {
+			System.out.println(pageCompMetadata.getMeta().getCode()+"--"+pageCompMetadata.getMeta().getName() + "----" + pageCompMetadata.getReference().getService());
 		}
     	//System.out.println(list);
     }
