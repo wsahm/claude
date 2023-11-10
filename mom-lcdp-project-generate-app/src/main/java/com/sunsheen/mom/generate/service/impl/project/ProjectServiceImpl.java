@@ -729,30 +729,4 @@ public class ProjectServiceImpl implements ProjectService {
         File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toFile();
         FileUtil.writeString(JSON.toJSONString(oml), file, CharsetUtil.CHARSET_UTF_8);
     }
-
-    private void fileAdd(MultipartFile file, File file1) {
-        if (file1.exists()) {
-            // 存再就删除
-            FileUtil.del(file1);
-        }
-        try {
-            file.transferTo(file1);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    private File createTmp(MultipartFile file, String projectPath) {
-        File tmpFile = Paths.get(projectPath, ProjectConstants.SAVE_TMP_DIR, file.getOriginalFilename()).toFile();
-        if (tmpFile.exists()) {
-            // 存再就删除
-            FileUtil.del(tmpFile);
-        }
-        try {
-            file.transferTo(tmpFile);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        return ZipUtil.unzip(tmpFile, Paths.get(projectPath, ProjectConstants.SAVE_TMP_DIR).toFile());
-    }
 }

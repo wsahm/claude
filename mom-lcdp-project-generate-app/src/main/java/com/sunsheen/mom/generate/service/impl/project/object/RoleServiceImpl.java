@@ -12,6 +12,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.RoleService;
@@ -53,7 +54,7 @@ public class RoleServiceImpl implements RoleService {
                     .map(SceneMetadata::getSource)
                     .map(SceneMetadata.Source::getFlowData)
                     .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new SceneMetadata.FlowData()).getRole();
+                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getRole();
                     }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,

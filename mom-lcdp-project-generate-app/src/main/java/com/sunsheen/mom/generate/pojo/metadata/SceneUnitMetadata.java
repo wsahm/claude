@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.pojo.metadata;
 
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import lombok.Data;
 
 import java.util.HashMap;
@@ -20,7 +21,15 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnit
     @Data
     public static class Source extends BaseMetadata.Source {
 
+        /**
+         * 工作流原始数据
+         */
         private Map<String, Object> flow;
+
+        /**
+         * 工作流数据
+         */
+        private Map<String, FlowDataMetadata> flowData;
 
         /**
          * 主业务对象
@@ -30,6 +39,7 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnit
         public Source() {
             flow = new HashMap<>();
             mainBizObject = new HashMap<>();
+            flowData = new HashMap<>();
         }
     }
 

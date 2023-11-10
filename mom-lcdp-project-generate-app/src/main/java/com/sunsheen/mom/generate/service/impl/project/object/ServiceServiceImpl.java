@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ServiceService;
@@ -46,8 +47,8 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful getAll(String projectName, String parentCode) {
-        List<SceneMetadata.Service> codes = new ArrayList<>();
-        List<SceneMetadata.Service> services = new ArrayList<>();
+        List<FlowDataMetadata.Service> codes = new ArrayList<>();
+        List<FlowDataMetadata.Service> services = new ArrayList<>();
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
@@ -58,7 +59,7 @@ public class ServiceServiceImpl implements ServiceService {
                     .map(SceneMetadata::getSource)
                     .map(SceneMetadata.Source::getFlowData)
                     .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new SceneMetadata.FlowData()).getService();
+                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getService();
                     }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
@@ -75,7 +76,7 @@ public class ServiceServiceImpl implements ServiceService {
         codes.addAll(services);
         List<ServiceDto> serviceDtos = new ArrayList<>();
 
-        for (SceneMetadata.Service service : codes) {
+        for (FlowDataMetadata.Service service : codes) {
             String code = service.getCode();
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
                     ProjectConstants.OBJECT_DIRECTORY, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
@@ -103,7 +104,6 @@ public class ServiceServiceImpl implements ServiceService {
         if (file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("服务接口对象已存在[根据物质编码检测],无法新增").build();
         }
-
         long dateTime = DateUtil.current();
         //组装meta
         ServiceMetadata.Meta meta = BeanUtil.copyProperties(serviceDto, ServiceMetadata.Meta.class);

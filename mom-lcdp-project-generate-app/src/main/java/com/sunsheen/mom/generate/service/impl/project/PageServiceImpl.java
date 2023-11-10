@@ -16,6 +16,7 @@ import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -54,7 +55,7 @@ public class PageServiceImpl implements PageService {
         String name = addDto.getName();
         //创建场景文件夹和文件
         OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = createPage(projectName, ref.getBelong(), addDto.getParentCode(), code);
+        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code, code + ProjectConstants.SUFFIX_PAGE_INFO);
         //将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -103,17 +104,5 @@ public class PageServiceImpl implements PageService {
         //删除.oml文件内容
         OmlMetadata.Reference reference = OmlUtil.delete(rootPath, projectName, code);
         return Restful.builder().msg("页面[" + reference.getName() + "]删除成功").build();
-    }
-
-    private File createPage(String projectName, String sceneCode, String sceneUnitCode, String pageCode) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-                sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
-        FileUtil.mkParentDirs(file);
-        try {
-            file.createNewFile();
-            return file;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 }

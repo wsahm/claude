@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
-import com.alibaba.fastjson2.annotation.JSONField;
+import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,4 +27,7 @@ public class SceneUnitDto {
 
     @Schema(title = "主业务对象")
     private Map<String, Object> mainBizObject;
+
+    @Schema(title = "工作流数据")
+    private Map<String, FlowDataDto> flowData;
 }

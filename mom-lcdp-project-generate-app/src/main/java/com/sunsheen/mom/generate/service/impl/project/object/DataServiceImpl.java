@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DataService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -53,7 +54,7 @@ public class DataServiceImpl implements DataService {
                     .map(SceneMetadata::getSource)
                     .map(SceneMetadata.Source::getFlowData)
                     .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new SceneMetadata.FlowData()).getData();
+                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getData();
                     }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,

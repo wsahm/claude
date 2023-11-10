@@ -7,29 +7,27 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -70,7 +68,7 @@ public class SceneServiceImpl implements SceneService {
         String code = addDto.getCode();
         String name = addDto.getName();
         //创建场景文件夹和文件
-        File sceneInfo = createScene(projectName, code);
+        File sceneInfo = ProjectUtil.createFile(rootPath, projectName, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
         //将场景信息文件写入到.scen.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -101,7 +99,7 @@ public class SceneServiceImpl implements SceneService {
         SceneMetadata.Source source = sceneMetadata.getSource();
         source.setArguments(sceneDto.getArguments());
         source.setFlow(sceneDto.getFlow());
-        source.setFlowData(transformFlowData(sceneDto.getFlowData()));
+        source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneDto.getFlowData()));
         source.setPreScene(sceneDto.getPreScene());
         source.setAssociateDomain(sceneDto.getAssociateDomain());
         source.setMainBizDomain(sceneDto.getMainBizDomain());
@@ -150,101 +148,7 @@ public class SceneServiceImpl implements SceneService {
         sceneDto.setAssociateDomain(source.getAssociateDomain());
         sceneDto.setMainBizDomain(source.getMainBizDomain());
         sceneDto.setMainBizObject(source.getMainBizObject());
-        Map<String, SceneMetadata.FlowData> maps = source.getFlowData();
-        Map<String, FlowDataDto> results = new HashMap<>();
-        for (String key : maps.keySet()) {
-            SceneMetadata.FlowData flowData = maps.get(key);
-            FlowDataDto flowDataDto = new FlowDataDto();
-            flowDataDto.setData(flowData.getData().stream()
-                    .map(s -> {
-                        File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                                ProjectConstants.OBJECT_DIRECTORY, s + ProjectConstants.SUFFIX_DATA_INFO).toFile();
-                        return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
-                    }).map(s -> {
-                        DataMetadata dataMetadata = JSON.parseObject(s, DataMetadata.class);
-                        DataDto dataDto = BeanUtil.copyProperties(dataMetadata.getMeta(), DataDto.class);
-                        List<DataDto.Attribute> attributes = BeanUtil.copyToList(dataMetadata.getSource().getAttribute(), DataDto.Attribute.class);
-                        dataDto.setAttributes(attributes);
-                        return dataDto;
-                    }).collect(Collectors.toList()));
-
-            flowDataDto.setRole(flowData.getRole().stream()
-                    .map(s -> {
-                        File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                                ProjectConstants.OBJECT_DIRECTORY, s + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
-                        return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
-                    }).map(s -> {
-                        RoleMetadata roleMetadata = JSON.parseObject(s, RoleMetadata.class);
-                        RoleDto dataDto = BeanUtil.copyProperties(roleMetadata.getMeta(), RoleDto.class);
-                        return dataDto;
-                    }).collect(Collectors.toList()));
-
-            flowDataDto.setService(flowData.getService().stream()
-                    .map(service -> {
-                        String c = service.getCode();
-                        File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                                ProjectConstants.OBJECT_DIRECTORY, c + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
-                        String text = FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
-                        ServiceMetadata serviceMetadata = JSON.parseObject(text, ServiceMetadata.class);
-                        ServiceDto serviceDto = BeanUtil.copyProperties(serviceMetadata.getMeta(), ServiceDto.class);
-                        List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(serviceMetadata.getSource().getAttribute(), ServiceDto.Attribute.class);
-                        serviceDto.setType(service.getType());
-                        serviceDto.setAttributes(attributes);
-                        return serviceDto;
-                    }).collect(Collectors.toList()));
-            results.put(key, flowDataDto);
-        }
-        sceneDto.setFlowData(results);
+        sceneDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
         return Restful.builder().msg("读取场景内容成功").data(sceneDto).build();
     }
-
-
-    private Map<String, SceneMetadata.FlowData> transformFlowData(Map<String, FlowDataDto> map) {
-        Map<String, SceneMetadata.FlowData> saveMap = new HashMap<>();
-        for (String key : map.keySet()) {
-            FlowDataDto flowDataDto = map.get(key);
-            saveMap.put(key, transformFlowData(flowDataDto));
-        }
-        return saveMap;
-    }
-
-    private SceneMetadata.FlowData transformFlowData(FlowDataDto flowDataDto) {
-        List<SceneMetadata.Service> code1 = flowDataDto.getService().stream()
-                .map(Objects::nonNull)
-                .map(serviceDto -> {
-                    return BeanUtil.copyProperties(serviceDto, SceneMetadata.Service.class);
-                })
-                .collect(Collectors.toList());
-        List<String> code2 = flowDataDto.getData().stream()
-                .map(DataDto::getCode)
-                .collect(Collectors.toList());
-        List<String> code3 = flowDataDto.getRole().stream()
-                .map(RoleDto::getCode)
-                .collect(Collectors.toList());
-        SceneMetadata.FlowData save = new SceneMetadata.FlowData();
-        save.setService(code1);
-        save.setData(code2);
-        save.setRole(code3);
-        return save;
-    }
-
-    /**
-     * 创建场景目录和文件
-     *
-     * @return 场景.scen.info文件
-     */
-    private File createScene(String projecNamet, String sceneCode) {
-        File file = Paths.get(rootPath, projecNamet, ProjectConstants.BIZ_PARENT_FOLDER,
-                sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
-        //创建场景文件夹
-        FileUtil.mkParentDirs(file);
-        //创建场景文件
-        try {
-            file.createNewFile();
-            return file;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
 }

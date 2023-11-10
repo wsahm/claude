@@ -5,8 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Map;
-
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -19,5 +17,5 @@ public class PageFlowSaveDto {
     private String projectName;
 
     @Schema(title = "页面逻辑流内容文件")
-    private Map<String, Object> pageDto;
+    private PageFlowDto pageFlowDto;
 }

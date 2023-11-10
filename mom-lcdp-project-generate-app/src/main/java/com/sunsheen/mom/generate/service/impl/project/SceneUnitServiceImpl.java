@@ -10,6 +10,8 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
+import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
@@ -17,11 +19,14 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
+import java.util.Map;
 
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
@@ -44,7 +49,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String name = addDto.getName();
         String code = addDto.getCode();
         //新建场景单元的文件和文件夹
-        File file = createSceneUnit(projectName, addDto.getParentCode(), code);
+        File file = ProjectUtil.createFile(rootPath, projectName, addDto.getParentCode(), code, code + ProjectConstants.SUFFIX_UNIT_INFO);
         //将信息写入场景单元文件
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -88,6 +93,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         //组装source
         SceneUnitMetadata.Source source = unit.getSource();
         source.setFlow(sceneUnit.getFlow());
+        source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
         source.setMainBizObject(sceneUnit.getMainBizObject());
         //从source中读取出来解析完放入ref
         SceneUnitMetadata.Reference reference = unit.getReference();
@@ -115,31 +121,28 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         SceneUnitMetadata.Source source = unitMetadata.getSource();
         unitDto.setFlow(source.getFlow());
         unitDto.setMainBizObject(source.getMainBizObject());
+        unitDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
         return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
     }
 
     @Override
     public Restful getRef(String projectName, String code) {
-
-        return null;
-    }
-
-    /**
-     * 创建场景目录和文件
-     *
-     * @return 场景单元.unit.info文件
-     */
-    private File createSceneUnit(String projectName, String sceneCode, String sceneUnitCode) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-                sceneUnitCode, sceneUnitCode + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
-        //创建场景文件夹
-        FileUtil.mkParentDirs(file);
-        //创建场景文件
-        try {
-            file.createNewFile();
-            return file;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        TileViewDto tileViewDto = new TileViewDto();
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        for (String key : referenceMap.keySet()) {
+            OmlMetadata.Reference reference = referenceMap.get(key);
+            String belong = reference.getBelong();
+            if (belong.equals(code)) {
+                if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                    ViewDto viewDto = new ViewDto(reference.getCode(), reference.getName());
+                    tileViewDto.getPage().add(viewDto);
+                } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                    ViewDto viewDto = new ViewDto(reference.getCode(), reference.getName());
+                    tileViewDto.getPageFlow().add(viewDto);
+                }
+            }
         }
+        return Restful.builder().msg("获取关系数据成功").data(tileViewDto).build();
     }
 }

@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.pojo.metadata;
 
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import lombok.AllArgsConstructor;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -63,7 +63,7 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
         /**
          * 工作流数据
          */
-        private Map<String, FlowData> flowData;
+        private Map<String, FlowDataMetadata> flowData;
 
         /**
          * 业务对象
@@ -78,7 +78,7 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
         /**
          * 对象数据集合
          */
-        private FlowData objectData;
+        private FlowDataMetadata objectData;
 
         public Source() {
             arguments = new HashMap<>();
@@ -88,29 +88,7 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
             flowData = new HashMap<>();
             mainBizObject = new HashMap<>();
             preScene = new HashMap<>();
-            objectData = new FlowData();
+            objectData = new FlowDataMetadata();
         }
-    }
-
-    @Data
-    public static class FlowData {
-        private List<String> role;
-
-        private List<String> data;
-
-        private List<Service> Service;
-
-        public FlowData() {
-            role = new ArrayList<>();
-            data = new ArrayList<>();
-            Service = new ArrayList<>();
-        }
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class Service {
-        String code;
-        String type;
     }
 }

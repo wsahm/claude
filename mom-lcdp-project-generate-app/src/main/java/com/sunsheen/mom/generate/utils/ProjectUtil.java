@@ -5,8 +5,11 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
@@ -38,7 +41,7 @@ public class ProjectUtil {
             SceneMetadata.Source se = sceneMetadata.getSource();
 
             if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                se.getObjectData().getService().add(new SceneMetadata.Service(code, serviceType));
+                se.getObjectData().getService().add(new FlowDataMetadata.Service(code, serviceType));
             } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
                 se.getObjectData().getData().add(code);
             } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
@@ -46,9 +49,9 @@ public class ProjectUtil {
             }
             if (i > 0) {
                 //修改flowData数据
-                se.getFlowData().computeIfAbsent(sceneCodes.get(i - 1), k -> new SceneMetadata.FlowData());
+                se.getFlowData().computeIfAbsent(sceneCodes.get(i - 1), k -> new FlowDataMetadata());
                 if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                    se.getFlowData().get(sceneCodes.get(i - 1)).getService().add(new SceneMetadata.Service(code, serviceType));
+                    se.getFlowData().get(sceneCodes.get(i - 1)).getService().add(new FlowDataMetadata.Service(code, serviceType));
                 } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
                     se.getFlowData().get(sceneCodes.get(i - 1)).getData().add(code);
                 } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
@@ -58,4 +61,29 @@ public class ProjectUtil {
             FileUtil.writeString(JSON.toJSONString(sceneMetadata), scene, CharsetUtil.CHARSET_UTF_8);
         }
     }
+
+
+    /**
+     * 新建创建文件
+     *
+     * @param rootPath    工作空间地址
+     * @param projectName 工程名字
+     * @param codes       文件地址,由物质编码组成,全路径(场景物质编码/场景单元/文件名字)
+     * @return
+     */
+    public static File createFile(String rootPath, String projectName, String... codes) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
+        for (String code : codes) {
+            path = Paths.get(path.toString(), code);
+        }
+        File file = path.toFile();
+        FileUtil.mkParentDirs(file);
+        try {
+            file.createNewFile();
+            return file;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }
