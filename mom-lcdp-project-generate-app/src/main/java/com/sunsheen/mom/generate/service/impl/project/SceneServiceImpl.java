@@ -22,7 +22,6 @@ import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +66,7 @@ public class SceneServiceImpl implements SceneService {
         String projectName = addDto.getProjectName();
         String code = addDto.getCode();
         String name = addDto.getName();
+        String parentCode = addDto.getParentCode();
         //创建场景文件夹和文件
         File sceneInfo = ProjectUtil.createFile(rootPath, projectName, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
         //将场景信息文件写入到.scen.info文件内
@@ -76,14 +76,19 @@ public class SceneServiceImpl implements SceneService {
         meta.setCreateTime(dateTime);
         meta.setUpdateTime(dateTime);
         SceneMetadata.Reference reference = new SceneMetadata.Reference();
-        reference.setBelong(addDto.getParentCode());
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        reference.setBelong(parentCode);
+        String belongDomain = OmlUtil.findBelongDomain(omlMetadata, parentCode);
+        String belongSubDomain = OmlUtil.findBelongSubDomain(omlMetadata, parentCode);
+        reference.setBelongDomain(belongDomain);
+        reference.setBelongSubDomain(belongSubDomain);
         SceneMetadata sceneMetadata = new SceneMetadata();
         sceneMetadata.setMeta(meta);
         sceneMetadata.setReference(reference);
         sceneMetadata.setSource(new SceneMetadata.Source());
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), sceneInfo, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
-        OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+        OmlUtil.add(rootPath, projectName, code, name, parentCode);
         return Restful.builder().msg("场景新建[" + name + "]成功").data(addDto).build();
     }
 

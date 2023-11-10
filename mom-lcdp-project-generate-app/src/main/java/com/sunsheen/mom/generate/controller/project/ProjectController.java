@@ -3,8 +3,8 @@ package com.sunsheen.mom.generate.controller.project;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,8 +15,10 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * @author wutengda
@@ -47,7 +49,7 @@ public class ProjectController {
     public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
         return projectService.create(projectCreateDto);
     }
-    
+
     @Operation(summary = "修改项目")
     @PutMapping("update")
     public Restful update(@RequestBody ProjectCreateDto projectCreateDto) {
@@ -73,16 +75,12 @@ public class ProjectController {
         return projectService.view(projectName, type);
     }
 
-    @CheckProjectExist(validated = false)
     @Operation(summary = "下载hkp文件")
     @GetMapping("/{filename:.+\\.hpk}")
-    public ResponseEntity downHpk(@PathVariable String filename) {
-        Restful<Path> pathRestful = projectService.zipHpk(filename);
-        if (pathRestful.getCode() == Restful.CODE_ERROR) {
-            return ResponseEntity.ok().body(pathRestful.getMsg());
-        }
+    public ResponseEntity downHpk(@PathVariable String filename, @RequestParam List<String> codes) {
+        Restful<File> restful = projectService.zipHpk(filename, codes);
         // 创建文件资源
-        Resource resource = new FileSystemResource(pathRestful.getData().toFile());
+        Resource resource = new FileSystemResource(restful.getData());
         // 设置响应头
         HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
@@ -97,7 +95,7 @@ public class ProjectController {
         }
         return ResponseEntity.status(500).body(null);
     }
-    
+
     @Operation(summary = "出码")
     @PostMapping("compile/{projectName}")
     public Restful complie(@PathVariable("projectName") String prjectName) {

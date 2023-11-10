@@ -1,11 +1,11 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 
-import java.nio.file.Path;
+import java.io.File;
+import java.util.List;
 
 /**
  * @author wutengda
@@ -44,7 +44,7 @@ public interface ProjectService {
      * @param filename
      * @return
      */
-    Restful<Path> zipHpk(String filename);
+    Restful<File> zipHpk(String filename, List<String> codes);
 
     /**
      * 工程视图

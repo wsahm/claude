@@ -52,7 +52,7 @@ public class DomainServiceImpl implements DomainService {
                     domainVos.add(domainVo);
                 }
             } else if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-                String code = map.get(key).getReference().belong;
+                String code = map.get(key).getReference().getBelong();
                 DomainVo dv = CollUtil.findOneByField(domainVos, "code", code);
                 if (dv == null) {
                     dv = BeanUtil.copyProperties(map.get(code).getMeta(), DomainVo.class);
