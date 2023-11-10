@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -36,11 +37,14 @@ public class SceneServiceImpl implements SceneService {
 
     private final GlobalProperties globalProperties;
 
+    private final DomainService domainService;
+
     private final String rootPath;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService) {
+    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
+        this.domainService = domainService;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -78,8 +82,8 @@ public class SceneServiceImpl implements SceneService {
         SceneMetadata.Reference reference = new SceneMetadata.Reference();
         OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
         reference.setBelong(parentCode);
-        String belongDomain = OmlUtil.findBelongDomain(omlMetadata, parentCode);
-        String belongSubDomain = OmlUtil.findBelongSubDomain(omlMetadata, parentCode);
+        String belongDomain = domainService.findBelongDomain(projectName, parentCode).getData();
+        String belongSubDomain = domainService.findBelongSubDomain(projectName, parentCode).getData();
         reference.setBelongDomain(belongDomain);
         reference.setBelongSubDomain(belongSubDomain);
         SceneMetadata sceneMetadata = new SceneMetadata();
@@ -111,9 +115,9 @@ public class SceneServiceImpl implements SceneService {
         source.setMainBizObject(sceneDto.getMainBizObject());
         //从source中读取出来解析完放入ref
         SceneMetadata.Reference reference = sceneMetadata.getReference();
-        reference.setPreScene(source.getPreScene().get("code").toString());
-        reference.setMainBizDomain(source.getMainBizDomain().get("code").toString());
-        reference.setMainBizObject(source.getMainBizObject().get("code").toString());
+        reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
+        reference.setMainBizDomain(source.getMainBizDomain().getOrDefault("code", "").toString());
+        reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
         List<String> associateDomain = source.getAssociateDomain().stream()
                 .map(map -> map.get("code"))
                 .filter(Objects::nonNull)

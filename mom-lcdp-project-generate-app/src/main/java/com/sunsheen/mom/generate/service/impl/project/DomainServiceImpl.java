@@ -9,10 +9,12 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.DomainCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.vo.DomainVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
+import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -42,20 +44,23 @@ public class DomainServiceImpl implements DomainService {
     public Restful get(String projectName) {
         File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         String text = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
-        Map<String, DomainMetadata> map = JSON.parseObject(text, Map.class);
+        Map<String, Object> map = JSON.parseObject(text, Map.class);
+
         List<DomainVo> domainVos = new ArrayList<>();
         for (String key : map.keySet()) {
-            BaseMetadata.Meta meta = map.get(key).getMeta();
+            DomainMetadata domainMetadata = JSON.parseObject(map.get(key).toString(), DomainMetadata.class);
+            BaseMetadata.Meta meta = domainMetadata.getMeta();
             DomainVo domainVo = BeanUtil.copyProperties(meta, DomainVo.class);
             if (key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
                 if (!domainVos.contains(domainVo)) {
                     domainVos.add(domainVo);
                 }
             } else if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-                String code = map.get(key).getReference().getBelong();
+                String code = domainMetadata.getReference().getBelong();
                 DomainVo dv = CollUtil.findOneByField(domainVos, "code", code);
                 if (dv == null) {
-                    dv = BeanUtil.copyProperties(map.get(code).getMeta(), DomainVo.class);
+                    DomainMetadata dm = JSON.parseObject(map.get(code).toString(), DomainMetadata.class);
+                    dv = BeanUtil.copyProperties(dm.meta, DomainVo.class);
                     domainVos.add(dv);
                 }
                 dv.addChild(domainVo);
@@ -64,5 +69,39 @@ public class DomainServiceImpl implements DomainService {
         return Restful.builder().msg("查询成功").data(domainVos).build();
     }
 
+
+    public Restful<String> findBelongDomain(String projectName, String code) {
+        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        String domainText = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
+        Map<String, Object> domainMap = JSON.parseObject(domainText, Map.class);
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        return Restful.<String>builder().data(findBelongDomain(domainMap, omlMetadata, code)).build();
+    }
+
+    public Restful<String> findBelongSubDomain(String projectName, String code) {
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        return Restful.<String>builder().data(findBelongSubDomain(omlMetadata, code)).build();
+    }
+
+    private String findBelongSubDomain(OmlMetadata omlMetadata, String code) {
+        if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            return code;
+        }
+        String belong = omlMetadata.getReference().get(code).getBelong();
+        return findBelongSubDomain(omlMetadata, belong);
+    }
+
+
+    private String findBelongDomain(Map<String, Object> domainMap, OmlMetadata omlMetadata, String code) {
+        if (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+            return code;
+        }
+        if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(code).toString(), DomainMetadata.class);
+            return domainMetadata.getReference().getBelong();
+        }
+        String belong = omlMetadata.getReference().get(code).getBelong();
+        return findBelongDomain(domainMap, omlMetadata, belong);
+    }
 
 }

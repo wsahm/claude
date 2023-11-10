@@ -10,4 +10,8 @@ public interface DomainService {
     Restful create(DomainCreateDto dto);
 
     Restful get(String projectName);
+
+    Restful<String> findBelongDomain(String projectName, String code);
+
+    Restful<String> findBelongSubDomain(String projectName, String code);
 }

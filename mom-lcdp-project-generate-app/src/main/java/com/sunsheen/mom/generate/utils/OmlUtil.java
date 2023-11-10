@@ -52,21 +52,4 @@ public class OmlUtil {
         String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
         FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
     }
-
-
-    public static String findBelongDomain(OmlMetadata omlMetadata, String code) {
-        if (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
-            return code;
-        }
-        String belong = omlMetadata.getReference().get(code).getBelong();
-        return findBelongDomain(omlMetadata, belong);
-    }
-
-    public static String findBelongSubDomain(OmlMetadata omlMetadata, String code) {
-        if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-            return code;
-        }
-        String belong = omlMetadata.getReference().get(code).getBelong();
-        return findBelongDomain(omlMetadata, belong);
-    }
 }
