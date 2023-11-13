@@ -29,7 +29,7 @@ public class PageFlowMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetada
 
         private Map<String, Object> nodesDescription;
 
-        private Map<String, Object> returnJson;
+        private Map<String, Object> returnJSON;
 
         private Map<String, Object> judgeIndex;
     }

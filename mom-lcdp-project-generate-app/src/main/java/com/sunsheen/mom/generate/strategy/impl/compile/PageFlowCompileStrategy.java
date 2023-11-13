@@ -22,7 +22,7 @@ import java.util.Optional;
 @Service(ProjectConstants.SUFFIX_PFLO_INFO)
 public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata> {
 
-    private static final String PAGE_FLOW_RETURN_JSON = "returnJson";
+    private static final String PAGE_FLOW_RETURN_JSON = "returnJSON";
     private static final String PAGE_FLOW_NODES = "nodes";
     private static final String PAGE_FLOW_ARGUMENTS = "flowArgumentsData";
     private static final String PAGE_FLOW_ATTRS = "attrs";
