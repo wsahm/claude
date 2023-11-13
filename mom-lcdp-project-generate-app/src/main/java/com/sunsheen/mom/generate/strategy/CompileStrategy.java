@@ -5,6 +5,10 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 场景,场景单元,页面,页面逻辑流等相关文件编译接口
@@ -17,5 +21,9 @@ public interface CompileStrategy<T extends BaseMetadata> {
         String content = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         T metadata = JSON.parseObject(content, clazz);
         return metadata;
+    }
+
+    default T analyzeCompMetadata(String json) {
+        return null;
     }
 }

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
@@ -252,5 +253,29 @@ public class OmlUtil {
         referenceMap.remove(oldCode);
         writeOml(omlMetadata, rootPath, projectName);
         return keys;
+    }
+
+    /**
+     * 更新引用关系:页面逻辑流和虚服务引用
+     * 仅用于页面和页面逻辑流
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名
+     * @param code        物质编码
+     * @param pageFlow    页面逻辑流
+     * @param service     虚服务
+     */
+    public static void updReferenceByPageAndPageFlow(String rootPath, String projectName, String code, Set<String> pageFlow, Set<String> service) {
+        if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && !code.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+            throw new IllegalArgumentException("此方法为页面和页面逻辑流服务");
+        }
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        if (CollUtil.isNotEmpty(pageFlow)) {
+            omlMetadata.getReference().get(code).setPageFlow(new ArrayList<>(pageFlow));
+        }
+        if (CollUtil.isNotEmpty(service)) {
+            omlMetadata.getReference().get(code).setService(new ArrayList<>(service));
+        }
+        writeOml(omlMetadata, rootPath, projectName);
     }
 }

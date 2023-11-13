@@ -13,25 +13,37 @@ import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageService;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.*;
 
 @Service
 public class PageServiceImpl implements PageService {
 
     private final GlobalProperties globalProperties;
 
+    private final ApplicationContext applicationContext;
+
+    private final CompileStrategy<PageMetadata> compileStrategy;
+
     private final String rootPath;
 
-    public PageServiceImpl(GlobalProperties globalProperties) {
+    public PageServiceImpl(GlobalProperties globalProperties, ApplicationContext applicationContext,
+                           @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
         this.globalProperties = globalProperties;
+        this.applicationContext = applicationContext;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.compileStrategy = compileStrategy;
     }
 
     @Override
@@ -87,7 +99,21 @@ public class PageServiceImpl implements PageService {
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
         PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
+        //存储源数据
         pageMetadata.setSource(source);
+        //存储页面构件信息
+        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
+        List<PageCompMetadata> pageCompMetadata = pm.getComponent();
+        pageMetadata.setComponent(pageCompMetadata);
+        //将关系映射文件写入写入oml文件
+        Set<String> pageFlow = new HashSet<>();
+        Set<String> service = new HashSet<>();
+        for (PageCompMetadata pcm : pageCompMetadata) {
+            pageFlow.addAll(Optional.ofNullable(pcm.getReference().getPageFlow()).orElse(new ArrayList<>()));
+            service.addAll(Optional.ofNullable(pcm.getReference().getService()).orElse(new ArrayList<>()));
+        }
+        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, pageFlow, service);
+        //写入文件
         FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("页面[" + code + "]保存成功").build();
     }

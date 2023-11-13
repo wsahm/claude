@@ -1,26 +1,20 @@
 package com.sunsheen.mom.generate.test;
 
 import cn.hutool.core.io.FileUtil;
+import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.core.io.support.PropertiesLoaderUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
-import com.alibaba.druid.sql.ast.SQLStructDataType.Field;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
-import com.sunsheen.mom.generate.utils.TmpUtil;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
-import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
 import java.util.regex.Matcher;
 
 /**
@@ -28,6 +22,7 @@ import java.util.regex.Matcher;
  * @Date 2023年7月7日
  * @Type FileTest
  */
+@SpringBootTest
 public class FileTest {
 
     @Test
@@ -80,45 +75,38 @@ public class FileTest {
         sceneCode = sceneCode.substring(3, 19);
         System.out.println(sceneCode);
     }
-    
-    @Test 
+
+    @Test
     public void ls() {
-    	String dstPath = "D:\\MOM-LowCodePlatform\\newtest";
-    	System.out.println(getFiles(dstPath));
+        String dstPath = "D:\\MOM-LowCodePlatform\\newtest";
+        System.out.println(getFiles(dstPath));
     }
-    
+
     private List<File> getFiles(String dstPath) {
-		File[] list = FileUtil.ls(dstPath);
-		List<File> result = new ArrayList<>();
-		for (File file : list) {
-			if (file.isDirectory()) {
-				result.addAll(getFiles(file.getAbsolutePath()));
-			}
-			result.add(file);
-		}
-		
-		return result;
-	}
-    
-    @Test
-    public void testRefer() {
-    	String path = "D:\\33.json";
-    	List<PageCompMetadata> list = TmpUtil.buildPageCompMetadatas(FileUtil.readUtf8String(path));
-    	System.out.println(list.size());
-    	for (PageCompMetadata pageCompMetadata : list) {
-			System.out.println(pageCompMetadata.getMeta().getCode() + "----" + pageCompMetadata.getReference().getPageFlow());
-		}
-    	//System.out.println(list);
+        File[] list = FileUtil.ls(dstPath);
+        List<File> result = new ArrayList<>();
+        for (File file : list) {
+            if (file.isDirectory()) {
+                result.addAll(getFiles(file.getAbsolutePath()));
+            }
+            result.add(file);
+        }
+
+        return result;
     }
-    
+
+    @Autowired
+    CompileStrategy<PageFlowMetadata> compileStrategy;
+
     @Test
-    public void testPageFlowCompRefer() {
-    	String path = "D:\\pageFlowComp1.json";
-    	List<PageFlowCompMetadata> list = TmpUtil.buildPageFlowCompMetadatas(FileUtil.readUtf8String(path));
-    	System.out.println(list.size());
-    	for (PageFlowCompMetadata pageCompMetadata : list) {
-			System.out.println(pageCompMetadata.getMeta().getCode()+"--"+pageCompMetadata.getMeta().getName() + "----" + pageCompMetadata.getReference().getService());
-		}
-    	//System.out.println(list);
+    public void testPageFlowCompRefer1() {
+        String path = "/Users/wu_tengda/Downloads/pageFlowComp2.json";
+        PageFlowMetadata pageFlowMetadata = compileStrategy.analyzeCompMetadata(FileUtil.readUtf8String(path));
+
+        System.out.println(pageFlowMetadata.getComponent().size());
+        for (PageFlowCompMetadata pageCompMetadata : pageFlowMetadata.getComponent()) {
+            System.out.println(pageCompMetadata.getMeta().getCode() + "--" + pageCompMetadata.getMeta().getName() + "----" + pageCompMetadata.getReference().getService());
+        }
+        //System.out.println(list);
     }
 }

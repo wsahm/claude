@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -52,8 +51,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -202,15 +201,15 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.builder().msg("工程目录修改成功").build();
     }
 
-	@Override
+    @Override
     public Restful build(String projectName) {
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         return Restful.builder().msg("工程编译成功").build();
     }
 
-	@Override
+    @Override
     public Restful compile(String projectName) {
-    	deleteOldResource(projectName);
+        deleteOldResource(projectName);
         Map<String, Object> result = assembleCompileJson(projectName);
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
@@ -219,18 +218,18 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-	 * @param projectName
-	 */
-	private void deleteOldResource(String projectName) {
-		String webPath = Paths.get(rootPath,projectName,ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
-		File[] files = FileUtil.ls(webPath);
-		for (File file : files) {
-			FileUtil.del(file);
-		}
-		
-	}
-	
-	/**
+     * @param projectName
+     */
+    private void deleteOldResource(String projectName) {
+        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
+        File[] files = FileUtil.ls(webPath);
+        for (File file : files) {
+            FileUtil.del(file);
+        }
+
+    }
+
+    /**
      * 组装出码json
      *
      * @param projectName
@@ -298,7 +297,7 @@ public class ProjectServiceImpl implements ProjectService {
         resultMap.put("pagePath", pagePathMap);
         return resultMap;
     }
-	
+
     /**
      * 出码
      *
@@ -431,7 +430,6 @@ public class ProjectServiceImpl implements ProjectService {
         return result;
     }
 
-    
 
     /**
      * 获取页面数据
@@ -449,7 +447,6 @@ public class ProjectServiceImpl implements ProjectService {
             return new PageMetadata();
         }
         String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
-
         return JSONUtil.toBean(content, PageMetadata.class);
     }
 
@@ -562,25 +559,13 @@ public class ProjectServiceImpl implements ProjectService {
 
     private void deleteTmpFile(String projectName) {
         File tmp = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toFile();
-        ExecutorService executorService = Executors.newSingleThreadExecutor();
-        executorService.execute(new Runnable() {
+        ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
+        scheduledExecutorService.schedule((new Runnable() {
             @Override
             public void run() {
-                Boolean noStop = true;
-                while (noStop) {
-                    try {
-                        // 3分钟后删除临时文件
-                        TimeUnit.SECONDS.sleep(60 * 1000);
-                        if (FileUtil.clean(tmp)) {
-                            noStop = false;
-                        }
-                    } catch (InterruptedException | IORuntimeException e) {
-                        e.printStackTrace();
-                        logger.error("删除应用文件出错-" + e.getMessage());
-                    }
-                }
+                FileUtil.clean(tmp);
             }
-        });
+        }), 60, TimeUnit.SECONDS);
     }
 
     /**

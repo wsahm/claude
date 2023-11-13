@@ -13,14 +13,18 @@ import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageFlowService;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.*;
 
 @Service
 public class PageFlowServiceImpl implements PageFlowService {
@@ -29,8 +33,12 @@ public class PageFlowServiceImpl implements PageFlowService {
 
     private final String rootPath;
 
-    public PageFlowServiceImpl(GlobalProperties globalProperties) {
+    private final CompileStrategy<PageFlowMetadata> compileStrategy;
+
+    public PageFlowServiceImpl(GlobalProperties globalProperties,
+                               @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy) {
         this.globalProperties = globalProperties;
+        this.compileStrategy = compileStrategy;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -88,6 +96,17 @@ public class PageFlowServiceImpl implements PageFlowService {
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
         PageFlowMetadata.Source source = BeanUtil.copyProperties(pageFlowDto, PageFlowMetadata.Source.class);
         pageFlowMetadata.setSource(source);
+        //解析逻辑流构件关系
+        PageFlowMetadata pfm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source));
+        List<PageFlowCompMetadata> pageFlowCompMetadataList = pfm.getComponent();
+        pageFlowMetadata.setComponent(pageFlowCompMetadataList);
+        //将关系映射文件写入写入oml文件
+        Set<String> service = new HashSet<>();
+        for (PageFlowCompMetadata pfcm : pageFlowCompMetadataList) {
+            service.addAll(Optional.ofNullable(pfcm.getReference().getService()).orElse(new ArrayList<>()));
+        }
+        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, null, service);
+
         FileUtil.writeString(JSON.toJSONString(pageFlowMetadata), file, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("页面逻辑流[" + code + "]保存成功").build();
     }
