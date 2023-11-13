@@ -402,7 +402,8 @@ public class ProjectServiceImpl implements ProjectService {
                 Map<String, String> router = new HashMap<>();
                 router.put("router", sceneCode + "-" + sceneUnitCode + "-" + code);
                 validPageComponetsTree.put("meta", router);
-                validPageComponetsTree.put("fileName", pageName);
+                // validPageComponetsTree.put("fileName", pageName);
+                validPageComponetsTree.put("fileName", code);
                 componentsTree.add(validPageComponetsTree);
             }
             // 这部分是公有数据
