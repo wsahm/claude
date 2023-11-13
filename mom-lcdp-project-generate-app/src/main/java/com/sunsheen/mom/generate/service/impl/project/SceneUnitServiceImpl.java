@@ -24,7 +24,6 @@ import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.Map;
 
@@ -76,8 +75,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
-        OmlMetadata.Reference reference = OmlUtil.delete(rootPath, projectName, code);
-        return Restful.builder().msg("场景单元[" + reference.getName() + "]删除成功").build();
+        OmlUtil.delete(rootPath, projectName, code);
+        return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
     }
 
     @Override

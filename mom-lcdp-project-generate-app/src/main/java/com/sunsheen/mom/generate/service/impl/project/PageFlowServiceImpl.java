@@ -102,7 +102,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
-        OmlMetadata.Reference reference = OmlUtil.delete(rootPath, projectName, code);
-        return Restful.builder().msg("页面逻辑流[" + reference.getName() + "]删除成功").build();
+        OmlUtil.delete(rootPath, projectName, code);
+        return Restful.builder().msg("页面逻辑流[" + code + "]删除成功").build();
     }
 }

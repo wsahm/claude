@@ -136,12 +136,16 @@ public class SceneServiceImpl implements SceneService {
 
     @Override
     public Restful delete(String projectName, String code) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code).toFile();
-        //删文件
-        FileUtil.del(file);
         //删除.oml文件内容
-        OmlMetadata.Reference reference = OmlUtil.delete(rootPath, projectName, code);
-        return Restful.builder().msg("场景[" + reference.getName() + "]删除成功").build();
+        List<String> keys = OmlUtil.delete(rootPath, projectName, code);
+        for (String key : keys) {
+            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, key).toFile();
+                //删文件
+                FileUtil.del(file);
+            }
+        }
+        return Restful.builder().msg("场景[" + code + "]删除成功").build();
     }
 
     @Override

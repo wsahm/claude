@@ -20,7 +20,6 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Paths;
 
 @Service
@@ -103,7 +102,7 @@ public class PageServiceImpl implements PageService {
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
-        OmlMetadata.Reference reference = OmlUtil.delete(rootPath, projectName, code);
-        return Restful.builder().msg("页面[" + reference.getName() + "]删除成功").build();
+        OmlUtil.delete(rootPath, projectName, code);
+        return Restful.builder().msg("页面[" + code + "]删除成功").build();
     }
 }
