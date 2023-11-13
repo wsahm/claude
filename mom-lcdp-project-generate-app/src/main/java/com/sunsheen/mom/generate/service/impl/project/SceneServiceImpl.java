@@ -151,6 +151,9 @@ public class SceneServiceImpl implements SceneService {
     @Override
     public Restful get(String projectName, String code) {
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+        if (!file.exists()) {
+            return Restful.builder().msg("没有此场景").build();
+        }
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
         SceneDto sceneDto = BeanUtil.copyProperties(sceneMetadata.getMeta(), SceneDto.class);
