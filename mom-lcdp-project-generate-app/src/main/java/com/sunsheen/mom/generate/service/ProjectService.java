@@ -66,8 +66,16 @@ public interface ProjectService {
     /**
      * 工程出码
      *
-     * @param prjectName
+     * @param projectName
      * @return
      */
-    Restful compile(String prjectName);
+    Restful compile(String projectName);
+
+    /**
+     * 编译oml
+     *
+     * @param projectName
+     * @return
+     */
+    Restful build(String projectName);
 }

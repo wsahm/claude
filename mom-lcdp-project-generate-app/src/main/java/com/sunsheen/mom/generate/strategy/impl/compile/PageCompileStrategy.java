@@ -7,7 +7,9 @@ import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 页面编译成oml的解析类
@@ -22,7 +24,7 @@ public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
         reference.setCode(pageMetadata.getMeta().getCode());
         reference.setName(pageMetadata.getMeta().getName());
         reference.setBelong(pageMetadata.getReference().getBelong());
-        List<PageCompMetadata> pageComp = pageMetadata.getComponent();
+        List<PageCompMetadata> pageComp = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
         for (PageCompMetadata p : pageComp) {
             List<String> pf = p.getReference().getPageFlow();
             if (pf != null) {

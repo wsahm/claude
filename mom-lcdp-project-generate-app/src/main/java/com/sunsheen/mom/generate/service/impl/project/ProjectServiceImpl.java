@@ -30,7 +30,6 @@ import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
-import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -169,7 +168,7 @@ public class ProjectServiceImpl implements ProjectService {
         // 将创建工程信息写入 ~/.business/.project文件下
         writeDotProject(projectCreateDto);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
-        buildProject(baseSourceDownloads, projectName);
+        OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理
         CreateRepoDto createRepoDto = createRepos(projectName, projectCreateDto.getDescription());
         //初始化本地仓库,初始化提交
@@ -210,6 +209,12 @@ public class ProjectServiceImpl implements ProjectService {
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
 
         return Restful.builder().msg("工程出码成功").build();
+    }
+
+    @Override
+    public Restful build(String projectName) {
+        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        return Restful.builder().msg("工程编译成功").build();
     }
 
     /**
@@ -430,55 +435,6 @@ public class ProjectServiceImpl implements ProjectService {
         String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
 
         return JSONUtil.toBean(content, PageMetadata.class);
-    }
-
-    /**
-     * 编译工程文件各引用信息
-     */
-    private void buildProject(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
-        String biz = Paths
-                .get(globalProperties.getProject().getRootPath(), projectName, ProjectConstants.BIZ_PARENT_FOLDER)
-                .toString();
-        Map<String, OmlMetadata.Reference> oml = new HashMap<>();
-        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
-            String code = baseSourceDownload.getSourceCode();
-            String scenePath = Paths.get(biz, code).toString();
-            oml.putAll(buildScene(scenePath));
-        }
-        // 将解析后数据写入.oml文件内
-        OmlMetadata omlMetadata = new OmlMetadata();
-        omlMetadata.setReference(oml);
-        writeDotOml(omlMetadata, projectName);
-    }
-
-    private Map<String, OmlMetadata.Reference> buildScene(String path) {
-        File[] files = FileUtil.ls(path);
-        Map<String, OmlMetadata.Reference> result = new HashMap<>();
-        for (File file : files) {
-            if (file.isFile()) {
-                // 文件
-                OmlMetadata.Reference reference = buildFile(file);
-                if (reference != null) {
-                    result.put(reference.getCode(), reference);
-                }
-            } else {
-                result.putAll(buildScene(file.getAbsolutePath()));
-            }
-        }
-        return result;
-    }
-
-    /**
-     * 编译文件
-     */
-    private OmlMetadata.Reference buildFile(File file) {
-        String fileName = file.getName();
-        if (!fileName.endsWith(".info")) {
-            return null;
-        }
-        String suffix = fileName.substring(fileName.length() - 10);
-        CompileStrategy compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
-        return compileStrategy.compile(file.getPath());
     }
 
     @Override
@@ -763,13 +719,5 @@ public class ProjectServiceImpl implements ProjectService {
         File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.DOT_BUSINESS,
                 ProjectConstants.DOT_PROJECT).toFile();
         FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
-    }
-
-    /**
-     * 写入工程描述信息
-     */
-    private void writeDotOml(OmlMetadata oml, String projectName) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toFile();
-        FileUtil.writeString(JSON.toJSONString(oml), file, CharsetUtil.CHARSET_UTF_8);
     }
 }

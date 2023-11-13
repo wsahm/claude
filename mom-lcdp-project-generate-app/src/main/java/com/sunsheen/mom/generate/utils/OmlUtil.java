@@ -5,13 +5,13 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class OmlUtil {
@@ -145,5 +145,83 @@ public class OmlUtil {
     public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
         String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
         FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
+    }
+
+    /**
+     * 删除oml文件
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     */
+    public static String delOml(String rootPath, String projectName) {
+        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+        FileUtil.clean(path);
+        return path;
+    }
+
+    /**
+     * 构建oml文件
+     *
+     * @param applicationContext springboot上下文
+     * @param rootPath           根目录
+     * @param projectName        工程名字
+     * @return
+     */
+    public static OmlMetadata buildOml(ApplicationContext applicationContext, String rootPath, String projectName) {
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        Map<String, OmlMetadata.Reference> result = new HashMap<>();
+        for (File file : FileUtil.ls(path)) {
+            String fileName = file.getName();
+            if (fileName.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
+            }
+        }
+        OmlMetadata omlMetadata = new OmlMetadata();
+        omlMetadata.setReference(result);
+        String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+        FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
+        return omlMetadata;
+    }
+
+    /**
+     * 构建oml文件
+     *
+     * @param applicationContext Springboot上下文
+     * @param path               场景路径
+     * @return
+     */
+    public static Map<String, OmlMetadata.Reference> buildOml(ApplicationContext applicationContext, String path) {
+        File[] files = FileUtil.ls(path);
+        Map<String, OmlMetadata.Reference> result = new HashMap<>();
+        for (File file : files) {
+            if (file.isFile()) {
+                // 文件
+                OmlMetadata.Reference reference = buildOml(applicationContext, file);
+                if (reference != null) {
+                    result.put(reference.getCode(), reference);
+                }
+            } else {
+                result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
+            }
+        }
+        return result;
+    }
+
+
+    /**
+     * 构建文件
+     *
+     * @param applicationContext springboot上下文
+     * @param file               要编译的文件
+     * @return
+     */
+    public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
+        String fileName = file.getName();
+        if (!fileName.endsWith(".info")) {
+            return null;
+        }
+        String suffix = fileName.substring(fileName.length() - 10);
+        CompileStrategy compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+        return compileStrategy.compile(file.getPath());
     }
 }

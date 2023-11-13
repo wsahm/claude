@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -95,9 +94,9 @@ public class ProjectController {
         return ResponseEntity.status(500).body(null);
     }
 
-    @Operation(summary = "出码")
-    @PostMapping("compile/{projectName}")
-    public Restful complie(@PathVariable("projectName") String prjectName) {
-        return projectService.compile(prjectName);
+    @Operation(summary = "构建OMl")
+    @PostMapping("build/{projectName}")
+    public Restful build(@PathVariable("projectName") String prjectName) {
+        return projectService.build(prjectName);
     }
 }
