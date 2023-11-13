@@ -204,6 +204,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful compile(String projectName) {
+    	deleteOldResource(projectName);
         Map<String, Object> result = assembleCompileJson(projectName);
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
@@ -211,7 +212,19 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.builder().msg("工程出码成功").build();
     }
 
-    @Override
+    /**
+	 * @param projectName
+	 */
+	private void deleteOldResource(String projectName) {
+		String webPath = Paths.get(rootPath,projectName,ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
+		File[] files = FileUtil.ls(webPath);
+		for (File file : files) {
+			FileUtil.del(file);
+		}
+		
+	}
+
+	@Override
     public Restful build(String projectName) {
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         return Restful.builder().msg("工程编译成功").build();
