@@ -202,7 +202,13 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.builder().msg("工程目录修改成功").build();
     }
 
-    @Override
+	@Override
+    public Restful build(String projectName) {
+        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        return Restful.builder().msg("工程编译成功").build();
+    }
+
+	@Override
     public Restful compile(String projectName) {
     	deleteOldResource(projectName);
         Map<String, Object> result = assembleCompileJson(projectName);
@@ -223,13 +229,76 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		
 	}
+	
+	/**
+     * 组装出码json
+     *
+     * @param projectName
+     * @return
+     */
+    private Map<String, Object> assembleCompileJson(String projectName) {
+        Map<String, Object> resultMap = new HashMap<>();
+        MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
+        PageMetadata.Source result = new PageMetadata.Source();
+        List<Map<String, Object>> componentsMap = new ArrayList<>();
+        List<Map<String, Object>> componentsTree = new ArrayList<>();
 
-	@Override
-    public Restful build(String projectName) {
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
-        return Restful.builder().msg("工程编译成功").build();
+        result.setComponentsMap(componentsMap);
+        result.setComponentsTree(componentsTree);
+        boolean isFirst = true;
+        OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> omlMetadata = omlMeta.getReference();
+
+        for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
+            String code = entry.getKey();
+            if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                continue;
+            }
+            // 页面肯定在场景单元下，不管他了
+            OmlMetadata.Reference pageReference = entry.getValue();
+            String pageBelong = pageReference.getBelong();
+            // 场景单元肯定在场景下，不用校验
+            OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
+            String sceneUnitCode = sceneUnitReference.getCode();
+            // 子场景也无所谓
+            OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
+            String sceneCode = sceneReference.getCode();
+            PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
+            // 页面本身数据
+            Source pageSource = pageMetadata.getSource();
+            if (pageSource == null) {
+                continue;
+            }
+            String pageName = pageMetadata.getMeta().getName();
+            pagePathMap.add(code, sceneCode + "-" + sceneUnitCode + "-" + code);
+            pagePathMap.add(code, pageName);
+
+            List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
+            if (CollUtil.isNotEmpty(pageComponetsMap)) {
+                componentsMap.addAll(pageComponetsMap);
+            }
+            List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
+            if (CollUtil.isNotEmpty(pageComponetsTree)) {
+                Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
+                Map<String, String> router = new HashMap<>();
+                router.put("router", sceneCode + "-" + sceneUnitCode + "-" + code);
+                validPageComponetsTree.put("meta", router);
+                // validPageComponetsTree.put("fileName", pageName);
+                validPageComponetsTree.put("fileName", code);
+                componentsTree.add(validPageComponetsTree);
+            }
+            // 这部分是公有数据
+            if (isFirst) {
+                result.setVersion(pageSource.getVersion());
+                result.setI18n(pageSource.getI18n());
+                isFirst = false;
+            }
+        }
+        resultMap.put("data", JSONUtil.toJsonStr(result));
+        resultMap.put("pagePath", pagePathMap);
+        return resultMap;
     }
-
+	
     /**
      * 出码
      *
@@ -362,74 +431,7 @@ public class ProjectServiceImpl implements ProjectService {
         return result;
     }
 
-    /**
-     * 组装出码json
-     *
-     * @param projectName
-     * @return
-     */
-    private Map<String, Object> assembleCompileJson(String projectName) {
-        Map<String, Object> resultMap = new HashMap<>();
-        MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
-        PageMetadata.Source result = new PageMetadata.Source();
-        List<Map<String, Object>> componentsMap = new ArrayList<>();
-        List<Map<String, Object>> componentsTree = new ArrayList<>();
-
-        result.setComponentsMap(componentsMap);
-        result.setComponentsTree(componentsTree);
-        boolean isFirst = true;
-        OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> omlMetadata = omlMeta.getReference();
-
-        for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
-            String code = entry.getKey();
-            if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-                continue;
-            }
-            // 页面肯定在场景单元下，不管他了
-            OmlMetadata.Reference pageReference = entry.getValue();
-            String pageBelong = pageReference.getBelong();
-            // 场景单元肯定在场景下，不用校验
-            OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
-            String sceneUnitCode = sceneUnitReference.getCode();
-            // 子场景也无所谓
-            OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
-            String sceneCode = sceneReference.getCode();
-            PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
-            // 页面本身数据
-            Source pageSource = pageMetadata.getSource();
-            if (pageSource == null) {
-                continue;
-            }
-            String pageName = pageMetadata.getMeta().getName();
-            pagePathMap.add(code, sceneCode + "-" + sceneUnitCode + "-" + code);
-            pagePathMap.add(code, pageName);
-
-            List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
-            if (CollUtil.isNotEmpty(pageComponetsMap)) {
-                componentsMap.addAll(pageComponetsMap);
-            }
-            List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
-            if (CollUtil.isNotEmpty(pageComponetsTree)) {
-                Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
-                Map<String, String> router = new HashMap<>();
-                router.put("router", sceneCode + "-" + sceneUnitCode + "-" + code);
-                validPageComponetsTree.put("meta", router);
-                // validPageComponetsTree.put("fileName", pageName);
-                validPageComponetsTree.put("fileName", code);
-                componentsTree.add(validPageComponetsTree);
-            }
-            // 这部分是公有数据
-            if (isFirst) {
-                result.setVersion(pageSource.getVersion());
-                result.setI18n(pageSource.getI18n());
-                isFirst = false;
-            }
-        }
-        resultMap.put("data", JSONUtil.toJsonStr(result));
-        resultMap.put("pagePath", pagePathMap);
-        return resultMap;
-    }
+    
 
     /**
      * 获取页面数据
