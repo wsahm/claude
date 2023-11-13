@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.DevopsService;
+import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.service.VcsLogService;
 import com.sunsheen.mom.version.common.pojo.Commit;
@@ -19,12 +19,15 @@ public class VcsCodeServiceImpl implements VcsCodeService {
     private final GlobalProperties globalProperties;
 
     private final VcsLogService vcsLogService;
+    
+    private final ProjectService projectService;
 
     public VcsCodeServiceImpl(RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
-                              VcsLogService vcsLogService) {
+                              VcsLogService vcsLogService,ProjectService projectService) {
         this.repositoryCodeService = repositoryCodeService;
         this.globalProperties = globalProperties;
         this.vcsLogService = vcsLogService;
+        this.projectService = projectService;
     }
 
     @Override
@@ -37,7 +40,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
         }
         // 增加日志
         vcsLogService.addCommit(projectPath, projectName, token, restful.getData());
-
-        return null;
+        
+        return projectService.compile(projectName);
     }
 }
