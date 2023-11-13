@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 public class PageCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.PAGE_CODE_PREFIX_PG;
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     /**
      * @param params 获取页面的物质编码不需要参数
@@ -20,6 +19,6 @@ public class PageCodeStrategy implements MaterialCodeStrategy {
      */
     @Override
     public String getCode(String... params) {
-        return ONE_CODE + "." + RandomUtil.randomString(BASESTRING, 4);
+        return ONE_CODE + "." + RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

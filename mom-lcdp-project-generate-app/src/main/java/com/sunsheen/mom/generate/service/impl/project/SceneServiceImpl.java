@@ -17,6 +17,8 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
@@ -41,11 +43,15 @@ public class SceneServiceImpl implements SceneService {
 
     private final String rootPath;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService) {
+    private final MaterialCodeStrategy sceneCodeStrategy;
+
+    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService,
+                            DomainService domainService, SceneCodeStrategy sceneCodeStrategy) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.sceneCodeStrategy = sceneCodeStrategy;
     }
 
 
@@ -80,7 +86,6 @@ public class SceneServiceImpl implements SceneService {
         meta.setCreateTime(dateTime);
         meta.setUpdateTime(dateTime);
         SceneMetadata.Reference reference = new SceneMetadata.Reference();
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
         reference.setBelong(parentCode);
         String belongDomain = domainService.findBelongDomain(projectName, parentCode).getData();
         String belongSubDomain = domainService.findBelongSubDomain(projectName, parentCode).getData();
@@ -116,8 +121,10 @@ public class SceneServiceImpl implements SceneService {
         //从source中读取出来解析完放入ref
         SceneMetadata.Reference reference = sceneMetadata.getReference();
         reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
-        reference.setMainBizDomain(source.getMainBizDomain().getOrDefault("code", "").toString());
-        reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
+        String mainBizDomain = source.getMainBizDomain().getOrDefault("code", "").toString();
+        reference.setMainBizDomain(mainBizDomain);
+        String mainBizObject = source.getMainBizObject().getOrDefault("code", "").toString();
+        reference.setMainBizObject(mainBizObject);
         List<String> associateDomain = source.getAssociateDomain().stream()
                 .map(map -> map.get("code"))
                 .filter(Objects::nonNull)
@@ -125,13 +132,26 @@ public class SceneServiceImpl implements SceneService {
                 .collect(Collectors.toList());
         reference.setAssociateDomain(associateDomain);
         //修改元数据
+        String newCode = sceneCodeStrategy.update(code, mainBizDomain, mainBizObject.substring(3));
         BaseMetadata.Meta meta = sceneMetadata.getMeta();
+        if (!newCode.equals(code)) {
+            meta.setCode(newCode);
+        }
         meta.setName(sceneDto.getName());
         meta.setDescribe(sceneDto.getDescribe());
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
         //通知任务面板
         taskService.addTask(projectName, sceneSaveDto.getScene());
-        return Restful.builder().msg("场景保存成功").build();
+        //物质编码更改后,同步更新oml文件和其关联文件
+        if (!newCode.equals(code)) {
+            updReference(projectName, code, newCode);
+            //修改场景的文件名字和文件夹名字
+            File file = new File(path);
+            FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_SCEN_INFO, false);
+            File parent = file.getParentFile();
+            FileUtil.rename(parent, newCode, false);
+        }
+        return Restful.builder().msg("场景保存成功").data(newCode).build();
     }
 
     @Override
@@ -166,5 +186,32 @@ public class SceneServiceImpl implements SceneService {
         sceneDto.setMainBizObject(source.getMainBizObject());
         sceneDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
         return Restful.builder().msg("读取场景内容成功").data(sceneDto).build();
+    }
+
+    /**
+     * 更新oml文件和其关联文件
+     *
+     * @param projectName
+     * @param oldCode
+     * @param newCode
+     * @return
+     */
+    private void updReference(String projectName, String oldCode, String newCode) {
+        List<String> keys = OmlUtil.updCode(rootPath, projectName, oldCode, newCode);
+        String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        for (String key : keys) {
+            File f1 = null;
+            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                f1 = Paths.get(biz, key, key + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                f1 = Paths.get(biz, oldCode, key, key + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+            }
+            if (f1 != null && f1.exists() && f1.isFile()) {
+                String sceneText = FileUtil.readString(f1, CharsetUtil.CHARSET_UTF_8);
+                SceneMetadata sm = JSON.parseObject(sceneText, SceneMetadata.class);
+                sm.getReference().setBelong(newCode);
+                FileUtil.writeString(JSON.toJSONString(sm), f1, CharsetUtil.CHARSET_UTF_8);
+            }
+        }
     }
 }

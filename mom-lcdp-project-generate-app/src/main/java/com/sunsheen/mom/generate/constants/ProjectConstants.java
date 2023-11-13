@@ -165,12 +165,6 @@ public class ProjectConstants {
      */
     public final static String JENKINS_JSON = "jenkins.xml";
 
-
-    /**
-     * JSON
-     */
-    public final static String CONTENT_TYPE_VALUE = "json";
-
     /**
      * 工程信息存储文件.project
      */
@@ -241,6 +235,11 @@ public class ProjectConstants {
      * 角色对象物质编码的前缀
      */
     public final static String SERVICE_CODE_PREFIX_DX_V = "DX.V";
+
+    /**
+     * 26位大写英文字母
+     */
+    public final static String CAPITAL_LETTER_26 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 }
 

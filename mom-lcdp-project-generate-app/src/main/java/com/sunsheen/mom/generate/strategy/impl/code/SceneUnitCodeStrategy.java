@@ -19,9 +19,6 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY;
 
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-    private final static int SCENE_CODE_LENGTH = 43;
 
     /**
      * @param params 第一次参数是父节点的fullPath,第二个参数是主业务对象的物质编码
@@ -60,8 +57,8 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
         String resultCode;
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        if (code.length() == SCENE_CODE_LENGTH) {
-            //长度43,表示这是场景,获取二级之后的全部编码
+        if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            //长度43,获取二级之后的全部编码
             resultCode = code.substring(3);
         } else {
             throw new MaterialCodeException("物质编码参数异常");
@@ -87,6 +84,6 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
      * 四级编码:四位随机字母
      */
     private String fourCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

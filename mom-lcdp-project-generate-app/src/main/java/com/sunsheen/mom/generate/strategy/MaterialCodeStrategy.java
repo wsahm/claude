@@ -13,4 +13,15 @@ public interface MaterialCodeStrategy {
      */
     String getCode(String... params);
 
+    /**
+     * 更新物质编码
+     *
+     * @param oldCode 原始的物质编码
+     * @param params
+     * @return
+     */
+    default String update(String oldCode, String... params) {
+        return oldCode;
+    }
+
 }

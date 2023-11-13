@@ -13,10 +13,9 @@ public class BizFlowCodeStrategy implements MaterialCodeStrategy {
 
 
     private final static String ONE_CODE = ProjectConstants.BIZ_FLOW_CODE_PREFIX_BL;
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     @Override
     public String getCode(String... params) {
-        return ONE_CODE + "." + RandomUtil.randomString(BASESTRING, 4);
+        return ONE_CODE + "." + RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

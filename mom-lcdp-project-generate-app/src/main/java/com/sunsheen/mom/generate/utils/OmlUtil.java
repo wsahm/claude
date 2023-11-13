@@ -224,4 +224,33 @@ public class OmlUtil {
         CompileStrategy compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
         return compileStrategy.compile(file.getPath());
     }
+
+    /**
+     * 更新物质编码
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @param oldCode     老的物质编码
+     * @param newCode     新的物质编码
+     * @return
+     */
+    public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode) {
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        List<String> keys = new ArrayList<>();
+        for (String key : referenceMap.keySet()) {
+            OmlMetadata.Reference reference = referenceMap.get(key);
+            String belong = reference.getBelong();
+            if (belong.equals(oldCode)) {
+                keys.add(key);
+                reference.setBelong(newCode);
+            }
+        }
+        OmlMetadata.Reference reference = referenceMap.get(oldCode);
+        reference.setCode(newCode);
+        referenceMap.put(newCode, reference);
+        referenceMap.remove(oldCode);
+        writeOml(omlMetadata, rootPath, projectName);
+        return keys;
+    }
 }

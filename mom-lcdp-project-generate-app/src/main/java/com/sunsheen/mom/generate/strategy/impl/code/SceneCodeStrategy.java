@@ -4,11 +4,9 @@ import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
-
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 /**
  * 场景的物质编码
@@ -18,33 +16,66 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.SCENE_CODE_PREFIX_CJ;
 
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-    private final static int SUB_DOMAIN_CODE_LENGTH = 19;
-
-    private final static int SCENE_CODE_LENGTH = 43;
-
     private final static String PLACEHOLDER1 = "0.0000";
 
     private final static String PLACEHOLDER2 = "0000";
 
+    private final GlobalProperties globalProperties;
+
+    private final String rootPath;
+
+    public SceneCodeStrategy(GlobalProperties globalProperties) {
+        this.globalProperties = globalProperties;
+        this.rootPath = globalProperties.getProject().getRootPath();
+    }
+
     /**
-     * @param params:第一次参数是父节点的fullPath,第二个参数是主业务对象的物质编码
+     * @param params params[0] 主业务域,params[1]主业务对象
      * @return
      */
     @Override
     public String getCode(String... params) {
-        if (params.length != 2) {
-            throw new IllegalArgumentException("参数数量为2个,第一次参数是父节点的fullPath,第二个参数是主业务对象的物质编码.");
+        String parentCode = "";
+        String bizCode = "";
+        if (params.length > 0) {
+            parentCode = params[0];
         }
-        String fullPath = params[0];
-        String bizCode = params[1];
+        if (params.length > 1) {
+            bizCode = params[1];
+        }
         StringBuilder sb = new StringBuilder(oneCode()).append(".");
-        sb.append(twoCode(fullPath)).append(".");
-        sb.append(threeCode(fullPath)).append(".");
-        sb.append(fourCode(fullPath)).append(".");
+        sb.append(twoCode(parentCode)).append(".");
+        sb.append(threeCode(parentCode)).append(".");
+        sb.append(fourCode(parentCode)).append(".");
         sb.append(fiveCode(bizCode)).append(".");
         sb.append(sixCode());
+        return sb.toString();
+    }
+
+    /**
+     * 更新场景的物质编码
+     *
+     * @param oldCode 原始的物质编码
+     * @param params  params[0] 主业务域,params[1]主业务对象
+     * @return
+     */
+    @Override
+    public String update(String oldCode, String... params) {
+        String parentCode = "";
+        String bizCode = "";
+        if (params.length > 0) {
+            parentCode = params[0];
+        }
+        if (params.length > 1) {
+            bizCode = params[1];
+        }
+        StringBuilder sb = new StringBuilder(oneCode()).append(".");
+        sb.append(twoCode(parentCode)).append(".");
+        sb.append(threeCode(parentCode)).append(".");
+        sb.append(fourCode(parentCode)).append(".");
+        sb.append(fiveCode(bizCode)).append(".");
+        String sixCode = oldCode.substring(oldCode.lastIndexOf(".") + 1);
+        sb.append(sixCode);
         return sb.toString();
     }
 
@@ -66,15 +97,13 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
      *
      * @return
      */
-    private String twoCode(String fullPath) {
+    private String twoCode(String code) {
         String resultCode;
-        Path filePath = Paths.get(fullPath);
-        String code = filePath.getFileName().toString();
-        if (code.length() == SUB_DOMAIN_CODE_LENGTH) {
-            //长度19,表示这是子域
+        if (StrUtil.isEmpty(code)) {
+            resultCode = PLACEHOLDER1 + "." + PLACEHOLDER2 + "." + PLACEHOLDER2;
+        } else if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
             resultCode = code.substring(3);
-        } else if (code.length() == SCENE_CODE_LENGTH) {
-            //长度43,表示这是场景,场景的3~19为是子域的二级后面的编码
+        } else if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             resultCode = code.substring(3, 19);
         } else {
             throw new MaterialCodeException("物质编码参数异常");
@@ -89,16 +118,14 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
      *
      * @return
      */
-    private String threeCode(String fullPath) {
-        Path filePath = Paths.get(fullPath);
-        String code = filePath.getFileName().toString();
-        if (code.length() != SUB_DOMAIN_CODE_LENGTH && code.length() != SCENE_CODE_LENGTH) {
-            throw new MaterialCodeException("物质编码参数异常");
-        }
-        String resultCode = PLACEHOLDER1;
-        if (code.length() == SCENE_CODE_LENGTH) {
-            //长度43,表示这是创建子场景,场景中的第32到38为是场景的主业务对象物质编码
+    private String threeCode(String code) {
+        String resultCode;
+        if (StrUtil.isEmpty(code)) {
+            resultCode = PLACEHOLDER1;
+        } else if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             resultCode = code.substring(32, 38);
+        } else {
+            resultCode = PLACEHOLDER1;
         }
         return resultCode;
     }
@@ -110,16 +137,14 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
      *
      * @return
      */
-    private String fourCode(String fullPath) {
-        Path filePath = Paths.get(fullPath);
-        String code = filePath.getFileName().toString();
-        if (code.length() != SUB_DOMAIN_CODE_LENGTH && code.length() != SCENE_CODE_LENGTH) {
-            throw new MaterialCodeException("物质编码参数异常");
-        }
-        String resultCode = PLACEHOLDER2;
-        if (code.length() == SCENE_CODE_LENGTH) {
-            //长度43,表示这是创建子场景,场景中的第32到38为是场景的主业务对象物质编码
+    private String fourCode(String code) {
+        String resultCode;
+        if (StrUtil.isEmpty(code)) {
+            resultCode = PLACEHOLDER2;
+        } else if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             resultCode = getRandomCode();
+        } else {
+            resultCode = PLACEHOLDER2;
         }
         return resultCode;
     }
@@ -148,10 +173,10 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
      * @return
      */
     private String sixCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return getRandomCode();
     }
 
     private String getRandomCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

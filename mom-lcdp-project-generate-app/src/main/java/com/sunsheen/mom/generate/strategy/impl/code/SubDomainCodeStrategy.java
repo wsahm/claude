@@ -19,10 +19,6 @@ public class SubDomainCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY;
 
-    private final static int SUB_DOMAIN_CODE_LENGTH = 14;
-
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
     private final static String PLACEHOLDER = "0000";
 
     @Override
@@ -56,7 +52,7 @@ public class SubDomainCodeStrategy implements MaterialCodeStrategy {
     private String twoCode(String fullPath) {
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        if (code.length() == SUB_DOMAIN_CODE_LENGTH) {
+        if (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
             return code.substring(3);
         } else {
             throw new MaterialCodeException("物质编码参数异常");
@@ -79,6 +75,6 @@ public class SubDomainCodeStrategy implements MaterialCodeStrategy {
     }
 
     private String getRandomCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

@@ -23,8 +23,8 @@ public class StrTest {
 
     @Test
     public void sub() {
-        String a = "1111_22222";
-        a = a.substring(0, a.indexOf("_"));
+        String a = "11.11_22222";
+        a = a.substring(3);
         System.out.println(a);
     }
 

@@ -13,10 +13,7 @@ import org.springframework.stereotype.Service;
 @Service("component")
 public class ComponentCodeStrategy implements MaterialCodeStrategy {
 
-
     private final static String ONE_CODE = ProjectConstants.COMPONENT_CODE_PREFIX_CP;
-
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     @Override
     public String getCode(String... params) {
@@ -70,6 +67,6 @@ public class ComponentCodeStrategy implements MaterialCodeStrategy {
      * 三级编码:四位随机字母
      */
     private String fourCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

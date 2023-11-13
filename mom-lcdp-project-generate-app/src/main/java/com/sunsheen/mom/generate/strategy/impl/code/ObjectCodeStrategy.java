@@ -15,8 +15,6 @@ public class ObjectCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.OBJECT_CODE_PREFIX_DX;
 
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
     @Override
     public String getCode(String... params) {
         if (params.length != 1) {
@@ -53,6 +51,6 @@ public class ObjectCodeStrategy implements MaterialCodeStrategy {
      * 三级编码:四位随机字母
      */
     private String threeCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }

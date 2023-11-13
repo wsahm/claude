@@ -15,8 +15,6 @@ public class DomainCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.DOMAIN_CODE_PREFIX_YW;
 
-    private final static String BASESTRING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
     private final static String PLACEHOLDER = "0000";
 
     @Override
@@ -84,6 +82,6 @@ public class DomainCodeStrategy implements MaterialCodeStrategy {
 
 
     private String getRandomCode() {
-        return RandomUtil.randomString(BASESTRING, 4);
+        return RandomUtil.randomString(ProjectConstants.CAPITAL_LETTER_26, 4);
     }
 }
