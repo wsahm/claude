@@ -55,7 +55,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -113,26 +116,7 @@ public class ProjectServiceImpl implements ProjectService {
                 result.add(projectListVo);
             }
         }
-
-        // 排序
-        boolean ascendingOrder = PageProjectDto.SORT_DESC_VALUE.equals(pageProjectDto.getSort()) ? false : true;
-        Collections.sort(result, new Comparator<ProjectListVo>() {
-            @Override
-            public int compare(ProjectListVo o1, ProjectListVo o2) {
-                if (PageProjectDto.ORDER_PROJECT_NAME_VALUE.equals(pageProjectDto.getOrder())) {
-                    String name1 = o1.getProjectAsName();
-                    String name2 = o2.getProjectAsName();
-                    int comparisonResult = name1.compareTo(name2);
-                    return ascendingOrder ? comparisonResult : -comparisonResult;
-                } else {
-                    long updateTime1 = o1.getUpdateTime();
-                    long updateTime2 = o2.getUpdateTime();
-                    int comparisonResult = Long.compare(updateTime1, updateTime2);
-                    return ascendingOrder ? comparisonResult : -comparisonResult; // 控制升序或降序
-                }
-            }
-        });
-
+        ProjectUtil.sort(result, pageProjectDto.getOrder(), pageProjectDto.getSort());
         // 分页
         int page = Math.max((pageProjectDto.getPage() - 1), 0);
         List<ProjectListVo> pageItems = CollUtil.page(page, pageProjectDto.getLimit(), result);
@@ -228,282 +212,282 @@ public class ProjectServiceImpl implements ProjectService {
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
 
-		return Restful.builder().msg("工程出码成功").build();
-	}
+        return Restful.builder().msg("工程出码成功").build();
+    }
 
-	/**
-	 * @param projectName
-	 */
-	private void deleteOldResource(String projectName) {
-		String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
-		File[] files = FileUtil.ls(webPath);
-		for (File file : files) {
-			FileUtil.del(file);
-		}
+    /**
+     * @param projectName
+     */
+    private void deleteOldResource(String projectName) {
+        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
+                .toString();
+        File[] files = FileUtil.ls(webPath);
+        for (File file : files) {
+            FileUtil.del(file);
+        }
 
     }
 
-	/**
-	 * 组装出码json
-	 *
-	 * @param projectName
-	 * @return
-	 */
-	private Map<String, Object> assembleCompileJson(String projectName) {
-		Map<String, Object> resultMap = new HashMap<>();
-		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
-		PageMetadata.Source result = new PageMetadata.Source();
-		List<Map<String, Object>> componentsMap = new ArrayList<>();
-		List<Map<String, Object>> componentsTree = new ArrayList<>();
+    /**
+     * 组装出码json
+     *
+     * @param projectName
+     * @return
+     */
+    private Map<String, Object> assembleCompileJson(String projectName) {
+        Map<String, Object> resultMap = new HashMap<>();
+        MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
+        PageMetadata.Source result = new PageMetadata.Source();
+        List<Map<String, Object>> componentsMap = new ArrayList<>();
+        List<Map<String, Object>> componentsTree = new ArrayList<>();
 
-		result.setComponentsMap(componentsMap);
-		result.setComponentsTree(componentsTree);
-		boolean isFirst = true;
-		OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
-		Map<String, OmlMetadata.Reference> omlMetadata = omlMeta.getReference();
+        result.setComponentsMap(componentsMap);
+        result.setComponentsTree(componentsTree);
+        boolean isFirst = true;
+        OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> omlMetadata = omlMeta.getReference();
 
-		for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
-			String code = entry.getKey();
-			if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-				continue;
-			}
-			// 页面肯定在场景单元下，不管他了
-			OmlMetadata.Reference pageReference = entry.getValue();
-			String pageBelong = pageReference.getBelong();
-			// 场景单元肯定在场景下，不用校验
-			OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
-			String sceneUnitCode = sceneUnitReference.getCode();
-			// 子场景也无所谓
-			OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
-			String sceneCode = sceneReference.getCode();
-			PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
-			// 页面本身数据
-			Source pageSource = pageMetadata.getSource();
-			if (pageSource == null) {
-				continue;
-			}
-			String pageName = pageMetadata.getMeta().getName();
-			pagePathMap.add(code, sceneCode + "-" + sceneUnitCode + "-" + code);
-			pagePathMap.add(code, pageName);
+        for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
+            String code = entry.getKey();
+            if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                continue;
+            }
+            // 页面肯定在场景单元下，不管他了
+            OmlMetadata.Reference pageReference = entry.getValue();
+            String pageBelong = pageReference.getBelong();
+            // 场景单元肯定在场景下，不用校验
+            OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
+            String sceneUnitCode = sceneUnitReference.getCode();
+            // 子场景也无所谓
+            OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
+            String sceneCode = sceneReference.getCode();
+            PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
+            // 页面本身数据
+            Source pageSource = pageMetadata.getSource();
+            if (pageSource == null) {
+                continue;
+            }
+            String pageName = pageMetadata.getMeta().getName();
+            pagePathMap.add(code, sceneCode + "-" + sceneUnitCode + "-" + code);
+            pagePathMap.add(code, pageName);
 
-			List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
-			if (CollUtil.isNotEmpty(pageComponetsMap)) {
-				componentsMap.addAll(pageComponetsMap);
-			}
-			List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
-			if (CollUtil.isNotEmpty(pageComponetsTree)) {
-				Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
-				Map<String, String> router = new HashMap<>();
-				router.put("router", sceneCode + "-" + sceneUnitCode + "-" + code);
-				validPageComponetsTree.put("meta", router);
-				// validPageComponetsTree.put("fileName", pageName);
-				validPageComponetsTree.put("fileName", code);
-				componentsTree.add(validPageComponetsTree);
-			}
-			// 这部分是公有数据
-			if (isFirst) {
-				result.setVersion(pageSource.getVersion());
-				result.setI18n(pageSource.getI18n());
-				isFirst = false;
-			}
-		}
-		resultMap.put("data", JSONUtil.toJsonStr(result));
-		resultMap.put("pagePath", pagePathMap);
-		return resultMap;
-	}
+            List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
+            if (CollUtil.isNotEmpty(pageComponetsMap)) {
+                componentsMap.addAll(pageComponetsMap);
+            }
+            List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
+            if (CollUtil.isNotEmpty(pageComponetsTree)) {
+                Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
+                Map<String, String> router = new HashMap<>();
+                router.put("router", sceneCode + "-" + sceneUnitCode + "-" + code);
+                validPageComponetsTree.put("meta", router);
+                // validPageComponetsTree.put("fileName", pageName);
+                validPageComponetsTree.put("fileName", code);
+                componentsTree.add(validPageComponetsTree);
+            }
+            // 这部分是公有数据
+            if (isFirst) {
+                result.setVersion(pageSource.getVersion());
+                result.setI18n(pageSource.getI18n());
+                isFirst = false;
+            }
+        }
+        resultMap.put("data", JSONUtil.toJsonStr(result));
+        resultMap.put("pagePath", pagePathMap);
+        return resultMap;
+    }
 
-	/**
-	 * 出码
-	 *
-	 * @param projectName
-	 * @param json
-	 */
-	private String executeComplie(String projectName, String json) {
-		// tmp文件路径
-		String tmpFilePath = Paths
-				.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
-				.toString();
-		File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
-		// 生成目标地址
-		String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
-		// 采用icejs3时不需要进行后置处理，但无法指定编译目录等
-		String[] commands = { PlatformUtil.isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i",
-				file.getName(), "-o", dstPath, "-s", "icejs" };
-		// 执行命令
-		CmdUtil.cmdByFolder(commands, file.getParent());
-		// 删除临时文件
-		FileUtil.del(file);
+    /**
+     * 出码
+     *
+     * @param projectName
+     * @param json
+     */
+    private String executeComplie(String projectName, String json) {
+        // tmp文件路径
+        String tmpFilePath = Paths
+                .get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
+                .toString();
+        File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
+        // 生成目标地址
+        String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
+                .toString();
+        // 采用icejs3时不需要进行后置处理，但无法指定编译目录等
+        String[] commands = {PlatformUtil.isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i",
+                file.getName(), "-o", dstPath, "-s", "icejs"};
+        // 执行命令
+        CmdUtil.cmdByFolder(commands, file.getParent());
+        // 删除临时文件
+        FileUtil.del(file);
 
-		return dstPath;
-	}
+        return dstPath;
+    }
 
-	/**
-	 * 出码后对文件进行处理
-	 *
-	 * @param dstPath
-	 */
-	private void compileAfter(String projectName, String dstPath, MultiValueMap<String, String> pagePathMap) {
-		List<File> files = getFiles(dstPath);
-		// 对每一个file进行操作
-		for (File file : files) {
-			rebuildFile(projectName, file, pagePathMap);
-		}
-	}
+    /**
+     * 出码后对文件进行处理
+     *
+     * @param dstPath
+     */
+    private void compileAfter(String projectName, String dstPath, MultiValueMap<String, String> pagePathMap) {
+        List<File> files = getFiles(dstPath);
+        // 对每一个file进行操作
+        for (File file : files) {
+            rebuildFile(projectName, file, pagePathMap);
+        }
+    }
 
-	/**
-	 * public目录增加模板
-	 *
-	 * @param projectName
-	 */
-	private void addPublic(String projectName) {
-		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
-		String[] values = IoUtil.readUtf8(in).split(",");
+    /**
+     * public目录增加模板
+     *
+     * @param projectName
+     */
+    private void addPublic(String projectName) {
+        InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
+        String[] values = IoUtil.readUtf8(in).split(",");
 
-		String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
-		for (String value : values) {
-			value = value.trim();
-			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
-			FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
-		}
-	}
+        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
+                .toString();
+        for (String value : values) {
+            value = value.trim();
+            InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
+            FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
+        }
+    }
 
-	/**
-	 * 对出码后的文件进行处理
-	 *
-	 * @param file
-	 */
-	private void rebuildFile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
-		String fileName = file.getName();
-		String path = file.getAbsolutePath().replace(File.separator, "/");
+    /**
+     * 对出码后的文件进行处理
+     *
+     * @param file
+     */
+    private void rebuildFile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+        String fileName = file.getName();
+        String path = file.getAbsolutePath().replace(File.separator, "/");
 
-		if (fileName.endsWith("index.html") || fileName.endsWith(".eslintrc.js") || fileName.endsWith(".eslintignore")
-				|| fileName.endsWith(".stylelintignore") || fileName.endsWith(".stylelintrc.js")) {
-			FileUtil.del(file);
-		} else if (fileName.endsWith("global.scss")) {
-			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.GLOBAL_SCSS);
-			FileUtil.writeFromStream(in, file);
-		} else if (fileName.endsWith("build.json")) {
-			String content = FileUtil.readUtf8String(file);
-			Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
-			contentMap.put("outputDir", "../../../target/classes/static");
-			contentMap.put("publicPath", "./");
-			FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
-		} else if (fileName.endsWith("package.json")) {
-			String content = FileUtil.readUtf8String(file);
-			Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
-			Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies",
-					new HashMap<>());
-			Map<String, Object> dependencies = (Map<String, Object>) contentMap.getOrDefault("dependencies",
-					new HashMap<>());
-			devDendencies.remove("stylelint");
-			devDendencies.remove("eslint");
-			dependencies.remove("undefined");
-			FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
-		} else if (fileName.endsWith("tsconfig.json")) {
-			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.TS_CONFIG_JSON);
-			FileUtil.writeFromStream(in, file);
-		} else if (fileName.endsWith("menuConfig.js")) {
-			FileUtil.writeUtf8String(assembleMenuConfigJson(projectName, pagePathMap), file);
-		} else if (path.endsWith("src/layouts/BasicLayout/index.jsx")) {
-			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.LAYOUT_JS);
-			FileUtil.writeFromStream(in, file);
-		} else if (path.endsWith("src/layouts/BasicLayout/components/PageNav/index.jsx")) {
-			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
-			FileUtil.writeFromStream(in, file);
-		}
-	}
+        if (fileName.endsWith("index.html") || fileName.endsWith(".eslintrc.js") || fileName.endsWith(".eslintignore")
+                || fileName.endsWith(".stylelintignore") || fileName.endsWith(".stylelintrc.js")) {
+            FileUtil.del(file);
+        } else if (fileName.endsWith("global.scss")) {
+            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.GLOBAL_SCSS);
+            FileUtil.writeFromStream(in, file);
+        } else if (fileName.endsWith("build.json")) {
+            String content = FileUtil.readUtf8String(file);
+            Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
+            contentMap.put("outputDir", "../../../target/classes/static");
+            contentMap.put("publicPath", "./");
+            FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
+        } else if (fileName.endsWith("package.json")) {
+            String content = FileUtil.readUtf8String(file);
+            Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
+            Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies",
+                    new HashMap<>());
+            Map<String, Object> dependencies = (Map<String, Object>) contentMap.getOrDefault("dependencies",
+                    new HashMap<>());
+            devDendencies.remove("stylelint");
+            devDendencies.remove("eslint");
+            dependencies.remove("undefined");
+            FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
+        } else if (fileName.endsWith("tsconfig.json")) {
+            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.TS_CONFIG_JSON);
+            FileUtil.writeFromStream(in, file);
+        } else if (fileName.endsWith("menuConfig.js")) {
+            FileUtil.writeUtf8String(assembleMenuConfigJson(projectName, pagePathMap), file);
+        } else if (path.endsWith("src/layouts/BasicLayout/index.jsx")) {
+            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.LAYOUT_JS);
+            FileUtil.writeFromStream(in, file);
+        } else if (path.endsWith("src/layouts/BasicLayout/components/PageNav/index.jsx")) {
+            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
+            FileUtil.writeFromStream(in, file);
+        }
+    }
 
-	/**
-	 * 组装menuConfig.js所需数据
-	 *
-	 * @param projectName
-	 * @param pagePathMap
-	 * @return
-	 */
-	private String assembleMenuConfigJson(String projectName, MultiValueMap<String, String> pagePathMap) {
-		if (pagePathMap == null) {
-			String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
-			content = content.replace("${asideMenuConfig}", "[]").replace("${name}", projectName);
-			return content;
-		}
-		List<MenuConfigDto> menuConfigDtoList = new ArrayList<>();
-		for (Map.Entry<String, List<String>> entry : pagePathMap.entrySet()) {
-			String pageCode = entry.getKey();
-			List<String> values = entry.getValue();
-			String pagePath = values.get(0);
-			String pageName = values.get(1);
+    /**
+     * 组装menuConfig.js所需数据
+     *
+     * @param projectName
+     * @param pagePathMap
+     * @return
+     */
+    private String assembleMenuConfigJson(String projectName, MultiValueMap<String, String> pagePathMap) {
+        if (pagePathMap == null) {
+            String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
+            content = content.replace("${asideMenuConfig}", "[]").replace("${name}", projectName);
+            return content;
+        }
+        List<MenuConfigDto> menuConfigDtoList = new ArrayList<>();
+        for (Map.Entry<String, List<String>> entry : pagePathMap.entrySet()) {
+            String pageCode = entry.getKey();
+            List<String> values = entry.getValue();
+            String pagePath = values.get(0);
+            String pageName = values.get(1);
 
-			MenuConfigDto menuConfigDto = new MenuConfigDto();
-			menuConfigDto.setKey(pageCode);
-			menuConfigDto.setLink(pagePath);
-			menuConfigDto.setName(pageName);
+            MenuConfigDto menuConfigDto = new MenuConfigDto();
+            menuConfigDto.setKey(pageCode);
+            menuConfigDto.setLink(pagePath);
+            menuConfigDto.setName(pageName);
 
-			menuConfigDtoList.add(menuConfigDto);
-		}
-		String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
-		content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}",
-				projectName);
-		return content;
-	}
+            menuConfigDtoList.add(menuConfigDto);
+        }
+        String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
+        content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}",
+                projectName);
+        return content;
+    }
 
-	/**
-	 * 获取全部文件
-	 *
-	 * @param dstPath
-	 * @return
-	 */
-	private List<File> getFiles(String dstPath) {
-		File[] list = FileUtil.ls(dstPath);
-		List<File> result = new ArrayList<>();
-		for (File file : list) {
-			if (file.isDirectory()) {
-				result.addAll(getFiles(file.getAbsolutePath()));
-			}
-			result.add(file);
-		}
+    /**
+     * 获取全部文件
+     *
+     * @param dstPath
+     * @return
+     */
+    private List<File> getFiles(String dstPath) {
+        File[] list = FileUtil.ls(dstPath);
+        List<File> result = new ArrayList<>();
+        for (File file : list) {
+            if (file.isDirectory()) {
+                result.addAll(getFiles(file.getAbsolutePath()));
+            }
+            result.add(file);
+        }
 
-		return result;
-	}
+        return result;
+    }
 
-	/**
-	 * 获取页面数据
-	 *
-	 * @param projectName
-	 * @param sceneCode
-	 * @param sceneUnitCode
-	 * @param pageCode
-	 * @return
-	 */
-	private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode) {
-		File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-				sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
-		if (!pageInfoFile.exists()) {
-			return new PageMetadata();
-		}
-		String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
-		return JSONUtil.toBean(content, PageMetadata.class);
-	}
+    /**
+     * 获取页面数据
+     *
+     * @param projectName
+     * @param sceneCode
+     * @param sceneUnitCode
+     * @param pageCode
+     * @return
+     */
+    private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode) {
+        File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
+                sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        if (!pageInfoFile.exists()) {
+            return new PageMetadata();
+        }
+        String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
+        return JSONUtil.toBean(content, PageMetadata.class);
+    }
 
-	@Override
-	public Restful delete(String projectName) {
-		File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
-		if (project.exists()) {
-			if (FileUtil.del(project)) {
-				// 删除jenkins的作业
-				jenkinsService.delJob(projectName);
-				// 删除版本管理系统上的代码仓库
-				repositoryService.delRepos(projectName);
-				logger.info("工程[" + projectName + "]删除成功!");
-				return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
-			} else {
-				return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
-			}
-		}
-		return Restful.builder().msg("工程[" + projectName + "]不存在!").build();
-	}
+    @Override
+    public Restful delete(String projectName) {
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        if (project.exists()) {
+            if (FileUtil.del(project)) {
+                // 删除jenkins的作业
+                jenkinsService.delJob(projectName);
+                // 删除版本管理系统上的代码仓库
+                repositoryService.delRepos(projectName);
+                logger.info("工程[" + projectName + "]删除成功!");
+                return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
+            } else {
+                return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
+            }
+        }
+        return Restful.builder().msg("工程[" + projectName + "]不存在!").build();
+    }
 
     @Override
     public Restful<File> zipHpk(String filename, List<String> codes) {
