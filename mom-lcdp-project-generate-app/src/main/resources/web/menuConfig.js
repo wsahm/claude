@@ -1,4 +1,4 @@
 const headerMenuConfig = [];
 const asideMenuConfig = ${asideMenuConfig};
-const sysName = ${name}
+const sysName = '${name}'
 export { headerMenuConfig, asideMenuConfig, sysName };

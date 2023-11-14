@@ -56,7 +56,10 @@ public class ProjectConstants {
      * 前端模版文件
      */
     public static final String WEB_CLASSPATH = CLASSPATH_PATH + "web/";
-
+    /**
+     * web下模版
+     * 
+     */
     public static final String LAYOUT_JS = "layout.js";
 
     public static final String PAGE_NAV_JS = "pageNav.js";
@@ -64,7 +67,16 @@ public class ProjectConstants {
     public static final String GLOBAL_SCSS = "global.scss";
 
     public static final String MENU_CONFIG_JS = "menuConfig.js";
-
+    
+    public static final String TS_CONFIG_JSON = "tsconfig.json";
+    /**
+     * web-public
+     */
+    public static final String WEB_PUBLIC_CLASSPATH = WEB_CLASSPATH + "public" + File.separator;
+    /**
+     * public下存储需要放入出码public目录下的内容
+     */
+    public static final String WEB_PUBLIC_DESCRIPTION__CLASSPATH = WEB_PUBLIC_CLASSPATH + "data.txt";
 
     public final static String BIZ = "biz";
 

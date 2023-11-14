@@ -1,5 +1,3 @@
-const temp = `
-
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Link, withRouter } from 'ice';
@@ -67,6 +65,3 @@ Navigation.contextTypes = {
 };
 const PageNav = withRouter(Navigation);
 export default PageNav;
-`
-
-export default temp
