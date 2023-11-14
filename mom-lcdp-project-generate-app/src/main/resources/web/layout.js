@@ -1,4 +1,3 @@
-const temp = `
 import React, { useState } from 'react';
 import { Shell, ConfigProvider } from '@alifd/next';
 import PageNav from './components/PageNav';
@@ -77,6 +76,3 @@ export default function BasicLayout({ children }) {
     </ConfigProvider>
   );
 }
-`
-
-export default temp
