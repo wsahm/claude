@@ -211,7 +211,8 @@ public class ProjectServiceImpl implements ProjectService {
         Map<String, Object> result = assembleCompileJson(projectName);
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
-
+        addPublic(projectName);
+        
         return Restful.builder().msg("工程出码成功").build();
     }
 
