@@ -4,14 +4,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
-import org.eclipse.jgit.transport.RefSpec;
-import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +20,7 @@ import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.api.GogsApi;
-import com.sunsheen.mom.version.gogs.pojo.CreateRepoDto;
+import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
@@ -48,10 +47,17 @@ public class RepositoryServiceImpl implements RepositoryService {
     }
 
     @Override
-    public Restful<CreateRepoDto> createRepos(GogsCreateReposPo gogsCreateReposPo) {
+    public Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo) {
         String token = gogsProperties.getToken();
-        ResponseEntity<CreateRepoDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
-        return Restful.<CreateRepoDto>builder().msg("创建成功").data(repos.getBody()).build();
+        ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
+        return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
+    }
+
+    @Override
+    public Restful<List<ReposDto>> getAllRepos() {
+        String token = gogsProperties.getToken();
+        List<ReposDto> repos = gogsApi.getAllRepos(token);
+        return Restful.<List<ReposDto>>builder().data(repos).build();
     }
 
     @Override

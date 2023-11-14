@@ -4,13 +4,19 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 public class ProjectUtil {
@@ -84,6 +90,54 @@ public class ProjectUtil {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * 获取工作空间的所有工程数据
+     *
+     * @param rootPath 根目录
+     * @return
+     */
+    public static List<ProjectCreateDto> getWorkspaceProject(String rootPath) {
+        List<ProjectCreateDto> projects = new ArrayList<>();
+        // 获取所有数据
+        File[] workSpaces = FileUtil.ls(rootPath);
+        for (File project : workSpaces) {
+            if (project.isFile()) {
+                continue;
+            }
+            File dotProjectFile = Paths
+                    .get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
+                    .toFile();
+            if (dotProjectFile.exists()) {
+                String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
+                projects.add(com.alibaba.fastjson2.JSON.parseObject(contents, ProjectCreateDto.class));
+            }
+        }
+        return projects;
+    }
+
+
+    public static List<ProjectListVo> sort(List<ProjectListVo> list, String order, String sort) {
+        // 排序
+        boolean ascendingOrder = PageProjectDto.SORT_DESC_VALUE.equals(sort) ? false : true;
+        Collections.sort(list, new Comparator<ProjectListVo>() {
+            @Override
+            public int compare(ProjectListVo o1, ProjectListVo o2) {
+                if (PageProjectDto.ORDER_PROJECT_NAME_VALUE.equals(order)) {
+                    String name1 = o1.getProjectAsName();
+                    String name2 = o2.getProjectAsName();
+                    int comparisonResult = name1.compareTo(name2);
+                    return ascendingOrder ? comparisonResult : -comparisonResult;
+                } else {
+                    long updateTime1 = o1.getUpdateTime();
+                    long updateTime2 = o2.getUpdateTime();
+                    int comparisonResult = Long.compare(updateTime1, updateTime2);
+                    return ascendingOrder ? comparisonResult : -comparisonResult; // 控制升序或降序
+                }
+            }
+        });
+        return list;
     }
 
 }

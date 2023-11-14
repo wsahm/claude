@@ -1,0 +1,46 @@
+package com.sunsheen.mom.generate.pojo.vo;
+
+import lombok.Data;
+
+@Data
+public class ProjectListVo {
+
+    public final static String SOURCE_TYPE_WORKSPACE = "workspace";
+
+    public final static String SOURCE_TYPE_GOGS = "gogs";
+
+    /**
+     * 工程名字
+     */
+    private String projectAsName;
+
+    /**
+     * 工程唯一标识
+     */
+    private String projectName;
+
+    /**
+     * 工程来源
+     */
+    private String sourceType = SOURCE_TYPE_WORKSPACE;
+
+    /**
+     * 图标存放地点.
+     */
+    private String icon;
+
+    /**
+     * 创建时间
+     */
+    private long createTime;
+
+    /**
+     * 用户信息
+     */
+    private String creator;
+
+    /**
+     * 更新时间
+     */
+    private long updateTime;
+}

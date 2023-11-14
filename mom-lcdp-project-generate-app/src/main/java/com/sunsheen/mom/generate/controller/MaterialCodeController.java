@@ -37,7 +37,7 @@ public class MaterialCodeController {
 
     @Operation(summary = "获取场景的物质编码")
     @GetMapping("scene")
-    public Restful<String> scene(@RequestParam String parentCode, @RequestParam String bizCode) {
+    public Restful<String> scene(@RequestParam(required = false) String parentCode, @RequestParam(required = false) String bizCode) {
         return materialCodeService.getCode(SceneCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, bizCode);
     }
 

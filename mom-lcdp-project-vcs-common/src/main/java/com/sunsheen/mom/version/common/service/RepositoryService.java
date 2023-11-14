@@ -3,8 +3,10 @@ package com.sunsheen.mom.version.common.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
+import com.sunsheen.mom.version.common.pojo.ReposDto;
 
 import java.nio.file.Path;
+import java.util.List;
 
 public interface RepositoryService {
 
@@ -14,6 +16,14 @@ public interface RepositoryService {
      * @return
      */
     Restful createRepos(GogsCreateReposPo gogsCreateReposPo);
+
+
+    /**
+     * 获取所有仓库
+     *
+     * @return
+     */
+    Restful<List<ReposDto>> getAllRepos();
 
 
     Restful delRepos(String repoName);

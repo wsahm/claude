@@ -11,7 +11,7 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
-public class ProjectListDto {
+public class PageProjectDto {
 
     public static String ORDER_PROJECT_NAME_VALUE = "projectName";
     public static String ORDER_PROJECT_UPDATE_TIME_VALUE = "projectUpdateTime";

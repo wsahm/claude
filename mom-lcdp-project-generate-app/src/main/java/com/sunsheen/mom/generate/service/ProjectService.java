@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 
 import java.io.File;
@@ -20,7 +20,7 @@ public interface ProjectService {
      *
      * @return
      */
-    Restful list(ProjectListDto projectListDto);
+    Restful list(PageProjectDto pageProjectDto);
 
     /**
      * 创建工程
@@ -78,4 +78,11 @@ public interface ProjectService {
      * @return
      */
     Restful build(String projectName);
+
+    /**
+     * 获取所有历史工程
+     *
+     * @return
+     */
+    Restful history();
 }

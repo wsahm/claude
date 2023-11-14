@@ -1,4 +1,4 @@
-package com.sunsheen.mom.version.gogs.pojo;
+package com.sunsheen.mom.version.common.pojo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -9,13 +9,13 @@ import lombok.NoArgsConstructor;
 import java.util.Date;
 
 /**
- * 创建git仓库返回值
+ * git仓库返回值
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class CreateRepoDto {
+public class ReposDto {
 
     private String id;
 
@@ -33,7 +33,7 @@ public class CreateRepoDto {
 
     private boolean fork;
 
-    private String parent;
+    private Object parent;
 
     private boolean empty;
 

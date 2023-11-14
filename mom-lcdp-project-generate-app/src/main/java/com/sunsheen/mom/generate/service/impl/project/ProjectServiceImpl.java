@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
@@ -15,7 +17,7 @@ import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
@@ -27,15 +29,18 @@ import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
+import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
-import com.sunsheen.mom.version.gogs.pojo.CreateRepoDto;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -69,6 +74,8 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final BaseSourceApi baseSourceApi;
 
+    private final GogsProperties gogsProperties;
+
     private final RepositoryService repositoryService;
 
     private final JenkinsService jenkinsService;
@@ -81,7 +88,8 @@ public class ProjectServiceImpl implements ProjectService {
 
     public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
                               RepositoryService repositoryService, JenkinsService jenkinsService,
-                              RepositoryCodeService repositoryCodeService, ApplicationContext applicationContext) {
+                              RepositoryCodeService repositoryCodeService, ApplicationContext applicationContext,
+                              GogsProperties gogsProperties) {
         this.globalProperties = globalProperties;
         this.baseSourceApi = baseSourceApi;
         this.repositoryService = repositoryService;
@@ -89,43 +97,29 @@ public class ProjectServiceImpl implements ProjectService {
         this.repositoryCodeService = repositoryCodeService;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.applicationContext = applicationContext;
+        this.gogsProperties = gogsProperties;
     }
 
     @Override
-    public Restful list(ProjectListDto projectListDto) {
-        List<ProjectCreateDto> projectOperateDtos = new ArrayList<>();
-        // 获取所有数据
-        String rootPath = globalProperties.getProject().getRootPath();
-        File[] workSpaces = FileUtil.ls(rootPath);
-        for (File project : workSpaces) {
-            if (project.isFile()) {
-                continue;
-            }
-            File dotProjectFile = Paths
-                    .get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
-                    .toFile();
-            if (dotProjectFile.exists()) {
-                String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
-                projectOperateDtos.add(JSON.parseObject(contents, ProjectCreateDto.class));
-            }
-        }
-
+    public Restful list(PageProjectDto pageProjectDto) {
+        List<ProjectCreateDto> projectOperateDtos = ProjectUtil.getWorkspaceProject(rootPath);
         // 筛选
-        List<ProjectCreateDto> result = new ArrayList<>();
+        List<ProjectListVo> result = new ArrayList<>();
         for (ProjectCreateDto projectCreateDto : projectOperateDtos) {
             String projectAsName = projectCreateDto.getProjectAsName();
-            String paramName = projectListDto.getProjectName();
+            String paramName = pageProjectDto.getProjectName();
             if (StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) {
-                result.add(projectCreateDto);
+                ProjectListVo projectListVo = BeanUtil.copyProperties(projectCreateDto, ProjectListVo.class);
+                result.add(projectListVo);
             }
         }
 
         // 排序
-        boolean ascendingOrder = ProjectListDto.SORT_DESC_VALUE.equals(projectListDto.getSort()) ? false : true;
-        Collections.sort(result, new Comparator<ProjectCreateDto>() {
+        boolean ascendingOrder = PageProjectDto.SORT_DESC_VALUE.equals(pageProjectDto.getSort()) ? false : true;
+        Collections.sort(result, new Comparator<ProjectListVo>() {
             @Override
-            public int compare(ProjectCreateDto o1, ProjectCreateDto o2) {
-                if (ProjectListDto.ORDER_PROJECT_NAME_VALUE.equals(projectListDto.getOrder())) {
+            public int compare(ProjectListVo o1, ProjectListVo o2) {
+                if (PageProjectDto.ORDER_PROJECT_NAME_VALUE.equals(pageProjectDto.getOrder())) {
                     String name1 = o1.getProjectAsName();
                     String name2 = o2.getProjectAsName();
                     int comparisonResult = name1.compareTo(name2);
@@ -140,14 +134,8 @@ public class ProjectServiceImpl implements ProjectService {
         });
 
         // 分页
-        int limit = projectListDto.getLimit();
-        int page = projectListDto.getPage();
-        // 计算起始索引
-        int startIndex = Math.max((page - 1) * limit, 0);
-        // 计算结束索引，不能超过列表的大小
-        int endIndex = Math.min(startIndex + limit, result.size());
-        // 获取分页数据
-        List<ProjectCreateDto> pageItems = result.subList(startIndex, endIndex);
+        int page = Math.max((pageProjectDto.getPage() - 1), 0);
+        List<ProjectListVo> pageItems = CollUtil.page(page, pageProjectDto.getLimit(), result);
         return Restful.builder().count(result.size()).data(pageItems).msg("查询工程").build();
     }
 
@@ -169,11 +157,11 @@ public class ProjectServiceImpl implements ProjectService {
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理
-        CreateRepoDto createRepoDto = createRepos(projectName, projectCreateDto.getDescription());
+        ReposDto reposDto = createRepos(projectName, projectCreateDto.getDescription());
         //初始化本地仓库,初始化提交
-        initRepository(projectName, createRepoDto.getCloneUrl());
+        initRepository(projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(projectCreateDto, createRepoDto.getCloneUrl());
+        initJenkinsJob(projectCreateDto, reposDto.getCloneUrl());
         logger.info("工程创建成功[" + projectName + "]");
         return Restful.builder().msg("工程目录创建成功").build();
     }
@@ -205,6 +193,32 @@ public class ProjectServiceImpl implements ProjectService {
     public Restful build(String projectName) {
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         return Restful.builder().msg("工程编译成功").build();
+    }
+
+    @Override
+    public Restful history() {
+        String userName = gogsProperties.getUsername();
+        List<ProjectCreateDto> workspaces = ProjectUtil.getWorkspaceProject(rootPath);
+        List<ProjectListVo> projectListVos = BeanUtil.copyToList(workspaces, ProjectListVo.class);
+        Restful<List<ReposDto>> restful = repositoryService.getAllRepos();
+        List<ReposDto> repos = restful.getData();
+        for (ReposDto repo : repos) {
+            ReposDto.Owner owner = repo.getOwner();
+            if (!userName.equals(owner.getUsername())) {
+                continue;
+            }
+            ProjectListVo plv = new ProjectListVo();
+            plv.setProjectName(repo.getName());
+            plv.setProjectAsName(repo.getDescription());
+            plv.setCreateTime(DateUtil.parse(repo.getCreatedAt().toString()).getTime());
+            plv.setUpdateTime(DateUtil.parse(repo.getUpdatedAt().toString()).getTime());
+            plv.setIcon("");
+            plv.setSourceType(ProjectListVo.SOURCE_TYPE_GOGS);
+            if (!projectListVos.contains(plv)) {
+                projectListVos.add(plv);
+            }
+        }
+        return Restful.builder().msg("获取历史工程成功").data(projectListVos).build();
     }
 
     @Override
@@ -634,10 +648,10 @@ public class ProjectServiceImpl implements ProjectService {
         repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
     }
 
-    private CreateRepoDto createRepos(String projectName, String description) {
+    private ReposDto createRepos(String projectName, String description) {
         GogsCreateReposPo gogsCreateReposPo = new GogsCreateReposPo(projectName, description);
         gogsCreateReposPo.setPrivate(false);
-        Restful<CreateRepoDto> repos = repositoryService.createRepos(gogsCreateReposPo);
+        Restful<ReposDto> repos = repositoryService.createRepos(gogsCreateReposPo);
         return repos.getData();
     }
 

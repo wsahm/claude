@@ -23,7 +23,7 @@ public class ProjectConstants {
     public final static String TREE_VIEW = "tree";
 
     /**
-     * 图形视图
+     * 业务结构图视图
      */
     public final static String PLAN_VIEW = "plan";
 

@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Objects;
 
 @Data
 @AllArgsConstructor
@@ -34,7 +35,7 @@ public class ProjectCreateDto {
     private List<BaseSourceDownload> baseSourceDtos;
 
     @Schema(description = "关联用户信息")
-    private String userId;
+    private String creator;
 
     @Schema(description = "创建时间-时间戳")
     private Long createTime;
@@ -42,4 +43,16 @@ public class ProjectCreateDto {
     @Schema(description = "更新时间-时间戳")
     private Long updateTime;
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ProjectCreateDto)) return false;
+        ProjectCreateDto that = (ProjectCreateDto) o;
+        return Objects.equals(projectName, that.projectName);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(projectName);
+    }
 }

@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.ProjectListDto;
+import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,8 +37,15 @@ public class ProjectController {
 
     @Operation(summary = "读取工程列表")
     @GetMapping("list")
-    public Restful list(ProjectListDto projectListDto) {
-        return projectService.list(projectListDto);
+    public Restful list(PageProjectDto pageProjectDto) {
+        return projectService.list(pageProjectDto);
+    }
+
+    @CheckProjectExist(validated = false)
+    @Operation(summary = "查看历史工程(版本管理仓库和服务器仓库)")
+    @GetMapping("history")
+    public Restful history() {
+        return projectService.history();
     }
 
     @CheckProjectExist(validated = false)

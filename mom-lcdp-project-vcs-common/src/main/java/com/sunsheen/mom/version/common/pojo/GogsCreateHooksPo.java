@@ -1,6 +1,7 @@
 package com.sunsheen.mom.version.common.pojo;
 
 import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class GogsCreateHooksPo {
     /**
      * 钩子类型(gogs)
      */
+    @JsonProperty("private")
     private String type;
 
     /**
