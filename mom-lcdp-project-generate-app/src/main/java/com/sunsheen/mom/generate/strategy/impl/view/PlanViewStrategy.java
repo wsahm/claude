@@ -162,11 +162,11 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @return
 	 */
 	private StructureNodeDto convertReferenceToStructureNode(Reference reference) {
-		StructureNodeDto nodeDto = new StructureNodeDto();
 		String code = reference.getCode();
 		if (CharSequenceUtil.isEmpty(code)) {
-			return nodeDto;
+			return null;
 		}
+		StructureNodeDto nodeDto = new StructureNodeDto();
 		nodeDto.setId(code);
 		nodeDto.setLabel(reference.getName());
 		if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
