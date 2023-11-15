@@ -24,7 +24,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateBaseSourceDto;
 import com.sunsheen.mom.generate.service.ProjectService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -62,8 +62,8 @@ public class ProjectController {
     @CheckProjectExist(validated = false)
     @Operation(summary = "创建项目")
     @PostMapping("create")
-    public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
-        return projectService.create(projectCreateDto);
+    public Restful create(@RequestBody ProjectCreateBaseSourceDto projectCreateBaseSourceDto) {
+        return projectService.create(projectCreateBaseSourceDto);
     }
 
     @Operation(summary = "修改项目")

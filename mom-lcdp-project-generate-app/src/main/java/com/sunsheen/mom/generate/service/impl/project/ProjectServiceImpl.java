@@ -20,7 +20,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateBaseSourceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -107,14 +107,14 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful list(PageProjectDto pageProjectDto) {
-        List<ProjectCreateDto> projectOperateDtos = ProjectUtil.getWorkspaceProject(rootPath);
+        List<ProjectCreateBaseSourceDto> projectOperateDtos = ProjectUtil.getWorkspaceProject(rootPath);
         // 筛选
         List<ProjectListVo> result = new ArrayList<>();
-        for (ProjectCreateDto projectCreateDto : projectOperateDtos) {
-            String projectAsName = projectCreateDto.getProjectAsName();
+        for (ProjectCreateBaseSourceDto projectCreateBaseSourceDto : projectOperateDtos) {
+            String projectAsName = projectCreateBaseSourceDto.getProjectAsName();
             String paramName = pageProjectDto.getProjectName();
             if (StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) {
-                ProjectListVo projectListVo = BeanUtil.copyProperties(projectCreateDto, ProjectListVo.class);
+                ProjectListVo projectListVo = BeanUtil.copyProperties(projectCreateBaseSourceDto, ProjectListVo.class);
                 result.add(projectListVo);
             }
         }
@@ -126,14 +126,14 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful create(ProjectCreateDto projectCreateDto) {
-        File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
+    public Restful create(ProjectCreateBaseSourceDto projectCreateBaseSourceDto) {
+        File projectFile = Paths.get(rootPath, projectCreateBaseSourceDto.getProjectName()).toFile();
         if (projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectCreateDto.getProjectName() + "]工程已存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectCreateBaseSourceDto.getProjectName() + "]工程已存在").build();
         }
 
-        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(), CreateProjectStrategy.class);
-        createProjectStrategy.createProject(projectCreateDto);
+        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateBaseSourceDto.getProjectMode(), CreateProjectStrategy.class);
+        createProjectStrategy.createProject(projectCreateBaseSourceDto);
 
 
 //        String projectName = projectCreateDto.getProjectName();
@@ -175,12 +175,12 @@ public class ProjectServiceImpl implements ProjectService {
                 .toFile();
         if (dotProjectFile.exists()) {
             String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
-            ProjectCreateDto originProjectCreateDto = JSONUtil.toBean(contents, ProjectCreateDto.class);
-            originProjectCreateDto.setUpdateTime(baseProjectCreateDto.getUpdateTime());
-            originProjectCreateDto.setDescription(baseProjectCreateDto.getDescription());
-            originProjectCreateDto.setProjectAsName(baseProjectCreateDto.getProjectAsName());
-            originProjectCreateDto.setIcon(baseProjectCreateDto.getIcon());
-            writeDotProject(originProjectCreateDto);
+            ProjectCreateBaseSourceDto originProjectCreateBaseSourceDto = JSONUtil.toBean(contents, ProjectCreateBaseSourceDto.class);
+            originProjectCreateBaseSourceDto.setUpdateTime(baseProjectCreateDto.getUpdateTime());
+            originProjectCreateBaseSourceDto.setDescription(baseProjectCreateDto.getDescription());
+            originProjectCreateBaseSourceDto.setProjectAsName(baseProjectCreateDto.getProjectAsName());
+            originProjectCreateBaseSourceDto.setIcon(baseProjectCreateDto.getIcon());
+            writeDotProject(originProjectCreateBaseSourceDto);
         }
 
         return Restful.builder().msg("工程目录修改成功").build();
@@ -195,7 +195,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful history() {
         String userName = gogsProperties.getUsername();
-        List<ProjectCreateDto> workspaces = ProjectUtil.getWorkspaceProject(rootPath);
+        List<ProjectCreateBaseSourceDto> workspaces = ProjectUtil.getWorkspaceProject(rootPath);
         List<ProjectListVo> projectListVos = BeanUtil.copyToList(workspaces, ProjectListVo.class);
         Restful<List<ReposDto>> restful = repositoryService.getAllRepos();
         List<ReposDto> repos = restful.getData();
@@ -606,17 +606,17 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * 创建工程结构
      */
-    private void createDirectoriesAndFiles(ProjectCreateDto projectCreateDto) {
+    private void createDirectoriesAndFiles(ProjectCreateBaseSourceDto projectCreateBaseSourceDto) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.PROJECT_JSON);
         TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.PROJECT_JSON,
                 TemplateStrategy.class);
-        template = templateStrategy.replace(template, projectCreateDto);
+        template = templateStrategy.replace(template, projectCreateBaseSourceDto);
         TreeNodeDto projectNodeDto = JSON.parseObject(template, TreeNodeDto.class);
-        createDirectoriesAndFiles(rootPath, projectNodeDto, projectCreateDto);
+        createDirectoriesAndFiles(rootPath, projectNodeDto, projectCreateBaseSourceDto);
     }
 
     private void createDirectoriesAndFiles(String absolutePath, TreeNodeDto projectNodeDto,
-                                           ProjectCreateDto projectCreateDto) {
+                                           ProjectCreateBaseSourceDto projectCreateBaseSourceDto) {
         // 创建文件夹
         absolutePath = Paths.get(absolutePath, projectNodeDto.getCode()).toString();
         File directory = new File(absolutePath);
@@ -638,22 +638,22 @@ public class ProjectServiceImpl implements ProjectService {
                 String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
                 TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(),
                         TemplateStrategy.class);
-                template = templateStrategy.replace(template, projectCreateDto);
+                template = templateStrategy.replace(template, projectCreateBaseSourceDto);
                 FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
             }
         }
         // 递归创建子文件夹和文件
         for (TreeNodeDto childNode : projectNodeDto.getDirectories()) {
-            createDirectoriesAndFiles(absolutePath, childNode, projectCreateDto);
+            createDirectoriesAndFiles(absolutePath, childNode, projectCreateBaseSourceDto);
         }
     }
 
-    private void initJenkinsJob(ProjectCreateDto projectCreateDto, String cloneUrl) {
+    private void initJenkinsJob(ProjectCreateBaseSourceDto projectCreateBaseSourceDto, String cloneUrl) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);
         TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON,
                 TemplateStrategy.class);
-        template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
-        jenkinsService.createJob(projectCreateDto.getProjectName(), template);
+        template = templateStrategy.replace(template, projectCreateBaseSourceDto, cloneUrl);
+        jenkinsService.createJob(projectCreateBaseSourceDto.getProjectName(), template);
     }
 
     /**
@@ -751,9 +751,9 @@ public class ProjectServiceImpl implements ProjectService {
     /**
      * 写入工程描述信息
      */
-    private void writeDotProject(ProjectCreateDto projectCreateDto) {
-        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.DOT_BUSINESS,
+    private void writeDotProject(ProjectCreateBaseSourceDto projectCreateBaseSourceDto) {
+        File file = Paths.get(rootPath, projectCreateBaseSourceDto.getProjectName(), ProjectConstants.DOT_BUSINESS,
                 ProjectConstants.DOT_PROJECT).toFile();
-        FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
+        FileUtil.writeString(JSON.toJSONString(projectCreateBaseSourceDto), file, CharsetUtil.CHARSET_UTF_8);
     }
 }

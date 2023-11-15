@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateBaseSourceDto;
 
 import java.io.File;
 import java.util.List;
@@ -26,10 +26,10 @@ public interface ProjectService {
     /**
      * 创建工程
      *
-     * @param projectCreateDto
+     * @param projectCreateBaseSourceDto
      * @return
      */
-    Restful create(ProjectCreateDto projectCreateDto);
+    Restful create(ProjectCreateBaseSourceDto projectCreateBaseSourceDto);
 
     /**
      * 删除操作

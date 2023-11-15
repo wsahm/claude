@@ -11,7 +11,7 @@ import java.util.Objects;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ProjectCreateDto extends BaseProjectCreateDto {
+public class ProjectCreateBaseSourceDto extends BaseProjectCreateDto {
 
 //    @Schema(description = "项目名称-英文名称")
 //    private String projectName;
@@ -46,8 +46,8 @@ public class ProjectCreateDto extends BaseProjectCreateDto {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof ProjectCreateDto)) return false;
-        ProjectCreateDto that = (ProjectCreateDto) o;
+        if (!(o instanceof ProjectCreateBaseSourceDto)) return false;
+        ProjectCreateBaseSourceDto that = (ProjectCreateBaseSourceDto) o;
         return Objects.equals(super.getProjectName(), that.getProjectName());
     }
 
