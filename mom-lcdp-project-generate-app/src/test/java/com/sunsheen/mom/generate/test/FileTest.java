@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.test;
 
 import cn.hutool.core.io.FileUtil;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,20 @@ public class FileTest {
         FileUtil.copyContent(file, file1, true);
 
 
+    }
+
+    @Test
+    public void findFiles() {
+        String java = Paths.get("/Users/wu_tengda/work/mom_project_workspace/sssssss/src/main/java").toString();
+        List<File> files = FileUtil.loopFiles(java, pathname -> {
+            String fileName = pathname.getName();
+            System.out.println(fileName);
+            if (fileName.equals(ProjectConstants.BOOTSTRAP_JAVA)) {
+                return true;
+            }
+            return false;
+        });
+        System.out.println(files.size());
     }
 
 

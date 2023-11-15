@@ -42,7 +42,7 @@ public class ProjectConstants {
      * 工程模板project.json
      */
     public final static String PROJECT_JSON = "project.json";
-    
+
     /**
      * jenkins.xml模板文件名字
      */
@@ -143,7 +143,7 @@ public class ProjectConstants {
     /**
      * resources目录
      */
-    public final static String RESOURCES = "RESOURCES";
+    public final static String RESOURCES = "resources";
 
     /**
      * src/main/目录

@@ -73,7 +73,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
     }
 
     private void updBootstrapJava(String oldProjectName, String newProjectName) {
-        Path java = Paths.get(rootPath, ProjectConstants.JAVA_PARENT_FOLDER);
+        Path java = Paths.get(rootPath, oldProjectName, ProjectConstants.JAVA_PARENT_FOLDER);
         List<File> files = FileUtil.loopFiles(java, pathname -> {
             String fileName = pathname.getName();
             if (fileName.equals(ProjectConstants.BOOTSTRAP_JAVA)) {
@@ -95,7 +95,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
     }
 
     private void updApplicationYml(String oldProjectName, String newProjectName) {
-        File application = Paths.get(rootPath, newProjectName, ProjectConstants.RESOURCES, ProjectConstants.APPLICATION_YML).toFile();
+        File application = Paths.get(rootPath, newProjectName, ProjectConstants.BASE_PARENT_FOLDER,
+                ProjectConstants.RESOURCES, ProjectConstants.APPLICATION_YML).toFile();
         String text1 = FileUtil.readString(application, CharsetUtil.CHARSET_UTF_8);
         text1 = text1.replace(oldProjectName, newProjectName);
         FileUtil.writeString(text1, application, CharsetUtil.CHARSET_UTF_8);
