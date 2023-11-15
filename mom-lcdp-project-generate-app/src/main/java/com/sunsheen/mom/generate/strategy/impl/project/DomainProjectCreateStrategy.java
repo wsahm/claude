@@ -13,7 +13,7 @@ import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
  * @author zhengfan
  * @date 2023年11月14日
  */
-@Service("domain")
+@Service("domain-project")
 public class DomainProjectCreateStrategy implements CreateProjectStrategy {
 
 	@Override
