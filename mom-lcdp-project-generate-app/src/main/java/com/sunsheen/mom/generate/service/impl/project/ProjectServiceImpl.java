@@ -215,7 +215,7 @@ public class ProjectServiceImpl implements ProjectService {
                 projectListVos.add(plv);
             }
         }
-        return Restful.builder().msg("获取历史工程成功").data(projectListVos).build();
+        return Restful.builder().msg("获取历史工程成功").data(projectListVos).count(projectListVos.size()).build();
     }
 
     @Override
