@@ -20,6 +20,11 @@ public class ProjectListVo {
     private String projectName;
 
     /**
+     * 工程描述
+     */
+    private String description;
+
+    /**
      * 工程来源
      */
     private String sourceType = SOURCE_TYPE_WORKSPACE;
