@@ -5,7 +5,7 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateBaseSourceDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -98,8 +98,8 @@ public class ProjectUtil {
      * @param rootPath 根目录
      * @return
      */
-    public static List<ProjectCreateBaseSourceDto> getWorkspaceProject(String rootPath) {
-        List<ProjectCreateBaseSourceDto> projects = new ArrayList<>();
+    public static List<ProjectBaseSource> getWorkspaceProject(String rootPath) {
+        List<ProjectBaseSource> projects = new ArrayList<>();
         // 获取所有数据
         File[] workSpaces = FileUtil.ls(rootPath);
         for (File project : workSpaces) {
@@ -111,7 +111,7 @@ public class ProjectUtil {
                     .toFile();
             if (dotProjectFile.exists()) {
                 String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
-                projects.add(com.alibaba.fastjson2.JSON.parseObject(contents, ProjectCreateBaseSourceDto.class));
+                projects.add(com.alibaba.fastjson2.JSON.parseObject(contents, ProjectBaseSource.class));
             }
         }
         return projects;

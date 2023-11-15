@@ -1,17 +1,17 @@
-package com.sunsheen.mom.generate.pojo.dto.project;
+package com.sunsheen.mom.generate.pojo.dto.project.create;
 
+import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
 import java.util.Objects;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ProjectCreateBaseSourceDto extends BaseProjectCreateDto {
+public class ProjectHistory extends BaseProject {
 
 //    @Schema(description = "项目名称-英文名称")
 //    private String projectName;
@@ -40,14 +40,16 @@ public class ProjectCreateBaseSourceDto extends BaseProjectCreateDto {
 //    @Schema(description = "更新时间-时间戳")
 //    private Long updateTime;
 
-    @Schema(description = "用户预选的基础资源")
-    private List<BaseSourceDownload> baseSourceDtos;
+    @Schema(description = "历史工程信息")
+    private ProjectListVo projectListVo;
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ProjectCreateBaseSourceDto)) return false;
-        ProjectCreateBaseSourceDto that = (ProjectCreateBaseSourceDto) o;
+        if (this == o)
+            return true;
+        if (!(o instanceof ProjectHistory))
+            return false;
+        ProjectHistory that = (ProjectHistory) o;
         return Objects.equals(super.getProjectName(), that.getProjectName());
     }
 

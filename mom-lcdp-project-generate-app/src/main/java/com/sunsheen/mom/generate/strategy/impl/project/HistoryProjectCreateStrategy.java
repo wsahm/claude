@@ -1,9 +1,11 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateHistoryDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectHistory;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
@@ -20,7 +22,7 @@ import java.nio.file.Paths;
 import java.util.List;
 
 @Service(ProjectConstants.PROJECT_MODE_HISTORY)
-public class HistoryProjectCreateStrategy implements CreateProjectStrategy<ProjectCreateHistoryDto> {
+public class HistoryProjectCreateStrategy implements CreateProjectStrategy<ProjectHistory> {
 
     private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
@@ -41,9 +43,10 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
     }
 
     @Override
-    public void createProject(ProjectCreateHistoryDto projectCreateHistoryDto) {
-        String projectName = projectCreateHistoryDto.getProjectName();
-        ProjectListVo projectListVo = projectCreateHistoryDto.getProjectListVo();
+    public void createProject(ProjectCreateDto projectCreateDto) {
+        ProjectHistory projectHistory = BeanUtil.copyProperties(projectCreateDto, ProjectHistory.class);
+        String projectName = projectHistory.getProjectName();
+        ProjectListVo projectListVo = projectHistory.getProjectListVo();
         String sourceType = projectListVo.getSourceType();
         if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {
             // 从git上拉取
@@ -60,7 +63,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
         File gitFile = Paths.get(rootPath, projectName, ProjectConstants.PROJECT_GIT_FOLDER).toFile();
         FileUtil.del(gitFile);
         //重写~/.business/.project文件
-        writeDotProject(rootPath, projectCreateHistoryDto);
+        writeDotProject(rootPath, projectHistory);
         //重新编译.oml
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //修改Bootstrap.java文件里的包名和付目录的名字

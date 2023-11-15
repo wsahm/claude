@@ -1,11 +1,13 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateBaseSourceDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
@@ -29,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service(ProjectConstants.PROJECT_MODE_DOMAIN)
-public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<ProjectCreateBaseSourceDto> {
+public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<ProjectBaseSource> {
 
     private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
@@ -60,24 +62,25 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     }
 
     @Override
-    public void createProject(ProjectCreateBaseSourceDto projectCreateBaseSourceDto) {
-        String projectName = projectCreateBaseSourceDto.getProjectName();
+    public void createProject(ProjectCreateDto projectCreateDto) {
+        ProjectBaseSource projectBaseSource = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSource.class);
+        String projectName = projectBaseSource.getProjectName();
         // 下载所选择的基础资源
-        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectCreateBaseSourceDto.getBaseSourceDtos());
+        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectBaseSource.getBaseSourceDtos());
         // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, projectCreateBaseSourceDto);
+        createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSource);
         // 加载导入的场景
         loadScene(baseSourceDownloads, projectName);
         // 将创建工程信息写入 ~/.business/.project文件下
-        writeDotProject(rootPath, projectCreateBaseSourceDto);
+        writeDotProject(rootPath, projectBaseSource);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, projectCreateBaseSourceDto.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, projectName, projectBaseSource.getDescription());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, projectCreateBaseSourceDto, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, projectBaseSource, reposDto.getCloneUrl());
     }
 
 

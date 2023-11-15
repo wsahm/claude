@@ -1,8 +1,10 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -13,7 +15,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 @Service(ProjectConstants.PROJECT_MODE_BASE)
-public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProjectCreateDto> {
+public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProject> {
 
     private final ApplicationContext applicationContext;
 
@@ -39,19 +41,20 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
     }
 
     @Override
-    public void createProject(BaseProjectCreateDto baseProjectCreateDto) {
-        String projectName = baseProjectCreateDto.getProjectName();
+    public void createProject(ProjectCreateDto projectCreateDto) {
+        BaseProject baseProject = BeanUtil.copyProperties(projectCreateDto, BaseProject.class);
+        String projectName = baseProject.getProjectName();
         // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, baseProjectCreateDto);
+        createDirectoriesAndFiles(applicationContext, rootPath, baseProject);
         // 将创建工程信息写入 ~/.business/.project文件下
-        writeDotProject(rootPath, baseProjectCreateDto);
+        writeDotProject(rootPath, baseProject);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectCreateDto.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, projectName, baseProject.getDescription());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, baseProjectCreateDto, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, baseProject, reposDto.getCloneUrl());
     }
 }

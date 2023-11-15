@@ -11,8 +11,9 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -29,9 +30,9 @@ import java.nio.file.Paths;
  * @author zhengfan
  * @date 2023年11月14日
  */
-public interface CreateProjectStrategy<T extends BaseProjectCreateDto> {
+public interface CreateProjectStrategy<T extends BaseProject> {
 
-    void createProject(T base);
+    void createProject(ProjectCreateDto projectCreateDto);
 
     /**
      * 写入工程描述信息

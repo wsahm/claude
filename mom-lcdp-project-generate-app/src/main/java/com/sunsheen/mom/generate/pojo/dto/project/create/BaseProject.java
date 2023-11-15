@@ -1,10 +1,10 @@
-package com.sunsheen.mom.generate.pojo.dto.project;
+package com.sunsheen.mom.generate.pojo.dto.project.create;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-public class BaseProjectCreateDto {
+public class BaseProject {
 
     @Schema(description = "项目名称-英文名称")
     private String projectName;

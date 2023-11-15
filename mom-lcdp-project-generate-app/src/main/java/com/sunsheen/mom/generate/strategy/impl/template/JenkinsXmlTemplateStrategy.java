@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.strategy.impl.template;
 import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.NetHelper;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,7 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
     }
 
     @Override
-    public String replace(String content, BaseProjectCreateDto projectCreateDto, String... params) {
+    public String replace(String content, BaseProject projectCreateDto, String... params) {
         String projectManagerUrl = NetHelper.getLocalHost() + ":" + Const.RESTFUL_PORT + Const.RESTFUL_PREFIX;
         content = content.replace("${project_description}", projectCreateDto.getDescription())
                 .replace("${default_docker_url}", globalProperties.getDocker().getUrl())
