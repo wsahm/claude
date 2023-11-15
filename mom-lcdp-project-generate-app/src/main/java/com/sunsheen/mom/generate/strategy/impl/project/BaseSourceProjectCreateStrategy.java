@@ -1,14 +1,15 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateBaseSourceDto;
+import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -25,11 +26,12 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
 
 @Service(ProjectConstants.PROJECT_MODE_DOMAIN)
-public class DomainProjectCreateStrategy implements CreateProjectStrategy<ProjectCreateBaseSourceDto> {
+public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<ProjectCreateBaseSourceDto> {
 
-    private static final Logger logger = LoggerFactory.getLogger(DomainProjectCreateStrategy.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
     private final ApplicationContext applicationContext;
 
@@ -45,9 +47,9 @@ public class DomainProjectCreateStrategy implements CreateProjectStrategy<Projec
 
     private final BaseSourceApi baseSourceApi;
 
-    public DomainProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                       RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
-                                       JenkinsService jenkinsService, BaseSourceApi baseSourceApi) {
+    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
+                                           RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
+                                           JenkinsService jenkinsService, BaseSourceApi baseSourceApi) {
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
@@ -93,10 +95,24 @@ public class DomainProjectCreateStrategy implements CreateProjectStrategy<Projec
                 ZipUtil.unzip(hpkFilePath, outDir);
                 moveObjectContent(outDir, code, projectName);
                 moveSceneContent(outDir, code, projectName);
+                //处理域信息
+                loadDomainInfo(outDir, code, projectName);
                 // 清空目录
                 FileUtil.clean(outDir);
             }
         }
+    }
+
+    /**
+     * 处理域信息
+     */
+    private void loadDomainInfo(String tmpPath, String sceneName, String projectName) {
+        Path tmpDomain = Paths.get(tmpPath, sceneName, ProjectConstants.DOMAIN_FILENAME);
+        Path bizDomain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH);
+        Map<String, DomainMetadata> tmpMap = FileUtil.readJsonToMap(tmpDomain, DomainMetadata.class);
+        Map<String, DomainMetadata> bizMap = FileUtil.readJsonToMap(bizDomain, DomainMetadata.class);
+        bizMap.putAll(tmpMap);
+        FileUtil.writeString(bizMap, bizDomain);
     }
 
     /**

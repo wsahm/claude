@@ -22,7 +22,7 @@ import java.util.List;
 @Service(ProjectConstants.PROJECT_MODE_HISTORY)
 public class HistoryProjectCreateStrategy implements CreateProjectStrategy<ProjectCreateHistoryDto> {
 
-    private static final Logger logger = LoggerFactory.getLogger(DomainProjectCreateStrategy.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
     private final GlobalProperties globalProperties;
 
