@@ -25,25 +25,25 @@ import cn.hutool.core.collection.CollUtil;
  */
 @Service
 public class CodeServiceImpl implements CodeService {
-	@Autowired
-	private RedisTemplate<String, Object> redisTemplate;
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
-	private final RepositoryCodeService repositoryCodeService;
+    private final RepositoryCodeService repositoryCodeService;
 
-	private final ProjectProperties projectProperties;
+    private final ProjectProperties projectProperties;
 
-	public CodeServiceImpl(RepositoryCodeService repositoryCodeService, ProjectProperties projectProperties) {
-		this.repositoryCodeService = repositoryCodeService;
-		this.projectProperties = projectProperties;
-	}
+    public CodeServiceImpl(RepositoryCodeService repositoryCodeService, ProjectProperties projectProperties) {
+        this.repositoryCodeService = repositoryCodeService;
+        this.projectProperties = projectProperties;
+    }
 
-	@Override
+    @Override
     public Restful pull(String repository) {
-		File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
+        File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
         if (!project.exists()) {
-        	return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-    	String projectPath = project.getAbsolutePath();
+        String projectPath = project.getAbsolutePath();
         Restful<List<String>> restful = repositoryCodeService.pull(projectPath, repository);
         if (restful.getCode() == Restful.CODE_ERROR) {
             List<String> conflictFiles = restful.getData();
@@ -62,49 +62,48 @@ public class CodeServiceImpl implements CodeService {
         return restful;
     }
 
-	@Override
-	public Restful push(String repository, String commitMsg) {
-		File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
+    @Override
+    public Restful push(String repository, String commitMsg) {
+        File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
         if (!project.exists()) {
-        	return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-    	String projectPath = project.getAbsolutePath();
-		RedisUtil.removeKey(redisTemplate, GogsConstants.CONFLICT_KEY_REDIS + repository);
-		return repositoryCodeService.push(projectPath, repository, commitMsg);
-	}
+        String projectPath = project.getAbsolutePath();
+        RedisUtil.removeKey(redisTemplate, GogsConstants.CONFLICT_KEY_REDIS + repository);
+        return repositoryCodeService.push(projectPath, repository, commitMsg);
+    }
 
-	@Override
-	public Restful clone(String repository, boolean isForce) {
-		File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
+    @Override
+    public Restful clone(String repository, boolean isForce) {
+        File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
         if (!project.exists()) {
-        	return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-    	String projectPath = project.getAbsolutePath();
-		return repositoryCodeService.clone(projectPath, repository, isForce);
-	}
+        return repositoryCodeService.clone(projectProperties.getRootPath(), repository, isForce);
+    }
 
-	@Override
-	public Restful getConfilict(String repository) {
-		File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
+    @Override
+    public Restful getConfilict(String repository) {
+        File project = Paths.get(projectProperties.getRootPath(), repository).toFile();
         if (!project.exists()) {
-        	return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工程不存在").build();
         }
-    	String projectPath = project.getAbsolutePath();
-    	
-		Restful<List<String>> r1 = repositoryCodeService.getConflictFiles(projectPath, repository);
-		List<String> conflictFiles = r1.getData();
-		String redisKey = GogsConstants.CONFLICT_KEY_REDIS + repository;
-		List<Object> redisConflictList = RedisUtil.getListAll(redisTemplate, redisKey);
-		if (CollUtil.isEmpty(conflictFiles) && CollUtil.isEmpty(redisConflictList)) {
-			return Restful.builder().code(Restful.CODE_OK).msg("没有冲突内容").build();
-		}
-		if (CollUtil.isNotEmpty(conflictFiles)) {
-			// 移除redis中
-			RedisUtil.removeKey(redisTemplate, redisKey);
-			RedisUtil.pushAll(redisTemplate, redisKey, conflictFiles);
-		}
-		redisConflictList = RedisUtil.getListAll(redisTemplate, redisKey);
-		return repositoryCodeService.getConflictInfo(projectPath, repository, redisConflictList);
+        String projectPath = project.getAbsolutePath();
 
-	}
+        Restful<List<String>> r1 = repositoryCodeService.getConflictFiles(projectPath, repository);
+        List<String> conflictFiles = r1.getData();
+        String redisKey = GogsConstants.CONFLICT_KEY_REDIS + repository;
+        List<Object> redisConflictList = RedisUtil.getListAll(redisTemplate, redisKey);
+        if (CollUtil.isEmpty(conflictFiles) && CollUtil.isEmpty(redisConflictList)) {
+            return Restful.builder().code(Restful.CODE_OK).msg("没有冲突内容").build();
+        }
+        if (CollUtil.isNotEmpty(conflictFiles)) {
+            // 移除redis中
+            RedisUtil.removeKey(redisTemplate, redisKey);
+            RedisUtil.pushAll(redisTemplate, redisKey, conflictFiles);
+        }
+        redisConflictList = RedisUtil.getListAll(redisTemplate, redisKey);
+        return repositoryCodeService.getConflictInfo(projectPath, repository, redisConflictList);
+
+    }
 }

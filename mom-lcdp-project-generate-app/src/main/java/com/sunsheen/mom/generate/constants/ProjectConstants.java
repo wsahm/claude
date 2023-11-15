@@ -8,13 +8,56 @@ import java.nio.file.Paths;
  */
 public class ProjectConstants {
 
+    /**
+     * 工程模式-领域工程
+     */
+    public final static String PROJECT_MODE_DOMAIN = "domain";
 
+    /**
+     * 工程模式-基础工程
+     */
+    public final static String PROJECT_MODE_BASE = "base";
+
+    /**
+     * 工程模式-二次开发历史工程
+     */
+    public final static String PROJECT_MODE_HISTORY = "history";
+
+    /**
+     * 工程的.business目录
+     */
     public final static String DOT_BUSINESS = ".business";
+
+    /**
+     * java启动类的名字
+     */
+    public final static String BOOTSTRAP_JAVA = "Bootstrap.java";
+
+    /**
+     * application.yml文件名
+     */
+    public final static String APPLICATION_YML = "application.yml";
+
+    /**
+     * jenkins.xml模板文件名字
+     */
+    public final static String JENKINS_XML = "jenkins.xml";
+
+    /**
+     * pom.xml文件名字
+     */
+    public final static String POM_XML = "pom.xml";
 
     public final static String DOT_IML = ".iml";
 
+    /**
+     * 工程.oml文件
+     */
     public final static String DOT_OML = ".oml";
 
+    /**
+     * 工程中.oml的相对路径
+     */
     public final static String DOT_OML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_OML).toString();
 
     /**
@@ -58,7 +101,6 @@ public class ProjectConstants {
     public static final String WEB_CLASSPATH = CLASSPATH_PATH + "web/";
     /**
      * web下模版
-     * 
      */
     public static final String LAYOUT_JS = "layout.js";
 
@@ -67,7 +109,7 @@ public class ProjectConstants {
     public static final String GLOBAL_SCSS = "global.scss";
 
     public static final String MENU_CONFIG_JS = "menuConfig.js";
-    
+
     public static final String TS_CONFIG_JSON = "tsconfig.json";
     /**
      * web-public
@@ -78,11 +120,25 @@ public class ProjectConstants {
      */
     public static final String WEB_PUBLIC_DESCRIPTION__CLASSPATH = WEB_PUBLIC_CLASSPATH + "data.txt";
 
+    /**
+     * biz目录
+     */
     public final static String BIZ = "biz";
 
+    /**
+     * java目录
+     */
     public final static String JAVA = "java";
 
+    /**
+     * web目录
+     */
     public final static String WEB = "web";
+
+    /**
+     * resources目录
+     */
+    public final static String RESOURCES = "RESOURCES";
 
     /**
      * src/main/目录
@@ -93,6 +149,11 @@ public class ProjectConstants {
      * 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的biz目录
      */
     public final static String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ;
+
+    /**
+     * 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的java目录
+     */
+    public final static String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + JAVA;
 
     /**
      * 存放域/子域信息的文件名字
@@ -168,7 +229,7 @@ public class ProjectConstants {
     public static final String SUFFIX_JSON = ".json";
 
     /**
-     * 工程模板
+     * 工程模板project.json
      */
     public final static String PROJECT_JSON = "project.json";
 

@@ -1,81 +1,100 @@
-/**
- *
- */
 package com.sunsheen.mom.generate.strategy.impl.project;
 
-import java.nio.file.Paths;
-
-import org.springframework.stereotype.Service;
-
-import com.sunsheen.mom.common.pojo.Restful;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.CharsetUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateHistoryDto;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Service;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.json.JSONUtil;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
 
-/**
- * @author zhengfan
- * @date 2023年11月14日
- */
+@Service(ProjectConstants.PROJECT_MODE_HISTORY)
+public class HistoryProjectCreateStrategy implements CreateProjectStrategy<ProjectCreateHistoryDto> {
 
-@Service("history")
-public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
+    private static final Logger logger = LoggerFactory.getLogger(DomainProjectCreateStrategy.class);
 
-	private final GlobalProperties globalProperties;
-	private final String rootPath;
+    private final GlobalProperties globalProperties;
 
-	public HistoryProjectCreateStrategy(GlobalProperties globalProperties) {
-		this.globalProperties = globalProperties;
-		this.rootPath = globalProperties.getProject().getRootPath();
-	}
+    private final RepositoryCodeService repositoryCodeService;
 
-	@Override
-	public Restful createProject(ProjectCreateHistoryDto projectCreateHistoryDto) {
-		String sourceType = projectCreateHistoryDto.getProjectListVo().getSourceType();
+    private final ApplicationContext applicationContext;
 
-		if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {
-			// 从git上拉取
-			// 更改名称
-			// 调用oml构建
-			return createProjectByGogs(projectCreateHistoryDto);
-		}
-		return createProjectByLocal(projectCreateHistoryDto);
-	}
+    private final String rootPath;
 
-	private Restful createProjectByGogs(ProjectCreateHistoryDto projectCreateHistoryDto) {
-		return null;
+    public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
+                                        ApplicationContext applicationContext) {
+        this.globalProperties = globalProperties;
+        this.repositoryCodeService = repositoryCodeService;
+        this.applicationContext = applicationContext;
+        this.rootPath = globalProperties.getProject().getRootPath();
+    }
 
-	}
+    @Override
+    public void createProject(ProjectCreateHistoryDto projectCreateHistoryDto) {
+        String projectName = projectCreateHistoryDto.getProjectName();
+        ProjectListVo projectListVo = projectCreateHistoryDto.getProjectListVo();
+        String sourceType = projectListVo.getSourceType();
+        if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {
+            // 从git上拉取
+            repositoryCodeService.clone(rootPath, projectListVo.getProjectName(), true);
+            // 更改工程名称
+            Path path = Paths.get(rootPath, projectListVo.getProjectName());
+            FileUtil.rename(path, projectName, false);
+        } else {
+            Path newPath = Paths.get(rootPath, projectName);
+            Path oldPath = Paths.get(rootPath, projectListVo.getProjectName());
+            FileUtil.copyContent(oldPath, newPath);
+        }
+        //删除.git文件
+        File gitFile = Paths.get(rootPath, projectName, ProjectConstants.PROJECT_GIT_FOLDER).toFile();
+        FileUtil.del(gitFile);
+        //重写~/.business/.project文件
+        writeDotProject(rootPath, projectCreateHistoryDto);
+        //重新编译.oml
+        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        //修改Bootstrap.java文件里的包名和付目录的名字
+        updBootstrapJava(projectListVo.getProjectName(), projectName);
+        //修改application.yml文件
+        updApplicationYml(projectListVo.getProjectName(), projectName);
+    }
 
-	private Restful createProjectByLocal(ProjectCreateHistoryDto projectCreateHistoryDto) {
-		ProjectListVo projectListVo = projectCreateHistoryDto.getProjectListVo();
-		
-		String oldProjectName = projectListVo.getProjectName();
-		String newProjectName = projectCreateHistoryDto.getProjectName();
-		FileUtil.copy(Paths.get(rootPath, oldProjectName).toFile(), Paths.get(rootPath, newProjectName).toFile(), true);
-		String oldProjectString = FileUtil.readUtf8String(Paths.get(rootPath, oldProjectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile());
-		ProjectCreateDto oldProjectCreateDto = JSONUtil.toBean(oldProjectString, ProjectCreateDto.class);
-		ProjectCreateDto projectCreateDto = assembleProjectCreateDto(oldProjectCreateDto,projectCreateHistoryDto);
-		// 修改新项目的.project文件
-		CreateProjectUtil.writeDotProject(rootPath, projectCreateDto);
-		// 还没有删除.git，重新生成哪些文件
-		return null;
+    private void updBootstrapJava(String oldProjectName, String newProjectName) {
+        Path java = Paths.get(rootPath, ProjectConstants.JAVA_PARENT_FOLDER);
+        List<File> files = FileUtil.loopFiles(java, pathname -> {
+            String fileName = pathname.getName();
+            if (fileName.equals(ProjectConstants.BOOTSTRAP_JAVA)) {
+                return true;
+            }
+            return false;
+        });
+        if (files.size() != 1) {
+            logger.error("启动类不止1个或0个.");
+            throw new IllegalArgumentException("启动类不止1个或0个.");
+        }
+        File file = files.get(0);
+        String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        text = text.replace(oldProjectName, newProjectName);
+        FileUtil.writeString(text, file, CharsetUtil.CHARSET_UTF_8);
+        //修改Bootstrap.java文件上层的包名
+        File parentFile = file.getParentFile();
+        FileUtil.rename(parentFile, newProjectName, false);
+    }
 
-	}
-
-	/**
-	 * @param projectCreateHistoryDto
-	 * @return
-	 */
-	private ProjectCreateDto assembleProjectCreateDto(ProjectCreateDto oldProjectCreateDto ,ProjectCreateHistoryDto projectCreateHistoryDto) {
-		ProjectCreateDto projectCreateDto = BeanUtil.copyProperties(projectCreateHistoryDto, ProjectCreateDto.class);
-		projectCreateDto.setBaseSourceDtos(oldProjectCreateDto.getBaseSourceDtos());
-		return projectCreateDto;
-	}
+    private void updApplicationYml(String oldProjectName, String newProjectName) {
+        File application = Paths.get(rootPath, newProjectName, ProjectConstants.RESOURCES, ProjectConstants.APPLICATION_YML).toFile();
+        String text1 = FileUtil.readString(application, CharsetUtil.CHARSET_UTF_8);
+        text1 = text1.replace(oldProjectName, newProjectName);
+        FileUtil.writeString(text1, application, CharsetUtil.CHARSET_UTF_8);
+    }
 }

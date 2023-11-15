@@ -75,7 +75,8 @@ public class DomainServiceImpl implements DomainService {
         String domainText = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
         Map<String, Object> domainMap = JSON.parseObject(domainText, Map.class);
         OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-        return Restful.<String>builder().data(findBelongDomain(domainMap, omlMetadata, code)).build();
+        Map<String, OmlMetadata.Reference> reference = omlMetadata.getReference();
+        return Restful.<String>builder().data(findBelongDomain(domainMap, reference, code)).build();
     }
 
     public Restful<String> findBelongSubDomain(String projectName, String code) {
@@ -92,7 +93,7 @@ public class DomainServiceImpl implements DomainService {
     }
 
 
-    private String findBelongDomain(Map<String, Object> domainMap, OmlMetadata omlMetadata, String code) {
+    private String findBelongDomain(Map<String, Object> domainMap, Map<String, OmlMetadata.Reference> reference, String code) {
         if (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
             return code;
         }
@@ -100,8 +101,8 @@ public class DomainServiceImpl implements DomainService {
             DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(code).toString(), DomainMetadata.class);
             return domainMetadata.getReference().getBelong();
         }
-        String belong = omlMetadata.getReference().get(code).getBelong();
-        return findBelongDomain(domainMap, omlMetadata, belong);
+        String belong = reference.get(code).getBelong();
+        return findBelongDomain(domainMap, reference, belong);
     }
 
 }

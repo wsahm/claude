@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.template;
 
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.springframework.stereotype.Service;
@@ -7,11 +9,11 @@ import org.springframework.stereotype.Service;
 /**
  * pom.xml模板文件替换
  */
-@Service("pom.xml")
+@Service(ProjectConstants.POM_XML)
 public class PomXmlTemplateStrategy implements TemplateStrategy {
 
     @Override
-    public String replace(String content, ProjectCreateDto projectCreateDto, String... params) {
+    public String replace(String content, BaseProjectCreateDto projectCreateDto, String... params) {
         // 设置替换的参数
         String projectGroupId = "com.sunsheen.mom";
         String projectVersion = "1.0-SNAPSHOT";

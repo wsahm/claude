@@ -32,6 +32,7 @@ import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -125,28 +126,39 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
-        String projectName = projectCreateDto.getProjectName();
         File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
         if (projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程已存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectCreateDto.getProjectName() + "]工程已存在").build();
         }
-        // 下载所选择的基础资源
-        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectCreateDto.getBaseSourceDtos());
-        // 创建工程结构
-        createDirectoriesAndFiles(projectCreateDto);
-        // 加载导入的场景
-        loadScene(baseSourceDownloads, projectName);
-        // 将创建工程信息写入 ~/.business/.project文件下
-        writeDotProject(projectCreateDto);
-        // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
-        //初始化版本管理
-        ReposDto reposDto = createRepos(projectName, projectCreateDto.getDescription());
-        //初始化本地仓库,初始化提交
-        initRepository(projectName, reposDto.getCloneUrl());
-        //初始化jenkins作业
-        initJenkinsJob(projectCreateDto, reposDto.getCloneUrl());
-        logger.info("工程创建成功[" + projectName + "]");
+
+        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(), CreateProjectStrategy.class);
+        createProjectStrategy.createProject(projectCreateDto);
+        
+
+//        String projectName = projectCreateDto.getProjectName();
+//        File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
+//        if (projectFile.exists()) {
+//            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程已存在").build();
+//        }
+//        // 下载所选择的基础资源
+//        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectCreateDto.getBaseSourceDtos());
+//        // 创建工程结构
+//        createDirectoriesAndFiles(projectCreateDto);
+//        // 加载导入的场景
+//        loadScene(baseSourceDownloads, projectName);
+//        // 将创建工程信息写入 ~/.business/.project文件下
+//        writeDotProject(projectCreateDto);
+//        // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
+//        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+//        //初始化版本管理
+//        ReposDto reposDto = createRepos(projectName, projectCreateDto.getDescription());
+//        //初始化本地仓库,初始化提交
+//        initRepository(projectName, reposDto.getCloneUrl());
+//        //初始化jenkins作业
+//        initJenkinsJob(projectCreateDto, reposDto.getCloneUrl());
+//        logger.info("工程创建成功[" + projectName + "]");
+
+
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
@@ -212,7 +224,7 @@ public class ProjectServiceImpl implements ProjectService {
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
         addPublic(projectName);
-        
+
         return Restful.builder().msg("工程出码成功").build();
     }
 

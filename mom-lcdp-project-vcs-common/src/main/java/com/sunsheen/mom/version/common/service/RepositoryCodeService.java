@@ -41,7 +41,7 @@ public interface RepositoryCodeService {
      *
      * @return
      */
-    Restful clone(String projectPath, String repositoryName, boolean isForce);
+    Restful clone(String rootPath, String repositoryName, boolean isForce);
 
     /**
      * 获取冲突文件列表

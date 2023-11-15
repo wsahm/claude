@@ -1,25 +1,17 @@
-/**
- *
- */
 package com.sunsheen.mom.generate.strategy.impl.project;
 
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
+import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import org.springframework.stereotype.Service;
 
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateHistoryDto;
-import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+@Service(ProjectConstants.PROJECT_MODE_BASE)
+public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProjectCreateDto> {
 
-/**
- * @author zhengfan
- * @date 2023年11月14日
- */
-@Service("base")
-public class BaseProjectCreateStrategy implements CreateProjectStrategy {
+    @Override
+    public void createProject(BaseProjectCreateDto baseProjectCreateDto) {
 
-	@Override
-	public Restful createProject(ProjectCreateHistoryDto projectCreateHistoryDto) {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
+    }
 }

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.strategy;
 
+import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 
 /**
@@ -7,5 +8,5 @@ import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
  */
 public interface TemplateStrategy {
 
-    String replace(String content, ProjectCreateDto projectCreateDto, String... params);
+    String replace(String content, BaseProjectCreateDto projectCreateDto, String... params);
 }
