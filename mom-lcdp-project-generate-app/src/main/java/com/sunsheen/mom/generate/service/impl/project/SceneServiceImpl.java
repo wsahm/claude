@@ -18,22 +18,21 @@ import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.TransformUtil;
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class SceneServiceImpl implements SceneService {
+
+    /**
+     * 无状态的场景匹配正则表达式
+     */
+    private final static String STATELESS_SCENE_CODE_REGULAR = "CJ\\.0\\.0000\\.0000\\.0000\\.0\\.0000\\.0000\\.0\\.0000\\.[A-Z]{4}";
 
     private final TaskService taskService;
 
@@ -76,7 +75,7 @@ public class SceneServiceImpl implements SceneService {
         String projectName = addDto.getProjectName();
         String code = addDto.getCode();
         String name = addDto.getName();
-        String parentCode = addDto.getParentCode();
+        String parentCode = Optional.ofNullable(addDto.getParentCode()).orElse("");
         //创建场景文件夹和文件
         File sceneInfo = ProjectUtil.createFile(rootPath, projectName, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
         //将场景信息文件写入到.scen.info文件内
@@ -87,10 +86,13 @@ public class SceneServiceImpl implements SceneService {
         meta.setUpdateTime(dateTime);
         SceneMetadata.Reference reference = new SceneMetadata.Reference();
         reference.setBelong(parentCode);
-        String belongDomain = domainService.findBelongDomain(projectName, parentCode).getData();
-        String belongSubDomain = domainService.findBelongSubDomain(projectName, parentCode).getData();
-        reference.setBelongDomain(belongDomain);
-        reference.setBelongSubDomain(belongSubDomain);
+        if (!ReUtil.isMatch(STATELESS_SCENE_CODE_REGULAR, code)) {
+            String belongDomain = domainService.findBelongDomain(projectName, parentCode).getData();
+            String belongSubDomain = domainService.findBelongSubDomain(projectName, parentCode).getData();
+            reference.setBelongDomain(belongDomain);
+            reference.setMainBizDomain(parentCode);
+            reference.setBelongSubDomain(belongSubDomain);
+        }
         SceneMetadata sceneMetadata = new SceneMetadata();
         sceneMetadata.setMeta(meta);
         sceneMetadata.setReference(reference);
@@ -122,15 +124,18 @@ public class SceneServiceImpl implements SceneService {
         SceneMetadata.Reference reference = sceneMetadata.getReference();
         reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
         String mainBizDomain = source.getMainBizDomain().getOrDefault("code", "").toString();
+        reference.setBelongDomain(domainService.findBelongDomain(projectName, mainBizDomain).getData());
+        reference.setBelongSubDomain(domainService.findBelongSubDomain(projectName, mainBizDomain).getData());
         reference.setMainBizDomain(mainBizDomain);
-        String mainBizObject = source.getMainBizObject().getOrDefault("code", "").toString();
-        reference.setMainBizObject(mainBizObject);
         List<String> associateDomain = source.getAssociateDomain().stream()
                 .map(map -> map.get("code"))
                 .filter(Objects::nonNull)
                 .map(Object::toString)
                 .collect(Collectors.toList());
         reference.setAssociateDomain(associateDomain);
+        //主业务对象
+        String mainBizObject = source.getMainBizObject().getOrDefault("code", "").toString();
+        reference.setMainBizObject(mainBizObject);
         //修改元数据
         String newCode = sceneCodeStrategy.update(code, mainBizDomain, mainBizObject.substring(3));
         BaseMetadata.Meta meta = sceneMetadata.getMeta();
