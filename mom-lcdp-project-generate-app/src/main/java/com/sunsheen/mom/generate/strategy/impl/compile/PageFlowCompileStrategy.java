@@ -37,7 +37,7 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
         reference.setCode(pageFlowMetadata.getMeta().getCode());
         reference.setName(pageFlowMetadata.getMeta().getName());
         reference.setBelong(pageFlowMetadata.getReference().getBelong());
-        List<PageFlowCompMetadata> pageFlowComp = pageFlowMetadata.getComponent();
+        List<PageFlowCompMetadata> pageFlowComp = Optional.ofNullable(pageFlowMetadata.getComponent()).orElse(new ArrayList<>());
         for (PageFlowCompMetadata pl : pageFlowComp) {
             List<String> sv = pl.getReference().getService();
             if (sv != null) {
