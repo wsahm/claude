@@ -9,7 +9,7 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
 
 
-@Service("domain")
+@Service("domain-code")
 public class DomainCodeStrategy implements MaterialCodeStrategy {
 
 
