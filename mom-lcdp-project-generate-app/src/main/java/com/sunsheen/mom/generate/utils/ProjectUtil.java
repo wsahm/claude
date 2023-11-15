@@ -6,7 +6,6 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
-import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;

@@ -12,12 +12,12 @@ public class FlowDataMetadata {
 
     private List<String> data;
 
-    private List<Service> Service;
+    private List<Service> service;
 
     public FlowDataMetadata() {
         role = new ArrayList<>();
         data = new ArrayList<>();
-        Service = new ArrayList<>();
+        service = new ArrayList<>();
     }
 
     @Data

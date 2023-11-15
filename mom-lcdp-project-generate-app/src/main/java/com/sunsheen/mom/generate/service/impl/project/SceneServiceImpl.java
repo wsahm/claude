@@ -6,12 +6,14 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
@@ -145,11 +147,24 @@ public class SceneServiceImpl implements SceneService {
         meta.setName(sceneDto.getName());
         meta.setDescribe(sceneDto.getDescribe());
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
-        //通知任务面板
-        taskService.addTask(projectName, sceneSaveDto.getScene());
         //物质编码更改后,同步更新oml文件和其关联文件
         updRelevance(projectName, code, newCode);
+        //通知任务面板
+        sendTask(projectName, sceneMetadata.getSource());
         return Restful.builder().msg("场景保存成功").data(newCode).build();
+    }
+
+    private void sendTask(String projectName, SceneMetadata.Source source) {
+        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getObjectData().getService()).orElse(new ArrayList<>());
+        List<TaskDto> taskDtos = new ArrayList<>();
+        for (FlowDataMetadata.Service service : services) {
+            TaskDto taskDto = new TaskDto();
+            taskDto.setTaskTitle(service.getCode());
+            taskDto.setTaskDescription(service.getType());
+            taskDto.setProjectId(projectName);
+            taskDtos.add(taskDto);
+        }
+        taskService.addTask(taskDtos);
     }
 
     /**

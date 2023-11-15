@@ -7,6 +7,7 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
@@ -15,6 +16,7 @@ import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
@@ -25,7 +27,10 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
@@ -105,8 +110,29 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         meta.setDescribe(sceneUnit.getDescribe());
         FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
         //通知任务面板
-        taskService.addTask(projectName, sceneUnitSaveDto.getSceneUnit());
+        sendTask(projectName, unit.getSource());
         return Restful.builder().msg("场景保存成功").build();
+    }
+
+    private void sendTask(String projectName, SceneUnitMetadata.Source source) {
+        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getFlowData())
+                .map(stringFlowDataMetadataMap -> {
+                    List<FlowDataMetadata.Service> s1 = new ArrayList<>();
+                    for (FlowDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
+                        s1.addAll(flowDataMetadata.getService());
+                    }
+                    return s1;
+                }).orElse(new ArrayList<>());
+
+        List<TaskDto> taskDtos = new ArrayList<>();
+        for (FlowDataMetadata.Service service : services) {
+            TaskDto taskDto = new TaskDto();
+            taskDto.setTaskTitle(service.getCode());
+            taskDto.setTaskDescription(service.getType());
+            taskDto.setProjectId(projectName);
+            taskDtos.add(taskDto);
+        }
+        taskService.addTask(taskDtos);
     }
 
     @Override
