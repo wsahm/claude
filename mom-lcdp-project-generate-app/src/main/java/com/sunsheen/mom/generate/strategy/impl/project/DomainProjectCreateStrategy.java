@@ -1,21 +1,14 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
-import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.impl.project.ProjectServiceImpl;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
-import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -70,7 +63,7 @@ public class DomainProjectCreateStrategy implements CreateProjectStrategy<Projec
         // 下载所选择的基础资源
         List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectCreateDto.getBaseSourceDtos());
         // 创建工程结构
-        createDirectoriesAndFiles(projectCreateDto);
+        createDirectoriesAndFiles(applicationContext, rootPath, projectCreateDto);
         // 加载导入的场景
         loadScene(baseSourceDownloads, projectName);
         // 将创建工程信息写入 ~/.business/.project文件下
@@ -85,17 +78,6 @@ public class DomainProjectCreateStrategy implements CreateProjectStrategy<Projec
         initJenkinsJob(applicationContext, jenkinsService, projectCreateDto, reposDto.getCloneUrl());
     }
 
-    /**
-     * 创建工程结构
-     */
-    private void createDirectoriesAndFiles(ProjectCreateDto projectCreateDto) {
-        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.PROJECT_JSON);
-        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.PROJECT_JSON,
-                TemplateStrategy.class);
-        template = templateStrategy.replace(template, projectCreateDto);
-        TreeNodeDto projectNodeDto = JSON.parseObject(template, TreeNodeDto.class);
-        createDirectoriesAndFiles(rootPath, projectNodeDto, projectCreateDto);
-    }
 
     /**
      * 加载场景
@@ -114,39 +96,6 @@ public class DomainProjectCreateStrategy implements CreateProjectStrategy<Projec
                 // 清空目录
                 FileUtil.clean(outDir);
             }
-        }
-    }
-
-    private void createDirectoriesAndFiles(String absolutePath, TreeNodeDto projectNodeDto,
-                                           ProjectCreateDto projectCreateDto) {
-        // 创建文件夹
-        absolutePath = Paths.get(absolutePath, projectNodeDto.getCode()).toString();
-        File directory = new File(absolutePath);
-        if (!directory.exists()) {
-            directory.mkdirs();
-        }
-        // 创建文件
-        for (TreeNodeDto.FileNode fileNode : projectNodeDto.getFiles()) {
-            File file = Paths.get(absolutePath, fileNode.getCode()).toFile();
-            try {
-                file.createNewFile();
-            } catch (IOException e) {
-                e.printStackTrace();
-                throw new RuntimeException(e);
-            }
-            InputStream inputStream = ResourceUtil
-                    .getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getCode());
-            if (inputStream != null) {
-                String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
-                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(),
-                        TemplateStrategy.class);
-                template = templateStrategy.replace(template, projectCreateDto);
-                FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
-            }
-        }
-        // 递归创建子文件夹和文件
-        for (TreeNodeDto childNode : projectNodeDto.getDirectories()) {
-            createDirectoriesAndFiles(absolutePath, childNode, projectCreateDto);
         }
     }
 
