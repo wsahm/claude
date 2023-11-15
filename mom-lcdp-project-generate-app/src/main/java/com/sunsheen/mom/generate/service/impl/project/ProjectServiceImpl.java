@@ -18,6 +18,7 @@ import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
@@ -163,9 +164,9 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful update(ProjectCreateDto projectCreateDto) {
-        String projectName = projectCreateDto.getProjectName();
-        File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
+    public Restful update(BaseProjectCreateDto baseProjectCreateDto) {
+        String projectName = baseProjectCreateDto.getProjectName();
+        File projectFile = Paths.get(rootPath, baseProjectCreateDto.getProjectName()).toFile();
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
         }
@@ -175,10 +176,10 @@ public class ProjectServiceImpl implements ProjectService {
         if (dotProjectFile.exists()) {
             String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
             ProjectCreateDto originProjectCreateDto = JSONUtil.toBean(contents, ProjectCreateDto.class);
-            originProjectCreateDto.setUpdateTime(projectCreateDto.getUpdateTime());
-            originProjectCreateDto.setDescription(projectCreateDto.getDescription());
-            originProjectCreateDto.setProjectAsName(projectCreateDto.getProjectAsName());
-            originProjectCreateDto.setIcon(projectCreateDto.getIcon());
+            originProjectCreateDto.setUpdateTime(baseProjectCreateDto.getUpdateTime());
+            originProjectCreateDto.setDescription(baseProjectCreateDto.getDescription());
+            originProjectCreateDto.setProjectAsName(baseProjectCreateDto.getProjectAsName());
+            originProjectCreateDto.setIcon(baseProjectCreateDto.getIcon());
             writeDotProject(originProjectCreateDto);
         }
 

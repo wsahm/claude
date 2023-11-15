@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.dto.project.BaseProjectCreateDto;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -67,8 +68,8 @@ public class ProjectController {
 
     @Operation(summary = "修改项目")
     @PutMapping("update")
-    public Restful update(@RequestBody ProjectCreateDto projectCreateDto) {
-        return projectService.update(projectCreateDto);
+    public Restful update(@RequestBody BaseProjectCreateDto baseProjectCreateDto) {
+        return projectService.update(baseProjectCreateDto);
     }
 
     @Operation(summary = "删除项目")
