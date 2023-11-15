@@ -28,6 +28,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	private static final String SCENE = "scene";
 	private static final String SCENE_UNIT = "sceneUnit";
 	private static final String PAGE = "page";
+	private static final String PAGE_FLOW = "pageFlow";
 
 	private final GlobalProperties globalProperties;
 
@@ -121,6 +122,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 				nodes.add(nodeDto);
 				Set<StructureLineDto> lineDtos = assembleLineDtoByScene(reference, ref);
 				edges.addAll(lineDtos);
+				edges.add(new StructureLineDto(IdUtil.fastSimpleUUID(), nodeCode, reference.getCode()));
 			}
 		}
 		return result;
@@ -150,6 +152,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 				nodes.add(nodeDto);
 				Set<StructureLineDto> lineDtos = assembleLineDtoByScene(reference, ref);
 				edges.addAll(lineDtos);
+				edges.add(new StructureLineDto(IdUtil.fastSimpleUUID(), nodeCode, reference.getCode()));
 			}
 		}
 		return result;
@@ -175,6 +178,8 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 			nodeDto.setType(SCENE_UNIT);
 		} else if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
 			nodeDto.setType(PAGE);
+		} else if (code.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+			nodeDto.setType(PAGE_FLOW);
 		}
 		return nodeDto;
 	}
@@ -216,6 +221,8 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 		return planViewDto;
 	}
 
+	
+	
 	/**
 	 * 获取连接线，完整，包括连接到它的，和它连接其他的
 	 * 
