@@ -20,6 +20,7 @@ import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
+import com.sunsheen.mom.generate.utils.HttpUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
@@ -111,7 +112,20 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
         //通知任务面板
         sendTask(projectName, unit.getSource());
+        addDasService(projectName, unit.getSource());
         return Restful.builder().msg("场景保存成功").build();
+    }
+
+
+    private void addDasService(String projectName, SceneUnitMetadata.Source source) {
+        String gatewayUrl = globalProperties.getGateway().getUrl();
+        String finalProjectName = "/das-registry";
+        Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
+            flowDataMetadata.getService().forEach(service -> {
+                String httpAddr = gatewayUrl + "/" + finalProjectName + service.getCode();
+                HttpUtil.get(httpAddr);
+            });
+        });
     }
 
     private void sendTask(String projectName, SceneUnitMetadata.Source source) {

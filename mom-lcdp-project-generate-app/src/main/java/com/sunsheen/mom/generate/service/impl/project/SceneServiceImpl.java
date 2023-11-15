@@ -151,7 +151,18 @@ public class SceneServiceImpl implements SceneService {
         updRelevance(projectName, code, newCode);
         //通知任务面板
         sendTask(projectName, sceneMetadata.getSource());
+        //添加hkdas虚服务
+        addDasService(projectName, sceneMetadata.getSource());
         return Restful.builder().msg("场景保存成功").data(newCode).build();
+    }
+
+    private void addDasService(String projectName, SceneMetadata.Source source) {
+        String finalProjectName = "das-registry";
+        String gatewayUrl = globalProperties.getGateway().getUrl();
+        Optional.ofNullable(source.getObjectData().getService()).get().forEach(service -> {
+            String httpAddr = gatewayUrl + "/" + finalProjectName + "/" + service.getCode();
+            HttpUtil.get(httpAddr);
+        });
     }
 
     private void sendTask(String projectName, SceneMetadata.Source source) {

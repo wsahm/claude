@@ -20,6 +20,8 @@ application:
     port: 7171
 
 mom:
+  gateway:
+    url: http://127.0.0.1:10000
   base-path: /Users/wu_tengda/work
   example:
     root-path: ${mom.base-path}/example_workspace
@@ -57,6 +59,7 @@ mom:
   iam:
     url: 172.18.130.106:8686
   task-panel:
+    #    url: ${mom.gateway.url}
     url: http://gateway.das.sunsheen.cn
 
 #自定义文档访问的地址，http://localhost:8080/project-manager/api-doc

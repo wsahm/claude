@@ -5,6 +5,7 @@ import java.nio.file.Paths;
 
 import javax.annotation.PostConstruct;
 
+import com.sunsheen.jfids.das.core.annotation.Gateway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -20,181 +21,188 @@ import lombok.Data;
 @ConfigurationProperties(prefix = GlobalProperties.PREFIX)
 public class GlobalProperties {
 
-	private static final Logger logger = LoggerFactory.getLogger(GlobalProperties.class);
+    private static final Logger logger = LoggerFactory.getLogger(GlobalProperties.class);
 
-	/**
-	 * 自定义配置文件前缀
-	 */
-	public final static String PREFIX = "mom";
+    /**
+     * 自定义配置文件前缀
+     */
+    public final static String PREFIX = "mom";
 
-	private ProjectProperties project;
+    public Gateway gateway;
 
-	private Example example;
+    private ProjectProperties project;
 
-	private FileServerProperties fileServer;
+    private Example example;
 
-	private BaseSourceRepository baseSourceRepository;
+    private FileServerProperties fileServer;
 
-	private Docker docker;
+    private BaseSourceRepository baseSourceRepository;
 
-	private Registry registry;
+    private Docker docker;
 
-	@Data
-	public static class Registry {
+    private Registry registry;
 
-		private String url;
+    @Data
+    public static class Gateway {
+        private String url;
+    }
 
-		private String managerAppId;
-	}
+    @Data
+    public static class Registry {
 
-	@Data
-	public static class Docker {
-		private String url;
-	}
+        private String url;
 
-	@Data
-	public static class ProjectProperties {
-		private String rootPath;
-	}
+        private String managerAppId;
+    }
 
-	@Data
-	public static class Example {
+    @Data
+    public static class Docker {
+        private String url;
+    }
 
-		private String rootPath;
+    @Data
+    public static class ProjectProperties {
+        private String rootPath;
+    }
 
-		private String projectName;
+    @Data
+    public static class Example {
 
-	}
+        private String rootPath;
 
-	@Data
-	public static class BaseSourceRepository {
+        private String projectName;
 
-		private String url;
+    }
 
-		private String localPath;
-	}
+    @Data
+    public static class BaseSourceRepository {
 
-	@Data
-	public static class FileServerProperties {
+        private String url;
 
-		/**
-		 * 文件服务器,上下问路径地址
-		 */
-		public final static String FILE_SERVER_CONTEXT = "file";
+        private String localPath;
+    }
 
-		/**
-		 * 文件桶
-		 */
-		public final static String BUCKET = "bucket";
-		/**
-		 * 文件桶下文件夹名
-		 */
-		public static final String BUCKET_DEFAULT = "default";
-		/**
-		 * 默认图标库所在位置
-		 */
-		public static final String ICON_DEFAULT = BUCKET + File.separator + BUCKET_DEFAULT;
-		/**
-		 * 默认图标名
-		 */
-		public static final String DEFAULT_ICON_NAME = "default";
-		/**
-		 * 端点主机
-		 */
-		private String endpointHost;
-		/**
-		 * windows 路径
-		 */
-		private String windowsPath;
-		/**
-		 * linux 路径
-		 */
-		private String linuxPath;
-		/**
-		 * mac 路径
-		 */
-		private String macPath;
+    @Data
+    public static class FileServerProperties {
 
-		/**
-		 * 获取存储路径
-		 *
-		 * @param storePath 存储路径
-		 * @return 服务器存储路径
-		 */
-		public String getStorePath(String storePath) {
-			if (StrUtil.isEmpty(storePath)) {
-				throw new NullPointerException("StorePath is null");
-			}
-			String path;
-			if (PlatformUtil.isMac()) {
-				path = macPath;
-			} else if (PlatformUtil.isLinux()) {
-				path = linuxPath;
-			} else if (PlatformUtil.isWindows()) {
-				path = windowsPath;
-			} else {
-				throw new AssertionError("Platform not found !");
-			}
+        /**
+         * 文件服务器,上下问路径地址
+         */
+        public final static String FILE_SERVER_CONTEXT = "file";
 
-			if (StrUtil.isEmpty(path)) {
-				throw new NullPointerException("Path is null");
-			}
-			File file = Paths.get(path, storePath).toFile();
+        /**
+         * 文件桶
+         */
+        public final static String BUCKET = "bucket";
+        /**
+         * 文件桶下文件夹名
+         */
+        public static final String BUCKET_DEFAULT = "default";
+        /**
+         * 默认图标库所在位置
+         */
+        public static final String ICON_DEFAULT = BUCKET + File.separator + BUCKET_DEFAULT;
+        /**
+         * 默认图标名
+         */
+        public static final String DEFAULT_ICON_NAME = "default";
+        /**
+         * 端点主机
+         */
+        private String endpointHost;
+        /**
+         * windows 路径
+         */
+        private String windowsPath;
+        /**
+         * linux 路径
+         */
+        private String linuxPath;
+        /**
+         * mac 路径
+         */
+        private String macPath;
 
-			if (!file.exists() || !file.isDirectory()) {
-				if (file.mkdirs()) {
-					logger.info("Temporary folder created successfully");
-				}
-			}
-			return file.getPath().concat(File.separator);
-		}
+        /**
+         * 获取存储路径
+         *
+         * @param storePath 存储路径
+         * @return 服务器存储路径
+         */
+        public String getStorePath(String storePath) {
+            if (StrUtil.isEmpty(storePath)) {
+                throw new NullPointerException("StorePath is null");
+            }
+            String path;
+            if (PlatformUtil.isMac()) {
+                path = macPath;
+            } else if (PlatformUtil.isLinux()) {
+                path = linuxPath;
+            } else if (PlatformUtil.isWindows()) {
+                path = windowsPath;
+            } else {
+                throw new AssertionError("Platform not found !");
+            }
 
-		/**
-		 * 获取校验后的端点
-		 *
-		 * @return 校验后的端点
-		 */
-		public String getEndpointHostUrl() {
-			StringBuffer url = new StringBuffer();
-			if (StrUtil.isEmpty(endpointHost)) {
-				url.append(Const.PROTOCOL_HTTP).append("://").append(NetHelper.getLocalHost()).append(":")
-						.append(Const.RESTFUL_PORT).append(Const.RESTFUL_PREFIX).append("/")
-						.append(FILE_SERVER_CONTEXT);
-			} else {
-				url.append(endpointHost);
-			}
-			String endpointHostUrl = url.toString();
-			if (!endpointHostUrl.endsWith("/")) {
-				return endpointHostUrl.concat("/");
-			}
-			return endpointHostUrl;
-		}
+            if (StrUtil.isEmpty(path)) {
+                throw new NullPointerException("Path is null");
+            }
+            File file = Paths.get(path, storePath).toFile();
 
-		/**
-		 * 获取icon路径
-		 * 
-		 * @return
-		 */
-		public String getIconPath() {
-			if (PlatformUtil.isMac()) {
-				return macPath;
-			} else if (PlatformUtil.isLinux()) {
-				return linuxPath;
-			} else if (PlatformUtil.isWindows()) {
-				return windowsPath;
-			} else {
-				throw new AssertionError("Platform not found !");
-			}
-		}
-	}
+            if (!file.exists() || !file.isDirectory()) {
+                if (file.mkdirs()) {
+                    logger.info("Temporary folder created successfully");
+                }
+            }
+            return file.getPath().concat(File.separator);
+        }
 
-	@PostConstruct
-	public void initBaseSourceRepository() {
-		File file = Paths.get(getBaseSourceRepository().getLocalPath()).toFile();
-		if (!file.exists() || !file.isDirectory()) {
-			if (file.mkdirs()) {
-				logger.info("Local base source repository folder created successfully");
-			}
-		}
-	}
+        /**
+         * 获取校验后的端点
+         *
+         * @return 校验后的端点
+         */
+        public String getEndpointHostUrl() {
+            StringBuffer url = new StringBuffer();
+            if (StrUtil.isEmpty(endpointHost)) {
+                url.append(Const.PROTOCOL_HTTP).append("://").append(NetHelper.getLocalHost()).append(":")
+                        .append(Const.RESTFUL_PORT).append(Const.RESTFUL_PREFIX).append("/")
+                        .append(FILE_SERVER_CONTEXT);
+            } else {
+                url.append(endpointHost);
+            }
+            String endpointHostUrl = url.toString();
+            if (!endpointHostUrl.endsWith("/")) {
+                return endpointHostUrl.concat("/");
+            }
+            return endpointHostUrl;
+        }
+
+        /**
+         * 获取icon路径
+         *
+         * @return
+         */
+        public String getIconPath() {
+            if (PlatformUtil.isMac()) {
+                return macPath;
+            } else if (PlatformUtil.isLinux()) {
+                return linuxPath;
+            } else if (PlatformUtil.isWindows()) {
+                return windowsPath;
+            } else {
+                throw new AssertionError("Platform not found !");
+            }
+        }
+    }
+
+    @PostConstruct
+    public void initBaseSourceRepository() {
+        File file = Paths.get(getBaseSourceRepository().getLocalPath()).toFile();
+        if (!file.exists() || !file.isDirectory()) {
+            if (file.mkdirs()) {
+                logger.info("Local base source repository folder created successfully");
+            }
+        }
+    }
 }
