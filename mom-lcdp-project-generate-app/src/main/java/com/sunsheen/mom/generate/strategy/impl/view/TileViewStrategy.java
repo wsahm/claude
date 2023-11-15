@@ -24,7 +24,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
     }
 
     @Override
-    public TileViewDto view(String projectName) {
+    public TileViewDto view(String projectName, String nodeCode, String nodeType) {
         OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> ref = oml.getReference();
         TileViewDto tileViewDto = new TileViewDto();

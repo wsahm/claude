@@ -53,7 +53,7 @@ public interface ProjectService {
      * @param type
      * @return
      */
-    Restful view(String projectName, String type);
+    Restful view(String projectName, String type, String nodeCode, String nodeType);
 
     /**
      * 修改项目

@@ -1,23 +1,33 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectCreateDto;
 import com.sunsheen.mom.generate.service.ProjectService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.io.File;
-import java.io.IOException;
-import java.util.List;
 
 /**
  * @author wutengda
@@ -76,8 +86,8 @@ public class ProjectController {
      */
     @Operation(summary = "打开工程")
     @GetMapping("view")
-    public Restful view(@RequestParam String projectName, @RequestParam String type) {
-        return projectService.view(projectName, type);
+    public Restful view(@RequestParam String projectName, @RequestParam String type, @RequestParam(required = false) String nodeCode, @RequestParam(required = false) String nodeType) {
+        return projectService.view(projectName, type, nodeCode, nodeType);
     }
 
     @Operation(summary = "下载hkp文件")

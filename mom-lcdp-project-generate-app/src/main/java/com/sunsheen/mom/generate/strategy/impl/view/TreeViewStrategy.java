@@ -35,7 +35,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
     }
 
     @Override
-    public TreeViewDto view(String projectName) {
+    public TreeViewDto view(String projectName, String nodeCode, String nodeType) {
         OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> ref = oml.getReference();
         File file = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
