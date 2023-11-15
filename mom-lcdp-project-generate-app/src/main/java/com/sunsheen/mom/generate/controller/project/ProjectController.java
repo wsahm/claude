@@ -86,8 +86,8 @@ public class ProjectController {
      */
     @Operation(summary = "打开工程")
     @GetMapping("view")
-    public Restful view(@RequestParam String projectName, @RequestParam String type, @RequestParam(required = false) String nodeCode, @RequestParam(required = false) String nodeType) {
-        return projectService.view(projectName, type, nodeCode, nodeType);
+    public Restful view(@RequestParam String projectName, @RequestParam String type, @RequestParam(required = false) String nodeCode) {
+        return projectService.view(projectName, type, nodeCode);
     }
 
     @Operation(summary = "下载hkp文件")
