@@ -7,5 +7,5 @@ import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
  */
 public interface ViewStrategy<T extends ViewBaseDto> {
 
-    T view(String projectName, String nodeCode, String nodeType);
+    T view(String projectName, String nodeCode);
 }

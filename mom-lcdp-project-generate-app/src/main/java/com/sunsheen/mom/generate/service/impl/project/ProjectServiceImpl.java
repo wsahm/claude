@@ -585,9 +585,9 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful view(String projectName, String type, String nodeCode, String nodeType) {
+    public Restful view(String projectName, String type, String nodeCode) {
         ViewStrategy viewStrategy = applicationContext.getBean(type, ViewStrategy.class);
-        ViewBaseDto viewBaseDto = viewStrategy.view(projectName, nodeCode, nodeType);
+        ViewBaseDto viewBaseDto = viewStrategy.view(projectName, nodeCode);
         return Restful.<ViewBaseDto>builder().msg("工程视图读取成功").data(viewBaseDto).build();
     }
 
