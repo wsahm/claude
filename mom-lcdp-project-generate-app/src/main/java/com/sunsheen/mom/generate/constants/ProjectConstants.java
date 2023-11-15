@@ -39,6 +39,11 @@ public class ProjectConstants {
     public final static String APPLICATION_YML = "application.yml";
 
     /**
+     * 工程模板project.json
+     */
+    public final static String PROJECT_JSON = "project.json";
+    
+    /**
      * jenkins.xml模板文件名字
      */
     public final static String JENKINS_XML = "jenkins.xml";
@@ -227,11 +232,6 @@ public class ProjectConstants {
      * 出码临时文件后缀
      */
     public static final String SUFFIX_JSON = ".json";
-
-    /**
-     * 工程模板project.json
-     */
-    public final static String PROJECT_JSON = "project.json";
 
     /**
      * 工程模板

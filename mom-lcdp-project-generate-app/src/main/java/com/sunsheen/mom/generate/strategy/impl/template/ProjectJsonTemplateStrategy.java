@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 /**
  * folder.json模板文件替换
  */
-@Service(ProjectConstants.JENKINS_XML)
+@Service(ProjectConstants.PROJECT_JSON)
 public class ProjectJsonTemplateStrategy implements TemplateStrategy {
 
     @Override
