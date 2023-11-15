@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -19,6 +18,7 @@ import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
@@ -143,15 +143,40 @@ public class SceneServiceImpl implements SceneService {
         //通知任务面板
         taskService.addTask(projectName, sceneSaveDto.getScene());
         //物质编码更改后,同步更新oml文件和其关联文件
-        if (!newCode.equals(code)) {
-            updReference(projectName, code, newCode);
+        updRelevance(projectName, code, newCode);
+        return Restful.builder().msg("场景保存成功").data(newCode).build();
+    }
+
+    /**
+     * 物质编码更改后,同步更新oml文件和其关联文件
+     */
+    public void updRelevance(String projectName, String oldCode, String newCode) {
+        if (!newCode.equals(oldCode)) {
+            String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode,
+                    oldCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
+            //更新oml文件和其关联文件
+            updReference(projectName, oldCode, newCode);
             //修改场景的文件名字和文件夹名字
             File file = new File(path);
             FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_SCEN_INFO, false);
             File parent = file.getParentFile();
             FileUtil.rename(parent, newCode, false);
+            //物质编码更改后,修改父级source里面的flow和flowData的里面的物质编码引用关系
+            updParentScene(projectName, oldCode, newCode);
         }
-        return Restful.builder().msg("场景保存成功").data(newCode).build();
+    }
+
+    /**
+     * 物质编码更改后,修改父级source里面的flow和flowData的里面的物质编码引用关系
+     */
+    private void updParentScene(String projectName, String oldCode, String newCode) {
+        String belong = OmlUtil.findBelong(rootPath, projectName, newCode);
+        if (belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            File parentScene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            String text = FileUtil.readString(parentScene, CharsetUtil.CHARSET_UTF_8);
+            text = text.replace(oldCode, newCode);
+            FileUtil.writeString(text, parentScene, CharsetUtil.CHARSET_UTF_8);
+        }
     }
 
     @Override
