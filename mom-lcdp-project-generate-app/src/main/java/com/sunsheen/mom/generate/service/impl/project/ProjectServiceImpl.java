@@ -18,10 +18,10 @@ import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
+import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
+import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -108,10 +108,10 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful list(PageProjectDto pageProjectDto) {
-        List<ProjectBaseSource> projectOperateDtos = ProjectUtil.getWorkspaceProject(rootPath);
+        List<BaseProject> projects = ProjectUtil.getWorkspaceProject(rootPath);
         // 筛选
         List<ProjectListVo> result = new ArrayList<>();
-        for (ProjectBaseSource projectBaseSource : projectOperateDtos) {
+        for (BaseProject projectBaseSource : projects) {
             String projectAsName = projectBaseSource.getProjectAsName();
             String paramName = pageProjectDto.getProjectName();
             if (StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) {
@@ -197,7 +197,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful history() {
         String userName = gogsProperties.getUsername();
-        List<ProjectBaseSource> workspaces = ProjectUtil.getWorkspaceProject(rootPath);
+        List<BaseProject> workspaces = ProjectUtil.getWorkspaceProject(rootPath);
         List<ProjectListVo> projectListVos = BeanUtil.copyToList(workspaces, ProjectListVo.class);
         Restful<List<ReposDto>> restful = repositoryService.getAllRepos();
         List<ReposDto> repos = restful.getData();
