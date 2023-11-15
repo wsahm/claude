@@ -15,6 +15,7 @@ import org.tmatesoft.svn.core.wc.SVNRevision;
 import org.tmatesoft.svn.core.wc.SVNStatus;
 
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -73,9 +74,10 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful clone(String rootPath, String repository, boolean isForce) {
+        String projectPath = Paths.get(rootPath, repository).toString();
         String url = svnProperties.getBaseUrl() + repository + SvnConstants.SEPERATOR + SvnConstants.TRUNK;
         try {
-            long revision = SvnUtil.checkout(url, rootPath, username, password);
+            long revision = SvnUtil.checkout(url, projectPath, username, password);
 
             return Restful.builder().msg("克隆代码成功").data(revision).build();
         } catch (SVNException e) {

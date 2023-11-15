@@ -18,6 +18,7 @@ import org.eclipse.jgit.transport.PushResult;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.List;
 
 /**
@@ -99,7 +100,8 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
     @Override
     public Restful clone(String rootPath, String repositoryName, boolean isForce) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
-        try (Git git = GitUtil.cloneRepository(rootPath, remoteUrl, username, password)) {
+        String projectPath = Paths.get(rootPath, repositoryName).toString();
+        try (Git git = GitUtil.cloneRepository(projectPath, remoteUrl, username, password)) {
         } catch (GitAPIException | IOException e) {
             log.error(e.getMessage(), e);
             return Restful.builder().code(Restful.CODE_ERROR).msg("克隆失败，发生异常").build();
