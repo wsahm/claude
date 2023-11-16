@@ -1,17 +1,21 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
@@ -22,6 +26,7 @@ import com.sunsheen.mom.generate.utils.*;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -96,7 +101,7 @@ public class SceneServiceImpl implements SceneService {
         SceneMetadata sceneMetadata = new SceneMetadata();
         sceneMetadata.setMeta(meta);
         sceneMetadata.setReference(reference);
-        sceneMetadata.setSource(new SceneMetadata.Source());
+        sceneMetadata.setSource(loadSource(projectName, code, parentCode));
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), sceneInfo, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, parentCode);
@@ -120,10 +125,21 @@ public class SceneServiceImpl implements SceneService {
         source.setAssociateDomain(sceneDto.getAssociateDomain());
         source.setMainBizDomain(sceneDto.getMainBizDomain());
         source.setMainBizObject(sceneDto.getMainBizObject());
+        //处理flowData
+        addSubSceneObjectData(projectName, source.getFlowData());
         //从source中读取出来解析完放入ref
         SceneMetadata.Reference reference = sceneMetadata.getReference();
         reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
         String mainBizDomain = source.getMainBizDomain().getOrDefault("code", "").toString();
+        //顶级场景需要根据主业务域更新belong,子场景不需要
+        if (StrUtil.isEmpty(reference.getBelong())) {
+            reference.setBelong(mainBizDomain);
+        } else {
+            String belong = reference.getBelong();
+            if (!belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                reference.setBelong(mainBizDomain);
+            }
+        }
         reference.setBelongDomain(domainService.findBelongDomain(projectName, mainBizDomain).getData());
         reference.setBelongSubDomain(domainService.findBelongSubDomain(projectName, mainBizDomain).getData());
         reference.setMainBizDomain(mainBizDomain);
@@ -142,25 +158,71 @@ public class SceneServiceImpl implements SceneService {
         if (!newCode.equals(code)) {
             meta.setCode(newCode);
         }
-        meta.setName(sceneDto.getName());
+        if (StrUtil.isNotEmpty(sceneDto.getName())) {
+            meta.setName(sceneDto.getName());
+        }
         meta.setDescribe(sceneDto.getDescribe());
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
-        //通知任务面板
-        taskService.addTask(projectName, sceneSaveDto.getScene());
         //物质编码更改后,同步更新oml文件和其关联文件
-        updRelevance(projectName, code, newCode);
+        updRelevance(projectName, code, newCode, reference.getBelong());
+        //通知任务面板
+        sendTask(projectName, sceneMetadata.getSource());
+        //添加hkdas虚服务
+        addDasService(projectName, sceneMetadata.getSource());
         return Restful.builder().msg("场景保存成功").data(newCode).build();
+    }
+
+    private void addSubSceneObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
+        if (CollUtil.isEmpty(flowDataMetadataMap)) {
+            return;
+        }
+        String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        for (String key : flowDataMetadataMap.keySet()) {
+            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+                Path subScene = Paths.get(biz, key, key + ProjectConstants.SUFFIX_SCEN_INFO);
+                SceneMetadata subSceneMetadata = FileUtil.readJsonToBean(subScene, SceneMetadata.class);
+                Optional.ofNullable(subSceneMetadata.getSource().getObjectData()).ifPresent(flowDataMetadata1 -> {
+                    flowDataMetadata1.setRole(flowDataMetadata.getRole());
+                    flowDataMetadata1.setData(flowDataMetadata.getData());
+                    flowDataMetadata1.setService(flowDataMetadata.getService());
+                });
+                FileUtil.writeString(subSceneMetadata, subScene);
+            }
+        }
+    }
+
+    private void addDasService(String projectName, SceneMetadata.Source source) {
+        String finalProjectName = "das-registry";
+        String gatewayUrl = globalProperties.getGateway().getUrl();
+        Optional.ofNullable(source.getObjectData().getService()).get().forEach(service -> {
+            String httpAddr = gatewayUrl + "/" + finalProjectName + "/" + service.getCode();
+            HttpUtil.get(httpAddr);
+        });
+    }
+
+    private void sendTask(String projectName, SceneMetadata.Source source) {
+        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getObjectData().getService()).orElse(new ArrayList<>());
+        List<TaskDto> taskDtos = new ArrayList<>();
+        for (FlowDataMetadata.Service service : services) {
+            TaskDto taskDto = new TaskDto();
+            taskDto.setTaskTitle(service.getCode());
+            taskDto.setTaskDescription(service.getType());
+            taskDto.setProjectId(projectName);
+            taskDtos.add(taskDto);
+        }
+        taskService.addTask(taskDtos);
     }
 
     /**
      * 物质编码更改后,同步更新oml文件和其关联文件
      */
-    public void updRelevance(String projectName, String oldCode, String newCode) {
+    public void updRelevance(String projectName, String oldCode, String newCode, String belong) {
         if (!newCode.equals(oldCode)) {
             String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode,
                     oldCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
             //更新oml文件和其关联文件
-            updReference(projectName, oldCode, newCode);
+            updReference(projectName, oldCode, newCode, belong);
             //修改场景的文件名字和文件夹名字
             File file = new File(path);
             FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_SCEN_INFO, false);
@@ -226,8 +288,8 @@ public class SceneServiceImpl implements SceneService {
      * @param newCode
      * @return
      */
-    private void updReference(String projectName, String oldCode, String newCode) {
-        List<String> keys = OmlUtil.updCode(rootPath, projectName, oldCode, newCode);
+    private void updReference(String projectName, String oldCode, String newCode, String belong) {
+        List<String> keys = OmlUtil.updCode(rootPath, projectName, oldCode, newCode, belong);
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : keys) {
             File f1 = null;
@@ -243,5 +305,25 @@ public class SceneServiceImpl implements SceneService {
                 FileUtil.writeString(JSON.toJSONString(sm), f1, CharsetUtil.CHARSET_UTF_8);
             }
         }
+    }
+
+    /**
+     * 加载source数据
+     *
+     * @return
+     */
+    private SceneMetadata.Source loadSource(String projectName, String code, String parentCode) {
+        SceneMetadata.Source source = new SceneMetadata.Source();
+        if (StrUtil.isNotEmpty(parentCode) && parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            //如果新建的是子场景,则将选中的节点数据信息带入子场景
+            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO);
+            SceneMetadata smd = FileUtil.readJsonToBean(path, SceneMetadata.class);
+            FlowDataMetadata flowDataMetadata = Optional.ofNullable(smd.getSource().getFlowData()).map(stringFlowDataMetadataMap -> {
+                return stringFlowDataMetadataMap.getOrDefault(code, new FlowDataMetadata());
+            }).orElse(new FlowDataMetadata());
+            source.setObjectData(flowDataMetadata);
+        }
+        return source;
     }
 }

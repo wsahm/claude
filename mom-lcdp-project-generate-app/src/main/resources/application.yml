@@ -20,6 +20,8 @@ application:
     port: 7171
 
 mom:
+  gateway:
+    url: http://gateway.das.sunsheen.cn
   base-path: /Users/wu_tengda/work
   example:
     root-path: ${mom.base-path}/example_workspace
@@ -57,7 +59,8 @@ mom:
   iam:
     url: 172.18.130.106:8686
   task-panel:
-    url: http://gateway.das.sunsheen.cn
+    #    url: ${mom.gateway.url}
+    url: ${mom.gateway.url}
 
 #自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:

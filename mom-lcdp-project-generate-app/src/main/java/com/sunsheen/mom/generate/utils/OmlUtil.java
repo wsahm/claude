@@ -235,7 +235,7 @@ public class OmlUtil {
      * @param newCode     新的物质编码
      * @return
      */
-    public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode) {
+    public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode, String parentCode) {
         OmlMetadata omlMetadata = readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         List<String> keys = new ArrayList<>();
@@ -249,6 +249,7 @@ public class OmlUtil {
         }
         OmlMetadata.Reference reference = referenceMap.get(oldCode);
         reference.setCode(newCode);
+        reference.setBelong(parentCode);
         referenceMap.put(newCode, reference);
         referenceMap.remove(oldCode);
         writeOml(omlMetadata, rootPath, projectName);
