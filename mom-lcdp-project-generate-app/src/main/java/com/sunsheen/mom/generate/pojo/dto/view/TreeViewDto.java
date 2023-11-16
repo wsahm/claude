@@ -1,7 +1,9 @@
 package com.sunsheen.mom.generate.pojo.dto.view;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,17 +18,24 @@ public class TreeViewDto extends ViewBaseDto {
 
     private String name;
 
-    private List<TreeViewDto> children;
+    private Set<TreeViewDto> children;
+
+	@Override
+	public boolean equals(Object obj) {
+		if (this == obj)
+			return true;
+		if (obj == null)
+			return false;
+		if (getClass() != obj.getClass())
+			return false;
+		TreeViewDto other = (TreeViewDto) obj;
+		return Objects.equals(code, other.code);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(code);
+	}
     
-    private TreeViewDto parent;
     
-    public void setParent(TreeViewDto parent) {
-    	this.parent = parent;
-    	if (parent != null) {
-    		if (parent.children == null) {
-        		parent.children = new ArrayList<>();
-        	}
-        	parent.children.add(this);
-    	}
-    }
 }

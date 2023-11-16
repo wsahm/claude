@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
-import cn.hutool.core.bean.BeanUtil;
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
@@ -12,8 +14,8 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
-import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Service;
+
+import cn.hutool.core.bean.BeanUtil;
 
 @Service(ProjectConstants.PROJECT_MODE_BASE)
 public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProject> {

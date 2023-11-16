@@ -2,9 +2,11 @@ package com.sunsheen.mom.generate.strategy.impl.view;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
@@ -18,7 +20,6 @@ import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 
@@ -48,9 +49,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
         TreeViewDto result = new TreeViewDto();
         result.setCode(projectName);
         result.setName(projectName);
-        List<TreeViewDto> children = new ArrayList<>();
+        Set<TreeViewDto> children = new HashSet<>();
         result.setChildren(children);
-
+        // 遍历域文件
+        Map<String, TreeViewDto> domainTreeViewMap = convertDomainMetadataMapToTreeViewDtoMap(domainMap);
         // oml中组装完成
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
@@ -62,32 +64,60 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
                 treeViewDto.setCode(value.getCode());
                 treeViewDto.setName(value.getName());
                 treeViewDto.setChildren(assembleChildrenNode(key, ref));
-                assembleChildrenNodeWithDomain(treeViewDto, belong, domainMap, children);
+                // 组装域
+                TreeViewDto subDoaminTreeViewDto = getDomainTreeViewDto(treeViewDto, belong,  domainTreeViewMap);
+                DomainMetadata subDomainMetadata = convertDomainMetadataObjToDomainMetadata(domainMap.get(belong));
+                String subDomainBelong = subDomainMetadata.getReference().getBelong();
+                TreeViewDto domainTreeViewDto = getDomainTreeViewDto(subDoaminTreeViewDto, subDomainBelong, domainTreeViewMap);
+                children.add(domainTreeViewDto);
             }
         }
-        buildTreeViewDto(result);
-        // 组装域
+       
         return result;
     }
-
-    private void buildTreeViewDto(TreeViewDto treeViewDto) {
-        // 处理parent
-        for (TreeViewDto item : treeViewDto.getChildren()) {
-            item.setParent(null);
-            buildTreeViewDto(item);
-        }
+    
+    /**
+     * 组装域节点
+     * 
+     * @param treeViewDto 其子节点
+     * @param code  编码
+     * @param domainTreeViewMap
+     * @return
+     */
+    private TreeViewDto getDomainTreeViewDto(TreeViewDto treeViewDto, String code, Map<String, TreeViewDto> domainTreeViewMap) {
+    	TreeViewDto doaminTreeViewDto = domainTreeViewMap.get(code);
+        Set<TreeViewDto> domainChildren = Optional.ofNullable(doaminTreeViewDto.getChildren()).orElse(new HashSet<>());
+        domainChildren.add(treeViewDto);
+        doaminTreeViewDto.setChildren(domainChildren);
+        return doaminTreeViewDto;
     }
 
     /**
+     * 遍历域数据转为返回节点Map
+     * 
+     * @param domainMap
+     * @return
+     */
+    private Map<String, TreeViewDto> convertDomainMetadataMapToTreeViewDtoMap(Map<String, DomainMetadata> domainMap) {
+    	Map<String, TreeViewDto> result = new HashMap<>();
+    	for (Map.Entry<String, DomainMetadata> entry: domainMap.entrySet()) {
+    		// 这里必须转一下
+    		DomainMetadata domainMetadata = convertDomainMetadataObjToDomainMetadata(entry.getValue());
+    		TreeViewDto treeViewDto = convertDomainMetadataToTreeViewDto(domainMetadata);
+    		result.put(entry.getKey(), treeViewDto);
+    	}
+    	return result;
+    }
+    
+    /**
      * 组装oml中节点
-     * TODO 这个之后也可以换为与域数据读取类似
      *
      * @param code
      * @param ref
      * @return
      */
-    private List<TreeViewDto> assembleChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
-        List<TreeViewDto> children = new ArrayList<>();
+    private Set<TreeViewDto> assembleChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
+    	Set<TreeViewDto> children = new HashSet<>();
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
             Reference value = entry.getValue();
@@ -102,27 +132,20 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
         }
         return children;
     }
-
-    private void assembleChildrenNodeWithDomain(TreeViewDto treeViewDto, String belong,
-                                                Map<String, DomainMetadata> domainMap, List<TreeViewDto> children) {
-        if (CharSequenceUtil.isEmpty(belong)) {
-            children.add(treeViewDto);
-            return;
-        }
-
-        Object value = domainMap.get(belong);
-        if (value == null) {
-            children.add(treeViewDto);
-        }
-        JSONObject jsonObject = JSONUtil.parseObj(value);
+    
+    private DomainMetadata convertDomainMetadataObjToDomainMetadata(Object value) {
+    	JSONObject jsonObject = JSONUtil.parseObj(value);
         jsonObject.remove("source");
         String json = JSONUtil.toJsonStr(jsonObject);
         DomainMetadata domainMetadata = JSONUtil.toBean(json, DomainMetadata.class);
-        TreeViewDto parent = new TreeViewDto();
-        parent.setCode(domainMetadata.getMeta().getCode());
-        parent.setName(domainMetadata.getMeta().getName());
-        treeViewDto.setParent(parent);
-
-        assembleChildrenNodeWithDomain(parent, domainMetadata.getReference().getBelong(), domainMap, children);
+        return domainMetadata;
     }
+    
+    private TreeViewDto convertDomainMetadataToTreeViewDto(DomainMetadata metadata) {
+    	TreeViewDto viewDto = new TreeViewDto();
+		DomainMetadata.Meta meta = metadata.getMeta();
+		viewDto.setCode(meta.getCode());
+		viewDto.setName(meta.getName());
+		return viewDto;
+	}
 }
