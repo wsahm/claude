@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -126,6 +127,15 @@ public class SceneServiceImpl implements SceneService {
         SceneMetadata.Reference reference = sceneMetadata.getReference();
         reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
         String mainBizDomain = source.getMainBizDomain().getOrDefault("code", "").toString();
+        //顶级场景需要根据主业务域更新belong,子场景不需要
+        if (StrUtil.isEmpty(reference.getBelong())) {
+            reference.setBelong(mainBizDomain);
+        } else {
+            String belong = reference.getBelong();
+            if (!belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                reference.setBelong(mainBizDomain);
+            }
+        }
         reference.setBelongDomain(domainService.findBelongDomain(projectName, mainBizDomain).getData());
         reference.setBelongSubDomain(domainService.findBelongSubDomain(projectName, mainBizDomain).getData());
         reference.setMainBizDomain(mainBizDomain);
@@ -148,7 +158,7 @@ public class SceneServiceImpl implements SceneService {
         meta.setDescribe(sceneDto.getDescribe());
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
         //物质编码更改后,同步更新oml文件和其关联文件
-        updRelevance(projectName, code, newCode);
+        updRelevance(projectName, code, newCode, reference.getBelong());
         //通知任务面板
         sendTask(projectName, sceneMetadata.getSource());
         //添加hkdas虚服务
@@ -181,12 +191,12 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 物质编码更改后,同步更新oml文件和其关联文件
      */
-    public void updRelevance(String projectName, String oldCode, String newCode) {
+    public void updRelevance(String projectName, String oldCode, String newCode, String belong) {
         if (!newCode.equals(oldCode)) {
             String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode,
                     oldCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
             //更新oml文件和其关联文件
-            updReference(projectName, oldCode, newCode);
+            updReference(projectName, oldCode, newCode, belong);
             //修改场景的文件名字和文件夹名字
             File file = new File(path);
             FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_SCEN_INFO, false);
@@ -252,8 +262,8 @@ public class SceneServiceImpl implements SceneService {
      * @param newCode
      * @return
      */
-    private void updReference(String projectName, String oldCode, String newCode) {
-        List<String> keys = OmlUtil.updCode(rootPath, projectName, oldCode, newCode);
+    private void updReference(String projectName, String oldCode, String newCode, String belong) {
+        List<String> keys = OmlUtil.updCode(rootPath, projectName, oldCode, newCode, belong);
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : keys) {
             File f1 = null;
