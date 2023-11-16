@@ -108,7 +108,7 @@ public class ProjectConstants {
     /**
      * 前端模版文件
      */
-    public static final String WEB_CLASSPATH = CLASSPATH_PATH + "web/";
+    public static final String WEB_CLASSPATH = TEMPLATE_CLASSPATH + "web/";
     /**
      * web下模版
      */

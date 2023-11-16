@@ -41,19 +41,23 @@ public class ProjectBaseSource extends BaseProject {
 //    @Schema(description = "更新时间-时间戳")
 //    private Long updateTime;
 
-    @Schema(description = "用户预选的基础资源")
-    private List<BaseSourceDownload> baseSourceDtos;
+	@Schema(description = "用户预选的基础资源")
+	private List<BaseSourceDownload> baseSourceDtos;
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ProjectBaseSource)) return false;
-        ProjectBaseSource that = (ProjectBaseSource) o;
-        return Objects.equals(super.getProjectName(), that.getProjectName());
-    }
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) {
+			return true;
+		}
+		if (!(o instanceof ProjectBaseSource)) {
+			return false;
+		}
+		ProjectBaseSource that = (ProjectBaseSource) o;
+		return Objects.equals(super.getProjectName(), that.getProjectName());
+	}
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.getProjectName());
-    }
+	@Override
+	public int hashCode() {
+		return Objects.hash(super.getProjectName());
+	}
 }
