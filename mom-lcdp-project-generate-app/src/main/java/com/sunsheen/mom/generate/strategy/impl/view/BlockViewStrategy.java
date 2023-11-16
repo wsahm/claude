@@ -130,7 +130,8 @@ public class BlockViewStrategy implements ViewStrategy<BlockViewDto> {
 			}
 			OmlMetadata.Reference reference = entry.getValue();
 			String belong = reference.getBelong();
-			while (!belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+			// 对belong增加判断
+			while (CharSequenceUtil.isNotEmpty(belong) && !belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
 				OmlMetadata.Reference parentReference = ref.get(belong);
 				belong = parentReference.getBelong();
 			}
