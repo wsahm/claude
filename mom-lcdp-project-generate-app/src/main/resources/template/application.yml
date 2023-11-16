@@ -2,7 +2,7 @@
 server:
   port: 0
   servlet:
-    context-path: /${project-name}
+    context-path: /${project-name}-front
 # 应用名称
 spring:
   servlet:
