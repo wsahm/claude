@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+
 import org.eclipse.jgit.api.ArchiveCommand;
 import org.eclipse.jgit.api.DiffCommand;
 import org.eclipse.jgit.api.Git;
@@ -209,7 +210,28 @@ public class GitUtil {
 	}
 
 	/**
-	 * 添加所有 add *
+	 * 能够识别修改与删除
+	 * 
+	 * @param git
+	 * @throws GitAPIException
+	 */
+	public static void addU(Git git) throws GitAPIException {
+		git.add().addFilepattern(".").setUpdate(true).call();
+	}
+
+	/**
+	 * 指定路径下修改与删除
+	 * 
+	 * @param git
+	 * @param filePattern
+	 * @throws GitAPIException
+	 */
+	public static void addU(Git git, String filePattern) throws GitAPIException {
+		git.add().addFilepattern(filePattern).setUpdate(true).call();
+	}
+
+	/**
+	 * 添加所有 add *，识别新增与修改
 	 * 
 	 * @param git
 	 * @throws GitAPIException

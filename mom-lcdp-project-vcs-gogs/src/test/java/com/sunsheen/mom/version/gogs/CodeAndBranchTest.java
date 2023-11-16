@@ -79,6 +79,22 @@ class CodeAndBranchTest {
 		}
 	}
 	
+	
+	@Test
+	void testAdd() {
+		try (Git git = Git.open(new File("E:\\mom-work\\mom_project_workspace\\test1116zhengfan"))){
+			// 能够是被新增
+			GitUtil.add(git);
+			// 能够识别删除
+			git.add().addFilepattern(".").setUpdate(true).call();
+			GitUtil.commit(git, "test");
+			GitUtil.push(git, "wutengda", "wutengda0121....");
+			
+		} catch (Exception e) {
+			// TODO: handle exception
+		}
+	}
+	
 	void fileContent(Git git) throws RevisionSyntaxException, MissingObjectException, IncorrectObjectTypeException, AmbiguousObjectException, IOException {
 		Repository repository = git.getRepository();
 		RevWalk revWalk = new RevWalk(repository);

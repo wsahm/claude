@@ -81,6 +81,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             GitUtil.add(git);
+            GitUtil.addU(git);
             RevCommit revCommit = GitUtil.commit(git, commitMsg);
             Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
             if (!MiscUtils.isPushSuccess(pushResults)) {
