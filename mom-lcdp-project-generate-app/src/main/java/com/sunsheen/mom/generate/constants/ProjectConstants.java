@@ -79,6 +79,11 @@ public class ProjectConstants {
      * 平铺分类展示视图
      */
     public final static String TILE_VIEW = "tile";
+    
+    /**
+     * 也是树形，但只展示到场景，且场景间为列表 
+     */
+    public static final String BLOCK_VIEW = "block";
 
     /**
      * classpath地址
