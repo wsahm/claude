@@ -34,15 +34,6 @@ public interface CreateProjectStrategy<T extends BaseProject> {
 
     void createProject(ProjectCreateDto projectCreateDto);
 
-    /**
-     * 写入工程描述信息
-     */
-    default void writeDotProject(String rootPath, T projectCreateDto) {
-        File file = Paths.get(rootPath, projectCreateDto.getProjectName(), ProjectConstants.DOT_BUSINESS,
-                ProjectConstants.DOT_PROJECT).toFile();
-        FileUtil.writeString(JSON.toJSONString(projectCreateDto), file, CharsetUtil.CHARSET_UTF_8);
-    }
-
     default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService,
                                 T projectCreateDto, String cloneUrl) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);

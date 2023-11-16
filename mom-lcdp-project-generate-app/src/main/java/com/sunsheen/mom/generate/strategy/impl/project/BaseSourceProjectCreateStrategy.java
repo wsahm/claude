@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -72,7 +73,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         // 加载导入的场景
         loadScene(baseSourceDownloads, projectName);
         // 将创建工程信息写入 ~/.business/.project文件下
-        writeDotProject(rootPath, projectBaseSource);
+        ProjectUtil.writeDotProject(rootPath, projectBaseSource);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理

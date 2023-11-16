@@ -8,6 +8,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -47,7 +48,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         // 创建工程结构
         createDirectoriesAndFiles(applicationContext, rootPath, baseProject);
         // 将创建工程信息写入 ~/.business/.project文件下
-        writeDotProject(rootPath, baseProject);
+        ProjectUtil.writeDotProject(rootPath, baseProject);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理

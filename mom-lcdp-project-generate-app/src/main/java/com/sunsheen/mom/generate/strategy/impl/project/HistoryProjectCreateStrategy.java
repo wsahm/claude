@@ -10,6 +10,7 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,7 +64,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
         File gitFile = Paths.get(rootPath, projectName, ProjectConstants.PROJECT_GIT_FOLDER).toFile();
         FileUtil.del(gitFile);
         //重写~/.business/.project文件
-        writeDotProject(rootPath, projectHistory);
+        ProjectUtil.writeDotProject(rootPath, projectHistory);
         //重新编译.oml
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //修改Bootstrap.java文件里的包名和付目录的名字

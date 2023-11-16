@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.utils;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -138,6 +137,19 @@ public class ProjectUtil {
             }
         });
         return list;
+    }
+
+    /**
+     * 写入工程信息
+     *
+     * @param rootPath    根目录
+     * @param baseProject 工程信息实体
+     * @param <T>
+     */
+    public static <T extends BaseProject> void writeDotProject(String rootPath, T baseProject) {
+        Path path = Paths.get(rootPath, baseProject.getProjectName(), ProjectConstants.DOT_BUSINESS,
+                ProjectConstants.DOT_PROJECT);
+        FileUtil.writeString(baseProject, path);
     }
 
 }
