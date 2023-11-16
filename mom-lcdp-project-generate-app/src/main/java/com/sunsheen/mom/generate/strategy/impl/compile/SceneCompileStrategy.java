@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
 
+import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
@@ -20,7 +21,11 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         OmlMetadata.Reference reference = new OmlMetadata.Reference();
         reference.setCode(sceneMetadata.getMeta().getCode());
         reference.setName(sceneMetadata.getMeta().getName());
-        reference.setBelong(sceneMetadata.getReference().getBelong());
+        String belong = sceneMetadata.getReference().getBelong();
+        if (StrUtil.isEmpty(belong)) {
+            belong = sceneMetadata.getReference().getMainBizDomain();
+        }
+        reference.setBelong(belong);
         reference.setPre(sceneMetadata.getReference().getPreScene());
         return reference;
     }

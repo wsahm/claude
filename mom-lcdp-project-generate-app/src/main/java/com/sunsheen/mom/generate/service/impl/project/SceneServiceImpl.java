@@ -269,7 +269,7 @@ public class SceneServiceImpl implements SceneService {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
         SceneDto sceneDto = BeanUtil.copyProperties(sceneMetadata.getMeta(), SceneDto.class);
-        SceneMetadata.Source source = sceneMetadata.getSource();
+        SceneMetadata.Source source = Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source());
         sceneDto.setFlow(source.getFlow());
         sceneDto.setArguments(source.getArguments());
         sceneDto.setPreScene(source.getPreScene());

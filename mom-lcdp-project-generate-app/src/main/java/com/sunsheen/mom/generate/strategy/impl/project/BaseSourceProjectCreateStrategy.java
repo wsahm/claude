@@ -95,7 +95,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
                 // 解压场景hpk
                 String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code,
                         baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
-                ZipUtil.unzip(hpkFilePath, outDir);
+                ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
                 moveObjectContent(outDir, code, projectName);
                 moveSceneContent(outDir, code, projectName);
                 //处理域信息
@@ -138,6 +138,9 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
      */
     private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
         Path src = Paths.get(tmpPath, sceneName, ProjectConstants.OBJECT_DIR);
+        if (!FileUtil.exist(src.toFile())) {
+            return;
+        }
         Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
                 ProjectConstants.OBJECT_DIR);
         // 移动对象目录
