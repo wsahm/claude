@@ -119,10 +119,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private void addDasService(String projectName, SceneUnitMetadata.Source source) {
         String gatewayUrl = globalProperties.getGateway().getUrl();
-        String finalProjectName = "/das-registry";
         Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
             flowDataMetadata.getService().forEach(service -> {
-                String httpAddr = gatewayUrl + "/" + finalProjectName + service.getCode();
+                String httpAddr = gatewayUrl + "/" + projectName + service.getCode();
                 HttpUtil.get(httpAddr);
             });
         });

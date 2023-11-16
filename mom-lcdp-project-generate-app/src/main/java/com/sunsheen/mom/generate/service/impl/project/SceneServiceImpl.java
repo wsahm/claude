@@ -193,10 +193,9 @@ public class SceneServiceImpl implements SceneService {
     }
 
     private void addDasService(String projectName, SceneMetadata.Source source) {
-        String finalProjectName = "das-registry";
         String gatewayUrl = globalProperties.getGateway().getUrl();
         Optional.ofNullable(source.getObjectData().getService()).get().forEach(service -> {
-            String httpAddr = gatewayUrl + "/" + finalProjectName + "/" + service.getCode();
+            String httpAddr = gatewayUrl + "/" + projectName + "/" + service.getCode();
             HttpUtil.get(httpAddr);
         });
     }
