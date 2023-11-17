@@ -70,13 +70,10 @@ public interface DasRegistryApi {
 	 * 
 	 * @param appName 即工程名
 	 * @param typeId  固定值
-	 * @param page
-	 * @param limit
 	 * @return
 	 */
 	@GetMapping(value = "/das-registry/resource/application/all")
-	ResponseEntity<Result> getMomApp(@RequestParam("appName") String appName, @RequestParam("typeId") String typeId,
-			@RequestParam("page") Integer page, @RequestParam("limit") Integer limit);
+	ResponseEntity<Result> getMomApp(@RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
 
 	/**
 	 * 删除部署包
