@@ -11,12 +11,11 @@ import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
-import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
-import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
@@ -165,7 +164,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     @Override
     public Restful getRef(String projectName, String code) {
-        TileViewDto tileViewDto = new TileViewDto();
+        ReferenceVo referenceVo = new ReferenceVo();
         OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         for (String key : referenceMap.keySet()) {
@@ -173,14 +172,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             String belong = reference.getBelong();
             if (belong.equals(code)) {
                 if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-                    ViewDto viewDto = new ViewDto(reference.getCode(), reference.getName());
-                    tileViewDto.getPage().add(viewDto);
+                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
+                    view.setPageFlow(reference.getPageFlow());
+                    referenceVo.getPage().add(view);
                 } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
-                    ViewDto viewDto = new ViewDto(reference.getCode(), reference.getName());
-                    tileViewDto.getPageFlow().add(viewDto);
+                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
+                    referenceVo.getPageFlow().add(view);
                 }
             }
         }
-        return Restful.builder().msg("获取关系数据成功").data(tileViewDto).build();
+        return Restful.builder().msg("获取关系数据成功").data(referenceVo).build();
     }
 }
