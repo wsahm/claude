@@ -3,15 +3,22 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
+import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectHistory;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.strategy.TemplateStrategy;
+import com.sunsheen.mom.generate.strategy.impl.template.ApplicationYmlTemplateStrategy;
+import com.sunsheen.mom.generate.strategy.impl.template.BootstrapJavaTemplateStrategy;
+import com.sunsheen.mom.generate.strategy.impl.template.PomXmlTemplateStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import com.sunsheen.mom.version.common.service.RepositoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -20,7 +27,9 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service(ProjectConstants.PROJECT_MODE_HISTORY)
 public class HistoryProjectCreateStrategy implements CreateProjectStrategy<ProjectHistory> {
@@ -31,15 +40,22 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
 
     private final RepositoryCodeService repositoryCodeService;
 
+    private final RepositoryService repositoryService;
+
+    private final JenkinsService jenkinsService;
+
     private final ApplicationContext applicationContext;
 
     private final String rootPath;
 
     public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-                                        ApplicationContext applicationContext) {
+                                        ApplicationContext applicationContext, RepositoryService repositoryService,
+                                        JenkinsService jenkinsService) {
         this.globalProperties = globalProperties;
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
+        this.repositoryService = repositoryService;
+        this.jenkinsService = jenkinsService;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -71,10 +87,28 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
         updBootstrapJava(projectListVo.getProjectName(), projectName);
         //修改application.yml文件
         updApplicationYml(projectListVo.getProjectName(), projectName);
+        //修改pom.xml文件
+        updPomXml(projectListVo.getProjectName(), projectName);
+        //初始化版本管理
+        ReposDto reposDto = createRepos(repositoryService, projectName, projectCreateDto.getDescription());
+        //初始化本地仓库,初始化提交
+        initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
+        //初始化jenkins作业
+        initJenkinsJob(applicationContext, jenkinsService, projectHistory, reposDto.getCloneUrl());
+    }
+
+    private void updPomXml(String oldProjectName, String newProjectName) {
+        File pom = Paths.get(rootPath, newProjectName, ProjectConstants.POM_XML).toFile();
+        String text = FileUtil.readString(pom, CharsetUtil.CHARSET_UTF_8);
+        TemplateStrategy templateStrategy = applicationContext.getBean(PomXmlTemplateStrategy.class);
+        Map<String, String> params = new HashMap<>();
+        params.put(oldProjectName, newProjectName);
+        text = templateStrategy.replace(text, params);
+        FileUtil.writeString(text, pom, CharsetUtil.CHARSET_UTF_8);
     }
 
     private void updBootstrapJava(String oldProjectName, String newProjectName) {
-        Path java = Paths.get(rootPath, oldProjectName, ProjectConstants.JAVA_PARENT_FOLDER);
+        Path java = Paths.get(rootPath, newProjectName, ProjectConstants.JAVA_PARENT_FOLDER);
         List<File> files = FileUtil.loopFiles(java, pathname -> {
             String fileName = pathname.getName();
             if (fileName.equals(ProjectConstants.BOOTSTRAP_JAVA)) {
@@ -83,13 +117,17 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
             return false;
         });
         if (files.size() != 1) {
-            logger.error("启动类不止1个或0个.");
-            throw new IllegalArgumentException("启动类不止1个或0个.");
+            logger.error("启动类只能有一个;结果:[" + files.size() + "]个启动类");
+            throw new IllegalArgumentException("启动类只能有一个;结果:[" + files.size() + "]个启动类");
         }
         File file = files.get(0);
+        TemplateStrategy templateStrategy = applicationContext.getBean(BootstrapJavaTemplateStrategy.class);
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        text = text.replace(oldProjectName, newProjectName);
+        Map<String, String> params = new HashMap<>();
+        params.put(oldProjectName, newProjectName);
+        text = templateStrategy.replace(text, params);
         FileUtil.writeString(text, file, CharsetUtil.CHARSET_UTF_8);
+
         //修改Bootstrap.java文件上层的包名
         File parentFile = file.getParentFile();
         FileUtil.rename(parentFile, newProjectName, false);
@@ -98,8 +136,11 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
     private void updApplicationYml(String oldProjectName, String newProjectName) {
         File application = Paths.get(rootPath, newProjectName, ProjectConstants.BASE_PARENT_FOLDER,
                 ProjectConstants.RESOURCES, ProjectConstants.APPLICATION_YML).toFile();
-        String text1 = FileUtil.readString(application, CharsetUtil.CHARSET_UTF_8);
-        text1 = text1.replace(oldProjectName, newProjectName);
-        FileUtil.writeString(text1, application, CharsetUtil.CHARSET_UTF_8);
+        String text = FileUtil.readString(application, CharsetUtil.CHARSET_UTF_8);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ApplicationYmlTemplateStrategy.class);
+        Map<String, String> params = new HashMap<>();
+        params.put(oldProjectName, newProjectName);
+        text = templateStrategy.replace(text, params);
+        FileUtil.writeString(text, application, CharsetUtil.CHARSET_UTF_8);
     }
 }

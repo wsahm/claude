@@ -15,4 +15,14 @@ public class JenkinsProperties {
 
     private String token;
 
+    private Params params;
+
+    @Data
+    public static class Params {
+
+        private String appTypeId;
+
+        private String appTypeName;
+    }
+
 }

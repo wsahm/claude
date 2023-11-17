@@ -30,6 +30,23 @@
                     <defaultValue>${project_description}</defaultValue>
                     <trim>false</trim>
                 </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>DEPLOY_VERSION</name>
+                    <description>部署版本</description>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>PROJECT_TYPE_ID</name>
+                    <description>应用类型ID</description>
+                    <defaultValue>${project_type_id}</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>PROJECT_TYPE_NAME</name>
+                    <description>应用类型名称</description>
+                    <defaultValue>${project_type_name}</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
             </parameterDefinitions>
         </hudson.model.ParametersDefinitionProperty>
     </properties>
@@ -107,12 +124,18 @@
     <prebuilders/>
     <postbuilders>
         <hudson.tasks.Shell>
+            <!--            <command>-->
+            <!--                <![CDATA[-->
+            <!--                    #将应用发布注册中心-->
+            <!--                    appId=$(curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "appId=${MANAGER_APPID}" -X POST "http://${REGISTRY_URL}/das-registry/node/application/deploy" | grep -o '"data":"[^"]*' | cut -d':' -f2 | sed 's/"//')-->
+            <!--                    #发布完成后,通知工程管理项目-->
+            <!--                    curl  -F "projectName=${PROJECT_NAME}"  -F "appId=${appId}" -X POST http://${project-manager-url}/devops/app/start-->
+            <!--                   ]]>-->
+            <!--            </command>-->
             <command>
                 <![CDATA[
-                    #将应用发布注册中心
-                    appId=$(curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "appId=${MANAGER_APPID}" -X POST "http://${REGISTRY_URL}/das-registry/node/application/deploy" | grep -o '"data":"[^"]*' | cut -d':' -f2 | sed 's/"//')
-                    #发布完成后,通知工程管理项目
-                    curl  -F "projectName=${PROJECT_NAME}"  -F "appId=${appId}" -X POST http://${project-manager-url}/devops/app/start
+                    #将应用上传到注册中心的应用管理
+                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}@${DEPLOY_VERSION}" -F "version=${DEPLOY_VERSION}" -F "typeId=${PROJECT_TYPE_ID}" -F "type=${PROJECT_TYPE_NAME}" -F "state=1" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
                    ]]>
             </command>
             <configuredLocalRules/>

@@ -20,8 +20,7 @@ public class PomXmlTemplateStrategy implements TemplateStrategy {
         content = content.replace("${project-groupId}", projectGroupId)
                 .replace("${project-artifactId}", projectCreateDto.getProjectName())
                 .replace("${project-version}", projectVersion)
-                .replace("${project-name}", projectCreateDto.getProjectName())
-                .replace("${project-description}", projectCreateDto.getDescription());
+                .replace("${project-name}", projectCreateDto.getProjectName());
         return content;
     }
 }

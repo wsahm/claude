@@ -53,8 +53,6 @@ public class ProjectConstants {
      */
     public final static String POM_XML = "pom.xml";
 
-    public final static String DOT_IML = ".iml";
-
     /**
      * 工程.oml文件
      */

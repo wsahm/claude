@@ -2,10 +2,21 @@ package com.sunsheen.mom.generate.strategy;
 
 import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
 
+import java.util.Map;
+
 /**
  * 创建工程时,针对不同的魔板定义的策略模式
  */
 public interface TemplateStrategy {
 
     String replace(String content, BaseProject projectCreateDto, String... params);
+
+
+    default String replace(String content, Map<String, String> params) {
+        for (String key : params.keySet()) {
+            String value = params.get(key);
+            content = content.replace(key, value);
+        }
+        return content;
+    }
 }
