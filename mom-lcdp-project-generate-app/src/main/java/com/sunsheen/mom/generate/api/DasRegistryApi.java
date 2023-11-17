@@ -11,12 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.sunsheen.jfids.das.common.model.Entity;
 import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
-
-import feign.Headers;
-import feign.Param;
 
 @FeignClient(name = "das", url = "${mom.registry.url}")
 public interface DasRegistryApi {
@@ -70,13 +66,21 @@ public interface DasRegistryApi {
 			@RequestHeader("das-access-refresh-token") String refreshToken);
 
 	/**
-	 * 部署--fegin发起失败
+	 * 获取mom制品下数据
 	 * 
-	 * @param file
+	 * @param appName 即工程名
+	 * @param typeId  固定值
 	 * @return
 	 */
-	@PostMapping(value = "/das-registry/node/application/deploy")
-	@Headers("Content-Type: multipart/form-data")
-	ResponseEntity<Entity> deploy();
+	@GetMapping(value = "/das-registry/resource/application/all")
+	ResponseEntity<Result> getMomApp(@RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
 
+	/**
+	 * 删除部署包
+	 * 
+	 * @param formData
+	 * @return
+	 */
+	@PostMapping(value = "/das-registry/resource/application/delete")
+	ResponseEntity<String> deleteDeployPackage(@RequestBody MultiValueMap<String, Object> formData);
 }

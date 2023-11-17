@@ -38,6 +38,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 	private final DasRegistryApi dasRegistryApi;
 
 	private final GlobalProperties globalProperties;
+	
 
 	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
 			DasRegistryApi dasRegistryApi, GlobalProperties globalProperties) {
@@ -112,4 +113,22 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 		return Restful.builder().data("").build();
 	}
+
+	@Override
+	public Restful getDeployPackage(String projectName) {
+		Result result = dasRegistryApi.getMomApp(projectName, "").getBody();
+		return Restful.builder().data(result.getData()).count(result.getCount()).build();
+	}
+
+	@Override
+	public Restful deleteDeployPackage(String appId) {
+		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+		formData.add("id", appId);
+		String msg = dasRegistryApi.deleteDeployPackage(formData).getBody();
+		return Restful.builder().data(msg).build();
+	}
+	
+	
+	
+	
 }
