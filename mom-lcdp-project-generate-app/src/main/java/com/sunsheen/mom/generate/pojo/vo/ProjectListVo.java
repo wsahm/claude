@@ -2,6 +2,8 @@ package com.sunsheen.mom.generate.pojo.vo;
 
 import lombok.Data;
 
+import java.util.Objects;
+
 @Data
 public class ProjectListVo {
 
@@ -48,4 +50,17 @@ public class ProjectListVo {
      * 更新时间
      */
     private long updateTime;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ProjectListVo)) return false;
+        ProjectListVo that = (ProjectListVo) o;
+        return Objects.equals(projectName, that.projectName);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(projectName);
+    }
 }
