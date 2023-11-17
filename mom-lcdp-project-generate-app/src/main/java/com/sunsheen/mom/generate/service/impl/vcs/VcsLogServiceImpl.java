@@ -26,6 +26,7 @@ import com.sunsheen.mom.generate.service.VcsLogService;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 
@@ -53,14 +54,14 @@ public class VcsLogServiceImpl implements VcsLogService {
 	public Restful<List<CommitHistoryDto>> getCommitHistory(CommitListDto commitListDto) {
 		String projectName = commitListDto.getProjectName();
 		String branchName = commitListDto.getBranchName();
-
 		String commitHistoryLogPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString()
 				+ File.separator + branchName + ProjectConstants.SUFFIX_COMMIT_LOG;
 
-		List<CommitHistoryDto> result = new ArrayList<>();
-		
 		List<String> commitList = FileUtil.readLines(FileUtil.touch(commitHistoryLogPath), StandardCharsets.UTF_8);
+		// 翻转以实现提交降序
+		CollUtil.reverse(commitList);
 		if (commitListDto.getPage() == null || commitListDto.getLimit() == null) {
+			List<CommitHistoryDto> result = new ArrayList<>();
 			for (String commitItem : commitList) {
 				if (CharSequenceUtil.isBlank(commitItem)) {
 					continue;
@@ -71,13 +72,19 @@ public class VcsLogServiceImpl implements VcsLogService {
 			return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(result.size())
 					.build();
 		}
-		
+
+		return getCommitHistoryWithPanation(commitListDto, commitList);
+	}
+
+	private Restful<List<CommitHistoryDto>> getCommitHistoryWithPanation(CommitListDto commitListDto,
+			List<String> commitList) {
+		List<CommitHistoryDto> result = new ArrayList<>();
 		int page = Math.max(0, commitListDto.getPage() - 1);
 		int limit = commitListDto.getLimit();
 		int startIndex = page * limit;
 		int endIndex = startIndex + limit;
 		int count = 0;
-		
+
 		for (String commitItem : commitList) {
 			if (CharSequenceUtil.isBlank(commitItem)) {
 				continue;
@@ -88,6 +95,7 @@ public class VcsLogServiceImpl implements VcsLogService {
 				result.add(commitHistoryDto);
 			}
 		}
+
 		return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(count).build();
 	}
 
