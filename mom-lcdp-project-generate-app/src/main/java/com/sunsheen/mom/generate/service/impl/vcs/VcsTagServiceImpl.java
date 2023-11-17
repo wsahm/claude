@@ -5,13 +5,18 @@ package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import com.sunsheen.jfids.das.common.model.Entity;
 import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.api.DasRegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -39,13 +44,17 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 	private final GlobalProperties globalProperties;
 	
+	private final JenkinsProperties jenkinsProperties;
+	
 
 	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
-			DasRegistryApi dasRegistryApi, GlobalProperties globalProperties) {
+			DasRegistryApi dasRegistryApi, GlobalProperties globalProperties, JenkinsProperties jenkinsProperties) {
 		this.repositoryTagService = repositoryTagService;
 		this.repositoryBranchService = repositoryBranchService;
 		this.dasRegistryApi = dasRegistryApi;
 		this.globalProperties = globalProperties;
+		this.jenkinsProperties = jenkinsProperties;
+		
 	}
 
 	@Override
@@ -116,8 +125,21 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 	@Override
 	public Restful getDeployPackage(String projectName) {
-		Result result = dasRegistryApi.getMomApp(projectName, "").getBody();
-		return Restful.builder().data(result.getData()).count(result.getCount()).build();
+		String typeId = jenkinsProperties.getParams().getAppTypeId();
+		Result result = dasRegistryApi.getMomApp(projectName, typeId).getBody();
+		List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
+		List<Map<String, Object>> resultData = new ArrayList<>();
+		for (Map<String, Object> data: dataList) {
+			String name = data.getOrDefault("name", "").toString();
+			int index = name.indexOf("@");
+			if (index == -1) {
+				continue;
+			}
+			if (name.substring(0, index).equals(projectName) && typeId.equals(data.getOrDefault("typeId", ""))) {
+				resultData.add(data);
+			}
+		}
+		return Restful.builder().data(resultData).count(resultData.size()).build();
 	}
 
 	@Override
@@ -127,6 +149,22 @@ public class VcsTagServiceImpl implements VcsTagService {
 		String msg = dasRegistryApi.deleteDeployPackage(formData).getBody();
 		return Restful.builder().data(msg).build();
 	}
+
+	@Override
+	public Restful deploy(String appId, String id, String fileName) {
+		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+
+		formData.add("id", id);
+		formData.add("appId", appId);
+		formData.add("fileName", fileName);
+		Entity entity = dasRegistryApi.deployPackage(formData).getBody();
+		if (entity.getStatus()) {
+			return Restful.builder().build();
+		}
+		return Restful.builder().code(Restful.CODE_ERROR).build();
+	}
+	
+	
 	
 	
 	

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.sunsheen.jfids.das.common.model.Entity;
 import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
 
@@ -83,4 +84,7 @@ public interface DasRegistryApi {
 	 */
 	@PostMapping(value = "/das-registry/resource/application/delete")
 	ResponseEntity<String> deleteDeployPackage(@RequestBody MultiValueMap<String, Object> formData);
+	
+	@PostMapping(value = "/das-registry/resource/application/deploy")
+	ResponseEntity<Entity> deployPackage(@RequestBody MultiValueMap<String, Object> formData);
 }

@@ -77,4 +77,12 @@ public interface VcsTagService {
 	 */
 	Restful deleteDeployPackage(String appId);
 
+	/**
+	 * @param appId
+	 * @param id
+	 * @param fileName
+	 * @return
+	 */
+	Restful deploy(String appId, String id, String fileName);
+
 }
