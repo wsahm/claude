@@ -78,9 +78,9 @@ public interface DasRegistryApi {
 	/**
 	 * 删除部署包
 	 * 
-	 * @param id
+	 * @param formData
 	 * @return
 	 */
 	@PostMapping(value = "/das-registry/resource/application/delete")
-	ResponseEntity<String> deleteDeployPackage(@RequestParam("id") String id);
+	ResponseEntity<String> deleteDeployPackage(@RequestBody MultiValueMap<String, Object> formData);
 }

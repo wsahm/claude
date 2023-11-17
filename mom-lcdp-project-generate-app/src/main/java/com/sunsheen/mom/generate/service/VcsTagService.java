@@ -60,5 +60,21 @@ public interface VcsTagService {
 	 * @return
 	 */
 	Restful deploy(String appId, String tagId);
+	
+	/**
+	 * 获取部署包列表
+	 * 
+	 * @param projectName
+	 * @return
+	 */
+	Restful getDeployPackage(String projectName);
+
+	/**
+	 * 删除部署包
+	 * 
+	 * @param appId
+	 * @return
+	 */
+	Restful deleteDeployPackage(String appId);
 
 }

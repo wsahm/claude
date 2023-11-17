@@ -81,5 +81,18 @@ public class VcsTagController {
 
 		return vcsTagService.deploy(appId, tagId);
 	}
+	
+	
+	@Operation(summary = "获取部署包列表")
+	@GetMapping("deploy/package/{projectName}")
+	public Restful getDeployPackage(@PathVariable("projectName") String projectName) {
+		return vcsTagService.getDeployPackage(projectName);
+	}
+	
+	@Operation(summary = "获取部署包列表")
+	@DeleteMapping("deploy/package/{appId}")
+	public Restful delDeployPackage(@PathVariable("appId") String appId) {
+		return vcsTagService.deleteDeployPackage(appId);
+	}
 
 }
