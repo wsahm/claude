@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
 import com.sunsheen.mom.generate.service.DevopsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,8 +22,8 @@ public class DevopsController {
 
     @Operation(summary = "执行ci/cd作业")
     @PostMapping("build")
-    public Restful build(@RequestParam("projectName") String projectName) {
-        return devopsService.build(projectName);
+    public Restful build(@RequestBody JenkinsParamDto jenkinsParamDto) {
+        return devopsService.build(jenkinsParamDto);
     }
 
     @Operation(summary = "jenkins打包成功后.调用此方法应用上线")
