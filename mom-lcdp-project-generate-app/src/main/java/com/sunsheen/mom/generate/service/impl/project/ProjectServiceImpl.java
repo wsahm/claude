@@ -429,13 +429,12 @@ public class ProjectServiceImpl implements ProjectService {
 				menuConfigDto.setLink(sceneCode);
 				menuConfigDto.setName(sceneName);
 				map.put(sceneCode, menuConfigDto);
+				menuConfigDtoList.add(menuConfigDto);
 			}
 			MenuConfigDto menuConfigDto = map.getOrDefault(sceneCode, new MenuConfigDto());
 			List<MenuConfigDto> children = Optional.ofNullable(menuConfigDto.getChildren()).orElse(new ArrayList<>());
 			children.add(child);
 			menuConfigDto.setChildren(children);
-			menuConfigDtoList.add(menuConfigDto);
-
 		}
 		String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
 		content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}",
