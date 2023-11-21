@@ -3,12 +3,11 @@
  */
 package com.sunsheen.mom.version.common.service;
 
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.common.pojo.BranchListDto;
-
 import java.util.List;
 
-import org.eclipse.jgit.revwalk.RevCommit;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.BranchListDto;
+import com.sunsheen.mom.version.common.pojo.Commit;
 
 /**
  * @author zhengfan
@@ -118,7 +117,7 @@ public interface RepositoryBranchService {
 	 *
 	 * @return
 	 */
-	default Restful getCommitList(String projectPath, String repository, String branch) {
+	default Restful<List<Commit>> getCommitList(String projectPath, String repository, String branch) {
 		return null;
 	}
 }

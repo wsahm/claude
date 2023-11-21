@@ -182,7 +182,9 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repository);
         List<Commit> result = new ArrayList<>();
         try (Git git = GitUtil.getGit(projectPath, remoteUrl)) {
+        	String branchName = GitUtil.currentBranch(git);
             Iterable<RevCommit> commits = GitUtil.log(git, branch);
+            GitUtil.checkout(git, branchName);
             for (RevCommit revCommit : commits) {
                 Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
                 result.add(commit);

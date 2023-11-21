@@ -35,6 +35,7 @@ import org.eclipse.jgit.revwalk.RevTree;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.transport.PushResult;
 import org.eclipse.jgit.transport.RemoteRefUpdate;
+import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.eclipse.jgit.treewalk.AbstractTreeIterator;
 import org.eclipse.jgit.treewalk.CanonicalTreeParser;
 import org.eclipse.jgit.treewalk.FileTreeIterator;
@@ -89,6 +90,23 @@ class CodeAndBranchTest {
 			git.add().addFilepattern(".").setUpdate(true).call();
 			GitUtil.commit(git, "test");
 			GitUtil.push(git, "wutengda", "wutengda0121....");
+			
+		} catch (Exception e) {
+			// TODO: handle exception
+		}
+	}
+	
+	@Test
+	void testPushForce() {
+		try (Git git = Git.open(new File("E:\\mom-work\\mom_project_workspace\\FZZBYY20231120"))){
+			// 能够是被新增
+			GitUtil.add(git);
+			// 能够识别删除
+			git.add().addFilepattern(".").setUpdate(true).call();
+			GitUtil.commit(git, "test");
+			git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider("wutengda",  "wutengda0121....")).setForce(true).call();
+			
+//			GitUtil.push(git, "wutengda", "wutengda0121....");
 			
 		} catch (Exception e) {
 			// TODO: handle exception

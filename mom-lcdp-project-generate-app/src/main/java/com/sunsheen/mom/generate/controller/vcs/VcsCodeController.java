@@ -20,8 +20,8 @@ public class VcsCodeController {
 	@Operation(summary = "推送代码")
 	@PostMapping("push/{projectName}")
 	public Restful push(@PathVariable("projectName") String projectName, @RequestParam("commitMsg") String commitMsg,
-			@RequestHeader("das-access-token") String token) {
+			@RequestParam("account") String account) {
 
-		return vcsCodeService.push(projectName, commitMsg, token);
+		return vcsCodeService.push(projectName, commitMsg, account);
 	}
 }

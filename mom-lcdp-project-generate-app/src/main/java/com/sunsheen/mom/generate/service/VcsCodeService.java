@@ -4,6 +4,6 @@ import com.sunsheen.mom.common.pojo.Restful;
 
 public interface VcsCodeService {
 
-    Restful push(String projectName, String commitMsg, String token);
+    Restful push(String projectName, String commitMsg, String account);
 
 }

@@ -23,20 +23,18 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("vcs/log")
 public class VcsLogController {
-	
+
 	private VcsLogService vcsLogService;
-	
+
 	public VcsLogController(VcsLogService vcsLogService) {
 		this.vcsLogService = vcsLogService;
 	}
-	
-	
+
 	@Operation(summary = "提交历史")
 	@GetMapping("/commit/history")
 	public Restful getCommitHistory(CommitListDto commitListDto) {
-		
+
 		return vcsLogService.getCommitHistory(commitListDto);
 	}
-	
 
 }

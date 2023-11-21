@@ -5,6 +5,7 @@ import java.nio.file.Paths;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
@@ -12,38 +13,48 @@ import com.sunsheen.mom.generate.service.VcsLogService;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
+import cn.hutool.json.JSONUtil;
+
 @Service
 public class VcsCodeServiceImpl implements VcsCodeService {
-    private final RepositoryCodeService repositoryCodeService;
+	private final RepositoryCodeService repositoryCodeService;
 
-    private final GlobalProperties globalProperties;
+	private final GlobalProperties globalProperties;
 
-    private final VcsLogService vcsLogService;
-    
-    private final ProjectService projectService;
+	private final ProjectService projectService;
 
-    public VcsCodeServiceImpl(RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
-                              VcsLogService vcsLogService,ProjectService projectService) {
-        this.repositoryCodeService = repositoryCodeService;
-        this.globalProperties = globalProperties;
-        this.vcsLogService = vcsLogService;
-        this.projectService = projectService;
-    }
+	public VcsCodeServiceImpl(RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
+			VcsLogService vcsLogService, ProjectService projectService) {
+		this.repositoryCodeService = repositoryCodeService;
+		this.globalProperties = globalProperties;
+		this.projectService = projectService;
+	}
 
-    @Override
-    public Restful push(String projectName, String commitMsg, String token) {
+	@Override
+	public Restful push(String projectName, String commitMsg, String account) {
+		Restful compileRestful = projectService.compile(projectName);
+		if (compileRestful.getCode() == Restful.CODE_ERROR) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("出码失败").build();
+		}
+		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+		String fullMsg = assembleFullMsg(account, commitMsg);
+		Restful<Commit> restful = repositoryCodeService.push(projectPath, projectName, fullMsg);
+		if (restful.getCode() == Restful.CODE_ERROR) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("推送代码失败").build();
+		}
 
-    	Restful compileRestful = projectService.compile(projectName);
-    	if (compileRestful.getCode() == Restful.CODE_ERROR) {
-    		 return Restful.builder().code(Restful.CODE_ERROR).msg("出码失败").build();
-    	}
-    	
-        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-        Restful<Commit> restful = repositoryCodeService.push(projectPath, projectName, commitMsg);
-        if (restful.getCode() == Restful.CODE_ERROR) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("推送代码失败").build();
-        }
-        // 增加日志
-        return vcsLogService.addCommit(projectPath, projectName, token, restful.getData());
-    }
+		return Restful.builder().msg("提交代码成功").build();
+	}
+
+	/**
+	 * @param account
+	 * @return
+	 */
+	private String assembleFullMsg(String account, String commitMsg) {
+		CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
+		commitHistoryDto.getAuthor().setAccount(account);
+		commitHistoryDto.setCommitMsg(commitMsg);
+
+		return JSONUtil.toJsonStr(commitHistoryDto);
+	}
 }
