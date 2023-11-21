@@ -3,6 +3,8 @@
  */
 package com.sunsheen.mom.generate.pojo.dto.project.web;
 
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -29,5 +31,7 @@ public class MenuConfigDto {
 	private String key;
 	
 	private String icon;
+	
+	private List<MenuConfigDto> children;
 
 }
