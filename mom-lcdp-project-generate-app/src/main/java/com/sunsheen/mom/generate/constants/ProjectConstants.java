@@ -77,9 +77,9 @@ public class ProjectConstants {
      * 平铺分类展示视图
      */
     public final static String TILE_VIEW = "tile";
-    
+
     /**
-     * 也是树形，但只展示到场景，且场景间为列表 
+     * 也是树形，但只展示到场景，且场景间为列表
      */
     public static final String BLOCK_VIEW = "block";
 
@@ -213,8 +213,6 @@ public class ProjectConstants {
 
     public final static String PROJECT_GIT_FOLDER = ".git";
 
-    public static final String SUFFIX_COMMIT_LOG = ".commit.log";
-
 
     /**
      * 首次提交的日志记录
@@ -250,6 +248,21 @@ public class ProjectConstants {
      * 场景 scene
      */
     public final static String SCENE = "scene";
+
+    /**
+     * 场景单元
+     */
+    public final static String SCENE_UNIT = "sceneUnit";
+
+    /**
+     * 页面
+     */
+    public final static String PAGE = "page";
+
+    /**
+     * 页面逻辑流
+     */
+    public final static String PAGE_FLOW = "pageFlow";
 
     /**
      * 场景物质编码的前缀

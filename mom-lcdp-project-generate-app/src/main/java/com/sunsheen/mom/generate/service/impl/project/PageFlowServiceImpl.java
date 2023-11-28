@@ -14,7 +14,6 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -29,17 +28,14 @@ import java.util.*;
 @Service
 public class PageFlowServiceImpl implements PageFlowService {
 
-    private final GlobalProperties globalProperties;
-
     private final String rootPath;
 
     private final CompileStrategy<PageFlowMetadata> compileStrategy;
 
-    public PageFlowServiceImpl(GlobalProperties globalProperties,
+    public PageFlowServiceImpl(String rootPath,
                                @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy) {
-        this.globalProperties = globalProperties;
         this.compileStrategy = compileStrategy;
-        this.rootPath = globalProperties.getProject().getRootPath();
+        this.rootPath = rootPath;
     }
 
     @Override

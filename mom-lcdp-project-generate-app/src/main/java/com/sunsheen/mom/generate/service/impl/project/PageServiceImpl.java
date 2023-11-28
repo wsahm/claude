@@ -30,7 +30,6 @@ import java.util.*;
 @Service
 public class PageServiceImpl implements PageService {
 
-    private final GlobalProperties globalProperties;
 
     private final ApplicationContext applicationContext;
 
@@ -38,11 +37,10 @@ public class PageServiceImpl implements PageService {
 
     private final String rootPath;
 
-    public PageServiceImpl(GlobalProperties globalProperties, ApplicationContext applicationContext,
+    public PageServiceImpl(ApplicationContext applicationContext, String rootPath,
                            @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
-        this.globalProperties = globalProperties;
         this.applicationContext = applicationContext;
-        this.rootPath = globalProperties.getProject().getRootPath();
+        this.rootPath = rootPath;
         this.compileStrategy = compileStrategy;
     }
 

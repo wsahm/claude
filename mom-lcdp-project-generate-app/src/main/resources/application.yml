@@ -25,7 +25,7 @@ mom:
   base-path: /Users/wu_tengda/work
   example:
     root-path: ${mom.base-path}/example_workspace
-    project-name: aaaa
+    project-name: jenkins0000
   project:
     root-path: ${mom.base-path}/mom_project_workspace
   file-server:

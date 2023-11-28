@@ -14,17 +14,9 @@ import java.util.Map;
 @Service(ProjectConstants.TILE_VIEW)
 public class TileViewStrategy implements ViewStrategy<TileViewDto> {
 
-    private final GlobalProperties globalProperties;
-
-    private final String rootPath;
-
-    public TileViewStrategy(GlobalProperties globalProperties) {
-        this.globalProperties = globalProperties;
-        this.rootPath = globalProperties.getProject().getRootPath();
-    }
 
     @Override
-    public TileViewDto view(String projectName, String nodeCode) {
+    public TileViewDto view(String rootPath,String projectName, String nodeCode) {
         OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> ref = oml.getReference();
         TileViewDto tileViewDto = new TileViewDto();

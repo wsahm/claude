@@ -5,15 +5,15 @@ import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 
 public interface ExampleService {
 
-    Restful getExample(String ip, String folderName);
+    Restful getExampleAndView(String ip, String viewType, String nodeCode);
 
-    Restful createExample(String ip, String folderName);
+    Restful createExample(String ip);
 
-    Restful readFile(String ip, String fullName);
-
-    Restful save(String ip, ProjectOperateDto projectOperateDto);
-
-    Restful reset(String remoteAddr, String fullPath);
+    Restful reset(String ip);
 
     Restful clearAll();
+
+    Restful getPage(String ip, String code);
+
+    Restful getPageFlow(String ip, String code);
 }

@@ -33,6 +33,7 @@ public class ReferenceVo {
         public View(String code, String name) {
             this.code = code;
             this.name = name;
+            pageFlow = new ArrayList<>();
         }
     }
 }

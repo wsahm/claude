@@ -1,0 +1,46 @@
+package com.sunsheen.mom.generate.controller.project;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.service.ExampleService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+
+@Tag(name = "示例工程")
+@RestController
+@RequestMapping("/example")
+public class ExampleController {
+
+    private final ExampleService exampleService;
+
+    public ExampleController(ExampleService exampleService) {
+        this.exampleService = exampleService;
+    }
+
+    @Operation(summary = "获取示例工程")
+    @GetMapping("view")
+    public Restful getExampleAndView(HttpServletRequest request, @RequestParam String type,
+                                     @RequestParam(required = false) String nodeCode) {
+        return exampleService.getExampleAndView(request.getRemoteAddr(), type, nodeCode);
+    }
+
+    @Operation(summary = "项目还原")
+    @PostMapping("reset")
+    public Restful reset(HttpServletRequest request) {
+        return exampleService.reset(request.getRemoteAddr());
+    }
+
+    @Operation(summary = "读取示例工程的页面")
+    @GetMapping("page")
+    public Restful getPage(HttpServletRequest request, @RequestParam String code) {
+        return exampleService.getPage(request.getRemoteAddr(), code);
+    }
+
+    @Operation(summary = "读取示例工程的页面逻辑流")
+    @GetMapping("page-flow")
+    public Restful getPageFlow(HttpServletRequest request, @RequestParam String code) {
+        return exampleService.getPageFlow(request.getRemoteAddr(), code);
+    }
+}
