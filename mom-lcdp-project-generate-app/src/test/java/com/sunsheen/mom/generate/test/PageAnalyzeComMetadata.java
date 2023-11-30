@@ -21,8 +21,9 @@ public class PageAnalyzeComMetadata {
 
     @Test
     public void pageAnalyze() {
-        File file = new File("/Users/wu_tengda/Desktop/FrontEndComponentsDemo/src/main/biz/10004/10004.SceneMate884001/scene_unit/page/Switch.unit.info");
+        File file = new File("E:\\Switch.unit.info");
         String json = FileUtil.readString(file, Charset.defaultCharset());
+        
         PageMetadata pageMetadata = pageCompileStrategy.analyzeCompMetadata(json);
         System.out.println(JSON.toJSONString(pageMetadata));
     }

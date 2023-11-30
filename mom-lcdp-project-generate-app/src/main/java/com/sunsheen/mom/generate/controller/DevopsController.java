@@ -43,5 +43,11 @@ public class DevopsController {
     public SseEmitter getJobConsole(@RequestParam String projectName) {
         return devopsService.getJobConsole(projectName);
     }
+    
+    @Operation(summary = "获取工程构建信息url")
+    @GetMapping(value = "console/url/{projectName}/{projectNumber}")
+    public Restful getJobConsoleTextUrl(@PathVariable("projectName") String projectName, @PathVariable("projectNumber") String projectNumber) {
+        return devopsService.getJobConsoleTextUrl(projectName, projectNumber);
+    }
 
 }

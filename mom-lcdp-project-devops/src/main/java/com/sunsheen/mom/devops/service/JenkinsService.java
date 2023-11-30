@@ -82,4 +82,15 @@ public interface JenkinsService {
      * @return
      */
     Restful getHookUrl(String projectName);
+    
+    /**
+     * 获取某次构建信息
+     * 
+     * @param jobName
+     * @param jobNumber
+     * @return
+     */
+    default Restful getJobConsoleTextUrl(String jobName, String jobNumber) {
+    	return null;
+    }
 }

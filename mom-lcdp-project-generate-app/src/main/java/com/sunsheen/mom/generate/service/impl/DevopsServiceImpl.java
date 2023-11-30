@@ -80,4 +80,12 @@ public class DevopsServiceImpl implements DevopsService {
         });
         return sseEmitter;
     }
+
+	@Override
+	public Restful<String> getJobConsoleTextUrl(String projectName, String jobNumber) {
+		
+		return jenkinsService.getJobConsoleTextUrl(projectName, jobNumber);
+	}
+    
+    
 }

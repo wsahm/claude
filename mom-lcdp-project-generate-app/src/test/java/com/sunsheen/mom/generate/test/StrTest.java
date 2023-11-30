@@ -27,5 +27,11 @@ public class StrTest {
         a = a.substring(3);
         System.out.println(a);
     }
+    
+    @Test 
+    public void substring() {
+    	String string = "CJ.S.0000.JHYX.ZYGL.0.0000.0000.D.MGLO.RTXP";
+    	System.out.println(string.substring(32, 38));
+    }
 
 }
