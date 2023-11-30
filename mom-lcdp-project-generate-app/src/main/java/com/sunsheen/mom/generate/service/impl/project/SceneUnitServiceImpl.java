@@ -139,9 +139,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         List<TaskDto> taskDtos = new ArrayList<>();
         for (FlowDataMetadata.Service service : services) {
             TaskDto taskDto = new TaskDto();
-            taskDto.setTaskTitle(service.getCode());
-            taskDto.setTaskDescription(service.getType());
-            taskDto.setProjectId(projectName);
+            taskDto.setTitle(service.getCode());
+            taskDto.setDescription(service.getType());
+            taskDto.setProjectName(projectName);
             taskDtos.add(taskDto);
         }
         taskService.addTask(taskDtos);

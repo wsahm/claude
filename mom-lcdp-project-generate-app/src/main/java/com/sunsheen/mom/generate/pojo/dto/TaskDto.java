@@ -11,12 +11,12 @@ import lombok.NoArgsConstructor;
 public class TaskDto {
 
     @Schema(title = "任务名称", description = "内外部接口名称")
-    private String taskTitle;
+    private String title;
 
     @Schema(title = "任务描述")
-    private String taskDescription;
+    private String description;
 
     @Schema(title = "工程名字")
-    private String projectId;
+    private String projectName;
 
 }
