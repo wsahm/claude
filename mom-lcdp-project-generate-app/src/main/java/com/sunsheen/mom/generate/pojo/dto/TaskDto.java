@@ -9,7 +9,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class TaskDto {
-
+	@Schema(title = "任务唯一标识，为物资编码")
+	private String id;
+	
     @Schema(title = "任务名称", description = "内外部接口名称")
     private String title;
 
