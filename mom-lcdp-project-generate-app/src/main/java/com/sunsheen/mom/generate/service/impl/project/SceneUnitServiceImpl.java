@@ -15,6 +15,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
@@ -26,14 +27,16 @@ import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
+
+    private final static String DESCIP = "descip";
+
+    private final static String DYNAMIC = "dynamic";
 
     private final GlobalProperties globalProperties;
 
@@ -120,8 +123,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String gatewayUrl = globalProperties.getGateway().getUrl();
         Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
             flowDataMetadata.getService().forEach(service -> {
-                String httpAddr = gatewayUrl + "/" + projectName + service.getCode();
-                HttpUtil.get(httpAddr);
+                String code = service.getCode();
+                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                        ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
+                ServiceMetadata serviceMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(path, ServiceMetadata.class);
+                String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
+                Map<String, String> params = new HashMap<>();
+                params.put(DESCIP, serviceMetadata.getMeta().getName());
+                HttpUtil.post(httpAddr, JSON.toJSONString(params));
             });
         });
     }

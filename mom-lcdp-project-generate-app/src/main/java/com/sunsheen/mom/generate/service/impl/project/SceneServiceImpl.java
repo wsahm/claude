@@ -16,6 +16,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
@@ -33,6 +34,10 @@ import java.util.stream.Collectors;
 
 @Service
 public class SceneServiceImpl implements SceneService {
+
+    private final static String DESCIP = "descip";
+
+    private final static String DYNAMIC = "dynamic";
 
     /**
      * 无状态的场景匹配正则表达式
@@ -195,8 +200,14 @@ public class SceneServiceImpl implements SceneService {
     private void addDasService(String projectName, SceneMetadata.Source source) {
         String gatewayUrl = globalProperties.getGateway().getUrl();
         Optional.ofNullable(source.getObjectData().getService()).get().forEach(service -> {
-            String httpAddr = gatewayUrl + "/" + projectName + "/" + service.getCode();
-            HttpUtil.get(httpAddr);
+            String code = service.getCode();
+            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
+            ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);
+            String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
+            Map<String, String> params = new HashMap<>();
+            params.put(DESCIP, serviceMetadata.getMeta().getName());
+            HttpUtil.post(httpAddr, JSON.toJSONString(params));
         });
     }
 

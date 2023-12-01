@@ -162,7 +162,7 @@
 //    // 获取构建的一些信息
 //    @Test
 //    public void testGetBuildingInformation() throws IOException {
-//        JobWithDetails job = server.getJob("test_demo");
+//        JobWithDetails job = server.getJob("jenkins1234");
 //        // 获取最后一次构建的输出
 //        Build lastBuild = job.getLastBuild();
 //        BuildWithDetails details = lastBuild.details();
