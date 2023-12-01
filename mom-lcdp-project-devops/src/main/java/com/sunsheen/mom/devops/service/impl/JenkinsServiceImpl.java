@@ -9,6 +9,9 @@ import com.offbytwo.jenkins.model.QueueReference;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+
+import cn.hutool.http.HttpRequest;
+
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -125,9 +128,10 @@ public class JenkinsServiceImpl implements JenkinsService {
 	}
 
 	@Override
-	public Restful getJobConsoleTextUrl(String jobName, String jobNumber) {
+	public Restful getJobConsoleText(String jobName, String jobNumber) {
 		String url = jenkinsProperties.getUrl() + "/job/" + jobName + "/" + jobNumber + "/consoleText";
+		String data = HttpRequest.get(url).execute().body();
 
-		return Restful.<String>builder().data(url).build();
+		return Restful.<String>builder().data(data).build();
 	}
 }
