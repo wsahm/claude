@@ -82,9 +82,9 @@ public class DevopsServiceImpl implements DevopsService {
     }
 
 	@Override
-	public Restful<String> getJobConsoleTextUrl(String projectName, String jobNumber) {
+	public Restful<String> getJobConsoleText(String projectName, String jobNumber) {
 		
-		return jenkinsService.getJobConsoleTextUrl(projectName, jobNumber);
+		return jenkinsService.getJobConsoleText(projectName, jobNumber);
 	}
     
     

@@ -14,5 +14,5 @@ public interface DevopsService {
 
     SseEmitter getJobConsole(String projectName);
     
-    Restful<String> getJobConsoleTextUrl(String projectName, String jobNumber);
+    Restful<String> getJobConsoleText(String projectName, String jobNumber);
 }

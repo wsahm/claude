@@ -90,7 +90,7 @@ public interface JenkinsService {
      * @param jobNumber
      * @return
      */
-    default Restful getJobConsoleTextUrl(String jobName, String jobNumber) {
+    default Restful getJobConsoleText(String jobName, String jobNumber) {
     	return null;
     }
 }
