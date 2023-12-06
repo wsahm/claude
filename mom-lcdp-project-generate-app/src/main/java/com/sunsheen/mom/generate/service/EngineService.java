@@ -4,7 +4,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
+import com.sunsheen.mom.generate.pojo.metadata.EngineMetadata;
 
 /**
  * @author zhengfan
@@ -14,10 +14,10 @@ import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
 public interface EngineService {
 	/**
 	 * 生成java文件并存放到工程目录
-	 * @param engineMetadataBo 包括java元数据信息与依赖信息
+	 * @param engineMetadata 包括java元数据信息与依赖信息
 	 * @return
 	 */
-	Restful generateJavaFileToProjectDirectory(EngineMetadataBo engineMetadataBo);
+	Restful generateJavaFileToProjectDirectory(EngineMetadata engineMetadata);
 	
 	
 }

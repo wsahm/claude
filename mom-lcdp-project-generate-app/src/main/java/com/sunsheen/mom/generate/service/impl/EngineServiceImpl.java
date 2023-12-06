@@ -13,7 +13,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.EngineConstants;
 import com.sunsheen.mom.generate.constants.MavenPomConstants;
 import com.sunsheen.mom.generate.helper.GenerateHelper;
-import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
+import com.sunsheen.mom.generate.pojo.metadata.EngineMetadata;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
 import com.sunsheen.mom.generate.pojo.metadata.engine.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.engine.JavaMetadata;
@@ -56,10 +56,10 @@ public class EngineServiceImpl implements EngineService {
     }
 
     @Override
-    public Restful generateJavaFileToProjectDirectory(EngineMetadataBo engineMetadataBo) {
+    public Restful generateJavaFileToProjectDirectory(EngineMetadata engineMetadata) {
         try {
             //todo 生成java代码,需要修改生成后文件的存储
-            JavaMetadata javaMetadata = engineMetadataBo.getJavaMetadata();
+            JavaMetadata javaMetadata = engineMetadata.getJavaMetadata();
             String projectName = javaMetadata.getProjectName();
             String packageName = javaMetadata.getPackageName();
             String uuid = IdUtil.fastSimpleUUID();
@@ -73,7 +73,7 @@ public class EngineServiceImpl implements EngineService {
             String path = file.getAbsolutePath();
             FileUtil.del(path.substring(0, path.indexOf(uuid) + uuid.length()));
             // 更新pom.xml
-            boolean isSuccess = updatePomXml(engineMetadataBo.getDenpendencyMetadatas(), projectName, packageName, javaMetadata.getClassName());
+            boolean isSuccess = updatePomXml(engineMetadata.getDenpendencyMetadatas(), projectName, packageName, javaMetadata.getClassName());
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }

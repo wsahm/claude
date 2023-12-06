@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@FeignClient(name = "gogs", url = "${mom.vcs.gogs.base-gogs-url}")
+@FeignClient(name = "gogs", url = "${mom.vcs.gogs.url}")
 public interface GogsApi {
 
     @PostMapping(value = "/api/v1/user/repos", consumes = MediaType.APPLICATION_JSON_VALUE)

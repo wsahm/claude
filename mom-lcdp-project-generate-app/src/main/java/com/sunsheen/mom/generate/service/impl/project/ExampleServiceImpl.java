@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.service.impl;
+package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.date.DateUtil;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -10,8 +10,6 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ExampleService;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.service.PageService;
-import com.sunsheen.mom.generate.service.impl.project.PageFlowServiceImpl;
-import com.sunsheen.mom.generate.service.impl.project.PageServiceImpl;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;

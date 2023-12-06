@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.controller;
+package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
@@ -43,7 +43,7 @@ public class DevopsController {
     public SseEmitter getJobConsole(@RequestParam String projectName) {
         return devopsService.getJobConsole(projectName);
     }
-    
+
     @Operation(summary = "获取工程构建信息")
     @GetMapping(value = "console/{projectName}/{projectNumber}")
     public Restful getJobConsoleText(@PathVariable("projectName") String projectName, @PathVariable("projectNumber") String projectNumber) {

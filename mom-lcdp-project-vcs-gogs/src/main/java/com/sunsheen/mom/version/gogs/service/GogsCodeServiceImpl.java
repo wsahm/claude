@@ -41,7 +41,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful<String> getCurrentBranch(String projectPath, String repositoryName) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             String branchName = GitUtil.currentBranch(git);
 
@@ -55,7 +55,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful<List<String>> pull(String projectPath, String repositoryName) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             PullResult result = GitUtil.pull(git);
             if (result.isSuccessful()) {
@@ -78,7 +78,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful push(String projectPath, String repositoryName, String commitMsg) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             GitUtil.add(git);
             GitUtil.addU(git);
@@ -100,7 +100,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful clone(String rootPath, String repositoryName, boolean isForce) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         String projectPath = Paths.get(rootPath, repositoryName).toString();
         try (Git git = GitUtil.cloneRepository(projectPath, remoteUrl, username, password)) {
         } catch (GitAPIException | IOException e) {
@@ -112,7 +112,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful<List<String>> getConflictFiles(String projectPath, String repositoryName) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, MiscUtils.getGitRemoteRepositoryUrl(remoteUrl, repositoryName), username, password)) {
             List<String> conflictFiles = GitUtil.getConflictFiles(git);
             return Restful.<List<String>>builder().data(conflictFiles).build();
@@ -124,7 +124,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful<String> getConflictInfo(String projectPath, String repositoryName, List<Object> redisConflictList) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, MiscUtils.getGitRemoteRepositoryUrl(remoteUrl, repositoryName), username, password)) {
             StringBuilder conflictDetails = new StringBuilder();
             for (Object conflictPath : redisConflictList) {
@@ -143,7 +143,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful<List<DiffEntry>> diffHead(String projectPath, String repositoryName, String conflictPath) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             List<DiffEntry> diffEntries = GitUtil.diffHead(git, conflictPath);
             return Restful.<List<DiffEntry>>builder().data(diffEntries).build();
@@ -155,7 +155,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 
     @Override
     public Restful<String> convertDiffEntry(String projectPath, String repositoryName, DiffEntry diffEntry) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             String s1 = GitUtil.convertDiffEntry(git, diffEntry);
             return Restful.<String>builder().data(s1).build();

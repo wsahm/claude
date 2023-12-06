@@ -22,7 +22,7 @@ import javax.annotation.PostConstruct;
 public class GogsProperties {
     private static final String END = "/";
 
-    private String baseGogsUrl;
+    private String url;
 
     private String username;
 

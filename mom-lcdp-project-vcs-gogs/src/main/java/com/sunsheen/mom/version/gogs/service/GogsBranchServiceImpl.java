@@ -51,7 +51,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
     @Override
     public Restful create(String projectPath, String repositoryName, String localBranch, String branchName) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             Iterable<PushResult> pushResults = GitUtil.createRemoteBranch(git, localBranch, branchName, username, password);
             if (!MiscUtils.isPushSuccess(pushResults)) {
@@ -65,7 +65,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
     @Override
     public Restful delete(String projectPath, String repositoryName, String branchName) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             Iterable<PushResult> pushResultIterable = GitUtil.deleteRemoteBranch(git, branchName, username, password);
             for (PushResult pushResult : pushResultIterable) {
@@ -85,7 +85,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     @Override
     @Deprecated
     public Restful getBranchList(String repository) {
-        String baseApi = gogs.getBaseGogsUrl() + "/api/v1";
+        String baseApi = gogs.getUrl() + "/api/v1";
         String url = MiscUtils.getGosApi(baseApi, gogs.getToken(), GogsConstants.REPOS, username, repository, GogsConstants.BRANCHES);
         HttpResponse httpResponse = HttpRequest.get(url).execute();
         if (httpResponse.getStatus() == HttpStatus.HTTP_OK) {
@@ -98,7 +98,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     
     @Override
 	public Restful<List<BranchListDto>> getBranchList(String projectPath, String repositoryName) {
-    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
         	List<Ref> branchRefList = GitUtil.branchAll(git);
         	List<BranchListDto> result = new ArrayList<>();
@@ -117,7 +117,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
     @Override
 	public Restful<String> getBranchCommitId(String projectPath, String repositoryName, String branchName) {
-    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+    	String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
         	String commitId = GitUtil.getBranchCommitId(git, branchName, false);
         	return Restful.<String>builder().code(Restful.CODE_OK).data(commitId).build();
@@ -129,7 +129,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
 	@Override
     public Restful mergeRemoteBranch(String projectPath, String repositoryName, String sourceBranch, String targetSourceBranch) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try {
             GitUtil.mergeRemoteBranch(projectPath, remoteUrl, username, password, sourceBranch, targetSourceBranch);
         } catch (Exception e) {
@@ -141,7 +141,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     
     @Override
     public Restful rollBackLocalBranch(String projectPath, String repositoryName, String commitId) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             GitUtil.rollbackLocalBranch(git, commitId);
         } catch (Exception e) {
@@ -153,7 +153,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
     @Override
     public Restful<RevCommit> revertLocalBranch(String projectPath, String repositoryName, String branch, String commitId) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
             RevCommit commit = GitUtil.revertLocalBranch(git, commitId, branch);
             return Restful.<RevCommit>builder().code(Restful.CODE_OK).data(commit).build();
@@ -165,7 +165,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
     @Override
     public Restful conflictSolveAuto(String projectPath, String repositoryName, String branch) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl)) {
             // 获取远程地址的提交值
             String commitId = GitUtil.getBranchCommitId(git, branch, true);
@@ -179,7 +179,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
 
     @Override
     public Restful getCommitList(String projectPath, String repository, String branch) {
-        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repository);
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repository);
         List<Commit> result = new ArrayList<>();
         try (Git git = GitUtil.getGit(projectPath, remoteUrl)) {
         	String branchName = GitUtil.currentBranch(git);

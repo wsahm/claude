@@ -55,7 +55,7 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 		if (!FileUtil.exist(projectPath)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("您尚未拉取工程，暂无法发布版本").build();
 		}
-		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
 			// 创建本地tag
 			GitUtil.tag(git, tagName, tagMessage, commitId);
@@ -74,7 +74,7 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 
 	@Override
 	public Restful deleteRelease(String projectPath, String repositoryName, String tagName) {
-		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
 			GitUtil.tagDelete(git, tagName);
 			Iterable<PushResult> pushResults = GitUtil.push(git, ":" + Constants.R_TAGS + tagName, true, username,
@@ -92,7 +92,7 @@ public class GogsTagServiceImpl implements RepositoryTagService {
 
 	@Override
 	public Restful<List<ProjectReleaseDto>> getReleaseList(String projectPath, String repositoryName) {
-		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getBaseGogsUrl(), username, repositoryName);
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password);
 				Repository repository = git.getRepository();
 				RevWalk walk = new RevWalk(repository);) {

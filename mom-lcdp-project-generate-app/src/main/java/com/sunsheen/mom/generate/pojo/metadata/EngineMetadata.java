@@ -1,7 +1,7 @@
 /**
  * 
  */
-package com.sunsheen.mom.generate.pojo.bo;
+package com.sunsheen.mom.generate.pojo.metadata;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class EngineMetadataBo {
+public class EngineMetadata {
 	/**
 	 * java元数据信息
 	 */

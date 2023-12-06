@@ -15,7 +15,7 @@ import com.github.javaparser.ast.expr.*;
 import com.github.javaparser.ast.stmt.*;
 import com.github.javaparser.ast.type.ReferenceType;
 import com.sunsheen.mom.generate.constants.EngineConstants;
-import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
+import com.sunsheen.mom.generate.pojo.metadata.EngineMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.engine.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.engine.JavaMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.engine.MethodMetadata;
@@ -48,7 +48,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler {
     Map<String, String> loopMap;
 
     @Override
-    public EngineMetadataBo dataToMetadata(Map<String, Object> data) {
+    public EngineMetadata dataToMetadata(Map<String, Object> data) {
         // 获取循环对应，此段代码后续需要优化
         Map<String, Object> nodesMap = (Map<String, Object>) data.get(EngineConstants.METHOD_NODES);
         List<Map<String, Object>> lineList = (List<Map<String, Object>>) data.get(EngineConstants.METHOD_LINES);
@@ -100,7 +100,7 @@ public class HearkenLowCodeHandler implements JavaCodeHandler {
                 .getOrDefault(EngineConstants.DEPENDENCIES, new ArrayList<>());
         List<DependencyMetadata> dependencyMetadatas = convertListToDependencyMetadataList(dependencyList);
 
-        return new EngineMetadataBo(javaMetadata, dependencyMetadatas);
+        return new EngineMetadata(javaMetadata, dependencyMetadatas);
     }
 
     /**

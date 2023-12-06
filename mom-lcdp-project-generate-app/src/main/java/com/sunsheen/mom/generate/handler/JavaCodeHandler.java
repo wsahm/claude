@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.handler;
 
 import java.util.Map;
 
-import com.sunsheen.mom.generate.pojo.bo.EngineMetadataBo;
+import com.sunsheen.mom.generate.pojo.metadata.EngineMetadata;
 /**
  * 
  * @author zhengfan
@@ -16,6 +16,6 @@ public interface JavaCodeHandler {
 	 * @param data
 	 * @return
 	 */
-	EngineMetadataBo dataToMetadata(Map<String, Object> data);
+	EngineMetadata dataToMetadata(Map<String, Object> data);
 
 }

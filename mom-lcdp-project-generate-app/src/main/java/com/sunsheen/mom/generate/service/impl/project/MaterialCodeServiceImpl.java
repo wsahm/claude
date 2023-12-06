@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.service.impl;
+package com.sunsheen.mom.generate.service.impl.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.MaterialCodeService;
