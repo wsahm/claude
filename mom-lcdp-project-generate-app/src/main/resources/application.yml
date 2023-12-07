@@ -78,3 +78,7 @@ springdoc:
   packagesToScan: com.sunsheen.mom.generate.controller
   #匹配的url路径
   pathsToMatch: /**
+logging:
+  config: classpath:logback-das.xml
+  level:
+    root: info
