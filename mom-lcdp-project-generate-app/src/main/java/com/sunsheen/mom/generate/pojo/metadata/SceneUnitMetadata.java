@@ -16,6 +16,11 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnit
          * 主业务对象的编码
          */
         private String mainBizObject;
+
+        /**
+         * 对象数据
+         */
+        private FlowDataMetadata objectData;
     }
 
     @Data

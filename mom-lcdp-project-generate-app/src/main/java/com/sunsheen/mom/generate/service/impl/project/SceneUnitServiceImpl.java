@@ -1,8 +1,8 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -12,6 +12,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
@@ -20,10 +21,7 @@ import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
-import com.sunsheen.mom.generate.utils.HttpUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.TransformUtil;
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -102,6 +100,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         source.setFlow(sceneUnit.getFlow());
         source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
         source.setMainBizObject(sceneUnit.getMainBizObject());
+        //修改子集数据
+        updSubObjectData(projectName, source.getFlowData());
+
         //从source中读取出来解析完放入ref
         SceneUnitMetadata.Reference reference = unit.getReference();
         if (source.getMainBizObject() != null) {
@@ -118,6 +119,26 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         return Restful.builder().msg("场景保存成功").build();
     }
 
+    private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
+        if (CollUtil.isEmpty(flowDataMetadataMap)) {
+            return;
+        }
+        String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        for (String key : flowDataMetadataMap.keySet()) {
+            FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+            if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                //更改场景单元
+                String unit = OmlUtil.findBelong(rootPath, projectName, key);
+                String scene = OmlUtil.findBelong(rootPath, projectName, unit);
+                File page = Paths.get(biz, scene, unit, key + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+                String text = FileUtil.readString(page, CharsetUtil.CHARSET_UTF_8);
+                PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
+                PageMetadata.Reference reference = pageMetadata.getReference();
+                reference.setObjectData(flowDataMetadata);
+                FileUtil.writeString(JSON.toJSONString(pageMetadata), page, CharsetUtil.CHARSET_UTF_8);
+            }
+        }
+    }
 
     private void addDasService(String projectName, SceneUnitMetadata.Source source) {
         String gatewayUrl = globalProperties.getGateway().getUrl();

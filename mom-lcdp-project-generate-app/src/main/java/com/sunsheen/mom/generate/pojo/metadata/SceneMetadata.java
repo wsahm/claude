@@ -44,6 +44,12 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          * 直属子域
          */
         private String belongSubDomain;
+
+        /**
+         * 对象数据
+         */
+        private FlowDataMetadata objectData;
+
     }
 
 

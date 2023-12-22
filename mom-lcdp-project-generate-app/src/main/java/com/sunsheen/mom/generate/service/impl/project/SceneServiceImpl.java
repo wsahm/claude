@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
@@ -130,8 +131,8 @@ public class SceneServiceImpl implements SceneService {
         source.setAssociateDomain(sceneDto.getAssociateDomain());
         source.setMainBizDomain(sceneDto.getMainBizDomain());
         source.setMainBizObject(sceneDto.getMainBizObject());
-        //处理flowData
-        addSubSceneObjectData(projectName, source.getFlowData());
+        //处理子集flowData
+        updSubObjectData(projectName, source.getFlowData());
         //从source中读取出来解析完放入ref
         SceneMetadata.Reference reference = sceneMetadata.getReference();
         reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
@@ -177,22 +178,29 @@ public class SceneServiceImpl implements SceneService {
         return Restful.builder().msg("场景保存成功").data(newCode).build();
     }
 
-    private void addSubSceneObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
+    private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
         if (CollUtil.isEmpty(flowDataMetadataMap)) {
             return;
         }
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : flowDataMetadataMap.keySet()) {
+            FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
             if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
-                FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+                //更改场景
                 Path subScene = Paths.get(biz, key, key + ProjectConstants.SUFFIX_SCEN_INFO);
                 SceneMetadata subSceneMetadata = FileUtil.readJsonToBean(subScene, SceneMetadata.class);
-                Optional.ofNullable(subSceneMetadata.getSource().getObjectData()).ifPresent(flowDataMetadata1 -> {
-                    flowDataMetadata1.setRole(flowDataMetadata.getRole());
-                    flowDataMetadata1.setData(flowDataMetadata.getData());
-                    flowDataMetadata1.setService(flowDataMetadata.getService());
-                });
+                subSceneMetadata.getSource().setObjectData(flowDataMetadata);
+                subSceneMetadata.getReference().setObjectData(subSceneMetadata.source.getObjectData());
                 FileUtil.writeString(subSceneMetadata, subScene);
+            } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                //更改场景单元
+                String pc = OmlUtil.findBelong(rootPath, projectName, key);
+                File unit = Paths.get(biz, pc, key, key + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+                String text = FileUtil.readString(unit, CharsetUtil.CHARSET_UTF_8);
+                SceneUnitMetadata unitMetadata = com.alibaba.fastjson.JSON.parseObject(text, SceneUnitMetadata.class);
+                SceneUnitMetadata.Reference reference = unitMetadata.getReference();
+                reference.setObjectData(flowDataMetadata);
+                FileUtil.writeString(com.alibaba.fastjson.JSON.toJSONString(unitMetadata), unit, CharsetUtil.CHARSET_UTF_8);
             }
         }
     }
@@ -250,7 +258,8 @@ public class SceneServiceImpl implements SceneService {
     private void updParentScene(String projectName, String oldCode, String newCode) {
         String belong = OmlUtil.findBelong(rootPath, projectName, newCode);
         if (belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
-            File parentScene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File parentScene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    belong, belong + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(parentScene, CharsetUtil.CHARSET_UTF_8);
             text = text.replace(oldCode, newCode);
             FileUtil.writeString(text, parentScene, CharsetUtil.CHARSET_UTF_8);

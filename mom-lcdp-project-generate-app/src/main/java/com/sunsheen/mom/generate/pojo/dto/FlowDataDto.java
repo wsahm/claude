@@ -21,11 +21,11 @@ public class FlowDataDto {
     private List<DataDto> data;
 
     @Schema(title = "服务接口")
-    private List<ServiceDto> Service;
+    private List<ServiceDto> service;
 
     public FlowDataDto() {
         role = new ArrayList<>();
         data = new ArrayList<>();
-        Service = new ArrayList<>();
+        service = new ArrayList<>();
     }
 }

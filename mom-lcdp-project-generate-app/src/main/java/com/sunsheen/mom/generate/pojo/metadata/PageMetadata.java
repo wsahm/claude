@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.pojo.metadata;
 
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import lombok.Data;
 
 import java.util.List;
@@ -11,9 +12,17 @@ import java.util.Map;
  * 页面文件格式定义
  */
 @Data
-public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.Reference, PageMetadata.Source> {
+public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.Reference, PageMetadata.Source> {
 
     public List<PageCompMetadata> component;
+
+    @Data
+    public static class Reference extends BaseMetadata.Reference {
+        /**
+         * 对象数据
+         */
+        private FlowDataMetadata objectData;
+    }
 
     @Data
     public static class Source extends BaseMetadata.Source {

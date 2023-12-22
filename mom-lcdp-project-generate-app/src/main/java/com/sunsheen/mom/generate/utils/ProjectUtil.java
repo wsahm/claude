@@ -1,11 +1,14 @@
 package com.sunsheen.mom.generate.utils;
 
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.annotation.JSONField;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 
@@ -29,9 +32,13 @@ public class ProjectUtil {
      * @param sceneCodes  场景的物质编码
      */
     public static void addSceneObject(String code, String serviceType, String rootPath, String projectName, List<String> sceneCodes) {
+        //判断是添加在场景还是场景单元
         int i = 0;
+        //如果是场景单元
         if (sceneCodes.get(0).startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             i = 1;
+            //写入场景单元信息
+            writeUnit(code, serviceType, rootPath, projectName, sceneCodes.get(0));
         }
         for (; i < sceneCodes.size(); i++) {
             String sceneCode = sceneCodes.get(i);
@@ -45,13 +52,20 @@ public class ProjectUtil {
             }
             SceneMetadata.Source se = sceneMetadata.getSource();
 
+            if (ObjectUtil.isEmpty(se.getObjectData())) {
+                se.setObjectData(new FlowDataMetadata());
+            }
             if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                se.getObjectData().getService().add(new FlowDataMetadata.Service(code, serviceType));
+                FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(code, serviceType);
+                se.getObjectData().getService().add(s1);
             } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
                 se.getObjectData().getData().add(code);
             } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
                 se.getObjectData().getRole().add(code);
             }
+            sceneMetadata.getReference().setObjectData(JSON.parseObject(JSON.toJSONString(se.getObjectData()), FlowDataMetadata.class));
+
+            //场景里面FlowData
             if (i > 0) {
                 //修改flowData数据
                 se.getFlowData().computeIfAbsent(sceneCodes.get(i - 1), k -> new FlowDataMetadata());
@@ -65,6 +79,29 @@ public class ProjectUtil {
             }
             FileUtil.writeString(JSON.toJSONString(sceneMetadata), scene, CharsetUtil.CHARSET_UTF_8);
         }
+    }
+
+    public static void writeUnit(String code, String serviceType, String rootPath, String projectName, String unitCode) {
+        String pc = OmlUtil.findBelong(rootPath, projectName, unitCode);
+        File unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                pc, unitCode, unitCode + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        String text = FileUtil.readString(unit, CharsetUtil.CHARSET_UTF_8);
+        SceneUnitMetadata unitMetadata = JSON.parseObject(text, SceneUnitMetadata.class);
+        SceneUnitMetadata.Reference reference = unitMetadata.getReference();
+        FlowDataMetadata objectData = reference.getObjectData();
+        if (ObjectUtil.isEmpty(objectData)) {
+            objectData = new FlowDataMetadata();
+            reference.setObjectData(objectData);
+        }
+        if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+            FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(code, serviceType);
+            reference.getObjectData().getService().add(s1);
+        } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+            reference.getObjectData().getData().add(code);
+        } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+            reference.getObjectData().getRole().add(code);
+        }
+        FileUtil.writeString(JSON.toJSONString(unitMetadata), unit, CharsetUtil.CHARSET_UTF_8);
     }
 
 
