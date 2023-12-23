@@ -20,19 +20,19 @@
         <maven.compiler.source>8</maven.compiler.source>
         <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <version.spring-boot>2.7.1</version.spring-boot>
-        <version.lombok>1.18.24</version.lombok>
+        <version.spring-boot>3.2.1</version.spring-boot>
+        <version.lombok>1.18.30</version.lombok>
         <version.hutool-all>5.8.19</version.hutool-all>
         <version.fastjson>2.0.26</version.fastjson>
         <version.springdoc-openapi-ui>1.7.0</version.springdoc-openapi-ui>
-        <version.spring-cloud>3.1.6</version.spring-cloud>
+        <version.spring-cloud>4.1.0</version.spring-cloud>
         <version.svnkit>1.10.11</version.svnkit>
         <!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
         <version.jgit>5.13.0.202109080827-r</version.jgit>
         <version.javaparser>3.24.2</version.javaparser>
         <version.commons>1.4</version.commons>
         <version.maven>3.0.1</version.maven>
-        <version.hkdas>2.3.0</version.hkdas>
+        <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
         <version.httpclient>4.3.1.wso2v1</version.httpclient>
         <version.json>20220924</version.json>
         <version.jenkins-core>2.85</version.jenkins-core>
@@ -47,9 +47,9 @@
         <dependencies>
 
             <dependency>
-                <groupId>com.sunsheen.jfids.das</groupId>
-                <artifactId>hearken-das-springboot</artifactId>
-                <version>${version.hkdas}</version>
+                <groupId>com.sunsheen.jfids.das.spring</groupId>
+                <artifactId>hearken-das-spring-boot-starter</artifactId>
+                <version>${version.hearken.das.spring}</version>
             </dependency>
 
             <dependency>

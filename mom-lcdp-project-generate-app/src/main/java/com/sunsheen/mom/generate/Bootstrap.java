@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate;
 
+import com.sunsheen.mom.version.gogs.config.GogsConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -15,7 +16,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
  * @Date 2023年7月7日
  * @Type Bootstrap
  */
-@SpringBootApplication
+@SpringBootApplication(scanBasePackageClasses = {GogsConfig.class})
 @EnableRegistryClient
 @EnableConfigurationProperties({GlobalProperties.class})
 @EnableFeignClients(defaultConfiguration = FeignConfig.class)

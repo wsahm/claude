@@ -25,7 +25,6 @@ import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.commons.CommonsMultipartFile;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -220,6 +219,9 @@ public class EngineServiceImpl implements EngineService {
         }
 
         // 创建一个CommonsMultipartFile对象
-        return new CommonsMultipartFile(fileItem);
+//        return new CommonsMultipartFile(fileItem);
+        //todo 更新Springboot3.0报错点
+        return null;
+
     }
 }

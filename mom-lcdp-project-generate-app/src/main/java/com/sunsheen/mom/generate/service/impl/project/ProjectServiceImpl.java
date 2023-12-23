@@ -83,8 +83,8 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final String rootPath;
 
-    public ProjectServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
-                              RepositoryService repositoryService, JenkinsService jenkinsService,
+    public ProjectServiceImpl(RepositoryService repositoryService, GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
+                              JenkinsService jenkinsService,
                               RepositoryCodeService repositoryCodeService, ApplicationContext applicationContext,
                               GogsProperties gogsProperties) {
         this.globalProperties = globalProperties;

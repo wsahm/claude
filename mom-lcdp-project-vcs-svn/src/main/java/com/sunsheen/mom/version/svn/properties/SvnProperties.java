@@ -2,8 +2,8 @@ package com.sunsheen.mom.version.svn.properties;
 
 import java.io.File;
 
-import javax.annotation.PostConstruct;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 

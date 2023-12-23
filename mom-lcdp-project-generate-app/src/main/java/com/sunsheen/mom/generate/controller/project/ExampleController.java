@@ -4,9 +4,9 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.ExampleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
-import javax.servlet.http.HttpServletRequest;
 
 @Tag(name = "示例工程")
 @RestController
