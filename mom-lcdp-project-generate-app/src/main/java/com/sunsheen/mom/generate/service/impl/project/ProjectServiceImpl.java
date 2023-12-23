@@ -10,8 +10,8 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
+import cn.hutool.system.SystemUtil;
 import com.alibaba.fastjson2.JSON;
-import com.sun.javafx.PlatformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -303,7 +303,7 @@ public class ProjectServiceImpl implements ProjectService {
         String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
                 .toString();
         // 采用icejs3时不需要进行后置处理，但无法指定编译目录等
-        String[] commands = {PlatformUtil.isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i",
+        String[] commands = {SystemUtil.getOsInfo().isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i",
                 file.getName(), "-o", dstPath, "-s", "icejs"};
         // 执行命令
         CmdUtil.cmdByFolder(commands, file.getParent());

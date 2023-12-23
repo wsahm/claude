@@ -1,21 +1,17 @@
 package com.sunsheen.mom.generate.properties;
 
-import java.io.File;
-import java.nio.file.Paths;
-
-import javax.annotation.PostConstruct;
-
-import com.sunsheen.jfids.das.core.annotation.Gateway;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.system.SystemUtil;
+import com.sunsheen.jfids.das.common.Const;
+import com.sunsheen.jfids.das.common.helper.NetHelper;
+import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-import com.sun.javafx.PlatformUtil;
-import com.sunsheen.jfids.das.common.Const;
-import com.sunsheen.jfids.das.common.helper.NetHelper;
-
-import cn.hutool.core.util.StrUtil;
-import lombok.Data;
+import javax.annotation.PostConstruct;
+import java.io.File;
+import java.nio.file.Paths;
 
 @Data
 @ConfigurationProperties(prefix = GlobalProperties.PREFIX)
@@ -134,11 +130,11 @@ public class GlobalProperties {
                 throw new NullPointerException("StorePath is null");
             }
             String path;
-            if (PlatformUtil.isMac()) {
+            if (SystemUtil.getOsInfo().isMac()) {
                 path = macPath;
-            } else if (PlatformUtil.isLinux()) {
+            } else if (SystemUtil.getOsInfo().isLinux()) {
                 path = linuxPath;
-            } else if (PlatformUtil.isWindows()) {
+            } else if (SystemUtil.getOsInfo().isWindows()) {
                 path = windowsPath;
             } else {
                 throw new AssertionError("Platform not found !");
@@ -184,11 +180,12 @@ public class GlobalProperties {
          * @return
          */
         public String getIconPath() {
-            if (PlatformUtil.isMac()) {
+
+            if (SystemUtil.getOsInfo().isMac()) {
                 return macPath;
-            } else if (PlatformUtil.isLinux()) {
+            } else if (SystemUtil.getOsInfo().isLinux()) {
                 return linuxPath;
-            } else if (PlatformUtil.isWindows()) {
+            } else if (SystemUtil.getOsInfo().isWindows()) {
                 return windowsPath;
             } else {
                 throw new AssertionError("Platform not found !");
