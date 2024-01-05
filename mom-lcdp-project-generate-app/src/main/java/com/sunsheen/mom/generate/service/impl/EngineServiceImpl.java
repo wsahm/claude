@@ -77,7 +77,7 @@ public class EngineServiceImpl implements EngineService {
             log.error(e.getMessage(), e);
         }
 
-        return new Restful(1, "生成失败", 0, "");
+        return Restful.builder().msg("生成失败").code(Restful.CODE_ERROR).build();
     }
 
     /**

@@ -3,7 +3,7 @@ package com.sunsheen.mom.common.exception;
 /**
  * 工程树处理结构异常
  */
-public class ProjectTreeException extends RuntimeException {
+public class ProjectTreeException extends DasException {
 
     public ProjectTreeException() {
         super();

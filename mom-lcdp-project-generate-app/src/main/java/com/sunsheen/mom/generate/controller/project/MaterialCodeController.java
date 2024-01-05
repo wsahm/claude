@@ -25,25 +25,27 @@ public class MaterialCodeController {
 
     @Operation(summary = "获取域的物质编码")
     @GetMapping("domain")
-    public Restful<String> domain(@RequestParam String type, @RequestParam String name) {
+    public Restful<String> domain(@RequestParam("type") String type, @RequestParam("name") String name) {
         return materialCodeService.getCode(DomainCodeStrategy.class.getAnnotation(Service.class).value(), type, name);
     }
 
     @Operation(summary = "获取子域的物质编码")
     @GetMapping("sub-domain")
-    public Restful<String> subDomain(@RequestParam String parentCode, @RequestParam String name, @RequestParam String isPlaceholder) {
+    public Restful<String> subDomain(@RequestParam("parentCode") String parentCode,
+                                     @RequestParam("name") String name, @RequestParam("isPlaceholder") String isPlaceholder) {
         return materialCodeService.getCode(SubDomainCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, name, isPlaceholder);
     }
 
     @Operation(summary = "获取场景的物质编码")
     @GetMapping("scene")
-    public Restful<String> scene(@RequestParam(required = false) String parentCode, @RequestParam(required = false) String bizCode) {
+    public Restful<String> scene(@RequestParam(name = "parentCode", required = false) String parentCode,
+                                 @RequestParam(name = "bizCode", required = false) String bizCode) {
         return materialCodeService.getCode(SceneCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, bizCode);
     }
 
     @Operation(summary = "获取场景单元的物质编码")
     @GetMapping("scene-unit")
-    public Restful<String> sceneUnit(@RequestParam String parentCode, @RequestParam String bizCode) {
+    public Restful<String> sceneUnit(@RequestParam("parentCode") String parentCode, @RequestParam("bizCode") String bizCode) {
         return materialCodeService.getCode(SceneUnitCodeStrategy.class.getAnnotation(Service.class).value(), parentCode, bizCode);
     }
 
@@ -61,7 +63,7 @@ public class MaterialCodeController {
 
     @Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")
     @GetMapping("object")
-    public Restful<String> object(@RequestParam String type) {
+    public Restful<String> object(@RequestParam("type") String type) {
         return materialCodeService.getCode(ObjectCodeStrategy.class.getAnnotation(Service.class).value(), type);
     }
 
@@ -73,7 +75,7 @@ public class MaterialCodeController {
 
     @Operation(summary = "获取构件的物资编码")
     @GetMapping("component")
-    public Restful<String> component(@RequestParam String type, String isAlone) {
+    public Restful<String> component(@RequestParam("type") String type, @RequestParam("isAlone") String isAlone) {
         return materialCodeService.getCode(ComponentCodeStrategy.class.getAnnotation(Service.class).value(), type, isAlone);
     }
 }

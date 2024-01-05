@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.DasRegistryApi;
 import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
@@ -49,7 +49,6 @@ public class DevopsServiceImpl implements DevopsService {
     @Override
     public Restful appStart(String projectName, String appId) {
         MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
-        System.out.println(projectName + ":" + appId);
         Timer timer = new Timer();
         TimerTask task = new TimerTask() {
             @Override
@@ -76,16 +75,20 @@ public class DevopsServiceImpl implements DevopsService {
         BuildConsoleStreamListener buildConsoleStreamListener = new JenkinsBuildConsoleStreamListener(sseEmitter);
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         executorService.execute(() -> {
-            jenkinsService.getJobConsole(projectName, buildConsoleStreamListener, 1, 60 * 10);
+            try {
+                jenkinsService.getConsoleOutputText(projectName, buildConsoleStreamListener, 1, 60 * 10);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
         });
         return sseEmitter;
     }
 
-	@Override
-	public Restful<String> getJobConsoleText(String projectName, String jobNumber) {
-		
-		return jenkinsService.getJobConsoleText(projectName, jobNumber);
-	}
-    
-    
+    @Override
+    public Restful<String> getJobConsoleText(String projectName, String jobNumber) {
+
+        return jenkinsService.getJobConsoleText(projectName, jobNumber);
+    }
+
+
 }

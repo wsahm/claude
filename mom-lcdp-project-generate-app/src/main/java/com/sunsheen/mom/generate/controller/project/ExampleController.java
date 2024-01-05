@@ -21,8 +21,8 @@ public class ExampleController {
 
     @Operation(summary = "获取示例工程")
     @GetMapping("view")
-    public Restful getExampleAndView(HttpServletRequest request, @RequestParam String type,
-                                     @RequestParam(required = false) String nodeCode) {
+    public Restful getExampleAndView(HttpServletRequest request, @RequestParam("type") String type,
+                                     @RequestParam(name = "nodeCode", required = false) String nodeCode) {
         return exampleService.getExampleAndView(request.getRemoteAddr(), type, nodeCode);
     }
 
@@ -34,13 +34,13 @@ public class ExampleController {
 
     @Operation(summary = "读取示例工程的页面")
     @GetMapping("page")
-    public Restful getPage(HttpServletRequest request, @RequestParam String code) {
+    public Restful getPage(HttpServletRequest request, @RequestParam("code") String code) {
         return exampleService.getPage(request.getRemoteAddr(), code);
     }
 
     @Operation(summary = "读取示例工程的页面逻辑流")
     @GetMapping("page-flow")
-    public Restful getPageFlow(HttpServletRequest request, @RequestParam String code) {
+    public Restful getPageFlow(HttpServletRequest request, @RequestParam("code") String code) {
         return exampleService.getPageFlow(request.getRemoteAddr(), code);
     }
 }

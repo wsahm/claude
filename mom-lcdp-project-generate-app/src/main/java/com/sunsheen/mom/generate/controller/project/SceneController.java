@@ -22,13 +22,13 @@ public class SceneController {
 
     @Operation(summary = "获取工程下所有场景")
     @GetMapping("all")
-    public Restful getAll(@RequestParam String projectName) {
+    public Restful getAll(@RequestParam("projectName") String projectName) {
         return sceneService.getAll(projectName);
     }
 
     @Operation(summary = "获取场景内容")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName, @RequestParam String code) {
+    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneService.get(projectName, code);
     }
 
@@ -46,7 +46,7 @@ public class SceneController {
 
     @Operation(summary = "删除场景")
     @DeleteMapping("delete")
-    public Restful delete(@RequestParam String projectName, @RequestParam String code) {
+    public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneService.delete(projectName, code);
     }
 }

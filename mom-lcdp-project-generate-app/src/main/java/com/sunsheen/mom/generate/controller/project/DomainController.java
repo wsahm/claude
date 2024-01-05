@@ -26,7 +26,7 @@ public class DomainController {
 
     @Operation(summary = "获取域信息")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName) {
+    public Restful get(@RequestParam("projectName") String projectName) {
         return domainService.get(projectName);
     }
 }

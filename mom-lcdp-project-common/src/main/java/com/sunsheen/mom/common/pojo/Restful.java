@@ -4,8 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 /**
- * 
  * @author wutengda
  * @Date 2023年7月7日
  * @Type Restful
@@ -24,6 +24,12 @@ public class Restful<T> {
      */
     @Builder.Default
     private int code = CODE_OK;
+
+    /**
+     * 请求状态
+     */
+    @Builder.Default
+    private int status = 200;
 
     /**
      * 返回信息

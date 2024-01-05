@@ -40,80 +40,80 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("project")
 public class ProjectController {
 
-	private final ProjectService projectService;
+    private final ProjectService projectService;
 
-	public ProjectController(ProjectService projectService) {
-		this.projectService = projectService;
-	}
+    public ProjectController(ProjectService projectService) {
+        this.projectService = projectService;
+    }
 
-	@Operation(summary = "读取工程列表")
-	@GetMapping("list")
-	public Restful list(PageProjectDto pageProjectDto) {
-		return projectService.list(pageProjectDto);
-	}
+    @Operation(summary = "读取工程列表")
+    @GetMapping("list")
+    public Restful list(PageProjectDto pageProjectDto) {
+        return projectService.list(pageProjectDto);
+    }
 
-	@CheckProjectExist(validated = false)
-	@Operation(summary = "查看历史工程(版本管理仓库和服务器仓库)")
-	@GetMapping("history")
-	public Restful history() {
-		return projectService.history();
-	}
+    @CheckProjectExist(validated = false)
+    @Operation(summary = "查看历史工程(版本管理仓库和服务器仓库)")
+    @GetMapping("history")
+    public Restful history() {
+        return projectService.history();
+    }
 
-	@CheckProjectExist(validated = false)
-	@Operation(summary = "创建项目")
-	@PostMapping("create")
-	public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
-		return projectService.create(projectCreateDto);
-	}
+    @CheckProjectExist(validated = false)
+    @Operation(summary = "创建项目")
+    @PostMapping("create")
+    public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
+        return projectService.create(projectCreateDto);
+    }
 
-	@Operation(summary = "修改项目")
-	@PutMapping("update")
-	public Restful update(@RequestBody BaseProject baseProject) {
-		return projectService.update(baseProject);
-	}
+    @Operation(summary = "修改项目")
+    @PutMapping("update")
+    public Restful update(@RequestBody BaseProject baseProject) {
+        return projectService.update(baseProject);
+    }
 
-	@Operation(summary = "删除项目")
-	@DeleteMapping("delete/{projectName}")
-	public Restful delete(@PathVariable("projectName") String projectName) {
-		return projectService.delete(projectName);
-	}
+    @Operation(summary = "删除项目")
+    @DeleteMapping("delete/{projectName}")
+    public Restful delete(@PathVariable("projectName") String projectName) {
+        return projectService.delete(projectName);
+    }
 
-	/**
-	 * @param projectName 工程名字
-	 * @param type        type 类型，可选值为 {@link ProjectConstants#TREE_VIEW}
-	 *                    {@link ProjectConstants#PLAN_VIEW}
-	 *                    {@link ProjectConstants#TILE_VIEW}
-	 *                    {@link ProjectConstants#BLOCK_VIEW}
-	 * @return
-	 */
-	@Operation(summary = "打开工程")
-	@GetMapping("view")
-	public Restful view(@RequestParam String projectName, @RequestParam String type,
-			@RequestParam(required = false) String nodeCode) {
-		return projectService.view(projectName, type, nodeCode);
-	}
+    /**
+     * @param projectName 工程名字
+     * @param type        type 类型，可选值为 {@link ProjectConstants#TREE_VIEW}
+     *                    {@link ProjectConstants#PLAN_VIEW}
+     *                    {@link ProjectConstants#TILE_VIEW}
+     *                    {@link ProjectConstants#BLOCK_VIEW}
+     * @return
+     */
+    @Operation(summary = "打开工程")
+    @GetMapping("view")
+    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
+                        @RequestParam(name = "nodeCode", required = false) String nodeCode) {
+        return projectService.view(projectName, type, nodeCode);
+    }
 
-	@Operation(summary = "下载hkp文件")
-	@GetMapping("/{filename:.+\\.hpk}")
-	public ResponseEntity downHpk(@PathVariable String filename, @RequestParam List<String> codes) {
-		Restful<File> restful = projectService.zipHpk(filename, codes);
-		// 创建文件资源
-		Resource resource = new FileSystemResource(restful.getData());
-		// 设置响应头
-		HttpHeaders headers = new HttpHeaders();
-		headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
-		headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
-		try {
-			return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return ResponseEntity.status(500).body(null);
-	}
+    @Operation(summary = "下载hkp文件")
+    @GetMapping("/{filename:.+\\.hpk}")
+    public ResponseEntity downHpk(@PathVariable String filename, @RequestParam("codes") List<String> codes) {
+        Restful<File> restful = projectService.zipHpk(filename, codes);
+        // 创建文件资源
+        Resource resource = new FileSystemResource(restful.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
+    }
 
-	@Operation(summary = "构建OMl")
-	@PostMapping("build/{projectName}")
-	public Restful build(@PathVariable("projectName") String prjectName) {
-		return projectService.build(prjectName);
-	}
+    @Operation(summary = "构建OMl")
+    @PostMapping("build/{projectName}")
+    public Restful build(@PathVariable("projectName") String prjectName) {
+        return projectService.build(prjectName);
+    }
 }

@@ -17,44 +17,44 @@ import cn.hutool.json.JSONUtil;
 
 @Service
 public class VcsCodeServiceImpl implements VcsCodeService {
-	private final RepositoryCodeService repositoryCodeService;
+    private final RepositoryCodeService repositoryCodeService;
 
-	private final GlobalProperties globalProperties;
+    private final GlobalProperties globalProperties;
 
-	private final ProjectService projectService;
+    private final ProjectService projectService;
 
-	public VcsCodeServiceImpl(RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
-			VcsLogService vcsLogService, ProjectService projectService) {
-		this.repositoryCodeService = repositoryCodeService;
-		this.globalProperties = globalProperties;
-		this.projectService = projectService;
-	}
+    public VcsCodeServiceImpl(RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
+                              VcsLogService vcsLogService, ProjectService projectService) {
+        this.repositoryCodeService = repositoryCodeService;
+        this.globalProperties = globalProperties;
+        this.projectService = projectService;
+    }
 
-	@Override
-	public Restful push(String projectName, String commitMsg, String account) {
-		Restful compileRestful = projectService.compile(projectName);
-		if (compileRestful.getCode() == Restful.CODE_ERROR) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("出码失败").build();
-		}
-		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-		String fullMsg = assembleFullMsg(account, commitMsg);
-		Restful<Commit> restful = repositoryCodeService.push(projectPath, projectName, fullMsg);
-		if (restful.getCode() == Restful.CODE_ERROR) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("推送代码失败").build();
-		}
+    @Override
+    public Restful push(String projectName, String commitMsg, String account) {
+        Restful compileRestful = projectService.compile(projectName);
+        if (compileRestful.getCode() == Restful.CODE_ERROR) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("出码失败").build();
+        }
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+        String fullMsg = assembleFullMsg(account, commitMsg);
+        Restful<Commit> restful = repositoryCodeService.push(projectPath, projectName, fullMsg);
+        if (restful.getCode() == Restful.CODE_ERROR) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("推送代码失败").build();
+        }
 
-		return Restful.builder().msg("提交代码成功").build();
-	}
+        return Restful.builder().msg("提交代码成功").build();
+    }
 
-	/**
-	 * @param account
-	 * @return
-	 */
-	private String assembleFullMsg(String account, String commitMsg) {
-		CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
-		commitHistoryDto.getAuthor().setAccount(account);
-		commitHistoryDto.setCommitMsg(commitMsg);
+    /**
+     * @param account
+     * @return
+     */
+    private String assembleFullMsg(String account, String commitMsg) {
+        CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
+        commitHistoryDto.getAuthor().setAccount(account);
+        commitHistoryDto.setCommitMsg(commitMsg);
 
-		return JSONUtil.toJsonStr(commitHistoryDto);
-	}
+        return JSONUtil.toJsonStr(commitHistoryDto);
+    }
 }

@@ -21,11 +21,11 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <version.spring-boot>3.2.1</version.spring-boot>
+        <version.spring-cloud>4.1.0</version.spring-cloud>
         <version.lombok>1.18.30</version.lombok>
         <version.hutool-all>5.8.19</version.hutool-all>
         <version.fastjson>2.0.26</version.fastjson>
         <version.springdoc-openapi-ui>1.7.0</version.springdoc-openapi-ui>
-        <version.spring-cloud>4.1.0</version.spring-cloud>
         <version.svnkit>1.10.11</version.svnkit>
         <!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
         <version.jgit>5.13.0.202109080827-r</version.jgit>
@@ -33,12 +33,8 @@
         <version.commons>1.4</version.commons>
         <version.maven>3.0.1</version.maven>
         <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
-        <version.httpclient>4.3.1.wso2v1</version.httpclient>
-        <version.json>20220924</version.json>
-        <version.jenkins-core>2.85</version.jenkins-core>
         <version.jenkins-client>0.3.8</version.jenkins-client>
-        <version.guava>30.1-jre</version.guava>
-        <version.jackson>2.13.4</version.jackson>
+        <version.jackson>2.16.1</version.jackson>
 
     </properties>
 
@@ -60,6 +56,12 @@
 
             <dependency>
                 <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-logging</artifactId>
+                <version>${version.spring-boot}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-configuration-processor</artifactId>
                 <version>${version.spring-boot}</version>
             </dependency>
@@ -75,12 +77,6 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-starter-openfeign</artifactId>
                 <version>${version.spring-cloud}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-data-redis</artifactId>
-                <version>${version.spring-boot}</version>
             </dependency>
 
             <dependency>
@@ -137,48 +133,11 @@
                 <version>${version.javaparser}</version>
             </dependency>
 
-            <dependency>
-                <groupId>commons-fileupload</groupId>
-                <artifactId>commons-fileupload</artifactId>
-                <version>${version.commons}</version>
-            </dependency>
             <!-- maven -->
             <dependency>
                 <groupId>org.apache.maven.shared</groupId>
                 <artifactId>maven-invoker</artifactId>
                 <version>${version.maven}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.wso2.apache.httpcomponents</groupId>
-                <artifactId>httpclient</artifactId>
-                <version>${version.httpclient}</version>
-            </dependency>
-
-            <!-- https://mvnrepository.com/artifact/org.json/json -->
-            <dependency>
-                <groupId>org.json</groupId>
-                <artifactId>json</artifactId>
-                <version>${version.json}</version>
-            </dependency>
-
-            <!-- https://mvnrepository.com/artifact/org.jenkins-ci.main/jenkins-core -->
-            <dependency>
-                <groupId>org.jenkins-ci.main</groupId>
-                <artifactId>jenkins-core</artifactId>
-                <version>${version.jenkins-core}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.offbytwo.jenkins</groupId>
-                <artifactId>jenkins-client</artifactId>
-                <version>${version.jenkins-client}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.google.guava</groupId>
-                <artifactId>guava</artifactId>
-                <version>${version.guava}</version>
             </dependency>
 
             <dependency>
@@ -206,8 +165,8 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.8.1</version>
                     <configuration>
-                        <source>1.8</source>
-                        <target>1.8</target>
+                        <source>21</source>
+                        <target>21</target>
                     </configuration>
                 </plugin>
 

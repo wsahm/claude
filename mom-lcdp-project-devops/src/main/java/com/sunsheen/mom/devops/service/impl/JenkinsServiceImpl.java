@@ -1,137 +1,112 @@
 package com.sunsheen.mom.devops.service.impl;
 
-import com.offbytwo.jenkins.JenkinsServer;
-import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
-import com.offbytwo.jenkins.model.Executable;
-import com.offbytwo.jenkins.model.JobWithDetails;
-import com.offbytwo.jenkins.model.QueueItem;
-import com.offbytwo.jenkins.model.QueueReference;
+import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.api.JobApi;
+import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
+import com.sunsheen.mom.devops.pojo.ConsoleLog;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
-
-import cn.hutool.http.HttpRequest;
-
+import feign.FeignException;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.Map;
 
 @Service
 public class JenkinsServiceImpl implements JenkinsService {
 
-	private final JenkinsServer jenkinsServer;
+    public final static String TEXT_SIZE_HEADER = "x-text-size";
 
-	private final JenkinsProperties jenkinsProperties;
+    public final static String MORE_DATA_HEADER = "x-more-data";
 
-	public JenkinsServiceImpl(JenkinsServer jenkinsServer, JenkinsProperties jenkinsProperties) {
-		this.jenkinsServer = jenkinsServer;
-		this.jenkinsProperties = jenkinsProperties;
-	}
 
-	@Override
-	public Restful getJobs() {
-		return null;
-	}
+    private final JenkinsProperties jenkinsProperties;
 
-	@Override
-	public Restful createJob(String jobName, String jobXml) {
-		try {
-			jenkinsServer.createJob(jobName, jobXml, true);
-		} catch (IOException e) {
-			e.printStackTrace();
-			return Restful.builder().code(Restful.CODE_ERROR).build();
-		}
-		return Restful.builder().build();
-	}
+    private final JobApi jobApi;
 
-	@Override
-	public Restful buildJob(String jobName, Map<String, String> parameters) {
-		try {
-			// 1.获取Job信息
-			JobWithDetails job = jenkinsServer.getJob(jobName);
-			// 2.使用构建参数执行本次构建
-			QueueReference queueReference = job.build(parameters, true);
-			QueueItem queueItem = jenkinsServer.getQueueItem(queueReference);
-			// 3.获取构建的buildNumber
-			Executable executable = queueItem.getExecutable();
-			// 这边需要进行一下轮训
-			while (executable == null) {
-				executable = jenkinsServer.getQueueItem(queueReference).getExecutable();
-			}
-			Long number = executable.getNumber();
-			return Restful.builder().data(number).build();
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return Restful.builder().code(Restful.CODE_ERROR).build();
-	}
+    public JenkinsServiceImpl(JenkinsProperties jenkinsProperties, JobApi jobApi) {
+        this.jenkinsProperties = jenkinsProperties;
+        this.jobApi = jobApi;
+    }
 
-	@Override
-	public Restful getJob(String jobName) {
-		return null;
-	}
+    @Override
+    public Restful createJob(String jobName, String jobXml) {
+        ResponseEntity<String> response = jobApi.createJob(jobName, jobXml);
+        int code = response.getStatusCode().value();
+        return Restful.builder().data(code).build();
+    }
 
-	@Override
-	public Restful delJob(String jobName) {
-		try {
-			jenkinsServer.deleteJob(jobName, true);
-		} catch (IOException e) {
-			e.printStackTrace();
-			return Restful.builder().code(Restful.CODE_ERROR).build();
-		}
-		return Restful.builder().build();
-	}
+    @Override
+    public Restful buildJob(String jobName, Map<String, String> parameters) {
+        ResponseEntity<String> response = jobApi.buildWithParameters(jobName, parameters);
+        int code = response.getStatusCode().value();
+        if (code == 201) {
+            return Restful.builder().msg("成功发起构建").build();
+        }
+        return Restful.builder().code(Restful.CODE_ERROR).msg("构建失败").build();
+    }
 
-	@Override
-	public Restful updJob(String jobName, String xml) {
-		return null;
-	}
+    @Override
+    public Restful delJob(String jobName) {
+        try {
+            //删除接口返回是302重定向
+            jobApi.doDelete(jobName);
+        } catch (FeignException e) {
+            if (e.status() != 302) {
+                e.fillInStackTrace();
+            }
+        }
+        return Restful.builder().build();
+    }
 
-	@Override
-	public Restful terminateJob(String jobName) {
-		return null;
-	}
+    @Override
+    public Restful getConsoleOutputText(String jobName, final BuildConsoleStreamListener listener, int poolingInterval, int poolingTimeout) throws InterruptedException {
+        final long startTime = System.currentTimeMillis();
+        final long timeoutTime = startTime + (poolingTimeout * 1000);
 
-	@Override
-	public Restful getJobConsole(String jobName, BuildConsoleStreamListener listener, int poolingInterval,
-			int poolingTimeout) {
-		try {
-			JobWithDetails job = jenkinsServer.getJob(jobName);
-			job.getLastBuild().details().streamConsoleOutput(listener, poolingInterval, poolingTimeout);
-		} catch (IOException e) {
-			e.printStackTrace();
-		} catch (InterruptedException e) {
-			e.printStackTrace();
-		}
-		return Restful.builder().build();
-	}
+        int bufferOffset = 0;
+        while (true) {
+            Thread.sleep(poolingInterval * 1000);
+            Restful<ConsoleLog> restful = progressiveText(jobName, bufferOffset);
+            ConsoleLog consoleLog = restful.getData();
 
-	@Override
-	public Restful getHookUrl(String projectName) {
-		try {
-			URI uri = new URI(jenkinsProperties.getUrl());
-			StringBuffer address = new StringBuffer(uri.getHost());
-			if (uri.getPort() > 0) {
-				address.append(":");
-				address.append(uri.getPort());
-			}
-			String url = "http://" + jenkinsProperties.getUsername() + ":" + jenkinsProperties.getToken() + "@"
-					+ address + "/generic-webhook-trigger/invoke?token=" + projectName;
-			return Restful.<String>builder().data(url).build();
-		} catch (URISyntaxException e) {
-			e.printStackTrace();
-		}
-		return Restful.<String>builder().code(Restful.CODE_ERROR).build();
-	}
+            String logString = consoleLog.getConsoleLog();
+            if (StrUtil.isNotEmpty(logString)) {
+                listener.onData(logString);
+            }
+            if (consoleLog.getHasMoreData()) {
+                bufferOffset = consoleLog.getCurrentBufferSize();
+            } else {
+                listener.finished();
+                break;
+            }
+            long currentTime = System.currentTimeMillis();
+            if (currentTime > timeoutTime) {
+                break;
+            }
+        }
+        return Restful.builder().build();
+    }
 
-	@Override
-	public Restful getJobConsoleText(String jobName, String jobNumber) {
-		String url = jenkinsProperties.getUrl() + "/job/" + jobName + "/" + jobNumber + "/consoleText";
-		String data = HttpRequest.get(url).execute().body();
+    public Restful<ConsoleLog> progressiveText(String jobName, int bufferOffset) {
+        ResponseEntity<String> response = jobApi.progressiveText(jobName, bufferOffset);
+        ConsoleLog consoleLog = new ConsoleLog(response.getBody(), false, bufferOffset);
+        String textSize = response.getHeaders().getFirst(TEXT_SIZE_HEADER);
+        String moreData = response.getHeaders().getFirst(MORE_DATA_HEADER);
+        if (StrUtil.isNotEmpty(moreData)) {
+            consoleLog.setHasMoreData(Boolean.TRUE.toString().equals(moreData));
+        }
+        if (StrUtil.isNotEmpty(textSize)) {
+            consoleLog.setCurrentBufferSize(Integer.parseInt(textSize));
+        }
+        return Restful.<ConsoleLog>builder().data(consoleLog).build();
+    }
 
-		return Restful.<String>builder().data(data).build();
-	}
+
+    @Override
+    public Restful getJobConsoleText(String jobName, String jobNumber) {
+        ResponseEntity<String> response = jobApi.consoleText(jobName, jobNumber);
+        return Restful.<String>builder().data(response.getBody()).build();
+    }
 }

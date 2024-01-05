@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.pojo.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * @author wutengda
@@ -11,6 +12,7 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
+@NoArgsConstructor
 public class PageProjectDto extends BaseLimitDto {
 
     public static String ORDER_PROJECT_NAME_VALUE = "projectName";

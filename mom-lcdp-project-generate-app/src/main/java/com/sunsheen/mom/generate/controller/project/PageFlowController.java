@@ -21,7 +21,7 @@ public class PageFlowController {
 
     @Operation(summary = "获取页面逻辑流内容")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName, @RequestParam String code) {
+    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageFlowService.get(projectName, code);
     }
 
@@ -39,7 +39,7 @@ public class PageFlowController {
 
     @Operation(summary = "删除页面逻辑流")
     @DeleteMapping("delete")
-    public Restful delete(@RequestParam String projectName, @RequestParam String code) {
+    public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageFlowService.delete(projectName, code);
     }
 }

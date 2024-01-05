@@ -16,11 +16,13 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
  * @Date 2023年7月7日
  * @Type Bootstrap
  */
-@SpringBootApplication(scanBasePackageClasses = {GogsConfig.class})
+//@SpringBootApplication(scanBasePackageClasses = {GogsConfig.class}, scanBasePackages = {"com.sunsheen"})
+@SpringBootApplication
 @EnableRegistryClient
 @EnableConfigurationProperties({GlobalProperties.class})
 @EnableFeignClients(defaultConfiguration = FeignConfig.class)
 @EnableScheduling
+
 public class Bootstrap {
     public static void main(String[] args) {
         SpringApplication.run(Bootstrap.class, args);

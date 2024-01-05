@@ -3,7 +3,7 @@ package com.sunsheen.mom.common.exception;
 /**
  * 物质编码参数异常
  */
-public class MaterialCodeException extends RuntimeException {
+public class MaterialCodeException extends DasException {
 
     public MaterialCodeException() {
         super();

@@ -20,7 +20,7 @@ public class DataController {
 
     @Operation(summary = "获取指定物质编码下的所有数据对象")
     @GetMapping("all")
-    public Restful getAll(@RequestParam String projectName, @RequestParam String parentCode) {
+    public Restful getAll(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode) {
         return dataService.getAll(projectName, parentCode);
     }
 

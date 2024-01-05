@@ -46,7 +46,7 @@ public class BaseSourceController {
 
     @Operation(summary = "获取数据对象")
     @GetMapping("docu")
-    public Restful docu(@RequestParam String id) {
+    public Restful docu(@RequestParam("id") String id) {
         return baseSourceService.docu(id);
     }
 

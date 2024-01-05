@@ -20,7 +20,7 @@ public class ServiceController {
 
     @Operation(summary = "获取所有接口")
     @GetMapping("all")
-    public Restful getAll(@RequestParam String projectName, @RequestParam String parentCode) {
+    public Restful getAll(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode) {
         return serviceService.getAll(projectName, parentCode);
     }
 
@@ -38,7 +38,7 @@ public class ServiceController {
 
     @Operation(summary = "根据工程名字,查询das注册中心的接口")
     @GetMapping("das-service")
-    public Restful getDasService(@RequestParam String projectName) {
+    public Restful getDasService(@RequestParam("projectName") String projectName) {
         return serviceService.getDasService(projectName);
     }
 }

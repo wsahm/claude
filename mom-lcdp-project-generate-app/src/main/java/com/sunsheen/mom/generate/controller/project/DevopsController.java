@@ -40,7 +40,7 @@ public class DevopsController {
 
     @Operation(summary = "获取工程发布实时输出流")
     @GetMapping(value = "console", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter getJobConsole(@RequestParam String projectName) {
+    public SseEmitter getJobConsole(@RequestParam("projectName") String projectName) {
         return devopsService.getJobConsole(projectName);
     }
 

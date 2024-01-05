@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.listener;
 
-import com.offbytwo.jenkins.helper.BuildConsoleStreamListener;
+import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;

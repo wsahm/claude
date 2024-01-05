@@ -21,13 +21,13 @@ public class SceneUnitController {
 
     @Operation(summary = "获取场景单元内容")
     @GetMapping("get")
-    public Restful get(@RequestParam String projectName, @RequestParam String code) {
+    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneUnitService.get(projectName, code);
     }
 
     @Operation(summary = "获取场景单元下的页面,页面逻辑流,服务等关系")
     @GetMapping("ref")
-    public Restful getAllPageAndRef(@RequestParam String projectName, @RequestParam String code) {
+    public Restful getAllPageAndRef(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneUnitService.getRef(projectName, code);
     }
 
@@ -45,7 +45,7 @@ public class SceneUnitController {
 
     @Operation(summary = "删除场景单元")
     @DeleteMapping("delete")
-    public Restful delete(@RequestParam String projectName, @RequestParam String code) {
+    public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneUnitService.delete(projectName, code);
     }
 }
