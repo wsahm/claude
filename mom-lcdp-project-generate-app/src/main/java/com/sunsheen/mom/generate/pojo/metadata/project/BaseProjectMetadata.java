@@ -1,28 +1,16 @@
-package com.sunsheen.mom.generate.pojo.dto.project.create;
+package com.sunsheen.mom.generate.pojo.metadata.project;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-public class BaseProject {
-
-    @Schema(description = "项目名称-英文名称")
-    private String projectName;
-
-    @Schema(description = "项目名称-汉语名称")
-    private String projectAsName;
+public class BaseProjectMetadata extends BaseMetadata {
 
     @Schema(description = "图标存放的文件地址")
     private String icon;
 
-    @Schema(description = "工程模式")
-    private String projectMode;
-
     @Schema(description = "领域")
     private String domain;
-
-    @Schema(description = "描述")
-    private String description;
 
     @Schema(description = "关联用户信息")
     private String creator;

@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.test;
 import cn.hutool.core.io.resource.ResourceUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
+import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,14 +21,14 @@ public class JenkinsTest {
 
     @Test
     public void createProject() {
-        ProjectBaseSource projectBaseSource = new ProjectBaseSource();
-        projectBaseSource.setProjectName("newtest");
-        projectBaseSource.setDescription("11111");
+        ProjectBaseSourceMetadata projectBaseSourceMetadata = new ProjectBaseSourceMetadata();
+        projectBaseSourceMetadata.setProjectName("newtest");
+        projectBaseSourceMetadata.setDescription("11111");
         String cloneUrl = "http://git.hearker.com/wutengda/newtest.git";
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);
         TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON,
                 TemplateStrategy.class);
-        template = templateStrategy.replace(template, projectBaseSource, cloneUrl);
-        jenkinsService.createJob(projectBaseSource.getProjectName(), template);
+        template = templateStrategy.replace(template, projectBaseSourceMetadata, cloneUrl);
+        jenkinsService.createJob(projectBaseSourceMetadata.getProjectName(), template);
     }
 }

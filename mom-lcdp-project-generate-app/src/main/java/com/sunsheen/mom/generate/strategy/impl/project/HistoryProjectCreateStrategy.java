@@ -3,10 +3,11 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectHistory;
+import com.sunsheen.mom.generate.pojo.metadata.project.ProjectHistoryMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
@@ -31,8 +32,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 根据历史工程创建工程
+ */
 @Service(ProjectConstants.PROJECT_MODE_HISTORY)
-public class HistoryProjectCreateStrategy implements CreateProjectStrategy<ProjectHistory> {
+public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
@@ -60,10 +64,10 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
     }
 
     @Override
-    public void createProject(ProjectCreateDto projectCreateDto) {
-        ProjectHistory projectHistory = BeanUtil.copyProperties(projectCreateDto, ProjectHistory.class);
-        String projectName = projectHistory.getProjectName();
-        ProjectListVo projectListVo = projectHistory.getProjectListVo();
+    public  Restful createProject(ProjectCreateDto projectCreateDto) {
+        ProjectHistoryMetadata projectHistoryMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectHistoryMetadata.class);
+        String projectName = projectHistoryMetadata.getProjectName();
+        ProjectListVo projectListVo = projectHistoryMetadata.getProjectListVo();
         String sourceType = projectListVo.getSourceType();
         if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {
             // 从git上拉取
@@ -80,7 +84,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
         File gitFile = Paths.get(rootPath, projectName, ProjectConstants.PROJECT_GIT_FOLDER).toFile();
         FileUtil.del(gitFile);
         //重写~/.business/.project文件
-        ProjectUtil.writeDotProject(rootPath, projectHistory);
+        ProjectUtil.writeDotProject(rootPath, projectHistoryMetadata);
         //重新编译.oml
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //修改Bootstrap.java文件里的包名和付目录的名字
@@ -94,7 +98,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy<Proje
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, projectHistory, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl());
+        return Restful.builder().msg("工程目录创建成功").build();
     }
 
     private void updPomXml(String oldProjectName, String newProjectName) {

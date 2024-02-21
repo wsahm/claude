@@ -2,11 +2,12 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ZipUtil;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectBaseSource;
+import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -31,8 +32,11 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 依赖基础资源库创建工程
+ */
 @Service(ProjectConstants.PROJECT_MODE_DOMAIN)
-public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<ProjectBaseSource> {
+public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<ProjectBaseSourceMetadata> {
 
     private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
@@ -50,9 +54,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final BaseSourceApi baseSourceApi;
 
-    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                           RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
-                                           JenkinsService jenkinsService, BaseSourceApi baseSourceApi) {
+    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryService repositoryService, RepositoryCodeService repositoryCodeService, JenkinsService jenkinsService, BaseSourceApi baseSourceApi) {
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
@@ -63,25 +65,26 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     }
 
     @Override
-    public void createProject(ProjectCreateDto projectCreateDto) {
-        ProjectBaseSource projectBaseSource = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSource.class);
-        String projectName = projectBaseSource.getProjectName();
+    public  Restful createProject(ProjectCreateDto projectCreateDto) {
+        ProjectBaseSourceMetadata projectBaseSourceMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSourceMetadata.class);
+        String projectName = projectBaseSourceMetadata.getProjectName();
         // 下载所选择的基础资源
-        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectBaseSource.getBaseSourceDtos());
+        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
         // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSource);
+        createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSourceMetadata);
         // 加载导入的场景
         loadScene(baseSourceDownloads, projectName);
         // 将创建工程信息写入 ~/.business/.project文件下
-        ProjectUtil.writeDotProject(rootPath, projectBaseSource);
+        ProjectUtil.writeDotProject(rootPath, projectBaseSourceMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, projectBaseSource.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, projectName, projectBaseSourceMetadata.getDescription());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, projectBaseSource, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl());
+        return Restful.builder().msg("工程目录创建成功").build();
     }
 
 
@@ -94,8 +97,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
             if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
                 // 解压场景hpk
-                String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code,
-                        baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
+                String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
                 ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
                 moveObjectContent(outDir, code, projectName);
                 moveSceneContent(outDir, code, projectName);
@@ -142,8 +144,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         if (!FileUtil.exist(src.toFile())) {
             return;
         }
-        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
-                ProjectConstants.OBJECT_DIR);
+        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ, ProjectConstants.OBJECT_DIR);
         // 移动对象目录
         FileUtil.moveContent(src, target, false);
     }
@@ -159,9 +160,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
             String type = baseSourceDownload.getSourceType();
             String version = baseSourceDownload.getSourceVersion();
             String code = baseSourceDownload.getSourceCode();
-            File destinationFile = Paths
-                    .get(globalProperties.getBaseSourceRepository().getLocalPath(), code, version, code + ".hpk")
-                    .toFile();
+            File destinationFile = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code, version, code + ".hpk").toFile();
             if (!destinationFile.exists()) {
                 // 资源不存在再去下载
                 String id = baseSourceDownload.getId();

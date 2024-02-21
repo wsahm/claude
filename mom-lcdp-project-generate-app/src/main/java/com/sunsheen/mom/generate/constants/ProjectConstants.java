@@ -24,6 +24,11 @@ public class ProjectConstants {
     public final static String PROJECT_MODE_HISTORY = "history";
 
     /**
+     * 工程模式-pro端工程
+     */
+    public final static String PROJECT_MODE_PRO = "pro";
+
+    /**
      * 工程的.business目录
      */
     public final static String DOT_BUSINESS = ".business";

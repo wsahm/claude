@@ -4,12 +4,10 @@ import com.sunsheen.jfids.das.common.Const;
 import com.sunsheen.jfids.das.common.helper.NetHelper;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
 
 /**
  * Jenkins.xml模板文件处理
@@ -27,7 +25,7 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
     }
 
     @Override
-    public String replace(String content, BaseProject projectCreateDto, String... params) {
+    public String replace(String content, BaseMetadata projectCreateDto, String... params) {
         String projectManagerUrl = NetHelper.getLocalHost() + ":" + Const.RESTFUL_PORT + Const.RESTFUL_PREFIX;
         String appTypeId = jenkinsProperties.getParams().getAppTypeId();
         String appTypeName = jenkinsProperties.getParams().getAppTypeName();

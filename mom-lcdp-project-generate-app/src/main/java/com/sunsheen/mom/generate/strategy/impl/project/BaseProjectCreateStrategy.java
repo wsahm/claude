@@ -1,11 +1,10 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
-import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Service;
-
+import cn.hutool.core.bean.BeanUtil;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
@@ -14,11 +13,14 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Service;
 
-import cn.hutool.core.bean.BeanUtil;
-
+/**
+ * 创建基础工程
+ */
 @Service(ProjectConstants.PROJECT_MODE_BASE)
-public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProject> {
+public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProjectMetadata> {
 
     private final ApplicationContext applicationContext;
 
@@ -32,9 +34,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final String rootPath;
 
-    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                     RepositoryCodeService repositoryCodeService, RepositoryService repositoryService,
-                                     JenkinsService jenkinsService) {
+    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, RepositoryService repositoryService, JenkinsService jenkinsService) {
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
         this.repositoryCodeService = repositoryCodeService;
@@ -44,20 +44,21 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
     }
 
     @Override
-    public void createProject(ProjectCreateDto projectCreateDto) {
-        BaseProject baseProject = BeanUtil.copyProperties(projectCreateDto, BaseProject.class);
-        String projectName = baseProject.getProjectName();
+    public  Restful createProject(ProjectCreateDto projectCreateDto) {
+        BaseProjectMetadata baseProjectMetadata = BeanUtil.copyProperties(projectCreateDto, BaseProjectMetadata.class);
+        String projectName = baseProjectMetadata.getProjectName();
         // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, baseProject);
+        createDirectoriesAndFiles(applicationContext, rootPath, baseProjectMetadata);
         // 将创建工程信息写入 ~/.business/.project文件下
-        ProjectUtil.writeDotProject(rootPath, baseProject);
+        ProjectUtil.writeDotProject(rootPath, baseProjectMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, baseProject.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectMetadata.getDescription());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, baseProject, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
+        return Restful.builder().msg("工程目录创建成功").build();
     }
 }

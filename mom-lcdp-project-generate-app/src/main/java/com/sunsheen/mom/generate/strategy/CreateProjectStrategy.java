@@ -12,8 +12,8 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
-import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -30,21 +30,18 @@ import java.nio.file.Paths;
  * @author zhengfan
  * @date 2023年11月14日
  */
-public interface CreateProjectStrategy<T extends BaseProject> {
+public interface CreateProjectStrategy<T extends BaseMetadata> {
 
-    void createProject(ProjectCreateDto projectCreateDto);
+    Restful createProject(ProjectCreateDto projectCreateDto);
 
-    default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService,
-                                T projectCreateDto, String cloneUrl) {
+    default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);
-        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON,
-                TemplateStrategy.class);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON, TemplateStrategy.class);
         template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 
-    default void initRepository(RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
-                                String rootPath, String projectName, String cloneUrl) {
+    default void initRepository(RepositoryService repositoryService, RepositoryCodeService repositoryCodeService, String rootPath, String projectName, String cloneUrl) {
         Path path = Paths.get(rootPath, projectName);
         // 初始化.git文件
         repositoryService.initGitDir(path);
@@ -66,15 +63,13 @@ public interface CreateProjectStrategy<T extends BaseProject> {
      */
     default void createDirectoriesAndFiles(ApplicationContext applicationContext, String rootPath, T projectCreateDto) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.PROJECT_JSON);
-        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.PROJECT_JSON,
-                TemplateStrategy.class);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.PROJECT_JSON, TemplateStrategy.class);
         template = templateStrategy.replace(template, projectCreateDto);
         TreeNodeDto projectNodeDto = JSON.parseObject(template, TreeNodeDto.class);
         createDirectoriesAndFiles(applicationContext, rootPath, projectNodeDto, projectCreateDto);
     }
 
-    default void createDirectoriesAndFiles(ApplicationContext applicationContext, String absolutePath, TreeNodeDto projectNodeDto,
-                                           T projectCreateDto) {
+    default void createDirectoriesAndFiles(ApplicationContext applicationContext, String absolutePath, TreeNodeDto projectNodeDto, T projectCreateDto) {
         // 创建文件夹
         absolutePath = Paths.get(absolutePath, projectNodeDto.getCode()).toString();
         File directory = new File(absolutePath);
@@ -90,12 +85,10 @@ public interface CreateProjectStrategy<T extends BaseProject> {
                 e.printStackTrace();
                 throw new RuntimeException(e);
             }
-            InputStream inputStream = ResourceUtil
-                    .getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getCode());
+            InputStream inputStream = ResourceUtil.getStreamSafe(ProjectConstants.TEMPLATE_CLASSPATH + fileNode.getCode());
             if (inputStream != null) {
                 String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
-                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(),
-                        TemplateStrategy.class);
+                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(), TemplateStrategy.class);
                 template = templateStrategy.replace(template, projectCreateDto);
                 FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
             }

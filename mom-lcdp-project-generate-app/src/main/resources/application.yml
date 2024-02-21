@@ -65,19 +65,20 @@ mom:
     #    url: ${mom.gateway.url}
     url: ${mom.gateway.url}
 
-#自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
+##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:
   swagger-ui:
     path: /api-doc
     #关闭在线文档SwaggerUI
-    enabled: false
+    enabled: true
   api-docs:
     #关闭在线文档JSON格式数据
-    enabled: false
+    enabled: true
   #需要扫描的包路径
   packagesToScan: com.sunsheen.mom.generate.controller
   #匹配的url路径
   pathsToMatch: /**
+
 logging:
   #  config: classpath:logback-das.xml
   level:

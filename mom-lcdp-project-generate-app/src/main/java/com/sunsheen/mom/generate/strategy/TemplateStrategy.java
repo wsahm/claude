@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.strategy;
 
-import com.sunsheen.mom.generate.pojo.dto.project.create.BaseProject;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 
 import java.util.Map;
 
@@ -9,7 +9,7 @@ import java.util.Map;
  */
 public interface TemplateStrategy {
 
-    String replace(String content, BaseProject projectCreateDto, String... params);
+    String replace(String content, BaseMetadata baseProjectMetadata, String... params);
 
 
     default String replace(String content, Map<String, String> params) {
