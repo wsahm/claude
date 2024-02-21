@@ -19,8 +19,6 @@ import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -30,6 +28,8 @@ import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
@@ -461,18 +461,20 @@ public class ProjectServiceImpl implements ProjectService {
     public Restful delete(String projectName) {
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         if (project.exists()) {
-            if (FileUtil.del(project)) {
-                // 删除jenkins的作业
-                jenkinsService.delJob(projectName);
-                // 删除版本管理系统上的代码仓库
-                repositoryService.delRepos(projectName);
-                logger.info("工程[" + projectName + "]删除成功!");
-                return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
-            } else {
-                return Restful.builder().msg("工程[" + projectName + "]删除失败!").build();
-            }
+            FileUtil.del(project);
+            logger.info("工作空间[" + projectName + "]删除成功!");
         }
-        return Restful.builder().msg("工程[" + projectName + "]不存在!").build();
+        Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
+        if (restful.getData()) {
+            jenkinsService.delJob(projectName);
+            logger.info("Jenkins[" + projectName + "]删除成功!");
+        }
+        Restful<Boolean> result = repositoryService.isReposExist(projectName);
+        if (result.getData()) {
+            repositoryService.delRepos(projectName);
+            logger.info("代码仓库[" + projectName + "]删除成功!");
+        }
+        return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
     }
 
     @Override

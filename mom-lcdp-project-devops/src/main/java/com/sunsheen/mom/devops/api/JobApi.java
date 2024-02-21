@@ -40,6 +40,14 @@ public interface JobApi {
     @PostMapping(value = "/job/{name}/doDelete")
     void doDelete(@PathVariable("name") String name);
 
+    /**
+     * 获取作业
+     *
+     * @param name
+     */
+    @GetMapping(value = "/job/{name}/api/json")
+    ResponseEntity<String> getJob(@PathVariable("name") String name);
+
     @GetMapping("job/{name}/lastBuild/logText/progressiveText")
     ResponseEntity<String> progressiveText(@PathVariable("name") String name, @RequestParam("start") int start);
 

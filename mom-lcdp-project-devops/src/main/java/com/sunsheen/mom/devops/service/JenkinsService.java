@@ -57,4 +57,12 @@ public interface JenkinsService {
      * @return
      */
     Restful getJobConsoleText(String jobName, String jobNumber);
+
+    /**
+     * 判断作业是否存在
+     *
+     * @param jobName
+     * @return
+     */
+    Restful<Boolean> isJobExist(String jobName);
 }

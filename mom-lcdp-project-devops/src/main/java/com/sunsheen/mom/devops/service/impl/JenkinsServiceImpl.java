@@ -109,4 +109,14 @@ public class JenkinsServiceImpl implements JenkinsService {
         ResponseEntity<String> response = jobApi.consoleText(jobName, jobNumber);
         return Restful.<String>builder().data(response.getBody()).build();
     }
+
+    @Override
+    public Restful<Boolean> isJobExist(String jobName) {
+        ResponseEntity<String> response = jobApi.getJob(jobName);
+        int code = response.getStatusCode().value();
+        if (code == 404) {
+            return Restful.<Boolean>builder().data(false).build();
+        }
+        return Restful.<Boolean>builder().data(true).build();
+    }
 }

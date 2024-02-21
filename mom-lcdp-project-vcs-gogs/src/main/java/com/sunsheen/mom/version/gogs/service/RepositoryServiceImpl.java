@@ -1,11 +1,16 @@
 package com.sunsheen.mom.version.gogs.service;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.List;
-
+import cn.hutool.core.io.FileUtil;
+import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
+import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
+import com.sunsheen.mom.version.common.pojo.ReposDto;
+import com.sunsheen.mom.version.common.service.RepositoryService;
+import com.sunsheen.mom.version.gogs.api.GogsApi;
+import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Repository;
@@ -14,28 +19,17 @@ import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
-import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
-import com.sunsheen.mom.version.common.service.RepositoryService;
-import com.sunsheen.mom.version.gogs.api.GogsApi;
-import com.sunsheen.mom.version.common.pojo.ReposDto;
-import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
-import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-
-import cn.hutool.core.io.FileUtil;
-import lombok.extern.slf4j.Slf4j;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
 
 @Slf4j
 @Service
 public class RepositoryServiceImpl implements RepositoryService {
 
     private final static String DIR_DOT_GIT_VALUE = ".git";
-
-    private final static String REMOTE_MASTER_VALUE = "master";
-
-    private final static String FIRST_COMMIT_VALUE = "first commit";
 
     private final GogsApi gogsApi;
 
@@ -58,6 +52,21 @@ public class RepositoryServiceImpl implements RepositoryService {
         String token = gogsProperties.getToken();
         List<ReposDto> repos = gogsApi.getAllRepos(token);
         return Restful.<List<ReposDto>>builder().data(repos).build();
+    }
+
+    @Override
+    public Restful<Boolean> isReposExist(String repoName) {
+        String token = gogsProperties.getToken();
+        String userName = gogsProperties.getUsername();
+        List<ReposDto> repos = gogsApi.getAllRepos(token);
+        boolean flag = false;
+        for (ReposDto repo : repos) {
+            if (repo.getOwner().getUsername().equals(userName) && repo.getName().equals(repoName)) {
+                flag = true;
+                break;
+            }
+        }
+        return Restful.<Boolean>builder().data(flag).build();
     }
 
     @Override
@@ -97,8 +106,7 @@ public class RepositoryServiceImpl implements RepositoryService {
         try {
             String username = gogsProperties.getUsername();
             String password = gogsProperties.getPassword();
-            Repository repository = new FileRepositoryBuilder().readEnvironment()
-                    .setGitDir(Paths.get(projectPath.toString(), DIR_DOT_GIT_VALUE).toFile()).findGitDir().build();
+            Repository repository = new FileRepositoryBuilder().readEnvironment().setGitDir(Paths.get(projectPath.toString(), DIR_DOT_GIT_VALUE).toFile()).findGitDir().build();
             StoredConfig config = repository.getConfig();
             config.setString("credential", null, "helper", "store");
             config.setString("remote", "origin", "url", cloneUrl);

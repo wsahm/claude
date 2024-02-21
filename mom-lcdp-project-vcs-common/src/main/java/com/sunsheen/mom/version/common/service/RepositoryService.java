@@ -26,6 +26,20 @@ public interface RepositoryService {
     Restful<List<ReposDto>> getAllRepos();
 
 
+    /**
+     * 判断仓库是否存在
+     *
+     * @return
+     */
+    Restful<Boolean> isReposExist(String repoName);
+
+
+    /**
+     * 删除仓库
+     *
+     * @param repoName
+     * @return
+     */
     Restful delRepos(String repoName);
 
 
