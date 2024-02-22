@@ -25,8 +25,8 @@ public class JenkinsTest {
         projectBaseSourceMetadata.setProjectName("newtest");
         projectBaseSourceMetadata.setDescription("11111");
         String cloneUrl = "http://git.hearker.com/wutengda/newtest.git";
-        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);
-        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON,
+        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_XML,
                 TemplateStrategy.class);
         template = templateStrategy.replace(template, projectBaseSourceMetadata, cloneUrl);
         jenkinsService.createJob(projectBaseSourceMetadata.getProjectName(), template);

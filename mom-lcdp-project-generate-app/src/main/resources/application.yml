@@ -54,6 +54,8 @@ mom:
     params:
       app-type-id: 871bc613012d471f85f43713e8378757
       app-type-name: MOM制品
+      maven-repository-url: http://maven.hearker.com/repository/maven-releases/
+      maven-repository-id: deploy
   docker:
     url: 172.18.130.106:8000
   registry:

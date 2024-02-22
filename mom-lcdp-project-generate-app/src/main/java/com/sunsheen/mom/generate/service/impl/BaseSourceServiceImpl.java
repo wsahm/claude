@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.pojo.dto.MavenDto;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
@@ -88,5 +89,11 @@ public class BaseSourceServiceImpl implements BaseSourceService {
         BaseSourceResponse<GetByConditionDto> baseSourceResponse = bsr.getBody();
         GetByConditionDto gbc = baseSourceResponse.getData();
         return Restful.builder().msg(baseSourceResponse.getMsg()).count(gbc.getCount()).data(gbc.getFuncServList()).build();
+    }
+
+    @Override
+    public Restful maven(MavenDto mavenDto) {
+
+        return Restful.builder().build();
     }
 }

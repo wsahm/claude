@@ -1,15 +1,13 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.MavenDto;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.service.BaseSourceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "基础资源库")
 @RestController
@@ -36,13 +34,11 @@ public class BaseSourceController {
         return baseSourceService.treeFromDomain(condition, fromScene, domainType);
     }
 
-
     @Operation(summary = "获取对象库数据")
     @GetMapping("object")
     public Restful objectLib(PageObjectLibDto pageObjectLibDto) {
         return baseSourceService.objectLib(pageObjectLibDto);
     }
-
 
     @Operation(summary = "获取数据对象")
     @GetMapping("docu")
@@ -54,5 +50,11 @@ public class BaseSourceController {
     @GetMapping("service")
     public Restful service(PageConditionDto pageConditionDto) {
         return baseSourceService.service(pageConditionDto);
+    }
+
+    @Operation(summary = "上传MAVEN坐标")
+    @PostMapping("maven")
+    public Restful maven(@RequestBody MavenDto mavenDto) {
+        return baseSourceService.maven(mavenDto);
     }
 }

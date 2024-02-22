@@ -54,6 +54,11 @@ public class ProjectConstants {
     public final static String JENKINS_XML = "jenkins.xml";
 
     /**
+     * jenkins-component.xml模板文件名字,此模板用于创建部署maven私服的jenkins作业流程
+     */
+    public final static String JENKINS_COMPONENT_XML = "jenkins-component.xml";
+
+    /**
      * pom.xml文件名字
      */
     public final static String POM_XML = "pom.xml";
@@ -238,11 +243,6 @@ public class ProjectConstants {
      * 出码临时文件后缀
      */
     public static final String SUFFIX_JSON = ".json";
-
-    /**
-     * 工程模板
-     */
-    public final static String JENKINS_JSON = "jenkins.xml";
 
     /**
      * 工程信息存储文件.project

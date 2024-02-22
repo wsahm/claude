@@ -23,6 +23,10 @@ public class JenkinsProperties {
         private String appTypeId;
 
         private String appTypeName;
+
+        private String mavenRepositoryUrl;
+
+        private String mavenRepositoryId;
     }
 
 }

@@ -1,13 +1,15 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.io.resource.ResourceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.metadata.project.ProCreateMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.metadata.project.ProCreateMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProCreateVo;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -19,6 +21,10 @@ import org.springframework.stereotype.Service;
  */
 @Service(ProjectConstants.PROJECT_MODE_PRO)
 public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreateMetadata> {
+
+    private final static String COMPONENT = "component";
+
+    private final static String MICROSERVICE = "microservice";
 
     private final RepositoryService repositoryService;
 
@@ -50,5 +56,22 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
         proCreateVo.setGitUsername(gogsProperties.getUsername());
         proCreateVo.setGitPassword(gogsProperties.getPassword());
         return Restful.builder().msg("工程仓库创建成功").data(proCreateVo).build();
+    }
+
+    @Override
+    public void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, ProCreateMetadata projectCreateDto, String cloneUrl) {
+        String beanName = ProjectConstants.JENKINS_XML;
+        String path = ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML;
+        if (COMPONENT.equals(projectCreateDto.getType())) {
+            path = ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_COMPONENT_XML;
+            beanName = ProjectConstants.JENKINS_COMPONENT_XML;
+        } else if (MICROSERVICE.equals(projectCreateDto.getType())) {
+            path = ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML;
+            beanName = ProjectConstants.JENKINS_XML;
+        }
+        String template = ResourceUtil.readUtf8Str(path);
+        TemplateStrategy templateStrategy = applicationContext.getBean(beanName, TemplateStrategy.class);
+        template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
+        jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 }

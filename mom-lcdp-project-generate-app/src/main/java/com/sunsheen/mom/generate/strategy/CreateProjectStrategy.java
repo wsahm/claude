@@ -35,8 +35,8 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
     Restful createProject(ProjectCreateDto projectCreateDto);
 
     default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl) {
-        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_JSON);
-        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_JSON, TemplateStrategy.class);
+        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML);
+        TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_XML, TemplateStrategy.class);
         template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }

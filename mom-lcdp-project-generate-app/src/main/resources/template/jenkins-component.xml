@@ -1,0 +1,131 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<maven2-moduleset plugin="maven-plugin@3.11">
+    <actions/>
+    <description>${project_description}</description>
+    <keepDependencies>false</keepDependencies>
+    <properties>
+        <hudson.model.ParametersDefinitionProperty>
+            <parameterDefinitions>
+                <hudson.model.TextParameterDefinition>
+                    <name>MOM_WEB_URL</name>
+                    <description>MOM-WEB端地址</description>
+                    <defaultValue>${default_mom_web_url}</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>PROJECT_NAME</name>
+                    <description>项目名称</description>
+                    <defaultValue>${project_name}</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>PROJECT_DESCRIPTION</name>
+                    <description>项目描述</description>
+                    <defaultValue>${project_description}</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>GIT_COMMIT_ID</name>
+                    <description>git提交ID</description>
+                    <defaultValue>*/master</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+            </parameterDefinitions>
+        </hudson.model.ParametersDefinitionProperty>
+    </properties>
+    <scm class="hudson.plugins.git.GitSCM" plugin="git@4.7.0">
+        <configVersion>2</configVersion>
+        <userRemoteConfigs>
+            <hudson.plugins.git.UserRemoteConfig>
+                <url>${git_repository_url}</url>
+                <credentialsId>f408d559-00df-4f4c-84e6-6f70758f30f7</credentialsId>
+            </hudson.plugins.git.UserRemoteConfig>
+        </userRemoteConfigs>
+        <branches>
+            <hudson.plugins.git.BranchSpec>
+                <name>${GIT_COMMIT_ID}</name>
+            </hudson.plugins.git.BranchSpec>
+        </branches>
+        <doGenerateSubmoduleConfigurations>false</doGenerateSubmoduleConfigurations>
+        <submoduleCfg class="empty-list"/>
+        <extensions/>
+    </scm>
+    <canRoam>true</canRoam>
+    <disabled>false</disabled>
+    <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+    <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+    <jdk>jdk11</jdk>
+    <triggers class="vector">
+        <org.jenkinsci.plugins.gwt.GenericTrigger plugin="generic-webhook-trigger@1.72">
+            <spec/>
+            <regexpFilterText/>
+            <regexpFilterExpression/>
+            <printPostContent>false</printPostContent>
+            <printContributedVariables>false</printContributedVariables>
+            <causeString>Generic Cause</causeString>
+            <token>${project_name}</token>
+            <tokenCredentialId/>
+            <silentResponse>false</silentResponse>
+            <overrideQuietPeriod>false</overrideQuietPeriod>
+        </org.jenkinsci.plugins.gwt.GenericTrigger>
+    </triggers>
+    <concurrentBuild>false</concurrentBuild>
+    <rootModule name="hearken-cm-parent">
+        <groupId>com.sunsheen.jfids.cm</groupId>
+        <artifactId>hearken-cm-parent</artifactId>
+    </rootModule>
+    <goals>clean package -Dmaven.test.skip=true -e</goals>
+    <aggregatorStyleBuild>true</aggregatorStyleBuild>
+    <incrementalBuild>false</incrementalBuild>
+    <ignoreUpstremChanges>false</ignoreUpstremChanges>
+    <ignoreUnsuccessfulUpstreams>false</ignoreUnsuccessfulUpstreams>
+    <archivingDisabled>false</archivingDisabled>
+    <siteArchivingDisabled>false</siteArchivingDisabled>
+    <fingerprintingDisabled>false</fingerprintingDisabled>
+    <resolveDependencies>false</resolveDependencies>
+    <processPlugins>false</processPlugins>
+    <mavenValidationLevel>-1</mavenValidationLevel>
+    <runHeadless>false</runHeadless>
+    <disableTriggerDownstreamProjects>false</disableTriggerDownstreamProjects>
+    <blockTriggerWhenBuilding>true</blockTriggerWhenBuilding>
+    <settings class="jenkins.mvn.DefaultSettingsProvider"/>
+    <globalSettings class="jenkins.mvn.DefaultGlobalSettingsProvider"/>
+    <buildWrappers/>
+    <publishers>
+        <hudson.tasks.ArtifactArchiver>
+            <artifacts>**/target/</artifacts>
+            <allowEmptyArchive>false</allowEmptyArchive>
+            <onlyIfSuccessful>false</onlyIfSuccessful>
+            <fingerprint>false</fingerprint>
+            <defaultExcludes>true</defaultExcludes>
+            <caseSensitive>true</caseSensitive>
+            <followSymlinks>false</followSymlinks>
+        </hudson.tasks.ArtifactArchiver>
+        <hudson.maven.RedeployPublisher>
+            <id>${default_repository_server_id}</id>
+            <url>${default_repository_url}</url>
+            <uniqueVersion>true</uniqueVersion>
+            <evenIfUnstable>false</evenIfUnstable>
+        </hudson.maven.RedeployPublisher>
+        <reporters/>
+    </publishers>
+    <buildWrappers/>
+    <prebuilders/>
+    <postbuilders>
+        <hudson.tasks.Shell>
+            <command>
+                <![CDATA[
+                    #将应用上传到注册中心的应用管理
+                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -F "version=${DEPLOY_VERSION}#${BUILD_NUMBER}" -F "typeId=${PROJECT_TYPE_ID}" -F "type=${PROJECT_TYPE_NAME}" -F "state=1" -F "id=${GIT_COMMIT}" -F "account=${ACCOUNT}" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
+                   ]]>
+            </command>
+            <configuredLocalRules/>
+        </hudson.tasks.Shell>
+    </postbuilders>
+    <runPostStepsIfResult>
+        <name>SUCCESS</name>
+        <ordinal>0</ordinal>
+        <color>BLUE</color>
+        <completeBuild>true</completeBuild>
+    </runPostStepsIfResult>
+</maven2-moduleset>
