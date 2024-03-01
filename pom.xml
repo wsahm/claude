@@ -41,6 +41,10 @@
         <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
         <version.jenkins-client>0.3.8</version.jenkins-client>
         <version.jackson>2.16.1</version.jackson>
+        <version.mybatis-spring-boot-starter>3.0.3</version.mybatis-spring-boot-starter>
+        <version.msgpack>0.6.10</version.msgpack>
+        <version.kaptcha>2.3.2</version.kaptcha>
+        <version.annotations>3.0.1</version.annotations>
 
     </properties>
 
@@ -188,11 +192,11 @@
                 <version>${version.minio}</version>
             </dependency>
 
-            <!-- https://mvnrepository.com/artifact/com.baomidou/mybatis-plus-boot-starter -->
+
             <dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-boot-starter</artifactId>
-                <version>${version.mybatis-plus-boot-starter}</version>
+                <groupId>org.mybatis.spring.boot</groupId>
+                <artifactId>mybatis-spring-boot-starter</artifactId>
+                <version>${version.mybatis-spring-boot-starter}</version>
             </dependency>
 
             <dependency>
@@ -205,6 +209,24 @@
                 <groupId>org.apache.httpcomponents</groupId>
                 <artifactId>httpclient</artifactId>
                 <version>${version.httpclient}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.msgpack</groupId>
+                <artifactId>msgpack</artifactId>
+                <version>${version.msgpack}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.github.penggle</groupId>
+                <artifactId>kaptcha</artifactId>
+                <version>${version.kaptcha}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.google.code.findbugs</groupId>
+                <artifactId>annotations</artifactId>
+                <version>${version.annotations}</version>
             </dependency>
 
         </dependencies>
