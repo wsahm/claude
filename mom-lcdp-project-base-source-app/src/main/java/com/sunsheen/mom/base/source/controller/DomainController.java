@@ -1,0 +1,238 @@
+package com.sunsheen.mom.base.source.controller;
+
+import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.pojo.DomnType;
+import com.sunsheen.mom.base.source.pojo.entity.Domain;
+import com.sunsheen.mom.base.source.service.DomainService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.SneakyThrows;
+import org.springframework.web.bind.annotation.*;
+import com.sunsheen.mom.base.source.utils.Result;
+
+import javax.annotation.Resource;
+import java.util.Map;
+
+@RestController
+@CrossOrigin
+@RequestMapping(path = "/api/domain/")
+public class DomainController {
+    @Resource
+    private DomainService domainService;
+    private Result result;
+
+    /**
+     * @return void || created at 2023/7/4 11:17
+     * @author LQ
+     * @Describe Minio的对象文件下载
+     * @params [fileName, response]
+     */
+    @GetMapping(value = "/init")
+    @SneakyThrows(Exception.class)
+    public Result init() {
+        result = new Result();
+        try {
+            domainService.initMinioFile();
+            return result.setOk(true);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:52
+     * @author LQ
+     * @Describe 获取业务域树
+     * @params []
+     */
+    @UserLoginToken
+    @GetMapping("/selectDomainTree")
+    public Result selectDomainTree() {
+        try {
+            return domainService.selectDomainTree();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:53
+     * @author LQ
+     * @Describe 根据业务域类型获取业务域列表
+     * @params [domnStyp]
+     */
+    @UserLoginToken
+    @GetMapping("/selectDomainByDomnStyp")
+    public Result selectDomainByDomnStyp(@RequestParam("domnStyp") String domnStyp, String condition) {
+        try {
+            return domainService.selectDomainByDomnStyp(domnStyp,condition);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:53
+     * @author LQ
+     * @Describe 根据业务域名称获取业务域对象
+     * @params [paramMap]
+     */
+    @UserLoginToken
+    @PostMapping("/selectDomainByDomnName")
+    public Result selectDomainByDomnName(@RequestBody Map<String, Object> paramMap) {
+        try {
+            return domainService.selectDomainByDomnName(paramMap);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:53
+     * @author LQ
+     * @Describe 新增业务域
+     * @params [domain, request]
+     */
+    @UserLoginToken
+    @PutMapping("/add")
+    public Result addDomain(@RequestBody Domain domain, HttpServletRequest request) {
+        try {
+            return domainService.addDoman(domain, request);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:53
+     * @author LQ
+     * @Describe 修改业务域
+     * @params [domain, request]
+     */
+    @UserLoginToken
+    @RequestMapping(value = "/edit",method = RequestMethod.PATCH)
+    public Result updateDomain(@RequestBody Domain domain, HttpServletRequest request) {
+        try {
+            return domainService.updateDomain(domain, request);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:54
+     * @author LQ
+     * @Describe 删除业务域信息
+     * @params [paramJson]
+     */
+    @UserLoginToken
+    @DeleteMapping("/del")
+    public Result deleteDomain(@RequestBody Domain domain) {
+        try {
+            return domainService.deleteDomain(domain);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/8/30 14:10
+     * @author LQ
+     * @Describe 获取域类型的下来列表（根据父级code）
+     * @params [pcode]
+     */
+    @UserLoginToken
+    @GetMapping("/type")
+    public Result getDomnTypeCombApi(@RequestParam String pcode) {
+        result = new Result();
+        try {
+            return result.setOk(domainService.getDomnTypeCombServ(pcode));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/26 14:50
+     * @author LQ
+     * @Describe 获取业务域类型的树
+     * @params []
+     */
+    @UserLoginToken
+    @GetMapping("/type/tree")
+    public Result getDomnTypeTree() {
+        result = new Result();
+        try {
+            return result.setOk(domainService.getDomnTypeTree());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:49
+     * @author LQ
+     * @Describe 新增业务域类型
+     * @params [domnType]
+     */
+    @UserLoginToken
+    @RequestMapping(value = "/type/add", method = RequestMethod.PUT)
+    public Result addDomnType(@RequestBody DomnType domnType) {
+        result = new Result();
+        try {
+            return result.setOk(domainService.addDomnType(domnType));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:49
+     * @author LQ
+     * @Describe 修改业务域类型
+     * @params [domnType]
+     */
+    @UserLoginToken
+    @RequestMapping(value = "/type/edit", method = RequestMethod.PATCH)
+    public Result editDomnType(@RequestBody DomnType domnType) {
+        result = new Result();
+        try {
+            if(domainService.editDomnType(domnType)) {
+                return result.setOk(true);
+            }else{
+                return result.setErr("编辑失败");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+    /**
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:49
+     * @author LQ
+     * @Describe 删除业务域类型
+     * @params [domnType]
+     */
+    @UserLoginToken
+    @RequestMapping(value = "/type/del", method = RequestMethod.DELETE)
+    public Result delDomnType(@RequestParam String code) {
+        result = new Result();
+        try {
+            if(domainService.delDomnType(code)) {
+                return result.setOk(true);
+            }else{
+                return result.setErr("删除失败");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return result.setErr(e.getMessage());
+        }
+    }
+}

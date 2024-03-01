@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.MavenMapper">
+    <insert id="add" parameterType="com.sunsheen.mom.base.source.pojo.entity.Maven">
+        insert into mom_br_tb_maven (id, original, group_id, artifact_id, version, create_time, update_time)
+        values (#{id}, #{original}, #{groupId}, #{artifactId}, #{version}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="findAll"  resultType="com.sunsheen.mom.base.source.pojo.entity.Maven">
+        select * from mom_br_tb_maven
+        order by create_time desc
+    </select>
+</mapper>

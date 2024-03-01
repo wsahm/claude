@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.ModuleFuncMapper">
+    <select id="getModuleFuncAll" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        select id, mod_id, func_name, func_code, func_addr, func_desc
+        from mom_br_ts_module_func
+    </select>
+
+    <select id="getModuleFuncByModId" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        select id, mod_id, func_name, func_code, func_addr, func_desc
+        from mom_br_ts_module_func
+        where mod_id = #{modId}
+    </select>
+
+    <select id="findByFuncCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        select id, mod_id, func_name, func_code, func_addr, func_desc
+        from mom_br_ts_module_func
+        where func_code = #{funcCode}
+    </select>
+
+    <insert id="addModuleFunc" parameterType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        insert into mom_br_ts_module_func (id, mod_id, func_name, func_code, func_addr, func_desc)
+        values (#{id}, #{modId}, #{funcName}, #{funcCode}, #{funcAddr}, #{funcDesc})
+    </insert>
+
+    <delete id="deleteModuleFuncById" parameterType="java.util.List">
+        delete from mom_br_ts_module_func where id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteRoleFuncByFuncId" parameterType="java.util.List">
+        delete from mom_br_ts_func_purview where func_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteModuleFuncByModId" parameterType="java.util.List">
+        delete from mom_br_ts_module_func where mod_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteRoleModuleByModId" parameterType="java.util.List">
+        delete from mom_br_ts_mod_purview where mod_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteRoleFuncByModId" parameterType="java.util.List">
+        delete from mom_br_ts_func_purview where mod_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <update id="updateModuleFuncById" parameterType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        update mom_br_ts_module_func
+        set mod_id    = #{modId},
+            func_name = #{funcName},
+            func_code = #{funcCode},
+            func_addr = #{funcAddr},
+            func_desc = #{funcDesc}
+        where id = #{id}
+    </update>
+
+    <select id="getModuleFuncByRoleId" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        select a.id, a.mod_id, a.func_name, a.func_code, a.func_addr, a.func_desc
+        from mom_br_ts_module_func a,
+             mom_br_ts_func_purview b,
+             mom_br_ts_role c
+        where a.id = b.func_id
+          and a.mod_id = b.mod_id
+          and b.role_id = c.id
+          and c.id = #{roleId}
+    </select>
+
+    <select id="findByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
+        select id, mod_id, func_name, func_code, func_addr, func_desc
+        from mom_br_ts_module_func
+        where 1=1
+        <if test="modId != null and modId != ''">
+            and mod_id = #{modId}
+        </if>
+        and (func_name like '%${condition}%'
+        or func_code like '%${condition}%')
+        <if test="sortBy != null and sortBy != ''">
+            order by ${sortBy} ${isAsc ? 'asc' : 'desc'}
+        </if>
+        <if test="pageIndex != null and pageSize != null">
+            limit #{pageIndex}, #{pageSize}
+        </if>
+    </select>
+</mapper>

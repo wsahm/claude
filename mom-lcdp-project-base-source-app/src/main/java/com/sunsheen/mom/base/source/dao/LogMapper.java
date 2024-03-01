@@ -1,0 +1,15 @@
+package com.sunsheen.mom.base.source.dao;
+
+import com.sunsheen.mom.base.source.pojo.entity.Log;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+@Mapper
+public interface LogMapper {
+    List<Log> selectLogByLogLibId(String logLibId);
+    int insertLog(Log log);
+    int deleteLogByLibId(List<String> idList);
+
+    List<Log> getLogByLibIdAndType(String libId, String libType);
+}

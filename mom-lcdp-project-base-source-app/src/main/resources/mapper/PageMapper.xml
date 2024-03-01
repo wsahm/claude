@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.PageMapper">
+    <sql id="page">
+        page_id,
+        page_name,
+        page_code,
+        page_desc,
+        page_stor_path,
+        page_info,
+        version,
+        version_desc,
+        is_pub,
+        created_by,
+        creation_date,
+        creation_ip,
+        last_edit_by,
+        last_edit_date,
+        last_edit_ip
+    </sql>
+   <select id="selectPageInfoById" resultType="com.sunsheen.mom.base.source.pojo.Page">
+       select
+            <include refid="page"/>
+        from
+            mom_br_tb_page
+       where
+            page_id=#{id}
+   </select>
+
+    <select id="getPageTopologyNodes" parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Node">
+        select page_id as id,
+        page_name as label,
+        'component_page' as `type`
+        from mom_br_tb_page
+        where page_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getPageTopologyEdges"  parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Edge">
+        select page_id as source,
+        pgcp_id as target,
+        '' as `type`
+        from mom_br_tb_page_pgcp_rel
+        where page_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getCompPageIdsByPageIds" parameterType="java.util.List" resultType="java.lang.String">
+        select pgcp_id from mom_br_tb_page_pgcp_rel where page_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <update id="updatePageMaxVersion" parameterType="com.sunsheen.mom.base.source.pojo.Page">
+        update
+            mom_br_tb_page a,(select max(version) as version from mom_br_tb_page where page_code=#{pageCode}) b
+        set
+            last_edit_by=#{lastEditBy},
+            last_edit_date=#{lastEditDate},
+            last_edit_ip=#{lastEditId},
+            page_name=#{pageName},
+            page_desc=#{pageDesc},
+            version=#{version},
+            version_desc=#{versionDesc},
+            page_info=#{pageInfo}
+        where
+            a.version=b.version
+            and a.page_code=#{pageCode}
+    </update>
+    <insert id="addPages" parameterType="com.sunsheen.mom.base.source.pojo.Page">
+        insert into mom_br_tb_page(
+        page_id,
+        page_name,
+        page_code,
+        page_desc,
+        page_info,
+        page_stor_path,
+        version,
+        created_by,
+        creation_date,
+        creation_ip,
+        last_edit_by,
+        last_edit_date,
+        last_edit_ip
+        )
+        values
+        <foreach collection="pages" separator="," item="p">
+            (
+            if((select page_id from (select * from pagemaxversion) tmp where page_code=#{p.pageCode}) is not null,concat(#{p.pageCode},'_',(select round(version,2)+0.01 from (select * from pagemaxversion) tmp where page_code=#{p.pageCode})),concat(#{p.pageCode},'_',#{p.version})),
+            #{p.pageName}, #{p.pageCode},
+            #{p.pageDesc},#{p.pageInfo},
+            #{p.pageStorePath},ifnull((select round(version,2)+0.01 from (select * from pagemaxversion) tmp where page_code=#{p.pageCode}),#{p.version}), #{p.createdBy},
+            if(#{p.creationDate}='',null,#{p.creationDate}) ,
+            #{p.creationIp},
+            #{p.lastEditBy},if(#{p.lastEditDate}='',null,#{p.lastEditDate}),
+            #{p.lastEditIp})
+        </foreach>
+    </insert>
+</mapper>

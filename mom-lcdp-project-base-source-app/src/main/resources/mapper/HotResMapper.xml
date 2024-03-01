@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.HotResMapper">
+    <select id="getHotResList" resultMap="getResInfoById">
+        select
+            a.id,
+            a.lib_id,
+            a.lib_type,
+            (select text from mom_br_tb_lib_code where locate(lib_type,code)>0 limit 1) as resType,
+            a.down_cnt as downCnt,
+            (@rownum:=@rownum+1) as rowNum
+        from
+            mom_br_tb_lib_dcnt a,
+            (select @rownum:=${startIndex}) r
+        order by
+            a.down_cnt
+        desc
+    </select>
+    <resultMap id="getResInfoById" type="com.sunsheen.mom.base.source.pojo.entity.HotRes">
+        <result column="id" property="id"></result>
+        <association property='resName' column="{lib_type=lib_type,lib_id=lib_id}" select="getResName"></association>
+        <association property="createdBy" column='{lib_type=lib_type,lib_id=lib_id}' select="getResCreatedBy"></association>
+    </resultMap>
+    <select id="getResName" resultType="java.lang.String">
+        <if test='lib_type!=null and lib_type.contains("domain")'>
+            select concat('【',a.domn_cplx,'-',a.domn_styp,'】','-',a.domn_name) from mom_br_tb_domn a,domainmaxversion b where  a.domn_code=b.domn_code and a.version=b.version and a.domn_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("scene")'>
+            select a.scen_name from mom_br_tb_scen a,scenemaxversion b  where a.scen_code=b.scen_code and a.version=b.version and   a.scen_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("unit")'>
+            select unit_name from mom_br_tb_unit a,sceneunitmaxversion b where a.unit_code=b.unit_code and a.version=b.version and a.unit_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("role")'>
+            select role_name from mom_br_tb_role where role_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("device")'>
+            select devc_name from mom_br_tb_devc where devc_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("meterial")'>
+            select metr_name from mom_br_tb_metr where metr_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("method")'>
+            select meth_name from mom_br_tb_meth where meth_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("environment")'>
+            select envr_name from mom_br_tb_envr where envr_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("pagecomp")'>
+            select page_name from mom_br_tb_comp_page where page_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("pagelogic")'>
+            select pagelogic_name from mom_br_tb_comp_pagelogic a,pagelogicmaxversion b where a.pagelogic_code=b.pagelogic_code and a.pagelogic_version=b.pagelogic_version and a.pagelogic_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("busilogic")'>
+            select busilogic_name from mom_br_tb_comp_busilogic where busilogic_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("servcomp")'>
+            select serv_name from mom_br_tb_comp_serv where serv_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("coding")'>
+            select code_name from mom_br_tb_dev_code where code_id=#{lib_id}
+        </if>
+    </select>
+    <select id="getResCreatedBy" resultType="java.lang.String">
+        <if test='lib_type!=null and lib_type.contains("domain")'>
+            select b.username  from mom_br_tb_domn a,mom_br_ts_user b,domainmaxversion c where a.domn_code=c.domn_code and a.version=c.version and a.created_by=b.userid and  a.domn_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("scene")'>
+            select b.username  from mom_br_tb_scen a,mom_br_ts_user b,scenemaxversion c where a.scen_code=c.scen_code and a.version=c.version and a.created_by=b.userid and  a.scen_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("unit")'>
+            select b.username  from mom_br_tb_unit a,mom_br_ts_user b,sceneunitmaxversion c where a.unit_code=c.unit_code and a.version=c.version and a.created_by=b.userid and  a.unit_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("role")'>
+            select b.username  from mom_br_tb_role a,mom_br_ts_user b where a.created_by=b.userid and  role_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("device")'>
+            select b.username  from mom_br_tb_devc a,mom_br_ts_user b where a.created_by=b.userid and  devc_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("meterial")'>
+            select b.username  from mom_br_tb_metr a,mom_br_ts_user b where a.created_by=b.userid and  metr_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("method")'>
+            select b.username  from mom_br_tb_meth a,mom_br_ts_user b where a.created_by=b.userid and  meth_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("environment")'>
+            select b.username  from mom_br_tb_envr a,mom_br_ts_user b where a.created_by=b.userid and envr_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("pagecomp")'>
+            select b.username  from mom_br_tb_comp_page a,mom_br_ts_user b where a.created_by=b.userid and page_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("pagelogic")'>
+            select b.username  from mom_br_tb_comp_pagelogic a,mom_br_ts_user b,pagelogicmaxversion c where a.pagelogic_code=c.pagelogic_code and a.pagelogic_version=c.pagelogic_version and  a.created_by=b.userid and a.agelogic_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("busilogic")'>
+            select b.username  from mom_br_tb_comp_busilogic a,mom_br_ts_user b where a.created_by=b.userid and busilogic_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("servcomp")'>
+            select b.username  from mom_br_tb_comp_serv a,mom_br_ts_user b where a.created_by=b.userid and serv_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("coding")'>
+            select b.username from mom_br_tb_dev_code  a,mom_br_ts_user b where a.created_by=b.userid and code_id=#{lib_id}
+        </if>
+    </select>
+</mapper>

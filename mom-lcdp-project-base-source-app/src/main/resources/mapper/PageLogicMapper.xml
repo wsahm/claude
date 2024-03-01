@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.PageLogicMapper">
+    <sql id="logic">
+        logi_id,
+        logi_name,
+        logi_code,
+        logi_desc,
+        logi_stor_path,
+        logi_info,
+        version,
+        version_desc,
+        is_pub,
+        created_by,
+        creation_date,
+        creation_ip,
+        last_edit_by,
+        last_edit_date,
+        last_edit_ip
+    </sql>
+   <select id="selectPageLogicInfoById" resultType="com.sunsheen.mom.base.source.pojo.PageLogic">
+       select
+            <include refid="logic"/>
+        from
+            mom_br_tb_logi
+       where
+            logi_id=#{id}
+   </select>
+    <select id="selectPageLogicListByUnitId" resultType="com.sunsheen.mom.base.source.pojo.PageLogic">
+        select
+            a.logi_id,
+            a.logi_name,
+            a.logi_code,
+            a.logi_desc,
+            a.logi_stor_path,
+            a.logi_info,
+            a.version,
+            a.version_desc,
+            a.is_pub,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip
+        from
+            mom_br_tb_logi a,mom_br_tb_unit_lib b
+        where
+            a.logi_id=b.lib_id
+            and b.lib_type='pagelogic'
+            and b.unit_id=#{unitId}
+    </select>
+
+    <select id="getPagelogicTopologyNodes" parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Node">
+        select logi_id as id,
+        logi_name as label,
+        'pagelogic' as `type`
+        from mom_br_tb_logi
+        where logi_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getPagelogicTopologyEdges"  parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Edge">
+        select pglg_id as source,
+        plcp_id as target,
+        '' as `type`
+        from mom_br_tb_pglg_plcp_rel
+        where pglg_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getCompPagelogicIdsByPagelogicIds" parameterType="java.util.List" resultType="java.lang.String">
+        select plcp_id from mom_br_tb_pglg_plcp_rel where pglg_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <update id="updatePageLogicMaxVersion" parameterType="com.sunsheen.mom.base.source.pojo.PageLogic">
+        update
+            mom_br_tb_logi a,(select max(version) as version from mom_br_tb_logi where logi_code=#{logiCode}) b
+        set
+            last_edit_by=#{lastEditBy},
+            last_edit_date=#{lastEditDate},
+            last_edit_ip=#{lastEditId},
+            logi_name=#{logiName},
+            logi_desc=#{logiDesc},
+            version=#{version},
+            version_desc=#{versionDesc},
+            logi_info=#{logiInfo}
+        where
+            a.version=b.version
+            and a.logi_code=#{logiCode}
+    </update>
+    <insert id="addPageLogics" parameterType="com.sunsheen.mom.base.source.pojo.PageLogic">
+        insert into mom_br_tb_logi(
+        logi_id,
+        logi_name,
+        logi_code,
+        logi_desc,
+        logi_info,
+        logi_stor_path,
+        version,
+        created_by,
+        creation_date,
+        creation_ip,
+        last_edit_by,
+        last_edit_date,
+        last_edit_ip
+        )
+        values
+        <foreach collection="logics" separator="," item="l">
+            (
+            if((select logi_id from (select * from logimaxversion) tmp where logi_code=#{l.logiCode}) is not null,concat(#{l.logiCode},'_',(select round(version,2)+0.01 from (select * from logimaxversion) tmp where logi_code=#{l.logiCode})),concat(#{l.logiCode},'_',#{l.version})),
+            #{l.logiName}, #{l.logiCode},
+            #{l.logiDesc},#{l.logiInfo},
+            #{l.logiStorePath},ifnull((select round(version,2)+0.01 from (select * from logimaxversion) tmp where logi_code=#{l.logiCode}),#{l.version}), #{l.createdBy},
+            if(#{l.creationDate}='',null,#{l.creationDate}) ,
+            #{l.creationIp},
+            #{l.lastEditBy},if(#{l.lastEditDate}='',null,#{l.lastEditDate}),
+            #{l.lastEditIp})
+        </foreach>
+    </insert>
+</mapper>

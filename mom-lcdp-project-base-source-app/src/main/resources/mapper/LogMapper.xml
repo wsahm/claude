@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.LogMapper">
+    <select id="selectLogByLogLibId" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Log">
+        select * from mom_br_tb_log
+        where log_lib_id = #{logLibId}
+        order by log_time desc
+    </select>
+
+    <insert id="insertLog" parameterType="java.util.Map">
+        insert into mom_br_tb_log (log_id, log_content, log_lib_id, log_lib_type, logged_by, log_time, log_ip, log_type)
+        values (#{logId}, #{logContent}, #{logLibId}, #{logLibType}, #{loggedBy}, now(), #{logIp}, #{logType})
+    </insert>
+
+    <delete id="deleteLogByLibId" parameterType="java.util.List">
+        delete from mom_br_tb_log where log_lib_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getLogByLibIdAndType" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Log">
+        select *
+        from mom_br_tb_log
+        where log_lib_id = #{libId}
+          and log_lib_type = #{libType}
+        order by log_time desc
+    </select>
+</mapper>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.ModuleMapper">
+    <select id="getModuleAll" resultType="com.sunsheen.mom.base.source.pojo.entity.Module">
+        select id, mod_pid, mod_name, mod_code, mod_addr, mod_img
+        from mom_br_ts_module
+    </select>
+
+    <select id="selectModuleFuncTree" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFuncView">
+        SELECT t2.id,
+               t2.pid,
+               t2.name,
+               t2.code,
+               t2.addr,
+               t2.mod_img,
+               t2.func_desc,
+               t2.is_module
+        FROM (SELECT @r                                                                      AS _id,
+                     (SELECT @r := t.pid FROM modulefuncview t WHERE id = _id LIMIT 1) AS parent_id
+              FROM (SELECT @r := #{nodeId}) vars,
+                   modulefuncview tmp
+              WHERE @r IS NOT NULL) t1
+                 JOIN modulefuncview t2 ON t1._id = t2.id
+    </select>
+
+    <select id="findByModCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Module">
+        select id, mod_pid, mod_name, mod_code, mod_addr, mod_img
+        from mom_br_ts_module
+        where mod_code = #{modCode}
+    </select>
+
+    <insert id="addModule" parameterType="com.sunsheen.mom.base.source.pojo.entity.Module">
+        insert into mom_br_ts_module (id, mod_pid, mod_name, mod_code, mod_addr, mod_img)
+        values (#{id}, #{modPid}, #{modName}, #{modCode}, #{modAddr}, #{modImg})
+    </insert>
+
+    <update id="updateModImg" parameterType="java.lang.String">
+        update mom_br_ts_module
+        set mod_img = #{modImg}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteModuleById" parameterType="java.util.List">
+        delete from mom_br_ts_module where id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <update id="updateModuleById" parameterType="com.sunsheen.mom.base.source.pojo.entity.Module">
+        update mom_br_ts_module
+        set mod_pid = #{modPid},
+            mod_name = #{modName},
+            mod_code = #{modCode},
+            mod_addr = #{modAddr}
+        where id = #{id}
+    </update>
+
+    <select id="getModuleByRoleId" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Module">
+        select a.id, a.mod_pid, a.mod_name, a.mod_code, a.mod_addr, a.mod_img
+        from mom_br_ts_module a,
+             mom_br_ts_mod_purview b,
+             mom_br_ts_role c
+        where a.id = b.mod_id
+          and b.role_id = c.id
+          and c.id = #{roleId}
+    </select>
+
+    <select id="findByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFuncView">
+        select id, pid, name, code, addr, mod_img, func_desc, is_module
+        from modulefuncview
+        where name like '%${condition}%'
+           or code like '%${condition}%'
+        <if test="sortBy != null and sortBy != ''">
+            order by ${sortBy} ${isAsc ? 'asc' : 'desc'}
+        </if>
+        <if test="pageIndex != null and pageSize != null">
+            limit #{pageIndex}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="getModuleFuncPurviewByRoleId" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFuncPurview">
+        select id,
+               pid,
+               name,
+               addr,
+               role_id,
+               mod_id,
+               func_id,
+               is_module,
+               all_selected
+        from modulefuncpurview
+        where role_id = #{roleId}
+    </select>
+
+    <select id="selectModuleFuncPurviewTree" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFuncPurview">
+        SELECT t2.id,
+               t2.pid,
+               t2.name,
+               t2.addr,
+               t2.role_id,
+               t2.mod_id,
+               t2.func_id,
+               t2.is_module,
+               t2.all_selected
+        from (SELECT @r                                                                   AS _id,
+                     (SELECT @r := t.pid FROM modulefuncpurview t WHERE id = _id LIMIT 1) AS parent_id
+              FROM (SELECT @r := #{nodeId}) vars,
+                   modulefuncpurview tmp
+              WHERE @r IS NOT NULL) t1
+                 JOIN modulefuncpurview t2 ON t1._id = t2.id
+    </select>
+</mapper>

@@ -1,0 +1,713 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.SceneUnitMapper">
+    <select id="getSceneUnits" resultMap="getPrimaryObj">
+        select
+        a.unit_id,
+        a.scen_id,
+        a.unit_name,
+        a.unit_code,
+        a.unit_desc,
+        a.unit_content,
+        a.unit_tree,
+        a.prim_obj,
+        (select `name` from (select devc_name as `name`,devc_id as id from mom_br_tb_devc union all select metr_name as `name`,metr_id as id from mom_br_tb_metr) tmp where tmp.id=a.prim_obj) as primObjName,
+        a.prim_page,
+        a.i18n,
+        a.unit_stor_path,
+        (select count(1) from mom_br_tb_unit_lib l where l.unit_id=a.unit_id and find_in_set(l.lib_type,'role,method,material,device,envir')) as objCnt,
+        (select count(1) from mom_br_tb_unit_lib l where l.unit_id=a.unit_id and l.lib_type='page') as pageCnt,
+        (select count(1) from mom_br_tb_unit_lib l where l.unit_id=a.unit_id and l.lib_type='pagelogic') as logicCnt,
+        a.is_pub,
+        'sceneunit' as lib_type,
+        a.version,
+        a.version_desc,
+        a.created_by,
+        a.creation_date,
+        a.creation_ip,
+        a.last_edit_by,
+        a.last_edit_date,
+        a.last_edit_ip
+        from
+        mom_br_tb_unit a,sceneunitmaxversion b
+        where
+        a.unit_code=b.unit_code
+        and a.version=b.version
+        <if test="unitName!=null and unitName!=''">
+            and locate(#{unitName},a.unit_name)>0
+        </if>
+        <if test="unitCode!=null and unitCode!=''">
+            and locate(#{unitCode},a.unit_code)>0
+        </if>
+        <if test="isPub!=null and isPub!=''">
+            and a.unit_code=#{isPub}
+        </if>
+        <choose>
+            <when test='type!=null and type=="sceneunit"'>
+                and a.unit_id=#{typeId}
+            </when>
+            <when test='type!=null and type=="scene"'>
+                and find_in_set(a.scen_id,getSceneTreeIdsFromParent(#{typeId}))
+            </when>
+            <when test='type!=null and type=="domain"'>
+                and find_in_set(a.scen_id,(select group_concat(scen_id) from mom_br_tb_scen where find_in_set(domn_id,getDomainTreeIdsFromParent(#{typeId}))))
+            </when>
+            <when test='typeId!="" and type==""'>
+                and a.scen_id in (select id from domainsceneview where type_code=#{typeId} and `type`='scene')
+            </when>
+        </choose>
+    </select>
+    <select id="getObjRoleByUnit" resultType="com.sunsheen.mom.base.source.pojo.entity.ObjRole">
+        select
+            a.role_id as id,
+            a.role_name as `name`,
+            a.role_code as code,
+            a.role_desc as `desc`,
+            a.role_stor_path as storePath,
+            a.is_pub,
+            a.version,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip
+        from
+            mom_br_tb_role a,mom_br_tb_unit_lib b
+        where
+            a.role_id=b.lib_id
+            and b.unit_id=#{unitId}
+    </select>
+    <select id="getObjDataByUnit" resultType="com.sunsheen.mom.base.source.pojo.entity.BusiDocument">
+        select
+            a.docu_id,
+            a.obj_id,
+            a.docu_code,
+            a.docu_name,
+            a.docu_desc,
+            a.docu_store_path,
+            a.version,
+            a.docu_info,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip
+        from
+            mom_br_tb_busi_docu_main a,mom_br_tb_unit_lib b
+        where
+            a.obj_id=b.lib_id
+            and b.unit_id=#{unitId}
+    </select>
+    <select id="getObjServByUnit" resultType="com.sunsheen.mom.base.source.pojo.entity.FuncServ">
+        select
+            a.id,
+            a.type_code,
+            a.code,
+            a.`name`,
+            a.`desc`,
+            a.url,
+            a.args,
+            a.ret,
+            a.store_path,
+            a.is_pub,
+            a.version,
+            a.version_desc,
+            a.hkdas_info,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip
+        from
+            mom_br_tb_func_serv a,mom_br_tb_unit_lib b,mom_br_tb_page_pgcp_rel c,mom_br_tb_pgcp_pglg_rel d,mom_br_tb_pglg_plcp_rel e,mom_br_tb_plcp_serv_rel f
+        where
+            b.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and d.pglg_id=e.pglg_id
+            and e.plcp_id=f.plcp_id
+            and f.serv_id=a.id
+            and b.unit_id=#{unitId}
+    </select>
+    <select id="getPageByUnit" resultType="com.sunsheen.mom.base.source.pojo.Page">
+        select
+            a.page_id,
+            a.page_name,
+            a.page_code,
+            a.page_desc,
+            a.page_stor_path,
+            a.page_info,
+            a.version,
+            a.version_desc,
+            a.is_pub,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip
+        from
+            mom_br_tb_page a,mom_br_tb_unit_lib b
+        where
+            a.page_id=b.lib_id
+            and b.unit_id=#{unitId}
+    </select>
+    <select id="getPageLogicByUnit" resultType="com.sunsheen.mom.base.source.pojo.PageLogic">
+        select
+            a.logi_id,
+            a.logi_name,
+            a.logi_code,
+            a.logi_desc,
+            a.logi_stor_path,
+            a.logi_info,
+            a.version,
+            a.version_desc,
+            a.is_pub,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip
+        from
+            mom_br_tb_logi a,mom_br_tb_unit_lib b,mom_br_tb_page_pgcp_rel c,mom_br_tb_pgcp_pglg_rel d
+        where
+            a.logi_id=d.pglg_id
+            and b.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and b.unit_id=#{unitId}
+    </select>
+    <resultMap id="getPrimaryObj" type="com.sunsheen.mom.base.source.pojo.entity.SceneUnit">
+        <association property="primaryObj" column="{primId=prim_obj}" select="getObjectInfo"></association>
+    </resultMap>
+    <select id="getObjectInfo" resultType="com.sunsheen.mom.base.source.pojo.entity.PrimaryObj">
+        select
+            primObjId,
+            primObjName,
+            primObjType
+        from
+            (select devc_name as primObjName,devc_id as primObjId,'devc' as primObjType from mom_br_tb_devc union all select metr_name as primObjName,metr_id as primObjId,'metr' as primObjType  from mom_br_tb_metr) tmp
+        where
+            tmp.primObjId=#{primId}
+    </select>
+    <select id="getUnitObjCnt" resultType="java.lang.Integer">
+
+    </select>
+    <select id="getDatasByCondition" resultType="java.lang.String">
+        select
+            group_concat(code)
+        from
+            mom_br_tb_domn_scen_unit_cnt
+        where
+          locate(#{condition},wzbm)>0 or locate(#{condition},`name`)>0
+    </select>
+    <select id="getUnitTreeDataBySceneId" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+        select
+                t2.unit_id as id,
+                t2.scen_id as pid,
+                'scene' as ptype,
+                '' as pname,
+                '' as pre_id,
+                t2.unit_name as `name`,
+                t2.unit_code as code,
+                '' as cplx,
+                t2.unit_desc as `desc`,
+                t2.unit_stor_path as store_path,
+                'sceneunit' as `type`,
+                '' as stype,
+                null as sequence
+        from
+            mom_br_tb_unit t2
+        where
+            scen_id=#{sceneId}
+    </select>
+    <select id="getSceneUnitTree" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+            select t2.code as id,
+               t2.wzbm as code,
+               t2.name as `name`,
+               t2.pcode as pid,
+               t2.type,
+               t2.count
+        from (SELECT @r                                                             AS _id,
+                     (SELECT @r := pcode FROM mom_br_tb_domn_scen_unit_cnt WHERE code = _id limit 1) AS pcode
+              FROM (SELECT @r := #{nodeId}) vars,
+                   mom_br_tb_domn_scen_unit_cnt h
+              WHERE @r is not null
+                and @r != '') t1
+                 JOIN mom_br_tb_domn_scen_unit_cnt t2 ON t1._id = t2.code
+    </select>
+    <select id="getSceneUnitTreeByType" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+        select t2.code as id,
+               t2.wzbm as code,
+               t2.name as `name`,
+               t2.pcode as pid,
+               t2.type,
+               t2.count
+        from (SELECT @r                                                             AS _id,
+                     (SELECT @r := group_concat(code) FROM mom_br_tb_domn_scen_unit_cnt WHERE FIND_IN_SET(pcode, _id))
+              FROM (SELECT @r := #{nodeId}) vars,
+                   mom_br_tb_domn_scen_unit_cnt h
+              WHERE @r is not null
+                and @r != '') t1
+                 JOIN mom_br_tb_domn_scen_unit_cnt t2 ON find_in_set(t2.code,t1._id)
+    </select>
+    <insert id="addSceneUnits" parameterType="com.sunsheen.mom.base.source.pojo.entity.SceneUnit">
+        insert into mom_br_tb_unit(
+        unit_id,
+        scen_id,
+        unit_name,
+        unit_code,
+        unit_desc,
+        unit_content,
+        unit_tree,
+        i18n,
+        unit_stor_path,
+        version,
+        created_by,
+        creation_date,
+        creation_ip,
+        last_edit_by,
+        last_edit_date,
+        last_edit_ip
+        )
+        values
+        <foreach collection="sceneUnits" separator="," item="sceneUnit">
+            (
+            if((select unit_id from (select * from sceneunitmaxversion) tmp where unit_code=#{sceneUnit.unitCode}) is not null,concat(#{sceneUnit.unitCode},'_',(select round(version,2)+0.01 from (select * from sceneunitmaxversion) tmp where unit_code=#{sceneUnit.unitCode})),concat(#{sceneUnit.unitCode},'_',#{sceneUnit.version})),ifnull((select scen_id from scenemaxversion where scen_code=#{sceneUnit.scenId}),concat(#{sceneUnit.scenId},'_1.00')),
+            #{sceneUnit.unitName}, #{sceneUnit.unitCode},
+            #{sceneUnit.unitDesc},#{sceneUnit.unitContent},#{sceneUnit.unitTree},#{sceneUnit.i18n},
+            #{sceneUnit.unitStorPath},ifnull((select round(version,2)+0.01 from (select * from sceneunitmaxversion) tmp where unit_code=#{sceneUnit.unitCode}),#{sceneUnit.version}), #{sceneUnit.createdBy},
+            if(#{sceneUnit.creationDate}='',null,#{sceneUnit.creationDate}) ,
+            #{sceneUnit.creationIp},
+            #{sceneUnit.lastEditBy},if(#{sceneUnit.lastEditDate}='',null,#{sceneUnit.lastEditDate}),
+            #{sceneUnit.lastEditIp})
+        </foreach>
+    </insert>
+    <update id="updateSceneUnitMaxVersion" parameterType="com.sunsheen.mom.base.source.pojo.entity.SceneUnit">
+        update mom_br_tb_unit a,(select max(version) as version from mom_br_tb_unit where unit_code = #{unitCode}) b
+        set a.unit_name=#{unitName},
+            a.unit_desc=#{unitDesc},
+            a.unit_content=#{unitContent},
+            a.unit_tree=#{unitTree},
+            a.i18n=#{i18n},
+            a.unit_stor_path=#{unitStorPath},
+            a.version=#{version},
+            last_edit_by=#{lastEditBy},
+            last_edit_date=if(#{lastEditDate}='',null,#{lastEditDate}),
+            last_edit_ip=#{lastEditIp}
+        where unit_code = #{unitCode}
+          and a.version =b.version
+    </update>
+    <select id="getMaxVersionByCode" resultType="java.lang.String">
+        select version from sceneunitmaxversion where unit_code=#{unitCode}
+    </select>
+    <delete id="delSceneUnits">
+        delete from mom_br_tb_unit where
+        unit_code in
+        <foreach collection="codes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </delete>
+    <select id="getUnitInfoById" resultMap="getPrimaryObj">
+        select
+            a.unit_id,
+            a.unit_name,
+            a.unit_code,
+            a.unit_desc,
+            a.unit_content,
+            a.unit_tree,
+            a.i18n,
+            a.unit_stor_path,
+            a.is_pub,
+            a.prim_obj,
+           (select `name` from (select devc_name as `name`,devc_id as id from mom_br_tb_devc union all select metr_name as `name`,metr_id as id from mom_br_tb_metr) tmp where tmp.id=a.prim_obj) as primObjName,
+            a.version,
+            a.version_desc,
+            a.created_by,
+            a.creation_date,
+            a.creation_ip,
+            a.last_edit_by,
+            a.last_edit_date,
+            a.last_edit_ip,
+            'sceneunit' AS libType
+        from
+            mom_br_tb_unit a
+        where
+            a.unit_id=#{unitId}
+    </select>
+    <update id="enOrDisable">
+        update mom_br_tb_unit set is_pub=#{isPub} where unit_id=#{unitId}
+    </update>
+    <select id="getUnitTopologyNodes" resultType="com.sunsheen.mom.base.source.pojo.entity.Node">
+        select
+            unit_id as id,
+            unit_name as label,
+            'sceneunit' as `type`
+        from
+            mom_br_tb_unit
+        where
+            unit_id=#{unitId}
+        union all
+        select
+            page_id as id,
+            page_name as label,
+            'page' as `type`
+        from
+            mom_br_tb_page a,mom_br_tb_unit_lib b
+        where
+            a.page_id=b.lib_id
+            and b.lib_type='page'
+            and b.unit_id=#{unitId}
+        union all
+        select
+            a.logi_id as id,
+            a.logi_name as label,
+            'pagelogic' as `type`
+        from
+            mom_br_tb_logi a,
+            mom_br_tb_unit_lib b,
+            mom_br_tb_page_pgcp_rel c,
+            mom_br_tb_pgcp_pglg_rel d
+        where
+            a.logi_id=d.pglg_id
+            and b.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and b.unit_id=#{unitId}
+        union all
+        select
+            a.busi_id as id,
+            a.busi_name as label,
+            'busilogic' as `type`
+        from
+            mom_br_tb_busi a,
+            mom_br_tb_unit_lib b,
+            mom_br_tb_page_pgcp_rel c,
+            mom_br_tb_pgcp_pglg_rel d,
+            mom_br_tb_pglg_plcp_rel e,
+            mom_br_tb_plcp_serv_rel f,
+            mom_br_tb_serv_svcp_rel g,
+            mom_br_tb_svcp_bslg_rel h
+        where
+            a.busi_id=h.bslg_id
+            and b.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and d.pglg_id=e.pglg_id
+            and e.plcp_id=f.plcp_id
+            and f.serv_id=g.serv_id
+            and g.svcp_id=h.svcp_id
+            and b.unit_id=#{unitId}
+        union all
+        select
+            a.obj_id as id,
+            a.obj_name as label,
+            a.type as `type`
+        from
+            (select role_id as obj_id,role_name as obj_name,'object_role' as `type` from mom_br_tb_role
+            union all select devc_id as obj_id,devc_name as obj_name,'object_devc' as `type` from mom_br_tb_devc
+            union all select metr_id as obj_id,metr_name as obj_name,'object_matr' as `type` from mom_br_tb_metr
+            union all select meth_id as obj_id,meth_name as obj_name,'object_meth' as `type` from mom_br_tb_meth) a,
+            mom_br_tb_unit_lib b
+        where
+            a.obj_id=b.lib_id
+            and b.lib_type in ('role','material','device','method')
+            and b.unit_id=#{unitId}
+         union all
+        select
+            a.id as id,
+            a.name as label,
+            'service' as `type`
+        from
+            mom_br_tb_func_serv a,
+            mom_br_tb_unit_lib b,
+            mom_br_tb_page_pgcp_rel c,
+            mom_br_tb_pgcp_pglg_rel d,
+            mom_br_tb_pglg_plcp_rel e,
+            mom_br_tb_plcp_serv_rel f
+        where
+            a.id=f.serv_id
+            and b.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and d.pglg_id=e.pglg_id
+            and e.plcp_id=f.plcp_id
+            and b.unit_id=#{unitId}
+        union all
+        select
+            a.page_id as id,
+            a.page_name as label,
+            'component_page' as `type`
+        from
+            mom_br_tb_comp_page a,
+            mom_br_tb_page_pgcp_rel b,
+             mom_br_tb_unit_lib c
+        where
+            a.page_id=b.pgcp_id
+            and a.page_id=c.lib_id
+            and c.unit_id=#{unitId}
+     union all
+            select
+                a.pagelogic_id as id,
+                a.pagelogic_name as label,
+                'component_plogic' as `type`
+            from
+                mom_br_tb_comp_pagelogic a,
+                mom_br_tb_unit_lib b,
+                mom_br_tb_page_pgcp_rel c,
+                mom_br_tb_pgcp_pglg_rel d
+            where
+                a.pagelogic_id=d.pglg_id
+                and b.lib_id=c.page_id
+                and c.pgcp_id=d.pgcp_id
+                and b.unit_id=#{unitId}
+            union all
+                select
+                    a.busilogic_id as id,
+                    a.busilogic_name as label,
+                    'component_busi' as `type`
+                from
+                    mom_br_tb_comp_busilogic a,
+                    mom_br_tb_unit_lib b,
+                    mom_br_tb_page_pgcp_rel c,
+                    mom_br_tb_pgcp_pglg_rel d,
+                    mom_br_tb_pglg_plcp_rel e,
+                    mom_br_tb_plcp_serv_rel f,
+                    mom_br_tb_serv_svcp_rel g,
+                    mom_br_tb_svcp_bslg_rel h
+                where
+                    a.busilogic_id= h.bslg_id
+                    and b.lib_id=c.page_id
+                    and c.pgcp_id=d.pgcp_id
+                    and d.pglg_id=e.pglg_id
+                    and e.plcp_id=f.plcp_id
+                    and f.serv_id=g.serv_id
+                    and g.svcp_id=h.svcp_id
+                    and b.unit_id=#{unitId}
+            union all
+            select
+                a.serv_id as id,
+                a.serv_name as label,
+                'component_serv' as `type`
+            from
+                mom_br_tb_comp_serv a,
+                mom_br_tb_unit_lib b,
+                mom_br_tb_page_pgcp_rel c,
+                mom_br_tb_pgcp_pglg_rel d,
+                mom_br_tb_pglg_plcp_rel e,
+                mom_br_tb_plcp_serv_rel f,
+                mom_br_tb_serv_svcp_rel g
+            where
+                a.serv_id= g.svcp_id
+                and b.lib_id=c.page_id
+                and c.pgcp_id=d.pgcp_id
+                and d.pglg_id=e.pglg_id
+                and e.plcp_id=f.plcp_id
+                and f.serv_id=g.serv_id
+             union all
+            select
+                busilogic_id as id,
+                busilogic_name as label,
+                'component_blogic' as `type`
+            from
+                mom_br_tb_comp_busilogic a,
+                mom_br_tb_unit_lib b,
+                mom_br_tb_page_pgcp_rel c,
+                mom_br_tb_pgcp_pglg_rel d,
+                mom_br_tb_pglg_plcp_rel e,
+                mom_br_tb_plcp_serv_rel f,
+                mom_br_tb_serv_svcp_rel g,
+                mom_br_tb_svcp_bslg_rel h,
+                mom_br_tb_bslg_blcp_rel j
+            where
+                a.busilogic_id= j.blcp_id
+                and b.lib_id=c.page_id
+                and c.pgcp_id=d.pgcp_id
+                and d.pglg_id=e.pglg_id
+                and e.plcp_id=f.plcp_id
+                and f.serv_id=g.serv_id
+                and g.svcp_id=h.svcp_id
+                and h.bslg_id=j.bslg_id
+                and b.unit_id=#{unitId}
+    </select>
+    <select id="getUnitTopologyEdges" resultType="com.sunsheen.mom.base.source.pojo.entity.Edge">
+        select
+            unit_id as source,
+            lib_id as target,
+            'unit_page' as `type`
+        from
+            mom_br_tb_unit_lib
+        where
+            unit_id=#{unitId}
+        union all
+        select
+            b.page_id as source,
+            b.pgcp_id as target,
+            'page_pcomp' as `type`
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_page_pgcp_rel b
+        where
+            a.lib_id=b.page_id
+            and a.unit_id=#{unitId}
+        union all
+        select
+            c.pgcp_id as source,
+            c.pglg_id as target,
+            'pcomp_plogic' as type
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_page_pgcp_rel b,
+            mom_br_tb_pgcp_pglg_rel c
+        where
+            a.lib_id=b.page_id
+            and b.pgcp_id=c.pgcp_id
+            and a.unit_id=#{unitId}
+         union all
+        select
+            d.pglg_id as source,
+            d.plcp_id as target,
+            'plogic_plcomp' as `type`
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_page_pgcp_rel b,
+            mom_br_tb_pgcp_pglg_rel c,
+            mom_br_tb_pglg_plcp_rel d
+        where
+            a.lib_id=b.page_id
+            and b.pgcp_id=c.pgcp_id
+            and c.pglg_id=d.pglg_id
+            and a.unit_id=#{unitId}
+         union all
+        select
+            e.plcp_id as source,
+            e.serv_id as target,
+            'plcomp_serv' as type
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_page_pgcp_rel b,
+            mom_br_tb_pgcp_pglg_rel c,
+            mom_br_tb_pglg_plcp_rel d,
+            mom_br_tb_plcp_serv_rel e
+        where
+            a.lib_id=b.page_id
+            and b.pgcp_id=c.pgcp_id
+            and c.pglg_id=d.pglg_id
+            and d.plcp_id=e.plcp_id
+            and a.unit_id=#{unitId}
+        union all
+        select
+            b.serv_id as source,
+            b.svcp_id as target,
+            'serv_scomp' as type
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_serv_svcp_rel b,
+            mom_br_tb_plcp_serv_rel c,
+            mom_br_tb_pglg_plcp_rel d,
+            mom_br_tb_page_pgcp_rel f,
+            mom_br_tb_pgcp_pglg_rel g
+        where
+            a.lib_id=f.page_id
+            and b.serv_id=c.serv_id
+            and c.plcp_id=d.plcp_id
+            and f.pgcp_id=g.pgcp_id
+            and g.pglg_id=d.pglg_id
+            and a.unit_id=#{unitId}
+         union all
+       select
+            h.svcp_id as source,
+            h.bslg_id as target,
+            'scomp_blogic' as type
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_page_pgcp_rel c,
+            mom_br_tb_pgcp_pglg_rel d,
+            mom_br_tb_pglg_plcp_rel e,
+            mom_br_tb_plcp_serv_rel f,
+            mom_br_tb_serv_svcp_rel g,
+            mom_br_tb_svcp_bslg_rel h
+        where
+            a.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and d.pglg_id=e.pglg_id
+            and e.plcp_id=f.plcp_id
+            and f.serv_id=g.serv_id
+            and g.svcp_id=h.svcp_id
+            and a.unit_id=#{unitId}
+        union all
+        select
+            j.bslg_id as source,
+            j.blcp_id as target,
+            'blogic_blcomp' as type
+        from
+            mom_br_tb_unit_lib a,
+            mom_br_tb_page_pgcp_rel c,
+            mom_br_tb_pgcp_pglg_rel d,
+            mom_br_tb_pglg_plcp_rel e,
+            mom_br_tb_plcp_serv_rel f,
+            mom_br_tb_serv_svcp_rel g,
+            mom_br_tb_svcp_bslg_rel h,
+            mom_br_tb_bslg_blcp_rel j
+        where
+            a.lib_id=c.page_id
+            and c.pgcp_id=d.pgcp_id
+            and d.pglg_id=e.pglg_id
+            and e.plcp_id=f.plcp_id
+            and f.serv_id=g.serv_id
+            and g.svcp_id=h.svcp_id
+            and h.bslg_id=j.bslg_id
+            and a.unit_id=#{unitId}
+    </select>
+    <select id="getObjectListByUnitId" resultType="java.util.Map">
+         select
+            a.obj_id,
+            a.obj_code,
+            a.obj_name,
+            a.obj_type,
+            a.obj_desc
+        from
+            (select role_id as obj_id,role_code as obj_code,role_name as obj_name,'object_role' as obj_type,role_desc as obj_desc from mom_br_tb_role
+            union all select devc_id as obj_id,devc_code as obj_code,devc_name as obj_name,'object_devc' as obj_type,devc_desc as obj_desc from mom_br_tb_devc
+            union all select metr_id as obj_id,metr_code as obj_code,metr_name as obj_name,'object_matr' as obj_type,metr_desc as obj_desc from mom_br_tb_metr
+            union all select meth_id as obj_id,meth_code as obj_code,meth_name as obj_name,'object_meth' as obj_type,meth_desc as obj_desc from mom_br_tb_meth) a,mom_br_tb_unit_lib b
+        where
+            a.obj_id=b.lib_id
+            and b.lib_type in ('role','material','device','method')
+            and b.unit_id=#{unitId}
+    </select>
+    <select id="getUnitVersionsByUnitCode" resultType="com.sunsheen.mom.base.source.pojo.entity.Version">
+        select
+            unit_id as id,
+            version,
+            version_desc
+        from
+            mom_br_tb_unit
+        where
+            unit_code=#{unitCode}
+    </select>
+    <update id="editUnitNameOrDescByUnitId">
+        update
+        mom_br_tb_unit
+        set
+        last_edit_by=#{lastEditBy},
+        last_edit_date=#{lastEditDate}
+        <if test="unitName!=null and unitName!=''">
+            ,unit_name=#{unitName}
+        </if>
+        <if test="unitDesc!=null and unitDesc!=''">
+            ,unit_desc=#{unitDesc}
+        </if>
+        where
+        unit_id=#{unitId}
+    </update>
+    <select id="getStorePathById" parameterType="java.lang.String" resultType="java.lang.String">
+        select
+            unit_stor_path
+        from
+            mom_br_tb_unit a, sceneunitmaxversion b
+        where
+            a.unit_code=b.unit_code
+            and a.version=b.version
+            and a.unit_id=#{id}
+    </select>
+</mapper>

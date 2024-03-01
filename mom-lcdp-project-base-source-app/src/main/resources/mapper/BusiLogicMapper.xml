@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.BusiLogicMapper">
+    <sql id="busi">
+        busi_id,
+        busi_name,
+        busi_code,
+        busi_desc,
+        busi_stor_path,
+        busi_info,
+        version,
+        version_desc,
+        is_pub,
+        created_by,
+        creation_date,
+        creation_ip,
+        last_edit_by,
+        last_edit_date,
+        last_edit_ip
+    </sql>
+   <select id="selectBusiLogicInfoById" resultType="com.sunsheen.mom.base.source.pojo.MomBrTbBusi">
+       select
+            <include refid="busi"/>
+        from
+            mom_br_tb_busi
+       where
+            busi_id=#{id}
+   </select>
+
+    <select id="getBusilogicTopologyNodes" parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Node">
+        select busi_id as id,
+        busi_name as label,
+        'busilogic' as `type`
+        from mom_br_tb_busi
+        where busi_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getBusilogicTopologyEdges"  parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Edge">
+        select bslg_id as source,
+        blcp_id as target,
+        '' as `type`
+        from mom_br_tb_bslg_blcp_rel
+        where bslg_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getCompBusilogicIdsByBusilogicIds" parameterType="java.util.List" resultType="java.lang.String">
+        select blcp_id from mom_br_tb_bslg_blcp_rel where bslg_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+</mapper>

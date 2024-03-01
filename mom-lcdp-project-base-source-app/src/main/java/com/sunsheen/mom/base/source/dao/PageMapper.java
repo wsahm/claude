@@ -1,0 +1,29 @@
+package com.sunsheen.mom.base.source.dao;
+
+import com.sunsheen.mom.base.source.pojo.Page;
+import com.sunsheen.mom.base.source.pojo.entity.Edge;
+import com.sunsheen.mom.base.source.pojo.entity.Node;
+
+import java.util.List;
+
+public interface PageMapper {
+    /**
+    * 
+    * @author LQ
+    * @Describe 根据ID获取页面信息
+    * @params [id]
+    * @return com.sunsheen.cn.mombr.entity.pojo.Page || created at 2023/10/8 14:24
+    *
+    */
+    Page selectPageInfoById(String id);
+
+    List<Node> getPageTopologyNodes(List<String> idList);
+
+    List<Edge> getPageTopologyEdges(List<String> idList);
+
+    List<String> getCompPageIdsByPageIds(List<String> idList);
+
+    int updatePageMaxVersion(Page page);
+
+    int addPages(List<Page> pages);
+}

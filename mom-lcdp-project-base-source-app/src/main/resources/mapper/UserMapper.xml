@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.UserMapper">
+    <select id="findByUserID" resultType="com.sunsheen.mom.base.source.pojo.entity.User" parameterType="String">
+        select
+            a.userid,
+            a.account,
+            a.password,
+            a.orgpassword,
+            a.username,
+            a.usericon,
+            a.create_time
+        from
+            mom_br_ts_user a
+        where
+            a.userid = #{userid}
+    </select>
+
+    <select id="findByAccount" resultType="com.sunsheen.mom.base.source.pojo.entity.User" parameterType="String">
+        select
+            a.userid,
+            a.account,
+            (select GROUP_CONCAT(b.text SEPARATOR ',') from mom_br_ts_role b,mom_br_ts_user_role c where b.id=c.role_id and c.user_id=a.userid) as userRole,
+            a.password,
+            a.orgpassword,
+            a.username,
+            a.usericon,
+            a.create_time
+        from
+            mom_br_ts_user a
+        where
+            a.account = #{account}
+    </select>
+    <select id="getUserList" resultType="com.sunsheen.mom.base.source.pojo.entity.User" parameterType="java.util.Map">
+        select
+            a.userid,
+            a.account,
+            a.password,
+            a.orgpassword,
+            a.username,
+            a.usericon,
+            a.create_time
+        from
+            mom_br_ts_user a
+        <if test="user_id!=null" >
+            where a.userid=#{user_id}
+        </if>
+    </select>
+    <select id="getMembersAccount" parameterType="java.util.Map" resultType="java.lang.String">
+            select
+                a.account
+            from
+                mom_br_ts_user a
+            where
+                locate(a.userid,#{user_ids})>0
+    </select>
+
+    <insert id="addUser" parameterType="com.sunsheen.mom.base.source.pojo.entity.User">
+        insert into mom_br_ts_user (userid, account, password, orgpassword, username, usericon, create_time, email)
+        values (#{userid}, #{account}, #{password}, #{orgpassword}, #{username}, #{usericon}, now(), #{email})
+    </insert>
+
+    <update id="updateUsericon" parameterType="java.lang.String">
+        update mom_br_ts_user
+        set usericon = #{usericon}
+        where userid = #{userid}
+    </update>
+
+    <delete id="deleteUserByUserid" parameterType="java.util.List">
+        delete from mom_br_ts_user where userid in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteUserRoleByUserid" parameterType="java.util.List">
+        delete from mom_br_ts_user_role where user_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <update id="updateUserByUserid" parameterType="com.sunsheen.mom.base.source.pojo.entity.User">
+        update mom_br_ts_user
+        set account  = #{account},
+            username = #{username},
+            email    = #{email}
+        where userid = #{userid}
+    </update>
+
+    <update id="resetUserPassword" parameterType="java.lang.String">
+        update mom_br_ts_user
+        set password = #{password}
+        where userid = #{userid}
+    </update>
+
+    <select id="getUserRoleByUserRole" parameterType="java.util.Map" resultType="java.lang.Integer">
+        select count(1) from mom_br_ts_user_role where role_id = #{roleId} and user_id = #{userId}
+    </select>
+
+    <insert id="addUserRole" parameterType="java.util.Map">
+        insert into mom_br_ts_user_role (id, user_id, role_id)
+        values (#{id}, #{userId}, #{roleId})
+    </insert>
+
+    <delete id="deleteUserRole" parameterType="java.util.Map">
+        delete
+        from mom_br_ts_user_role
+        where role_id = #{roleId}
+          and user_id = #{userId}
+    </delete>
+
+    <select id="findByCondition" resultType="com.sunsheen.mom.base.source.pojo.entity.User" parameterType="java.util.Map">
+        select a.userid,
+        (select GROUP_CONCAT(b.text SEPARATOR ',') from mom_br_ts_role b,mom_br_ts_user_role c where b.id=c.role_id and c.user_id=a.userid) as
+        userRole,
+        a.account,
+        a.username,
+        a.usericon,
+        a.create_time,
+        a.email
+        from mom_br_ts_user a
+        where username like '%${condition}%'
+        or account like '%${condition}%'
+        <if test="sortBy != null and sortBy != ''">
+            order by ${sortBy} ${isAsc ? 'asc' : 'desc'}
+        </if>
+        <if test="pageIndex != null and pageSize != null">
+            limit #{pageIndex}, #{pageSize}
+        </if>
+    </select>
+</mapper>

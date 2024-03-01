@@ -28,7 +28,6 @@
         <dependency>
             <groupId>com.sunsheen.jfids.das.spring</groupId>
             <artifactId>hearken-das-spring-boot-starter</artifactId>
-            <version>${version.hearken.das.spring}</version>
         </dependency>
 
         <dependency>

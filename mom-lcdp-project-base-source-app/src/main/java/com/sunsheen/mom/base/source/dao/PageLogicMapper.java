@@ -1,0 +1,39 @@
+package com.sunsheen.mom.base.source.dao;
+
+
+import com.sunsheen.mom.base.source.pojo.PageLogic;
+import com.sunsheen.mom.base.source.pojo.entity.Edge;
+import com.sunsheen.mom.base.source.pojo.entity.Node;
+
+import java.util.List;
+
+public interface PageLogicMapper {
+    /**
+    * 
+    * @author LQ
+    * @Describe 根据ID获取页面逻辑流信息
+    * @params [id]
+    * @return com.sunsheen.cn.mombr.entity.pojo.PageLogic || created at 2023/10/8 14:29
+    *
+    */
+    PageLogic selectPageLogicInfoById(String id);
+    /**
+    * 
+    * @author LQ
+    * @Describe 根据场景单元信息获取页面逻辑流
+    * @params [unitId]
+    * @return java.util.List<com.sunsheen.cn.mombr.entity.pojo.PageLogic> || created at 2023/10/8 16:13
+    *
+    */
+    List<PageLogic> selectPageLogicListByUnitId(String unitId);
+
+    List<Node> getPagelogicTopologyNodes(List<String> idList);
+
+    List<Edge> getPagelogicTopologyEdges(List<String> idList);
+
+    List<String> getCompPagelogicIdsByPagelogicIds(List<String> idList);
+
+    int updatePageLogicMaxVersion(PageLogic pagelogic);
+
+    int addPageLogics(List<PageLogic> logics);
+}
