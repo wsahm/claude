@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -38,11 +39,21 @@ public class DevopsServiceImpl implements DevopsService {
     @Override
     public Restful build(JenkinsParamDto jenkinsParamDto) {
         Map<String, String> params = new HashMap<>();
-        params.put("PROJECT_NAME", jenkinsParamDto.getProjectName());
-        params.put("DEPLOY_VERSION", jenkinsParamDto.getDeployVersion());
-        params.put("GIT_COMMIT_ID", jenkinsParamDto.getGitCommitId());
-        params.put("ACCOUNT", jenkinsParamDto.getCreator());
-        params.put("PROJECT_DESCRIPTION", jenkinsParamDto.getDescription());
+        if (StrUtil.isNotEmpty(jenkinsParamDto.getProjectName())) {
+            params.put("PROJECT_NAME", jenkinsParamDto.getProjectName());
+        }
+        if (StrUtil.isNotEmpty(jenkinsParamDto.getDeployVersion())) {
+            params.put("DEPLOY_VERSION", jenkinsParamDto.getDeployVersion());
+        }
+        if (StrUtil.isNotEmpty(jenkinsParamDto.getGitCommitId())) {
+            params.put("GIT_COMMIT_ID", jenkinsParamDto.getGitCommitId());
+        }
+        if (StrUtil.isNotEmpty(jenkinsParamDto.getCreator())) {
+            params.put("ACCOUNT", jenkinsParamDto.getCreator());
+        }
+        if (StrUtil.isNotEmpty(jenkinsParamDto.getDescription())) {
+            params.put("PROJECT_DESCRIPTION", jenkinsParamDto.getDescription());
+        }
         return jenkinsService.buildJob(jenkinsParamDto.getProjectName(), params);
     }
 

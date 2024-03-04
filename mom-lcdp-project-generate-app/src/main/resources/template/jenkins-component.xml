@@ -19,12 +19,6 @@
                     <trim>false</trim>
                 </hudson.model.TextParameterDefinition>
                 <hudson.model.TextParameterDefinition>
-                    <name>PROJECT_DESCRIPTION</name>
-                    <description>项目描述</description>
-                    <defaultValue>${project_description}</defaultValue>
-                    <trim>false</trim>
-                </hudson.model.TextParameterDefinition>
-                <hudson.model.TextParameterDefinition>
                     <name>GIT_COMMIT_ID</name>
                     <description>git提交ID</description>
                     <defaultValue>*/master</defaultValue>
