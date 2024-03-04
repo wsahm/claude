@@ -1,5 +1,5 @@
 server:
-  port: 8082
+  port: 18080
   servlet:
     context-path: /
 application:
@@ -8,7 +8,7 @@ application:
       enabled: true
     domain: 172.18.130.106
   rpc:
-    port: 7171
+    port: 17171
 spring:
   application:
     name: 基础资源库

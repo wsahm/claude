@@ -36,7 +36,7 @@ mom:
     #endpoint-host: http://127.0.0.1:8081/mom-generate/file/
   base-source-repository:
     #远程资源库地址
-    url: http://sslq.gnway.cc:8000
+    url: http://127.0.0.1:18080
     #本地仓库地址
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   vcs:

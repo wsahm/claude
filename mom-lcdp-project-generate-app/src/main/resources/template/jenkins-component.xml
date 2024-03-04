@@ -115,8 +115,15 @@
         <hudson.tasks.Shell>
             <command>
                 <![CDATA[
-                    #将应用上传到注册中心的应用管理
-                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -F "version=${DEPLOY_VERSION}#${BUILD_NUMBER}" -F "typeId=${PROJECT_TYPE_ID}" -F "type=${PROJECT_TYPE_NAME}" -F "state=1" -F "id=${GIT_COMMIT}" -F "account=${ACCOUNT}" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
+                    #将maven坐标信息上传到基础资源库
+                    curl --location --request PUT 'http://${MOM_WEB_URL}/base-source/maven' \
+                    --header 'Content-Type: application/json' \
+                    --data '{
+                        "original":"pro",
+                        "groupId":"'"${POM_GROUPID}"'",
+                        "artifactId":"'"${POM_ARTIFACTID}"'",
+                        "version":"'"${POM_VERSION}"'"
+                    }'
                    ]]>
             </command>
             <configuredLocalRules/>

@@ -1,14 +1,18 @@
-package com.sunsheen.mom.generate.pojo.dto;
+package com.sunsheen.mom.common.pojo.dto;
 
 import lombok.Data;
 
 @Data
 public class MavenDto {
 
+    /**
+     * 来源
+     */
+    private String original;
+
     private String groupId;
 
     private String artifactId;
 
     private String version;
-
 }

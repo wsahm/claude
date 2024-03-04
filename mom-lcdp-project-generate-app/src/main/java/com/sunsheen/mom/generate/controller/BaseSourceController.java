@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.service.BaseSourceService;
@@ -53,8 +53,14 @@ public class BaseSourceController {
     }
 
     @Operation(summary = "上传MAVEN坐标")
-    @PostMapping("maven")
+    @PutMapping("maven")
     public Restful maven(@RequestBody MavenDto mavenDto) {
         return baseSourceService.maven(mavenDto);
+    }
+
+    @Operation(summary = "获取坐标信息")
+    @GetMapping("maven")
+    public Restful getMaven() {
+        return baseSourceService.getMaven();
     }
 }

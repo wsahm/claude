@@ -31,7 +31,7 @@ public class JenkinsDeployXmlTemplateStrategy implements TemplateStrategy {
     public String replace(String content, BaseMetadata projectCreateDto, String... params) {
         String restPort = environment.getProperty("local.server.port");
         String restfulPrefix = environment.getProperty("server.servlet.context-path");
-        String projectUrl = NetUtil.getLocalhostStr() + ":" + restPort + restfulPrefix;
+        String projectUrl = "http://" + NetUtil.getLocalhostStr() + ":" + restPort + restfulPrefix;
         content = content.replace("${project_description}", projectCreateDto.getDescription())
                 .replace("${default_mom_web_url}", projectUrl)
                 .replace("${project_name}", projectCreateDto.getProjectName())

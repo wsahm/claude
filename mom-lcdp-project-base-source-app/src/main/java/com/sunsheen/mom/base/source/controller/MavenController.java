@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.pojo.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.base.source.service.MavenService;
 import com.sunsheen.mom.base.source.utils.Result;
 import org.springframework.web.bind.annotation.*;

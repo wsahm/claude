@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.pojo.entity;
+package com.sunsheen.mom.common.pojo.entity;
 
 import lombok.Data;
 

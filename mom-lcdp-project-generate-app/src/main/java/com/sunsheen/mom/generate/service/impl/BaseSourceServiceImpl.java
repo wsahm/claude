@@ -3,8 +3,9 @@ package com.sunsheen.mom.generate.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.pojo.dto.MavenDto;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
@@ -93,7 +94,18 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful maven(MavenDto mavenDto) {
+        ResponseEntity<BaseSourceResponse<Object>> result = baseSourceApi.uploadMaven(mavenDto);
+        if (result.getBody().getCode() == 200) {
+            return Restful.builder().msg("上传坐标信息成功!").build();
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("上传坐标信息失败!").build();
+        }
+    }
 
-        return Restful.builder().build();
+    @Override
+    public Restful getMaven() {
+        ResponseEntity<BaseSourceResponse<List<Maven>>> result = baseSourceApi.getMaven();
+        List<Maven> list = result.getBody().getData();
+        return Restful.builder().msg("获取坐标信息成功!").data(list).build();
     }
 }
