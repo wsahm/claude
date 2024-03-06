@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
+import com.sunsheen.mom.common.exception.ProjectCreateException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -42,7 +43,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
     }
 
     @Override
-    public Restful createProject(ProjectCreateDto projectCreateDto) {
+    public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProCreateMetadata proCreateMetadata = BeanUtil.copyProperties(projectCreateDto, ProCreateMetadata.class);
         String projectName = proCreateMetadata.getProjectName();
         //初始化版本管理

@@ -4,8 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -44,7 +44,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
     }
 
     @Override
-    public  Restful createProject(ProjectCreateDto projectCreateDto) {
+    public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         BaseProjectMetadata baseProjectMetadata = BeanUtil.copyProperties(projectCreateDto, BaseProjectMetadata.class);
         String projectName = baseProjectMetadata.getProjectName();
         // 创建工程结构
@@ -60,5 +60,6 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
         return Restful.builder().msg("工程目录创建成功").build();
+
     }
 }

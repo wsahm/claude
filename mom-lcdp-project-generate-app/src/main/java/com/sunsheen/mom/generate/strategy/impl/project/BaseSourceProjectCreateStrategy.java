@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ZipUtil;
+import com.sunsheen.mom.common.exception.ProjectCreateException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
@@ -65,7 +66,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     }
 
     @Override
-    public  Restful createProject(ProjectCreateDto projectCreateDto) {
+    public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProjectBaseSourceMetadata projectBaseSourceMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSourceMetadata.class);
         String projectName = projectBaseSourceMetadata.getProjectName();
         // 下载所选择的基础资源

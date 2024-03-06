@@ -14,15 +14,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Restful> handleException(Exception e) {
         // 处理所有异常类型的方法
         e.printStackTrace();
-        Restful restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).data(e.fillInStackTrace()).build();
+        Restful restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).msg("服务错误").data(e.getMessage()).build();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(restful);
     }
 
     @ExceptionHandler(RuntimeException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ResponseEntity<Restful> handlerDasCustomException(RuntimeException e) {
+        e.printStackTrace();
+        Restful restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).msg("服务错误").data(e.getMessage()).build();
         // 处理自定义异常类型的方法
-        Restful restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).msg(e.getMessage()).data(e.fillInStackTrace()).build();
         return ResponseEntity.badRequest().body(restful);
     }
 }

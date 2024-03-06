@@ -13,6 +13,7 @@ import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.exception.ProjectCreateException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -117,12 +118,36 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
-        File projectFile = Paths.get(rootPath, projectCreateDto.getProjectName()).toFile();
-        if (projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectCreateDto.getProjectName() + "]工程已存在").build();
+        String projectName = projectCreateDto.getProjectName();
+        Restful restful = projectExist(projectName);
+        if (restful.getCode() == Restful.CODE_ERROR) {
+            return restful;
         }
+
         CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(), CreateProjectStrategy.class);
-        return createProjectStrategy.createProject(projectCreateDto);
+        try {
+            restful = createProjectStrategy.createProject(projectCreateDto);
+        } catch (RuntimeException e) {
+            delete(projectName);
+            throw new ProjectCreateException(e.getMessage(), e.fillInStackTrace());
+        }
+        return restful;
+    }
+
+    private Restful projectExist(String projectName) {
+        File projectFile = Paths.get(rootPath, projectName).toFile();
+        if (projectFile.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("代码仓库[" + projectName + "]工程已存在").build();
+        }
+        Restful<Boolean> r1 = jenkinsService.isJobExist(projectName);
+        if (r1.getData()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("Git[" + projectName + "]工程已存在").build();
+        }
+        Restful<Boolean> r2 = repositoryService.isReposExist(projectName);
+        if (r2.getData()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("Jenkins[" + projectName + "]工程已存在").build();
+        }
+        return Restful.builder().build();
     }
 
     @Override
