@@ -6,10 +6,11 @@ import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.service.UserService;
 import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.http.HttpServletResponse;
+import org.checkerframework.checker.units.qual.A;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -18,8 +19,9 @@ import java.util.Map;
 @CrossOrigin
 @RequestMapping(path = "/api/user")
 public class UserController {
-    @Resource
+    @Autowired
     private UserService userService;
+
 
     @UserLoginToken
     @GetMapping("/isAccountExist")

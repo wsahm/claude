@@ -9,10 +9,10 @@ import com.sunsheen.mom.base.source.pojo.entity.Comment;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 

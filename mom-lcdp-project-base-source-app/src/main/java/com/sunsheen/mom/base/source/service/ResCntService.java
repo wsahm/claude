@@ -2,9 +2,9 @@ package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.dao.ResCntMapper;
 import com.sunsheen.mom.base.source.pojo.entity.ResCnt;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
 
 @Service
 public class ResCntService {

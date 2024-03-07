@@ -5,7 +5,6 @@ import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.lang.tree.TreeNodeConfig;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.extra.servlet.ServletUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -18,6 +17,8 @@ import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 import io.micrometer.common.util.StringUtils;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
@@ -25,8 +26,6 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.util.*;
@@ -108,7 +107,7 @@ public class CompService {
         Integer count = compMapper.selectCompPageMaxVersionCount();
         resultMap.put("count", count);
         List<CompPage> compPageList = new ArrayList<>();
-        if(StringUtils.isNotEmpty(condition)) {
+        if (StringUtils.isNotEmpty(condition)) {
             // 获取最大版本节点的ID
             String id = compMapper.getMaxVersionPageNodeId();
             String[] ids = id != null ? id.split(",") : null;
@@ -120,8 +119,8 @@ public class CompService {
                     compPageList = new ArrayList<>(new LinkedHashSet<>(compPageList));
                 }
             }
-        }else{
-            compPageList=compMapper.selectCompPageList();
+        } else {
+            compPageList = compMapper.selectCompPageList();
         }
         // config可以配置属性字段名和排序等等
         TreeNodeConfig config = new TreeNodeConfig();
@@ -160,7 +159,7 @@ public class CompService {
         }
         List<String> subCompTypeIdList = compMapper.selectSubCompTypeIdById(paramMap.get("pageType").toString());
         paramMap.put("pageType", subCompTypeIdList);
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompPage> compPageList = compMapper.selectCompPageMaxVersion(paramMap);
         if (compPageList != null && !compPageList.isEmpty()) {
             paramMap.remove("pageIndex");
@@ -189,7 +188,7 @@ public class CompService {
         } else {
             paramMap.put("pageType", subCompTypeIdList);
         }
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompPage> compPageList = compMapper.selectCompPageByCondition(paramMap);
         if (compPageList != null && !compPageList.isEmpty()) {
             paramMap.remove("pageIndex");
@@ -265,10 +264,10 @@ public class CompService {
 
     // 删除页面组件
     public Result deleteCompPage(JSONObject paramJson) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "删除失败", null);
         List<String> idList = (List<String>) paramJson.get("ids");
         if (idList == null) {
@@ -300,12 +299,12 @@ public class CompService {
 
     // 修改页面组件
     public Result updateCompPage(Map<String, Object> paramMap, HttpServletRequest request) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "修改失败", null);
-        User user= TokenUtil.getTokenUser();
+        User user = TokenUtil.getTokenUser();
         if (user == null) {
             result.setMsg("用户为空，请检查Token");
             return result;
@@ -316,7 +315,7 @@ public class CompService {
         }
         String ipAddress = request.getRemoteAddr();
         paramMap.put("lastEditIp", ipAddress);
-        paramMap.put("lastEditBy",user.getUserid());
+        paramMap.put("lastEditBy", user.getUserid());
         // 新增日志（动态）信息
         Log log = new Log();
         log.setLogId(IdUtil.getSnowflakeNextIdStr());
@@ -329,7 +328,7 @@ public class CompService {
             log.setLogContent("修改页面组件名称为：" + paramMap.get("pageName"));
             int i = compMapper.updateCompPageName(paramMap);
             int j = logMapper.insertLog(log);
-            if (i <= 0 ) {
+            if (i <= 0) {
                 return result;
             }
             if (j <= 0) {
@@ -340,7 +339,7 @@ public class CompService {
             log.setLogContent("修改页面组件描述为：" + paramMap.get("pageDesc"));
             int i = compMapper.updateCompPageDesc(paramMap);
             int j = logMapper.insertLog(log);
-            if (i <= 0 ) {
+            if (i <= 0) {
                 return result;
             }
             if (j <= 0) {
@@ -351,7 +350,7 @@ public class CompService {
             log.setLogContent("修改页面组件名称为：" + paramMap.get("pageName") + "，修改页面组件描述为：" + paramMap.get("pageDesc"));
             int i = compMapper.updateCompPageNameAndDesc(paramMap);
             int j = logMapper.insertLog(log);
-            if (i <= 0 ) {
+            if (i <= 0) {
                 return result;
             }
             if (j <= 0) {
@@ -380,14 +379,14 @@ public class CompService {
     // 查询页面组件拓扑图
     public Result getCompPageTopologyMap(String compPageId) {
         Result result = new Result(500, "查询失败", null);
-        TopologyMap topologyMap=new TopologyMap();
+        TopologyMap topologyMap = new TopologyMap();
         try {
             topologyMap.setNodes(compMapper.getCompPageTopologyNodes(compPageId));
             topologyMap.setEdges(compMapper.getCompPageTopologyEdges(compPageId));
             result.setData(topologyMap);
             result.setCode(200);
             result.setMsg("查询成功");
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             result.setMsg(e.getMessage());
         }
@@ -479,7 +478,7 @@ public class CompService {
         }
         List<String> subCompTypeIdList = compMapper.selectSubCompTypeIdById(paramMap.get("pagelogictpId").toString());
         paramMap.put("pagelogictpId", subCompTypeIdList);
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompPagelogic> compPagelogicList = compMapper.selectCompPagelogicMaxVersion(paramMap);
         if (compPagelogicList != null && !compPagelogicList.isEmpty()) {
             result.setCode(200);
@@ -501,7 +500,7 @@ public class CompService {
         } else {
             paramMap.put("pagelogictpId", subCompTypeIdList);
         }
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompPagelogic> compPagelogicList = compMapper.selectCompPagelogicByCondition(paramMap);
         if (compPagelogicList != null && !compPagelogicList.isEmpty()) {
             paramMap.remove("pageIndex");
@@ -583,8 +582,7 @@ public class CompService {
             result.setMsg("用户为空，请检查Token");
             return result;
         }
-        if (!paramJson.containsKey("libId") || paramJson.get("libId") == null || "".equals(paramJson.get("libId"))
-                || !paramJson.containsKey("commContent") || paramJson.get("commContent") == null || "".equals(paramJson.get("commContent"))) {
+        if (!paramJson.containsKey("libId") || paramJson.get("libId") == null || "".equals(paramJson.get("libId")) || !paramJson.containsKey("commContent") || paramJson.get("commContent") == null || "".equals(paramJson.get("commContent"))) {
             result.setMsg("参数需要包含libId与commContent且不能为空");
             return result;
         }
@@ -605,10 +603,10 @@ public class CompService {
 
     // 删除页面逻辑流构件
     public Result deleteCompPagelogic(JSONObject paramJson) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "删除失败", null);
         List<String> idList = (List<String>) paramJson.get("ids");
         if (idList == null) {
@@ -649,12 +647,12 @@ public class CompService {
 
     // 修改页面逻辑流构件
     public Result updateCompPagelogic(Map<String, Object> paramMap, HttpServletRequest request) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "修改失败", null);
-        User user= TokenUtil.getTokenUser();
+        User user = TokenUtil.getTokenUser();
         if (user == null) {
             result.setMsg("用户为空，请检查Token");
             return result;
@@ -665,7 +663,7 @@ public class CompService {
         }
         String ipAddress = request.getRemoteAddr();
         paramMap.put("lastEditIp", ipAddress);
-        paramMap.put("lastEditBy",user.getUserid());
+        paramMap.put("lastEditBy", user.getUserid());
         // 新增日志（动态）信息
         Log log = new Log();
         log.setLogId(IdUtil.getSnowflakeNextIdStr());
@@ -734,14 +732,14 @@ public class CompService {
     // 查询页面逻辑流构件拓扑图
     public Result getCompPagelogicTopologyMap(String compPagelogicId) {
         Result result = new Result(500, "查询失败", null);
-        TopologyMap topologyMap=new TopologyMap();
+        TopologyMap topologyMap = new TopologyMap();
         try {
             topologyMap.setNodes(compMapper.getCompPagelogicTopologyNodes(compPagelogicId));
             topologyMap.setEdges(compMapper.getCompPagelogicTopologyEdges(compPagelogicId));
             result.setData(topologyMap);
             result.setCode(200);
             result.setMsg("查询成功");
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             result.setMsg(e.getMessage());
         }
@@ -819,7 +817,7 @@ public class CompService {
         }
         List<String> subCompTypeIdList = compMapper.selectSubCompTypeIdById(paramMap.get("busilogictpId").toString());
         paramMap.put("busilogictpId", subCompTypeIdList);
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompBusilogic> compBusilogicList = compMapper.selectCompBusilogicMaxVersion(paramMap);
         if (compBusilogicList != null && !compBusilogicList.isEmpty()) {
             result.setCode(200);
@@ -841,7 +839,7 @@ public class CompService {
         } else {
             paramMap.put("busilogictpId", subCompTypeIdList);
         }
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompBusilogic> compBusilogicList = compMapper.selectCompBusilogicByCondition(paramMap);
         if (compBusilogicList != null && !compBusilogicList.isEmpty()) {
             paramMap.remove("pageIndex");
@@ -923,8 +921,7 @@ public class CompService {
             result.setMsg("用户为空，请检查Token");
             return result;
         }
-        if (!paramJson.containsKey("libId") || paramJson.get("libId") == null || "".equals(paramJson.get("libId"))
-                || !paramJson.containsKey("commContent") || paramJson.get("commContent") == null || "".equals(paramJson.get("commContent"))) {
+        if (!paramJson.containsKey("libId") || paramJson.get("libId") == null || "".equals(paramJson.get("libId")) || !paramJson.containsKey("commContent") || paramJson.get("commContent") == null || "".equals(paramJson.get("commContent"))) {
             result.setMsg("参数需要包含libId与commContent且不能为空");
             return result;
         }
@@ -945,10 +942,10 @@ public class CompService {
 
     // 删除业务逻辑流构件
     public Result deleteCompBusilogic(JSONObject paramJson) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "删除失败", null);
         List<String> idList = (List<String>) paramJson.get("ids");
         if (idList == null) {
@@ -980,12 +977,12 @@ public class CompService {
 
     // 修改业务逻辑流构件
     public Result updateCompBusilogic(Map<String, Object> paramMap, HttpServletRequest request) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "修改失败", null);
-        User user= TokenUtil.getTokenUser();
+        User user = TokenUtil.getTokenUser();
         if (user == null) {
             result.setMsg("用户为空，请检查Token");
             return result;
@@ -996,7 +993,7 @@ public class CompService {
         }
         String ipAddress = request.getRemoteAddr();
         paramMap.put("lastEditIp", ipAddress);
-        paramMap.put("lastEditBy",user.getUserid());
+        paramMap.put("lastEditBy", user.getUserid());
         // 新增日志（动态）信息
         Log log = new Log();
         log.setLogId(IdUtil.getSnowflakeNextIdStr());
@@ -1061,14 +1058,14 @@ public class CompService {
     // 查询业务逻辑流构件拓扑图
     public Result getCompBusilogicTopologyMap(String compBusilogicId) {
         Result result = new Result(500, "查询失败", null);
-        TopologyMap topologyMap=new TopologyMap();
+        TopologyMap topologyMap = new TopologyMap();
         try {
             topologyMap.setNodes(compMapper.getCompBusilogicTopologyNodes(compBusilogicId));
             topologyMap.setEdges(compMapper.getCompBusilogicTopologyEdges(compBusilogicId));
             result.setData(topologyMap);
             result.setCode(200);
             result.setMsg("查询成功");
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             result.setMsg(e.getMessage());
         }
@@ -1147,7 +1144,7 @@ public class CompService {
         }
         List<String> subCompTypeIdList = compMapper.selectSubCompTypeIdById(paramMap.get("servtpId").toString());
         paramMap.put("servtpId", subCompTypeIdList);
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompServ> compServList = compMapper.selectCompServMaxVersion(paramMap);
         if (compServList != null && !compServList.isEmpty()) {
             result.setCode(200);
@@ -1169,7 +1166,7 @@ public class CompService {
         } else {
             paramMap.put("servtpId", subCompTypeIdList);
         }
-        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int)paramMap.get("pageSize") * ((int)paramMap.get("pageIndex") - 1));
+        paramMap.put("pageIndex", paramMap.get("pageIndex") == null ? null : (int) paramMap.get("pageSize") * ((int) paramMap.get("pageIndex") - 1));
         List<CompServ> compServList = compMapper.selectCompServByCondition(paramMap);
         if (compServList != null && !compServList.isEmpty()) {
             paramMap.remove("pageIndex");
@@ -1251,8 +1248,7 @@ public class CompService {
             result.setMsg("用户为空，请检查Token");
             return result;
         }
-        if (!paramJson.containsKey("libId") || paramJson.get("libId") == null || "".equals(paramJson.get("libId"))
-                || !paramJson.containsKey("commContent") || paramJson.get("commContent") == null || "".equals(paramJson.get("commContent"))) {
+        if (!paramJson.containsKey("libId") || paramJson.get("libId") == null || "".equals(paramJson.get("libId")) || !paramJson.containsKey("commContent") || paramJson.get("commContent") == null || "".equals(paramJson.get("commContent"))) {
             result.setMsg("参数需要包含libId与commContent且不能为空");
             return result;
         }
@@ -1273,10 +1269,10 @@ public class CompService {
 
     // 删除服务构件
     public Result deleteCompServ(JSONObject paramJson) throws Exception {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "删除失败", null);
         List<String> idList = (List<String>) paramJson.get("ids");
         if (idList == null) {
@@ -1308,12 +1304,12 @@ public class CompService {
 
     // 修改服务构件
     public Result updateCompServ(Map<String, Object> paramMap, HttpServletRequest request) {
-        transactionDefinition=new DefaultTransactionDefinition();
+        transactionDefinition = new DefaultTransactionDefinition();
         //创建新的事务
         transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        transactionStatus=transactionManager.getTransaction(transactionDefinition);
+        transactionStatus = transactionManager.getTransaction(transactionDefinition);
         Result result = new Result(500, "修改失败", null);
-        User user= TokenUtil.getTokenUser();
+        User user = TokenUtil.getTokenUser();
         if (user == null) {
             result.setMsg("用户为空，请检查Token");
             return result;
@@ -1324,7 +1320,7 @@ public class CompService {
         }
         String ipAddress = request.getRemoteAddr();
         paramMap.put("lastEditIp", ipAddress);
-        paramMap.put("lastEditBy",user.getUserid());
+        paramMap.put("lastEditBy", user.getUserid());
         // 新增日志（动态）信息
         Log log = new Log();
         log.setLogId(IdUtil.getSnowflakeNextIdStr());
@@ -1389,14 +1385,14 @@ public class CompService {
     // 查询服务构件拓扑图
     public Result getCompServTopologyMap(String compServId) {
         Result result = new Result(500, "查询失败", null);
-        TopologyMap topologyMap=new TopologyMap();
+        TopologyMap topologyMap = new TopologyMap();
         try {
             topologyMap.setNodes(compMapper.getCompServTopologyNodes(compServId));
             topologyMap.setEdges(compMapper.getCompServTopologyEdges(compServId));
             result.setData(topologyMap);
             result.setCode(200);
             result.setMsg("查询成功");
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             result.setMsg(e.getMessage());
         }

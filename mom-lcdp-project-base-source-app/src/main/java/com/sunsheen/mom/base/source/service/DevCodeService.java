@@ -1,7 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.extra.servlet.ServletUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
@@ -16,13 +15,13 @@ import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.HashMap;

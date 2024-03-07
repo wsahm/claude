@@ -15,12 +15,12 @@ import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.HashMap;

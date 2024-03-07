@@ -4,21 +4,22 @@ import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.DomnType;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.service.DomainService;
+import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.SneakyThrows;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import com.sunsheen.mom.base.source.utils.Result;
 
-import javax.annotation.Resource;
 import java.util.Map;
 
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/api/domain/")
 public class DomainController {
-    @Resource
-    private DomainService domainService;
     private Result result;
+
+    @Autowired
+    private DomainService domainService;
 
     /**
      * @return void || created at 2023/7/4 11:17
@@ -66,7 +67,7 @@ public class DomainController {
     @GetMapping("/selectDomainByDomnStyp")
     public Result selectDomainByDomnStyp(@RequestParam("domnStyp") String domnStyp, String condition) {
         try {
-            return domainService.selectDomainByDomnStyp(domnStyp,condition);
+            return domainService.selectDomainByDomnStyp(domnStyp, condition);
         } catch (Exception e) {
             e.printStackTrace();
             return result.setErr(e.getMessage());
@@ -90,6 +91,7 @@ public class DomainController {
             return result.setErr(e.getMessage());
         }
     }
+
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:53
      * @author LQ
@@ -106,6 +108,7 @@ public class DomainController {
             return result.setErr(e.getMessage());
         }
     }
+
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:53
      * @author LQ
@@ -113,7 +116,7 @@ public class DomainController {
      * @params [domain, request]
      */
     @UserLoginToken
-    @RequestMapping(value = "/edit",method = RequestMethod.PATCH)
+    @RequestMapping(value = "/edit", method = RequestMethod.PATCH)
     public Result updateDomain(@RequestBody Domain domain, HttpServletRequest request) {
         try {
             return domainService.updateDomain(domain, request);
@@ -193,6 +196,7 @@ public class DomainController {
             return result.setErr(e.getMessage());
         }
     }
+
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:49
      * @author LQ
@@ -204,9 +208,9 @@ public class DomainController {
     public Result editDomnType(@RequestBody DomnType domnType) {
         result = new Result();
         try {
-            if(domainService.editDomnType(domnType)) {
+            if (domainService.editDomnType(domnType)) {
                 return result.setOk(true);
-            }else{
+            } else {
                 return result.setErr("编辑失败");
             }
         } catch (Exception e) {
@@ -214,6 +218,7 @@ public class DomainController {
             return result.setErr(e.getMessage());
         }
     }
+
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/9/27 9:49
      * @author LQ
@@ -225,9 +230,9 @@ public class DomainController {
     public Result delDomnType(@RequestParam String code) {
         result = new Result();
         try {
-            if(domainService.delDomnType(code)) {
+            if (domainService.delDomnType(code)) {
                 return result.setOk(true);
-            }else{
+            } else {
                 return result.setErr("删除失败");
             }
         } catch (Exception e) {

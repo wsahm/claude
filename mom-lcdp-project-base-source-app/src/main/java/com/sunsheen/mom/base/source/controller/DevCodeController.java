@@ -3,20 +3,22 @@ package com.sunsheen.mom.base.source.controller;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.service.DevCodeService;
+import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import com.sunsheen.mom.base.source.utils.Result;
 
-import javax.annotation.Resource;
 import java.util.Map;
 
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/devCode")
 public class DevCodeController {
-    @Resource
+
+
+    @Autowired
     private DevCodeService devCodeService;
 
     @UserLoginToken

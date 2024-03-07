@@ -11,9 +11,9 @@ import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.SneakyThrows;
 import org.apache.tomcat.util.http.fileupload.IOUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.PrintWriter;
@@ -26,60 +26,57 @@ import java.util.Map;
 @CrossOrigin
 @RequestMapping(path = "/api/down/")
 public class DownloadController {
-    @Resource
-    private UtilAndBeanFactory utilAndBeanFactory;
-    @Resource
-    private CommonParameterCfg parameterCfg;
-
-    @Resource
-    private DownLoadService downLoadService;
+    @Autowired
+    private  UtilAndBeanFactory utilAndBeanFactory;
+    @Autowired
+    private  CommonParameterCfg parameterCfg;
+    @Autowired
+    private  DownLoadService downLoadService;
     private Result result;
 
-    private final static String ZIP_SUFFIX=".hpk";
+    private final static String ZIP_SUFFIX = ".hpk";
 
     /**
-     *
+     * @return void || created at 2023/7/4 11:17
      * @author LQ
      * @Describe Minio的对象文件下载
      * @params [fileName, response]
-     * @return void || created at 2023/7/4 11:17
-     *
      */
     @GetMapping(value = "/file")
     @SneakyThrows(Exception.class)
-    public void download(@RequestParam("resType") String resType,@RequestParam("id") String id, HttpServletResponse response) {
+    public void download(@RequestParam("resType") String resType, @RequestParam("id") String id, HttpServletResponse response) {
         response.setCharacterEncoding("gb2312");
-        result=new Result();
+        result = new Result();
 
         try {
-            String fileName=downLoadService.getNameByTypeAndId(id,resType);
-            if(StrUtil.isEmpty(fileName)){
-                PrintWriter writer=response.getWriter();
-                writer.write(String.format("ID【%s】信息有误，请检查或联系管理员",id));
+            String fileName = downLoadService.getNameByTypeAndId(id, resType);
+            if (StrUtil.isEmpty(fileName)) {
+                PrintWriter writer = response.getWriter();
+                writer.write(String.format("ID【%s】信息有误，请检查或联系管理员", id));
                 writer.flush();
                 writer.close();
             }
-            List<TreeData>  treeDataList=downLoadService.getTreeDataByTypeAndId(id,resType);
+            List<TreeData> treeDataList = downLoadService.getTreeDataByTypeAndId(id, resType);
             //如果为场景，则下载其下所有的场景单元
-            if(ResLibType.SCENE.toString().equals(resType)){
+            if (ResLibType.SCENE.toString().equals(resType)) {
                 treeDataList.addAll(downLoadService.getUnitTreeDataBySceneId(id));
             }
-            Map millsToCodeMap=new HashMap();
+            Map millsToCodeMap = new HashMap();
             //每一层树添加并修改文件名中的时间戳
 //            downLoadService.addTimeMillsToCodeOrStorePath(treeDataList,millsToCodeMap);
             //文件路径不存在则创建路径
-            File filepath=new File(parameterCfg.getAnalysisTmpPath());
-            if(!filepath.exists()){
+            File filepath = new File(parameterCfg.getAnalysisTmpPath());
+            if (!filepath.exists()) {
                 filepath.mkdirs();
             }
-            File tempFile=File.createTempFile(fileName.substring(0,fileName.length()-11),ZIP_SUFFIX, filepath);
+            File tempFile = File.createTempFile(fileName.substring(0, fileName.length() - 11), ZIP_SUFFIX, filepath);
             //往临时文件里面压缩
-            File downFile=downLoadService.getZipFilesFis(treeDataList,millsToCodeMap,tempFile);
+            File downFile = downLoadService.getZipFilesFis(treeDataList, millsToCodeMap, tempFile);
 
 //        File downFile=downLoadService.getZipFis(fileName,resType);
             //向上的目录
-            FileInputStream fis=new FileInputStream(downFile);
-            fileName=fileName.substring(fileName.lastIndexOf("/")+1,fileName.length()-10)+downFile.getName().substring(downFile.getName().length()-4);
+            FileInputStream fis = new FileInputStream(downFile);
+            fileName = fileName.substring(fileName.lastIndexOf("/") + 1, fileName.length() - 10) + downFile.getName().substring(downFile.getName().length() - 4);
 
             response.setContentType("application/octet-stream");
             response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileName, "UTF-8"));
@@ -87,20 +84,20 @@ public class DownloadController {
             fis.close();
             FileUtil.del(tempFile);
             response.getOutputStream().close();
-            downLoadService.downLoadCnt(id,resType);
-        }catch (Exception e){
+            downLoadService.downLoadCnt(id, resType);
+        } catch (Exception e) {
             e.printStackTrace();
-            if(e.getMessage().contains("The specified key does not exist.")) {
+            if (e.getMessage().contains("The specified key does not exist.")) {
                 result.setErr("资源不存在，请检查或联系管理员");
-            }else{
+            } else {
                 result.setErr(e.getMessage());
             }
-            PrintWriter writer=response.getWriter();
+            PrintWriter writer = response.getWriter();
             writer.write(result.toString());
             writer.flush();
             writer.close();
 
         }
     }
-    
+
 }

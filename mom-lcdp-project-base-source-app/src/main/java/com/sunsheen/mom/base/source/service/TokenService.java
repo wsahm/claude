@@ -1,13 +1,12 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
+import com.sunsheen.mom.base.source.pojo.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.sunsheen.mom.base.source.pojo.entity.User;
 
 import java.util.Date;
 

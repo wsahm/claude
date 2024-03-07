@@ -4,23 +4,23 @@ import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.service.LibTdlService;
 import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
 import java.util.Map;
 
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/api/libTdl")
 public class LibTdlController {
-    @Resource
+    @Autowired
     private LibTdlService libTdlService;
 
-//    @UserLoginToken
+
+    //    @UserLoginToken
     @PostMapping("/uploadLibTdl")
-    public Result uploadLibTdl(@RequestParam("libCode") String libCode, @RequestParam("file") MultipartFile file,
-                               @RequestParam(value = "compImg",required = false) MultipartFile compImg, HttpServletRequest request){
+    public Result uploadLibTdl(@RequestParam("libCode") String libCode, @RequestParam("file") MultipartFile file, @RequestParam(value = "compImg", required = false) MultipartFile compImg, HttpServletRequest request) {
         return libTdlService.uploadLibTdl(libCode, file, compImg, request);
     }
 
@@ -29,7 +29,7 @@ public class LibTdlController {
     public Result submitLibTdl(@RequestBody Map<String, Object> idMap, HttpServletRequest request) throws Exception {
         try {
             return libTdlService.submitLibTdl(idMap, request);
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             return new Result().setErr(e.getMessage());
         }

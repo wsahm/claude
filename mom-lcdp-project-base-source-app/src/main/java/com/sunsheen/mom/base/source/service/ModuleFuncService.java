@@ -4,9 +4,9 @@ import cn.hutool.core.util.IdUtil;
 import com.sunsheen.mom.base.source.dao.ModuleFuncMapper;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
 import com.sunsheen.mom.base.source.utils.Result;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

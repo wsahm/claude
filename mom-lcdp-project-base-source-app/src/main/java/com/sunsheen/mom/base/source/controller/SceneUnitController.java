@@ -12,9 +12,9 @@ import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.Result;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.io.ByteArrayInputStream;
 import java.util.Arrays;
 import java.util.List;
@@ -26,12 +26,13 @@ import java.util.List;
 @CrossOrigin
 @RequestMapping(path = "/api/unit")
 public class SceneUnitController {
-    @Resource
+    @Autowired
     private SceneUnitService sceneUnitService;
-    @Resource
+    @Autowired
     private MinIoClientConfig clientConfig;
     private MinIOUtils minIOUtils;
     Result result;
+
 
     @RequestMapping("/init")
     public Result initSceneUnitMinio() {

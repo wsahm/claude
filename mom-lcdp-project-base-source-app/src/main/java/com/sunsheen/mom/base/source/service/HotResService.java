@@ -3,9 +3,9 @@ package com.sunsheen.mom.base.source.service;
 import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.mom.base.source.dao.HotResMapper;
 import com.sunsheen.mom.base.source.pojo.entity.HotRes;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
 import java.util.List;
 
 @Service

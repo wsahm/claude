@@ -6,17 +6,18 @@ import com.sunsheen.mom.base.source.service.FuncServService;
 import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.Map;
 
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/funcServ")
 public class FuncServController {
-    @Resource
+    @Autowired
     private FuncServService funcServService;
+
 
     @UserLoginToken
     @GetMapping("/count")

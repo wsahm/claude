@@ -5,9 +5,9 @@ import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.entity.DataModelMain;
 import com.sunsheen.mom.base.source.service.DataModelService;
 import com.sunsheen.mom.base.source.utils.Result;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -15,9 +15,11 @@ import java.util.Map;
 @CrossOrigin
 @RequestMapping(path = "/api/data/model")
 public class DataModelController {
-    @Resource
-    private DataModelService dataModelService;
     private Result result;
+
+    @Autowired
+    private DataModelService dataModelService;
+
 
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/10/20 16:34

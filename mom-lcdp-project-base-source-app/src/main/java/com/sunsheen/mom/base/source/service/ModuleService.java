@@ -14,6 +14,7 @@ import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncPurview;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncView;
 import com.sunsheen.mom.base.source.pojo.entity.Module;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
+import jakarta.annotation.Resource;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
@@ -24,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import com.sunsheen.mom.base.source.utils.Result;
 
-import javax.annotation.Resource;
 import java.util.*;
 
 @Service

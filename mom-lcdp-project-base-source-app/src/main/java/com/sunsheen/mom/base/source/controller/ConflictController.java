@@ -5,11 +5,11 @@ import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
 import com.sunsheen.mom.base.source.service.AnalysisResService;
 import com.sunsheen.mom.base.source.service.ConflictService;
 import com.sunsheen.mom.base.source.service.ToDoListService;
-import lombok.SneakyThrows;
-import org.springframework.web.bind.annotation.*;
 import com.sunsheen.mom.base.source.utils.Result;
+import lombok.SneakyThrows;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,13 +17,18 @@ import java.util.List;
 @CrossOrigin
 @RequestMapping(path = "/api/conf/")
 public class ConflictController {
-    @Resource
-    private ConflictService conflictService;
     private Result result;
-    @Resource
+
+    @Autowired
+    private ConflictService conflictService;
+
+    @Autowired
     private AnalysisResService analysisResService;
-    @Resource
+
+    @Autowired
     private ToDoListService toDoListService;
+
+
     /**
      * 根据临时库ID获取冲突信息列表
      *
@@ -43,16 +48,14 @@ public class ConflictController {
     }
 
     /**
-    * 
-    * @author LQ
-    * @Describe 确认入库接口（解析并同步入库）
-    * @params [conflicts]
-    * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/8/28 14:22
-    *
-    */
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/8/28 14:22
+     * @author LQ
+     * @Describe 确认入库接口（解析并同步入库）
+     * @params [conflicts]
+     */
     @RequestMapping(value = "/inlib", method = RequestMethod.POST)
     @SneakyThrows(Exception.class)
-    public Result getConflictList(@RequestBody List<Conflict> conflicts,String templibId) {
+    public Result getConflictList(@RequestBody List<Conflict> conflicts, String templibId) {
         result = new Result();
         try {
             List<String> ids = new ArrayList<>();
@@ -60,11 +63,11 @@ public class ConflictController {
                 ids.add(conflict.getId());
             });
             //更新冲突信息的处理方式
-            if (conflicts.size()>0&&conflictService.inputLibByConflicts(conflicts) == conflicts.size()) {
+            if (conflicts.size() > 0 && conflictService.inputLibByConflicts(conflicts) == conflicts.size()) {
                 //解析上传的临时文件并读取信息，根据处理方式入正式库
-                analysisResService.inputLibByTempFileId(ids.toString(),templibId);
+                analysisResService.inputLibByTempFileId(ids.toString(), templibId);
                 //更新待办事项列表中的状态
-                return result.setOk(toDoListService.setStatusById(ResMgrStatus.PASSED.toString(),conflicts.get(0).getTemplibId()));
+                return result.setOk(toDoListService.setStatusById(ResMgrStatus.PASSED.toString(), conflicts.get(0).getTemplibId()));
             } else {
                 return result.setErr("更新条数不一致");
             }

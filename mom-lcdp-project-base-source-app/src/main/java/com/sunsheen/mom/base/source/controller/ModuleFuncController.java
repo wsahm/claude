@@ -4,9 +4,9 @@ import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
 import com.sunsheen.mom.base.source.service.ModuleFuncService;
 import com.sunsheen.mom.base.source.utils.Result;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +14,8 @@ import java.util.Map;
 @CrossOrigin
 @RequestMapping(path = "/api/moduleFunc")
 public class ModuleFuncController {
-    @Resource
+
+    @Autowired
     private ModuleFuncService moduleFuncService;
 
     @UserLoginToken

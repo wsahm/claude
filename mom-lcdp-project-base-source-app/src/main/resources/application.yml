@@ -4,11 +4,10 @@ server:
     context-path: /
 application:
   registry:
+    address: 172.18.130.105:9998
+    web-address: 172.18.130.105:8999
     client:
       enabled: true
-    domain: 172.18.130.106
-  rpc:
-    port: 17171
 spring:
   application:
     name: 基础资源库
@@ -50,7 +49,28 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
-
+dubbo:
+  application:
+    name: ${spring.application.name}
+    serialize-check-status: DISABLE
+    check-serializable: false
+    qos-enable: false
+  hessian:
+    allowNonSerializable: true
+  protocol:
+    name: dubbo
+    port: 7679
+    #transporter: custom
+  provider:
+    #listener: custom
+    dispatcher: custom
+    #consumer:
+    #listener: custom
+  registry:
+    #check: false
+    address: "N/A"  #zookeeper://${zookeeper.address:127.0.0.1}:2181?subscribe=false&register=false
+  use-as-config-center: false
+  use-as-metadata-report: false
 git:
   #项目git仓库地址
   repositoryBaseUrl: http://hklcdp.it.sunsheen.cn/api/v1
@@ -72,14 +92,6 @@ mybatis:
     jdbc-type-for-null:
     call-setters-on-nulls: true
 
-# PageHelper 分页插件配置
-pagehelper:
-  helper-dialect: mysql
-  #reasonable: true
-  support-methods-arguments: true
-  params: count=countSql
-
-
 logging:
   level:
     root: info
@@ -89,7 +101,6 @@ space:
   temp:
     downpath: /data/temp/downfile
     analysispath: /data/temp/analysis
-
 
 token:
   loginTokenTime: 3600000
@@ -129,10 +140,10 @@ suffix:
     #        locator:
     #          #表明gateway开启服务注册和发现的功能，并且spring cloud gateway自动根据服务发现为每一个服务创建了一个router，这个router将以服务名开头的请求路径转发到对应的服务
     #          enabled: true
-    #          #是将请求路径上的服务名配置为小写（因为服务注册的时候，向注册中心注册时将服务名转成大写的了
-    #          lowerCaseServiceId: true
-    #          #另一种写法
-    #          #lower-case-service-id: true
+  #          #是将请求路径上的服务名配置为小写（因为服务注册的时候，向注册中心注册时将服务名转成大写的了
+  #          lowerCaseServiceId: true
+  #          #另一种写法
+  #          #lower-case-service-id: true
   ##  application:
   ##    name: springboot-gateway-service
 

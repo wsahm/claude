@@ -3,10 +3,10 @@ package com.sunsheen.mom.base.source.service;
 import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.mom.base.source.dao.ToDoListMapper;
 import com.sunsheen.mom.base.source.pojo.entity.ToDoList;
+import jakarta.annotation.Resource;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
 import java.util.List;
 
 @Service

@@ -3,17 +3,15 @@ package com.sunsheen.mom.base.source.controller;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.base.source.service.MavenService;
 import com.sunsheen.mom.base.source.utils.Result;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("maven")
 public class MavenController {
 
-    private final MavenService mavenService;
-
-    public MavenController(MavenService mavenService) {
-        this.mavenService = mavenService;
-    }
+    @Autowired
+    private MavenService mavenService;
 
     /**
      * 添加maven坐标

@@ -6,6 +6,7 @@ import com.sunsheen.mom.base.source.dao.MavenMapper;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.base.source.utils.Result;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -15,11 +16,9 @@ import java.util.List;
 public class MavenService {
 
 
-    private final MavenMapper mavenMapper;
+    @Resource
+    private MavenMapper mavenMapper;
 
-    public MavenService(MavenMapper mavenMapper) {
-        this.mavenMapper = mavenMapper;
-    }
 
     public Result add(MavenDto mavenDto) {
         Maven maven = BeanUtil.copyProperties(mavenDto, Maven.class);

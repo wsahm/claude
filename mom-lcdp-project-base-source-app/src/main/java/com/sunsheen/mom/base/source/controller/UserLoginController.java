@@ -9,11 +9,11 @@ import com.sunsheen.mom.base.source.annotation.PassToken;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
-import com.sunsheen.mom.base.source.utils.*;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.entity.UserIAM;
 import com.sunsheen.mom.base.source.service.TokenService;
 import com.sunsheen.mom.base.source.service.UserService;
+import com.sunsheen.mom.base.source.utils.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.http.HttpEntity;
@@ -49,16 +49,18 @@ import java.util.concurrent.TimeUnit;
 @CrossOrigin
 @RequestMapping(path = "/user")
 public class UserLoginController {
+
     @Autowired
-    UserService userService;
+    private UserService userService;
     @Autowired
-    TokenService tokenService;
+    private TokenService tokenService;
     @Autowired
     private StringRedisTemplate redisTemplate;
     @Autowired
-    CommonParameterCfg commonParameterUtil;
+    private CommonParameterCfg commonParameterUtil;
 
     MD5 md5 = new MD5();
+
 
     /**
      * @Author: LQ

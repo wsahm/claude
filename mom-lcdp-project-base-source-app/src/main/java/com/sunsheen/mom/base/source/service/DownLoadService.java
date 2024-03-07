@@ -17,10 +17,10 @@ import com.sunsheen.mom.base.source.pojo.enums.*;
 import com.sunsheen.mom.base.source.pojo.metadata.*;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import io.micrometer.common.util.StringUtils;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ResourceUtils;
 
-import javax.annotation.Resource;
 import java.io.*;
 import java.nio.charset.Charset;
 import java.text.ParseException;

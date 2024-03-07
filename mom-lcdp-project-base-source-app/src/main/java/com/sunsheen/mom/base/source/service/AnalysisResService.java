@@ -11,7 +11,6 @@ import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.*;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
@@ -23,6 +22,7 @@ import com.sunsheen.mom.base.source.pojo.metadata.*;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 import io.micrometer.common.util.StringUtils;
+import jakarta.annotation.Resource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
@@ -30,7 +30,6 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import javax.annotation.Resource;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -49,11 +48,8 @@ public class AnalysisResService {
     private final static String HANDLE_TYPE_COVER = "cover";
     private final static String HANDLE_TYPE_CREATE = "create";
     private final static String NPM_CODE_SUFFIX = ".npmcode.zip";
-
     @Resource
     private MinIoClientConfig minIoClientConfig;
-    @Resource
-    private CommonParameterCfg parameterCfg;
     @Resource
     private ConflictMapper conflictMapper;
     @Resource
@@ -78,9 +74,9 @@ public class AnalysisResService {
     private PageMapper pageMapper;
     @Resource
     private RelMapper relMapper;
-
     @Resource
     private DataSourceTransactionManager transactionManager;
+
     private DefaultTransactionDefinition transactionDefinition;
     private TransactionStatus transactionStatus;
 
@@ -2575,8 +2571,7 @@ public class AnalysisResService {
      */
     private int saveDamian(List<Domain> domains) throws Exception {
         try {
-            if (domains.size() > 0)
-                return domainMapper.addDomains(domains);
+            if (domains.size() > 0) return domainMapper.addDomains(domains);
         } catch (Exception e) {
             if (e.getMessage().contains("Duplicate entry")) {
                 throw new Exception("其中有数据已存在，请考虑切换操作方式");

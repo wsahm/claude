@@ -3,30 +3,32 @@ package com.sunsheen.mom.base.source.controller;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.service.CompService;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.web.bind.annotation.*;
 import com.sunsheen.mom.base.source.utils.Result;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.Map;
 
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/comp")
 public class CompController {
-    @Resource
+
+    @Autowired
     private CompService compService;
+
 
     // 页面组件
     //@UserLoginToken
     @GetMapping("/getCompPageAll")
-    public Result getCompPageAll(){
+    public Result getCompPageAll() {
         return compService.getCompPageAll();
     }
 
     @UserLoginToken
     @GetMapping("/selectCompPageTree")
-    public Result selectCompPageTree(@RequestParam(required = false) String condition){
+    public Result selectCompPageTree(@RequestParam(required = false) String condition) {
         return compService.selectCompPageTree(condition);
     }
 
@@ -50,7 +52,7 @@ public class CompController {
 
     @UserLoginToken
     @DeleteMapping("/deleteCompPage")
-    public Result deleteCompPage(@RequestBody JSONObject paramJson){
+    public Result deleteCompPage(@RequestBody JSONObject paramJson) {
         return compService.deleteCompPage(paramJson);
     }
 
@@ -62,20 +64,20 @@ public class CompController {
 
     @UserLoginToken
     @GetMapping("/getCompPageTopologyMap")
-    public Result getCompPageTopologyMap(@RequestParam("compPageId") String compPageId){
+    public Result getCompPageTopologyMap(@RequestParam("compPageId") String compPageId) {
         return compService.getCompPageTopologyMap(compPageId);
     }
 
     // 页面逻辑流
     @UserLoginToken
     @GetMapping("/getCompPagelogicAll")
-    public Result getCompPagelogicAll(){
+    public Result getCompPagelogicAll() {
         return compService.getCompPagelogicAll();
     }
 
     @UserLoginToken
     @GetMapping("/selectCompPagelogicTree")
-    public Result selectCompPagelogicTree(){
+    public Result selectCompPagelogicTree() {
         return compService.selectCompPagelogicTree();
     }
 
@@ -99,13 +101,13 @@ public class CompController {
 
     @UserLoginToken
     @PostMapping("/insertCompPagelogicComment")
-    public Result insertCompPagelogicComment(@RequestBody JSONObject paramJson, HttpServletRequest request){
+    public Result insertCompPagelogicComment(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return compService.insertCompPagelogicComment(paramJson, request);
     }
 
     @UserLoginToken
     @DeleteMapping("/deleteCompPagelogic")
-    public Result deleteCompPagelogic(@RequestBody JSONObject paramJson){
+    public Result deleteCompPagelogic(@RequestBody JSONObject paramJson) {
         return compService.deleteCompPagelogic(paramJson);
     }
 
@@ -117,14 +119,14 @@ public class CompController {
 
     @UserLoginToken
     @GetMapping("/getCompPagelogicTopologyMap")
-    public Result getCompPagelogicTopologyMap(@RequestParam("compPagelogicId") String compPagelogicId){
+    public Result getCompPagelogicTopologyMap(@RequestParam("compPagelogicId") String compPagelogicId) {
         return compService.getCompPagelogicTopologyMap(compPagelogicId);
     }
-    
+
     // 业务逻辑流
     @UserLoginToken
     @GetMapping("/selectCompBusilogicTree")
-    public Result selectCompBusilogicTree(){
+    public Result selectCompBusilogicTree() {
         return compService.selectCompBusilogicTree();
     }
 
@@ -136,7 +138,7 @@ public class CompController {
 
     @UserLoginToken
     @PostMapping("/selectCompBusilogicByCondition")
-    public Result selectCompBusilogicByCondition(@RequestBody Map<String, Object> paramMap){
+    public Result selectCompBusilogicByCondition(@RequestBody Map<String, Object> paramMap) {
         return compService.selectCompBusilogicByCondition(paramMap);
     }
 
@@ -148,13 +150,13 @@ public class CompController {
 
     @UserLoginToken
     @PostMapping("/insertCompBusilogicComment")
-    public Result insertCompBusilogicComment(@RequestBody JSONObject paramJson, HttpServletRequest request){
+    public Result insertCompBusilogicComment(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return compService.insertCompBusilogicComment(paramJson, request);
     }
 
     @UserLoginToken
     @DeleteMapping("/deleteCompBusilogic")
-    public Result deleteCompBusilogic(@RequestBody JSONObject paramJson){
+    public Result deleteCompBusilogic(@RequestBody JSONObject paramJson) {
         return compService.deleteCompBusilogic(paramJson);
     }
 
@@ -166,14 +168,14 @@ public class CompController {
 
     @UserLoginToken
     @GetMapping("/getCompBusilogicTopologyMap")
-    public Result getCompBusilogicTopologyMap(@RequestParam("compBusilogicId") String compBusilogicId){
+    public Result getCompBusilogicTopologyMap(@RequestParam("compBusilogicId") String compBusilogicId) {
         return compService.getCompBusilogicTopologyMap(compBusilogicId);
     }
 
     // 服务构件
     @UserLoginToken
     @GetMapping("/selectCompServTree")
-    public Result selectCompServTree(){
+    public Result selectCompServTree() {
         return compService.selectCompServTree();
     }
 
@@ -185,7 +187,7 @@ public class CompController {
 
     @UserLoginToken
     @PostMapping("/selectCompServByCondition")
-    public Result selectCompServByCondition(@RequestBody Map<String, Object> paramMap){
+    public Result selectCompServByCondition(@RequestBody Map<String, Object> paramMap) {
         return compService.selectCompServByCondition(paramMap);
     }
 
@@ -197,16 +199,16 @@ public class CompController {
 
     @UserLoginToken
     @PostMapping("/insertCompServComment")
-    public Result insertCompServComment(@RequestBody JSONObject paramJson, HttpServletRequest request){
+    public Result insertCompServComment(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return compService.insertCompServComment(paramJson, request);
     }
 
     @UserLoginToken
     @DeleteMapping("/deleteCompServ")
-    public Result deleteCompServ(@RequestBody JSONObject paramJson){
+    public Result deleteCompServ(@RequestBody JSONObject paramJson) {
         try {
             return compService.deleteCompServ(paramJson);
-        }catch (Exception e){
+        } catch (Exception e) {
             return new Result().setErr(e.getMessage());
         }
 
@@ -220,8 +222,8 @@ public class CompController {
 
     @UserLoginToken
     @GetMapping("/getCompServTopologyMap")
-    public Result getCompServTopologyMap(@RequestParam("compServId") String compServId){
+    public Result getCompServTopologyMap(@RequestParam("compServId") String compServId) {
         return compService.getCompServTopologyMap(compServId);
     }
-    
+
 }

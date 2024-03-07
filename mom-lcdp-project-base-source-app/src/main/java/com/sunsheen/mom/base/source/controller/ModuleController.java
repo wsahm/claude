@@ -1,13 +1,13 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.pojo.entity.Module;
 import com.sunsheen.mom.base.source.service.ModuleService;
 import com.sunsheen.mom.base.source.utils.Result;
-import com.sunsheen.mom.base.source.pojo.entity.Module;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -15,7 +15,7 @@ import java.util.Map;
 @CrossOrigin
 @RequestMapping(path = "/api/module")
 public class ModuleController {
-    @Resource
+    @Autowired
     private ModuleService moduleService;
 
     @UserLoginToken

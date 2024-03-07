@@ -7,9 +7,9 @@ import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,7 +19,8 @@ import java.net.URLEncoder;
 @CrossOrigin
 @RequestMapping(path = "/objectLib")
 public class ObjectLibController {
-    @Resource
+
+    @Autowired
     private ObjectLibService objectLibService;
     private Result result;
 
@@ -27,21 +28,22 @@ public class ObjectLibController {
     // 查询每个库的数量
     @UserLoginToken
     @GetMapping("/selectObjectLibCount")
-    public Result selectObjectLibCount(){
+    public Result selectObjectLibCount() {
         return objectLibService.selectObjectLibCount();
     }
 
     // 查询对象库
 //    @UserLoginToken
     @PostMapping("/selectObjectLib")
-    public Result selectObjectLib(@RequestBody JSONObject paramJson){
+    public Result selectObjectLib(@RequestBody JSONObject paramJson) {
         return objectLibService.selectObjectLib(paramJson);
     }
+
     // 查询对象库
     @UserLoginToken
     @GetMapping("/info")
-    public Result getObjectInfoById(@RequestParam String type,String id){
-        return objectLibService.getObjectInfoById(type,id);
+    public Result getObjectInfoById(@RequestParam String type, String id) {
+        return objectLibService.getObjectInfoById(type, id);
     }
 
     // 删除对象库
@@ -54,14 +56,14 @@ public class ObjectLibController {
     // 更新对象库
     @UserLoginToken
     @PatchMapping("/updateObjectLib")
-    public Result updateObjectLib(@RequestBody JSONObject paramJson, HttpServletRequest request){
+    public Result updateObjectLib(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return objectLibService.updateObjectLib(paramJson, request);
     }
 
     // 更新对象库状态
     @UserLoginToken
     @PatchMapping("/updateObjectLibPub")
-    public Result updateObjectLibPub(@RequestBody JSONObject paramJson, HttpServletRequest request){
+    public Result updateObjectLibPub(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return objectLibService.updateObjectLibPub(paramJson, request);
     }
 
@@ -75,46 +77,47 @@ public class ObjectLibController {
     // 获取对象库的拓扑图
     @UserLoginToken
     @GetMapping("/topo")
-    public Result getObjRoleTopologyMap(@RequestParam String roleId){
-        result=new Result();
+    public Result getObjRoleTopologyMap(@RequestParam String roleId) {
+        result = new Result();
         try {
             return result.setOk(objectLibService.getObjRoleTopologyMap(roleId));
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             return result.setErr(e.getMessage());
         }
 
     }
+
     // 获取角色的页面权限列表
     @UserLoginToken
     @GetMapping("/perms")
-    public Result getObjRolePagePerms(@RequestParam String roleId){
-        result=new Result();
+    public Result getObjRolePagePerms(@RequestParam String roleId) {
+        result = new Result();
         try {
             return result.setOk(objectLibService.getObjRolePagePermsById(roleId));
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             return result.setErr(e.getMessage());
         }
 
     }
+
     // 预览文件
 //    @UserLoginToken
     @GetMapping("/filevw")
-    public void getObjRolePagePerms(@RequestParam String filePath,HttpServletResponse response){
+    public void getObjRolePagePerms(@RequestParam String filePath, HttpServletResponse response) {
         try {
             ServletOutputStream os = response.getOutputStream();
             // 坑，我第一次只设置了响应头和相应类型，但是后来前端发现获取response响应头中的Content-Disposition头中的文件名时为undefined.
             //去网上翻阅了一下发现原因是因为: 默认情况下，header 只有7种 simple response headers （简单响应首部）可以暴露给外部,其中不包括Content-Disposition，所以客户端只能是看得到吃不到
             //Access-Control-Expose-Headers 就是控制“暴露”的开关
             response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
-            response.setHeader("Content-Disposition",
-                    "attachment;fileName=" + URLEncoder.encode(filePath.contains("/")?filePath.substring(filePath.lastIndexOf("/")):filePath, "UTF-8"));
+            response.setHeader("Content-Disposition", "attachment;fileName=" + URLEncoder.encode(filePath.contains("/") ? filePath.substring(filePath.lastIndexOf("/")) : filePath, "UTF-8"));
             response.setContentType("application/octet-stream;charset=UTF-8");
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             byte[] b = new byte[1024];
             int n;
-            InputStream stream=objectLibService.getFileInputStream("meth",filePath);
+            InputStream stream = objectLibService.getFileInputStream("meth", filePath);
             while ((n = stream.read(b)) != -1) {
                 baos.write(b, 0, n);
             }
@@ -123,19 +126,20 @@ public class ObjectLibController {
             baos.close();
             os.flush();
             os.close();
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
     }
+
     // 获取单据信息
 //    @UserLoginToken
     @GetMapping("/docu")
-    public Result getDocuItems(@RequestParam String id){
-        result=new Result();
+    public Result getDocuItems(@RequestParam String id) {
+        result = new Result();
         try {
             return result.setOk(objectLibService.getDocuItems(id));
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             return result.setErr(e.getMessage());
         }

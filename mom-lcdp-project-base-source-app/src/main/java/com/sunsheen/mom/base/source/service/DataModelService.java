@@ -3,9 +3,9 @@ package com.sunsheen.mom.base.source.service;
 import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.mom.base.source.dao.DataModelMapper;
 import com.sunsheen.mom.base.source.pojo.entity.*;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 

@@ -4,9 +4,9 @@ import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.entity.Role;
 import com.sunsheen.mom.base.source.service.RoleService;
 import com.sunsheen.mom.base.source.utils.Result;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -18,19 +18,17 @@ import java.util.Map;
 @RequestMapping(path = "/api/role")
 public class RoleController {
 
-    @Resource
+    @Autowired
     private RoleService roleService;
     private Result result;
 
 
     /**
-    * 
-    * @author LQ
-    * @Describe 根据用户账号获取用户的角色列表
-    * @params [account]
-    * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/8/7 10:11
-    *
-    */
+     * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/8/7 10:11
+     * @author LQ
+     * @Describe 根据用户账号获取用户的角色列表
+     * @params [account]
+     */
     @UserLoginToken
     @GetMapping("/list")
     public Result getHotResList(@RequestParam String account) {
