@@ -387,6 +387,14 @@ public class ProjectServiceImpl implements ProjectService {
             devDendencies.remove("stylelint");
             devDendencies.remove("eslint");
             dependencies.remove("undefined");
+            // 增加
+            devDendencies.put("webpack", "^4.46.0");
+            // 手动修改版本号
+            dependencies.put("hearken-basic-components", "^0.2.13");
+            dependencies.put("react","^18.2.0");
+            dependencies.put("react-dom", "^18.2.0");
+            dependencies.put("webpack", "^4.46.0");
+            
             FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
         } else if (fileName.endsWith("tsconfig.json")) {
             InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.TS_CONFIG_JSON);
