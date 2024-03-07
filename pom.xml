@@ -39,6 +39,7 @@
         <version.commons>1.4</version.commons>
         <version.maven>3.0.1</version.maven>
         <version.hearken-das-spring-registry-client-starter>3.0.0</version.hearken-das-spring-registry-client-starter>
+        <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
         <version.jenkins-client>0.3.8</version.jenkins-client>
         <version.jackson>2.16.1</version.jackson>
         <version.mybatis-spring-boot-starter>3.0.3</version.mybatis-spring-boot-starter>
@@ -51,6 +52,12 @@
     <dependencyManagement>
 
         <dependencies>
+
+            <dependency>
+                <groupId>com.sunsheen.jfids.das.spring</groupId>
+                <artifactId>hearken-das-spring-boot-starter</artifactId>
+                <version>${version.hearken.das.spring}</version>
+            </dependency>
 
             <dependency>
                 <groupId>com.sunsheen.jfids.das.spring</groupId>
@@ -252,7 +259,6 @@
                     <version>${version.spring-boot}</version>
                     <configuration>
                         <executable>false</executable>
-                        <fork>true</fork>
                     </configuration>
                     <executions>
                         <execution>

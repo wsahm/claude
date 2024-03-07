@@ -13,32 +13,12 @@ spring:
     name: 工程管理服务
 application:
   registry:
-    address: 172.18.130.105:9998
-    web-address: 172.18.130.105:8999
     client:
       enabled: true
-dubbo:
-  application:
-    name: ${spring.application.name}
-    serialize-check-status: DISABLE
-    check-serializable: false
-    qos-enable: false
-  hessian:
-    allowNonSerializable: true
-  protocol:
-    name: dubbo
-    port: 7676
-    #transporter: custom
-  provider:
-    #listener: custom
-    dispatcher: custom
-    #consumer:
-    #listener: custom
-  registry:
-    #check: false
-    address: "N/A"  #zookeeper://${zookeeper.address:127.0.0.1}:2181?subscribe=false&register=false
-  use-as-config-center: false
-  use-as-metadata-report: false
+    domain: 172.18.130.106
+  rpc:
+    port: 7171
+
 mom:
   gateway:
     url: http://gateway.das.sunsheen.cn
