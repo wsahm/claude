@@ -249,7 +249,7 @@
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
-                    <version>2.6.2</version>
+                    <version>${version.spring-boot}</version>
                     <configuration>
                         <executable>false</executable>
                         <fork>true</fork>
