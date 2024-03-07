@@ -46,34 +46,25 @@ public class DataServiceImpl implements DataService {
         List<String> roles = new ArrayList<>();
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            roles = Optional.ofNullable(sceneMetadata)
-                    .map(SceneMetadata::getSource)
-                    .map(SceneMetadata.Source::getFlowData)
-                    .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getData();
-                    }).orElse(new ArrayList<>());
+            roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
+                return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getData();
+            }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            roles = Optional.ofNullable(sceneMetadata)
-                    .map(SceneMetadata::getSource)
-                    .map(SceneMetadata.Source::getObjectData)
-                    .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getData();
-                    }).orElse(new ArrayList<>());
+            roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getObjectData).map(stringFlowDataMap -> {
+                return stringFlowDataMap.getData();
+            }).orElse(new ArrayList<>());
         }
         codes.addAll(roles);
 
         List<DataDto> dataDtos = new ArrayList<>();
         for (String code : codes) {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_DATA_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_DATA_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             DataMetadata dataMetadata = JSON.parseObject(text1, DataMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
@@ -115,13 +106,12 @@ public class DataServiceImpl implements DataService {
         FileUtil.writeString(JSON.toJSONString(dataMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //更新场景对于数据对象的引用关系
         List<String> parentCodes = new ArrayList<>();
-        String pc = parentCode;
         OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         do {
-            parentCodes.add(pc);
-            pc = referenceMap.get(pc).getBelong();
-        } while (pc.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
+            parentCodes.add(parentCode);
+            parentCode = referenceMap.get(parentCode).getBelong();
+        } while (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
         ProjectUtil.addSceneObject(code, null, rootPath, projectName, parentCodes);
         return Restful.builder().msg("新建数据对象成功").build();
     }

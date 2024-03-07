@@ -39,5 +39,8 @@ public class DataDto {
 
         @Schema(title = "字段类型")
         private String type;
+
+        @Schema(title = "描述")
+        private String description;
     }
 }

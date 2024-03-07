@@ -31,6 +31,11 @@ public class DataMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.R
          * 属性类型
          */
         private String type;
+
+        /**
+         * 字段描述
+         */
+        private String description;
     }
 
 }
