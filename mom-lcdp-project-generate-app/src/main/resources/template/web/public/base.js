@@ -2137,118 +2137,118 @@
 //     }
 // };
 var STRINGUTIL = {
-//     key: 0,
-//     hex: new Array("0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"),
-//     decimaltoAnother: function(B, C) {
-//         B = 1 * B;
-//         s = "";
-//         while (B >= C) {
-//             s += StringUtil.hex[B % C];
-//             B = Math.floor(B / C)
-//         }
-//         return StringUtil.transpose(s += StringUtil.hex[B])
-//     },
-//     transpose: function(C) {
-//         N = C.length;
-//         for (var B = 0, A = ""; B < N; B++) {
-//             A += C.substring(N - B - 1, N - B)
-//         }
-//         return A
-//     },
-//     autoid20: function() {
-//         var B = new Date();
-//         var A = StringUtil.decimaltoAnother(B.getTime() + StringUtil.key++, 36).toLowerCase();
-//         return A
-//     },
-    uuid: function(A, B) {
+    //     key: 0,
+    //     hex: new Array("0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"),
+    //     decimaltoAnother: function(B, C) {
+    //         B = 1 * B;
+    //         s = "";
+    //         while (B >= C) {
+    //             s += StringUtil.hex[B % C];
+    //             B = Math.floor(B / C)
+    //         }
+    //         return StringUtil.transpose(s += StringUtil.hex[B])
+    //     },
+    //     transpose: function(C) {
+    //         N = C.length;
+    //         for (var B = 0, A = ""; B < N; B++) {
+    //             A += C.substring(N - B - 1, N - B)
+    //         }
+    //         return A
+    //     },
+    //     autoid20: function() {
+    //         var B = new Date();
+    //         var A = StringUtil.decimaltoAnother(B.getTime() + StringUtil.key++, 36).toLowerCase();
+    //         return A
+    //     },
+    uuid: function (A, B) {
         return Math.uuid(A, B)
     },
-//     convertToJson: function(str) {
-//         return eval("(" + str + ")")
-//     },
-//     concat: function(A, B) {
-//         A = A == null || A == undefined ? "" : A;
-//         return A.concat(B)
-//     },
-//     charAt: function(B, A) {
-//         return B.charAt(A)
-//     },
-//     indexOf: function(B, A, C) {
-//         if (typeof (C) == "number") {
-//             return B.indexOf(A, C)
-//         } else {
-//             if (typeof (C) == "string" && !isNaN(parseInt(C))) {
-//                 return B.indexOf(A, parseInt(C))
-//             } else {
-//                 return B.indexOf(A)
-//             }
-//         }
-//     },
-//     lastIndexOf: function(B, A, C) {
-//         if (typeof (C) == "number") {
-//             return B.lastIndexOf(A, C)
-//         } else {
-//             if (typeof (C) == "string" && !isNaN(parseInt(C))) {
-//                 return B.lastIndexOf(A, parseInt(C))
-//             } else {
-//                 return B.lastIndexOf(A)
-//             }
-//         }
-//     },
-//     match: function(B, A, C) {
-//         return B.match(A, C)
-//     },
-//     replace: function(B, A, C) {
-//         if (B) {
-//             return B.replace(A, C)
-//         }
-//         return null
-//     },
-//     search: function(A, B) {
-//         return A.search(B)
-//     },
-//     split: function(A, C, B) {
-//         if (typeof (B) == "number") {
-//             return A.split(C, B)
-//         } else {
-//             if (typeof (B) == "string" && !isNaN(parseInt(B))) {
-//                 return A.split(C, parseInt(B))
-//             } else {
-//                 return A.split(C)
-//             }
-//         }
-//     },
-//     substr: function(A, C, B) {
-//         if (typeof (B) == "number") {
-//             return A.substr(C, B)
-//         } else {
-//             if (typeof (B) == "string" && !isNaN(parseInt(B))) {
-//                 return A.substr(C, parseInt(B))
-//             } else {
-//                 return A.substr(C)
-//             }
-//         }
-//     },
-//     substring: function(A, C, B) {
-//         if (typeof (B) == "number") {
-//             return A.substring(C, B)
-//         } else {
-//             if (typeof (B) == "string" && !isNaN(parseInt(B))) {
-//                 return A.substring(C, parseInt(B))
-//             } else {
-//                 return A.substring(C)
-//             }
-//         }
-//     },
-//     trim: function(A) {
-//         return A.replace(/(^\s*)|(\s*$)/g, "")
-//     },
-//     ltrim: function(A) {
-//         return A.replace(/(^\s*)/g, "")
-//     },
-//     rtrim: function(A) {
-//         return A.replace(/(\s*$)/g, "")
-//     }
+    //     convertToJson: function(str) {
+    //         return eval("(" + str + ")")
+    //     },
+    //     concat: function(A, B) {
+    //         A = A == null || A == undefined ? "" : A;
+    //         return A.concat(B)
+    //     },
+    //     charAt: function(B, A) {
+    //         return B.charAt(A)
+    //     },
+    //     indexOf: function(B, A, C) {
+    //         if (typeof (C) == "number") {
+    //             return B.indexOf(A, C)
+    //         } else {
+    //             if (typeof (C) == "string" && !isNaN(parseInt(C))) {
+    //                 return B.indexOf(A, parseInt(C))
+    //             } else {
+    //                 return B.indexOf(A)
+    //             }
+    //         }
+    //     },
+    //     lastIndexOf: function(B, A, C) {
+    //         if (typeof (C) == "number") {
+    //             return B.lastIndexOf(A, C)
+    //         } else {
+    //             if (typeof (C) == "string" && !isNaN(parseInt(C))) {
+    //                 return B.lastIndexOf(A, parseInt(C))
+    //             } else {
+    //                 return B.lastIndexOf(A)
+    //             }
+    //         }
+    //     },
+    //     match: function(B, A, C) {
+    //         return B.match(A, C)
+    //     },
+    //     replace: function(B, A, C) {
+    //         if (B) {
+    //             return B.replace(A, C)
+    //         }
+    //         return null
+    //     },
+    //     search: function(A, B) {
+    //         return A.search(B)
+    //     },
+    //     split: function(A, C, B) {
+    //         if (typeof (B) == "number") {
+    //             return A.split(C, B)
+    //         } else {
+    //             if (typeof (B) == "string" && !isNaN(parseInt(B))) {
+    //                 return A.split(C, parseInt(B))
+    //             } else {
+    //                 return A.split(C)
+    //             }
+    //         }
+    //     },
+    //     substr: function(A, C, B) {
+    //         if (typeof (B) == "number") {
+    //             return A.substr(C, B)
+    //         } else {
+    //             if (typeof (B) == "string" && !isNaN(parseInt(B))) {
+    //                 return A.substr(C, parseInt(B))
+    //             } else {
+    //                 return A.substr(C)
+    //             }
+    //         }
+    //     },
+    //     substring: function(A, C, B) {
+    //         if (typeof (B) == "number") {
+    //             return A.substring(C, B)
+    //         } else {
+    //             if (typeof (B) == "string" && !isNaN(parseInt(B))) {
+    //                 return A.substring(C, parseInt(B))
+    //             } else {
+    //                 return A.substring(C)
+    //             }
+    //         }
+    //     },
+    //     trim: function(A) {
+    //         return A.replace(/(^\s*)|(\s*$)/g, "")
+    //     },
+    //     ltrim: function(A) {
+    //         return A.replace(/(^\s*)/g, "")
+    //     },
+    //     rtrim: function(A) {
+    //         return A.replace(/(\s*$)/g, "")
+    //     }
 };
 // var StringUtil = STRINGUTIL;
 // TOPBAR = {
@@ -3504,147 +3504,244 @@ var STRINGUTIL = {
 
 
 
-var $$ = window.$$
+var _$ = window._$
 var BUTTON = {
     setDisabled: (id, isdisabled) => {
-        const button = $$(id);
-        button.setState({disabled:isdisabled})
+        const button = _$(id);
+        button.setState({ disabled: isdisabled })
+    },
+    disable: (id) => {
+        const button = _$(id);
+        button.disable()
+    },
+    enable: (id) => {
+        const button = _$(id);
+        button.enable()
+    },
+    show: (id) => {
+        const button = _$(id);
+        button.show()
+    },
+    hide: (id) => {
+        const button = _$(id);
+        button.hide()
+    },
+    setVisible: (id, isVisible) => {
+        const button = _$(id);
+        button.setState({ hidden: !isVisible })
+    },
+    isVisible: (id) => {
+        const button = _$(id);
+        return button.isVisible()
+    },
+    setText: (id, text) => {
+        const button = _$(id);
+        button.setState({ text: text })
+    },
+    getText: (id) => {
+        const button = _$(id);
+        return button.getText()
     }
 }
 
 
 var TREE = {
-    getCheckedNodes:(id)=>{
-        const tree = $$(id);
+    getCheckedNodes: (id) => {
+        const tree = _$(id);
         return tree.getCheckedNodes()
     },
 
-    getCurrentNodes:(id)=>{
-        const tree = $$(id);
+    getCurrentNodes: (id) => {
+        const tree = _$(id);
         return tree.getCurrentNodes()
     },
-    selectedNode(treeid,nodeid){
-        const tree = $$(treeid);
+    selectedNode(treeid, nodeid) {
+        const tree = _$(treeid);
         tree.selectedNode(nodeid)
     },
-    getNodeData(treeid,nodeid){
-        const tree = $$(treeid);
+    getNodeData(treeid, nodeid) {
+        const tree = _$(treeid);
         return tree.getNodeData(nodeid)
     },
-    reload(id){
-        const tree = $$(tree);
+    reload(id) {
+        const tree = _$(tree);
         tree.reload(id)
     }
 }
 
 var MODAL = {
-    open:(id)=>{
-        const modal = $$(id);
-        modal.setState({open:true})
+    open: (id) => {
+        const modal = _$(id);
+        modal.setState({ open: true })
     },
 
-    close:(id)=>{
-        const modal = $$(id);
-        modal.setState({open:false})
+    close: (id) => {
+        const modal = _$(id);
+        modal.setState({ open: false })
     }
 }
 
 var TABLE = {
-    setData:(id,data)=>{
-        const table = $$(id);
-        table.setState({data:data})
+    setData: (id, data) => {
+        const table = _$(id);
+        table.setState({ data: data })
     }
 }
 
 
 var FORM = {
+    addField: (formId, index, field) => {
+        const form = _$(formId);
+        form.addField(index, field)
+    },
+    removeField: (formId, inputId) => {
+        const form = _$(formId);
+        form.removeField(inputId)
+    },
     getFormValue: (id, code) => {
-        const form = $$(id);
+        const form = _$(id);
         return form.getFormValue(code)
     },
+    getFormValues: ({ id, callBack }) => {
+        const form = _$(id);
+        form.getFormValues().then(res => {
+            callBack(res)
+        })
+    },
     getFormDataMapping: (id) => {
-        const form = $$(id);
+        const form = _$(id);
         return form.getFormDataMapping()
     },
-    setFormValue: (id, name,value) => {
-        const form = $$(id);
-        form.setFormValue(name,value)
+    setFormValue: (id, name, value) => {
+        const form = _$(id);
+        form.setFormValue(name, value)
     },
     setFormValues: (id, json) => {
-        const form = $$(id);
+        const form = _$(id);
         form.setFormValues(json)
     },
     reset: (id) => {
-        const form = $$(id);
+        const form = _$(id);
         form.reset()
     },
-    getCheckboxText:(id,checkboxName)=>{
-        const form = $$(id);
+    getCheckboxText: (id, checkboxName) => {
+        const form = _$(id);
         const data = form.getCheckboxText(checkboxName)
         return data
     },
-    getCheckboxValue:(id,checkboxName)=>{
-        const form = $$(id);
+    getCheckboxValue: (id, checkboxName) => {
+        const form = _$(id);
         const data = form.getCheckboxValue(checkboxName)
         return data
     },
-    getComboText:(id,combold)=>{
-        const form = $$(id);
-        const data =  form.getComboText(combold)
+    getComboText: (id, combold) => {
+        const form = _$(id);
+        const data = form.getComboText(combold)
         return data
     },
-    getRadioText:(id,radioName)=>{
-        const form = $$(id);
-        const data =  form.getRadioText(radioName)
+    getRadioText: (id, radioName) => {
+        const form = _$(id);
+        const data = form.getRadioText(radioName)
         return data
     },
-    getRadioValue:(id,radioName)=>{
-        const form = $$(id);
-        const data =  form.getRadioValue(radioName)
+    getRadioValue: (id, radioName) => {
+        const form = _$(id);
+        const data = form.getRadioValue(radioName)
         return data
     },
-    setCheckboxValue:(id,checkboxName,values) =>{
-        const form = $$(id);
-        form.setCheckboxValue(checkboxName,values)
+    setCheckboxValue: (id, checkboxName, values) => {
+        const form = _$(id);
+        form.setFormValue(checkboxName, values)
+    },
+    setRadioValue: (id, radioName, values) => {
+        const form = _$(id);
+        form.setFormValue(radioName, values)
+    },
+    setDisabled: (id, values) => {
+        const form = _$(id);
+
+        form.setDisabled(values)
+    },
+    setFieldDisabled: (id, values) => {
+        const form = _$(id);
+        form.setFieldDisabled(id, values)
+    },
+    setFieldVisible: (id, values) => {
+        const form = _$(id);
+        form.setFieldVisible(id, values)
+    },
+    setData: (id, data) => {
+        const form = _$(id);
+        form.setData(data)
+    },
+    reload: (id, url, params) => {
+        const form = _$(id);
+        form.reload(url, params)
+    },
+    valid: ({ url, data, success, error }) => {
+
+    }
+}
+
+var Slider = {
+    setDisabled: (id, boolean) => {
+        const Slider = _$(id);
+        Slider.setDisabled(boolean)
+    },
+    setValue: (id, value) => {
+        const Slider = _$(id);
+        Slider.setValue(value)
+    }
+}
+
+var Switch = {
+    setDisabled: (id, boolean) => {
+        const Switch = _$(id);
+        Switch.setDisabled(boolean)
+    },
+    setChecked: (id, value) => {
+        const Switch = _$(id);
+        Switch.setChecked(value)
     }
 }
 
 
 
-
 var MSG = {
-    tip: function(A, B) {
-        window.Modal.info({content:A,onOk:B});
+    tip: function (A, B) {
+        window.Modal.info({ content: A, onOk: B });
     },
-    error: function(A, B) {
-        window.Modal.error({content:A,onOk:B});
+    error: function (A, B) {
+        window.Modal.error({ content: A, onOk: B });
     },
-    success: function(A, B) {
-        window.Modal.success({content:A,onOk:B});
+    success: function (A, B) {
+        window.Modal.success({ content: A, onOk: B });
     },
-    loading: function(A, B) {
-        window.message.loading(A,B);
+    loading: function (A, B) {
+        window.message.loading(A, B);
     },
-    warning: function(A, B) {
-        window.Modal.warning({content:A,onOk:B});
+    warning: function (A, B) {
+        window.Modal.warning({ content: A, onOk: B });
     },
-    alert: function(A, B) {
-        window.Modal.info({content:A,onOk:B});
+    alert: function (A, B) {
+        window.Modal.info({ content: A, onOk: B });
     },
 }
 
-var HKDAS={
-    ajax : function(data) {
+
+
+var HKDAS = {
+    ajax: function (data) {
         $.ajax({
-            url : data.url,
-            type : data.type || "GET",
-            async : data.async || true,
-            contentType : data.contentType
-                    || "application/x-www-form-urlencoded" + ";charset=utf-8",
-            data : data.data || {},
-            timeout : data.timeout || 60000,
-            success : data.success,
-            error : data.error || function(e, messagge) {
+            url: data.url,
+            type: data.type || "GET",
+            async: data.async || true,
+            contentType: data.contentType
+                || "application/x-www-form-urlencoded" + ";charset=utf-8",
+            data: data.data || {},
+            timeout: data.timeout || 60000,
+            success: data.success,
+            error: data.error || function (e, messagge) {
                 if (messagge == null) {
                 } else if (messagge == "timeout") {
                     alert(data.url + "请求超时")
@@ -3658,35 +3755,35 @@ var HKDAS={
             }
         });
     },
-    GET:function({url,data,success,error}){
+    GET: function ({ url, data, success, error }) {
         var type;
-        var data = data||{}
+        var data = data || {}
         // 添加参数
         if (((type = typeof data) != "undefined") && (data != null)) {
             if (type == "string") {
                 data = JSON.parse(data);
             }
         }
-        
+
         HKDAS.ajax({
-            url : url,
-            type : "GET",
-            data : data,
-            success : function(e) {
+            url: url,
+            type: "GET",
+            data: data,
+            success: function (e) {
                 if (typeof success == "function") {
                     success.call(this, e)
                 }
             },
-            error : function(e) {
+            error: function (e) {
                 if (typeof error == "function") {
                     error.call(this, e)
                 }
             }
         })
     },
-    POST:function({url,data,success,error}){
+    POST: function ({ url, data, success, error }) {
         var type;
-        var data = data||{}
+        var data = data || {}
         // 添加参数
         // if (((type = typeof data) != "undefined") && (data != null)) {
         //     if (type == "string") {
@@ -3694,16 +3791,16 @@ var HKDAS={
         //     }
         // }
         HKDAS.ajax({
-            url : url,
-            type : "POST",
-            contentType:"application/json",
-            data : data,
-            success : function(e) {
+            url: url,
+            type: "POST",
+            contentType: "application/json",
+            data: data,
+            success: function (e) {
                 if (typeof success == "function") {
                     success.call(this, e)
                 }
             },
-            error : function(e) {
+            error: function (e) {
                 if (typeof error == "function") {
                     error.call(this, e)
                 }
@@ -3713,8 +3810,12 @@ var HKDAS={
 }
 
 var EDITGRID = {
+    getModifiedData: function (gridId, rowIndex, data) {
+        const grid = _$(gridId);
+        return grid.modifyRow
+    },
     addRow: function (gridId, rowIndex, data) {
-        const grid = $$(gridId);
+        const grid = _$(gridId);
         if (rowIndex == 'before') {
             rowIndex = 0
         }
@@ -3722,95 +3823,426 @@ var EDITGRID = {
             let data = grid.state.data
             rowIndex = data.length + 1
         }
-        if(!data){
+        if (!data) {
             data = {}
         }
-        debugger
         grid.addRow(rowIndex, data)
     },
     addRowAfter: function (gridId, data) {
-        const grid = $$(gridId);               
+        const grid = _$(gridId);
         let dataSource = grid.state.data
         rowIndex = dataSource.length + 1
-        if(!data){
+        if (!data) {
             data = {}
         }
         grid.addRow(rowIndex, data)
     },
     addRowBefore: function (gridId, data) {
-        const grid = $$(gridId);               
+        const grid = _$(gridId);
         rowIndex = 0
-        if(!data){
+        if (!data) {
             data = {}
         }
         grid.addRow(rowIndex, data)
     },
-    setData:function (gridId, data) {
-        const grid = $$(gridId);               
-        grid.setState({dataSource:data})
+    setData: function (gridId, data) {
+        const grid = _$(gridId);
+        grid.setState({ dataSource: data })
     },
-    setCellData:function(gridId,rowIndex,dataIndex,value){
-        const grid = $$(gridId); 
+    setCellData: function (gridId, rowIndex, dataIndex, value) {
+        const grid = _$(gridId);
         let data = grid.state.data
-        try{
+        try {
             data[rowIndex][dataIndex] = value
-        }catch(e){
+        } catch (e) {
 
-        }    
-        grid.setState({dataSource:data})
+        }
+        grid.setState({ data: data },()=>{
+            grid.props.onafteredit&&grid.props.onafteredit()
+        })
     },
-    removeRow:function(gridId,rowIndex){
-        const grid = $$(gridId); 
-        grid.removeRow(rowIndex)  
+    setCellDataNoAfterEdit: function (gridId, rowIndex, dataIndex, value) {
+        const grid = _$(gridId);
+        let data = grid.state.data
+        try {
+            data[rowIndex][dataIndex] = value
+        } catch (e) {
+
+        }
+        grid.setState({ data: data })
     },
-    setRowData:function(gridId,rowIndex,data){
-        const grid = $$(gridId); 
+    removeRow: function (gridId, rowIndex) {
+        const grid = _$(gridId);
+        grid.removeRow(rowIndex)
+    },
+    setRowData: function (gridId, rowIndex, data) {
+        const grid = _$(gridId);
         let gridData = grid.state.data
-        try{
+        try {
             gridData[rowIndex] = data
-        }catch(e){
-            
-        }    
-        grid.setState({dataSource:gridData})
+        } catch (e) {
+
+        }
+        grid.setState({ data: gridData },()=>{
+            grid.props.onafteredit&&grid.props.onafteredit()
+        })
     },
-    removeAll:function(){
-        const grid = $$(gridId); 
-        grid.setState({dataSource:[]})
+    setRowDataNoAfterEdit: function (gridId, rowIndex, data) {
+        const grid = _$(gridId);
+        let gridData = grid.state.data
+        try {
+            gridData[rowIndex] = data
+        } catch (e) {
+
+        }
+        grid.setState({ data: gridData })
+    },
+    removeAll: function (gridId) {
+        const grid = _$(gridId);
+        grid.setState({ data: [] })
         grid.modifyRow = []
-    }
+    },
+    getModifiedRowData: function (gridId) {
+        const grid = _$(gridId);
+        return grid.modify
+    },
 }
 
 
 var GRID = {
-    reload: function (gridId, url,method, data) {
-        const grid = $$(gridId);
-        grid.reload(url, data,method)
+    insertBlankRow: function (gridId, index) {
+        const grid = _$(gridId);
+        let data = grid.state.data ? [...grid.state.data] : []
+        let columns = grid.state.columns
+        let item = {}
+        columns.forEach(it => {
+            item[it.dataIndex] = ""
+        })
+        if (index == 'LAST') {
+            grid.addRow(data.length, item)
+        } else {
+            grid.addRow(index, item)
+        }
+    },
+    insertRow: function (gridId, data,index) {
+        const grid = _$(gridId);
+        let dataSource = grid.state.data ? [...grid.state.data] : []
+        if (index == 'LAST') {
+            grid.addRow(dataSource.length, data)
+        } else {
+            grid.addRow(index, data)
+        }
+    },
+    reload: function (gridId, url, method, data) {
+        const grid = _$(gridId);
+        grid.reload(url, data, method)
+    },
+    selectFirstRow: function (gridId) {
+        const grid = _$(gridId);
+        let { rowKey, data } = grid.state
+        rowKey = rowKey?rowKey:'id'
+        if(data&&data.length>0){
+            grid.setState({selectedRowKeys:[data[0][rowKey]]})
+        }
+        
+    },
+    getCurrentRowsCellData: function (gridId,selectRowIndex,dataIndex) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        if(selectRowIndex<selectedRowKeys.length){
+            let key = selectedRowKeys[selectRowIndex]
+            let item = data.find(item=>item[rowKey]==key)
+            return item[dataIndex]
+        }else{
+            return null
+        }
+    },
+    getDatas: function (gridId) {
+        const grid = _$(gridId);
+       return grid.state.data
+    },
+    selectAll: function (gridId){
+        const grid = _$(gridId);
+        let { data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        if(data){
+            let selectedRowKeys = data.map(item=>item[rowKey])
+            grid.setState({selectedRowKeys})
+        }
+        
+    },
+    getSelections: function (gridId) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        let arr = []
+        selectedRowKeys.forEach(key=>{
+            let d = data.find(item=>item[rowKey]==key)
+            d&&arr.push(d)
+        })
+        return arr
+    },
+    deselectRow: function (gridId,rowIndex) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        let arr = []
+        let row = data[rowIndex]
+        if(row){
+            grid.setState({selectedRowKeys:selectedRowKeys.filter(item=>item!=row[rowKey])})
+        }
+    },
+    removeSelectedRow: function(gridId){
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        selectedRowKeys.forEach(item=>{
+            let index = data.findIndex(d=>d[rowKey]==item)
+            if(index>=0){
+                data.splice(index,1)
+            }
+        })
+        grid.setState({data})
+
     },
     removeAllRow: function (gridId) {
-        const grid = $$(gridId);
-        grid.removeAllRow(gridId)
+        const grid = _$(gridId);
+        grid.setState({data:[]})
     },
-    getCurrentRowIndex: function (gridId, rowIndex) {
-        const grid = $$(gridId);
-        grid.getCurrentRowIndex(gridId, rowIndex)
+    removeRow: function (gridId, rowIndex) {
+        const grid = _$(gridId);
+        let data = grid.state.data
+        data.splice(rowIndex,1)
+        grid.setState({data})
+    },
+    getCurrentRowIndex: function (gridId) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        return data.findIndex(item=>item[rowKey]==selectedRowKeys[0])
+    },
+    getCurrentRowsIndex: function (gridId) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        return selectedRowKeys.map(key=>data.findIndex(item=>item[rowKey]==key))
+    },
+    selectNext: function (gridId) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        if(selectedRowKeys.length==1){
+            let index = data.findIndex(item=>item[rowKey]==selectedRowKeys[0])
+            let next = data[index+1]
+            if(next){
+                grid.setState({selectedRowKeys:[next[rowKey]]})
+            }
+        }else{
+            let min = -1
+            selectedRowKeys.forEach(key=>{
+
+                let index = data.findIndex(item=>item[rowKey]==key)
+                if(index>-1){
+                    if(min==-1){
+                        min = index
+                    }
+                }else if(index<min){
+                    min = index
+                }
+            })
+            if(min>-1){
+                grid.setState({selectedRowKeys:[data[min+1][rowKey]]})
+            }
+        }
+    },
+    selectPrevious: function (gridId) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        if(selectedRowKeys.length==1){
+            let index = data.findIndex(item=>item[rowKey]==selectedRowKeys[0])
+            let next = data[index-1]
+            if(next){
+                grid.setState({selectedRowKeys:[next[rowKey]]})
+            }
+        }else{
+            let min = -1
+            selectedRowKeys.forEach(key=>{
+
+                let index = data.findIndex(item=>item[rowKey]==key)
+                if(index>-1){
+                    if(min==-1){
+                        min = index
+                    }
+                }else if(index<min){
+                    min = index
+                }
+            })
+            if(min>0){
+                grid.setState({selectedRowKeys:[data[min-1][rowKey]]})
+            }
+        }
+    },
+    selectLastRow: function (gridId) {
+        const grid = _$(gridId);
+        let { data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        grid.setState({selectedRowKeys:[data[data.length-1][rowKey]]})
     },
     getCurrentRowData: function (gridId) {
-        const grid = $$(gridId);
-        let returnData = grid.getCurrentRowsData()?grid.getCurrentRowsData()[0]:{}
-        returnData = returnData?returnData:{}
-        return returnData;
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        return data.find(item=>item[rowKey]==selectedRowKeys[0])
     },
     getCurrentRowsData: function (gridId) {
-        const grid = $$(gridId);
-        return grid.getCurrentRowsData()
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        return selectedRowKeys.map(key=>data.find(item=>item[rowKey]==key))
+    },
+    clearSelections: function (gridId) {
+        const grid = _$(gridId);
+        grid.setState({selectedRowKeys:[]})
     },
     getRowData: function (gridId, rowIndex) {
-        const grid = $$(gridId);
+        const grid = _$(gridId);
         let data = grid.state.data
-        try {
-            return data[rowIndex]
-        } catch (e) {
-            return false
+        return data[rowIndex]    
+    },
+    selectRange: function (gridId, startRowIndex, endRowIndex) {
+        const grid = _$(gridId);
+        let { data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        let selectedRowKeys = []
+        for(let i=startRowIndex;i<=endRowIndex;i++){
+            selectedRowKeys.push(data[i][rowKey])
         }
+        grid.setState({selectedRowKeys})
+    },
+    getCurrentRowCellData:function(gridId, dataIndex) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        let key = selectedRowKeys[0]
+        if(key){
+            let row = data.find(item=>item[rowKey]==key)
+            if(row){
+                return row[dataIndex]
+            }
+        }
+        return null
+    },
+    selectRows:function(gridId, indexArr){
+        const grid = _$(gridId);
+        let { data,rowKey} = grid.state
+        let selectedRowKeys = []
+        rowKey = rowKey?rowKey:'id'
+        indexArr.forEach(index=>{
+            let key = data[index][rowKey]
+            selectedRowKeys.push(key)
+        })
+        grid.setState({selectedRowKeys})
+    },
+    selectRow:function(gridId, index){
+        const grid = _$(gridId);
+        let { data,rowKey} = grid.state
+        let selectedRowKeys = []
+        rowKey = rowKey?rowKey:'id'
+        let key = data[index][rowKey]
+        selectedRowKeys.push(key)
+        grid.setState({selectedRowKeys})
+    },
+    deselectRange: function (gridId, startRowIndex, endRowIndex) {
+        const grid = _$(gridId);
+        let { selectedRowKeys,data,rowKey} = grid.state
+        rowKey = rowKey?rowKey:'id'
+        let keys = selectedRowKeys.filter(key=>{
+            let index = data.findIndex(item=>item[rowKey]==key)
+           return index!=-1&&(index<startRowIndex||index>endRowIndex)
+        })
+        grid.setState({selectedRowKeys:keys})
+    },
+}
+
+var STEPS = {
+    setState: (id, key, value) => {
+        const steps = _$(id);
+        steps.setState({ [key]: value })
+    },
+    addStep: (id, data, index) => {
+        const steps = _$(id);
+        steps.addStep(data, index)
+    },
+    removeStep: (id, index) => {
+        const steps = _$(id);
+        steps.removeStep(index)
+    }
+}
+
+
+var UPLOAD = {
+    setState: (id, key, value) => {
+        const upload = _$(id);
+        debugger
+        upload.setState({ [key]: value })
+    },
+    getFileList: (id) => {
+        const upload = _$(id);
+        return upload.getFileList()
+    },
+}
+
+
+
+var CHART = {
+    clear: (chartId) => {
+        const echarts = _$(chartId);
+        echarts.clear()
+    },
+    restore: (chartId) => {
+        const echarts = _$(chartId);
+        echarts.restore()
+    },
+    getChartType: (chartId) => {
+        const echarts = _$(chartId);
+        return echarts.getChartType()
+    },
+    setSize: (chartId, width, height) => {
+        const echarts = _$(chartId);
+        return echarts.setSize(width, height)
+    },
+    getJSONData: (chartId) => {
+        const echarts = _$(chartId);
+        return echarts.getJSONData()
+    },
+    setOption: (chartId,option) => {
+        const echarts = _$(chartId);
+        return echarts.setOption(option)
+    },
+    dispose: (chartId) => {
+        const echarts = _$(chartId);
+        return echarts.dispose()
+    },
+    reload: (chartId,url,data) => {
+        const echarts = _$(chartId);
+        return echarts.reload(url,data)
+    },
+}
+
+var TRANSFER = {
+    getTargetKeys:(transferId)=>{
+        const transfer = _$(transferId);
+        return transfer.state.targetKeys
+    },
+    getTargetDatas:(transferId)=>{
+        const transfer = _$(transferId);
+        let targetKeys = transfer.state.targetKeys
+        const data = transfer.state.data?transfer.state.data:[]
+        return targetKeys.map(key=>{
+            let item = data.find(d=>d.key=key)
+            return item
+        })
     },
 }
