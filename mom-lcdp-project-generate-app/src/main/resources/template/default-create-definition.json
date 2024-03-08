@@ -1,0 +1,44 @@
+{
+  "uniquekey": "${uniquekey}",
+  "name": "${name}",
+  "initNum": 5,
+  "nodes": {
+    "HKFlow_node_1": {
+      "key": "HKFlow_node_1",
+      "name": "开始",
+      "left": 110,
+      "top": 91,
+      "type": "start",
+      "width": 60,
+      "height": 48,
+      "alt": true
+    },
+    "HKFlow_node_3": {
+      "key": "HKFlow_node_3",
+      "name": "结束",
+      "left": 358,
+      "top": 122,
+      "type": "end",
+      "width": 60,
+      "height": 48,
+      "alt": true
+    }
+  },
+  "lines": {
+    "HKFlow_line_4": {
+      "type": "sl",
+      "from": "HKFlow_node_1",
+      "to": "HKFlow_node_3",
+      "name": "",
+      "lp": "218,104.5",
+      "mode": "common",
+      "alt": true
+    }
+  },
+  "areas": {},
+  "config": {
+    "completeStatus": 1,
+    "completeCallback": 2,
+    "selectedNodes": []
+  }
+}

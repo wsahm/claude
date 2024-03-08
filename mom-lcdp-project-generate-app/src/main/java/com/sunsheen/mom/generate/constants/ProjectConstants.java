@@ -54,6 +54,11 @@ public class ProjectConstants {
     public final static String JENKINS_XML = "jenkins.xml";
 
     /**
+     * default-create-definition.json模板文件名字
+     */
+    public final static String DEFAULT_CREATE_DEFINITION_JSON = "default-create-definition.json";
+
+    /**
      * jenkins-component.xml模板文件名字,此模板用于创建部署maven私服的jenkins作业流程
      */
     public final static String JENKINS_COMPONENT_XML = "jenkins-component.xml";

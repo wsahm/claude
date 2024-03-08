@@ -1,0 +1,45 @@
+package com.sunsheen.mom.generate.service.impl;
+
+import cn.hutool.core.io.resource.ResourceUtil;
+import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.PmApi;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
+import com.sunsheen.mom.generate.service.PmService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.util.Date;
+
+@Service
+public class PmServiceImpl implements PmService {
+
+    private final PmApi pmApi;
+
+    public PmServiceImpl(PmApi pmApi) {
+        this.pmApi = pmApi;
+    }
+
+    @Override
+    public Restful createDefinition(DefinitionDto definitionDto) {
+        String uniqueKey = "newProcess" + new Date().getTime();
+        String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.DEFAULT_CREATE_DEFINITION_JSON);
+        template.replace("${uniquekey}", uniqueKey).replace("${name}", definitionDto.getName());
+        DefinitionDto.DefinitionContentDto definitionContentDto = JSON.parseObject(template, DefinitionDto.DefinitionContentDto.class);
+        definitionDto.setState(1);
+        definitionDto.setVersion(1);
+        definitionDto.setUniquekey(uniqueKey);
+        definitionDto.setParams(null);
+        definitionDto.setContent(JSON.toJSONString(definitionContentDto));
+        definitionDto.setId("");
+        ResponseEntity<PmResponse> responseEntity = pmApi.createDefinition(definitionDto);
+        PmResponse pmResponse = responseEntity.getBody();
+        if (pmResponse.getStatus() == 1) {
+            return Restful.builder().msg(pmResponse.getMsg()).build();
+        } else {
+            return Restful.builder().code(Restful.CODE_ERROR).msg(pmResponse.getMsg()).build();
+        }
+    }
+}

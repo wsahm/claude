@@ -34,8 +34,6 @@ public class GlobalProperties {
 
     private BaseSourceRepository baseSourceRepository;
 
-    private Docker docker;
-
     private Registry registry;
 
     @Data
@@ -49,11 +47,6 @@ public class GlobalProperties {
         private String url;
 
         private String managerAppId;
-    }
-
-    @Data
-    public static class Docker {
-        private String url;
     }
 
     @Data

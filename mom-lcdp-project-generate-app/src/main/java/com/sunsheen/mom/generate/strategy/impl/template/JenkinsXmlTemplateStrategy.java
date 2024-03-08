@@ -30,7 +30,6 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
         String appTypeId = jenkinsProperties.getParams().getAppTypeId();
         String appTypeName = jenkinsProperties.getParams().getAppTypeName();
         content = content.replace("${project_description}", projectCreateDto.getDescription())
-                .replace("${default_docker_url}", globalProperties.getDocker().getUrl())
                 .replace("${project_name}", projectCreateDto.getProjectName())
                 .replace("${default_registry_url}", globalProperties.getRegistry().getUrl())
                 .replace("${git_repository_url}", params[0])
