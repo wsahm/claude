@@ -34,19 +34,9 @@ public class GlobalProperties {
 
     private BaseSourceRepository baseSourceRepository;
 
-    private Registry registry;
-
     @Data
     public static class Gateway {
         private String url;
-    }
-
-    @Data
-    public static class Registry {
-
-        private String url;
-
-        private String managerAppId;
     }
 
     @Data
@@ -154,9 +144,7 @@ public class GlobalProperties {
         public String getEndpointHostUrl() {
             StringBuffer url = new StringBuffer();
             if (StrUtil.isEmpty(endpointHost)) {
-                url.append(Const.PROTOCOL_HTTP).append("://").append(NetHelper.getLocalHost()).append(":")
-                        .append(Const.RESTFUL_PORT).append(Const.RESTFUL_PREFIX).append("/")
-                        .append(FILE_SERVER_CONTEXT);
+                url.append(Const.PROTOCOL_HTTP).append("://").append(NetHelper.getLocalHost()).append(":").append(Const.RESTFUL_PORT).append(Const.RESTFUL_PREFIX).append("/").append(FILE_SERVER_CONTEXT);
             } else {
                 url.append(endpointHost);
             }

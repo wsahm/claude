@@ -56,15 +56,13 @@ mom:
       app-type-name: MOM制品
       maven-repository-url: http://maven.hearker.com/repository/maven-releases/
       maven-repository-id: deploy
-  registry:
-    url: 172.18.130.106:9999
-    manager-app-id: bf57462679504d49b252f94e1eecc14a
+      registry-url: 172.18.130.106:9999
+      manager-app-id: bf57462679504d49b252f94e1eecc14a
   iam:
     url: 172.18.130.106:8686
   pm:
     url: 172.18.130.106:8585
   task-panel:
-    #    url: ${mom.gateway.url}
     url: ${mom.gateway.url}
 
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc

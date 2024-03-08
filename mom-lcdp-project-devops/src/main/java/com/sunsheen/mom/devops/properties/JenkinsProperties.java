@@ -27,6 +27,10 @@ public class JenkinsProperties {
         private String mavenRepositoryUrl;
 
         private String mavenRepositoryId;
+
+        private String registryUrl;
+
+        private String managerAppId;
     }
 
 }
