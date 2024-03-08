@@ -41,8 +41,6 @@ mom:
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   vcs:
     gogs:
-      # url: http://172.18.195.101:1030
-      # token: 9dc6ac69d1f9b70e05554333cb59d7a13ba4cde0
       url: http://git.hearker.com
       username: mom
       password: momweb

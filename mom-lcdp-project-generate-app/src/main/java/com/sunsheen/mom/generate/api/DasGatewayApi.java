@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * @Date 2023年10月16日
  * @Type DasGatewayApi
  */
-@FeignClient(name = "das.gateway", url = "${mom.registry.url}")
+@FeignClient(name = "das.gateway", url = "${mom.gateway.url}")
 public interface DasGatewayApi {
 	/**
 	 * 网关列表
