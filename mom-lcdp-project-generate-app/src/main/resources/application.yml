@@ -60,6 +60,8 @@ mom:
     url: 172.18.130.106:8686
   pm:
     url: 172.18.130.106:8585
+  base-service:
+    url: 172.18.130.106:8234
   task-panel:
     url: ${mom.gateway.url}
 

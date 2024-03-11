@@ -13,7 +13,7 @@ import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.common.exception.ProjectCreateException;
+import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -129,7 +129,7 @@ public class ProjectServiceImpl implements ProjectService {
             restful = createProjectStrategy.createProject(projectCreateDto);
         } catch (RuntimeException e) {
             delete(projectName);
-            throw new ProjectCreateException(e.getMessage(), e.fillInStackTrace());
+            throw new ProjectException(e.getMessage(), e.fillInStackTrace());
         }
         return restful;
     }

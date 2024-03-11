@@ -3,18 +3,14 @@
  */
 package com.sunsheen.mom.generate.api;
 
-import java.util.List;
-import java.util.Map;
-
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author zhengfan
@@ -23,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestBody;
  */
 @FeignClient(name = "mom.task-panel", url = "${mom.task-panel.url}")
 public interface MomTaskPanelApi {
+
+    @GetMapping(value = "/task-manage/health")
+    ResponseEntity<Object> health();
 
     @GetMapping("/task-manage/task/list/{projectId}")
     ResponseEntity<String> getTaskAll(@PathVariable("projectId") String projectId);

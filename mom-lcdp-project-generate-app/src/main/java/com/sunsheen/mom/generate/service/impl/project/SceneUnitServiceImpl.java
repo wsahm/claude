@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.exception.SceneUnitException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
@@ -91,32 +92,43 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String code = sceneUnitSaveDto.getCode();
         SceneUnitDto sceneUnit = sceneUnitSaveDto.getSceneUnit();
         String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
-        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                parentCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
-        String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
-        SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
-        //组装source
-        SceneUnitMetadata.Source source = unit.getSource();
-        source.setFlow(sceneUnit.getFlow());
-        source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
-        source.setMainBizObject(sceneUnit.getMainBizObject());
-        //修改子集数据
-        updSubObjectData(projectName, source.getFlowData());
-
-        //从source中读取出来解析完放入ref
-        SceneUnitMetadata.Reference reference = unit.getReference();
-        if (source.getMainBizObject() != null) {
-            reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
+        //文件备份,错误时回滚使用
+        String bakPath = path + ProjectConstants.DOT_TMP;
+        FileUtil.copy(path, bakPath, true);
+        try {
+            String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
+            SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
+            //组装source
+            SceneUnitMetadata.Source source = unit.getSource();
+            source.setFlow(sceneUnit.getFlow());
+            source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
+            source.setMainBizObject(sceneUnit.getMainBizObject());
+            //修改子集数据
+            updSubObjectData(projectName, source.getFlowData());
+            //从source中读取出来解析完放入ref
+            SceneUnitMetadata.Reference reference = unit.getReference();
+            if (source.getMainBizObject() != null) {
+                reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
+            }
+            //修改元数据
+            BaseMetadata.Meta meta = unit.getMeta();
+            meta.setName(sceneUnit.getName());
+            meta.setDescribe(sceneUnit.getDescribe());
+            FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
+            //通知任务面板
+            sendTask(projectName, unit.getSource());
+            //天假HKDAS虚服务
+            addDasService(projectName, unit.getSource());
+            //删除备份文件
+            FileUtil.del(bakPath);
+            return Restful.builder().msg("场景保存成功").build();
+        } catch (RuntimeException e) {
+            //从备份文件覆盖损坏的文件
+            FileUtil.copy(bakPath, path, true);
+            FileUtil.del(bakPath);
+            throw new SceneUnitException(e.getMessage(), e.fillInStackTrace());
         }
-        //修改元数据
-        BaseMetadata.Meta meta = unit.getMeta();
-        meta.setName(sceneUnit.getName());
-        meta.setDescribe(sceneUnit.getDescribe());
-        FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
-        //通知任务面板
-        sendTask(projectName, unit.getSource());
-        addDasService(projectName, unit.getSource());
-        return Restful.builder().msg("场景保存成功").build();
     }
 
     private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
@@ -145,8 +157,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
             flowDataMetadata.getService().forEach(service -> {
                 String code = service.getCode();
-                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                        ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
+                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
                 ServiceMetadata serviceMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(path, ServiceMetadata.class);
                 String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
                 Map<String, String> params = new HashMap<>();
@@ -157,14 +168,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     }
 
     private void sendTask(String projectName, SceneUnitMetadata.Source source) {
-        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getFlowData())
-                .map(stringFlowDataMetadataMap -> {
-                    List<FlowDataMetadata.Service> s1 = new ArrayList<>();
-                    for (FlowDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
-                        s1.addAll(flowDataMetadata.getService());
-                    }
-                    return s1;
-                }).orElse(new ArrayList<>());
+        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getFlowData()).map(stringFlowDataMetadataMap -> {
+            List<FlowDataMetadata.Service> s1 = new ArrayList<>();
+            for (FlowDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
+                s1.addAll(flowDataMetadata.getService());
+            }
+            return s1;
+        }).orElse(new ArrayList<>());
 
         List<TaskDto> taskDtos = new ArrayList<>();
         for (FlowDataMetadata.Service service : services) {
@@ -181,8 +191,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     @Override
     public Restful get(String projectName, String code) {
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
         SceneUnitDto unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.class);

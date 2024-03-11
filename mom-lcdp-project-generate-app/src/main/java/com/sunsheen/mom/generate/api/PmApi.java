@@ -5,10 +5,14 @@ import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 
 @FeignClient(name = "pm", url = "${mom.pm.url}")
 public interface PmApi {
+
+    @GetMapping(value = "/das-pm/health")
+    ResponseEntity<Object> health();
 
     @PostMapping(value = "/das-pm/pm/definition", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<PmResponse> createDefinition(DefinitionDto definitionDto);

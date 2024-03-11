@@ -194,6 +194,11 @@ public class ProjectConstants {
     public final static String TMP_DIR = "tmp";
 
     /**
+     * 临时文件后缀
+     */
+    public final static String DOT_TMP = ".tmp";
+
+    /**
      * 场景文件后缀
      */
     public final static String SUFFIX_SCEN_INFO = ".scen.info";
