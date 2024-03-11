@@ -37,7 +37,7 @@ public class PmServiceImpl implements PmService {
         ResponseEntity<PmResponse> responseEntity = pmApi.createDefinition(definitionDto);
         PmResponse pmResponse = responseEntity.getBody();
         if (pmResponse.getStatus() == 1) {
-            return Restful.builder().msg(pmResponse.getMsg()).build();
+            return Restful.builder().msg(pmResponse.getMsg()).data(pmResponse.getData()).build();
         } else {
             return Restful.builder().code(Restful.CODE_ERROR).msg(pmResponse.getMsg()).build();
         }

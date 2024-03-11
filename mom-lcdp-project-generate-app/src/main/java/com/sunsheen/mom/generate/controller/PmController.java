@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.controller.project;
+package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
