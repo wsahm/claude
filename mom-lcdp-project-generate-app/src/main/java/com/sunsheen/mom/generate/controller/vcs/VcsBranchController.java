@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.controller.vcs;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "代码版本管理-分支")
 @RestController
 @RequestMapping("vcs/branch")
+@CheckHealth
 public class VcsBranchController {
 	
 	private final VcsBranchService vcsBranchService;

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
 import com.sunsheen.mom.generate.service.PageFlowService;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "页面逻辑流管理")
 @RestController
 @RequestMapping("page-flow")
+@CheckHealth
 public class PageFlowController {
 
     private final PageFlowService pageFlowService;

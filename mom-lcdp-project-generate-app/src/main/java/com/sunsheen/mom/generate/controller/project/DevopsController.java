@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
 import com.sunsheen.mom.generate.service.DevopsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Tag(name = "ci/cd流程")
 @RestController
 @RequestMapping("/devops")
+@CheckHealth
 public class DevopsController {
 
     private final DevopsService devopsService;

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
 import com.sunsheen.mom.generate.service.ServiceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "接口服务")
 @RestController
 @RequestMapping("object/service")
+@CheckHealth
 public class ServiceController {
 
     private final ServiceService serviceService;

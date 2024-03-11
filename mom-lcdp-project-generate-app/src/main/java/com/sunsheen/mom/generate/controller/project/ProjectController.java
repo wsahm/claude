@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
@@ -28,6 +29,7 @@ import java.util.List;
 @Tag(name = "项目管理")
 @RestController
 @RequestMapping("project")
+@CheckHealth
 public class ProjectController {
 
     private final ProjectService projectService;

@@ -345,5 +345,20 @@ public class ProjectConstants {
      */
     public final static String CAPITAL_LETTER_26 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+    /**
+     * pm系统的系统名字
+     */
+    public final static String APP_NAME_PM = "PM";
+
+    /**
+     * 基础服务-系统的系统名字
+     */
+    public final static String APP_NAME_BASE_SERVICE = "BASE-SERVICE";
+
+    /**
+     * 任务面板-系统的系统名字
+     */
+    public final static String APP_NAME_TASK_PANEL = "TASK-PANEL";
+
 }
 

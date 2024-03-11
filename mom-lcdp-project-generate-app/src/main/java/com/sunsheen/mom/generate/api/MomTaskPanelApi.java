@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.api;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ import java.util.Map;
  * @Date 2023年10月16日
  * @Type MomTaskPanelApi
  */
-@FeignClient(name = "mom.task-panel", url = "${mom.task-panel.url}")
+@FeignClient(name = ProjectConstants.APP_NAME_TASK_PANEL, url = "${mom.task-panel.url}")
 public interface MomTaskPanelApi {
 
     @GetMapping(value = "/task-manage/health")

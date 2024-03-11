@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
 import com.sunsheen.mom.generate.service.PmService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "作业流管理")
 @RestController
 @RequestMapping("pm")
+@CheckHealth
 public class PmController {
 
     private final PmService pmService;

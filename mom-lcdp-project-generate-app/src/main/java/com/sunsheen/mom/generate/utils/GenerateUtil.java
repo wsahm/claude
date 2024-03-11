@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.generate.helper;
+package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -36,8 +36,8 @@ import cn.hutool.core.text.CharSequenceUtil;
  * @Data 2023年6月1日
  *
  */
-public class GenerateHelper {
-	private GenerateHelper() {
+public class GenerateUtil {
+	private GenerateUtil() {
 		throw new IllegalStateException("该类不能被实例化");
 	}
 	/**

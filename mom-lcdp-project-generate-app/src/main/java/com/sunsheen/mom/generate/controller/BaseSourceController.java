@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.service.BaseSourceService;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "基础资源库")
 @RestController
 @RequestMapping("/base-source")
+@CheckHealth
 public class BaseSourceController {
 
     private final BaseSourceService baseSourceService;

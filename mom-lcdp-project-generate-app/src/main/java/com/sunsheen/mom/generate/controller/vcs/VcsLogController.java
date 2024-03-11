@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.vcs;
 
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "代码日志管理")
 @RestController
 @RequestMapping("vcs/log")
+@CheckHealth
 public class VcsLogController {
 
 	private VcsLogService vcsLogService;

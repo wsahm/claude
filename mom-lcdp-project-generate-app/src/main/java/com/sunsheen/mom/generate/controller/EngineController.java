@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.constants.EngineConstants;
 import com.sunsheen.mom.generate.handler.JavaCodeHandler;
 import com.sunsheen.mom.generate.service.EngineService;
@@ -23,6 +24,7 @@ import java.util.Map;
 @Tag(name = "代码生成引擎")
 @RestController
 @RequestMapping("/java")
+@CheckHealth
 public class EngineController {
     @Autowired
     private JavaCodeHandler javaCodeHandler;

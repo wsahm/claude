@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
 import com.sunsheen.mom.generate.service.SceneUnitService;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "场景单元管理")
 @RestController
 @RequestMapping("scene-unit")
+@CheckHealth
 public class SceneUnitController {
 
     private final SceneUnitService sceneUnitService;

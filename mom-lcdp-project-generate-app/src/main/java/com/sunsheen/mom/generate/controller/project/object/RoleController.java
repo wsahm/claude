@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleSaveDto;
 import com.sunsheen.mom.generate.service.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "角色")
 @RestController
 @RequestMapping("object/role")
+@CheckHealth
 public class RoleController {
 
     private final RoleService roleService;

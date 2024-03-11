@@ -12,14 +12,13 @@ import cn.hutool.core.util.XmlUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.EngineConstants;
 import com.sunsheen.mom.generate.constants.MavenPomConstants;
-import com.sunsheen.mom.generate.helper.GenerateHelper;
-import com.sunsheen.mom.generate.pojo.metadata.EngineMetadata;
 import com.sunsheen.mom.generate.pojo.dto.ProjectOperateDto;
+import com.sunsheen.mom.generate.pojo.metadata.EngineMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.engine.DependencyMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.engine.JavaMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.EngineService;
-import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.utils.GenerateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
@@ -47,11 +46,9 @@ public class EngineServiceImpl implements EngineService {
 
     private final GlobalProperties globalProperties;
 
-    private final ProjectService projectService;
 
-    public EngineServiceImpl(GlobalProperties globalProperties, ProjectService projectService) {
+    public EngineServiceImpl(GlobalProperties globalProperties) {
         this.globalProperties = globalProperties;
-        this.projectService = projectService;
     }
 
     @Override
@@ -65,7 +62,7 @@ public class EngineServiceImpl implements EngineService {
 
             javaMetadata.setSavePath(javaMetadata.getSavePath() + uuid + File.separator);
             // 生成的java文件
-            File file = GenerateHelper.genarateJavaSourceCode(javaMetadata);
+            File file = GenerateUtil.genarateJavaSourceCode(javaMetadata);
             // 存入工程目录
             ProjectOperateDto projectOperateDto = new ProjectOperateDto(convertFileToMultipartFile(file), projectName, EngineConstants.PROJECT_TYPR, projectName, packageName, "update");
             // 删除临时目录中的文件

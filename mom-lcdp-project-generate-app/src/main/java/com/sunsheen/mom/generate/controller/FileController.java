@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.service.FileServerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,6 +15,7 @@ import java.util.Map;
 @Tag(name = "文件管理服务")
 @RestController
 @RequestMapping("file")
+@CheckHealth
 public class FileController {
     private final Logger logger = LoggerFactory.getLogger(FileController.class);
 

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.DomainCreateDto;
 import com.sunsheen.mom.generate.service.DomainService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "域管理")
 @RestController
 @RequestMapping("domain")
+@CheckHealth
 public class DomainController {
 
     private final DomainService domainService;
