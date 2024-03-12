@@ -279,10 +279,10 @@ public class ProjectServiceImpl implements ProjectService {
                 sceneReference = OmlUtil.get(rootPath, projectName, sceneBelong);
                 sceneBelong = sceneReference.getBelong();
             }
-
+            code = code.replace(".", "_");
             pagePathMap.add(code, code);
             pagePathMap.add(code, pageName);
-            pagePathMap.add(code, sceneReference.getCode());
+            pagePathMap.add(code, sceneReference.getCode().replace(".", "_"));
             pagePathMap.add(code, sceneReference.getName());
 
             List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
