@@ -26,8 +26,29 @@ import { sysName } from './menuConfig';
 
   throttle('resize', 'optimizedResize');
 })();
-
+const getParams = (paramstr) => {
+    let str = paramstr.split('?')[1]
+    // let str = paramstr.substring(1)
+    let params = {}
+    if(str){
+        let strArr = str.split('&')
+        strArr.forEach(item => {
+          let paramArr = item.split('=')
+    
+          params[paramArr[0]] = paramArr[1]
+        })
+    }
+   
+    return params
+  }
 export default function BasicLayout({ children }) {
+    let params = getParams(window.location.href);
+    let isEmbed = false;
+    try {
+        isEmbed = params.isEmbed
+    } catch (error) {
+
+    }
   const getDevice = (width) => {
     const isPhone =
       typeof navigator !== 'undefined' &&
@@ -47,32 +68,41 @@ export default function BasicLayout({ children }) {
   window.addEventListener('optimizedResize', (e) => {
     setDevice(getDevice(e && e.target && e.target.innerWidth));
   });
-  return (
-    <ConfigProvider device={device}>
-      <div style={{height:'100%'}}>
-      <Shell
-        className={'iframe-hack'}
-        style={{ border: '1px solid #eee', height: '100%' }}
-      >
-        <Shell.Branding>
-          <div className='rectangular'></div>
-          <span style={{ marginLeft: 10 }}>
-            {sysName}
-          </span>
-        </Shell.Branding>
-        <Shell.Navigation direction='hoz'></Shell.Navigation>
-        <Shell.Action>
-          <img src='' className='avatar' alt='用户头像' />
-          <span style={{ marginLeft: 10 }}>用户</span>
-        </Shell.Action>
-
-        <Shell.Navigation>
-          <PageNav />
-        </Shell.Navigation>
-
-        <Shell.Content>{children}</Shell.Content>
-      </Shell>
-      </div>
-    </ConfigProvider>
-  );
+  if(isEmbed){
+    return (
+        <>
+        {children}
+        </>
+    )
+  }else{
+    return (
+        <ConfigProvider device={device}>
+          <div style={{height:'100%'}}>
+          <Shell
+            className={'iframe-hack'}
+            style={{ border: '1px solid #eee', height: '100%' }}
+          >
+            <Shell.Branding>
+              <div className='rectangular'></div>
+              <span style={{ marginLeft: 10 }}>
+                {sysName}
+              </span>
+            </Shell.Branding>
+            <Shell.Navigation direction='hoz'></Shell.Navigation>
+            <Shell.Action>
+              <img src='' className='avatar' alt='用户头像' />
+              <span style={{ marginLeft: 10 }}>用户</span>
+            </Shell.Action>
+    
+            <Shell.Navigation>
+              <PageNav />
+            </Shell.Navigation>
+    
+            <Shell.Content>{children}</Shell.Content>
+          </Shell>
+          </div>
+        </ConfigProvider>
+      );
+  }
+ 
 }
