@@ -183,6 +183,7 @@ public class PageServiceImpl implements PageService {
 			sceneBelong = sceneReference.getBelong();
 			if (sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
 				sceneBelong = sceneReference.getCode();
+				break;
 			}
 			while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
 				sceneReference = OmlUtil.get(rootPath, projectName, sceneBelong);
