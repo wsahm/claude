@@ -9,6 +9,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -147,7 +148,8 @@ public class ServiceServiceImpl implements ServiceService {
     public Restful getDasService(String projectName) {
         DasResponse dasResponse = registryApi.getProviders(projectName).getBody();
         if (dasResponse.getStatus()) {
-            return Restful.builder().msg("获取das服务成功").data(dasResponse.getData()).build();
+            List<DasServiceProviderDto> dasServiceProviderDtos = JSON.parseArray(dasResponse.getData().toString(), DasServiceProviderDto.class);
+            return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDtos).build();
         }
         return Restful.builder().code(Restful.CODE_ERROR).msg("获取das服务失败").build();
     }
