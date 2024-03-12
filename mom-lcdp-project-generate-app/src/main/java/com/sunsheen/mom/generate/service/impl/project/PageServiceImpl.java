@@ -6,7 +6,9 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
@@ -14,11 +16,11 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import org.checkerframework.checker.units.qual.C;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ import java.util.*;
 @Service
 public class PageServiceImpl implements PageService {
 
+    private final IamApi iamApi;
 
     private final ApplicationContext applicationContext;
 
@@ -37,10 +40,10 @@ public class PageServiceImpl implements PageService {
 
     private final String rootPath;
 
-    public PageServiceImpl(ApplicationContext applicationContext, String rootPath,
-                           @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
+    public PageServiceImpl(ApplicationContext applicationContext, String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
         this.applicationContext = applicationContext;
         this.rootPath = rootPath;
+        this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
     }
 
@@ -49,8 +52,7 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
         PageDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.class);
@@ -64,8 +66,7 @@ public class PageServiceImpl implements PageService {
         String name = addDto.getName();
         //创建场景文件夹和文件
         OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(),
-                code + ProjectConstants.SUFFIX_PAGE_INFO);
+        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + ProjectConstants.SUFFIX_PAGE_INFO);
         //将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -81,6 +82,8 @@ public class PageServiceImpl implements PageService {
         FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+        //将页面信息地址添加到IAM里面
+        addIamPermission(projectName, code, name);
         return Restful.builder().msg("页面新建[" + name + "]成功").build();
     }
 
@@ -92,8 +95,7 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
         PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
@@ -121,12 +123,27 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
         OmlUtil.delete(rootPath, projectName, code);
+        //删除iam权限
+        delIamPermission(projectName);
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
+    }
+
+    private void addIamPermission(String projectName, String pageCode, String pageName) {
+        PermissionsDto permissionsDto = new PermissionsDto();
+        permissionsDto.setCode(projectName);
+        PermissionsDto.Permission permission = new PermissionsDto.Permission();
+        permission.setCode(pageCode);
+        permission.setName(pageName);
+        permission.setResource(pageCode);
+        iamApi.addPermissions(permissionsDto);
+    }
+
+    private void delIamPermission(String projectName) {
+        iamApi.delPermissions(projectName);
     }
 }

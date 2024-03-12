@@ -28,7 +28,7 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful treeFromDomain(String condition, String fromScene, String domainType) {
-        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> response = baseSourceApi.treeFromDomain(condition, fromScene, domainType);
+        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> response = baseSourceApi.treeFromDomain(condition, fromScene, domainType,"true");
         BaseSourceResponse<List<DomainTreeDto>> domainTreeDto = response.getBody();
         return Restful.builder().msg(domainTreeDto.getMsg()).data(domainTreeDto.getData()).build();
     }

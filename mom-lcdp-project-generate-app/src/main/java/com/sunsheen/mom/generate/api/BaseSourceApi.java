@@ -24,7 +24,10 @@ public interface BaseSourceApi {
     ResponseEntity<BaseSourceResponse<List<ComponentDto>>> compPageAll();
 
     @GetMapping("/api/tree/from/domn")
-    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", required = false) String condition, @RequestParam(value = "fromScene", required = false) String fromScene, @RequestParam(value = "domainType", required = false) String domainType);
+    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", required = false) String condition,
+                                                                           @RequestParam(value = "fromScene", required = false) String fromScene,
+                                                                           @RequestParam(value = "domainType", required = false) String domainType,
+                                                                           @RequestParam(value = "onlyDomain", required = false) String onlyDomain);
 
     @PostMapping("/objectLib/selectObjectLib")
     @Headers("Accept: application/json")

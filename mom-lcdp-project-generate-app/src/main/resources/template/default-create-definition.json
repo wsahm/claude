@@ -6,18 +6,18 @@
     "HKFlow_node_1": {
       "key": "HKFlow_node_1",
       "name": "开始",
-      "left": 110,
-      "top": 91,
+      "left": 160,
+      "top": 212,
       "type": "start",
       "width": 60,
       "height": 48,
       "alt": true
     },
-    "HKFlow_node_3": {
-      "key": "HKFlow_node_3",
+    "HKFlow_node_2": {
+      "key": "HKFlow_node_2",
       "name": "结束",
-      "left": 358,
-      "top": 122,
+      "left": 906,
+      "top": 212,
       "type": "end",
       "width": 60,
       "height": 48,

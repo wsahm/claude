@@ -4,7 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.service.JenkinsService;
-import com.sunsheen.mom.generate.api.DasRegistryApi;
+import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
 import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -24,13 +24,13 @@ import java.util.concurrent.Executors;
 @Service
 public class DevopsServiceImpl implements DevopsService {
 
-    private final DasRegistryApi dasApi;
+    private final RegistryApi dasApi;
 
     private final JenkinsService jenkinsService;
 
     private final String gatewayUrl;
 
-    public DevopsServiceImpl(JenkinsService jenkinsService, DasRegistryApi dasApi, GlobalProperties globalProperties) {
+    public DevopsServiceImpl(JenkinsService jenkinsService, RegistryApi dasApi, GlobalProperties globalProperties) {
         this.jenkinsService = jenkinsService;
         this.dasApi = dasApi;
         this.gatewayUrl = globalProperties.getGateway().getUrl();

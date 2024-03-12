@@ -24,7 +24,8 @@ public class TreeDataController {
      */
     @PassToken
     @GetMapping(value = "/domn")
-    public Result getDomainSceneTree(@RequestParam String condition, String onlyDomain, String domainType, String fromScene, HttpServletResponse response) {
+    public Result getDomainSceneTree(@RequestParam("condition") String condition, @RequestParam("onlyDomain") String onlyDomain,
+                                     @RequestParam("domainType") String domainType, @RequestParam("fromScene") String fromScene, HttpServletResponse response) {
         response.setCharacterEncoding("utf-8");
         result = new Result();
         try {

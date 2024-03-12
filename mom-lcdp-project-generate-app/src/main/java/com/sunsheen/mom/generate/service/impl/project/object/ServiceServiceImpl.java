@@ -6,9 +6,9 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.api.DasRegistryApi;
+import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
+import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -33,15 +33,15 @@ import java.util.Optional;
 public class ServiceServiceImpl implements ServiceService {
 
 
-    private final DasRegistryApi dasRegistryApi;
+    private final RegistryApi registryApi;
 
     private final GlobalProperties globalProperties;
 
     private final String rootPath;
 
-    public ServiceServiceImpl(GlobalProperties globalProperties, DasRegistryApi dasRegistryApi) {
+    public ServiceServiceImpl(GlobalProperties globalProperties, RegistryApi registryApi) {
         this.globalProperties = globalProperties;
-        this.dasRegistryApi = dasRegistryApi;
+        this.registryApi = registryApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -154,7 +154,7 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful getDasService(String projectName) {
-        List<DasServiceProviderDto> dasServiceProviderDto = dasRegistryApi.getProviders(projectName).getBody();
+        List<DasServiceProviderDto> dasServiceProviderDto = registryApi.getProviders(projectName).getBody();
         return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDto).build();
     }
 

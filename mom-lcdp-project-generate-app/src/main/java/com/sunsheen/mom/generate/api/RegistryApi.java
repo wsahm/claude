@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.sunsheen.jfids.das.common.model.Entity;
 import com.sunsheen.jfids.das.common.model.Result;
-import com.sunsheen.mom.generate.pojo.dto.DasServiceProviderDto;
+import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
 
 @FeignClient(name = "das", url = "${mom.gateway.url}")
-public interface DasRegistryApi {
+public interface RegistryApi {
 	/**
 	 * 应用上线
 	 * 

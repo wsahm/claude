@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.dto;
+package com.sunsheen.mom.generate.pojo.dto.das;
 
 import com.sunsheen.jfids.das.common.model.ServiceProvider;
 import lombok.AllArgsConstructor;

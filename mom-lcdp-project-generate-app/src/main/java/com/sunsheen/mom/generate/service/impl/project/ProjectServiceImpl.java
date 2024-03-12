@@ -17,9 +17,11 @@ import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
-import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -39,12 +41,12 @@ import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
-import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -71,7 +73,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final GlobalProperties globalProperties;
 
-    private final BaseSourceApi baseSourceApi;
+    private final IamApi iamApi;
 
     private final GogsProperties gogsProperties;
 
@@ -79,21 +81,18 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final JenkinsService jenkinsService;
 
-    private final RepositoryCodeService repositoryCodeService;
-
     private final ApplicationContext applicationContext;
 
     private final String rootPath;
 
-    public ProjectServiceImpl(RepositoryService repositoryService, GlobalProperties globalProperties, BaseSourceApi baseSourceApi, JenkinsService jenkinsService, RepositoryCodeService repositoryCodeService, ApplicationContext applicationContext, GogsProperties gogsProperties) {
+    public ProjectServiceImpl(RepositoryService repositoryService, GlobalProperties globalProperties, IamApi iamApi, JenkinsService jenkinsService, ApplicationContext applicationContext, GogsProperties gogsProperties) {
         this.globalProperties = globalProperties;
-        this.baseSourceApi = baseSourceApi;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
-        this.repositoryCodeService = repositoryCodeService;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.applicationContext = applicationContext;
         this.gogsProperties = gogsProperties;
+        this.iamApi = iamApi;
     }
 
     @Override
@@ -123,15 +122,24 @@ public class ProjectServiceImpl implements ProjectService {
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
-
         CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(), CreateProjectStrategy.class);
         try {
             restful = createProjectStrategy.createProject(projectCreateDto);
+            addIam(projectName, projectCreateDto.getProjectAsName());
         } catch (RuntimeException e) {
             delete(projectName);
             throw new ProjectException(e.getMessage(), e.fillInStackTrace());
         }
         return restful;
+    }
+
+    private void addIam(String projectName, String projectAsName) {
+        //调度iam,添加权限类型
+        IamDto iamDto = new IamDto();
+        iamDto.setCode(projectName);
+        iamDto.setName(projectAsName);
+        iamDto.setType("1");
+        iamApi.addRoleType(iamDto);
     }
 
     private Restful projectExist(String projectName) {
@@ -209,7 +217,6 @@ public class ProjectServiceImpl implements ProjectService {
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
         addPublic(projectName);
-
         return Restful.builder().msg("工程出码成功").build();
     }
 
@@ -391,10 +398,10 @@ public class ProjectServiceImpl implements ProjectService {
             devDendencies.put("webpack", "^4.46.0");
             // 手动修改版本号
             dependencies.put("hearken-basic-components", "^0.2.13");
-            dependencies.put("react","^18.2.0");
+            dependencies.put("react", "^18.2.0");
             dependencies.put("react-dom", "^18.2.0");
             dependencies.put("webpack", "^4.46.0");
-            
+
             FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
         } else if (fileName.endsWith("tsconfig.json")) {
             InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.TS_CONFIG_JSON);
@@ -506,6 +513,12 @@ public class ProjectServiceImpl implements ProjectService {
         if (result.getData()) {
             repositoryService.delRepos(projectName);
             logger.info("代码仓库[" + projectName + "]删除成功!");
+        }
+        ResponseEntity<DasResponse> dasResponseResponseEntity = iamApi.getRoleTypeByCode(projectName);
+        DasResponse dasResponse = dasResponseResponseEntity.getBody();
+        if (dasResponse.getStatus()) {
+            iamApi.delRoleType(projectName);
+            logger.info("权限类型[" + projectName + "]删除成功!");
         }
         return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
     }

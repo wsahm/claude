@@ -47,7 +47,7 @@ public class HealthTask {
     public void baseServiceHealth() {
         try {
             baseServiceApi.health();
-            healthMap.put(ProjectConstants.APP_NAME_PM, true);
+            healthMap.put(ProjectConstants.APP_NAME_BASE_SERVICE, true);
         } catch (FeignException e) {
             printLog(e, ProjectConstants.APP_NAME_BASE_SERVICE);
         }

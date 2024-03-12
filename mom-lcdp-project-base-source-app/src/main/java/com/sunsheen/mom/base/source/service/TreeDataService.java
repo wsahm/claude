@@ -26,7 +26,7 @@ public class TreeDataService {
 
 
         //获取所有根据条件查询出来满足的叶子节点的ID
-        List<TreeData> ids = domainMapper.getNodeIdByCondition (condition,onlyDomain,domainType,fromScene);
+        List<TreeData> ids = domainMapper.getNodeIdByCondition(condition,onlyDomain,domainType,fromScene);
         List<TreeData> treeDataList=new ArrayList<>(ids);
         //基于所有的叶子节点查询整条树的路径
 

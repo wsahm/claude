@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.date.DateUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
@@ -42,7 +43,7 @@ public class ExampleServiceImpl implements ExampleService {
 
     private final String rootPath;
 
-    public ExampleServiceImpl(GlobalProperties globalProperties, ApplicationContext applicationContext,
+    public ExampleServiceImpl(GlobalProperties globalProperties, ApplicationContext applicationContext, IamApi iamApi,
                               @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy1,
                               @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy2) {
         this.globalProperties = globalProperties;
@@ -51,7 +52,7 @@ public class ExampleServiceImpl implements ExampleService {
         projectName = globalProperties.getExample().getProjectName();
         this.applicationContext = applicationContext;
         this.pageFlowService = new PageFlowServiceImpl(examplePath, compileStrategy2);
-        this.pageService = new PageServiceImpl(applicationContext, examplePath, compileStrategy1);
+        this.pageService = new PageServiceImpl(applicationContext, examplePath, iamApi, compileStrategy1);
     }
 
 

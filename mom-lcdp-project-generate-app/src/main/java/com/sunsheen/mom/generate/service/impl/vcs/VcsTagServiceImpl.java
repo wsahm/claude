@@ -17,7 +17,7 @@ import com.sunsheen.jfids.das.common.model.Entity;
 import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
-import com.sunsheen.mom.generate.api.DasRegistryApi;
+import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.VcsTagService;
@@ -40,7 +40,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 	private final RepositoryBranchService repositoryBranchService;
 
-	private final DasRegistryApi dasRegistryApi;
+	private final RegistryApi registryApi;
 
 	private final GlobalProperties globalProperties;
 	
@@ -48,10 +48,10 @@ public class VcsTagServiceImpl implements VcsTagService {
 	
 
 	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
-			DasRegistryApi dasRegistryApi, GlobalProperties globalProperties, JenkinsProperties jenkinsProperties) {
+                             RegistryApi registryApi, GlobalProperties globalProperties, JenkinsProperties jenkinsProperties) {
 		this.repositoryTagService = repositoryTagService;
 		this.repositoryBranchService = repositoryBranchService;
-		this.dasRegistryApi = dasRegistryApi;
+		this.registryApi = registryApi;
 		this.globalProperties = globalProperties;
 		this.jenkinsProperties = jenkinsProperties;
 		
@@ -99,7 +99,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 
 	@Override
 	public Restful getManagerNodes(String token, String refreshToken) {
-		Result data = dasRegistryApi.getManageNodes(token, refreshToken).getBody();
+		Result data = registryApi.getManageNodes(token, refreshToken).getBody();
 
 		return Restful.builder().data(data.getData()).count(data.getCount()).build();
 	}
@@ -111,7 +111,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 		formData.add("port", managerNodeCreateDto.getPort());
 		formData.add("userName", managerNodeCreateDto.getUserName());
 		formData.add("password", managerNodeCreateDto.getPassword());
-		String result = dasRegistryApi.addManageNode(formData, token, refreshToken).getBody();
+		String result = registryApi.addManageNode(formData, token, refreshToken).getBody();
 		return Restful.builder().data(result).build();
 	}
 
@@ -126,7 +126,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 	@Override
 	public Restful getDeployPackage(String projectName) {
 		String typeId = jenkinsProperties.getParams().getAppTypeId();
-		Result result = dasRegistryApi.getMomApp(projectName, typeId).getBody();
+		Result result = registryApi.getMomApp(projectName, typeId).getBody();
 		List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
 		List<Map<String, Object>> resultData = new ArrayList<>();
 		for (Map<String, Object> data: dataList) {
@@ -146,7 +146,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 	public Restful deleteDeployPackage(String appId) {
 		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
 		formData.add("id", appId);
-		String msg = dasRegistryApi.deleteDeployPackage(formData).getBody();
+		String msg = registryApi.deleteDeployPackage(formData).getBody();
 		return Restful.builder().data(msg).build();
 	}
 
@@ -157,7 +157,7 @@ public class VcsTagServiceImpl implements VcsTagService {
 		formData.add("id", id);
 		formData.add("appId", appId);
 		formData.add("fileName", fileName);
-		Entity entity = dasRegistryApi.deployPackage(formData).getBody();
+		Entity entity = registryApi.deployPackage(formData).getBody();
 		if (entity.getStatus()) {
 			return Restful.builder().build();
 		}
