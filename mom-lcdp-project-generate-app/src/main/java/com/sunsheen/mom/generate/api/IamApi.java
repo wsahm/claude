@@ -1,11 +1,20 @@
 package com.sunsheen.mom.generate.api;
 
-import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 
 /**
  * @author zhengfan
@@ -50,5 +59,14 @@ public interface IamApi {
      */
     @PutMapping(value = "/das-iam/external/permission/add")
     ResponseEntity<DasResponse> addPermissions(@RequestBody PermissionsDto permissionsDto);
+    
+    /**
+     * 添加权限组
+     */
+    @PostMapping("/das-iam/external/permission-group/add")
+    ResponseEntity<DasResponse> addPermissionGroups(@RequestBody PermissionGroupDto permissionGroupDto);
+    
+    @PutMapping("/das-iam/external/permission-group-permission/add")
+    ResponseEntity<DasResponse> addPermissionGroupPermission(@RequestBody PermissionGroupPermissionDto permissionGroupPermissionDto);
 
 }

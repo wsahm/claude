@@ -8,8 +8,10 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.exception.SceneException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
@@ -55,13 +57,16 @@ public class SceneServiceImpl implements SceneService {
     private final String rootPath;
 
     private final MaterialCodeStrategy sceneCodeStrategy;
+    
+    private final IamApi iamApi;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy) {
+    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, IamApi iamApi) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.sceneCodeStrategy = sceneCodeStrategy;
+        this.iamApi = iamApi;
     }
 
 
@@ -177,6 +182,8 @@ public class SceneServiceImpl implements SceneService {
             addDasService(projectName, sceneMetadata.getSource());
             //删除备份
             FileUtil.del(bakPath);
+            // 场景创建完成新增权限组
+            addIamPermissionGroup(projectName, code, sceneDto.getName());
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
             //从备份文件覆盖损坏的文件
@@ -349,5 +356,15 @@ public class SceneServiceImpl implements SceneService {
             source.setObjectData(flowDataMetadata);
         }
         return source;
+    }
+    
+    private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
+    	PermissionGroupDto permissionGroupDto = new PermissionGroupDto();
+    	permissionGroupDto.setCode(projectName);
+    	PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
+    	permissionGroup.setCode(sceneCode);
+    	permissionGroup.setName(sceneName);
+    	
+    	iamApi.addPermissionGroups(permissionGroupDto);
     }
 }

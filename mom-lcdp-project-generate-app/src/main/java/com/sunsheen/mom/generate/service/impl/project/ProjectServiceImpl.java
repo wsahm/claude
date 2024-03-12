@@ -217,6 +217,7 @@ public class ProjectServiceImpl implements ProjectService {
         String dstPath = executeComplie(projectName, result.get("data").toString());
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
         addPublic(projectName);
+        
         return Restful.builder().msg("工程出码成功").build();
     }
 
@@ -347,6 +348,7 @@ public class ProjectServiceImpl implements ProjectService {
         for (File file : files) {
             rebuildFile(projectName, file, pagePathMap);
         }
+        //addPm(projectName);
     }
 
     /**
@@ -355,6 +357,23 @@ public class ProjectServiceImpl implements ProjectService {
      * @param projectName
      */
     private void addPublic(String projectName) {
+        InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
+        String[] values = IoUtil.readUtf8(in).split(",");
+
+        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
+        for (String value : values) {
+            value = value.trim();
+            InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
+            FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
+        }
+    }
+    
+    /**
+     * 页面增加工作流相关
+     *
+     * @param projectName
+     */
+    private void addPm(String projectName) {
         InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
         String[] values = IoUtil.readUtf8(in).split(",");
 
