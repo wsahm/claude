@@ -58,7 +58,7 @@ public class SceneServiceImpl implements SceneService {
     private final String rootPath;
 
     private final MaterialCodeStrategy sceneCodeStrategy;
-    
+
     private final IamApi iamApi;
 
     public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, IamApi iamApi) {
@@ -359,17 +359,17 @@ public class SceneServiceImpl implements SceneService {
         }
         return source;
     }
-    
+
     private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
-    	PermissionGroupDto permissionGroupDto = new PermissionGroupDto();
-    	permissionGroupDto.setCode(projectName);
-    	PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
-    	permissionGroup.setCode(sceneCode);
-    	if (CharSequenceUtil.isEmpty(sceneName)) {
-    		sceneName = sceneCode;
-    	}
-    	permissionGroup.setName(sceneName);
-    	
-    	iamApi.addPermissionGroups(permissionGroupDto);
+        PermissionGroupDto permissionGroupDto = new PermissionGroupDto();
+        permissionGroupDto.setCode(projectName);
+        PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
+        permissionGroup.setCode(sceneCode);
+        if (CharSequenceUtil.isEmpty(sceneName)) {
+            sceneName = sceneCode;
+        }
+        permissionGroup.setName(sceneName);
+        permissionGroupDto.setPermissionGroup(permissionGroup);
+        iamApi.addPermissionGroups(permissionGroupDto);
     }
 }

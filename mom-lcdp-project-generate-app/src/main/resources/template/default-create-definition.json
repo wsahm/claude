@@ -1,7 +1,7 @@
 {
   "uniquekey": "${uniquekey}",
   "name": "${name}",
-  "initNum": 4,
+  "initNum": 3,
   "nodes": {
     "HKFlow_node_1": {
       "key": "HKFlow_node_1",

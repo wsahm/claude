@@ -34,12 +34,12 @@ public class DefinitionDto {
     private static class nodeDto {
         private String key;
         private String name;
-        private String left;
-        private String top;
+        private Integer left;
+        private Integer top;
         private String type;
         private String width;
         private String height;
-        private String alt;
+        private Boolean alt;
     }
 
     @Data
@@ -50,7 +50,7 @@ public class DefinitionDto {
         private String name;
         private String lp;
         private String mode;
-        private String alt;
+        private Boolean alt;
 
     }
 
