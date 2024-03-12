@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
@@ -116,6 +117,7 @@ public class SceneServiceImpl implements SceneService {
         FileUtil.writeString(JSON.toJSONString(sceneMetadata), sceneInfo, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, parentCode);
+        addIamPermissionGroup(projectName, code, name);
         return Restful.builder().msg("场景新建[" + name + "]成功").data(addDto).build();
     }
 
@@ -363,6 +365,9 @@ public class SceneServiceImpl implements SceneService {
     	permissionGroupDto.setCode(projectName);
     	PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
     	permissionGroup.setCode(sceneCode);
+    	if (CharSequenceUtil.isEmpty(sceneName)) {
+    		sceneName = sceneCode;
+    	}
     	permissionGroup.setName(sceneName);
     	
     	iamApi.addPermissionGroups(permissionGroupDto);
