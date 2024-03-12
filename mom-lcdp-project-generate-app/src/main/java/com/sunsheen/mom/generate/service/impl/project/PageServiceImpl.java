@@ -178,8 +178,12 @@ public class PageServiceImpl implements PageService {
 			OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
 			// 子场景也无所谓
 			OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
+			
 			// 获取页面的顶级场景
 			sceneBelong = sceneReference.getBelong();
+			if (sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+				sceneBelong = sceneReference.getCode();
+			}
 			while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
 				sceneReference = OmlUtil.get(rootPath, projectName, sceneBelong);
 				sceneBelong = sceneReference.getBelong();
