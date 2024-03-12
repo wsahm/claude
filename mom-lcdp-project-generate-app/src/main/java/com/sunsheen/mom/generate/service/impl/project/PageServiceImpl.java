@@ -20,7 +20,6 @@ import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
-import org.checkerframework.checker.units.qual.C;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
@@ -136,10 +135,13 @@ public class PageServiceImpl implements PageService {
     private void addIamPermission(String projectName, String pageCode, String pageName) {
         PermissionsDto permissionsDto = new PermissionsDto();
         permissionsDto.setCode(projectName);
+        List<PermissionsDto.Permission> list = new ArrayList<>();
         PermissionsDto.Permission permission = new PermissionsDto.Permission();
         permission.setCode(pageCode);
         permission.setName(pageName);
         permission.setResource(pageCode);
+        list.add(permission);
+        permissionsDto.setPermissions(list);
         iamApi.addPermissions(permissionsDto);
     }
 
