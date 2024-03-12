@@ -112,10 +112,12 @@ public class JenkinsServiceImpl implements JenkinsService {
 
     @Override
     public Restful<Boolean> isJobExist(String jobName) {
-        ResponseEntity<String> response = jobApi.getJob(jobName);
-        int code = response.getStatusCode().value();
-        if (code == 404) {
-            return Restful.<Boolean>builder().data(false).build();
+        try {
+            jobApi.getJob(jobName);
+        } catch (FeignException e) {
+            if (e.status() == 404) {
+                return Restful.<Boolean>builder().data(false).build();
+            }
         }
         return Restful.<Boolean>builder().data(true).build();
     }

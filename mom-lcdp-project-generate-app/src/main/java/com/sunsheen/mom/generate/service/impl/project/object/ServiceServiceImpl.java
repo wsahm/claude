@@ -8,7 +8,7 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -51,35 +51,26 @@ public class ServiceServiceImpl implements ServiceService {
         List<FlowDataMetadata.Service> services = new ArrayList<>();
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            services = Optional.ofNullable(sceneMetadata)
-                    .map(SceneMetadata::getSource)
-                    .map(SceneMetadata.Source::getFlowData)
-                    .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getService();
-                    }).orElse(new ArrayList<>());
+            services = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
+                return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getService();
+            }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            services = Optional.ofNullable(sceneMetadata)
-                    .map(SceneMetadata::getSource)
-                    .map(SceneMetadata.Source::getObjectData)
-                    .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getService();
-                    }).orElse(new ArrayList<>());
+            services = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getObjectData).map(stringFlowDataMap -> {
+                return stringFlowDataMap.getService();
+            }).orElse(new ArrayList<>());
         }
         codes.addAll(services);
         List<ServiceDto> serviceDtos = new ArrayList<>();
 
         for (FlowDataMetadata.Service service : codes) {
             String code = service.getCode();
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             ServiceMetadata serviceMetadata = JSON.parseObject(text1, ServiceMetadata.class);
             ServiceMetadata.Meta meta = serviceMetadata.getMeta();
@@ -154,8 +145,11 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful getDasService(String projectName) {
-        List<DasServiceProviderDto> dasServiceProviderDto = registryApi.getProviders(projectName).getBody();
-        return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDto).build();
+        DasResponse dasResponse = registryApi.getProviders(projectName).getBody();
+        if (dasResponse.getStatus()) {
+            return Restful.builder().msg("获取das服务成功").data(dasResponse.getData()).build();
+        }
+        return Restful.builder().code(Restful.CODE_ERROR).msg("获取das服务失败").build();
     }
 
 }

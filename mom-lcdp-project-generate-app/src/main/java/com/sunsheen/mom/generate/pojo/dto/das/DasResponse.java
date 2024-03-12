@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.pojo.dto.das;
 import lombok.Data;
 
 @Data
-public class DasResponse {
+public class DasResponse<T> {
 
     /**
      * 类型
@@ -30,7 +30,7 @@ public class DasResponse {
     /**
      * 返回的业务数据。
      */
-    private Object data;
+    private T data;
 
 
 }
