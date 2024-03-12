@@ -184,8 +184,10 @@ public class SceneServiceImpl implements SceneService {
             addDasService(projectName, sceneMetadata.getSource());
             //删除备份
             FileUtil.del(bakPath);
-            // 场景创建完成新增权限组
-            addIamPermissionGroup(projectName, code, sceneDto.getName());
+            // 如果物质编码更新了,那么同步更新iam权限组
+            if (!newCode.equals(code)) {
+                updIamPermissionGroupCode(projectName, code, newCode);
+            }
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
             //从备份文件覆盖损坏的文件
@@ -358,6 +360,10 @@ public class SceneServiceImpl implements SceneService {
             source.setObjectData(flowDataMetadata);
         }
         return source;
+    }
+
+    private void updIamPermissionGroupCode(String projectName, String code, String newCode) {
+        iamApi.updPermissionGroupCode(projectName, code, newCode);
     }
 
     private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
