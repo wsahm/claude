@@ -20,10 +20,15 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      * @return
      */
     public static <T> T readJsonToBean(Path path, Class<T> tClass) {
-        String text = readString(path.toFile(), CharsetUtil.CHARSET_UTF_8);
-        return JSON.parseObject(text, tClass);
+        return readJsonToBean(path.toFile(), tClass);
     }
 
+    
+    public static <T> T readJsonToBean(File file, Class<T> tClass) {
+        String text = readString(file, CharsetUtil.CHARSET_UTF_8);
+        return JSON.parseObject(text, tClass);
+    }
+    
     /**
      * 读取文件,并json反序列化成map类型
      *
@@ -33,7 +38,11 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      * @return
      */
     public static <T> Map<String, T> readJsonToMap(Path path, Class<T> tClass) {
-        String text = readString(path.toFile(), CharsetUtil.CHARSET_UTF_8);
+       return readJsonToMap(path.toFile(), tClass);
+    }
+    
+    public static <T> Map<String, T> readJsonToMap(File file, Class<T> tClass) {
+        String text = readString(file, CharsetUtil.CHARSET_UTF_8);
         Map<String, Object> map = JSON.parseObject(text, Map.class);
         Map<String, T> result = new HashMap<>();
         for (String key : map.keySet()) {

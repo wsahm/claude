@@ -1,17 +1,27 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
-import cn.hutool.json.JSONUtil;
-import cn.hutool.system.SystemUtil;
+import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -43,23 +53,19 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 
-import java.io.File;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
+import cn.hutool.json.JSONUtil;
+import cn.hutool.system.SystemUtil;
 
 /**
  * @author wutengda
@@ -213,10 +219,13 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful compile(String projectName) {
         deleteOldResource(projectName);
+        // 组装出码json
         Map<String, Object> result = assembleCompileJson(projectName);
         String dstPath = executeComplie(projectName, result.get("data").toString());
+        // 出码后置操作
         compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
         addPublic(projectName);
+        addSrc(projectName);
         
         return Restful.builder().msg("工程出码成功").build();
     }
@@ -262,10 +271,10 @@ public class ProjectServiceImpl implements ProjectService {
             OmlMetadata.Reference pageReference = entry.getValue();
             String pageBelong = pageReference.getBelong();
             // 场景单元肯定在场景下，不用校验
-            OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
+            OmlMetadata.Reference sceneUnitReference = OmlUtil.readOmlReferenceByCode(omlMeta, pageBelong);
             String sceneUnitCode = sceneUnitReference.getCode();
             // 子场景也无所谓
-            OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
+            OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitReference.getBelong());
             String sceneCode = sceneReference.getCode();
             PageMetadata pageMetadata = getPageMetadata(projectName, sceneCode, sceneUnitCode, code);
             // 页面本身数据
@@ -277,7 +286,7 @@ public class ProjectServiceImpl implements ProjectService {
             // 获取页面的顶级场景
             String sceneBelong = sceneReference.getBelong();
             while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-                sceneReference = OmlUtil.get(rootPath, projectName, sceneBelong);
+                sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
                 sceneBelong = sceneReference.getBelong();
             }
             code = code.replace(".", "_");
@@ -307,12 +316,46 @@ public class ProjectServiceImpl implements ProjectService {
                 isFirst = false;
             }
         }
+        // 单独处理登录页面，router设为login即可
+        dealLoginPage(componentsMap, componentsTree);
         resultMap.put("data", JSONUtil.toJsonStr(result));
         resultMap.put("pagePath", pagePathMap);
         return resultMap;
     }
 
     /**
+	 * @param componentsMap
+	 * @param componentsTree
+	 */
+	private void dealLoginPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree) {
+		// TODO 改为从文件获取数据
+		PageMetadata pageMetadata = null;
+		if (pageMetadata == null) {
+			return ;
+		}
+		// 页面本身数据
+        Source pageSource = pageMetadata.getSource();
+        if (pageSource == null) {
+            return ;
+        }
+        String code = pageMetadata.getMeta().getCode();
+        List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
+        if (CollUtil.isNotEmpty(pageComponetsMap)) {
+            componentsMap.addAll(pageComponetsMap);
+        }
+        List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
+        if (CollUtil.isNotEmpty(pageComponetsTree)) {
+            Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
+            Map<String, String> router = new HashMap<>();
+            router.put("router", "login");
+            validPageComponetsTree.put("meta", router);
+            validPageComponetsTree.put("fileName", code);
+            componentsTree.add(validPageComponetsTree);
+        }
+		
+	}
+
+	/**
      * 出码
      *
      * @param projectName
@@ -352,7 +395,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * public目录增加模板
+     * web/public目录增加模板
      *
      * @param projectName
      */
@@ -365,6 +408,21 @@ public class ProjectServiceImpl implements ProjectService {
             value = value.trim();
             InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
             FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
+        }
+    }
+    
+    /** 
+     * web/src目录下增加模板
+     * @param projectName
+     */
+    private void addSrc(String projectName) {
+    	InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
+        String[] values = IoUtil.readUtf8(in).split(",");
+    	String webSrcPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB_SRC).toString();
+    	for (String value : values) {
+            value = value.trim();
+            InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_SRC_CLASSPATH + value);
+            FileUtil.writeFromStream(item, Paths.get(webSrcPath, value).toString());
         }
     }
     
@@ -433,7 +491,9 @@ public class ProjectServiceImpl implements ProjectService {
         } else if (path.endsWith("src/layouts/BasicLayout/components/PageNav/index.jsx")) {
             InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
             FileUtil.writeFromStream(in, file);
-        }
+        } else if (path.endsWith("routes.js")) {
+        	
+        } 
     }
 
     /**

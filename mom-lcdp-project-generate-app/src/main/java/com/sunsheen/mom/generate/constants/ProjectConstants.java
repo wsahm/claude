@@ -134,6 +134,17 @@ public class ProjectConstants {
     public static final String MENU_CONFIG_JS = "menuConfig.js";
 
     public static final String TS_CONFIG_JSON = "tsconfig.json";
+    
+    /**
+     * web-src下模板
+     */
+    public static final String APP_JS = "app.js";
+    public static final String REQUEST_JS = "request.js";
+    public static final String SERVER_JS = "server.js";
+    /**
+     * web-src
+     */
+    public static final String WEB_SRC_CLASSPATH = WEB_CLASSPATH + "src" + File.separator;
     /**
      * web-public
      */
@@ -142,6 +153,10 @@ public class ProjectConstants {
      * public下存储需要放入出码public目录下的内容
      */
     public static final String WEB_PUBLIC_DESCRIPTION__CLASSPATH = WEB_PUBLIC_CLASSPATH + "data.txt";
+    /**
+     * 存储需要放入出码src目录下的内容
+     */
+    public static final String WEB_SRC_DESCRIPTION__CLASSPATH = WEB_SRC_CLASSPATH + "data.txt";
 
     /**
      * biz目录
@@ -157,6 +172,8 @@ public class ProjectConstants {
      * web目录
      */
     public final static String WEB = "web";
+    
+    public final static String WEB_SRC = "web" + File.separator + "src";
 
     /**
      * resources目录
