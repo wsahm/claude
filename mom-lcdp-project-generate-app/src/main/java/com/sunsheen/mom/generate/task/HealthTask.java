@@ -3,8 +3,9 @@ package com.sunsheen.mom.generate.task;
 import com.sunsheen.mom.generate.api.BaseServiceApi;
 import com.sunsheen.mom.generate.api.MomTaskPanelApi;
 import com.sunsheen.mom.generate.api.PmApi;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.controller.FileController;
+import com.sunsheen.mom.generate.pojo.enums.HealthEnums;
+import com.sunsheen.mom.generate.pojo.metadata.HealthMetadata;
 import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,12 +13,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Vector;
 
 @Component
 public class HealthTask {
 
-    private final ConcurrentHashMap<String, Boolean> healthMap;
+    private final Vector<HealthMetadata> healthVector;
     private final PmApi pmApi;
     private final BaseServiceApi baseServiceApi;
     private final MomTaskPanelApi momTaskPanelApi;
@@ -25,21 +26,20 @@ public class HealthTask {
 
     private final Logger logger = LoggerFactory.getLogger(FileController.class);
 
-    public HealthTask(PmApi pmApi, BaseServiceApi baseServiceApi, MomTaskPanelApi momTaskPanelApi,
-                      @Qualifier("health") ConcurrentHashMap<String, Boolean> healthMap) {
+    public HealthTask(PmApi pmApi, BaseServiceApi baseServiceApi, MomTaskPanelApi momTaskPanelApi, @Qualifier("health") Vector<HealthMetadata> healthVector) {
         this.pmApi = pmApi;
         this.baseServiceApi = baseServiceApi;
         this.momTaskPanelApi = momTaskPanelApi;
-        this.healthMap = healthMap;
+        this.healthVector = healthVector;
     }
 
     @Scheduled(fixedRate = 10 * 1000)
     public void pmHealth() {
         try {
             pmApi.health();
-            healthMap.put(ProjectConstants.APP_NAME_PM, true);
+            health(HealthEnums.PM.name());
         } catch (FeignException e) {
-            printLog(e, ProjectConstants.APP_NAME_PM);
+            error(e, HealthEnums.PM.name());
         }
     }
 
@@ -47,9 +47,9 @@ public class HealthTask {
     public void baseServiceHealth() {
         try {
             baseServiceApi.health();
-            healthMap.put(ProjectConstants.APP_NAME_BASE_SERVICE, true);
+            health(HealthEnums.BASE_SERVICE.name());
         } catch (FeignException e) {
-            printLog(e, ProjectConstants.APP_NAME_BASE_SERVICE);
+            error(e, HealthEnums.BASE_SERVICE.name());
         }
     }
 
@@ -57,15 +57,27 @@ public class HealthTask {
     public void momTaskHealth() {
         try {
             momTaskPanelApi.health();
-            healthMap.put(ProjectConstants.APP_NAME_TASK_PANEL, true);
+            health(HealthEnums.TASK_PANEL.name());
         } catch (FeignException e) {
-            printLog(e, ProjectConstants.APP_NAME_TASK_PANEL);
+            error(e, HealthEnums.TASK_PANEL.name());
         }
     }
 
-    private void printLog(FeignException e, String appName) {
-        healthMap.put(appName, false);
-        logger.error("[" + appName + "]系统状态码:" + e.status());
+    private void error(FeignException e, String appCode) {
+        for (HealthMetadata healthMetadata : healthVector) {
+            if (appCode.equals(healthMetadata.getCode())) {
+                healthMetadata.setHealth(false);
+            }
+        }
+        logger.error("[" + HealthEnums.valueOf(appCode).getValue() + "]系统状态码:" + e.status());
+    }
+
+    private void health(String appCode) {
+        for (HealthMetadata healthMetadata : healthVector) {
+            if (appCode.equals(healthMetadata.getCode())) {
+                healthMetadata.setHealth(true);
+            }
+        }
     }
 
 

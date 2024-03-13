@@ -1,11 +1,12 @@
 package com.sunsheen.mom.generate.config;
 
-import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.HealthEnums;
+import com.sunsheen.mom.generate.pojo.metadata.HealthMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Vector;
 
 @Configuration
 public class SystemBeanConfig {
@@ -23,11 +24,11 @@ public class SystemBeanConfig {
     }
 
     @Bean("health")
-    public ConcurrentHashMap<String, Boolean> health() {
-        ConcurrentHashMap<String, Boolean> map = new ConcurrentHashMap<>();
-        map.put(ProjectConstants.APP_NAME_PM, true);
-        map.put(ProjectConstants.APP_NAME_BASE_SERVICE, true);
-        map.put(ProjectConstants.APP_NAME_TASK_PANEL, true);
-        return map;
+    public Vector<HealthMetadata> health() {
+        Vector<HealthMetadata> vector = new Vector<>();
+        vector.add(HealthMetadata.builder().code(HealthEnums.PM.name()).name(HealthEnums.PM.getValue()).build());
+        vector.add(HealthMetadata.builder().code(HealthEnums.BASE_SERVICE.name()).name(HealthEnums.BASE_SERVICE.getValue()).build());
+        vector.add(HealthMetadata.builder().code(HealthEnums.TASK_PANEL.name()).name(HealthEnums.TASK_PANEL.getValue()).build());
+        return vector;
     }
 }

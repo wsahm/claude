@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.aop;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.pojo.metadata.HealthMetadata;
 import jakarta.servlet.http.HttpServletResponse;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -15,16 +16,16 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.lang.reflect.Method;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Vector;
 
 @Component
 @Aspect
 public class SystemHealthAspect {
 
-    private final ConcurrentHashMap<String, Boolean> healthMap;
+    private final Vector<HealthMetadata> healthVector;
 
-    public SystemHealthAspect(@Qualifier("health") ConcurrentHashMap<String, Boolean> healthMap) {
-        this.healthMap = healthMap;
+    public SystemHealthAspect(@Qualifier("health") Vector<HealthMetadata> healthVector) {
+        this.healthVector = healthVector;
     }
 
     /**
@@ -49,8 +50,8 @@ public class SystemHealthAspect {
         HttpServletResponse response = requestAttributes.getResponse();
         //验证
         boolean flag = false;
-        for (String key : healthMap.keySet()) {
-            if (!healthMap.get(key)) {
+        for (HealthMetadata healthMetadata : healthVector) {
+            if (!healthMetadata.isHealth()) {
                 flag = true;
                 break;
             }
@@ -59,7 +60,7 @@ public class SystemHealthAspect {
             //返回500状态,并告知"服务启动失败"
             response.setCharacterEncoding("UTF-8");
             response.setContentType("application/json;charset=UTF-8");
-            String restful = JSON.toJSONString(Restful.builder().code(Restful.CODE_ERROR).msg("第三方服务未启动").data(healthMap).build());
+            String restful = JSON.toJSONString(Restful.builder().code(Restful.CODE_ERROR).msg("第三方服务未启动").data(healthVector).build());
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             response.getWriter().write(restful);
             return null;
