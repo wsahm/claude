@@ -169,18 +169,18 @@
         domainsceneview d
         WHERE
         1=1
-<!--        <if test='domainType!=null and domainType!=""'>-->
-<!--            and d.type_code=#{domainType}-->
-<!--        </if>-->
-<!--        <if test='fromScene!=null and fromScene!=""'>-->
-<!--            and d.type!='unit'-->
-<!--        </if>-->
-<!--        <if test="onlyDomain!=null and onlyDomain!=''">-->
-<!--            and `type`='domain'-->
-<!--        </if>-->
-<!--        <if test="condition!=null and condition!=''">-->
-<!--            and (locate(#{condition},d.name)>0 or locate(#{condition},d.code)>0)-->
-<!--        </if>-->
+        <if test='domainType!=null and domainType!=""'>
+            and d.type_code=#{domainType}
+        </if>
+        <if test='fromScene!=null and fromScene!=""'>
+            and d.type!='unit'
+        </if>
+        <if test="onlyDomain!=null and onlyDomain!=''">
+            and `type`='domain'
+        </if>
+        <if test="condition!=null and condition!=''">
+            and (locate(#{condition},d.name)>0 or locate(#{condition},d.code)>0)
+        </if>
         order by CAST(id AS SIGNED integer) asc
     </select>
 

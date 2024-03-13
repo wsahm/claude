@@ -5,94 +5,88 @@ import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.SceneFlow;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
 import org.apache.ibatis.annotations.MapKey;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 import java.util.Map;
 
 public interface SceneMapper {
     /**
-    *
-    * @author LQ
-    * @Describe 批量添加场景
-    * @params [scenes]
-    * @return void || created at 2023/7/5 15:50
-    *
-    */
+     * @return void || created at 2023/7/5 15:50
+     * @author LQ
+     * @Describe 批量添加场景
+     * @params [scenes]
+     */
     int addScenes(List<Scene> scenes);
 
     int addSceneDomainRel(List<Scene> scenes);
+
     /**
-    * 
-    * @author LQ
-    * @Describe 批量修改场景
-    * @params [scenes]
-    * @return int || created at 2023/7/7 18:14
-    *
-    */
+     * @return int || created at 2023/7/7 18:14
+     * @author LQ
+     * @Describe 批量修改场景
+     * @params [scenes]
+     */
     int editScenes(List<Scene> scenes);
+
     /**
-    * 
-    * @author LQ
-    * @Describe 修改场景
-    * @params [scene]
-    * @return int || created at 2023/7/6 18:09 
-    *
-    */
+     * @return int || created at 2023/7/6 18:09
+     * @author LQ
+     * @Describe 修改场景
+     * @params [scene]
+     */
     int editScene(Scene scene);
+
     /**
-    * 
-    * @author LQ
-    * @Describe 根据场景ID获取场景
-    * @params [sceneId]
-    * @return com.sunsheen.cn.mombr.entity.Scene || created at 2023/7/5 15:57
-    *
-    */
-    Scene getSceneInfoById(String sceneId);
-    
+     * @return com.sunsheen.cn.mombr.entity.Scene || created at 2023/7/5 15:57
+     * @author LQ
+     * @Describe 根据场景ID获取场景
+     * @params [sceneId]
+     */
+    Scene getSceneInfoById(@Param("sceneId") String sceneId);
+
     /**
-    * 
-    * @author LQ
-    * @Describe 根据域ID获取当前域关联的场景
-    * @params [domainId]
-    * @return java.util.List<com.sunsheen.cn.mombr.entity.TreeData> || created at 2023/8/21 10:02 
-    *
-    */
-    List<TreeData> getSceneListByDomain(String nodeId);
+     * @return java.util.List<com.sunsheen.cn.mombr.entity.TreeData> || created at 2023/8/21 10:02
+     * @author LQ
+     * @Describe 根据域ID获取当前域关联的场景
+     * @params [domainId]
+     */
+    List<TreeData> getSceneListByDomain(@Param("nodeId") String nodeId);
+
     /**
-    * 
-    * @author LQ
-    * @Describe 根据ID获取文件的存储路径
-    * @params [id]
-    * @return java.lang.String || created at 2023/8/21 18:10 
-    *
-    */
-    String getStorePathById(String id);
+     * @return java.lang.String || created at 2023/8/21 18:10
+     * @author LQ
+     * @Describe 根据ID获取文件的存储路径
+     * @params [id]
+     */
+    String getStorePathById(@Param("id") String id);
 
     String getSubDomainIds(Map params);
 
     List<Scene> getSceneDatas(Map params);
 
     /**
-    * @author WZY
-    * @describe 覆盖最大版本场景
-    * @params scene
-    * @return int || created at 2023/8/25 16:52
-    */
+     * @return int || created at 2023/8/25 16:52
+     * @author WZY
+     * @describe 覆盖最大版本场景
+     * @params scene
+     */
     int updateSceneMaxVersion(Scene scene);
 
 
-    String getMaxVersionByCode(String scenCode);
+    String getMaxVersionByCode(@Param("scenCode") String scenCode);
 
     Integer selectSceneMaxVersionCount(Map<String, Object> paramMap);
 
     String getMaxVersionSceneNodeId(Map<String, Object> paramMap);
 
-    List<TreeData> selectSceneTree(String nodeId);
-    List<TreeData> getSceneTree(String nodeId);
+    List<TreeData> selectSceneTree(@Param("nodeId") String nodeId);
+
+    List<TreeData> getSceneTree(@Param("nodeId") String nodeId);
 
     String getDomainTypeId();
 
-    List<DomainType> selectDomainTypeTree(String nodeId);
+    List<DomainType> selectDomainTypeTree(@Param("nodeId") String nodeId);
 
     List<String> selectScenStorPathById(List<String> idList);
 
@@ -103,30 +97,31 @@ public interface SceneMapper {
     int updateSceneName(Map<String, Object> paramMap);
 
     int updateSceneDesc(Map<String, Object> paramMap);
+
     int updateSceneNameAndDesc(Map<String, Object> paramMap);
 
-    Scene getSceneById(String sceneId);
+    Scene getSceneById(@Param("sceneId") String sceneId);
 
-    List<String> getSubSceneIdList(String id);
+    List<String> getSubSceneIdList(@Param("id") String id);
 
-    List<String> getSubDomainIdList(String id);
+    List<String> getSubDomainIdList(@Param("id") String id);
 
     List<Scene> getSceneListByCondition(Map<String, Object> paramMap);
 
-    List<SceneFlow> getSceneFlowBySceneCode(String sceneCode);
+    List<SceneFlow> getSceneFlowBySceneCode(@Param("sceneCode") String sceneCode);
 
-    List<String> getUnitIdBySceneId(String sceneId);
+    List<String> getUnitIdBySceneId(@Param("sceneId") String sceneId);
 
     @MapKey("lib_type")
     List<Map<String, Object>> getLibTypeCount(List<String> unitIdList);
 
     List<String> getLibIdByTypeAndUnitId(Map<String, Object> paramMap);
 
-    String getSceneCodeBySceneId(String sceneId);
+    String getSceneCodeBySceneId(@Param("sceneId") String sceneId);
 
-    List<Scene> getSceneBySceneCode(String sceneCode);
+    List<Scene> getSceneBySceneCode(@Param("sceneCode") String sceneCode);
 
-    List<TreeData> getSceneTreeByType(String nodeId);
+    List<TreeData> getSceneTreeByType(@Param("nodeId") String nodeId);
 
-    Scene getMaxVersionSceneByCode(String scenCode);
+    Scene getMaxVersionSceneByCode(@Param("scenCode") String scenCode);
 }

@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.dao;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.entity.Edge;
 import com.sunsheen.mom.base.source.pojo.entity.Node;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -15,7 +16,7 @@ public interface PageMapper {
     * @return com.sunsheen.cn.mombr.entity.pojo.Page || created at 2023/10/8 14:24
     *
     */
-    Page selectPageInfoById(String id);
+    Page selectPageInfoById(@Param("id") String id);
 
     List<Node> getPageTopologyNodes(List<String> idList);
 

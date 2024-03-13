@@ -4,6 +4,7 @@ package com.sunsheen.mom.base.source.dao;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.entity.Edge;
 import com.sunsheen.mom.base.source.pojo.entity.Node;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ public interface PageLogicMapper {
     * @return com.sunsheen.cn.mombr.entity.pojo.PageLogic || created at 2023/10/8 14:29
     *
     */
-    PageLogic selectPageLogicInfoById(String id);
+    PageLogic selectPageLogicInfoById(@Param("id") String id);
     /**
     * 
     * @author LQ
@@ -25,7 +26,7 @@ public interface PageLogicMapper {
     * @return java.util.List<com.sunsheen.cn.mombr.entity.pojo.PageLogic> || created at 2023/10/8 16:13
     *
     */
-    List<PageLogic> selectPageLogicListByUnitId(String unitId);
+    List<PageLogic> selectPageLogicListByUnitId(@Param("unitId") String unitId);
 
     List<Node> getPagelogicTopologyNodes(List<String> idList);
 
