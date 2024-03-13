@@ -137,7 +137,7 @@ public class PageServiceImpl implements PageService {
         // 删除.oml文件内容
         OmlUtil.delete(rootPath, projectName, code);
         // 删除iam权限
-        delIamPermission(projectName);
+        delIamPermission(code);
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
     }
 
@@ -172,9 +172,11 @@ public class PageServiceImpl implements PageService {
             OmlMetadata.Reference pageReference = entry.getValue();
             String pageBelong = pageReference.getBelong();
             // 场景单元肯定在场景下，不用校验
-            OmlMetadata.Reference sceneUnitReference = OmlUtil.get(rootPath, projectName, pageBelong);
+            OmlMetadata.Reference sceneUnitReference = OmlUtil.readOmlReferenceByCode(omlMeta, pageBelong);
+            //OmlUtil.get(rootPath, projectName, pageBelong);
             // 子场景也无所谓
-            OmlMetadata.Reference sceneReference = OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
+            OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitReference.getBelong());
+            		//OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
 
             // 获取页面的顶级场景
             sceneBelong = sceneReference.getBelong();
@@ -183,7 +185,8 @@ public class PageServiceImpl implements PageService {
                 break;
             }
             while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-                sceneReference = OmlUtil.get(rootPath, projectName, sceneBelong);
+                sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
+                		//OmlUtil.get(rootPath, projectName, sceneBelong);
                 sceneBelong = sceneReference.getBelong();
             }
         }
