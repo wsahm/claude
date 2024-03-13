@@ -291,7 +291,13 @@ public class SceneServiceImpl implements SceneService {
                 File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, key).toFile();
                 //删文件
                 FileUtil.del(file);
-            }
+                // 删权限组
+                iamApi.delPermissionGroup(projectName, key);
+            } else if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+				// 删权限
+            	iamApi.delPermissions(key);
+			}
+            
         }
         return Restful.builder().msg("场景[" + code + "]删除成功").build();
     }

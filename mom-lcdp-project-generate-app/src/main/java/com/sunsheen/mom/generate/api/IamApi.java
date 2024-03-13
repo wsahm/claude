@@ -27,19 +27,19 @@ public interface IamApi {
      * @return
      */
     @PutMapping(value = "/das-iam/type/add")
-    ResponseEntity<DasResponse> addRoleType(@RequestBody IamDto iamDto);
+    ResponseEntity<DasResponse> addType(@RequestBody IamDto iamDto);
 
     /**
      * 根据code删除权限类型
      */
     @DeleteMapping(value = "/das-iam/type/{code}")
-    ResponseEntity<DasResponse> delRoleType(@PathVariable("code") String code);
+    ResponseEntity<DasResponse> delType(@PathVariable("code") String code);
 
     /**
      * 根据code获取权限类型
      */
     @GetMapping(value = "/das-iam/type/{code}")
-    ResponseEntity<DasResponse> getRoleTypeByCode(@PathVariable("code") String code);
+    ResponseEntity<DasResponse> getTypeByCode(@PathVariable("code") String code);
 
     /**
      * 根据code删除权限
@@ -66,5 +66,8 @@ public interface IamApi {
 
     @PutMapping("/das-iam/external/permission-group-permission/add")
     ResponseEntity<DasResponse> addPermissionGroupPermission(@RequestBody PermissionGroupPermissionDto permissionGroupPermissionDto);
+
+    @DeleteMapping(value = "/das-iam/external/permission-group/delete")
+    ResponseEntity<DasResponse>  delPermissionGroup(@RequestParam("typeCode")String typeCode, @RequestParam("code")String code);
 
 }

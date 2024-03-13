@@ -139,7 +139,7 @@ public class ProjectServiceImpl implements ProjectService {
         iamDto.setCode(projectName);
         iamDto.setName(projectAsName);
         iamDto.setType("1");
-        iamApi.addRoleType(iamDto);
+        iamApi.addType(iamDto);
     }
 
     private Restful projectExist(String projectName) {
@@ -533,10 +533,10 @@ public class ProjectServiceImpl implements ProjectService {
             repositoryService.delRepos(projectName);
             logger.info("代码仓库[" + projectName + "]删除成功!");
         }
-        ResponseEntity<DasResponse> dasResponseResponseEntity = iamApi.getRoleTypeByCode(projectName);
+        ResponseEntity<DasResponse> dasResponseResponseEntity = iamApi.getTypeByCode(projectName);
         DasResponse dasResponse = dasResponseResponseEntity.getBody();
         if (dasResponse.getStatus()) {
-            iamApi.delRoleType(projectName);
+            iamApi.delType(projectName);
             logger.info("权限类型[" + projectName + "]删除成功!");
         }
         return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();

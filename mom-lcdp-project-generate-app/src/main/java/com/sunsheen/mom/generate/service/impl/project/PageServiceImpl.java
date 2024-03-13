@@ -184,11 +184,14 @@ public class PageServiceImpl implements PageService {
                 sceneBelong = sceneReference.getCode();
                 break;
             }
+            // 直到scenebelong为子域
             while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
                 		//OmlUtil.get(rootPath, projectName, sceneBelong);
                 sceneBelong = sceneReference.getBelong();
             }
+            sceneBelong = sceneReference.getCode();
+            break;
         }
         if (CharSequenceUtil.isEmpty(sceneBelong)) {
             return;
@@ -197,7 +200,7 @@ public class PageServiceImpl implements PageService {
         iamApi.addPermissionGroupPermission(permissionGroupPermissionDto);
     }
 
-    private void delIamPermission(String projectName) {
-        iamApi.delPermissions(projectName);
+    private void delIamPermission(String code) {
+        iamApi.delPermissions(code);
     }
 }

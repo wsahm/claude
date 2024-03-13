@@ -92,7 +92,9 @@ public class OmlUtil {
 		String bl = map.get(code).getBelong();
 		if (bl.equals(belong)) {
 			keys.add(code);
-			keys.addAll(delete(map, bl, code));
+			for (String key : map.keySet()) {
+				keys.addAll(delete(map, key, code));
+			}
 		}
 		return keys;
 	}
