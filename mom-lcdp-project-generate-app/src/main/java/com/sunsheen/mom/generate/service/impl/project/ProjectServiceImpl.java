@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,6 +33,10 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto.Permission;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -134,11 +139,43 @@ public class ProjectServiceImpl implements ProjectService {
 		try {
 			restful = createProjectStrategy.createProject(projectCreateDto);
 			addIam(projectName, projectCreateDto.getProjectAsName());
+			addIamLogin(projectName, projectName + ProjectConstants.LOGIN_UPPER_FIRST);
 		} catch (RuntimeException e) {
 			delete(projectName);
 			throw new ProjectException(e.getMessage(), e.fillInStackTrace());
 		}
 		return restful;
+	}
+
+	/**
+	 * @param projectName
+	 * @param string
+	 */
+	private void addIamLogin(String projectName, String pageCode) {
+		// 添加权限组
+		String permissionGroupCode = projectName + "System";
+		PermissionGroupDto permissionGroupDto = new PermissionGroupDto();
+		permissionGroupDto.setCode(projectName);
+		PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
+		permissionGroup.setCode(permissionGroupCode);
+		permissionGroup.setName("系统管理");
+		permissionGroupDto.setPermissionGroup(permissionGroup);
+		iamApi.addPermissionGroups(permissionGroupDto);
+		// 添加权限
+		PermissionsDto permissionsDto = new PermissionsDto();
+		permissionsDto.setCode(projectName);
+		Permission permission = new Permission();
+		permission.setCode(pageCode);
+		permission.setName("登录页面");
+		permission.setResource("login");
+		permissionsDto.setPermissions(CollUtil.toList(permission));
+		iamApi.addPermissions(permissionsDto);
+		// 添加关联关系
+		PermissionGroupPermissionDto permissionGroupPermissionDto = new PermissionGroupPermissionDto();
+		permissionGroupPermissionDto.setCode(projectName);
+		permissionGroupPermissionDto.setPermissionCode(pageCode);
+		permissionGroupPermissionDto.setPermissionGroupCode(permissionGroupCode);
+		iamApi.addPermissionGroupPermission(permissionGroupPermissionDto);
 	}
 
 	private void addIam(String projectName, String projectAsName) {
@@ -296,10 +333,10 @@ public class ProjectServiceImpl implements ProjectService {
 				sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
 				sceneBelong = sceneReference.getBelong();
 			}
-			code = code.replace(".", "_");
+			// code = code.replace(".", "_");
 			pagePathMap.add(code, code);
 			pagePathMap.add(code, pageName);
-			pagePathMap.add(code, sceneReference.getCode().replace(".", "_"));
+			pagePathMap.add(code, sceneReference.getCode());// sceneReference.getCode().replace(".", "_"));
 			pagePathMap.add(code, sceneReference.getName());
 
 			List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
@@ -336,9 +373,10 @@ public class ProjectServiceImpl implements ProjectService {
 	 */
 	private void dealLoginPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
 			String projectName) {
-		// TODO 改为从文件获取数据
-		PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(
-				Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.LOGIN_JSON), PageMetadata.class);
+		// 从文件获取数据
+		PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath,
+				projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.LOGIN_JSON),
+				PageMetadata.class);
 		if (pageMetadata == null) {
 			return;
 		}
@@ -355,6 +393,9 @@ public class ProjectServiceImpl implements ProjectService {
 		List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
 		if (CollUtil.isNotEmpty(pageComponetsTree)) {
 			Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
+			String content = JSONUtil.toJsonStr(pageComponetsTree);
+			// TODO 之后会放在工程配置中
+			content = content.replace("${gateway.das.sunsheen.cn}", "http://gateway.das.sunsheen.cn");
 			Map<String, String> router = new HashMap<>();
 			router.put("router", "login");
 			validPageComponetsTree.put("meta", router);
@@ -519,7 +560,47 @@ public class ProjectServiceImpl implements ProjectService {
 		} else if (path.endsWith("src/layouts/BasicLayout/components/PageNav/index.jsx")) {
 			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
 			FileUtil.writeFromStream(in, file);
-		} 
+		} else if (path.endsWith("routes.js")) {
+			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+			int index = content.indexOf("routerConfig");
+			if (index == -1) {
+				return;
+			}
+			String tmp = content.substring(index);
+			String routerConfig = tmp.substring(tmp.indexOf("["), tmp.lastIndexOf("]") + 1);
+			String prefix = content.substring(0, content.indexOf(routerConfig));
+			String suffix = content.substring(content.indexOf(routerConfig) + routerConfig.length());
+			List<Map> data = JSONUtil.toList(routerConfig, Map.class);
+			if (CollUtil.isEmpty(data)) {
+				return;
+			}
+			Map<String, Object> login = new HashMap<>();
+			for (Map item : data) {
+				if (!"BasicLayout".equals(item.get("component"))) {
+					continue;
+				}
+				List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
+						new ArrayList<>());
+				Iterator<Map<String, Object>> iterator = children.iterator();
+				while (iterator.hasNext()) {
+					Map<String, Object> child = iterator.next();
+					if ("login".equals(child.get("path"))) {
+						for (Map.Entry<String, Object> entry : child.entrySet()) {
+							login.put(entry.getKey(), entry.getValue());
+						}
+						iterator.remove();
+					}
+				}
+			}
+			data.add(0, login);
+			content = prefix + JSONUtil.toJsonStr(data) + suffix;
+			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
+		} else if (path.endsWith(StrUtil.upperFirst(projectName) + ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx")) {
+			// TODO 以后换为从配置中获取实际值
+			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+			content = content.replace("${gateway.das.sunsheen.cn}", "http://gateway.das.sunsheen.cn");
+			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
+		}
 	}
 
 	/**

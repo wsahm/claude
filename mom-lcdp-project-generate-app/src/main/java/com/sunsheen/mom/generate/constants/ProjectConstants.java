@@ -141,6 +141,11 @@ public class ProjectConstants {
     public static final String LOGIN_JSON = "login.json";
     
     /**
+     * 首字母大写的Login字符串
+     */
+    public static final String LOGIN_UPPER_FIRST = "Login";
+    
+    /**
      * web-src下模板
      */
     public static final String APP_JS = "app.js";
