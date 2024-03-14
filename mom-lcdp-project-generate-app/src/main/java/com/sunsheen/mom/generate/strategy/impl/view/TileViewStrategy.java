@@ -4,11 +4,18 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+
+import cn.hutool.core.io.FileUtil;
+
 import org.springframework.stereotype.Service;
 
+import java.io.File;
+import java.nio.file.Paths;
+import java.util.List;
 import java.util.Map;
 
 @Service(ProjectConstants.TILE_VIEW)
@@ -34,6 +41,15 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
             } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
                 tileViewDto.addPageFlow(view);
             }
+        }
+        // 增加system
+        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON), List.class);
+        
+        for (BaseMetadata.Meta meta:systemList) {
+        	ViewDto viewDto = new ViewDto();
+        	viewDto.setCode(meta.getCode());
+        	viewDto.setName(meta.getName());
+        	tileViewDto.addSystemPage(viewDto);
         }
         return tileViewDto;
     }

@@ -1,7 +1,8 @@
 {
 	"meta": {
 		"code": "${project-name}.Login",
-		"projectName": "${project-name}"
+		"projectName": "${project-name}",
+		"name": "登录页面"
 	},
 	"source": {
 		"version": "1.0.0",
@@ -97,8 +98,8 @@
 					},
 					"PL_NDKN": {
 						"type": "JSFunction",
-						"value": "function PL_NDKN() {\n       formData = window.FORM.getFormDataMapping(\"form\");formData.password = RSAEncrypt(formData.password);\n$.ajax({\n  url: \"${gateway.das.sunsheen.cn}/das-iam/sso/login\",\n  type: \"POST\",\n  contentType: \"application/x-www-form-urlencoded\" + \";charset=utf-8\",\n  data: formData,\n  success: function (ret) {\n    if (ret && ret.status && ret.data) {\n      localStorage.setItem(\"das-access-token\", ret.data);\n      window.location.href = \"/#/\";\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});;\n      }",
-						"source": "function PL_NDKN() {\n       formData = window.FORM.getFormDataMapping(\"form\");formData.password = RSAEncrypt(formData.password);\n$.ajax({\n  url: \"${gateway.das.sunsheen.cn}/das-iam/sso/login\",\n  type: \"POST\",\n  contentType: \"application/x-www-form-urlencoded\" + \";charset=utf-8\",\n  data: formData,\n  success: function (ret) {\n    if (ret && ret.status && ret.data) {\n      localStorage.setItem(\"das-access-token\", ret.data);\n      window.location.href = \"/#/\";\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});;\n      }"
+						"value": "function PL_NDKN() {\n  let formData={};formData = window.FORM.getFormDataMapping(\"form\");formData.password = RSAEncrypt(formData.password);\n$.ajax({\n  url: \"${gateway.das.sunsheen.cn}/das-iam/sso/login\",\n  type: \"POST\",\n  contentType: \"application/x-www-form-urlencoded\" + \";charset=utf-8\",\n  data: formData,\n  success: function (ret) {\n    if (ret && ret.status && ret.data) {\n      localStorage.setItem(\"das-access-token\", ret.data);\n      window.location.href = \"/#/\";\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});;\n      }",
+						"source": "function PL_NDKN() {\n   let formData={};formData = window.FORM.getFormDataMapping(\"form\");formData.password = RSAEncrypt(formData.password);\n$.ajax({\n  url: \"${gateway.das.sunsheen.cn}/das-iam/sso/login\",\n  type: \"POST\",\n  contentType: \"application/x-www-form-urlencoded\" + \";charset=utf-8\",\n  data: formData,\n  success: function (ret) {\n    if (ret && ret.status && ret.data) {\n      localStorage.setItem(\"das-access-token\", ret.data);\n      window.location.href = \"/#/\";\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});;\n      }"
 					}
 				},
 				"conditionGroup": "",

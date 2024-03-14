@@ -136,9 +136,14 @@ public class ProjectConstants {
     public static final String TS_CONFIG_JSON = "tsconfig.json";
     
     /**
+     * biz/system目录下描述文件
+     */
+    public static final String SYSTEM_JSON = "system.json";
+    
+    /**
      * 登录出码文件策略名
      */
-    public static final String LOGIN_JSON = "login.json";
+    public static final String LOGIN_JSON = "login.page.info";
     
     /**
      * 首字母大写的Login字符串

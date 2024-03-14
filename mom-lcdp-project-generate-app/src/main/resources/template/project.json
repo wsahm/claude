@@ -37,8 +37,12 @@
                   "directories": [],
                   "files": [
 					  {
-						  "code": "login.json",
+						  "code": "login.page.info",
 						  "name": "登录页面"
+					  },
+					  {
+						  "code": "system.json",
+						  "name": "系统模板描述问题"
 					  }
 				  ]
 				}

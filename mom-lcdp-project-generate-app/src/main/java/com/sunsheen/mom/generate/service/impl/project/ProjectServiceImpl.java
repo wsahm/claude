@@ -44,6 +44,7 @@ import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
+import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -139,12 +140,37 @@ public class ProjectServiceImpl implements ProjectService {
 		try {
 			restful = createProjectStrategy.createProject(projectCreateDto);
 			addIam(projectName, projectCreateDto.getProjectAsName());
-			addIamLogin(projectName, projectName + ProjectConstants.LOGIN_UPPER_FIRST);
+			// 登录页面不应该展示在菜单中
+			// addIamLogin(projectName, projectName + ProjectConstants.LOGIN_UPPER_FIRST);
+			// 将biz/system下的数据保存在syste.json中
+			buildSystemJson(projectName);
 		} catch (RuntimeException e) {
 			delete(projectName);
 			throw new ProjectException(e.getMessage(), e.fillInStackTrace());
 		}
 		return restful;
+	}
+
+	/**
+	 * @param projectName
+	 */
+	private void buildSystemJson(String projectName) {
+		String systemPath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER).toString();
+		List<String> systemFiles = FileUtil.listFileNames(systemPath);
+		List<BaseMetadata.Meta> result = new ArrayList<>();
+		for (String code : systemFiles) {
+			if (ProjectConstants.SYSTEM_JSON.equals(code)) {
+				continue;
+			}
+			PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code),
+					PageMetadata.class);
+			String name = pageMetadata.getMeta().getName();
+			BaseMetadata.Meta meta = new BaseMetadata.Meta();
+			meta.setCode(code);
+			meta.setName(name);
+			result.add(meta);
+		}
+		FileUtil.writeString(JSONUtil.toJsonStr(result), Paths.get(systemPath, ProjectConstants.SYSTEM_JSON).toFile(), CharsetUtil.CHARSET_UTF_8);
 	}
 
 	/**
@@ -397,7 +423,7 @@ public class ProjectServiceImpl implements ProjectService {
 			// TODO 之后会放在工程配置中
 			content = content.replace("${gateway.das.sunsheen.cn}", "http://gateway.das.sunsheen.cn");
 			Map<String, String> router = new HashMap<>();
-			router.put("router", "login");
+			router.put("router", "/login");
 			validPageComponetsTree.put("meta", router);
 			validPageComponetsTree.put("fileName", code);
 			componentsTree.add(validPageComponetsTree);
@@ -584,7 +610,7 @@ public class ProjectServiceImpl implements ProjectService {
 				Iterator<Map<String, Object>> iterator = children.iterator();
 				while (iterator.hasNext()) {
 					Map<String, Object> child = iterator.next();
-					if ("login".equals(child.get("path"))) {
+					if ("/login".equals(child.get("path"))) {
 						for (Map.Entry<String, Object> entry : child.entrySet()) {
 							login.put(entry.getKey(), entry.getValue());
 						}
@@ -594,6 +620,7 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 			data.add(0, login);
 			content = prefix + JSONUtil.toJsonStr(data) + suffix;
+			content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
 			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
 		} else if (path.endsWith(StrUtil.upperFirst(projectName) + ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx")) {
 			// TODO 以后换为从配置中获取实际值

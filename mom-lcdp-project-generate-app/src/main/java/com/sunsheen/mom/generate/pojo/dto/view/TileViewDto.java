@@ -5,6 +5,8 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+
 /**
  * 返回实体
  */
@@ -18,12 +20,15 @@ public class TileViewDto extends ViewBaseDto {
     private List<ViewDto> page;
 
     private List<ViewDto> pageFlow;
+    
+    private List<ViewDto> system;
 
     public TileViewDto() {
         scene = new ArrayList<>();
         sceneUnit = new ArrayList<>();
         page = new ArrayList<>();
         pageFlow = new ArrayList<>();
+        system = new ArrayList<>();
     }
 
     public void addScene(ViewDto view) {
@@ -40,6 +45,10 @@ public class TileViewDto extends ViewBaseDto {
 
     public void addPageFlow(ViewDto view) {
         this.pageFlow.add(view);
+    }
+    
+    public void addSystemPage(ViewDto view) {
+    	this.system.add(view);
     }
 
 }
