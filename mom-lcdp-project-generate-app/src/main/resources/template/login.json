@@ -1,0 +1,416 @@
+{
+	"meta": {
+		"code": "${project-name}.Login",
+		"projectName": "${project-name}"
+	},
+	"source": {
+		"version": "1.0.0",
+		"componentsMap": [
+			{
+				"package": "@alilc/antd-lowcode-materials",
+				"version": "1.2.1",
+				"exportName": "Typography",
+				"main": "",
+				"destructuring": true,
+				"subName": "Text",
+				"componentName": "Typography.Text"
+			},
+			{
+				"package": "hearken-basic-components",
+				"exportName": "HCol",
+				"main": "",
+				"destructuring": true,
+				"subName": "",
+				"version": "0.2.25",
+				"componentName": "HCol"
+			},
+			{
+				"package": "hearken-basic-components",
+				"exportName": "HRow",
+				"main": "",
+				"destructuring": true,
+				"subName": "",
+				"version": "0.2.25",
+				"componentName": "HRow"
+			},
+			{
+				"package": "hearken-basic-components",
+				"exportName": "HFormInput",
+				"main": "",
+				"destructuring": true,
+				"subName": "",
+				"version": "0.2.25",
+				"componentName": "HFormInput"
+			},
+			{
+				"package": "hearken-basic-components",
+				"exportName": "HButton",
+				"main": "",
+				"destructuring": true,
+				"subName": "",
+				"version": "0.2.25",
+				"componentName": "HButton"
+			},
+			{
+				"package": "hearken-basic-components",
+				"exportName": "HFormLayout",
+				"main": "",
+				"destructuring": true,
+				"subName": "",
+				"version": "0.2.25",
+				"componentName": "HFormLayout"
+			},
+			{
+				"devMode": "lowCode",
+				"componentName": "Page"
+			}
+		],
+		"componentsTree": [
+			{
+				"componentName": "Page",
+				"id": "node_dockcviv8fo1",
+				"props": {
+					"ref": "outerView",
+					"style": {
+						"height": "100%"
+					},
+					"extra": {}
+				},
+				"fileName": "/",
+				"css": "body {\n  font-size: 12px;\n}\n\n.button {\n  width: 100px;\n  color: #ff00ff\n} .next-shell-content-inner>div {height: 100%} .lowcode-plugin-sample-preview {height: 100%}",
+				"hidden": false,
+				"methods": {
+					"testFunc": {
+						"type": "JSFunction",
+						"value": "function testFunc() {\n  console.log('test func');\n}",
+						"source": "function testFunc() {\n  console.log('test func');\n}"
+					},
+					"onClick": {
+						"type": "JSFunction",
+						"value": "function onClick() {\n  this.setState({\n    isShowDialog: true\n  });\n}",
+						"source": "function onClick() {\n  this.setState({\n    isShowDialog: true\n  });\n}"
+					},
+					"closeDialog": {
+						"type": "JSFunction",
+						"value": "function closeDialog() {\n  this.setState({\n    isShowDialog: false\n  });\n}",
+						"source": "function closeDialog() {\n  this.setState({\n    isShowDialog: false\n  });\n}"
+					},
+					"PL_NDKN": {
+						"type": "JSFunction",
+						"value": "function PL_NDKN() {\n       formData = window.FORM.getFormDataMapping(\"form\");formData.password = RSAEncrypt(formData.password);\n$.ajax({\n  url: \"http://gateway.das.sunsheen.cn/das-iam/sso/login\",\n  type: \"POST\",\n  contentType: \"application/x-www-form-urlencoded\" + \";charset=utf-8\",\n  data: formData,\n  success: function (ret) {\n    if (ret && ret.status && ret.data) {\n      localStorage.setItem(\"das-access-token\", ret.data);\n      window.location.href = \"/#/\";\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});;\n      }",
+						"source": "function PL_NDKN() {\n       formData = window.FORM.getFormDataMapping(\"form\");formData.password = RSAEncrypt(formData.password);\n$.ajax({\n  url: \"http://gateway.das.sunsheen.cn/das-iam/sso/login\",\n  type: \"POST\",\n  contentType: \"application/x-www-form-urlencoded\" + \";charset=utf-8\",\n  data: formData,\n  success: function (ret) {\n    if (ret && ret.status && ret.data) {\n      localStorage.setItem(\"das-access-token\", ret.data);\n      window.location.href = \"/#/\";\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});;\n      }"
+					}
+				},
+				"conditionGroup": "",
+				"title": "",
+				"lifeCycles": {
+					"componentDidMount": {
+						"type": "JSFunction",
+						"value": "function componentDidMount() {\n  console.log('did mount');\n}",
+						"source": "function componentDidMount() {\n  console.log('did mount');\n}"
+					},
+					"componentWillUnmount": {
+						"type": "JSFunction",
+						"value": "function componentWillUnmount() {\n  console.log('will unmount');\n}",
+						"source": "function componentWillUnmount() {\n  console.log('will unmount');\n}"
+					}
+				},
+				"condition": true,
+				"isLocked": false,
+				"state": {
+					"text": {
+						"type": "JSExpression",
+						"value": "\"outer\""
+					},
+					"isShowDialog": {
+						"type": "JSExpression",
+						"value": "false"
+					}
+				},
+				"dataSource": {
+					"list": [
+						{
+							"type": "fetch",
+							"isInit": true,
+							"options": {
+								"params": {},
+								"method": "GET",
+								"isCors": true,
+								"timeout": 5000,
+								"headers": {},
+								"uri": "mock/info.json"
+							},
+							"id": "info",
+							"shouldFetch": {
+								"type": "JSFunction",
+								"value": "function() { \n  console.log('should fetch.....');\n  return true; \n}"
+							}
+						}
+					]
+				},
+				"children": [
+					{
+						"componentName": "HRow",
+						"id": "node_ocltdyqg4x1j",
+						"props": {
+							"align": "top",
+							"justify": "start",
+							"wrap": true,
+							"style": {
+								"width": "500px",
+								"float": "none",
+								"backgroundColor": "#f7f7f7",
+								"position": "absolute",
+								"left": "50%",
+								"top": "45%",
+								"transform": "translate(-50%, -50%)",
+								"borderRadius": "10px",
+								"padding": "16px",
+								"boxShadow": "0 0.5rem 1.3rem rgba(0, 0, 0, 0.25), 0 0.5rem 0.7rem rgba(0, 0, 0, 0.22)"
+							}
+						},
+						"hidden": false,
+						"title": "",
+						"isLocked": false,
+						"condition": true,
+						"conditionGroup": "",
+						"children": [
+							{
+								"componentName": "HCol",
+								"id": "node_ocltdyqg4x2k",
+								"props": {
+									"span": 24,
+									"order": 0
+								},
+								"hidden": false,
+								"title": "",
+								"isLocked": false,
+								"condition": true,
+								"conditionGroup": "",
+								"children": [
+									{
+										"componentName": "HFormLayout",
+										"id": "node_ocltdyqg4x1",
+										"props": {
+											"id": "form",
+											"labelCol": 6,
+											"wrapperCol": 18,
+											"labelAlign": "right",
+											"columns": 1,
+											"height": "100%",
+											"width": "100%",
+											"style": {
+												"paddingBottom": "0px"
+											},
+											"extra": {}
+										},
+										"hidden": false,
+										"title": "",
+										"isLocked": false,
+										"condition": true,
+										"conditionGroup": "",
+										"children": [
+											{
+												"componentName": "HRow",
+												"id": "node_ocltdyqg4x1f",
+												"props": {
+													"align": "top",
+													"justify": "start",
+													"wrap": true
+												},
+												"hidden": false,
+												"title": "",
+												"isLocked": false,
+												"condition": true,
+												"conditionGroup": "",
+												"children": [
+													{
+														"componentName": "HCol",
+														"id": "node_ocltdyqg4x1g",
+														"props": {
+															"span": 24,
+															"order": 0,
+															"style": {
+																"display": "flex",
+																"justifyContent": "center"
+															}
+														},
+														"hidden": false,
+														"title": "",
+														"isLocked": false,
+														"condition": true,
+														"conditionGroup": "",
+														"children": [
+															{
+																"componentName": "Typography.Text",
+																"id": "node_ocltdyqg4x1i",
+																"props": {
+																	"children": "登录",
+																	"code": false,
+																	"delete": false,
+																	"disabled": false,
+																	"mark": false,
+																	"keyboard": false,
+																	"underline": false,
+																	"strong": false,
+																	"style": {
+																		"fontSize": "32px",
+																		"lineHeight": "60px",
+																		"fontWeight": 500
+																	},
+																	"extra": {}
+																},
+																"hidden": false,
+																"title": "",
+																"isLocked": false,
+																"condition": true,
+																"conditionGroup": ""
+															}
+														]
+													}
+												]
+											},
+											{
+												"componentName": "HFormInput",
+												"id": "node_ocltdyqg4x2",
+												"props": {
+													"id": "account",
+													"label": "用户名",
+													"colspan": 1,
+													"required": true,
+													"vtype": "",
+													"vtypeText": "请输入用户名",
+													"disabled": false,
+													"hidden": false,
+													"initialValue": "admin",
+													"extra": {},
+													"placeholder": "输入框"
+												},
+												"hidden": false,
+												"title": "",
+												"isLocked": false,
+												"condition": true,
+												"conditionGroup": ""
+											},
+											{
+												"componentName": "HFormInput",
+												"id": "node_ocltdyqg4x3",
+												"props": {
+													"id": "password",
+													"label": "密码",
+													"colspan": 1,
+													"required": true,
+													"vtype": "",
+													"vtypeText": "请输入密码",
+													"disabled": false,
+													"hidden": false,
+													"initialValue": "jufeng2010",
+													"type": "password",
+													"extra": {},
+													"placeholder": "输入框"
+												},
+												"hidden": false,
+												"title": "",
+												"isLocked": false,
+												"condition": true,
+												"conditionGroup": ""
+											},
+											{
+												"componentName": "HRow",
+												"id": "node_ocltdyqg4x4",
+												"props": {
+													"align": "top",
+													"justify": "start",
+													"wrap": true
+												},
+												"hidden": false,
+												"title": "",
+												"isLocked": false,
+												"condition": true,
+												"conditionGroup": "",
+												"children": [
+													{
+														"componentName": "HCol",
+														"id": "node_ocltdyqg4x17",
+														"props": {
+															"span": 24,
+															"order": 0,
+															"style": {
+																"display": "flex",
+																"justifyContent": "center"
+															},
+															"extra": {}
+														},
+														"hidden": false,
+														"title": "",
+														"isLocked": false,
+														"condition": true,
+														"conditionGroup": "",
+														"children": [
+															{
+																"componentName": "HButton",
+																"id": "node_ocltdyqg4x1c",
+																"props": {
+																	"id": "113c",
+																	"type": "primary",
+																	"children": "主按钮",
+																	"htmlType": "button",
+																	"size": "middle",
+																	"shape": "default",
+																	"block": false,
+																	"danger": false,
+																	"ghost": false,
+																	"disabled": false,
+																	"style": {
+																		"display": "inline",
+																		"textAlign": "center",
+																		"float": "left"
+																	},
+																	"text": "登录",
+																	"loading": false,
+																	"extra": {},
+																	"__events": {
+																		"eventDataList": [
+																			{
+																				"type": "componentEvent",
+																				"name": "handler",
+																				"relatedEventName": "PL_NDKN",
+																				"paramStr": "{\n \t \"parant\":this\n}",
+																				"code": "PL.NDKN",
+																				"showName": "登录点击"
+																			}
+																		],
+																		"eventList": [
+																			{
+																				"name": "handler",
+																				"disabled": true
+																			}
+																		]
+																	},
+																	"handler": {
+																		"type": "JSFunction",
+																		"value": "function(){this.PL_NDKN.apply(this,Array.prototype.slice.call(arguments).concat([{\n \t \"parant\":this\n}])) }"
+																	}
+																},
+																"hidden": false,
+																"title": "",
+																"isLocked": false,
+																"condition": true,
+																"conditionGroup": ""
+															}
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		],
+		"i18n": {}
+	}
+}

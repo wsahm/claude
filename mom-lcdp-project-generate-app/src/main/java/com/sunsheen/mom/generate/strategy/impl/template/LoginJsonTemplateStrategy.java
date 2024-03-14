@@ -1,0 +1,25 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.strategy.impl.template;
+
+import org.springframework.stereotype.Service;
+
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
+import com.sunsheen.mom.generate.strategy.TemplateStrategy;
+
+/**
+ * @author zhengfan
+ * @date 2024年3月14日
+ */
+@Service(ProjectConstants.LOGIN_JSON)
+public class LoginJsonTemplateStrategy implements TemplateStrategy{
+
+	@Override
+	public String replace(String content, BaseMetadata projectCreateDto, String... params) {
+		content = content.replace("${project-name}", projectCreateDto.getProjectName());
+		return content;
+	}
+
+}
