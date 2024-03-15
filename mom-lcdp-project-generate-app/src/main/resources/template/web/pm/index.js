@@ -313,7 +313,7 @@ export default function TodoPage() {
                 </div>
                 <div class={'bottomRight'}>
                     {pageCode ?
-                        <iframe id="content" style={{ width: '100%', height: '100%', border: 'hidden' }} src={`/${pageCode}&isEmbed=true`}></iframe>
+                        <iframe id="content" style={{ width: '100%', height: '100%', border: 'hidden' }} src={`./#/${pageCode}&isEmbed=true`}></iframe>
                         : <div style={{ width: '100%', height: '100%', background: '#C0C0C0', color: '#FFFFFF' }}></div>
                     }
                 </div>
