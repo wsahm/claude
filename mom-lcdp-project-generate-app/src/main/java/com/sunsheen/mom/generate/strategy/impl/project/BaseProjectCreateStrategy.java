@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -32,14 +33,17 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final JenkinsService jenkinsService;
 
+    private final IamApi iamApi;
+
     private final String rootPath;
 
-    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, RepositoryService repositoryService, JenkinsService jenkinsService) {
+    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, RepositoryService repositoryService, JenkinsService jenkinsService, IamApi iamApi) {
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
         this.repositoryCodeService = repositoryCodeService;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
+        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -59,6 +63,8 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
+        //添加iam权限类型
+        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
         return Restful.builder().msg("工程目录创建成功").build();
 
     }

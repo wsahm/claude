@@ -5,11 +5,12 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;
@@ -52,9 +53,13 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final String rootPath;
 
+    private final IamApi iamApi;
+
     private final BaseSourceApi baseSourceApi;
 
-    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryService repositoryService, RepositoryCodeService repositoryCodeService, JenkinsService jenkinsService, BaseSourceApi baseSourceApi) {
+    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
+                                           RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
+                                           JenkinsService jenkinsService, BaseSourceApi baseSourceApi, IamApi iamApi) {
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
@@ -62,6 +67,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         this.repositoryCodeService = repositoryCodeService;
         this.jenkinsService = jenkinsService;
         this.baseSourceApi = baseSourceApi;
+        this.iamApi = iamApi;
     }
 
     @Override
@@ -84,6 +90,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl());
+        //添加iam权限类型
+        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
