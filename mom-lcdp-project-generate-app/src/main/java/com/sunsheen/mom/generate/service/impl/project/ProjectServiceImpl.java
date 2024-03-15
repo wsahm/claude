@@ -350,16 +350,12 @@ public class ProjectServiceImpl implements ProjectService {
 		List<Map<String, Object>> pageComponetsTree = pageSource.getComponentsTree();
 		if (CollUtil.isNotEmpty(pageComponetsTree)) {
 			Map<String, Object> validPageComponetsTree = pageComponetsTree.get(0);
-			String content = JSONUtil.toJsonStr(pageComponetsTree);
-			//
-			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
 			Map<String, String> router = new HashMap<>();
 			router.put("router", "/login");
 			validPageComponetsTree.put("meta", router);
 			validPageComponetsTree.put("fileName", code);
 			componentsTree.add(validPageComponetsTree);
 		}
-
 	}
 
 	/**
@@ -456,11 +452,19 @@ public class ProjectServiceImpl implements ProjectService {
 		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PM_DESCRIPTION__CLASSPATH);
 		String[] values = IoUtil.readUtf8(in).split(",");
 
-		File file = FileUtil
-				.mkdir(Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER, "Todo").toFile());
+		File file = FileUtil.mkdir(
+				Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER, ProjectConstants.TODO)
+						.toFile());
 		for (String value : values) {
 			value = value.trim();
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PM_CLASSPATH + value);
+			if (value.equals(ProjectConstants.TODO_JS)) {
+				String content  = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
+				content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
+				FileUtil.writeString(content, Paths.get(file.getAbsolutePath(), value).toFile(), CharsetUtil.CHARSET_UTF_8);
+				continue;
+			}
+			
 			FileUtil.writeFromStream(item, Paths.get(file.getAbsolutePath(), value).toString());
 		}
 	}
@@ -531,12 +535,16 @@ public class ProjectServiceImpl implements ProjectService {
 				return;
 			}
 			Map<String, Object> login = new HashMap<>();
+			// 将登录抽取到路由顶级
 			for (Map item : data) {
 				if (!"BasicLayout".equals(item.get("component"))) {
 					continue;
 				}
 				List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
 						new ArrayList<>());
+				Map<String, Object> todo = new HashMap<String, Object>();
+				todo.put("path", "todo");
+				todo.put("component", ProjectConstants.TODO);
 				Iterator<Map<String, Object>> iterator = children.iterator();
 				while (iterator.hasNext()) {
 					Map<String, Object> child = iterator.next();
@@ -547,15 +555,18 @@ public class ProjectServiceImpl implements ProjectService {
 						iterator.remove();
 					}
 				}
+				children.add(todo);
 			}
 			data.add(0, login);
-			content = prefix + JSONUtil.toJsonStr(data) + suffix;
+			String todoImport = "import "+ ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
+			content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
+			// 去除""
 			content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
+
 			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
 		} else if (path.endsWith(StrUtil.upperFirst(projectName) + ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx")) {
-			String gateway = globalProperties.getGateway().getUrl();
 			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-			content = content.replace("${gateway.das.sunsheen.cn}", gateway);
+			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
 			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
 		}
 	}

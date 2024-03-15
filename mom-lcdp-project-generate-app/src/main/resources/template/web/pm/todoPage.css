@@ -1,0 +1,66 @@
+.content{
+    width: 100%;
+    height: 100%;
+    background-color: #FFFFFF;
+    padding: 5px;
+    .top{
+        width: 100%;
+        height: 50px;
+        display: flex;
+        align-items: center;
+    }
+    .bottom{
+        display: flex;
+        width: 100%;
+        height: calc(100% - 50px);
+        .bottomleft{
+            flex-shrink: 0;
+            width:300px;
+            height: 100%;
+            .treeBox{
+                width: 100%;
+                height: calc(100% - 50px);
+                overflow: auto;
+                :global{
+                    .ant-tree-title{
+                        white-space: nowrap;
+                    }
+                }
+            }
+        }
+        .bottomRight{
+            flex-shrink: 0;
+            width: calc(100% - 318px);
+            background: rgba(209,227,225,1);
+            height: 100%;
+            margin-left: 8px;
+        }
+    }
+    
+}
+.modalBottom{
+    display: flex;
+    width: 100%;
+    height: 290px;
+    margin-top: 7px;
+
+    .modalBottomLeft{
+        flex-shrink: 0;
+        width: 220px;
+        height: 100%;
+    }
+    .modalBottomRight{
+        flex-shrink: 0;
+        width: calc(100% - 238px);
+        height: 100%;
+        margin-left: 8px;
+    }
+    .title{
+        width: 100%;
+        height: 35px;
+        line-height: 35px;
+        padding-left: 8px;
+        background: rgba(209,227,225,1);
+        color: #000000;
+    }
+}

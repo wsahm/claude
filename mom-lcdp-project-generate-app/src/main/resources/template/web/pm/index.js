@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import styles from './todoPage.less'
+import './todoPage.css'
 import { Input, Tabs, message, Button, Spin, Space, Modal, Tree, Form, Table } from 'antd';
 import {
     CheckOutlined, RollbackOutlined,
@@ -9,9 +9,7 @@ import {
     FileOutlined, ReloadOutlined,
     CloseOutlined
 } from '@ant-design/icons';
-import {
-    getToDoTree
-} from '@/services/ip'
+
 import axios from 'axios';
 const { TreeNode } = Tree;
 export default function TodoPage() {
@@ -80,14 +78,11 @@ export default function TodoPage() {
         return params
     }
     const getTodoTree = () => {
-        let params = getParams(window.location.search);
-        let sessionId = params.sessionId || '';
-        let url = getToDoTree ? getToDoTree : 'http://gateway.das.sunsheen.cn/das-pm/workflow/task/tree/running'
+        let url = '${gateway.das.sunsheen.cn}/das-pm/workflow/task/tree/running'
         // 发送跨域请求
         axios.get(url, {
             headers: {
-                'Content-Type': 'application/json',
-                'Das-Access-Token': `${sessionId}`
+                'Content-Type': 'application/json'
             }
         }).then(res => {
             // 处理响应
@@ -110,7 +105,7 @@ export default function TodoPage() {
     };
     const flowchart = () => {
         if (checkid) {
-            const httpAddress = `http://gateway.das.sunsheen.cn/das-pm/pm/image/instance/${checkid}/svg?menu=1`;
+            const httpAddress = `${gateway.das.sunsheen.cn}/das-pm/pm/image/instance/${checkid}/svg?menu=1`;
             Modal.info({
                 title: '作业流',
                 icon: null,
@@ -131,15 +126,12 @@ export default function TodoPage() {
     }
     const complete = () => {
         if (checkid) {
-            let params = getParams(window.location.search);
-            let sessionId = params.sessionId || '';
-            let url = `http://gateway.das.sunsheen.cn/das-pm/workflow/job/finish/${checkdata.id}`
+            let url = `${gateway.das.sunsheen.cn}/das-pm/workflow/job/finish/${checkdata.id}`
 
             // 发送跨域请求
             axios.post(url,{}, {
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Das-Access-Token': `${sessionId}`
+                    'Content-Type': 'application/json'
                 }
             }).then(res => {
                 // 处理响应
@@ -161,14 +153,11 @@ export default function TodoPage() {
     }
     const getUrl = (id) => {
         if (id) {
-            let params = getParams(window.location.search);
-            let sessionId = params.sessionId || '';
-            let url = `http://gateway.das.sunsheen.cn/das-pm/workflow/task/${id}/real-url`
+            let url = `${gateway.das.sunsheen.cn}/das-pm/workflow/task/${id}/real-url`
             // 发送跨域请求
             axios.get(url, {
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Das-Access-Token': `${sessionId}`
+                    'Content-Type': 'application/json'
                 }
             }).then(res => {
                 // 处理响应
@@ -189,15 +178,12 @@ export default function TodoPage() {
     }
     const toStart = () => {
         if (checkid) {
-            let params = getParams(window.location.search);
-            let sessionId = params.sessionId || '';
-            let url = `http://gateway.das.sunsheen.cn/das-pm/workflow/job/root/${checkdata.id}`
+            let url = `${gateway.das.sunsheen.cn}/das-pm/workflow/job/root/${checkdata.id}`
 
             // 发送跨域请求
             axios.post(url,{},{
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Das-Access-Token': `${sessionId}`
+                    'Content-Type': 'application/json'
                 }
             }).then(res => {
                 // 处理响应
@@ -277,8 +263,8 @@ export default function TodoPage() {
         }),
     };
     return (
-        <div className={styles.content}>
-            <div className={styles.top}>
+        <div class={'content'}>
+            <div class={'top'}>
                 <Space>
                     <Button icon={<PictureOutlined />} onClick={() => flowchart()}>查看流程图</Button>
                     {(bizStateName == '正常' || bizStateName == '回收' || bizStateName == '拒绝' || bizStateName == '待确认' || bizStateName == '待办') &&
@@ -316,18 +302,18 @@ export default function TodoPage() {
                     }
                 </Space>
             </div>
-            <div className={styles.bottom}>
-                <div className={styles.bottomleft}>
+            <div class={'bottom'}>
+                <div class={'bottomleft'}>
                     <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
-                    <div className={styles.treeBox}>
+                    <div class={'treeBox'}>
                         <Tree showLine defaultExpandedKeys={['1']} onSelect={handleSelect}>
                             {renderTreeNodes(treeData)}
                         </Tree>
                     </div>
                 </div>
-                <div className={styles.bottomRight}>
+                <div class={'bottomRight'}>
                     {pageCode ?
-                        <iframe id="content" style={{ width: '100%', height: '100%', border: 'hidden' }} src={`/renderPage#CJ_${pageCode}`}></iframe>
+                        <iframe id="content" style={{ width: '100%', height: '100%', border: 'hidden' }} src={`/${pageCode}&isEmbed=true`}></iframe>
                         : <div style={{ width: '100%', height: '100%', background: '#C0C0C0', color: '#FFFFFF' }}></div>
                     }
                 </div>
@@ -360,15 +346,15 @@ export default function TodoPage() {
                                 </Button>
                             </Form.Item>
                         </Form>
-                        <div className={styles.modalBottom}>
-                            <div className={styles.modalBottomLeft}>
-                                <div className={styles.title}>参与者树</div>
+                        <div class={'modalBottom'}>
+                            <div class={'modalBottomLeft'}>
+                                <div class={'title'}>参与者树</div>
                                 <Tree showLine defaultExpandedKeys={['1']} onSelect={handleModalSelect}>
                                     {renderTreeNodes(modalTree)}
                                 </Tree>
                             </div>
-                            <div className={styles.modalBottomRight}>
-                            <div className={styles.title}>数据列表</div>
+                            <div class={'modalBottomRight'}>
+                            <div class={'title'}>数据列表</div>
                                 <Table
                                     rowSelection={{
                                         type: 'radio',

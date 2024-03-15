@@ -11,7 +11,7 @@ localStorage.setItem("projectKey", sysName);
 
 const handleLogout = () => {
   localStorage.removeItem("das-access-token");
-  window.location.href = "/#/login";
+  window.location.href = "./#/login";
 }
 
 const items = [

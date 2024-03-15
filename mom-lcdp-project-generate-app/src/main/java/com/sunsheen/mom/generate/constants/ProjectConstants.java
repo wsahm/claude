@@ -157,6 +157,10 @@ public class ProjectConstants {
 	public static final String REQUEST_JS = "request.js";
 	public static final String SERVER_JS = "server.js";
 
+	/**
+	 * 增加的工作流待办页面文件夹
+	 */
+	public static final String TODO = "Todo";
 	public static final String TODO_JS = "index.js";
 	public static final String TODO_LESS = "todoPage.less";
 	/**
