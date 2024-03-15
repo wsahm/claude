@@ -6,6 +6,7 @@ import java.util.Map;
 
 /**
  * 创建工程时,针对不同的魔板定义的策略模式
+ * 若存在于classpath:template下，必须有对应实现类
  */
 public interface TemplateStrategy {
 

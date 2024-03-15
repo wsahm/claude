@@ -75,7 +75,7 @@ public interface RegistryApi {
      * @param formData
      * @return
      */
-    @PostMapping(value = "/das-registry/resource/application/delete")
+    @DeleteMapping(value = "/das-registry/resource/application/delete")
     ResponseEntity<String> deleteDeployPackage(@RequestBody MultiValueMap<String, Object> formData);
 
     @PostMapping(value = "/das-registry/resource/application/deploy")
