@@ -5,6 +5,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectHistoryMetadata;
@@ -50,16 +51,17 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final ApplicationContext applicationContext;
 
+    private final IamApi iamApi;
+
     private final String rootPath;
 
-    public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-                                        ApplicationContext applicationContext, RepositoryService repositoryService,
-                                        JenkinsService jenkinsService) {
+    public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, ApplicationContext applicationContext, RepositoryService repositoryService, JenkinsService jenkinsService, IamApi iamApi) {
         this.globalProperties = globalProperties;
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
+        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -99,6 +101,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl());
+        //添加iam权限类型
+        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
         return Restful.builder().msg("工程目录创建成功").build();
     }
 
@@ -139,8 +143,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
     }
 
     private void updApplicationYml(String oldProjectName, String newProjectName) {
-        File application = Paths.get(rootPath, newProjectName, ProjectConstants.BASE_PARENT_FOLDER,
-                ProjectConstants.RESOURCES, ProjectConstants.APPLICATION_YML).toFile();
+        File application = Paths.get(rootPath, newProjectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.RESOURCES, ProjectConstants.APPLICATION_YML).toFile();
         String text = FileUtil.readString(application, CharsetUtil.CHARSET_UTF_8);
         TemplateStrategy templateStrategy = applicationContext.getBean(ApplicationYmlTemplateStrategy.class);
         Map<String, String> params = new HashMap<>();

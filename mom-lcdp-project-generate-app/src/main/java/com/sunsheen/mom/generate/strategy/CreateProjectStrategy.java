@@ -7,12 +7,16 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
@@ -25,6 +29,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @author zhengfan
@@ -67,6 +73,8 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         template = templateStrategy.replace(template, projectCreateDto);
         TreeNodeDto projectNodeDto = JSON.parseObject(template, TreeNodeDto.class);
         createDirectoriesAndFiles(applicationContext, rootPath, projectNodeDto, projectCreateDto);
+        //构造system模块
+        buildSystemJson(rootPath, projectCreateDto.getProjectName());
     }
 
     default void createDirectoriesAndFiles(ApplicationContext applicationContext, String absolutePath, TreeNodeDto projectNodeDto, T projectCreateDto) {
@@ -97,6 +105,38 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         for (TreeNodeDto childNode : projectNodeDto.getDirectories()) {
             createDirectoriesAndFiles(applicationContext, absolutePath, childNode, projectCreateDto);
         }
+    }
+
+    /**
+     * 调度iam,添加权限类型
+     */
+    default void addIam(IamApi iamApi, String projectName, String projectAsName) {
+        IamDto iamDto = new IamDto();
+        iamDto.setCode(projectName);
+        iamDto.setName(projectAsName);
+        iamDto.setType("1");
+        iamApi.addType(iamDto);
+    }
+
+    /**
+     * 构建System模块
+     */
+    default void buildSystemJson(String rootPath, String projectName) {
+        String systemPath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER).toString();
+        List<String> systemFiles = FileUtil.listFileNames(systemPath);
+        List<com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta> result = new ArrayList<>();
+        for (String code : systemFiles) {
+            if (ProjectConstants.SYSTEM_JSON.equals(code)) {
+                continue;
+            }
+            PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
+            String name = pageMetadata.getMeta().getName();
+            com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta meta = new com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta();
+            meta.setCode(code);
+            meta.setName(name);
+            result.add(meta);
+        }
+        FileUtil.writeString(JSONUtil.toJsonStr(result), Paths.get(systemPath, ProjectConstants.SYSTEM_JSON).toFile(), CharsetUtil.CHARSET_UTF_8);
     }
 
 }
