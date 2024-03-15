@@ -138,38 +138,6 @@ public class ProjectServiceImpl implements ProjectService {
         return restful;
     }
 
-    /**
-     * @param projectName
-     * @param pageCode
-     */
-    private void addIamLogin(String projectName, String pageCode) {
-        // 添加权限组
-        String permissionGroupCode = projectName + "System";
-        PermissionGroupDto permissionGroupDto = new PermissionGroupDto();
-        permissionGroupDto.setCode(projectName);
-        PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
-        permissionGroup.setCode(permissionGroupCode);
-        permissionGroup.setName("系统管理");
-        permissionGroupDto.setPermissionGroup(permissionGroup);
-        iamApi.addPermissionGroups(permissionGroupDto);
-        // 添加权限
-        PermissionsDto permissionsDto = new PermissionsDto();
-        permissionsDto.setCode(projectName);
-        Permission permission = new Permission();
-        permission.setCode(pageCode);
-        permission.setName("登录页面");
-        permission.setResource("login");
-        permissionsDto.setPermissions(CollUtil.toList(permission));
-        iamApi.addPermissions(permissionsDto);
-        // 添加关联关系
-        PermissionGroupPermissionDto permissionGroupPermissionDto = new PermissionGroupPermissionDto();
-        permissionGroupPermissionDto.setCode(projectName);
-        permissionGroupPermissionDto.setPermissionCode(pageCode);
-        permissionGroupPermissionDto.setPermissionGroupCode(permissionGroupCode);
-        iamApi.addPermissionGroupPermission(permissionGroupPermissionDto);
-    }
-
-
     private Restful projectExist(String projectName) {
         File projectFile = Paths.get(rootPath, projectName).toFile();
         if (projectFile.exists()) {
@@ -469,12 +437,12 @@ public class ProjectServiceImpl implements ProjectService {
     private void addPm(String projectName) {
         InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PM_DESCRIPTION__CLASSPATH);
         String[] values = IoUtil.readUtf8(in).split(",");
-
-        String webPath = Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER).toString();
+        
+        File file= FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER, "Todo").toFile());
         for (String value : values) {
             value = value.trim();
             InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PM_CLASSPATH + value);
-            FileUtil.writeFromStream(item, Paths.get(webPath, StrUtil.upperFirst(value)).toString());
+            FileUtil.writeFromStream(item, Paths.get(file.getAbsolutePath(), StrUtil.upperFirst(value)).toString());
         }
     }
 
