@@ -157,7 +157,7 @@ public class ProjectConstants {
 	public static final String REQUEST_JS = "request.js";
 	public static final String SERVER_JS = "server.js";
 
-	public static final String TODO_JS = "todoPage.js";
+	public static final String TODO_JS = "index.js";
 	public static final String TODO_LESS = "todoPage.less";
 	/**
 	 * web-src
