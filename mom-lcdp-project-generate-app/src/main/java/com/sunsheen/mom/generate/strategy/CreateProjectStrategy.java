@@ -3,7 +3,6 @@
  */
 package com.sunsheen.mom.generate.strategy;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -18,6 +17,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -129,7 +129,7 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
             if (ProjectConstants.SYSTEM_JSON.equals(code)) {
                 continue;
             }
-            PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
+            PageMetadata pageMetadata = FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
             String name = pageMetadata.getMeta().getName();
             com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta meta = new com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta();
             meta.setCode(code);
