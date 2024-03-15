@@ -19,6 +19,8 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
+import javax.swing.plaf.FileChooserUI;
+
 @Service(ProjectConstants.TILE_VIEW)
 public class TileViewStrategy implements ViewStrategy<TileViewDto> {
 
@@ -44,8 +46,9 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
             }
         }
         // 增加system
-        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.generate.utils.FileUtil.readJsonToList(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON), BaseMetadata.Meta.class);
-        
+        // 不存在添加
+        File systemFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON).toFile());
+        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.generate.utils.FileUtil.readJsonToList(systemFile, BaseMetadata.Meta.class);
         for (BaseMetadata.Meta meta:systemList) {
         	ViewDto viewDto = new ViewDto();
         	viewDto.setCode(meta.getCode());

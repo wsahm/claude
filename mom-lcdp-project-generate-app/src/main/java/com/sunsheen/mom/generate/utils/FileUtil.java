@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.Map;
 import com.alibaba.fastjson.JSON;
 
 import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 
 public class FileUtil extends cn.hutool.core.io.FileUtil {
@@ -36,6 +38,10 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
 	public static <T> List<T> readJsonToList(File file, Class<T> tClass) {
 		String text = readString(file, CharsetUtil.CHARSET_UTF_8);
+		// 空返回对象
+		if (CharSequenceUtil.isEmpty(text)) {
+			return new ArrayList<>();
+		}
 		return JSON.parseArray(text, tClass);
 	}
 
