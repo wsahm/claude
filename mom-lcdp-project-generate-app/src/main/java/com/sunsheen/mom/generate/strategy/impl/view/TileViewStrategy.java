@@ -10,6 +10,7 @@ import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.json.JSONUtil;
 
 import org.springframework.stereotype.Service;
 
@@ -43,7 +44,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
             }
         }
         // 增加system
-        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON), List.class);
+        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.generate.utils.FileUtil.readJsonToList(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON), BaseMetadata.Meta.class);
         
         for (BaseMetadata.Meta meta:systemList) {
         	ViewDto viewDto = new ViewDto();
