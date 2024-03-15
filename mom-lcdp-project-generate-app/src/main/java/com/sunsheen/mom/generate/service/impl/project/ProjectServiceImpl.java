@@ -162,7 +162,8 @@ public class ProjectServiceImpl implements ProjectService {
 			if (ProjectConstants.SYSTEM_JSON.equals(code)) {
 				continue;
 			}
-			PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code),
+			PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(
+					Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code),
 					PageMetadata.class);
 			String name = pageMetadata.getMeta().getName();
 			BaseMetadata.Meta meta = new BaseMetadata.Meta();
@@ -170,7 +171,8 @@ public class ProjectServiceImpl implements ProjectService {
 			meta.setName(name);
 			result.add(meta);
 		}
-		FileUtil.writeString(JSONUtil.toJsonStr(result), Paths.get(systemPath, ProjectConstants.SYSTEM_JSON).toFile(), CharsetUtil.CHARSET_UTF_8);
+		FileUtil.writeString(JSONUtil.toJsonStr(result), Paths.get(systemPath, ProjectConstants.SYSTEM_JSON).toFile(),
+				CharsetUtil.CHARSET_UTF_8);
 	}
 
 	/**
@@ -294,6 +296,7 @@ public class ProjectServiceImpl implements ProjectService {
 		compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
 		addPublic(projectName);
 		addSrc(projectName);
+		addPm(projectName);
 
 		return Restful.builder().msg("工程出码成功").build();
 	}
@@ -471,7 +474,6 @@ public class ProjectServiceImpl implements ProjectService {
 		for (File file : files) {
 			rebuildFile(projectName, file, pagePathMap);
 		}
-		// addPm(projectName);
 	}
 
 	/**
@@ -523,15 +525,14 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param projectName
 	 */
 	private void addPm(String projectName) {
-		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
+		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PM_DESCRIPTION__CLASSPATH);
 		String[] values = IoUtil.readUtf8(in).split(",");
 
-		String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
+		String webPath = Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER).toString();
 		for (String value : values) {
 			value = value.trim();
-			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
-			FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
+			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PM_CLASSPATH + value);
+			FileUtil.writeFromStream(item, Paths.get(webPath, StrUtil.upperFirst(value)).toString());
 		}
 	}
 
