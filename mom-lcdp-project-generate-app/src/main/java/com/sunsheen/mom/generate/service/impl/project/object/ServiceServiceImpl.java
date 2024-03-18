@@ -4,7 +4,9 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ReUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.common.model.ServiceProvider;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -146,9 +148,17 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful getDasService(String projectName) {
+        String regex = "http://(\\d+\\.\\d+\\.\\d+\\.\\d+):(\\d+)";
+        String newBaseUrl = globalProperties.getGateway().getUrl();
         DasResponse dasResponse = registryApi.getProviders(projectName).getBody();
         if (dasResponse.getStatus()) {
             List<DasServiceProviderDto> dasServiceProviderDtos = JSON.parseArray(dasResponse.getData().toString(), DasServiceProviderDto.class);
+            for (DasServiceProviderDto dasServiceProviderDto : dasServiceProviderDtos) {
+                for (ServiceProvider.ApiInfo apiInfo : dasServiceProviderDto.getRest()) {
+                    String updatedUrl = ReUtil.replaceAll(apiInfo.getInterfaceName(), regex, newBaseUrl);
+                    apiInfo.setInterfaceName(updatedUrl);
+                }
+            }
             return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDtos).build();
         }
         return Restful.builder().code(Restful.CODE_ERROR).msg("获取das服务失败").build();

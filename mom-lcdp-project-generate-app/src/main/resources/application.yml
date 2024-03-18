@@ -1,8 +1,8 @@
 #端口
 server:
-  port: 0
+  port: 8081
   servlet:
-    context-path: /project-manager2
+    context-path: /project-manager1
 # 应用名称
 spring:
   servlet:
@@ -57,12 +57,11 @@ mom:
       registry-url: 172.18.130.106:9999
       manager-app-id: bf57462679504d49b252f94e1eecc14a
   iam:
-    #url: 127.0.0.1:8686 
     url: 172.18.130.106:8686
   pm:
     url: 172.18.130.106:8585
   base-service:
-    url: 172.18.130.106:8234
+    url: 172.18.130.106:10000
   task-panel:
     url: ${mom.gateway.url}
 
