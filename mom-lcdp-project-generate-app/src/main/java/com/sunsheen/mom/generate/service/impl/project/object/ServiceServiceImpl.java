@@ -79,6 +79,8 @@ public class ServiceServiceImpl implements ServiceService {
             ServiceMetadata.Meta meta = serviceMetadata.getMeta();
             ServiceDto serviceDto = BeanUtil.copyProperties(meta, ServiceDto.class);
             ServiceMetadata.Source source = serviceMetadata.getSource();
+            serviceDto.setBind(source.getBind());
+            serviceDto.setAppCode(source.getAppCode());
             List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(source.getAttribute(), ServiceDto.Attribute.class);
             serviceDto.setAttributes(attributes);
             serviceDtos.add(serviceDto);
@@ -106,6 +108,8 @@ public class ServiceServiceImpl implements ServiceService {
         meta.setUpdateTime(dateTime);
         //组装source
         ServiceMetadata.Source source = new ServiceMetadata.Source();
+        source.setBind(serviceDto.getBind());
+        source.setAppCode(serviceDto.getAppCode());
         source.setAttribute(BeanUtil.copyToList(serviceDto.getAttributes(), ServiceMetadata.Attribute.class));
         ServiceMetadata serviceMetadata = new ServiceMetadata();
         serviceMetadata.setModelVersion("1.0");
@@ -141,6 +145,8 @@ public class ServiceServiceImpl implements ServiceService {
         serviceMetadata.getMeta().setDescribe(serviceSaveDto.getService().getDescribe());
         serviceMetadata.getMeta().setUpdateTime(DateUtil.current());
         serviceMetadata.getSource().setAttribute(BeanUtil.copyToList(serviceSaveDto.getService().getAttributes(), ServiceMetadata.Attribute.class));
+        serviceMetadata.getSource().setBind(serviceSaveDto.getService().getBind());
+        serviceMetadata.getSource().setAppCode(serviceSaveDto.getService().getAppCode());
         FileUtil.writeString(JSON.toJSONString(serviceMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("服务接口接口成功").build();
 

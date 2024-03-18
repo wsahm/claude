@@ -24,6 +24,10 @@ public class ServiceMetadata extends BaseMetadata<ServiceMetadata.Meta, BaseMeta
 
     @Data
     public static class Source extends BaseMetadata.Source {
+        private String appCode;
+
+        private String bind;
+
         /**
          * 属性字段
          */
