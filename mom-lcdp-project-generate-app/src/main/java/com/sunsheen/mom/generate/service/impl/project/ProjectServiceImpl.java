@@ -564,7 +564,7 @@ public class ProjectServiceImpl implements ProjectService {
 			content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
 
 			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
-		} else if (path.endsWith(StrUtil.upperFirst(projectName) + ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx")) {
+		} else if (path.endsWith(StrUtil.upperFirst(projectName.toLowerCase()) + ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx")) {
 			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
 			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
 			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
