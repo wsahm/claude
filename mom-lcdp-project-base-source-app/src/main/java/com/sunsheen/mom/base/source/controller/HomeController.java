@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
+import com.sunsheen.mom.base.source.pojo.entity.ResCnt;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
@@ -56,7 +57,8 @@ public class HomeController {
         result = new Result();
         try {
             result = new Result();
-            return result.setOk(resCntService.getResCnt());
+            ResCnt resCnt = resCntService.getResCnt();
+            return result.setOk(resCnt);
         } catch (Exception e) {
             e.printStackTrace();
             return result.setErr("查询数据有误");

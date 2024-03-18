@@ -5,21 +5,21 @@
         select
            count(1)
         from
-             (select * from mom_br_tb_domn group by domn_code)  t
+             (select domn_code from mom_br_tb_domn group by domn_code)  t
     </select>
 
     <select id="getSceneCnt"  resultType="java.lang.Integer">
         select
            count(1)
         from
-            (select * from  mom_br_tb_scen group by scen_code)  t
+            (select scen_code from  mom_br_tb_scen group by scen_code)  t
     </select>
 
     <select id="getSceneUnitCnt" resultType="java.lang.Integer">
         select
            count(1)
         from
-            ( select * from mom_br_tb_unit  group by unit_code)  t
+            ( select unit_code from mom_br_tb_unit  group by unit_code)  t
     </select>
 
     <select id="getObjectCnt"  resultType="java.lang.Integer">
@@ -29,62 +29,62 @@
             (select
                count(1) as cnt
             from
-                 (select * from mom_br_tb_role group by role_code)  t
+                 (select role_code from mom_br_tb_role group by role_code)  t
             union all
              select
                count(1) as cnt
             from
-                (select * from mom_br_tb_devc group by devc_code)  t
+                (select devc_code from mom_br_tb_devc group by devc_code)  t
             union all
              select
                count(1) as cnt
             from
-                (select * from mom_br_tb_metr group by metr_code)  t
+                (select metr_code from mom_br_tb_metr group by metr_code)  t
             union all
              select
                count(1) as cnt
             from
-                 (select * from mom_br_tb_meth group by meth_code)  t
+                 (select meth_code from mom_br_tb_meth group by meth_code)  t
             union all
              select
                count(1) as cnt
             from
-                 (select * from mom_br_tb_envr group by envr_code)  t) a
+                 (select envr_code from mom_br_tb_envr group by envr_code)  t) a
     </select>
 
     <select id="getServiceCnt" resultType="java.lang.Integer">
         select
            count(1)
         from
-             (select * from mom_br_tb_func_serv group by code)  t
+             (select code from mom_br_tb_func_serv group by code)  t
     </select>
 
     <select id="getPageCompCnt" parameterType="java.lang.String" resultType="java.lang.Integer">
         select
            count(1)
         from
-             (select * from mom_br_tb_comp_page  group by page_code)  t
+             (select page_code from mom_br_tb_comp_page  group by page_code)  t
     </select>
 
     <select id="getLogicCompCnt" parameterType="java.lang.String" resultType="java.lang.Integer">
         select
            count(1)
         from
-             (select * from mom_br_tb_comp_pagelogic group by pagelogic_code)  t
+             (select pagelogic_code from mom_br_tb_comp_pagelogic group by pagelogic_code)  t
     </select>
 
     <select id="getBusLogicCompCnt" parameterType="java.lang.String" resultType="java.lang.Integer">
         select
            count(1)
         from
-            (select * from mom_br_tb_comp_busilogic group by busilogic_code)  t
+            (select busilogic_code from mom_br_tb_comp_busilogic group by busilogic_code)  t
     </select>
 
     <select id="getServCompCnt" parameterType="java.lang.String" resultType="java.lang.Integer">
         select
            count(1)
         from
-             (select * from mom_br_tb_comp_serv group by serv_code)  t
+             (select serv_code from mom_br_tb_comp_serv group by serv_code)  t
     </select>
 
     <select id="getDevCodeCnt" parameterType="java.lang.String" resultType="java.lang.Integer">

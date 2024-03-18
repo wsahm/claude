@@ -1,7 +1,7 @@
 server:
   port: 18080
   servlet:
-    context-path: /base-source
+    context-path: /base-source2
 application:
   registry:
     client:
