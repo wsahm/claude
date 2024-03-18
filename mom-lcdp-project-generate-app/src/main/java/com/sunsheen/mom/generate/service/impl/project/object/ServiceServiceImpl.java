@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ReUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.common.model.ServiceProvider;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -145,8 +146,14 @@ public class ServiceServiceImpl implements ServiceService {
         serviceMetadata.getMeta().setDescribe(serviceSaveDto.getService().getDescribe());
         serviceMetadata.getMeta().setUpdateTime(DateUtil.current());
         serviceMetadata.getSource().setAttribute(BeanUtil.copyToList(serviceSaveDto.getService().getAttributes(), ServiceMetadata.Attribute.class));
-        serviceMetadata.getSource().setBind(serviceSaveDto.getService().getBind());
-        serviceMetadata.getSource().setAppCode(serviceSaveDto.getService().getAppCode());
+        String bind = serviceSaveDto.getService().getBind();
+        String appCode = serviceSaveDto.getService().getAppCode();
+        if (StrUtil.isNotEmpty(bind)) {
+            serviceMetadata.getSource().setBind(bind);
+        }
+        if (StrUtil.isNotEmpty(appCode)) {
+            serviceMetadata.getSource().setAppCode(appCode);
+        }
         FileUtil.writeString(JSON.toJSONString(serviceMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("服务接口接口成功").build();
 
