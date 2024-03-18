@@ -25,7 +25,7 @@ axios.interceptors.response.use(
     console.log(error)
     if (error && error.response && error.response.status === 400) {
       // 验证token失败，返回登录
-      window.location.href = "/#/login";
+      window.location.href = "./#/login";
     }
     return Promise.reject(error);
   }
@@ -44,9 +44,10 @@ $.ajaxSetup({
   },
   //--------------------------
   complete: function (XMLHttpRequest, textStatus) {
-    if (XMLHttpRequest.status === 400) {
+	let status = XMLHttpRequest.status;
+    if (status === 400 || status === 401) {
       // 验证token失败，返回登录
-      window.location.href = "/#/login";
+      window.location.href = "./#/login";
     }
   }
 })
