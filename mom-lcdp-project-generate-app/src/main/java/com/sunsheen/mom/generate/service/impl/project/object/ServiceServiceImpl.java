@@ -166,15 +166,27 @@ public class ServiceServiceImpl implements ServiceService {
         DasResponse dasResponse = registryApi.getProviders(projectName).getBody();
         if (dasResponse.getStatus()) {
             List<DasServiceProviderDto> dasServiceProviderDtos = JSON.parseArray(dasResponse.getData().toString(), DasServiceProviderDto.class);
+            List<DasServiceProviderDto> result = new ArrayList<>();
             for (DasServiceProviderDto dasServiceProviderDto : dasServiceProviderDtos) {
-                for (ServiceProvider.ApiInfo apiInfo : dasServiceProviderDto.getRest()) {
-                    String updatedUrl = ReUtil.replaceAll(apiInfo.getInterfaceName(), regex, newBaseUrl);
-                    apiInfo.setInterfaceName(updatedUrl);
+                if (!result.contains(dasServiceProviderDto) && !isDasApp(dasServiceProviderDto.getAppCode())) {
+                    for (ServiceProvider.ApiInfo apiInfo : dasServiceProviderDto.getRest()) {
+                        String updatedUrl = ReUtil.replaceAll(apiInfo.getInterfaceName(), regex, newBaseUrl);
+                        apiInfo.setInterfaceName(updatedUrl);
+                    }
+                    result.add(dasServiceProviderDto);
                 }
             }
-            return Restful.builder().msg("获取das服务成功").data(dasServiceProviderDtos).build();
+            return Restful.builder().msg("获取das服务成功").data(result).build();
         }
         return Restful.builder().code(Restful.CODE_ERROR).msg("获取das服务失败").build();
+    }
+
+    private boolean isDasApp(String appCode) {
+        List<String> dasAppCode = globalProperties.getDasApp();
+        if (dasAppCode.contains(appCode)) {
+            return true;
+        }
+        return false;
     }
 
 }

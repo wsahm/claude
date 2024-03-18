@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.List;
 
 @Data
 @ConfigurationProperties(prefix = GlobalProperties.PREFIX)
@@ -33,6 +34,8 @@ public class GlobalProperties {
     private FileServerProperties fileServer;
 
     private BaseSourceRepository baseSourceRepository;
+
+    private List<String> dasApp;
 
     @Data
     public static class Gateway {

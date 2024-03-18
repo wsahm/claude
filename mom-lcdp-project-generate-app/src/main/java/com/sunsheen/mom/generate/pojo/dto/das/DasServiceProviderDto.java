@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Objects;
 
 @Data
 @AllArgsConstructor
@@ -43,5 +44,17 @@ public class DasServiceProviderDto {
         private String version;
 
         private String status;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof DasServiceProviderDto that)) return false;
+        return Objects.equals(appCode, that.appCode);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(appCode);
     }
 }

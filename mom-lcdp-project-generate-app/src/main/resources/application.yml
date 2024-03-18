@@ -64,6 +64,19 @@ mom:
     url: 172.18.130.106:10000
   task-panel:
     url: ${mom.gateway.url}
+  das-app:
+    - DAS-DATA-APP
+    - DAS-PM-APP
+    - DAS-SPRINGCLOUD-GATEWAY-APP
+    - DAS-IAM-APP
+    - DAS-PORTAL-APP
+    - DAS-REGISTRY-APP
+    - DAS-MANAGER-APP
+    - DAS-HUB-APP
+    - MOM-SCENE-FLOW
+    - 工程管理服务
+    - 基础资源库
+    - mom-task
 
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:
