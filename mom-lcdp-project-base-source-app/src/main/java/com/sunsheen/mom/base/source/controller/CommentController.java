@@ -18,7 +18,7 @@ public class CommentController {
 
     @UserLoginToken
     @GetMapping("/getComment")
-    public Result getCommentByLibIdAndType(@RequestParam String libId, @RequestParam String libType) {
+    public Result getCommentByLibIdAndType(@RequestParam("libId") String libId, @RequestParam("libType") String libType) {
         return commentService.getCommentByLibIdAndType(libId, libType);
     }
 

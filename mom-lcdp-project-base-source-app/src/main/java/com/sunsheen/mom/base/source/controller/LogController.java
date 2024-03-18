@@ -16,7 +16,7 @@ public class LogController {
 
     @UserLoginToken
     @GetMapping("/getLog")
-    public Result getLogByLibIdAndType(@RequestParam String libId, @RequestParam String libType) {
+    public Result getLogByLibIdAndType(@RequestParam("libId")  String libId, @RequestParam("libType") String libType) {
         return logService.getLogByLibIdAndType(libId, libType);
     }
 }

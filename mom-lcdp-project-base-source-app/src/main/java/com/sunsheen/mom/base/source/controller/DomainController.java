@@ -65,7 +65,7 @@ public class DomainController {
      */
     @UserLoginToken
     @GetMapping("/selectDomainByDomnStyp")
-    public Result selectDomainByDomnStyp(@RequestParam("domnStyp") String domnStyp, String condition) {
+    public Result selectDomainByDomnStyp(@RequestParam("domnStyp") String domnStyp, @RequestParam(value = "condition", required = false)String condition) {
         try {
             return domainService.selectDomainByDomnStyp(domnStyp, condition);
         } catch (Exception e) {

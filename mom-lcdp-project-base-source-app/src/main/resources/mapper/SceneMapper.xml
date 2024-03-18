@@ -443,7 +443,7 @@
     </select>
 
     <select id="getSceneFlowBySceneCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.SceneFlow">
-        select * from mom_br_tb_scen_flow where scen_code = #{scenCode}
+        select * from mom_br_tb_scen_flow where scen_code = #{sceneCode}
     </select>
 
     <select id="getUnitIdBySceneId" parameterType="java.lang.String" resultType="java.lang.String">
@@ -472,7 +472,7 @@
     </select>
 
     <select id="getSceneBySceneCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        select * from mom_br_tb_scen where scen_code = #{scenCode}
+        select * from mom_br_tb_scen where scen_code = #{sceneCode}
     </select>
 
     <select id="getMaxVersionSceneByCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">

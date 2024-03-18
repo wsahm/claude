@@ -113,7 +113,7 @@ public interface SceneMapper {
     List<String> getUnitIdBySceneId(@Param("sceneId") String sceneId);
 
     @MapKey("lib_type")
-    List<Map<String, Object>> getLibTypeCount(List<String> unitIdList);
+    List<Map<String, Object>> getLibTypeCount(@Param("unitIdList") List<String> unitIdList);
 
     List<String> getLibIdByTypeAndUnitId(Map<String, Object> paramMap);
 
