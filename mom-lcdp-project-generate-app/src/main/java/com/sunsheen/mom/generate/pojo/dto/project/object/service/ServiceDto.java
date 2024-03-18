@@ -18,6 +18,9 @@ public class ServiceDto {
     @Schema(title = "中文名字")
     private String name;
 
+    @Schema(title = "引用的接口应用code")
+    private String appCode;
+
     @Schema(title = "绑定真实服务")
     private String bind;
 
