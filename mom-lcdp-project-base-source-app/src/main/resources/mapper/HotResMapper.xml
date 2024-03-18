@@ -18,18 +18,18 @@
     </select>
     <resultMap id="getResInfoById" type="com.sunsheen.mom.base.source.pojo.entity.HotRes">
         <result column="id" property="id"></result>
-        <association property='resName' column="{lib_type=lib_type,lib_id=lib_id}" select="getResName"></association>
+        <association property='resName' column="{lib_type=lib_type,lib_id=lib_id}" select="getResName"></association> 
         <association property="createdBy" column='{lib_type=lib_type,lib_id=lib_id}' select="getResCreatedBy"></association>
     </resultMap>
     <select id="getResName" resultType="java.lang.String">
         <if test='lib_type!=null and lib_type.contains("domain")'>
             select concat('【',a.domn_cplx,'-',a.domn_styp,'】','-',a.domn_name) from mom_br_tb_domn a,domainmaxversion b where  a.domn_code=b.domn_code and a.version=b.version and a.domn_id=#{lib_id}
         </if>
-        <if test='lib_type!=null and lib_type.contains("scene")'>
-            select a.scen_name from mom_br_tb_scen a,scenemaxversion b  where a.scen_code=b.scen_code and a.version=b.version and   a.scen_id=#{lib_id}
-        </if>
         <if test='lib_type!=null and lib_type.contains("unit")'>
             select unit_name from mom_br_tb_unit a,sceneunitmaxversion b where a.unit_code=b.unit_code and a.version=b.version and a.unit_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("scene") and !lib_type.contains("unit")'>
+            select a.scen_name from mom_br_tb_scen a,scenemaxversion b  where a.scen_code=b.scen_code and a.version=b.version and   a.scen_id=#{lib_id}
         </if>
         <if test='lib_type!=null and lib_type.contains("role")'>
             select role_name from mom_br_tb_role where role_id=#{lib_id}
@@ -61,12 +61,15 @@
         <if test='lib_type!=null and lib_type.contains("coding")'>
             select code_name from mom_br_tb_dev_code where code_id=#{lib_id}
         </if>
+        <if test='lib_type!=null and lib_type.contains("compPagelogic")'>
+            select pagelogic_name from mom_br_tb_comp_pagelogic a,pagelogicmaxversion b where a.pagelogic_code=b.pagelogic_code and a.pagelogic_version=b.pagelogic_version and a.pagelogic_id=#{lib_id}
+        </if>
     </select>
     <select id="getResCreatedBy" resultType="java.lang.String">
         <if test='lib_type!=null and lib_type.contains("domain")'>
             select b.username  from mom_br_tb_domn a,mom_br_ts_user b,domainmaxversion c where a.domn_code=c.domn_code and a.version=c.version and a.created_by=b.userid and  a.domn_id=#{lib_id}
         </if>
-        <if test='lib_type!=null and lib_type.contains("scene")'>
+        <if test='lib_type!=null and lib_type.contains("scene") and !lib_type.contains("unit")'>
             select b.username  from mom_br_tb_scen a,mom_br_ts_user b,scenemaxversion c where a.scen_code=c.scen_code and a.version=c.version and a.created_by=b.userid and  a.scen_id=#{lib_id}
         </if>
         <if test='lib_type!=null and lib_type.contains("unit")'>
@@ -91,7 +94,7 @@
             select b.username  from mom_br_tb_comp_page a,mom_br_ts_user b where a.created_by=b.userid and page_id=#{lib_id}
         </if>
         <if test='lib_type!=null and lib_type.contains("pagelogic")'>
-            select b.username  from mom_br_tb_comp_pagelogic a,mom_br_ts_user b,pagelogicmaxversion c where a.pagelogic_code=c.pagelogic_code and a.pagelogic_version=c.pagelogic_version and  a.created_by=b.userid and a.agelogic_id=#{lib_id}
+            select b.username  from mom_br_tb_comp_pagelogic a,mom_br_ts_user b,pagelogicmaxversion c where a.pagelogic_code=c.pagelogic_code and a.pagelogic_version=c.pagelogic_version and  a.created_by=b.userid and a.pagelogic_id=#{lib_id}
         </if>
         <if test='lib_type!=null and lib_type.contains("busilogic")'>
             select b.username  from mom_br_tb_comp_busilogic a,mom_br_ts_user b where a.created_by=b.userid and busilogic_id=#{lib_id}
@@ -101,6 +104,9 @@
         </if>
         <if test='lib_type!=null and lib_type.contains("coding")'>
             select b.username from mom_br_tb_dev_code  a,mom_br_ts_user b where a.created_by=b.userid and code_id=#{lib_id}
+        </if>
+        <if test='lib_type!=null and lib_type.contains("compPagelogic")'>
+            select b.username  from mom_br_tb_comp_pagelogic a,mom_br_ts_user b,pagelogicmaxversion c where a.pagelogic_code=c.pagelogic_code and a.pagelogic_version=c.pagelogic_version and  a.created_by=b.userid and a.pagelogic_id=#{lib_id}
         </if>
     </select>
 </mapper>

@@ -14,4 +14,6 @@ public interface HotResMapper {
      * @params []
      */
     List<HotRes> getHotResList(@Param("startIndex") int startIndex);
+  
+    String getResName(@Param("lib_type") String lib_type,@Param("lib_id") String lib_id);
 }
