@@ -163,7 +163,9 @@ export default function TodoPage() {
                 // 处理响应
                 console.log(res.data);
                 if (res.data.status == 1) {
-                    setPageCode(res.data.data)
+					let data = res.data.data;
+					data = data.replace("_", ".");
+                    setPageCode(data)
                 } else {
                     message.error(res.data.msg)
                 }
