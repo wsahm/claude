@@ -27,6 +27,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.metadata.*;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
@@ -294,9 +295,9 @@ public class ProjectServiceImpl implements ProjectService {
             }
 
             //页面逻辑流内容转换到页面文件上
-            TransformUtil.pageFlowJsMethodTransform(pageInfoFile.getParent(), pageMetadata);
-
-            List<ComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
+            List<ComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
+            List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
+            TransformUtil.pageFlowJsMethodTransform(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
             List<Map<String, Object>> componetTree = convertedComponentsTree(sourceTree);
 
             if (CollUtil.isNotEmpty(componetTree)) {

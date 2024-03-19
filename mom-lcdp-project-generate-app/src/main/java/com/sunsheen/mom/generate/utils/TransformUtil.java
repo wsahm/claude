@@ -12,7 +12,6 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
@@ -116,9 +115,8 @@ public class TransformUtil {
     }
 
 
-    public static void pageFlowJsMethodTransform(String parentPath, PageMetadata pageMetadata) {
-        List<ComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
-        List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
+    public static void pageFlowJsMethodTransform(String parentPath, List<ComponentsTreeMetadata> sourceTree, List<PageCompMetadata> pageCompMetadata) {
+
         for (PageCompMetadata comp : pageCompMetadata) {
             PageCompMetadata.Reference pcr = comp.getReference();
             List<String> flow = Optional.ofNullable(pcr.getPageFlow()).orElse(new ArrayList<>());

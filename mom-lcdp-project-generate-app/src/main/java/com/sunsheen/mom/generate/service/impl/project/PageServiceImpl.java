@@ -14,7 +14,9 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
-import com.sunsheen.mom.generate.pojo.metadata.*;
+import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.service.PageService;
@@ -56,10 +58,11 @@ public class PageServiceImpl implements PageService {
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
-        PageDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.class);
         //页面逻辑流内容转换到页面上
-        TransformUtil.pageFlowJsMethodTransform(file.getParent(), pageMetadata);
-        List<ComponentsTreeMetadata> componentsTree = page.getComponentsTree();
+        List<ComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
+        List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
+        TransformUtil.pageFlowJsMethodTransform(file.getParent(), sourceTree, pageCompMetadata);
+        PageDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.class);
         return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();
     }
 
