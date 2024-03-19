@@ -588,7 +588,7 @@
 
     <!-- *******************构件类型******************* -->
     <select id="selectCompTypeById" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.CompType">
-        select * from mom_br_tb_comp_type where comp_type_id = #{compTypeId}
+        select * from mom_br_tb_comp_type where comp_type_id = #{id}
     </select>
 
     <select id="getCompTypeNodeIdByGridName" parameterType="java.lang.String" resultType="java.lang.String">
@@ -615,15 +615,15 @@
     <select id="selectSubCompTypeIdById" parameterType="java.lang.String" resultType="java.lang.String">
         SELECT comp_type_id
         FROM mom_br_tb_comp_type
-        WHERE comp_type_id = #{compTypeId}
+        WHERE comp_type_id = #{id}
         UNION
         SELECT t.comp_type_id
         FROM mom_br_tb_comp_type t
                  INNER JOIN (SELECT comp_type_id
                              FROM mom_br_tb_comp_type
-                             WHERE parent_id = #{compTypeId}
+                             WHERE parent_id = #{id}
                              UNION ALL
-                             SELECT #{compTypeId}) c ON t.parent_id = c.comp_type_id;
+                             SELECT #{id}) c ON t.parent_id = c.comp_type_id;
     </select>
 
     <!-- *******************页面逻辑流******************* -->

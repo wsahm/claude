@@ -88,10 +88,11 @@ public class ObjectLibService {
 
             dataMap.remove("pageIndex");
             dataMap.remove("pageSize");
-            JSONObject roleResult = JSON.parseObject(selectRole(dataMap).getData().toString()),
-                    devcResult = JSON.parseObject(selectDevc(dataMap).getData().toString()),
-                    metrResult = JSON.parseObject(selectMetr(dataMap).getData().toString()),
-                    methResult = JSON.parseObject(selectMeth(dataMap).getData().toString());
+            
+            JSONObject roleResult = JSON.parseObject(JSONObject.toJSON(selectRole(dataMap).getData()).toString()),
+                    devcResult = JSON.parseObject(JSONObject.toJSON(selectDevc(dataMap).getData()).toString()),
+                    metrResult = JSON.parseObject(JSONObject.toJSON(selectMetr(dataMap).getData()).toString()),
+                    methResult = JSON.parseObject(JSONObject.toJSON(selectMeth(dataMap).getData()).toString());
             int count = 0;
             count = roleResult.getInteger("count") + devcResult.getInteger("count") +
                     metrResult.getInteger("count") + methResult.getInteger("count");

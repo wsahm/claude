@@ -28,7 +28,7 @@ public class CompController {
 
     @UserLoginToken
     @GetMapping("/selectCompPageTree")
-    public Result selectCompPageTree(@RequestParam(required = false) String condition) {
+    public Result selectCompPageTree(@RequestParam(required = false, value = "condition") String condition) {
         return compService.selectCompPageTree(condition);
     }
 

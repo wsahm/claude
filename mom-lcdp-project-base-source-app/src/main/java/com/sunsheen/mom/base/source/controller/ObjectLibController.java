@@ -42,7 +42,7 @@ public class ObjectLibController {
     // 查询对象库
     @UserLoginToken
     @GetMapping("/info")
-    public Result getObjectInfoById(@RequestParam String type, String id) {
+    public Result getObjectInfoById(@RequestParam("type") String type, @RequestParam("id")String id) {
         return objectLibService.getObjectInfoById(type, id);
     }
 
@@ -55,14 +55,14 @@ public class ObjectLibController {
 
     // 更新对象库
     @UserLoginToken
-    @PatchMapping("/updateObjectLib")
+    @PutMapping("/updateObjectLib")
     public Result updateObjectLib(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return objectLibService.updateObjectLib(paramJson, request);
     }
 
     // 更新对象库状态
     @UserLoginToken
-    @PatchMapping("/updateObjectLibPub")
+    @PutMapping("/updateObjectLibPub")
     public Result updateObjectLibPub(@RequestBody JSONObject paramJson, HttpServletRequest request) {
         return objectLibService.updateObjectLibPub(paramJson, request);
     }
@@ -91,7 +91,7 @@ public class ObjectLibController {
     // 获取角色的页面权限列表
     @UserLoginToken
     @GetMapping("/perms")
-    public Result getObjRolePagePerms(@RequestParam String roleId) {
+    public Result getObjRolePagePerms(@RequestParam("roleId") String roleId) {
         result = new Result();
         try {
             return result.setOk(objectLibService.getObjRolePagePermsById(roleId));
@@ -105,7 +105,7 @@ public class ObjectLibController {
     // 预览文件
 //    @UserLoginToken
     @GetMapping("/filevw")
-    public void getObjRolePagePerms(@RequestParam String filePath, HttpServletResponse response) {
+    public void getObjRolePagePerms(@RequestParam("filePath") String filePath, HttpServletResponse response) {
         try {
             ServletOutputStream os = response.getOutputStream();
             // 坑，我第一次只设置了响应头和相应类型，但是后来前端发现获取response响应头中的Content-Disposition头中的文件名时为undefined.
