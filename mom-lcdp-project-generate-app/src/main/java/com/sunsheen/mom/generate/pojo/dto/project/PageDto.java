@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
+import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
 import lombok.Data;
 
 import java.util.List;
@@ -12,7 +13,8 @@ public class PageDto {
 
     private List<Map<String, Object>> componentsMap;
 
-    private List<Map<String, Object>> componentsTree;
+    private List<ComponentsTreeMetadata> componentsTree;
 
     private Map<String, Object> i18n;
+
 }

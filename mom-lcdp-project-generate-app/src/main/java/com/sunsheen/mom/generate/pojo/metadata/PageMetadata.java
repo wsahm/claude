@@ -31,7 +31,7 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
 
         private List<Map<String, Object>> componentsMap;
 
-        private List<Map<String, Object>> componentsTree;
+        private List<ComponentsTreeMetadata> componentsTree;
 
         private Map<String, Object> i18n;
     }

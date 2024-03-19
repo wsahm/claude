@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -12,10 +11,13 @@ import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -32,8 +34,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 
     private final CompileStrategy<PageFlowMetadata> compileStrategy;
 
-    public PageFlowServiceImpl(String rootPath,
-                               @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy) {
+    public PageFlowServiceImpl(String rootPath, @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy) {
         this.compileStrategy = compileStrategy;
         this.rootPath = rootPath;
     }
@@ -43,8 +44,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
         PageFlowDto pageFlowDto = BeanUtil.copyProperties(pageFlowMetadata.getSource(), PageFlowDto.class);
@@ -58,8 +58,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         String name = addDto.getName();
         //创建场景文件夹和文件
         OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(),
-                addDto.getParentCode(), code + ProjectConstants.SUFFIX_PFLO_INFO);
+        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + ProjectConstants.SUFFIX_PFLO_INFO);
         //将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -86,8 +85,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
         PageFlowMetadata.Source source = BeanUtil.copyProperties(pageFlowDto, PageFlowMetadata.Source.class);
@@ -112,12 +110,33 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-                sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
         OmlUtil.delete(rootPath, projectName, code);
+        //逻辑流被删除了,需要将页面里面的引用关系也删除
+        delPageComponent(file, code);
         return Restful.builder().msg("页面逻辑流[" + code + "]删除成功").build();
     }
+
+    /**
+     * 删除逻辑流后,需要删除页面上对逻辑流的引用关系
+     */
+    private void delPageComponent(File file, String code) {
+        File[] files = FileUtil.ls(file.getParent());
+        for (File f : files) {
+            String fileName = f.getName();
+            if (fileName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(ProjectConstants.SUFFIX_PAGE_INFO)) {
+                PageMetadata pageMetadata = FileUtil.readJsonToBean(f, PageMetadata.class);
+                List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
+                for (PageCompMetadata comp : pageCompMetadata) {
+                    PageCompMetadata.Reference pcr = comp.getReference();
+                    List<String> flow = Optional.ofNullable(pcr.getPageFlow()).orElse(new ArrayList<>());
+                    flow.remove(code);
+                }
+            }
+        }
+    }
 }
+

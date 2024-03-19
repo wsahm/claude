@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
+import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import lombok.Data;
 
 import java.util.Map;
@@ -20,4 +21,6 @@ public class PageFlowDto {
     private Map<String, Object> returnJSON;
 
     private Map<String, Object> judgeIndex;
+
+    private JsMethodMetadata jsMethod;
 }
