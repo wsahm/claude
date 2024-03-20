@@ -116,7 +116,7 @@
         from
             mom_br_tb_check_conflict
         where
-            locate(id,#{id})>0
+            locate(id,#{ids})>0
             group by res_id
     </select>
     <update id="editConflict" parameterType="com.sunsheen.mom.base.source.pojo.entity.Conflict">
