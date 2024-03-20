@@ -42,9 +42,12 @@ mom:
   vcs:
     gogs:
       url: http://git.hearker.com
-      username: mom
-      password: momweb
-      token: f07d4ff4babd85efdbce304adea77c7ab1ebc289
+#      username: mom
+#      password: momweb
+#      token: f07d4ff4babd85efdbce304adea77c7ab1ebc289
+      username: wutengda
+      password: wutengda0121....
+      token: 7e52eb812bd62aa4c2e4d33768bed172fd9ea073
   jenkins:
     url: http://ci.das.sunsheen.cn
     username: hearken

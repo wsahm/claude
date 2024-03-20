@@ -124,15 +124,14 @@ public class TransformUtil {
                 String key = s.replace(".", "_");
                 File flowFile = Paths.get(parentPath, s + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
                 for (ComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
+                    Map<String, JsMethodMetadata> jsMethodMetadataMaps = componentsTreeMetadata.getMethods();
                     if (!flowFile.exists()) {
-                        Map<String, JsMethodMetadata> jsMethodMetadataMaps = componentsTreeMetadata.getMethods();
                         jsMethodMetadataMaps.remove(key);
                         continue;
                     }
                     String flowText = FileUtil.readString(flowFile, CharsetUtil.CHARSET_UTF_8);
                     PageFlowMetadata pageFlowMetadata = com.alibaba.fastjson2.JSON.parseObject(flowText, PageFlowMetadata.class);
                     JsMethodMetadata jsMethodMetadata = pageFlowMetadata.getSource().getJsMethod();
-                    Map<String, JsMethodMetadata> jsMethodMetadataMaps = componentsTreeMetadata.getMethods();
                     jsMethodMetadataMaps.put(key, jsMethodMetadata);
                 }
             }
