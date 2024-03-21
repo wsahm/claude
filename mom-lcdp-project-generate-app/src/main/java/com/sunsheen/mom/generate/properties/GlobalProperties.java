@@ -1,9 +1,8 @@
 package com.sunsheen.mom.generate.properties;
 
+import cn.hutool.core.net.NetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.system.SystemUtil;
-import com.sunsheen.jfids.das.common.Const;
-import com.sunsheen.jfids.das.common.helper.NetHelper;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
 import org.slf4j.Logger;
@@ -145,17 +144,7 @@ public class GlobalProperties {
          * @return 校验后的端点
          */
         public String getEndpointHostUrl() {
-            StringBuffer url = new StringBuffer();
-            if (StrUtil.isEmpty(endpointHost)) {
-                url.append(Const.PROTOCOL_HTTP).append("://").append(NetHelper.getLocalHost()).append(":").append(Const.RESTFUL_PORT).append(Const.RESTFUL_PREFIX).append("/").append(FILE_SERVER_CONTEXT);
-            } else {
-                url.append(endpointHost);
-            }
-            String endpointHostUrl = url.toString();
-            if (!endpointHostUrl.endsWith("/")) {
-                return endpointHostUrl.concat("/");
-            }
-            return endpointHostUrl;
+            return endpointHost;
         }
 
         /**

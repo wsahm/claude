@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.pojo.dto.das;
 
-import com.sunsheen.jfids.das.common.model.ServiceProvider;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,11 +22,11 @@ public class DasServiceProviderDto {
 
     private Integer port;
 
-    private List<ServiceProvider.ApiInfo> rest;
+    private List<DasServiceProviderDto.ApiInfo> rest;
 
-    private List<ServiceProvider.ApiInfo> websocket;
+    private List<DasServiceProviderDto.ApiInfo> websocket;
 
-    private List<ServiceProvider.ApiInfo> rpc;
+    private List<DasServiceProviderDto.ApiInfo> rpc;
 
     @Data
     @AllArgsConstructor

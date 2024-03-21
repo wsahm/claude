@@ -1,11 +1,11 @@
 package com.sunsheen.mom.generate.strategy.impl.template;
 
-import com.sunsheen.jfids.das.common.Const;
-import com.sunsheen.jfids.das.common.helper.NetHelper;
+import cn.hutool.core.net.NetUtil;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,16 +14,19 @@ import org.springframework.stereotype.Service;
 @Service(ProjectConstants.JENKINS_XML)
 public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
 
+    private final ServerProperties serverProperties;
 
     private final JenkinsProperties jenkinsProperties;
 
-    public JenkinsXmlTemplateStrategy(JenkinsProperties jenkinsProperties) {
+    public JenkinsXmlTemplateStrategy(JenkinsProperties jenkinsProperties, ServerProperties serverProperties) {
         this.jenkinsProperties = jenkinsProperties;
+        this.serverProperties = serverProperties;
     }
 
     @Override
     public String replace(String content, BaseMetadata projectCreateDto, String... params) {
-        String projectManagerUrl = NetHelper.getLocalHost() + ":" + Const.RESTFUL_PORT + Const.RESTFUL_PREFIX;
+        String projectManagerUrl = NetUtil.getLocalhostStr() + ":" + serverProperties.getPort()
+                + "/" + serverProperties.getServlet().getContextPath();
         String appTypeId = jenkinsProperties.getParams().getAppTypeId();
         String appTypeName = jenkinsProperties.getParams().getAppTypeName();
         String registryUrl = jenkinsProperties.getParams().getRegistryUrl();

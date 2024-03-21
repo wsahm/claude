@@ -7,7 +7,6 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.sunsheen.jfids.das.common.model.ServiceProvider;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -169,7 +168,7 @@ public class ServiceServiceImpl implements ServiceService {
             List<DasServiceProviderDto> result = new ArrayList<>();
             for (DasServiceProviderDto dasServiceProviderDto : dasServiceProviderDtos) {
                 if (!result.contains(dasServiceProviderDto) && !isDasApp(dasServiceProviderDto.getAppCode())) {
-                    for (ServiceProvider.ApiInfo apiInfo : dasServiceProviderDto.getRest()) {
+                    for (DasServiceProviderDto.ApiInfo apiInfo : dasServiceProviderDto.getRest()) {
                         String updatedUrl = ReUtil.replaceAll(apiInfo.getInterfaceName(), regex, newBaseUrl);
                         apiInfo.setInterfaceName(updatedUrl);
                     }

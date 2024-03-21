@@ -1,8 +1,8 @@
 package com.sunsheen.mom.generate.api;
 
-import com.sunsheen.jfids.das.common.model.Entity;
-import com.sunsheen.jfids.das.common.model.Result;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.generate.pojo.dto.das.ResultDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -43,8 +43,7 @@ public interface RegistryApi {
      * @return
      */
     @GetMapping(value = "/das-registry/node/application/root")
-    ResponseEntity<Result> getManageNodes(@RequestHeader("das-access-token") String token,
-                                          @RequestHeader("das-access-refresh-token") String refreshToken);
+    ResponseEntity<ResultDto> getManageNodes(@RequestHeader("das-access-token") String token, @RequestHeader("das-access-refresh-token") String refreshToken);
 
     /**
      * 安装管理节点
@@ -55,9 +54,7 @@ public interface RegistryApi {
      * @return
      */
     @PostMapping(value = "/das-registry/node/install/automation")
-    ResponseEntity<String> addManageNode(@RequestBody MultiValueMap<String, Object> formData,
-                                         @RequestHeader("das-access-token") String token,
-                                         @RequestHeader("das-access-refresh-token") String refreshToken);
+    ResponseEntity<String> addManageNode(@RequestBody MultiValueMap<String, Object> formData, @RequestHeader("das-access-token") String token, @RequestHeader("das-access-refresh-token") String refreshToken);
 
     /**
      * 获取mom制品下数据
@@ -67,7 +64,7 @@ public interface RegistryApi {
      * @return
      */
     @GetMapping(value = "/das-registry/resource/application/all")
-    ResponseEntity<Result> getMomApp(@RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
+    ResponseEntity<ResultDto> getMomApp(@RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
 
     /**
      * 删除部署包
@@ -79,5 +76,5 @@ public interface RegistryApi {
     ResponseEntity<String> deleteDeployPackage(@RequestBody MultiValueMap<String, Object> formData);
 
     @PostMapping(value = "/das-registry/resource/application/deploy")
-    ResponseEntity<Entity> deployPackage(@RequestBody MultiValueMap<String, Object> formData);
+    ResponseEntity<EntityDto> deployPackage(@RequestBody MultiValueMap<String, Object> formData);
 }

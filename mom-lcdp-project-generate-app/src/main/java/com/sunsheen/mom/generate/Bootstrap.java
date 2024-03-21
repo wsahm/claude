@@ -1,14 +1,12 @@
 package com.sunsheen.mom.generate;
 
+import com.sunsheen.mom.generate.config.FeignConfig;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.scheduling.annotation.EnableScheduling;
-
-import com.sunsheen.jfids.das.registry.client.core.annotation.EnableRegistryClient;
-import com.sunsheen.mom.generate.config.FeignConfig;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
 
 /**
  * @author wutengda
@@ -16,7 +14,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
  * @Type Bootstrap
  */
 @SpringBootApplication
-@EnableRegistryClient
+//@EnableRegistryClient
 @EnableConfigurationProperties({GlobalProperties.class})
 @EnableFeignClients(defaultConfiguration = FeignConfig.class)
 @EnableScheduling

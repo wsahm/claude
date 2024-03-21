@@ -1,23 +1,14 @@
 /**
- * 
+ *
  */
 package com.sunsheen.mom.generate.service.impl.vcs;
 
-import java.nio.file.Paths;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
-import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-
-import com.sunsheen.jfids.das.common.model.Entity;
-import com.sunsheen.jfids.das.common.model.Result;
+import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.api.RegistryApi;
+import com.sunsheen.mom.generate.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.generate.pojo.dto.das.ResultDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.VcsTagService;
@@ -25,8 +16,15 @@ import com.sunsheen.mom.version.common.constants.CodeConstants;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
-import cn.hutool.core.text.CharSequenceUtil;
+import java.nio.file.Paths;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author zhengfan
@@ -36,137 +34,133 @@ import cn.hutool.core.text.CharSequenceUtil;
 @Service
 public class VcsTagServiceImpl implements VcsTagService {
 
-	private final RepositoryTagService repositoryTagService;
+    private final RepositoryTagService repositoryTagService;
 
-	private final RepositoryBranchService repositoryBranchService;
+    private final RepositoryBranchService repositoryBranchService;
 
-	private final RegistryApi registryApi;
+    private final RegistryApi registryApi;
 
-	private final GlobalProperties globalProperties;
-	
-	private final JenkinsProperties jenkinsProperties;
-	
+    private final GlobalProperties globalProperties;
 
-	public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
+    private final JenkinsProperties jenkinsProperties;
+
+
+    public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
                              RegistryApi registryApi, GlobalProperties globalProperties, JenkinsProperties jenkinsProperties) {
-		this.repositoryTagService = repositoryTagService;
-		this.repositoryBranchService = repositoryBranchService;
-		this.registryApi = registryApi;
-		this.globalProperties = globalProperties;
-		this.jenkinsProperties = jenkinsProperties;
-		
-	}
+        this.repositoryTagService = repositoryTagService;
+        this.repositoryBranchService = repositoryBranchService;
+        this.registryApi = registryApi;
+        this.globalProperties = globalProperties;
+        this.jenkinsProperties = jenkinsProperties;
 
-	@Override
-	public Restful getTagList(String projectName) {
-		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+    }
 
-		return repositoryTagService.getReleaseList(projectPath, projectName);
-	}
+    @Override
+    public Restful getTagList(String projectName) {
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 
-	@Override
-	public Restful add(String projectName, ProjectReleaseDto projectReleaseDto) {
-		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-		String branchName = projectReleaseDto.getBranchName();
-		String commitId = projectReleaseDto.getCommitId();
-		// 提交信息  提交账号  提交时间戳
-		String fullMessage = projectReleaseDto.getAuthor().getAccount() + CodeConstants.SEPERATOR
-				+ projectReleaseDto.getDescription() + CodeConstants.SEPERATOR + Instant.now().toEpochMilli();
-		// 分支名为空
-		if (CharSequenceUtil.isEmpty(branchName)) {
-			return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), "",
-					fullMessage);
-		}
-		// 提交id为空，获取所在分支最新id
-		if (CharSequenceUtil.isEmpty(commitId)) {
-			Restful<String> restful = repositoryBranchService.getBranchCommitId(projectPath, projectName, branchName);
-			if (restful.getCode() == Restful.CODE_ERROR) {
-				return restful;
-			}
-			commitId = restful.getData();
-		}
+        return repositoryTagService.getReleaseList(projectPath, projectName);
+    }
 
-		return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), commitId,
-				fullMessage);
-	}
+    @Override
+    public Restful add(String projectName, ProjectReleaseDto projectReleaseDto) {
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+        String branchName = projectReleaseDto.getBranchName();
+        String commitId = projectReleaseDto.getCommitId();
+        // 提交信息  提交账号  提交时间戳
+        String fullMessage = projectReleaseDto.getAuthor().getAccount() + CodeConstants.SEPERATOR
+                + projectReleaseDto.getDescription() + CodeConstants.SEPERATOR + Instant.now().toEpochMilli();
+        // 分支名为空
+        if (CharSequenceUtil.isEmpty(branchName)) {
+            return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), "",
+                    fullMessage);
+        }
+        // 提交id为空，获取所在分支最新id
+        if (CharSequenceUtil.isEmpty(commitId)) {
+            Restful<String> restful = repositoryBranchService.getBranchCommitId(projectPath, projectName, branchName);
+            if (restful.getCode() == Restful.CODE_ERROR) {
+                return restful;
+            }
+            commitId = restful.getData();
+        }
 
-	@Override
-	public Restful delete(String projectName, String tagName) {
-		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+        return repositoryTagService.createRelease(projectPath, projectName, projectReleaseDto.getTagName(), commitId,
+                fullMessage);
+    }
 
-		return repositoryTagService.deleteRelease(projectPath, projectName, tagName);
-	}
+    @Override
+    public Restful delete(String projectName, String tagName) {
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
 
-	@Override
-	public Restful getManagerNodes(String token, String refreshToken) {
-		Result data = registryApi.getManageNodes(token, refreshToken).getBody();
+        return repositoryTagService.deleteRelease(projectPath, projectName, tagName);
+    }
 
-		return Restful.builder().data(data.getData()).count(data.getCount()).build();
-	}
+    @Override
+    public Restful getManagerNodes(String token, String refreshToken) {
+        ResultDto data = registryApi.getManageNodes(token, refreshToken).getBody();
 
-	@Override
-	public Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken) {
-		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
-		formData.add("host", managerNodeCreateDto.getHost());
-		formData.add("port", managerNodeCreateDto.getPort());
-		formData.add("userName", managerNodeCreateDto.getUserName());
-		formData.add("password", managerNodeCreateDto.getPassword());
-		String result = registryApi.addManageNode(formData, token, refreshToken).getBody();
-		return Restful.builder().data(result).build();
-	}
+        return Restful.builder().data(data.getData()).count(data.getCount()).build();
+    }
 
-	@Override
-	public Restful deploy(String appId, String tagId) {
-		// 根据tagId获取文件包，先导出
-		// 实际是与jerkins对接
+    @Override
+    public Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken) {
+        MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+        formData.add("host", managerNodeCreateDto.getHost());
+        formData.add("port", managerNodeCreateDto.getPort());
+        formData.add("userName", managerNodeCreateDto.getUserName());
+        formData.add("password", managerNodeCreateDto.getPassword());
+        String result = registryApi.addManageNode(formData, token, refreshToken).getBody();
+        return Restful.builder().data(result).build();
+    }
 
-		return Restful.builder().data("").build();
-	}
+    @Override
+    public Restful deploy(String appId, String tagId) {
+        // 根据tagId获取文件包，先导出
+        // 实际是与jerkins对接
 
-	@Override
-	public Restful getDeployPackage(String projectName) {
-		String typeId = jenkinsProperties.getParams().getAppTypeId();
-		Result result = registryApi.getMomApp(projectName, typeId).getBody();
-		List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
-		List<Map<String, Object>> resultData = new ArrayList<>();
-		for (Map<String, Object> data: dataList) {
-			String name = data.getOrDefault("name", "").toString();
-			int index = name.indexOf("@");
-			if (index == -1) {
-				continue;
-			}
-			if (name.substring(0, index).equals(projectName) && typeId.equals(data.getOrDefault("typeId", ""))) {
-				resultData.add(data);
-			}
-		}
-		return Restful.builder().data(resultData).count(resultData.size()).build();
-	}
+        return Restful.builder().data("").build();
+    }
 
-	@Override
-	public Restful deleteDeployPackage(String appId) {
-		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
-		formData.add("id", appId);
-		String msg = registryApi.deleteDeployPackage(formData).getBody();
-		return Restful.builder().data(msg).build();
-	}
+    @Override
+    public Restful getDeployPackage(String projectName) {
+        String typeId = jenkinsProperties.getParams().getAppTypeId();
+        ResultDto result = registryApi.getMomApp(projectName, typeId).getBody();
+        List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
+        List<Map<String, Object>> resultData = new ArrayList<>();
+        for (Map<String, Object> data : dataList) {
+            String name = data.getOrDefault("name", "").toString();
+            int index = name.indexOf("@");
+            if (index == -1) {
+                continue;
+            }
+            if (name.substring(0, index).equals(projectName) && typeId.equals(data.getOrDefault("typeId", ""))) {
+                resultData.add(data);
+            }
+        }
+        return Restful.builder().data(resultData).count(resultData.size()).build();
+    }
 
-	@Override
-	public Restful deploy(String appId, String id, String fileName) {
-		MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+    @Override
+    public Restful deleteDeployPackage(String appId) {
+        MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+        formData.add("id", appId);
+        String msg = registryApi.deleteDeployPackage(formData).getBody();
+        return Restful.builder().data(msg).build();
+    }
 
-		formData.add("id", id);
-		formData.add("appId", appId);
-		formData.add("fileName", fileName);
-		Entity entity = registryApi.deployPackage(formData).getBody();
-		if (entity.getStatus()) {
-			return Restful.builder().build();
-		}
-		return Restful.builder().code(Restful.CODE_ERROR).build();
-	}
-	
-	
-	
-	
-	
-	
+    @Override
+    public Restful deploy(String appId, String id, String fileName) {
+        MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
+
+        formData.add("id", id);
+        formData.add("appId", appId);
+        formData.add("fileName", fileName);
+        EntityDto entity = registryApi.deployPackage(formData).getBody();
+        if (entity.getStatus()) {
+            return Restful.builder().build();
+        }
+        return Restful.builder().code(Restful.CODE_ERROR).build();
+    }
+
+
 }
