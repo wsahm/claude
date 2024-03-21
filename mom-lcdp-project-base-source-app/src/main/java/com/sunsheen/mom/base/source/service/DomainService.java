@@ -212,6 +212,7 @@ public class DomainService {
             result.setErr("参数需要包含域所属分类名称不能为空");
             return result;
         }
+        
         String ipAddress = request.getRemoteAddr();
         domain.setDomnId(UUID.randomUUID().toString().replaceAll("-", ""));
         domain.setCreatedBy(user.getUserid());
@@ -223,6 +224,7 @@ public class DomainService {
             try {
                 InputStream is = new ByteArrayInputStream(JSONUtil.parse(domain).toString().getBytes());
                 minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(), clientConfig.getSecretKey());
+                minIOUtils.createBucket(BucketLibType.DOMAIN_BUCKET.toString());
                 minIOUtils.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnStorPath(), is);
                 transactionManager.commit(transactionStatus);
                 result.setOk(true);

@@ -1,16 +1,26 @@
 package com.sunsheen.mom.base.source.controller;
 
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.DomnType;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.service.DomainService;
 import com.sunsheen.mom.base.source.utils.Result;
+
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.SneakyThrows;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @CrossOrigin
@@ -99,7 +109,7 @@ public class DomainController {
      * @params [domain, request]
      */
     @UserLoginToken
-    @PutMapping("/add")
+    @PostMapping("/add")
     public Result addDomain(@RequestBody Domain domain, HttpServletRequest request) {
         try {
             return domainService.addDoman(domain, request);
@@ -116,7 +126,7 @@ public class DomainController {
      * @params [domain, request]
      */
     @UserLoginToken
-    @RequestMapping(value = "/edit", method = RequestMethod.PATCH)
+    @PutMapping(value = "/edit")
     public Result updateDomain(@RequestBody Domain domain, HttpServletRequest request) {
         try {
             return domainService.updateDomain(domain, request);
@@ -186,7 +196,7 @@ public class DomainController {
      * @params [domnType]
      */
     @UserLoginToken
-    @RequestMapping(value = "/type/add", method = RequestMethod.PUT)
+    @PostMapping(value = "/type/add")
     public Result addDomnType(@RequestBody DomnType domnType) {
         result = new Result();
         try {
@@ -204,7 +214,7 @@ public class DomainController {
      * @params [domnType]
      */
     @UserLoginToken
-    @RequestMapping(value = "/type/edit", method = RequestMethod.PATCH)
+    @PutMapping(value = "/type/edit")
     public Result editDomnType(@RequestBody DomnType domnType) {
         result = new Result();
         try {
@@ -226,8 +236,8 @@ public class DomainController {
      * @params [domnType]
      */
     @UserLoginToken
-    @RequestMapping(value = "/type/del", method = RequestMethod.DELETE)
-    public Result delDomnType(@RequestParam String code) {
+    @DeleteMapping(value = "/type/del")
+    public Result delDomnType(@RequestParam("code") String code) {
         result = new Result();
         try {
             if (domainService.delDomnType(code)) {

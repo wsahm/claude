@@ -58,7 +58,7 @@ public interface SceneUnitMapper {
      * @Describe 根据物资编码删除场景单元
      * @params [codes]
      */
-    int delSceneUnits(List<String> codes);
+    int delSceneUnits(@Param("codes") List<String> codes);
 
     String getDatasByCondition(String condition);
 
