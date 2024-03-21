@@ -51,6 +51,18 @@ spring:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
 
+logging:
+  level:
+    root: info
+
+mom:
+  base:
+    source:
+      gateway:
+        url: http://gateway.das.sunsheen.cn
+      iam:
+        url: http://iam.das.sunsheen.cn
+
 git:
   #项目git仓库地址
   repositoryBaseUrl: http://hklcdp.it.sunsheen.cn/api/v1
@@ -78,11 +90,6 @@ pagehelper:
   #reasonable: true
   support-methods-arguments: true
   params: count=countSql
-
-
-logging:
-  level:
-    root: info
 
 #配置工作空间的下载临时路径和解析文件的临时路径
 space:

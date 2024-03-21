@@ -1,12 +1,20 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.alibaba.fastjson.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.pojo.entity.Comment;
 import com.sunsheen.mom.base.source.service.CommentService;
 import com.sunsheen.mom.base.source.utils.Result;
+
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @CrossOrigin
@@ -24,7 +32,7 @@ public class CommentController {
 
     @UserLoginToken
     @PostMapping("/insertComment")
-    public Result insertComment(@RequestBody JSONObject paramJson, HttpServletRequest request) {
-        return commentService.insertComment(paramJson, request);
+    public Result insertComment(@RequestBody Comment comment, HttpServletRequest request) {
+        return commentService.insertComment(comment, request);
     }
 }

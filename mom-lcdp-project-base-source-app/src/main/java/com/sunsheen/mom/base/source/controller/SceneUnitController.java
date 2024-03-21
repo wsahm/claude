@@ -1,7 +1,20 @@
 package com.sunsheen.mom.base.source.controller;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
+import java.io.ByteArrayInputStream;
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
@@ -11,12 +24,10 @@ import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.Result;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 
-import java.io.ByteArrayInputStream;
-import java.util.Arrays;
-import java.util.List;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 
 /**
  * @author Administrator
@@ -30,7 +41,7 @@ public class SceneUnitController {
 	@Autowired
 	private MinIoClientConfig clientConfig;
 	private MinIOUtils minIOUtils;
-	Result result;
+	private Result result;
 
 	@RequestMapping("/init")
 	public Result initSceneUnitMinio() {
@@ -151,12 +162,13 @@ public class SceneUnitController {
 	 */
 	@GetMapping("/topo-info")
 	@UserLoginToken
-	public Result getLibInfoByTypeAndId(@RequestParam String type, String id) {
+	public Result getLibInfoByTypeAndId(@RequestParam(value = "type", defaultValue = "") String type,
+			@RequestParam(value = "id", defaultValue = "") String id) {
 		result = new Result();
-		if (StrUtil.isEmpty(type)) {
+		if (CharSequenceUtil.isEmpty(type)) {
 			return result.setErr("请求参数【库类型】为空,请检查");
 		}
-		if (StrUtil.isEmpty(id)) {
+		if (CharSequenceUtil.isEmpty(id)) {
 			return result.setErr("请求参数【库ID】为空,请检查");
 		}
 		try {
@@ -175,9 +187,9 @@ public class SceneUnitController {
 	 */
 	@GetMapping("/objs")
 	@UserLoginToken
-	public Result getObjectListByUnitId(@RequestParam String unitId) {
+	public Result getObjectListByUnitId(@RequestParam("unitId") String unitId) {
 		result = new Result();
-		if (StrUtil.isEmpty(unitId)) {
+		if (CharSequenceUtil.isEmpty(unitId)) {
 			return result.setErr("请求参数【场景单元ID】为空,请检查");
 		}
 		try {
@@ -196,7 +208,7 @@ public class SceneUnitController {
 	 */
 	@GetMapping("/comps")
 	@UserLoginToken
-	public Result getCompPagesByPageId(@RequestParam String pageId) {
+	public Result getCompPagesByPageId(@RequestParam("pageId") String pageId) {
 		result = new Result();
 		if (StrUtil.isEmpty(pageId)) {
 			return result.setErr("请求参数【主页面ID】为空,请检查");
@@ -217,9 +229,9 @@ public class SceneUnitController {
 	 */
 	@GetMapping("/logics")
 	@UserLoginToken
-	public Result getPageLogicListByUnitId(@RequestParam String unitId) {
+	public Result getPageLogicListByUnitId(@RequestParam(value = "unitId", defaultValue = "") String unitId) {
 		result = new Result();
-		if (StrUtil.isEmpty(unitId)) {
+		if (CharSequenceUtil.isEmpty(unitId)) {
 			return result.setErr("请求参数【场景单元ID】为空,请检查");
 		}
 		try {
