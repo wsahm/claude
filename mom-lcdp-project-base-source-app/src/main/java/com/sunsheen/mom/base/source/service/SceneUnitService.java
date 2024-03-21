@@ -77,13 +77,8 @@ public class SceneUnitService {
 	 */
 	public SceneUnitService(MinIoClientConfig clientConfig) {
 		this.clientConfig = clientConfig;
-		minIOUtils = new MinIOUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(),
+		minIOUtils = MinIOUtils.getMinIoUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(),
 				this.clientConfig.getSecretKey());
-		try {
-			minIOUtils.createBucket(BucketLibType.SCENEUNIT_BUCKET.toString());
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
 	}
 
 	/**
@@ -107,8 +102,7 @@ public class SceneUnitService {
 	 * @return boolean || created at 2023/9/1 9:16
 	 * @author LQ
 	 * @Describe 根据物资编码删除场景单元
-	 * @params [codes]
-	 * TODO 缺少从数据库删除记录
+	 * @params [codes] TODO 缺少从数据库删除记录
 	 */
 	public Result delSceneUnits(List<String> codes) throws Exception {
 		result = new Result();
@@ -130,10 +124,12 @@ public class SceneUnitService {
 			}
 			if (exceps.size() > 0) {
 				return result.setErr(exceps.toString());
-			} else {
-				sceneUnitMapper.delSceneUnits(codes);
-				return result.setOk(true);
 			}
+			int count = sceneUnitMapper.delSceneUnits(codes);
+			if (count >= 0) {
+				return result.setOk(count);
+			}
+			return result.setErr("数据库删除条数为负数");
 		} catch (Exception e) {
 			e.printStackTrace();
 			return result.setErr("删除场景单元异常，请联系管理员");

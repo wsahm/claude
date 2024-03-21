@@ -60,6 +60,10 @@ public class Result {
         return this;
     }
 
+    public boolean isError() {
+    	return HttpStatus.HTTP_INTERNAL_ERROR == code.intValue();
+    }
+    
     @Override
     public String toString() {
         return "{" +

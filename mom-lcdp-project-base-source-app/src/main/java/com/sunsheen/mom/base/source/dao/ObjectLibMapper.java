@@ -1,16 +1,25 @@
 package com.sunsheen.mom.base.source.dao;
 
-import com.sunsheen.mom.base.source.pojo.entity.*;
+import java.util.List;
+import java.util.Map;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
-import java.util.Map;
+import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
+import com.sunsheen.mom.base.source.pojo.entity.BusiDocumentItem;
+import com.sunsheen.mom.base.source.pojo.entity.Edge;
+import com.sunsheen.mom.base.source.pojo.entity.Node;
+import com.sunsheen.mom.base.source.pojo.entity.ObjDevc;
+import com.sunsheen.mom.base.source.pojo.entity.ObjEnvr;
+import com.sunsheen.mom.base.source.pojo.entity.ObjMeth;
+import com.sunsheen.mom.base.source.pojo.entity.ObjMetr;
+import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
 
 @Mapper
 public interface ObjectLibMapper {
     // 下载次数表
-    int deleteDownCnt(List<String> idList);
+    int deleteDownCnt(@Param("list") List<String> idList);
 
     int downCntPlusOne(@Param("id") String id);
 
@@ -37,7 +46,7 @@ public interface ObjectLibMapper {
 
     int updateRolePub(Map<String, Object> paramMap);
 
-    List<String> selectRoleStorPathById(List<String> idList);
+    List<String> selectRoleStorPathById(@Param("list") List<String> idList);
 
     // 设备库
     Integer selectDevcCount(Map<String, Object> param);
@@ -94,7 +103,7 @@ public interface ObjectLibMapper {
 
     int updateMethPub(Map<String, Object> paramMap);
 
-    List<String> selectMethStorPathById(List<String> idList);
+	List<String> selectMethStorPathById(@Param("list") List<String> idList);
 
     // 环境库
     Integer selectEnvrCount(Map<String, Object> param);

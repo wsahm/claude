@@ -2,11 +2,14 @@ package com.sunsheen.mom.base.source.controller;
 
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.pojo.ObjectDto;
 import com.sunsheen.mom.base.source.service.ObjectLibService;
 import com.sunsheen.mom.base.source.utils.Result;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import org.bouncycastle.asn1.bc.ObjectData;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
+import java.util.List;
 
 @RestController
 @CrossOrigin
@@ -49,8 +53,8 @@ public class ObjectLibController {
     // 删除对象库
     @UserLoginToken
     @DeleteMapping("/deleteObjectLib")
-    public Result deleteObjectLib(@RequestBody JSONObject paramJson) throws Exception {
-        return objectLibService.deleteObjectLib(paramJson);
+    public Result deleteObjectLib(@RequestBody List<ObjectDto> list) throws Exception {
+        return objectLibService.deleteObjectLib(list);
     }
 
     // 更新对象库

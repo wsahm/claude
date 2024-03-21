@@ -1,34 +1,53 @@
 package com.sunsheen.mom.base.source.service;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.lang.tree.Tree;
-import cn.hutool.core.lang.tree.TreeNodeConfig;
-import cn.hutool.core.lang.tree.TreeUtil;
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.json.JSONUtil;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
-import com.sunsheen.mom.base.source.dao.*;
-import com.sunsheen.mom.base.source.pojo.entity.*;
-import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.Result;
-import com.sunsheen.mom.base.source.utils.TokenUtil;
-import io.micrometer.common.util.StringUtils;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletRequest;
+import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import java.io.ByteArrayInputStream;
-import java.math.BigDecimal;
-import java.util.*;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.dao.CommentMapper;
+import com.sunsheen.mom.base.source.dao.CompMapper;
+import com.sunsheen.mom.base.source.dao.LogMapper;
+import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
+import com.sunsheen.mom.base.source.dao.UserMapper;
+import com.sunsheen.mom.base.source.pojo.entity.Comment;
+import com.sunsheen.mom.base.source.pojo.entity.CompBusilogic;
+import com.sunsheen.mom.base.source.pojo.entity.CompPage;
+import com.sunsheen.mom.base.source.pojo.entity.CompPagelogic;
+import com.sunsheen.mom.base.source.pojo.entity.CompServ;
+import com.sunsheen.mom.base.source.pojo.entity.CompType;
+import com.sunsheen.mom.base.source.pojo.entity.Log;
+import com.sunsheen.mom.base.source.pojo.entity.TopologyMap;
+import com.sunsheen.mom.base.source.pojo.entity.User;
+import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
+import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
+import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.utils.Result;
+import com.sunsheen.mom.base.source.utils.TokenUtil;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.lang.tree.Tree;
+import cn.hutool.core.lang.tree.TreeNodeConfig;
+import cn.hutool.core.lang.tree.TreeUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.json.JSONUtil;
+import io.micrometer.common.util.StringUtils;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Service
 public class CompService {
@@ -55,7 +74,7 @@ public class CompService {
 
     @PostConstruct
     public void init() {
-        minIOUtils = new MinIOUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(), this.clientConfig.getSecretKey());
+        minIOUtils = MinIOUtils.getMinIoUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(), this.clientConfig.getSecretKey());
     }
 
     // *******一个匹配并更新树的节点及其子节点的递归方法，用来给每个树节点添加count字段*******
@@ -182,7 +201,7 @@ public class CompService {
     // 根据名称、编码搜索页面组件
     public Result selectCompPageByCondition(Map<String, Object> paramMap) {
         Result result = new Result(500, "查询失败", null);
-        List<String> subCompTypeIdList = compMapper.selectSubCompTypeIdById(paramMap.get("pageType").toString());
+        List<String> subCompTypeIdList = compMapper.selectSubCompTypeIdById(paramMap.getOrDefault("pageType", "").toString());
         if (subCompTypeIdList.isEmpty()) {
             paramMap.put("pageType", null);
         } else {
@@ -275,14 +294,14 @@ public class CompService {
             return result;
         }
         // 删除数据库中页面组件表、下载次数表的数据
-        if (objectLibMapper.deleteDownCnt(idList) > 0 && compMapper.deleteCompPage(idList) > 0) {
+        if (objectLibMapper.deleteDownCnt(idList) >= 0 && compMapper.deleteCompPage(idList) > 0) {
             // 删除minio中的文件
             List<String> storePathList = compMapper.selectPagePathById(idList);
-            if (storePathList == null) {
+            if (CollUtil.isEmpty(storePathList)) {
+            	transactionManager.rollback(transactionStatus);
                 result.setMsg("文件路径为空");
                 return result;
             }
-            minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(), clientConfig.getSecretKey());
             try {
                 minIOUtils.removeFiles(BucketLibType.PAGECOMP_BUCKET.toString(), storePathList);
                 transactionManager.commit(transactionStatus);

@@ -64,13 +64,8 @@ public class DomainService {
 	 */
 	public DomainService(MinIoClientConfig clientConfig) {
 		this.clientConfig = clientConfig;
-		minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
+		minIOUtils = MinIOUtils.getMinIoUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
 				clientConfig.getSecretKey());
-		try {
-			minIOUtils.createBucket(BucketLibType.DOMAIN_BUCKET.toString());
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
 	}
 
 	public void initMinioFile() throws Exception {

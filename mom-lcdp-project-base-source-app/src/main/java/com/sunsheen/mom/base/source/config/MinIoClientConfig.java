@@ -1,8 +1,13 @@
 package com.sunsheen.mom.base.source.config;
 
-import lombok.Data;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
+import com.sunsheen.mom.base.source.utils.MinIOUtils;
+
+import jakarta.annotation.PostConstruct;
+import lombok.Data;
 
 @Data
 @Component
@@ -25,4 +30,28 @@ public class MinIoClientConfig {
 //    private String meterialBucket;
 //    @Value("${minio.environmentBucket}")
 //    private String environmentBucket;
+    
+    
+    @PostConstruct
+    public void init() {
+    	MinIOUtils minIOUtils = MinIOUtils.getMinIoUtils(endpoint, accessKey, secretKey);
+    	try {
+    		minIOUtils.createBucket(BucketLibType.DOMAIN_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.SCENE_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.SCENEUNIT_BUCKET.toString());
+    		
+    		minIOUtils.createBucket(BucketLibType.ROLE_BUCKET.toString());
+    		
+    		minIOUtils.createBucket(BucketLibType.PAGE_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.PAGECOMP_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.PAGELOGIC_BUCKET.toString());
+    		
+    		minIOUtils.createBucket(BucketLibType.BUSILOGIC_BUCKET.toString());
+    		
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+    	
+    	
+    }
 }
