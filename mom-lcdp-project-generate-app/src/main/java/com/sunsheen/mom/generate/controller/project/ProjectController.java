@@ -8,6 +8,8 @@ import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.ProjectService;
+
+import cn.hutool.core.text.CharSequenceUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.core.io.FileSystemResource;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -87,8 +90,12 @@ public class ProjectController {
 
     @Operation(summary = "下载hkp文件")
     @GetMapping("/{filename:.+\\.hpk}")
-    public ResponseEntity downHpk(@PathVariable String filename, @RequestParam("codes") List<String> codes) {
-        Restful<File> restful = projectService.zipHpk(filename, codes);
+    public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
+    	if (CharSequenceUtil.isEmpty(codes)) {
+    		return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
+    	}
+    	String[] codeArray = codes.split(",");
+        Restful<File> restful = projectService.zipHpk(filename, Arrays.asList(codeArray));
         // 创建文件资源
         Resource resource = new FileSystemResource(restful.getData());
         // 设置响应头
