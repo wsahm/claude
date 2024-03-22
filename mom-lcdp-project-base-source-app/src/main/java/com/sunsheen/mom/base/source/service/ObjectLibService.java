@@ -202,40 +202,45 @@ public class ObjectLibService {
 		Result result = new Result(200, "删除成功", null);
 		transactionDefinition = new DefaultTransactionDefinition();
 		// 创建新的事务
-		transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
 		transactionStatus = transactionManager.getTransaction(transactionDefinition);
-		for (ObjectDto objectDto : list) {
-			String objectLibType = objectDto.getLibType();
-			if (CharSequenceUtil.isEmpty(objectLibType)) {
-				result.setMsg("objectLibType为空");
-				return result;
+		try {
+			for (ObjectDto objectDto : list) {
+				String objectLibType = objectDto.getLibType();
+				if (CharSequenceUtil.isEmpty(objectLibType)) {
+					result.setMsg("objectLibType为空");
+					return result;
+				}
+				List<String> idList = objectDto.getIdList();
+				if (CollUtil.isEmpty(idList)) {
+					continue;
+				}
+				Result item = null;
+				if (objectLibType.equals("role")) {
+					item = deleteRole(idList);
+				}
+				if (objectLibType.equals("devc")) {
+					item = deleteDevc(idList);
+				}
+				if (objectLibType.equals("metr")) {
+					item = deleteMetr(idList);
+				}
+				if (objectLibType.equals("meth")) {
+					item = deleteMeth(idList);
+				}
+				if (objectLibType.equals("envr")) {
+					item = deleteEnvr(idList);
+				}
+				if (item.isError()) {
+					transactionManager.rollback(transactionStatus);
+					return item;
+				}
 			}
-			List<String> idList = objectDto.getIdList();
-			if (CollUtil.isEmpty(idList)) {
-				continue;
-			}
-			Result item = null;
-			if (objectLibType.equals("role")) {
-				item = deleteRole(idList);
-			}
-			if (objectLibType.equals("devc")) {
-				item = deleteDevc(idList);
-			}
-			if (objectLibType.equals("metr")) {
-				item = deleteMetr(idList);
-			}
-			if (objectLibType.equals("meth")) {
-				item = deleteMeth(idList);
-			}
-			if (objectLibType.equals("envr")) {
-				item = deleteEnvr(idList);
-			}
-			if (item.isError()) {
-				transactionManager.rollback(transactionStatus);
-				return item;
-			}
+			transactionManager.commit(transactionStatus);
+		} catch (Exception e) {
+			transactionManager.rollback(transactionStatus);
 		}
-		transactionManager.commit(transactionStatus);
+		
 		return result;
 	}
 
