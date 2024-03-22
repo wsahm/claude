@@ -369,7 +369,10 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     private List<Map<String, Object>> convertedComponentsTree(List<ComponentsTreeMetadata> sourceTree) {
-        List<Map<String, Object>> componetsTree = new ArrayList<>();
+        if (CollUtil.isEmpty(sourceTree)) {
+        	return new ArrayList<>();
+        }
+    	List<Map<String, Object>> componetsTree = new ArrayList<>();
         for (ComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
             componetsTree.add(BeanUtil.beanToMap(componentsTreeMetadata));
         }
