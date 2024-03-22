@@ -46,7 +46,7 @@ public interface DomainMapper {
      * @Describe 批量保存域信息
      * @params [domains]
      */
-    int addDomains(List<Domain> domains);
+    int addDomains(@Param("domains") List<Domain> domains);
 
     /**
      * @return int || created at 2023/9/27 14:35

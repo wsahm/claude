@@ -14,7 +14,7 @@ public interface ConflictMapper {
      * @Describe 保存冲突信息
      * @params [conflicts]
      */
-    int addConflicts(List<Conflict> conflicts, @Param("templibId") String templibId);
+    int addConflicts(@Param("conflicts") List<Conflict> conflicts, @Param("templibId") String templibId);
 
     /**
      * @return java.util.List<com.sunsheen.cn.mombr.entity.Conflict> || created at 2023/8/25 12:36

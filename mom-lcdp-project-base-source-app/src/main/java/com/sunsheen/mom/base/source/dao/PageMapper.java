@@ -18,13 +18,13 @@ public interface PageMapper {
     */
     Page selectPageInfoById(@Param("id") String id);
 
-    List<Node> getPageTopologyNodes(List<String> idList);
+    List<Node> getPageTopologyNodes(@Param("list") List<String> idList);
 
-    List<Edge> getPageTopologyEdges(List<String> idList);
+    List<Edge> getPageTopologyEdges(@Param("list") List<String> idList);
 
-    List<String> getCompPageIdsByPageIds(List<String> idList);
+    List<String> getCompPageIdsByPageIds(@Param("list") List<String> idList);
 
     int updatePageMaxVersion(Page page);
 
-    int addPages(List<Page> pages);
+    int addPages(@Param("pages") List<Page> pages);
 }

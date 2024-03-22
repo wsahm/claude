@@ -28,13 +28,13 @@ public interface PageLogicMapper {
     */
     List<PageLogic> selectPageLogicListByUnitId(@Param("unitId") String unitId);
 
-    List<Node> getPagelogicTopologyNodes(List<String> idList);
+    List<Node> getPagelogicTopologyNodes(@Param("list") List<String> idList);
 
-    List<Edge> getPagelogicTopologyEdges(List<String> idList);
+    List<Edge> getPagelogicTopologyEdges(@Param("list") List<String> idList);
 
-    List<String> getCompPagelogicIdsByPagelogicIds(List<String> idList);
+    List<String> getCompPagelogicIdsByPagelogicIds(@Param("list") List<String> idList);
 
     int updatePageLogicMaxVersion(PageLogic pagelogic);
 
-    int addPageLogics(List<PageLogic> logics);
+    int addPageLogics(@Param("logics") List<PageLogic> logics);
 }

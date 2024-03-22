@@ -52,6 +52,20 @@ public class MinIoClientConfig {
     		minIOUtils.createBucket(BucketLibType.SERVCOMP_BUCKET.toString());
     		minIOUtils.createBucket(BucketLibType.BUSILOGIC_BUCKET.toString());
     		
+    		minIOUtils.createBucket(BucketLibType.TEMP_BUCKET.toString());
+    		
+    		minIOUtils.createBucket(BucketLibType.DEVICE_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.MATERIAL_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.METHOD_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.ENVIRONMENT_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.DATA_MODEL.toString());
+    		
+    		minIOUtils.createBucket(BucketLibType.USER_ICON_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.COMP_TYPE_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.NPM_CODE_BUCKET.toString());
+    		
+    		minIOUtils.createBucket(BucketLibType.DATA_BUCKET.toString());
+    		
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
