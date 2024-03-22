@@ -735,8 +735,10 @@ public class ProjectServiceImpl implements ProjectService {
         List<String> associateDomain = reference.getAssociateDomain();
         if (CollUtil.isNotEmpty(associateDomain)) {
             for (String ad : associateDomain) {
-                DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
-                domainResult.putIfAbsent(ad, domainMetadata);
+            	if (ad.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+            		DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
+                    domainResult.putIfAbsent(ad, domainMetadata);
+            	}
             }
         }
         return domainResult;
