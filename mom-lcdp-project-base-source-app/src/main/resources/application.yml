@@ -54,6 +54,12 @@ spring:
 logging:
   level:
     root: info
+    com: 
+      sunsheen:
+        mom:
+          base:
+            source: 
+              dao: debug
 
 mom:
   base:

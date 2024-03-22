@@ -21,7 +21,7 @@ public interface FuncServMapper {
 
     List<FuncServ> selectFuncServByCondition(Map<String, Object> paramMap);
 
-    List<String> selectFuncServPathById(List<String> idList);
+    List<String> selectFuncServPathById(@Param("list") List<String> idList);
 
     String getFuncServCodeByFuncServId(@Param("funcServId") String funcServId);
 
@@ -43,7 +43,7 @@ public interface FuncServMapper {
 
     FuncServ selectFuncServById(@Param("id") String id);
 
-    int deleteFuncServ(List<String> idList);
+    int deleteFuncServ(@Param("list") List<String> idList);
 
     int updateFuncServNameAndDesc(Map<String, Object> paramMap);
 
@@ -56,15 +56,15 @@ public interface FuncServMapper {
     @MapKey("userid")
     List<Map<String, Object>> selectFuncServDev(@Param("libId") String libId);
 
-    List<String> selectStorePathById(List<String> idList);
+    List<String> selectStorePathById(@Param("list") List<String> idList);
 
-    List<Node> getServiceTopologyNodes(List<String> idList);
+    List<Node> getServiceTopologyNodes(@Param("list") List<String> idList);
 
-    List<Edge> getServiceTopologyEdges(List<String> idList);
+    List<Edge> getServiceTopologyEdges(@Param("list") List<String> idList);
 
-    List<String> getCompServIdsByServIds(List<String> idList);
+    List<String> getCompServIdsByServIds(@Param("list") List<String> idList);
 
     int updateFuncServMaxVersion(FuncServ service);
 
-    int addFuncServs(List<FuncServ> servs);
+    int addFuncServs(@Param("servs") List<FuncServ> servs);
 }

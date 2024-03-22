@@ -45,7 +45,11 @@ public class MinIoClientConfig {
     		minIOUtils.createBucket(BucketLibType.PAGE_BUCKET.toString());
     		minIOUtils.createBucket(BucketLibType.PAGECOMP_BUCKET.toString());
     		minIOUtils.createBucket(BucketLibType.PAGELOGIC_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.PAGELOGICCOMP_BUCKET.toString());
     		
+    		minIOUtils.createBucket(BucketLibType.BUSILOGICCOMP_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.SERVICE_BUCKET.toString());
+    		minIOUtils.createBucket(BucketLibType.SERVCOMP_BUCKET.toString());
     		minIOUtils.createBucket(BucketLibType.BUSILOGIC_BUCKET.toString());
     		
 		} catch (Exception e) {

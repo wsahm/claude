@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.extra.servlet.ServletUtil;
 import cn.hutool.json.JSONUtil;
@@ -58,7 +59,7 @@ public class FuncServService {
 
     @PostConstruct
     public void init() {
-        minIOUtils = new MinIOUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(), this.clientConfig.getSecretKey());
+        minIOUtils = MinIOUtils.getMinIoUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(), this.clientConfig.getSecretKey());
     }
 
     // 全部数量
@@ -283,17 +284,14 @@ public class FuncServService {
             result.setMsg("id不能为空");
             return result;
         }
+        List<String> storePathList = funcServMapper.selectFuncServPathById(idList);
         // 删除数据库中服务表、下载次数表的数据
-        if (objectLibMapper.deleteDownCnt(idList) > 0 && funcServMapper.deleteFuncServ(idList) > 0) {
-            // 删除minio中的文件
-            List<String> storePathList = funcServMapper.selectFuncServPathById(idList);
-            if (storePathList == null) {
-                result.setMsg("文件路径为空");
-                return result;
-            }
-            minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(), clientConfig.getSecretKey());
+        if (objectLibMapper.deleteDownCnt(idList) >= 0 && funcServMapper.deleteFuncServ(idList) > 0) {
             try {
-                minIOUtils.removeFiles(BucketLibType.SERVICE_BUCKET.toString(), storePathList);
+            	// 删除minio中的文件
+            	if (CollUtil.isNotEmpty(storePathList)) {
+            		minIOUtils.removeFiles(BucketLibType.SERVICE_BUCKET.toString(), storePathList);
+            	}
                 transactionManager.commit(transactionStatus);
                 result.setCode(200);
                 result.setMsg("删除成功");

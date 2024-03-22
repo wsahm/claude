@@ -780,7 +780,7 @@ public class ObjectLibService {
 	}
 
 	// 删除objMetr
-	public Result deleteMetr(List<String> idList) throws Exception {
+	private Result deleteMetr(List<String> idList) throws Exception {
 		Result result = new Result(500, "删除失败", null);
 		User user = TokenUtil.getTokenUser();
 		if (user == null) {
