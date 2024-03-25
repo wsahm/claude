@@ -36,9 +36,9 @@ public interface ObjectLibMapper {
 
     int insertRole(ObjRole objRole);
 
-    int deleteRole(List<String> idList);
+    int deleteRole(@Param("list") List<String> idList);
 
-    int addObjRoles(List<ObjRole> roles);
+    int addObjRoles(@Param("roles") List<ObjRole> roles);
 
     int updateRole(ObjRole objRole);
 
@@ -116,13 +116,13 @@ public interface ObjectLibMapper {
 
     ObjEnvr selectEnvrById(@Param("id") String id);
 
-    int deleteEnvr(List<String> idList);
+    int deleteEnvr(@Param("list") List<String> idList);
 
     int updateEnvr(ObjEnvr objEnvr);
 
     int updateEnvrPub(Map<String, Object> paramMap);
 
-    List<String> selectEnvrStorPathById(List<String> idList);
+    List<String> selectEnvrStorPathById(@Param("list") List<String> idList);
 
 
     //拓扑图
@@ -137,8 +137,8 @@ public interface ObjectLibMapper {
     //数据对象
     int updateBusiDocuMaxVersion(BusiDocument busiDocument);
 
-    int addBusiDocus(List<BusiDocument> docus);
+    int addBusiDocus(@Param("docus") List<BusiDocument> docus);
 
-    int addBusiDocuItems(List<BusiDocumentItem> items);
+    int addBusiDocuItems(@Param("items") List<BusiDocumentItem> items);
 
 }

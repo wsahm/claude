@@ -1437,8 +1437,8 @@ public class AnalysisResService {
 			savePageLogicComp(pagelogiccomps, flowCompInnerRels);
 			// 批量保存服务构件
 			saveServComp(compServs, servCompInnerRels);
-			// 批量保存数据模型信息
-			saveDataModel(dataModels);
+			// 批量保存数据模型信息 TODO 发现mapper中没有add对应sql
+			// saveDataModel(dataModels);
 			// 批量保存角色信息
 			saveObjRole(roles);
 			// 批量保存数据对象信息

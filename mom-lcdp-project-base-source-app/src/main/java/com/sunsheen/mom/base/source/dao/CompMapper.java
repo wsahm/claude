@@ -169,7 +169,7 @@ public interface CompMapper {
 	List<Edge> getCompBusilogicTopologyEdges(@Param("compBusilogicId") String compBusilogicId);
 
 	// 服务构件
-	int addCompServs(List<CompServ> compServs);
+	int addCompServs(@Param("compServs")List<CompServ> compServs);
 
 	@MapKey("servtp_id")
 	List<Map<String, Object>> selectServTypeCount();
