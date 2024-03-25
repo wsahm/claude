@@ -44,7 +44,7 @@
         where
             status='20'
         order by
-            creation_date
+            creation_date desc
     </select>
     <update id="setStatusById" >
         update
