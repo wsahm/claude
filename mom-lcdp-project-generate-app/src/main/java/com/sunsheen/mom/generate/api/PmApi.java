@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 @FeignClient(name = ProjectConstants.APP_NAME_PM, url = "${mom.pm.url}")
 public interface PmApi {
 
-    @GetMapping(value = "/das-pm/health")
+    @GetMapping(value = "/health")
     ResponseEntity<Object> health();
 
-    @PostMapping(value = "/das-pm/pm/definition", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/pm/definition", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<PmResponse> createDefinition(DefinitionDto definitionDto);
 
 }

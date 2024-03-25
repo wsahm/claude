@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @FeignClient(name = "das-iam", url = "${mom.iam.url}")
 public interface IamApi {
 
-    @GetMapping(value = "/das-iam/external/get-jwtpayload")
+    @GetMapping(value = "/external/get-jwtpayload")
     ResponseEntity<String> getPayload(@RequestHeader("Authorization") String token);
 
     /**
@@ -26,25 +26,25 @@ public interface IamApi {
      * @param iamDto
      * @return
      */
-    @PutMapping(value = "/das-iam/type/add")
+    @PutMapping(value = "/type/add")
     ResponseEntity<DasResponse> addType(@RequestBody IamDto iamDto);
 
     /**
      * 根据code删除权限类型
      */
-    @DeleteMapping(value = "/das-iam/type/{code}")
+    @DeleteMapping(value = "/type/{code}")
     ResponseEntity<DasResponse> delType(@PathVariable("code") String code);
 
     /**
      * 根据code获取权限类型
      */
-    @GetMapping(value = "/das-iam/type/{code}")
+    @GetMapping(value = "/type/{code}")
     ResponseEntity<DasResponse> getTypeByCode(@PathVariable("code") String code);
 
     /**
      * 根据code删除权限
      */
-    @DeleteMapping(value = "/das-iam/permissions/{code}")
+    @DeleteMapping(value = "/permissions/{code}")
     ResponseEntity<DasResponse> delPermissions(@PathVariable("code") String code);
 
     /**

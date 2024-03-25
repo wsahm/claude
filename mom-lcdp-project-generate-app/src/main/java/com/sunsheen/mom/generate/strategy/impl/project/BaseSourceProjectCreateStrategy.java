@@ -105,7 +105,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
             if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
                 // 解压场景hpk
-                String hpkFilePath = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
+                String hpkFilePath = Paths.get(globalProperties.getBaseSource().getLocalPath(), code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
                 ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
                 moveObjectContent(outDir, code, projectName);
                 moveSceneContent(outDir, code, projectName);
@@ -168,7 +168,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
             String type = baseSourceDownload.getSourceType();
             String version = baseSourceDownload.getSourceVersion();
             String code = baseSourceDownload.getSourceCode();
-            File destinationFile = Paths.get(globalProperties.getBaseSourceRepository().getLocalPath(), code, version, code + ".hpk").toFile();
+            File destinationFile = Paths.get(globalProperties.getBaseSource().getLocalPath(), code, version, code + ".hpk").toFile();
             if (!destinationFile.exists()) {
                 // 资源不存在再去下载
                 String id = baseSourceDownload.getId();

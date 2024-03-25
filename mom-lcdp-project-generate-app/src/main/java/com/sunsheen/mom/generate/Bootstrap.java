@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate;
 
+import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
 import com.sunsheen.mom.generate.config.FeignConfig;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import org.springframework.boot.SpringApplication;
@@ -14,7 +15,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * @Type Bootstrap
  */
 @SpringBootApplication
-//@EnableRegistryClient
+@EnableRegistryClient
 @EnableConfigurationProperties({GlobalProperties.class})
 @EnableFeignClients(defaultConfiguration = FeignConfig.class)
 @EnableScheduling

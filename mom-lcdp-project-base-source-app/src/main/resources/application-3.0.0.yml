@@ -1,0 +1,175 @@
+server:
+  port: 18080
+  servlet:
+    context-path: /base-source2
+application:
+  registry:
+    address: 172.18.130.105:9998
+    web-address: 172.18.130.105:8999
+    #    address: 127.0.0.1:9998
+    #    web-address: 127.0.0.1:9999
+    enabled: true
+
+dubbo:
+  application:
+    name: ${application.profile.code}
+    serialize-check-status: DISABLE
+    check-serializable: false
+    qos-enable: false
+  hessian:
+    allowNonSerializable: true
+  protocol:
+    name: dubbo
+    port: -1
+    #transporter: custom
+  provider:
+    #listener: custom
+    dispatcher: custom
+    #consumer:
+    #listener: custom
+  registry:
+    #check: false
+    address: "N/A"  #zookeeper://${zookeeper.address:127.0.0.1}:2181?subscribe=false&register=false
+  use-as-config-center: false
+  use-as-metadata-report: false
+
+spring:
+  application:
+    name: 基础资源库
+  datasource:
+    username: root
+    password: 123456
+    url: jdbc:mysql://172.18.130.106:3316/base_source?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 25
+      auto-commit: false
+      idle-timeout: 30000
+      pool-name: testHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+  redis:
+    host: 172.18.130.106
+    port: 6379
+    password: redis@hearken
+  servlet:
+    multipart:
+      max-file-size: 50000000
+      max-request-size: 50000000
+  rabbitmq:
+    host: 172.16.14.79
+    port: 5672
+    username: rabbitmq
+    password: Jufeng2010
+    virtual-host: /minioHost
+  mail:
+    host: smtp.qq.com
+    username: 2670650695@qq.com
+    password: fexwyvvmosmndjeh
+    protocol: smtp
+    port: 587
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+logging:
+  level:
+    root: info
+    com:
+      sunsheen:
+        mom:
+          base:
+            source:
+              dao: info #debug
+
+mom:
+  base:
+    source:
+      gateway:
+        url: http://gateway.das.sunsheen.cn
+      iam:
+        url: http://iam.das.sunsheen.cn
+
+git:
+  #项目git仓库地址
+  repositoryBaseUrl: http://hklcdp.it.sunsheen.cn/api/v1
+  #HooksEvent钩子 在项目推送或发布时 向此地址推送信息
+  returnUrl: http://hklcdp.it.sunsheen.cn/
+  collaboratorsPermission: write
+
+minio:
+  url: http://172.18.195.101:9000
+  accessKey: minioadmin
+  secretKey: minioadmin
+  bucketName: ggw
+
+mybatis:
+  #mapper配置文件
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null:
+    call-setters-on-nulls: true
+
+# PageHelper 分页插件配置
+pagehelper:
+  helper-dialect: mysql
+  #reasonable: true
+  support-methods-arguments: true
+  params: count=countSql
+
+#配置工作空间的下载临时路径和解析文件的临时路径
+space:
+  temp:
+    downpath: /data/temp/downfile
+    analysispath: /data/temp/analysis
+
+
+token:
+  loginTokenTime: 3600000
+project:
+  workspace: D:/workspace/
+  imgtype: jpg,jpeg,png,gif
+  importTmp: D:/tmp/
+redis:
+  expireTime: 3600000
+page:
+  defaultPageIndex: 1
+  defaultPageSize: 9
+gitAdmin:
+  account: liuqiao
+  passwd: 100200
+verifyArgs: "{project: 'project_id,projectId', domain: 'domain_id,domainId',scene:'scene_id,scence_id,scenceId,sceneId'}"
+
+websocket:
+  prefix: websocket-openId-
+  backmessage: websocket-backMessage-
+
+suffix:
+  config: .config
+  page: .json
+  logic: .json
+  flow: .json
+    #  cloud:
+    #    # nacos 配置
+    #    nacos:
+    #      # 服务注册配置
+    #      discovery:
+    #        server-addr: 127.0.0.1:8848
+    #
+    #    # gateway 配置
+    #    gateway:
+    #      discovery:
+    #        locator:
+    #          #表明gateway开启服务注册和发现的功能，并且spring cloud gateway自动根据服务发现为每一个服务创建了一个router，这个router将以服务名开头的请求路径转发到对应的服务
+    #          enabled: true
+    #          #是将请求路径上的服务名配置为小写（因为服务注册的时候，向注册中心注册时将服务名转成大写的了
+    #          lowerCaseServiceId: true
+  #          #另一种写法
+  #          #lower-case-service-id: true
+  ##  application:
+  ##    name: springboot-gateway-service
+

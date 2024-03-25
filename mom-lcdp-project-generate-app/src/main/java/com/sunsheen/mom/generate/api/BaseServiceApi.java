@@ -8,6 +8,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 @FeignClient(name = ProjectConstants.APP_NAME_BASE_SERVICE, url = "${mom.base-service.url}")
 public interface BaseServiceApi {
 
-    @GetMapping(value = "/base-service/health")
+    @GetMapping(value = "/health")
     ResponseEntity<Object> health();
 }

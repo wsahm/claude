@@ -21,18 +21,18 @@ import java.util.Map;
 @FeignClient(name = ProjectConstants.APP_NAME_TASK_PANEL, url = "${mom.task-panel.url}")
 public interface MomTaskPanelApi {
 
-    @GetMapping(value = "/task-manage/health")
+    @GetMapping(value = "/health")
     ResponseEntity<Object> health();
 
-    @GetMapping("/task-manage/task/list/{projectId}")
+    @GetMapping("/task/list/{projectId}")
     ResponseEntity<String> getTaskAll(@PathVariable("projectId") String projectId);
 
-    @PostMapping("/task-manage/task/addTask")
+    @PostMapping("/task/addTask")
     ResponseEntity<Restful> addTask(@RequestBody List<TaskDto> formdataList);
 
-    @PostMapping("/task-manage/task/updateTask")
+    @PostMapping("/task/updateTask")
     ResponseEntity<String> updateTask(@RequestBody Map<String, Object> formdata);
 
-    @DeleteMapping("/task-manage/task/delTask/{taskId}")
+    @DeleteMapping("/task/delTask/{taskId}")
     ResponseEntity<String> delTask(@PathVariable("taskId") String taskId);
 }

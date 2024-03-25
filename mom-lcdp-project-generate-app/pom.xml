@@ -25,27 +25,27 @@
             <version>${project.version}</version>
         </dependency>
 
-        <dependency>
-            <groupId>com.sunsheen.jfids.das.spring</groupId>
-            <artifactId>hearken-das-spring-boot-starter</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-logging</artifactId>
-        </dependency>
+<!--        <dependency>-->
+        <!--            <groupId>com.sunsheen.jfids.das.spring</groupId>-->
+        <!--            <artifactId>hearken-das-spring-boot-starter</artifactId>-->
+        <!--        </dependency>-->
 
         <!--        <dependency>-->
-        <!--            <groupId>com.sunsheen.jfids.das.spring</groupId>-->
-        <!--            <artifactId>hearken-das-spring-registry-client-starter</artifactId>-->
-        <!--            <version>3.0.0</version>-->
-        <!--            <exclusions>-->
-        <!--                <exclusion>-->
-        <!--                    <groupId>org.slf4j</groupId>-->
-        <!--                    <artifactId>slf4j-api</artifactId>-->
-        <!--                </exclusion>-->
-        <!--            </exclusions>-->
+        <!--            <groupId>org.springframework.boot</groupId>-->
+        <!--            <artifactId>spring-boot-starter-logging</artifactId>-->
         <!--        </dependency>-->
+
+        <dependency>
+            <groupId>com.sunsheen.jfids.das.spring</groupId>
+            <artifactId>hearken-das-spring-registry-client-starter</artifactId>
+            <version>3.0.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <dependency>
             <groupId>com.sunsheen.mom</groupId>

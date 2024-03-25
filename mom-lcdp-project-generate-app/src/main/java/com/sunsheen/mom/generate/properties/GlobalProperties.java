@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.properties;
 
-import cn.hutool.core.net.NetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.system.SystemUtil;
 import jakarta.annotation.PostConstruct;
@@ -32,7 +31,7 @@ public class GlobalProperties {
 
     private FileServerProperties fileServer;
 
-    private BaseSourceRepository baseSourceRepository;
+    private BaseSourceRepository baseSource;
 
     private List<String> dasApp;
 
@@ -168,7 +167,7 @@ public class GlobalProperties {
 
     @PostConstruct
     public void initBaseSourceRepository() {
-        File file = Paths.get(getBaseSourceRepository().getLocalPath()).toFile();
+        File file = Paths.get(getBaseSource().getLocalPath()).toFile();
         if (!file.exists() || !file.isDirectory()) {
             if (file.mkdirs()) {
                 logger.info("Local base source repository folder created successfully");

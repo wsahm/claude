@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@FeignClient(name = "base-source", url = "${mom.base-source-repository.url}")
+@FeignClient(name = "base-source", url = "${mom.base-source.url}")
 public interface BaseSourceApi {
 
     @GetMapping("/api/down/file")
