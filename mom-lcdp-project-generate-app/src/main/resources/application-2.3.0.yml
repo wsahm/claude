@@ -20,8 +20,6 @@ application:
     port: 7171
 
 mom:
-  gateway:
-    url: http://gateway.das.sunsheen.cn
   base-path: /Users/wu_tengda/work
   example:
     root-path: ${mom.base-path}/example_workspace
@@ -34,20 +32,15 @@ mom:
     windows-path: ${mom.base-path}\\work\\icon\\
     ##获取文件地址信息配置,如果不配置,会自动获取,但是自动获取有可能不正确
     #endpoint-host: http://127.0.0.1:8081/mom-generate/file/
-  base-source-repository:
-    #远程资源库地址
-    url: http://sslq.gnway.cc:8000
-    #本地仓库地址
-    local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   vcs:
     gogs:
       url: http://git.hearker.com
-#      username: mom
-#      password: momweb
-#      token: f07d4ff4babd85efdbce304adea77c7ab1ebc289
-      username: wutengda
-      password: wutengda0121....
-      token: 7e52eb812bd62aa4c2e4d33768bed172fd9ea073
+      username: mom
+      password: momweb
+      token: f07d4ff4babd85efdbce304adea77c7ab1ebc289
+#      username: wutengda
+#      password: wutengda0121....
+#      token: 7e52eb812bd62aa4c2e4d33768bed172fd9ea073
   jenkins:
     url: http://ci.das.sunsheen.cn
     username: hearken
@@ -59,14 +52,21 @@ mom:
       maven-repository-id: deploy
       registry-url: 172.18.130.106:9999
       manager-app-id: bf57462679504d49b252f94e1eecc14a
+  gateway:
+    url: http://gateway.das.sunsheen.cn
+  base-source:
+    #远程资源库地址
+    url: http://192.168.5.30:18080/base-source2
+    #本地仓库地址
+    local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   iam:
-    url: 172.18.130.106:8686
+    url: ${mom.gateway.url}/das-iam
   pm:
-    url: 172.18.130.106:8585
+    url: ${mom.gateway.url}/das-pm
   base-service:
-    url: 172.18.130.106:10000
+    url: ${mom.gateway.url}/base-service
   task-panel:
-    url: ${mom.gateway.url}
+    url: ${mom.gateway.url}/task-manage
   das-app:
     - DAS-DATA-APP
     - DAS-PM-APP
