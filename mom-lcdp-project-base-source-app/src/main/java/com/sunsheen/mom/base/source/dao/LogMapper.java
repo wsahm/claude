@@ -8,11 +8,11 @@ import java.util.List;
 
 @Mapper
 public interface LogMapper {
-    List<Log> selectLogByLogLibId(String logLibId);
+    List<Log> selectLogByLogLibId(@Param("logLibId") String logLibId);
 
     int insertLog(Log log);
 
-    int deleteLogByLibId(List<String> idList);
+    int deleteLogByLibId(@Param("list") List<String> idList);
 
     List<Log> getLogByLibIdAndType(@Param("libId") String libId, @Param("libType") String libType);
 }

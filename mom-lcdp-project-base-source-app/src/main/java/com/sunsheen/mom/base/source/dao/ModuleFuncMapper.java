@@ -17,15 +17,15 @@ public interface ModuleFuncMapper {
 
     int addModuleFunc(ModuleFunc moduleFunc);
 
-    int deleteModuleFuncById(List<String> idList);
+    int deleteModuleFuncById(@Param("list") List<String> idList);
 
-    int deleteRoleFuncByFuncId(List<String> idList);
+    int deleteRoleFuncByFuncId(@Param("list") List<String> idList);
 
-    int deleteModuleFuncByModId(List<String> idList);
+    int deleteModuleFuncByModId(@Param("list") List<String> idList);
 
-    int deleteRoleModuleByModId(List<String> idList);
+    int deleteRoleModuleByModId(@Param("list") List<String> idList);
 
-    int deleteRoleFuncByModId(List<String> idList);
+    int deleteRoleFuncByModId(@Param("list") List<String> idList);
 
     int updateModuleFuncById(ModuleFunc moduleFunc);
 

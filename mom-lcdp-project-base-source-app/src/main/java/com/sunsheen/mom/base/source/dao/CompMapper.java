@@ -46,9 +46,9 @@ public interface CompMapper {
 
 	int updateCompPageMaxVersion(CompPage compPage);
 
-	int addCompPages(List<CompPage> compPages);
+	int addCompPages(@Param("compPages") List<CompPage> compPages);
 
-	int addCompPageRels(List<CompPage> compPages);
+	int addCompPageRels(@Param("compPages") List<CompPage> compPages);
 
 	List<CompPage> selectCompPageByCode(@Param("pageCode") String pageCode);
 
@@ -144,7 +144,7 @@ public interface CompMapper {
 
 	CompBusilogic selectBusiLogicCompInfoById(@Param("id") String id);
 
-	int deleteCompBusilogic(List<String> idList);
+	int deleteCompBusilogic(@Param("list") List<String> idList);
 
 	int updateCompBusilogicNameAndDesc(Map<String, Object> paramMap);
 

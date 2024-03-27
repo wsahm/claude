@@ -74,11 +74,11 @@ public interface DomainMapper {
 
     int editDomain(Domain domain);
 
-    List<String> selectDomainPathById(List<String> idLst);
+    List<String> selectDomainPathById(@Param("list") List<String> idLst);
 
     List<Domain> getSubDomainByDomain(@Param("domnId") String domnId);
 
-    int deleteDomain(List<String> idLst);
+    int deleteDomain(@Param("list") List<String> idLst);
 
     List<Map> getDomnTypeComb(@Param("pcode") String pcode);
 

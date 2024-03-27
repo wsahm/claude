@@ -17,9 +17,9 @@ public interface SceneMapper {
      * @Describe 批量添加场景
      * @params [scenes]
      */
-    int addScenes(List<Scene> scenes);
+    int addScenes(@Param("scenes") List<Scene> scenes);
 
-    int addSceneDomainRel(List<Scene> scenes);
+    int addSceneDomainRel(@Param("scenes") List<Scene> scenes);
 
     /**
      * @return int || created at 2023/7/7 18:14
@@ -27,7 +27,7 @@ public interface SceneMapper {
      * @Describe 批量修改场景
      * @params [scenes]
      */
-    int editScenes(List<Scene> scenes);
+    int editScenes(@Param("scenes") List<Scene> scenes);
 
     /**
      * @return int || created at 2023/7/6 18:09
@@ -88,9 +88,9 @@ public interface SceneMapper {
 
     List<DomainType> selectDomainTypeTree(@Param("nodeId") String nodeId);
 
-    List<String> selectScenStorPathById(List<String> idList);
+    List<String> selectScenStorPathById(@Param("list") List<String> idList);
 
-    int deleteScene(List<String> idList);
+    int deleteScene(@Param("list") List<String> idList);
 
     int updateScenePub(Map<String, Object> paramMap);
 

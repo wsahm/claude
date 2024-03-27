@@ -21,7 +21,7 @@ public interface ModuleMapper {
 
     int updateModImg(@Param("id") String id, @Param("modImg") String modImg);
 
-    int deleteModuleById(List<String> idList);
+    int deleteModuleById(@Param("list") List<String> idList);
 
     int updateModuleById(Module module);
 

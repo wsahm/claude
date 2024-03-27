@@ -15,7 +15,7 @@ public interface DataModelMapper {
 
     int editDataModelNameOrDesc(DataModelMain dataModelMain);
 
-    int addDataModels(List<DataModelMain> dataModels);
+    int addDataModels(@Param("dataModels") List<DataModelMain> dataModels);
 
     //获取数据模型列表
     List<DataModelMain> getDataModels(Map paramMap);

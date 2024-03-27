@@ -26,7 +26,7 @@ public interface SceneUnitMapper {
      * @Describe 批量添加场景单元（页面）
      * @params [sceneUnits]
      */
-    int addSceneUnits(List<SceneUnit> sceneUnits);
+    int addSceneUnits(@Param("sceneUnits") List<SceneUnit> sceneUnits);
 
     /**
      * @return int || created at 2023/8/30 10:18

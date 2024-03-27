@@ -65,7 +65,7 @@ public interface ObjectLibMapper {
 
     int updateDevcPub(Map<String, Object> paramMap);
 
-    List<String> selectDevcStorPathById(List<String> idList);
+    List<String> selectDevcStorPathById(@Param("list") List<String> idList);
 
     // 物料库
     Integer selectMetrCount(Map<String, Object> param);
@@ -78,13 +78,13 @@ public interface ObjectLibMapper {
 
     ObjMetr selectMetrById(@Param("id") String id);
 
-    int deleteMetr(List<String> idList);
+    int deleteMetr(@Param("list") List<String> idList);
 
     int updateMetr(ObjMetr objMetr);
 
     int updateMetrPub(Map<String, Object> paramMap);
 
-    List<String> selectMetrStorPathById(List<String> idList);
+    List<String> selectMetrStorPathById(@Param("list") List<String> idList);
 
     // 方法库
     Integer selectMethCount(Map<String, Object> param);

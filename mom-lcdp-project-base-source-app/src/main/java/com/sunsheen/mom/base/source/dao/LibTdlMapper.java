@@ -19,12 +19,12 @@ public interface LibTdlMapper {
 
     int submitLibTdl(Map<String, Object> paramMap);
 
-    int deleteLibTdlById(List<String> idList);
+    int deleteLibTdlById(@Param("list") List<String> idList);
 
     @MapKey("id")
     Map<String, Object> selectLibCode();
 
     LibTdl selectLibTdlById(@Param("id") String id);
 
-    List<String> selectLibTdlPathById(List<String> idList);
+    List<String> selectLibTdlPathById(@Param("list") List<String> idList);
 }

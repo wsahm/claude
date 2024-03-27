@@ -33,11 +33,11 @@ public interface DevCodeMapper {
 
     LibTdlDevCode selectLibTdlDevCodeById(@Param("id") String id);
 
-    int deleteLibTdlDevCodeById(List<String> idList);
+    int deleteLibTdlDevCodeById(@Param("list") List<String> idList);
 
-    List<String> selectLibTdlDevCodePathById(List<String> idList);
+    List<String> selectLibTdlDevCodePathById(@Param("list") List<String> idList);
 
-    List<String> selectDevCodePathById(List<String> idList);
+    List<String> selectDevCodePathById(@Param("list") List<String> idList);
 
-    int deleteDevCode(List<String> idList);
+    int deleteDevCode(@Param("list") List<String> idList);
 }

@@ -12,9 +12,9 @@ public interface CommentMapper {
 
     int insertComment(Comment comment);
 
-    int deleteCommentById(List<String> idList);
+    int deleteCommentById(@Param("list") List<String> idList);
 
-    int deleteCommentByLibId(List<String> idList);
+    int deleteCommentByLibId(@Param("list") List<String> idList);
 
     List<Comment> selectCommentByLibIdAndType(@Param("libId") String libId, @Param("libType") String libType);
 }

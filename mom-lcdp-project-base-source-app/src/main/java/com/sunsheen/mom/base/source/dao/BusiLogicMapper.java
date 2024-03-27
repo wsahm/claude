@@ -17,9 +17,9 @@ public interface BusiLogicMapper {
      */
     MomBrTbBusi selectBusiLogicInfoById(@Param("id") String id);
 
-    List<Node> getBusilogicTopologyNodes(List<String> idList);
+    List<Node> getBusilogicTopologyNodes(@Param("list") List<String> idList);
 
-    List<Edge> getBusilogicTopologyEdges(List<String> idList);
+    List<Edge> getBusilogicTopologyEdges(@Param("list") List<String> idList);
 
-    List<String> getCompBusilogicIdsByBusilogicIds(List<String> idList);
+    List<String> getCompBusilogicIdsByBusilogicIds(@Param("list") List<String> idList);
 }
