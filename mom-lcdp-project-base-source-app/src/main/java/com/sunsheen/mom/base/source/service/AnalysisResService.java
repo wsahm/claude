@@ -146,6 +146,7 @@ public class AnalysisResService {
 		Map<String, Object> retMap = new ConcurrentHashMap<String, Object>();
 		InputStream is = minIOUtils.getObject(bucketName, filePath);
 //        ZipInputStream zipInputStream=new ZipInputStream(is,Charset.forName("GBK"));
+		FileUtil.mkdir(targetFold);
 		ZipUtil.unzip(is, new File(targetFold), Charset.forName("GBK"));
 		String unzipFoldName = (filePath.contains("/") ? filePath.substring(filePath.lastIndexOf("/") + 1) : filePath)
 				.replace(ZIP_SUFFIX, "");
