@@ -218,7 +218,8 @@ public class LibTdlService {
             String storePath = libTdlMapper.selectLibTdlById(id).getStorePath();
             //去除带存储桶的文件路径
             String objectName = storePath.substring(storePath.indexOf("/") + 1);
-            String targetFold = parameterCfg.getDownTmpPath() + System.currentTimeMillis();;
+            String targetFold = parameterCfg.getDownTmpPath() + System.currentTimeMillis();
+            // 解压缩文件到配置的临时目录存储
             Map<String, Object> fileMap = analysisResService.decompressZipRes(BucketLibType.TEMP_BUCKET.toString(), objectName,targetFold);
             List<Conflict> conflictList = analysisResService.analysisConflict(fileMap, objectName,targetFold);
             if (!conflictList.isEmpty()) {

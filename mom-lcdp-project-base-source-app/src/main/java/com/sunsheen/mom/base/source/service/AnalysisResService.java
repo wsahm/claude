@@ -86,6 +86,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
+import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONArray;
@@ -147,7 +148,7 @@ public class AnalysisResService {
 		InputStream is = minIOUtils.getObject(bucketName, filePath);
 //        ZipInputStream zipInputStream=new ZipInputStream(is,Charset.forName("GBK"));
 		FileUtil.mkdir(targetFold);
-		ZipUtil.unzip(is, new File(targetFold), Charset.forName("GBK"));
+		ZipUtil.unzip(is, new File(targetFold), CharsetUtil.CHARSET_GBK);
 		String unzipFoldName = (filePath.contains("/") ? filePath.substring(filePath.lastIndexOf("/") + 1) : filePath)
 				.replace(ZIP_SUFFIX, "");
 
