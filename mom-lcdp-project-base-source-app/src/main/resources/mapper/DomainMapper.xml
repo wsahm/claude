@@ -114,7 +114,7 @@
         from
             mom_br_tb_domn a
         where
-            a.domn_id=#{domainId}
+            a.domn_id=#{domainId} or a.domn_code = #{domainId}
     </select>
     <select id="getRootDomainInfoById" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Domain">
         select

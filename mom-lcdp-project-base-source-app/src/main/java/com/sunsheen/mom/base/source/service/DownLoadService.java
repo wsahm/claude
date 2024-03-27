@@ -57,6 +57,7 @@ import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
@@ -667,7 +668,11 @@ public class DownLoadService {
 		}
 		Scene parScene = sceneMapper.getSceneInfoById(scene.getParScenId());
 		Scene preScene = sceneMapper.getSceneInfoById(scene.getPreScenId());
-		Domain domain = domainMapper.getDomainInfoById(scene.getDomnId());
+		String sceneDomainId = scene.getDomnId();
+		Domain domain = domainMapper.getDomainInfoById(sceneDomainId);
+		if (domain != null && CharSequenceUtil.isNotEmpty(domain.getDomnId())) {
+			sceneDomainId = domain.getDomnId();
+		}
 		Domain rootDomain = domainMapper.getRootDomainInfoById(scene.getDomnId());
 		reference.setBelong(parScene != null ? parScene.getScenCode() : domain.getDomnCode());
 		reference.setPreScene(preScene != null ? preScene.getScenCode() : "");

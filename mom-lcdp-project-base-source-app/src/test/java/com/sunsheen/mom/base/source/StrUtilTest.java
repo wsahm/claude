@@ -11,7 +11,8 @@ import cn.hutool.core.util.StrUtil;
  */
 public class StrUtilTest {
 	public static void main(String[] args) {
-		System.out.println(StrUtil.lastIndexOf("test.data.info.", ".", "test.data.info".length(), false));
+		System.out.println("DY.S.0000.JHYX.ZYGL.D.PKIA.EESK.DX.D.PKIA.ZDFS.DX.D.JXKO.JONY".length());
+		//System.out.println(StrUtil.lastIndexOf("test.data.info.", ".", "test.data.info".length(), false));
 	}
 	
 	
