@@ -86,6 +86,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
@@ -928,6 +929,7 @@ public class AnalysisResService {
 		getPageComps(pageCompViewTool, compViewTools);
 		// 遍历查看组件是否存储
 		for (PageCompViewTool compViewTool : compViewTools) {
+			
 			Conflict conflict = new Conflict();
 			conflict.setResFilepath(relativePath);
 			conflict.setOrgFilepath(filePath);
@@ -1880,7 +1882,13 @@ public class AnalysisResService {
 			compPage.setPageInfo(JSONUtil.parse(compViewTool).toString());
 			compPage.setPageId(compViewTool.getId());
 			compPage.setParentId(compViewTool.getParentId());
-			compPage.setPageCode(compViewTool.getCode());
+			// TODO code为空，以后需要处理
+			String pageCode = compViewTool.getCode();
+			if (CharSequenceUtil.isEmpty(pageCode)) {
+				pageCode = compViewTool.getId();
+			}
+			
+			compPage.setPageCode(pageCode);
 			compPage.setPageName(StringUtils.isNotEmpty(compViewTool.getName()) ? compViewTool.getName()
 					: compViewTool.getComponentName());
 			compPage.setPageType(
