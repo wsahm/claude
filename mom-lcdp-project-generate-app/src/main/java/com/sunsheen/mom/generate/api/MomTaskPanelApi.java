@@ -27,12 +27,12 @@ public interface MomTaskPanelApi {
     @GetMapping("/task/list/{projectId}")
     ResponseEntity<String> getTaskAll(@PathVariable("projectId") String projectId);
 
-    @PostMapping("/task/addTask")
+    @PostMapping("/task/add")
     ResponseEntity<Restful> addTask(@RequestBody List<TaskDto> formdataList);
 
-    @PostMapping("/task/updateTask")
+    @PostMapping("/task/update")
     ResponseEntity<String> updateTask(@RequestBody Map<String, Object> formdata);
 
-    @DeleteMapping("/task/delTask/{taskId}")
+    @DeleteMapping("/task/del/{taskId}")
     ResponseEntity<String> delTask(@PathVariable("taskId") String taskId);
 }
