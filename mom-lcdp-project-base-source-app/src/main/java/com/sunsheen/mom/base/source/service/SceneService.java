@@ -205,7 +205,7 @@ public class SceneService {
 	 */
 	public Result selectSceneTree(Map<String, Object> paramMap) {
 		List<TreeData> domainSceneList = new ArrayList<>();
-		if ("true".equals(paramMap.getOrDefault("isAll", "false"))) {
+		if (Boolean.parseBoolean(paramMap.getOrDefault("fromScene", "false").toString())) {
 			return selectAllSceneTree(paramMap);
 		}
 		// 获取满足条件的最大版本节点的ID
@@ -235,7 +235,7 @@ public class SceneService {
 					tree.putAll(BeanUtil.beanToMap(object));
 				});
 
-		return Result.builder().data(treeNodes).count(treeNodes.size()).build();
+		return Result.builder().data(treeNodes).build();
 	}
 
 	/**
@@ -869,7 +869,7 @@ public class SceneService {
 		List<TreeData> treeDatas = domainMapper.getNodeIdByCondition(null, null, paramMap.get("typeCode").toString(),
 				"true");
 		List<TreeData> treeNodes = TreeUtils.findTree(treeDatas);
-		return Result.builder().data(treeNodes).count(treeDatas.size()).build();
+		return Result.builder().data(treeNodes).build();
 	}
 
 }

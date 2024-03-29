@@ -147,7 +147,7 @@ public class SceneController {
 		}
 	}
 
-	@UserLoginToken
+	//@UserLoginToken
 	@PostMapping("/tree")
 	public Result selectSceneTree(@RequestBody Map<String, Object> paramMap) {
 		return sceneService.selectSceneTree(paramMap);

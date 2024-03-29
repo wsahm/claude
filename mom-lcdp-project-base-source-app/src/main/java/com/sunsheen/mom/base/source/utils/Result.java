@@ -18,13 +18,6 @@ public class Result {
     private Integer code = HttpStatus.HTTP_OK;
     private String msg;
     private Object data;
-    private Integer count;
-
-    public Result(Integer code, String msg, Object data) {
-        this.code = code;
-        this.msg = msg;
-        this.data = data;
-    }
 
     public Integer getCode() {
         return code;
