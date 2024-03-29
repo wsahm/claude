@@ -16,7 +16,9 @@ import com.sunsheen.mom.generate.service.BaseSourceService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class BaseSourceServiceImpl implements BaseSourceService {
@@ -117,6 +119,6 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 		sceneTreeConditionDto.setTypeCode(typeCode);
 		sceneTreeConditionDto.setFromScene(isAll);
 		ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> result = baseSourceApi.treeFromScene(sceneTreeConditionDto);
-		return Restful.builder().msg("获取场景信息成功!").data(result).build();
+		return Restful.builder().msg("获取场景信息成功!").data(Optional.ofNullable(result.getBody().getData()).orElse(new ArrayList<>())).build();
 	}
 }
