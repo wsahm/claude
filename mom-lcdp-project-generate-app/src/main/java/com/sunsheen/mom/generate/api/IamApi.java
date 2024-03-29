@@ -50,24 +50,24 @@ public interface IamApi {
     /**
      * 根据code添加权限
      */
-    @PutMapping(value = "/das-iam/external/permission/add")
+    @PutMapping(value = "/external/permission/add")
     ResponseEntity<DasResponse> addPermissions(@RequestBody PermissionsDto permissionsDto);
 
     /**
      * 添加权限组
      */
-    @PostMapping("/das-iam/external/permission-group/add")
+    @PostMapping("/external/permission-group/add")
     ResponseEntity<DasResponse> addPermissionGroups(@RequestBody PermissionGroupDto permissionGroupDto);
 
-    @PutMapping("/das-iam/external/permission-group/update")
+    @PutMapping("/external/permission-group/update")
     ResponseEntity<DasResponse> updPermissionGroupCode(@RequestParam("typeCode") String typeCode,
                                                        @RequestParam("oldCode") String oldCode,
                                                        @RequestParam("newCode") String newCode);
 
-    @PutMapping("/das-iam/external/permission-group-permission/add")
+    @PutMapping("/external/permission-group-permission/add")
     ResponseEntity<DasResponse> addPermissionGroupPermission(@RequestBody PermissionGroupPermissionDto permissionGroupPermissionDto);
 
-    @DeleteMapping(value = "/das-iam/external/permission-group/delete")
+    @DeleteMapping(value = "/external/permission-group/delete")
     ResponseEntity<DasResponse>  delPermissionGroup(@RequestParam("typeCode")String typeCode, @RequestParam("code")String code);
 
 }
