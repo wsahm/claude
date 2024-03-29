@@ -34,6 +34,7 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -68,7 +69,9 @@ public class SceneServiceImpl implements SceneService {
 
     private final CompileStrategy compileStrategy;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
+    private final ApplicationContext applicationContext;
+
+    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy, ApplicationContext applicationContext) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
@@ -76,6 +79,7 @@ public class SceneServiceImpl implements SceneService {
         this.sceneCodeStrategy = sceneCodeStrategy;
         this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
+        this.applicationContext = applicationContext;
     }
 
 
@@ -143,8 +147,6 @@ public class SceneServiceImpl implements SceneService {
             source.setArguments(sceneDto.getArguments());
 
             SceneFlowMetadata sceneFlowMetadata = sceneDto.getBizFlow();
-            //下载基础资源库的场景
-            flowSource(sceneFlowMetadata, projectName);
             source.setBizFlow(sceneFlowMetadata);
             source.setFlow(new HashMap<>());
             source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneDto.getFlowData()));
@@ -175,27 +177,37 @@ public class SceneServiceImpl implements SceneService {
             //主业务对象
             String mainBizObject = source.getMainBizObject().getOrDefault("code", "").toString();
             reference.setMainBizObject(mainBizObject);
-            //修改元数据
+            //获取新的物质编码
             String newCode = sceneCodeStrategy.update(code, mainBizDomain, mainBizObject.substring(3));
             BaseMetadata.Meta meta = sceneMetadata.getMeta();
             if (!newCode.equals(code)) {
                 meta.setCode(newCode);
+                //物质编剑麻变更后,需要重新为path文件地址赋值
+                path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode, newCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
             }
             if (StrUtil.isNotEmpty(sceneDto.getName())) {
                 meta.setName(sceneDto.getName());
             }
             meta.setDescribe(sceneDto.getDescribe());
-            FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
+
             //物质编码更改后,同步更新oml文件和其关联文件
             updRelevance(projectName, code, newCode, reference.getBelong());
+
+            //下载基础资源库的场景
+            List<BaseSourceDownload> baseSourceDownloads = flowSource(sceneFlowMetadata, projectName);
+
             //通知任务面板
             sendTask(projectName, sceneMetadata.getSource());
+
             //添加hkdas虚服务
             addDasService(projectName, sceneMetadata.getSource());
             // 如果物质编码更新了,那么同步更新iam权限组
             if (!newCode.equals(code)) {
                 updIamPermissionGroupCode(projectName, code, newCode);
             }
+            FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
+            //重载oml
+            buildOml(baseSourceDownloads, projectName, newCode);
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
             //如果出现报错,直接将未修改前的数据重新写入
@@ -208,7 +220,7 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 从基础资源库下载场景
      */
-    private void flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName) {
+    private List<BaseSourceDownload> flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName) {
         Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
         List<BaseSourceDownload> baseSourceDownloads = new ArrayList<>();
         for (String key : nodeMap.keySet()) {
@@ -220,15 +232,31 @@ public class SceneServiceImpl implements SceneService {
                 BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
                 baseSourceDownload.setId(parameter.getId());
                 baseSourceDownload.setSourceCode(parameter.getCode());
-                baseSourceDownload.setSourceVersion(parameter.getCode());
+                baseSourceDownload.setSourceVersion(parameter.getVersion());
                 baseSourceDownload.setSourceType(parameter.getType());
                 baseSourceDownloads.add(baseSourceDownload);
             }
+        }
+        if (CollUtil.isEmpty(baseSourceDownloads)) {
+            return baseSourceDownloads;
         }
         //下载基础资源
         List<BaseSourceDownload> bsd = compileStrategy.downBaseSource(baseSourceDownloads);
         //加载场景
         compileStrategy.loadScene(bsd, projectName);
+        return bsd;
+    }
+
+    private void buildOml(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentCode) {
+        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
+            String code = baseSourceDownload.getSourceCode();
+            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+            sceneMetadata.getReference().setBelong(parentCode);
+            FileUtil.writeString(sceneMetadata, path);
+        }
+        //重载oml
+        OmlUtil.buildOml(applicationContext, rootPath, projectName);
     }
 
     private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {

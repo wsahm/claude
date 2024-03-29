@@ -88,9 +88,12 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
             if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
+                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+                if (path.toFile().exists()) {
+                    continue;
+                }
                 // 解压场景hpk
-                String hpkFilePath = Paths.get(globalProperties.getBaseSource().getLocalPath(), code,
-                        baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
+                String hpkFilePath = Paths.get(globalProperties.getBaseSource().getLocalPath(), code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
                 ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
                 moveObjectContent(outDir, code, projectName);
                 moveSceneContent(outDir, code, projectName);
@@ -127,7 +130,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         }
         Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ, ProjectConstants.OBJECT_DIR);
         // 移动对象目录
-        FileUtil.moveContent(src, target, false);
+        FileUtil.moveContent(src, target, true);
     }
 
     /**
