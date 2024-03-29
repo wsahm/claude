@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.extra.servlet.ServletUtil;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
@@ -62,7 +63,7 @@ public class LibTdlService {
         // 判断是否上传过同名文件
         Map<String, Object> paramMap = new HashMap<>();
         paramMap.put("orgFile", fileName);
-        paramMap.put("createdBy", user != null ? user.getUserid() : "developer");
+        paramMap.put("createdBy", user != null && CharSequenceUtil.isNotEmpty(user.getUserid())? user.getUserid() : "developer");
         LibTdl libTdlExist = libTdlMapper.selectLibTdlByFileNameAndCreate(paramMap);
         if (libTdlExist != null) {
             result.setMsg("上传失败，同名文件已被上传过");
@@ -167,16 +168,18 @@ public class LibTdlService {
                             result.setMsg("上传失败，库不存在");
                             return result;
                     }
+                    
+                    
                     // 构件库比其他临时库多一个预览图字段（排除页面组件）
-                    if (bucketLibType.equals(BucketLibType.PAGELOGICCOMP_BUCKET)
-                            || bucketLibType.equals(BucketLibType.BUSILOGICCOMP_BUCKET) || bucketLibType.equals(BucketLibType.SERVCOMP_BUCKET)) {
+//                    if (bucketLibType.equals(BucketLibType.PAGELOGICCOMP_BUCKET)
+//                            || bucketLibType.equals(BucketLibType.BUSILOGICCOMP_BUCKET) || bucketLibType.equals(BucketLibType.SERVCOMP_BUCKET)) {
                         // 将上传的图片文件转换为字节数组
                         byte[] imageBytes = compImg.getBytes();
                         // 将字节数组进行 Base64 编码
                         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
                         String imgString = "data:image/png;base64," + base64Image;
                         libTdl.setCompImg(imgString);
-                    }
+//                    }
                     libTdl.setId(IdUtil.getSnowflakeNextIdStr());
                     libTdl.setOrgFile(fileName);
                     libTdl.setIsDeal("N");

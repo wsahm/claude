@@ -1882,10 +1882,10 @@ public class AnalysisResService {
 			compPage.setPageInfo(JSONUtil.parse(compViewTool).toString());
 			compPage.setPageId(compViewTool.getId());
 			compPage.setParentId(compViewTool.getParentId());
-			// TODO code为空，以后需要处理
+			//  这个实际传的是物资编码值，不会为空
 			String pageCode = compViewTool.getCode();
 			if (CharSequenceUtil.isEmpty(pageCode)) {
-				pageCode = compViewTool.getId();
+				throw new RuntimeException("物资编码为空");
 			}
 			
 			compPage.setPageCode(pageCode);

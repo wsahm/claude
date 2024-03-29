@@ -1,5 +1,7 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import java.util.List;
+
 import lombok.Data;
 
 /**
@@ -22,6 +24,8 @@ public class TreeData {
     private String stype;
     private Integer sequence;
     private Integer count;
+    
+    private List<TreeData> children;
 
 }
 

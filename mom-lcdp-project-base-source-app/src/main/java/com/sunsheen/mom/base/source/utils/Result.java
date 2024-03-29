@@ -1,21 +1,24 @@
 package com.sunsheen.mom.base.source.utils;
 
 import cn.hutool.http.HttpStatus;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * @author xiangwei
  */
 @Builder
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Result {
-    private Integer code;
+	@Builder.Default
+    private Integer code = HttpStatus.HTTP_OK;
     private String msg;
     private Object data;
-
-    public Result() {
-    }
+    private Integer count;
 
     public Result(Integer code, String msg, Object data) {
         this.code = code;
