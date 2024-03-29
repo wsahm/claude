@@ -146,6 +146,7 @@ public class SceneServiceImpl implements SceneService {
             source.setArguments(sceneDto.getArguments());
 
             SceneFlowMetadata sceneFlowMetadata = sceneDto.getBizFlow();
+            //下载基础资源库的场景
             flowSource(sceneFlowMetadata, projectName);
             source.setBizFlow(sceneFlowMetadata);
             source.setFlow(new HashMap<>());
@@ -205,6 +206,7 @@ public class SceneServiceImpl implements SceneService {
             //从备份文件覆盖损坏的文件
             FileUtil.copy(bakPath, path, true);
             FileUtil.del(bakPath);
+            e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
         }
     }
