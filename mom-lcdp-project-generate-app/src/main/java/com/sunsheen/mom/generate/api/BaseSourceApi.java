@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -29,6 +30,9 @@ public interface BaseSourceApi {
                                                                            @RequestParam(value = "domainType", required = false) String domainType,
                                                                            @RequestParam(value = "onlyDomain", required = false) String onlyDomain);
 
+    @GetMapping("/api/scene/tree")
+    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromScene(@RequestBody SceneTreeConditionDto sceneTreeConditionDto);
+    
     @PostMapping("/objectLib/selectObjectLib")
     @Headers("Accept: application/json")
     ResponseEntity<BaseSourceResponse<SelectObjectLibDto>> selectObjectLib(@RequestBody SelectObjectLibRequestDto selectObjectLibRequestDto);

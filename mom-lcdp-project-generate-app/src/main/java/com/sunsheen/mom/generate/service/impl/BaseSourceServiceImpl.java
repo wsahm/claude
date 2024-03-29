@@ -10,6 +10,7 @@ import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
 import com.sunsheen.mom.generate.service.BaseSourceService;
 import org.springframework.http.ResponseEntity;
@@ -108,4 +109,14 @@ public class BaseSourceServiceImpl implements BaseSourceService {
         List<Maven> list = result.getBody().getData();
         return Restful.builder().msg("获取坐标信息成功!").data(list).build();
     }
+
+	@Override
+	public Restful treeFromScene(String condition, String typeCode, boolean isAll) {
+		SceneTreeConditionDto sceneTreeConditionDto = new SceneTreeConditionDto();
+		sceneTreeConditionDto.setCondition(condition);
+		sceneTreeConditionDto.setTypeCode(typeCode);
+		sceneTreeConditionDto.setFromScene(isAll);
+		ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> result = baseSourceApi.treeFromScene(sceneTreeConditionDto);
+		return Restful.builder().msg("获取场景信息成功!").data(result).build();
+	}
 }

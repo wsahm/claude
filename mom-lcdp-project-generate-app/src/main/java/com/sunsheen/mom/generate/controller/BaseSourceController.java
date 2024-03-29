@@ -32,9 +32,19 @@ public class BaseSourceController {
     @GetMapping("domain/tree")
     public Restful treeFromDomain(@RequestParam(value = "condition", required = false) String condition,
                                   @RequestParam(value = "fromScene", required = false) String fromScene,
-                                  @RequestParam(value = "domainType", required = false) String domainType) {
+                                  @RequestParam(value = "domainType", required = false) String domainType,
+                                  @RequestParam(value = "isAll", required = false) boolean isAll) {
         return baseSourceService.treeFromDomain(condition, fromScene, domainType);
     }
+    
+    @Operation(summary = "获取场景细腻信息")
+    @GetMapping("scene/tree")
+    public Restful treeFromScene(@RequestParam(value = "condition", required = false) String condition,
+                                  @RequestParam(value = "typeCode", required = false) String typeCode,
+                                  @RequestParam(value = "fromScene", required = false) boolean fromScene) {
+        return baseSourceService.treeFromScene(condition, typeCode, fromScene);
+    }
+    
 
     @Operation(summary = "获取对象库数据")
     @GetMapping("object")
