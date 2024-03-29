@@ -59,8 +59,8 @@ logging:
         mom:
           base:
             source: 
-              #dao: info
-              dao: debug
+              dao: info
+              #dao: debug
 
 mom:
   base:

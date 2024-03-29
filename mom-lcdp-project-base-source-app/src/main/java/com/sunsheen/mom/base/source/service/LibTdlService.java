@@ -174,11 +174,14 @@ public class LibTdlService {
 //                    if (bucketLibType.equals(BucketLibType.PAGELOGICCOMP_BUCKET)
 //                            || bucketLibType.equals(BucketLibType.BUSILOGICCOMP_BUCKET) || bucketLibType.equals(BucketLibType.SERVCOMP_BUCKET)) {
                         // 将上传的图片文件转换为字节数组
-                        byte[] imageBytes = compImg.getBytes();
+                    if (compImg != null) {
+                    	byte[] imageBytes = compImg.getBytes();
                         // 将字节数组进行 Base64 编码
                         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
                         String imgString = "data:image/png;base64," + base64Image;
                         libTdl.setCompImg(imgString);
+                    }
+                        
 //                    }
                     libTdl.setId(IdUtil.getSnowflakeNextIdStr());
                     libTdl.setOrgFile(fileName);

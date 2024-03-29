@@ -1,11 +1,20 @@
 package com.sunsheen.mom.base.source.controller;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
+import cn.hutool.json.JSONUtil;
+
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
+import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
+import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
+import com.sunsheen.mom.base.source.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
 import com.sunsheen.mom.base.source.utils.Result;
 
@@ -24,6 +33,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
+import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,13 +48,10 @@ public class DownloadController {
 	private CommonParameterCfg parameterCfg;
 	@Autowired
 	private DownLoadService downLoadService;
-	private Result result;
-
+	
 	@Autowired
-	private DataSourceTransactionManager transactionManager;
-
-	private DefaultTransactionDefinition transactionDefinition;
-	private TransactionStatus transactionStatus;
+	private DomainMapper domainMapper;
+	private Result result;
 
 	private final static String ZIP_SUFFIX = ".hpk";
 
@@ -78,36 +85,52 @@ public class DownloadController {
 			// 每一层树添加并修改文件名中的时间戳
 //            downLoadService.addTimeMillsToCodeOrStorePath(treeDataList,millsToCodeMap);
 			// 文件路径不存在则创建路径
-			File filepath = new File(parameterCfg.getAnalysisTmpPath());
-			if (!filepath.exists()) {
-				filepath.mkdirs();
-			}
+			File filepath = FileUtil.mkdir(parameterCfg.getAnalysisTmpPath());
+			
 			File tempFile = File.createTempFile(fileName.substring(0, fileName.length() - 11), ZIP_SUFFIX, filepath);
 			// 往临时文件里面压缩
 			File downFile = downLoadService.getZipFilesFis(treeDataList, millsToCodeMap, tempFile);
+			if (fileName.split("/").length > 0) {
+				String directoryPath = FileUtil
+						.mkdir(Paths.get(filepath.getAbsolutePath(), fileName.split("/")[0]).toFile())
+						.getAbsolutePath();
+				File file = ZipUtil.unzip(downFile);
+
+				File[] sonFiles = FileUtil.ls(file.getAbsolutePath());
+				for (File sonFile : sonFiles) {
+					FileUtil.copy(sonFile, Paths.get(directoryPath, sonFile.getName()).toFile(), false);
+				}
+				String sceneName = directoryPath.substring(directoryPath.lastIndexOf(File.separator));
+				// 遍历组装domain.info
+				String content = FileUtil.readString(Paths.get(directoryPath, sceneName, fileName).toString(), CharsetUtil.CHARSET_UTF_8);
+				SceneMetadata sceneMetadata = JSONUtil.toBean(content, SceneMetadata.class);
+				Map<String, DomainMetadata> domainMetaJson = findDomainMetadataById(sceneMetadata.getReference().getBelong());
+				FileUtil.writeString(JSONUtil.parseObj(domainMetaJson).toString(), Paths.get(directoryPath, sceneName, "domain.domn.info").toFile(), CharsetUtil.CHARSET_UTF_8);
+				downFile = ZipUtil.zip(directoryPath);
+				FileUtil.del(file);
+				FileUtil.del(directoryPath);
+				//FileUtil.del(filePath);
+			}
 
 //        File downFile=downLoadService.getZipFis(fileName,resType);
 			// 向上的目录
 			FileInputStream fis = new FileInputStream(downFile);
-			fileName = fileName.substring(fileName.lastIndexOf("/") + 1, fileName.length() - 10)
-					+ downFile.getName().substring(downFile.getName().length() - 4);
-
+//			fileName = fileName.substring(fileName.lastIndexOf("/") + 1, fileName.length() - 10)
+//					+ downFile.getName().substring(downFile.getName().length() - 4);
+			fileName = downFile.getName().replace(".zip", ".hpk");
+			//FileUtil.del(downFile)
 			response.setContentType("application/octet-stream");
 			response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileName, "UTF-8"));
 			IOUtils.copy(fis, response.getOutputStream());
 			fis.close();
 			FileUtil.del(tempFile);
 			response.getOutputStream().close();
-			// 手动事务管理
-			transactionDefinition = new DefaultTransactionDefinition();
-			// 创建新的事务
-			transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
-			transactionStatus = transactionManager.getTransaction(transactionDefinition);
+			FileUtil.del(downFile);
+			
 			downLoadService.downLoadCnt(id, resType);
-			transactionManager.commit(transactionStatus);
+			
 		} catch (Exception e) {
 			e.printStackTrace();
-			transactionManager.rollback(transactionStatus);
 			if (e.getMessage().contains("The specified key does not exist.")) {
 				result.setErr("资源不存在，请检查或联系管理员");
 			} else {
@@ -119,6 +142,49 @@ public class DownloadController {
 			writer.close();
 
 		}
+	}
+
+	/**
+	 * @param belong
+	 * @return
+	 */
+	private Map<String, DomainMetadata> findDomainMetadataById(String belong) {
+		if (CharSequenceUtil.isEmpty(belong)) {
+			return new HashMap<>();
+		}
+		Map<String, DomainMetadata> result = new HashMap<>();
+		Domain domain = domainMapper.getDomainInfoById(belong);
+		if (domain == null || CharSequenceUtil.isEmpty(domain.getDomnId())) {
+			return result;
+		}
+		DomainMetadata domainMetadata = convertDomainToMetadata(domain);
+		result.put(domain.getDomnCode(), domainMetadata);
+		result.putAll(findDomainMetadataById(domain.getParDomnId()));
+		return result;
+	}
+
+	/**
+	 * @param domain
+	 * @return
+	 */
+	private DomainMetadata convertDomainToMetadata(Domain domain) {
+		DomainMetadata domainMetadata = new DomainMetadata();
+		DomainMetadata.Meta meta = new DomainMetadata.Meta();
+		DomainMetadata.Reference reference = new DomainMetadata.Reference();
+		//DomainMetadata.Source source = new DomainMetadata.Source();
+		Domain parentDomain = domainMapper.getDomainInfoById(domain.getParDomnId());
+		
+		meta.setCode(domain.getDomnCode());
+		meta.setName(domain.getDomnName());
+		meta.setVersion(domain.getVersion());
+		meta.setDescribe(domain.getDomnDesc());
+		if (parentDomain != null && CharSequenceUtil.isNotEmpty(parentDomain.getDomnCode())) {
+			reference.setBelong(parentDomain.getDomnCode());
+		}
+		
+		domainMetadata.setMeta(meta);
+		domainMetadata.setReference(reference);
+		return domainMetadata;
 	}
 
 }
