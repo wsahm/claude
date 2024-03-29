@@ -90,8 +90,9 @@ public class DownloadController {
 			File tempFile = File.createTempFile(fileName.substring(0, fileName.length() - 11), ZIP_SUFFIX, filepath);
 			// 往临时文件里面压缩
 			File downFile = downLoadService.getZipFilesFis(treeDataList, millsToCodeMap, tempFile);
+			String directoryPath = null;
 			if (fileName.split("/").length > 0) {
-				String directoryPath = FileUtil
+				directoryPath = FileUtil
 						.mkdir(Paths.get(filepath.getAbsolutePath(), fileName.split("/")[0]).toFile())
 						.getAbsolutePath();
 				File file = ZipUtil.unzip(downFile);
@@ -106,19 +107,13 @@ public class DownloadController {
 				SceneMetadata sceneMetadata = JSONUtil.toBean(content, SceneMetadata.class);
 				Map<String, DomainMetadata> domainMetaJson = findDomainMetadataById(sceneMetadata.getReference().getBelong());
 				FileUtil.writeString(JSONUtil.parseObj(domainMetaJson).toString(), Paths.get(directoryPath, sceneName, "domain.domn.info").toFile(), CharsetUtil.CHARSET_UTF_8);
-				downFile = ZipUtil.zip(Paths.get(directoryPath, sceneName).toString());
+				downFile = ZipUtil.zip(Paths.get(directoryPath, sceneName).toFile());
 				FileUtil.del(file);
-				FileUtil.del(directoryPath);
-				//FileUtil.del(filePath);
 			}
 
-//        File downFile=downLoadService.getZipFis(fileName,resType);
 			// 向上的目录
 			FileInputStream fis = new FileInputStream(downFile);
-//			fileName = fileName.substring(fileName.lastIndexOf("/") + 1, fileName.length() - 10)
-//					+ downFile.getName().substring(downFile.getName().length() - 4);
 			fileName = downFile.getName().replace(".zip", ".hpk");
-			//FileUtil.del(downFile)
 			response.setContentType("application/octet-stream");
 			response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileName, "UTF-8"));
 			IOUtils.copy(fis, response.getOutputStream());
@@ -126,6 +121,10 @@ public class DownloadController {
 			FileUtil.del(tempFile);
 			response.getOutputStream().close();
 			FileUtil.del(downFile);
+			if (CharSequenceUtil.isNotEmpty(directoryPath)) {
+				FileUtil.del(directoryPath);
+			}
+				
 			
 			downLoadService.downLoadCnt(id, resType);
 			
