@@ -135,11 +135,8 @@ public class SceneServiceImpl implements SceneService {
         String code = sceneSaveDto.getCode();
         SceneDto sceneDto = sceneSaveDto.getScene();
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toString();
-        //文件备份,错误时回滚使用
-        String bakPath = path + ProjectConstants.DOT_TMP;
-        FileUtil.copy(path, bakPath, true);
+        String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         try {
-            String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             //组装source
             SceneMetadata.Source source = sceneMetadata.getSource();
@@ -195,17 +192,14 @@ public class SceneServiceImpl implements SceneService {
             sendTask(projectName, sceneMetadata.getSource());
             //添加hkdas虚服务
             addDasService(projectName, sceneMetadata.getSource());
-            //删除备份
-            FileUtil.del(bakPath);
             // 如果物质编码更新了,那么同步更新iam权限组
             if (!newCode.equals(code)) {
                 updIamPermissionGroupCode(projectName, code, newCode);
             }
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
-            //从备份文件覆盖损坏的文件
-            FileUtil.copy(bakPath, path, true);
-            FileUtil.del(bakPath);
+            //如果出现报错,直接将未修改前的数据重新写入
+            FileUtil.writeString(text, path, CharsetUtil.CHARSET_UTF_8);
             e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
         }

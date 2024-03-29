@@ -34,220 +34,209 @@ import java.util.*;
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
 
-	private final static String DESCIP = "descip";
+    private final static String DESCIP = "descip";
 
-	private final static String DYNAMIC = "dynamic";
+    private final static String DYNAMIC = "dynamic";
 
-	private final GlobalProperties globalProperties;
+    private final GlobalProperties globalProperties;
 
-	private final TaskService taskService;
+    private final TaskService taskService;
 
-	private final String rootPath;
-	
-	private final IamApi iamApi;
+    private final String rootPath;
 
-	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi) {
-		this.globalProperties = globalProperties;
-		this.taskService = taskService;
-		this.rootPath = globalProperties.getProject().getRootPath();
-		this.iamApi = iamApi;
-	}
+    private final IamApi iamApi;
 
-	@Override
-	public Restful create(AddDto addDto) {
-		String projectName = addDto.getProjectName();
-		String name = addDto.getName();
-		String code = addDto.getCode();
-		// 新建场景单元的文件和文件夹
-		File file = ProjectUtil.createFile(rootPath, projectName, addDto.getParentCode(), code,
-				code + ProjectConstants.SUFFIX_UNIT_INFO);
-		// 将信息写入场景单元文件
-		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
-		long dateTime = DateUtil.current();
-		meta.setVersion("1.0");
-		meta.setCreateTime(dateTime);
-		meta.setUpdateTime(dateTime);
-		SceneUnitMetadata.Reference reference = new SceneUnitMetadata.Reference();
-		reference.setBelong(addDto.getParentCode());
-		SceneUnitMetadata sn = new SceneUnitMetadata();
-		sn.setMeta(meta);
-		sn.setReference(reference);
-		sn.setSource(new SceneUnitMetadata.Source());
-		FileUtil.writeString(JSON.toJSONString(sn), file, CharsetUtil.CHARSET_UTF_8);
-		// 写入.oml文件
-		OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
-		return Restful.builder().msg("场景单元[" + name + "]新建成功").data(addDto).build();
-	}
+    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi) {
+        this.globalProperties = globalProperties;
+        this.taskService = taskService;
+        this.rootPath = globalProperties.getProject().getRootPath();
+        this.iamApi = iamApi;
+    }
 
-	@Override
-	public Restful delete(String projectName, String code) {
-		OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, code);
-		String sceneCode = ref.getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code).toFile();
-		// 删文件
-		FileUtil.del(file);
-		// 删除.oml文件内容
-		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
-		// 删除IAM中可能的权限
-		deleteIamPermission(codeList);
-		return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
-	}
+    @Override
+    public Restful create(AddDto addDto) {
+        String projectName = addDto.getProjectName();
+        String name = addDto.getName();
+        String code = addDto.getCode();
+        // 新建场景单元的文件和文件夹
+        File file = ProjectUtil.createFile(rootPath, projectName, addDto.getParentCode(), code, code + ProjectConstants.SUFFIX_UNIT_INFO);
+        // 将信息写入场景单元文件
+        BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
+        long dateTime = DateUtil.current();
+        meta.setVersion("1.0");
+        meta.setCreateTime(dateTime);
+        meta.setUpdateTime(dateTime);
+        SceneUnitMetadata.Reference reference = new SceneUnitMetadata.Reference();
+        reference.setBelong(addDto.getParentCode());
+        SceneUnitMetadata sn = new SceneUnitMetadata();
+        sn.setMeta(meta);
+        sn.setReference(reference);
+        sn.setSource(new SceneUnitMetadata.Source());
+        FileUtil.writeString(JSON.toJSONString(sn), file, CharsetUtil.CHARSET_UTF_8);
+        // 写入.oml文件
+        OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+        return Restful.builder().msg("场景单元[" + name + "]新建成功").data(addDto).build();
+    }
 
-	@Override
-	public Restful save(SceneUnitSaveDto sceneUnitSaveDto) {
-		String projectName = sceneUnitSaveDto.getProjectName();
-		String code = sceneUnitSaveDto.getCode();
-		SceneUnitDto sceneUnit = sceneUnitSaveDto.getSceneUnit();
-		String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
-		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code,
-				code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
-		// 文件备份,错误时回滚使用
-		String bakPath = path + ProjectConstants.DOT_TMP;
-		FileUtil.copy(path, bakPath, true);
-		try {
-			String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
-			SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
-			// 组装source
-			SceneUnitMetadata.Source source = unit.getSource();
-			source.setFlow(sceneUnit.getFlow());
-			source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
-			source.setMainBizObject(sceneUnit.getMainBizObject());
-			// 修改子集数据
-			updSubObjectData(projectName, source.getFlowData());
-			// 从source中读取出来解析完放入ref
-			SceneUnitMetadata.Reference reference = unit.getReference();
-			if (source.getMainBizObject() != null) {
-				reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
-			}
-			// 修改元数据
-			BaseMetadata.Meta meta = unit.getMeta();
-			meta.setName(sceneUnit.getName());
-			meta.setDescribe(sceneUnit.getDescribe());
-			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
-			// 通知任务面板
-			sendTask(projectName, unit.getSource());
-			// 天假HKDAS虚服务
-			addDasService(projectName, unit.getSource());
-			// 删除备份文件
-			FileUtil.del(bakPath);
-			return Restful.builder().msg("场景保存成功").build();
-		} catch (RuntimeException e) {
-			// 从备份文件覆盖损坏的文件
-			FileUtil.copy(bakPath, path, true);
-			FileUtil.del(bakPath);
-			throw new SceneUnitException(e.getMessage(), e.fillInStackTrace());
-		}
-	}
+    @Override
+    public Restful delete(String projectName, String code) {
+        OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, code);
+        String sceneCode = ref.getBelong();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code).toFile();
+        // 删文件
+        FileUtil.del(file);
+        // 删除.oml文件内容
+        List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
+        // 删除IAM中可能的权限
+        deleteIamPermission(codeList);
+        return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
+    }
 
-	/**
-	 * @param codeList
-	 */
-	private void deleteIamPermission(List<String> codeList) {
-		if (CollUtil.isEmpty(codeList)) {
-			return ;
-		}
-		for (String code: codeList) {
-			if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-				iamApi.delPermissions(code);
-			}
-		}
+    @Override
+    public Restful save(SceneUnitSaveDto sceneUnitSaveDto) {
+        String projectName = sceneUnitSaveDto.getProjectName();
+        String code = sceneUnitSaveDto.getCode();
+        SceneUnitDto sceneUnit = sceneUnitSaveDto.getSceneUnit();
+        String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
+        String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
+        try {
+            SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
+            // 组装source
+            SceneUnitMetadata.Source source = unit.getSource();
+            source.setFlow(sceneUnit.getFlow());
+            source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
+            source.setMainBizObject(sceneUnit.getMainBizObject());
+            // 修改子集数据
+            updSubObjectData(projectName, source.getFlowData());
+            // 从source中读取出来解析完放入ref
+            SceneUnitMetadata.Reference reference = unit.getReference();
+            if (source.getMainBizObject() != null) {
+                reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
+            }
+            // 修改元数据
+            BaseMetadata.Meta meta = unit.getMeta();
+            meta.setName(sceneUnit.getName());
+            meta.setDescribe(sceneUnit.getDescribe());
+            FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
+            // 通知任务面板
+            sendTask(projectName, unit.getSource());
+            // 天假HKDAS虚服务
+            addDasService(projectName, unit.getSource());
+            return Restful.builder().msg("场景保存成功").build();
+        } catch (RuntimeException e) {
+            // 直接将未修改前的数据重新写入文件
+            FileUtil.writeString(text, path, CharsetUtil.CHARSET_UTF_8);
+            e.printStackTrace();
+            throw new SceneUnitException(e.getMessage(), e.fillInStackTrace());
+        }
+    }
 
-	}
+    /**
+     * @param codeList
+     */
+    private void deleteIamPermission(List<String> codeList) {
+        if (CollUtil.isEmpty(codeList)) {
+            return;
+        }
+        for (String code : codeList) {
+            if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                iamApi.delPermissions(code);
+            }
+        }
 
-	private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
-		if (CollUtil.isEmpty(flowDataMetadataMap)) {
-			return;
-		}
-		String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-		for (String key : flowDataMetadataMap.keySet()) {
-			FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
-			if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-				// 更改场景单元
-				String unit = OmlUtil.findBelong(rootPath, projectName, key);
-				String scene = OmlUtil.findBelong(rootPath, projectName, unit);
-				File page = Paths.get(biz, scene, unit, key + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
-				String text = FileUtil.readString(page, CharsetUtil.CHARSET_UTF_8);
-				PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
-				PageMetadata.Reference reference = pageMetadata.getReference();
-				reference.setObjectData(flowDataMetadata);
-				FileUtil.writeString(JSON.toJSONString(pageMetadata), page, CharsetUtil.CHARSET_UTF_8);
-			}
-		}
-	}
+    }
 
-	private void addDasService(String projectName, SceneUnitMetadata.Source source) {
-		String gatewayUrl = globalProperties.getGateway().getUrl();
-		Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
-			flowDataMetadata.getService().forEach(service -> {
-				String code = service.getCode();
-				Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-						ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
-				ServiceMetadata serviceMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(path,
-						ServiceMetadata.class);
-				String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
-				Map<String, String> params = new HashMap<>();
-				params.put(DESCIP, serviceMetadata.getMeta().getName());
-				HttpUtil.post(httpAddr, JSON.toJSONString(params));
-			});
-		});
-	}
+    private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
+        if (CollUtil.isEmpty(flowDataMetadataMap)) {
+            return;
+        }
+        String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        for (String key : flowDataMetadataMap.keySet()) {
+            FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+            if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                // 更改场景单元
+                String unit = OmlUtil.findBelong(rootPath, projectName, key);
+                String scene = OmlUtil.findBelong(rootPath, projectName, unit);
+                File page = Paths.get(biz, scene, unit, key + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+                String text = FileUtil.readString(page, CharsetUtil.CHARSET_UTF_8);
+                PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
+                PageMetadata.Reference reference = pageMetadata.getReference();
+                reference.setObjectData(flowDataMetadata);
+                FileUtil.writeString(JSON.toJSONString(pageMetadata), page, CharsetUtil.CHARSET_UTF_8);
+            }
+        }
+    }
 
-	private void sendTask(String projectName, SceneUnitMetadata.Source source) {
-		List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getFlowData())
-				.map(stringFlowDataMetadataMap -> {
-					List<FlowDataMetadata.Service> s1 = new ArrayList<>();
-					for (FlowDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
-						s1.addAll(flowDataMetadata.getService());
-					}
-					return s1;
-				}).orElse(new ArrayList<>());
+    private void addDasService(String projectName, SceneUnitMetadata.Source source) {
+        String gatewayUrl = globalProperties.getGateway().getUrl();
+        Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
+            flowDataMetadata.getService().forEach(service -> {
+                String code = service.getCode();
+                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
+                ServiceMetadata serviceMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(path, ServiceMetadata.class);
+                String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
+                Map<String, String> params = new HashMap<>();
+                params.put(DESCIP, serviceMetadata.getMeta().getName());
+                HttpUtil.post(httpAddr, JSON.toJSONString(params));
+            });
+        });
+    }
 
-		List<TaskDto> taskDtos = new ArrayList<>();
-		for (FlowDataMetadata.Service service : services) {
-			TaskDto taskDto = new TaskDto();
-			taskDto.setId(service.getCode());
-			taskDto.setTitle(service.getCode());
-			taskDto.setDescription(service.getType());
-			taskDto.setProjectName(projectName);
-			taskDtos.add(taskDto);
-		}
-		taskService.addTask(taskDtos);
-	}
+    private void sendTask(String projectName, SceneUnitMetadata.Source source) {
+        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getFlowData()).map(stringFlowDataMetadataMap -> {
+            List<FlowDataMetadata.Service> s1 = new ArrayList<>();
+            for (FlowDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
+                s1.addAll(flowDataMetadata.getService());
+            }
+            return s1;
+        }).orElse(new ArrayList<>());
 
-	@Override
-	public Restful get(String projectName, String code) {
-		String belong = OmlUtil.findBelong(rootPath, projectName, code);
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code,
-				code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
-		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-		SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
-		SceneUnitDto unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.class);
-		SceneUnitMetadata.Source source = unitMetadata.getSource();
-		unitDto.setFlow(source.getFlow());
-		unitDto.setMainBizObject(source.getMainBizObject());
-		unitDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
-		return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
-	}
+        List<TaskDto> taskDtos = new ArrayList<>();
+        for (FlowDataMetadata.Service service : services) {
+            TaskDto taskDto = new TaskDto();
+            taskDto.setId(service.getCode());
+            taskDto.setTitle(service.getCode());
+            taskDto.setDescription(service.getType());
+            taskDto.setProjectName(projectName);
+            taskDtos.add(taskDto);
+        }
+        taskService.addTask(taskDtos);
+    }
 
-	@Override
-	public Restful getRef(String projectName, String code) {
-		ReferenceVo referenceVo = new ReferenceVo();
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		for (String key : referenceMap.keySet()) {
-			OmlMetadata.Reference reference = referenceMap.get(key);
-			String belong = reference.getBelong();
-			if (belong.equals(code)) {
-				if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-					ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
-					view.setPageFlow(reference.getPageFlow());
-					referenceVo.getPage().add(view);
-				} else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
-					ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
-					referenceVo.getPageFlow().add(view);
-				}
-			}
-		}
-		return Restful.builder().msg("获取关系数据成功").data(referenceVo).build();
-	}
+    @Override
+    public Restful get(String projectName, String code) {
+        String belong = OmlUtil.findBelong(rootPath, projectName, code);
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+        SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
+        SceneUnitDto unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.class);
+        SceneUnitMetadata.Source source = unitMetadata.getSource();
+        unitDto.setFlow(source.getFlow());
+        unitDto.setMainBizObject(source.getMainBizObject());
+        unitDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
+        return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
+    }
+
+    @Override
+    public Restful getRef(String projectName, String code) {
+        ReferenceVo referenceVo = new ReferenceVo();
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        for (String key : referenceMap.keySet()) {
+            OmlMetadata.Reference reference = referenceMap.get(key);
+            String belong = reference.getBelong();
+            if (belong.equals(code)) {
+                if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
+                    view.setPageFlow(reference.getPageFlow());
+                    referenceVo.getPage().add(view);
+                } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
+                    referenceVo.getPageFlow().add(view);
+                }
+            }
+        }
+        return Restful.builder().msg("获取关系数据成功").data(referenceVo).build();
+    }
 }
