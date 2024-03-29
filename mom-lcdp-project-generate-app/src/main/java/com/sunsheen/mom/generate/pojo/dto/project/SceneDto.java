@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
+import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,6 +14,9 @@ import java.util.Map;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SceneDto {
+
+    @Schema(title = "来源")
+    private String original;
 
     @Schema(title = "物质编码")
     private String code;
@@ -38,10 +42,14 @@ public class SceneDto {
     @Schema(title = "主业务域")
     private Map<String, Object> mainBizDomain;
 
-    @Schema(title = "工作流")
+    @Schema(title = "业务活动图(新)")
+    private SceneFlowMetadata bizFlow;
+
+    @Schema(title = "业务活动图(旧)")
     private Map<String, Object> flow;
 
     @Schema(title = "主业务对象")
     private Map<String, Object> mainBizObject;
+
 
 }

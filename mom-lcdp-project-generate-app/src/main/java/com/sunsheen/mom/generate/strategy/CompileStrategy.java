@@ -3,11 +3,10 @@ package com.sunsheen.mom.generate.strategy;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -16,6 +15,13 @@ import java.util.List;
 public interface CompileStrategy<T extends BaseMetadata> {
 
     OmlMetadata.Reference compile(String path);
+
+    default List<BaseSourceDownload> downBaseSource(List<BaseSourceDownload> baseSourceDownloads) {
+        return null;
+    }
+
+    default void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
+    }
 
     default T getMetadata(String path, Class<T> clazz) {
         String content = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);

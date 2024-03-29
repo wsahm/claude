@@ -25,10 +25,10 @@ public interface BaseSourceApi {
     ResponseEntity<BaseSourceResponse<List<ComponentDto>>> compPageAll();
 
     @GetMapping("/api/tree/from/domn")
-    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", required = false) String condition,
-                                                                           @RequestParam(value = "fromScene", required = false) String fromScene,
-                                                                           @RequestParam(value = "domainType", required = false) String domainType,
-                                                                           @RequestParam(value = "onlyDomain", required = false) String onlyDomain);
+    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", defaultValue = "") String condition,
+                                                                           @RequestParam(value = "fromScene", defaultValue = "") String fromScene,
+                                                                           @RequestParam(value = "domainType", defaultValue = "") String domainType,
+                                                                           @RequestParam(value = "onlyDomain", defaultValue = "") String onlyDomain);
 
     @GetMapping("/api/scene/tree")
     ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromScene(@RequestBody SceneTreeConditionDto sceneTreeConditionDto);
