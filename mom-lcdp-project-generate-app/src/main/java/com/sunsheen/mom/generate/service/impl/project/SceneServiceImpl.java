@@ -14,9 +14,12 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
@@ -26,9 +29,11 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.TaskService;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.utils.*;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -61,13 +66,16 @@ public class SceneServiceImpl implements SceneService {
 
     private final IamApi iamApi;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, IamApi iamApi) {
+    private final CompileStrategy compileStrategy;
+
+    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.sceneCodeStrategy = sceneCodeStrategy;
         this.iamApi = iamApi;
+        this.compileStrategy = compileStrategy;
     }
 
 
@@ -127,16 +135,18 @@ public class SceneServiceImpl implements SceneService {
         String code = sceneSaveDto.getCode();
         SceneDto sceneDto = sceneSaveDto.getScene();
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toString();
-        //文件备份,错误时回滚使用
-        String bakPath = path + ProjectConstants.DOT_TMP;
-        FileUtil.copy(path, bakPath, true);
+        String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         try {
-            String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             //组装source
             SceneMetadata.Source source = sceneMetadata.getSource();
             source.setArguments(sceneDto.getArguments());
-            source.setFlow(sceneDto.getFlow());
+
+            SceneFlowMetadata sceneFlowMetadata = sceneDto.getBizFlow();
+            //下载基础资源库的场景
+            flowSource(sceneFlowMetadata, projectName);
+            source.setBizFlow(sceneFlowMetadata);
+            source.setFlow(new HashMap<>());
             source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneDto.getFlowData()));
             source.setPreScene(sceneDto.getPreScene());
             source.setAssociateDomain(sceneDto.getAssociateDomain());
@@ -182,19 +192,43 @@ public class SceneServiceImpl implements SceneService {
             sendTask(projectName, sceneMetadata.getSource());
             //添加hkdas虚服务
             addDasService(projectName, sceneMetadata.getSource());
-            //删除备份
-            FileUtil.del(bakPath);
             // 如果物质编码更新了,那么同步更新iam权限组
             if (!newCode.equals(code)) {
                 updIamPermissionGroupCode(projectName, code, newCode);
             }
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
-            //从备份文件覆盖损坏的文件
-            FileUtil.copy(bakPath, path, true);
-            FileUtil.del(bakPath);
+            //如果出现报错,直接将未修改前的数据重新写入
+            FileUtil.writeString(text, path, CharsetUtil.CHARSET_UTF_8);
+            e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
         }
+    }
+
+    /**
+     * 从基础资源库下载场景
+     */
+    private void flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName) {
+        Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
+        List<BaseSourceDownload> baseSourceDownloads = new ArrayList<>();
+        for (String key : nodeMap.keySet()) {
+            SceneFlowMetadata.Node node = nodeMap.get(key);
+            String original = node.getOriginal();
+            if (StrUtil.isNotEmpty(original) && OriginalEnums.base_source.name().equals(original)) {
+                //组装基础资源库下载数据
+                SceneFlowMetadata.Parameter parameter = node.getParameter();
+                BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
+                baseSourceDownload.setId(parameter.getId());
+                baseSourceDownload.setSourceCode(parameter.getCode());
+                baseSourceDownload.setSourceVersion(parameter.getCode());
+                baseSourceDownload.setSourceType(parameter.getType());
+                baseSourceDownloads.add(baseSourceDownload);
+            }
+        }
+        //下载基础资源
+        List<BaseSourceDownload> bsd = compileStrategy.downBaseSource(baseSourceDownloads);
+        //加载场景
+        compileStrategy.loadScene(bsd, projectName);
     }
 
     private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
@@ -294,10 +328,10 @@ public class SceneServiceImpl implements SceneService {
                 // 删权限组
                 iamApi.delPermissionGroup(projectName, key);
             } else if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-				// 删权限
-            	iamApi.delPermissions(key);
-			}
-            
+                // 删权限
+                iamApi.delPermissions(key);
+            }
+
         }
         return Restful.builder().msg("场景[" + code + "]删除成功").build();
     }
@@ -313,6 +347,7 @@ public class SceneServiceImpl implements SceneService {
         SceneDto sceneDto = BeanUtil.copyProperties(sceneMetadata.getMeta(), SceneDto.class);
         SceneMetadata.Source source = Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source());
         sceneDto.setFlow(source.getFlow());
+        sceneDto.setBizFlow(source.getBizFlow());
         sceneDto.setArguments(source.getArguments());
         sceneDto.setPreScene(source.getPreScene());
         sceneDto.setAssociateDomain(source.getAssociateDomain());

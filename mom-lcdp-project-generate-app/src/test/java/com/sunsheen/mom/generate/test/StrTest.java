@@ -15,6 +15,14 @@ import java.util.Map;
 public class StrTest {
 
     @Test
+    public void replace() {
+        String aaa = "";
+        aaa = aaa.replaceAll("//", "");
+        System.out.println(aaa);
+    }
+
+
+    @Test
     public void forEach() {
         int a = 65;
         int b = 0;

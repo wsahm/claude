@@ -32,20 +32,26 @@
                   "files": []
                 },
                 {
-				  "code": "system",
+                  "code": "system",
                   "name": "系统配置",
                   "directories": [],
                   "files": [
-					  {
-						  "code": "login.page.info",
-						  "name": "登录页面"
-					  },
-					  {
-						  "code": "system.json",
-						  "name": "系统模板描述问题"
-					  }
-				  ]
-				}
+                    {
+                      "code": "login.page.info",
+                      "name": "登录页面"
+                    },
+                    {
+                      "code": "system.json",
+                      "name": "系统模板描述问题"
+                    }
+                  ]
+                },
+                {
+                  "code": "story",
+                  "name": "故事地图",
+                  "directories": [],
+                  "files": []
+                }
               ],
               "files": [
                 {

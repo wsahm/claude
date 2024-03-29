@@ -34,9 +34,7 @@ public class FileServerConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/" + globalProperties.getFileServer().FILE_SERVER_CONTEXT + "/**")
-                .addResourceLocations("file:" + globalProperties.getFileServer()
-                        .getStorePath(globalProperties.getFileServer().BUCKET));
+        registry.addResourceHandler("/" + globalProperties.getFileServer().FILE_SERVER_CONTEXT + "/**").addResourceLocations("file:" + globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().BUCKET));
     }
 
     @PostConstruct
@@ -53,6 +51,10 @@ public class FileServerConfig implements WebMvcConfigurer {
             throw new NullPointerException("Path is null");
         }
 
+        if (!Paths.get(iconLibraryPath).toFile().exists()) {
+            FileUtil.mkdir(iconLibraryPath);
+        }
+
         for (String iconName : iconNames) {
             // 去除空格等
             iconName = iconName.trim();
@@ -62,11 +64,8 @@ public class FileServerConfig implements WebMvcConfigurer {
                 // 存在跳过，不覆盖，节省性能
                 continue;
             }
-            iconFile = FileUtil.touch(iconFile);
-            try (InputStream iconInputStream = ResourceUtil
-                    .getStream(ProjectConstants.ICON_LIBRARY_PATH + iconName);
-                 OutputStream out = new FileOutputStream(iconFile);) {
-                IoUtil.copy(iconInputStream, out);
+            try (InputStream iconInputStream = ResourceUtil.getStream(ProjectConstants.ICON_LIBRARY_PATH + iconName);) {
+                FileUtil.writeFromStream(iconInputStream, iconFile);
             }
         }
 
@@ -76,9 +75,7 @@ public class FileServerConfig implements WebMvcConfigurer {
         if (StrUtil.isEmpty(endpointHost)) {
             StringBuffer url = new StringBuffer();
             if (StrUtil.isEmpty(endpointHost)) {
-                url.append("http").append("://").append(NetUtil.getLocalhostStr()).append(":")
-                        .append(serverProperties.getPort()).append(serverProperties.getServlet().getContextPath())
-                        .append("/").append(globalProperties.getFileServer().FILE_SERVER_CONTEXT).append("/");
+                url.append("http").append("://").append(NetUtil.getLocalhostStr()).append(":").append(serverProperties.getPort()).append(serverProperties.getServlet().getContextPath()).append("/").append(globalProperties.getFileServer().FILE_SERVER_CONTEXT).append("/");
             } else {
                 url.append(endpointHost);
             }

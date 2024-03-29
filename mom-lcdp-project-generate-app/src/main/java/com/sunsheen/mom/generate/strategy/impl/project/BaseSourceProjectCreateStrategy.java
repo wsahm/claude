@@ -12,6 +12,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -21,6 +22,7 @@ import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
+    private final CompileStrategy compileStrategy;
+
     private final ApplicationContext applicationContext;
 
     private final GlobalProperties globalProperties;
@@ -59,7 +63,9 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
                                            RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
-                                           JenkinsService jenkinsService, BaseSourceApi baseSourceApi, IamApi iamApi) {
+                                           JenkinsService jenkinsService, BaseSourceApi baseSourceApi, IamApi iamApi,
+                                           @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
+
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
@@ -68,6 +74,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         this.jenkinsService = jenkinsService;
         this.baseSourceApi = baseSourceApi;
         this.iamApi = iamApi;
+        this.compileStrategy = compileStrategy;
     }
 
     @Override
@@ -75,11 +82,12 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         ProjectBaseSourceMetadata projectBaseSourceMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSourceMetadata.class);
         String projectName = projectBaseSourceMetadata.getProjectName();
         // 下载所选择的基础资源
-        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
+//        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
+        List<BaseSourceDownload> baseSourceDownloads = compileStrategy.downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
         // 创建工程结构
         createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSourceMetadata);
         // 加载导入的场景
-        loadScene(baseSourceDownloads, projectName);
+        compileStrategy.loadScene(baseSourceDownloads, projectName);
         // 将创建工程信息写入 ~/.business/.project文件下
         ProjectUtil.writeDotProject(rootPath, projectBaseSourceMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
