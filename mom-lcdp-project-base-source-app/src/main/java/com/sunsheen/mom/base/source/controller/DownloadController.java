@@ -106,7 +106,7 @@ public class DownloadController {
 				SceneMetadata sceneMetadata = JSONUtil.toBean(content, SceneMetadata.class);
 				Map<String, DomainMetadata> domainMetaJson = findDomainMetadataById(sceneMetadata.getReference().getBelong());
 				FileUtil.writeString(JSONUtil.parseObj(domainMetaJson).toString(), Paths.get(directoryPath, sceneName, "domain.domn.info").toFile(), CharsetUtil.CHARSET_UTF_8);
-				downFile = ZipUtil.zip(directoryPath);
+				downFile = ZipUtil.zip(Paths.get(directoryPath, sceneName).toString());
 				FileUtil.del(file);
 				FileUtil.del(directoryPath);
 				//FileUtil.del(filePath);
