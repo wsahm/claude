@@ -6,6 +6,7 @@ import com.sunsheen.mom.generate.pojo.dto.story.StoryDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.StoryMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.StoryService;
+import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import org.springframework.stereotype.Service;
 
@@ -19,13 +20,16 @@ public class StoryServiceImpl implements StoryService {
 
     private final GlobalProperties globalProperties;
 
+    private final TaskService taskService;
+
     private final static String STORY_INFO = "story.info";
 
     private final String rootPath;
 
-    public StoryServiceImpl(GlobalProperties globalProperties) {
+    public StoryServiceImpl(GlobalProperties globalProperties, TaskService taskService) {
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.taskService = taskService;
     }
 
 
@@ -38,6 +42,11 @@ public class StoryServiceImpl implements StoryService {
         }
         Path path = Paths.get(projectFile.getAbsolutePath(), STORY_INFO);
         FileUtil.writeString(storyDto.getStories(), path);
+
+        //通知任务面板
+        
+//        taskService.addTask(taskDtos);
+
         return Restful.builder().msg("故事地图保存成功").build();
     }
 
