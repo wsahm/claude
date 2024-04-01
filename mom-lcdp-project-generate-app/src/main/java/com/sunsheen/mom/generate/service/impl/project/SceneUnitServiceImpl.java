@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
@@ -72,6 +73,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         sn.setMeta(meta);
         sn.setReference(reference);
         sn.setSource(new SceneUnitMetadata.Source());
+        sn.getSource().setOriginal(OriginalEnums.create.name());
         FileUtil.writeString(JSON.toJSONString(sn), file, CharsetUtil.CHARSET_UTF_8);
         // 写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
@@ -214,6 +216,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         SceneUnitMetadata.Source source = unitMetadata.getSource();
         unitDto.setFlow(source.getFlow());
         unitDto.setMainBizObject(source.getMainBizObject());
+        unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
         unitDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
         return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
     }

@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
@@ -63,6 +64,7 @@ public class PageServiceImpl implements PageService {
         List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
         TransformUtil.pageFlowJsMethodTransform(file.getParent(), sourceTree, pageCompMetadata);
         PageDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.class);
+        page.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();
     }
 
@@ -92,6 +94,7 @@ public class PageServiceImpl implements PageService {
         pageMetadata.setMeta(meta);
         pageMetadata.setReference(reference);
         pageMetadata.setSource(new PageMetadata.Source());
+        pageMetadata.getSource().setOriginal(OriginalEnums.create.name());
         FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
         // 写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());

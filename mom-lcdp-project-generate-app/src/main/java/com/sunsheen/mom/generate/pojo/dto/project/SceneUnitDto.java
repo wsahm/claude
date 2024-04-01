@@ -13,6 +13,9 @@ import java.util.Map;
 @NoArgsConstructor
 public class SceneUnitDto {
 
+    @Schema(title = "来源")
+    private String original;
+
     @Schema(title = "物质编码")
     private String code;
 

@@ -9,6 +9,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
@@ -48,6 +49,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
         PageFlowDto pageFlowDto = BeanUtil.copyProperties(pageFlowMetadata.getSource(), PageFlowDto.class);
+        pageFlowDto.setOriginal(Optional.ofNullable(pageFlowMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         return Restful.builder().msg("页面逻辑流[" + code + "]查询成功").data(pageFlowDto).build();
     }
 
@@ -71,6 +73,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         pl.setMeta(meta);
         pl.setReference(reference);
         pl.setSource(new PageFlowMetadata.Source());
+        pl.getSource().setOriginal(OriginalEnums.create.name());
         FileUtil.writeString(JSON.toJSONString(pl), file, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());

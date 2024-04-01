@@ -18,6 +18,10 @@ public class PageFlowMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetada
 
     @Data
     public static class Source extends BaseMetadata.Source {
+        /**
+         * 来源
+         */
+        private String original;
 
         private String methodName;
 

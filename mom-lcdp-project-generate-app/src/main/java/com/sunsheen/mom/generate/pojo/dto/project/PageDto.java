@@ -9,6 +9,8 @@ import java.util.Map;
 @Data
 public class PageDto {
 
+    private String original;
+
     private String version;
 
     private List<Map<String, Object>> componentsMap;

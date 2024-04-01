@@ -26,6 +26,10 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
 
     @Data
     public static class Source extends BaseMetadata.Source {
+        /**
+         * 来源
+         */
+        private String original;
 
         private String version;
 

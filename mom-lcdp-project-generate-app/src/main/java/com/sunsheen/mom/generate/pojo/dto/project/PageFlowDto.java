@@ -8,6 +8,8 @@ import java.util.Map;
 @Data
 public class PageFlowDto {
 
+    private String original;
+
     private String methodName;
 
     private Map<String, Object> graphData;

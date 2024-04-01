@@ -25,6 +25,11 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnit
 
     @Data
     public static class Source extends BaseMetadata.Source {
+        
+        /**
+         * 来源
+         */
+        private String original;
 
         /**
          * 工作流原始数据

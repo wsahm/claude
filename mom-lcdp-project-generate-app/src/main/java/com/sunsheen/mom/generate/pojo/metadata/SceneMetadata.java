@@ -57,6 +57,11 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
     public static class Source extends BaseMetadata.Source {
 
         /**
+         * 来源
+         */
+        private String original;
+
+        /**
          * 主业务对象的属性
          */
         private Map<String, Object> arguments;
