@@ -1,19 +1,23 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.story.StoryDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.StoryMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.StoryService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.FileUtil;
-import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.List;
+import cn.hutool.core.collection.CollUtil;
 
 @Service
 public class StoryServiceImpl implements StoryService {
@@ -22,7 +26,11 @@ public class StoryServiceImpl implements StoryService {
 
     private final TaskService taskService;
 
-    private final static String STORY_INFO = "story.info";
+    private  static final String STORY_INFO = "story.info";
+    
+    private static final String STOYP_TYPE = "business_analysis";
+    
+    private static final String STOYP_KEY = ".story";
 
     private final String rootPath;
 
@@ -44,8 +52,7 @@ public class StoryServiceImpl implements StoryService {
         FileUtil.writeString(storyDto.getStories(), path);
 
         //通知任务面板
-        
-//        taskService.addTask(taskDtos);
+        notifyTaskPanel(projectName);
 
         return Restful.builder().msg("故事地图保存成功").build();
     }
@@ -58,6 +65,21 @@ public class StoryServiceImpl implements StoryService {
         }
         List<StoryMetadata> storyMetadataList = FileUtil.readJsonToList(file, StoryMetadata.class);
         return Restful.builder().msg("故事地图读取成功").data(storyMetadataList).build();
+    }
+    
+    private void notifyTaskPanel(String projectName) {
+    	TaskDto taskDto = assembleTaskDto(projectName);
+        taskService.addTask(CollUtil.toList(taskDto));
+    }
+    
+    private TaskDto assembleTaskDto(String projectName) {
+    	TaskDto taskDto = new TaskDto();
+        taskDto.setProjectName(projectName);
+        taskDto.setId(projectName + STOYP_KEY);
+        taskDto.setTypeId(STOYP_TYPE);
+        taskDto.setTitle(projectName + "业务分析");
+        
+        return taskDto;
     }
 
 

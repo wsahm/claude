@@ -14,6 +14,9 @@ public class TaskDto {
 	
     @Schema(title = "任务名称", description = "内外部接口名称")
     private String title;
+    
+    @Schema(title = "任务类型")
+    private String typeId;
 
     @Schema(title = "任务描述")
     private String description;
