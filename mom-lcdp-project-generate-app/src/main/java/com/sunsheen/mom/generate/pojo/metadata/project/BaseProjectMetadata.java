@@ -20,4 +20,8 @@ public class BaseProjectMetadata extends BaseMetadata {
 
     @Schema(description = "更新时间-时间戳")
     private Long updateTime;
+
+    @Schema(description = "所属父工程")
+    private String parent;
+
 }

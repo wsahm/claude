@@ -51,6 +51,11 @@ public class ProjectListVo {
      */
     private long updateTime;
 
+    /**
+     * 父工程
+     */
+    private String parent;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * @author wutengda
  * @Date 2023年8月18日
@@ -26,17 +28,7 @@ public class PageProjectDto extends BaseLimitDto {
     @Schema(description = "项目名称")
     private String projectName;
 
-//    @Schema(description = "排序字段", allowableValues = {"projectName", "projectUpdateTime"})
-//    private String order;
-//
-//    @Schema(description = "正序还是倒序", allowableValues = {"asc", "desc"})
-//    private String sort;
-//
-//    @Schema(description = "当前页")
-//    private int page;
-//
-//    @Schema(description = "页大小")
-//    private int limit;
-
+    @Schema(description = "父工程")
+    private List<String> parent;
 
 }

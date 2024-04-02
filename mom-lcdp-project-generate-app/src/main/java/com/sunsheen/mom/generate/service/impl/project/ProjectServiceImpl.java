@@ -111,12 +111,15 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful list(PageProjectDto pageProjectDto) {
         List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+        List<String> parents = pageProjectDto.getParent();
+        String paramName = pageProjectDto.getProjectName();
         // 筛选
         List<ProjectListVo> result = new ArrayList<>();
         for (BaseProjectMetadata projectBaseSource : projects) {
             String projectAsName = projectBaseSource.getProjectAsName();
-            String paramName = pageProjectDto.getProjectName();
-            if (StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) {
+            String parent = projectBaseSource.getParent();
+            if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName))
+                    && (CollUtil.isEmpty(parents) || parents.contains(parent))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
                 result.add(projectListVo);
             }
@@ -176,6 +179,7 @@ public class ProjectServiceImpl implements ProjectService {
             originProjectBaseSourceMetadata.setDescription(baseProjectMetadata.getDescription());
             originProjectBaseSourceMetadata.setProjectAsName(baseProjectMetadata.getProjectAsName());
             originProjectBaseSourceMetadata.setIcon(baseProjectMetadata.getIcon());
+            originProjectBaseSourceMetadata.setParent(baseProjectMetadata.getParent());
             ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata);
         }
         return Restful.builder().msg("工程目录修改成功").build();
@@ -370,9 +374,9 @@ public class ProjectServiceImpl implements ProjectService {
 
     private List<Map<String, Object>> convertedComponentsTree(List<ComponentsTreeMetadata> sourceTree) {
         if (CollUtil.isEmpty(sourceTree)) {
-        	return new ArrayList<>();
+            return new ArrayList<>();
         }
-    	List<Map<String, Object>> componetsTree = new ArrayList<>();
+        List<Map<String, Object>> componetsTree = new ArrayList<>();
         for (ComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
             componetsTree.add(BeanUtil.beanToMap(componentsTreeMetadata));
         }
@@ -726,19 +730,19 @@ public class ProjectServiceImpl implements ProjectService {
         }
         String mainBizDomain = reference.getMainBizDomain();
         if (StrUtil.isNotEmpty(mainBizDomain)) {
-        	Object mainBizDomainData = domainMap.get(mainBizDomain);
-        	if (mainBizDomainData != null) {
-        		DomainMetadata domainMetadata = JSON.parseObject(mainBizDomainData.toString(), DomainMetadata.class);
+            Object mainBizDomainData = domainMap.get(mainBizDomain);
+            if (mainBizDomainData != null) {
+                DomainMetadata domainMetadata = JSON.parseObject(mainBizDomainData.toString(), DomainMetadata.class);
                 domainResult.putIfAbsent(mainBizDomain, domainMetadata);
-        	}
+            }
         }
         List<String> associateDomain = reference.getAssociateDomain();
         if (CollUtil.isNotEmpty(associateDomain)) {
             for (String ad : associateDomain) {
-            	if (ad.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
-            		DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
+                if (ad.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+                    DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
                     domainResult.putIfAbsent(ad, domainMetadata);
-            	}
+                }
             }
         }
         return domainResult;

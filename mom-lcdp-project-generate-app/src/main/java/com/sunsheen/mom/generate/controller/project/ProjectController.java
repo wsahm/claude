@@ -83,18 +83,17 @@ public class ProjectController {
      */
     @Operation(summary = "打开工程")
     @GetMapping("view")
-    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
-                        @RequestParam(name = "nodeCode", required = false) String nodeCode) {
+    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type, @RequestParam(name = "nodeCode", required = false) String nodeCode) {
         return projectService.view(projectName, type, nodeCode);
     }
 
     @Operation(summary = "下载hkp文件")
     @GetMapping("/{filename:.+\\.hpk}")
     public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
-    	if (CharSequenceUtil.isEmpty(codes)) {
-    		return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
-    	}
-    	String[] codeArray = codes.split(",");
+        if (CharSequenceUtil.isEmpty(codes)) {
+            return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
+        }
+        String[] codeArray = codes.split(",");
         Restful<File> restful = projectService.zipHpk(filename, Arrays.asList(codeArray));
         // 创建文件资源
         Resource resource = new FileSystemResource(restful.getData());
