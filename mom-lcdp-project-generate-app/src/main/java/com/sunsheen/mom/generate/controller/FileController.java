@@ -17,46 +17,47 @@ import java.util.Map;
 @RequestMapping("file")
 @CheckHealth
 public class FileController {
-    private final Logger logger = LoggerFactory.getLogger(FileController.class);
+	private final Logger logger = LoggerFactory.getLogger(FileController.class);
 
-    private FileServerService fileServerService;
+	private FileServerService fileServerService;
 
-    public FileController(FileServerService fileServerService) {
-        this.fileServerService = fileServerService;
-    }
+	public FileController(FileServerService fileServerService) {
+		this.fileServerService = fileServerService;
+	}
 
-    @Operation(summary = "图片上传接口,传入一个文件得到一个“filekey”用于下载")
-    @PostMapping("/upload")
-    public Restful upload(@RequestParam("file") MultipartFile file) {
-        try {
-            Map<String, Object> map = fileServerService.upload(file);
-            if (map == null) {
-                return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件为空").build();
-            }
-            return Restful.builder().msg("上传文件成功").data(map).build();
-        } catch (Exception ex) {
-            logger.error("上传文件出错", ex);
-            return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件出错").build();
-        }
-    }
+	@Operation(summary = "图片上传接口,传入一个文件得到一个“filekey”用于下载")
+	@PostMapping("/upload")
+	public Restful upload(@RequestParam("file") MultipartFile file) {
+		try {
+			Map<String, Object> map = fileServerService.upload(file);
+			if (map == null) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件为空").build();
+			}
+			return Restful.builder().msg("上传文件成功").data(map).build();
+		} catch (Exception ex) {
+			logger.error("上传文件出错", ex);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件出错").build();
+		}
+	}
 
-    @Operation(summary = "根据fileKey获取文件url,通过上面的方法得到的filekey访问得到一个filerl，通过这个url下载(访问)文件")
-    @GetMapping("/url/{fileKey}")
-    public Restful getFileByFileKey(@PathVariable("fileKey") String fileKey) {
-        Map<String, Object> map = fileServerService.getFileByFileKey(fileKey);
-        if (map == null) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey为空").build();
-        }
-        if (!map.containsKey("timestamp")) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey不存在").build();
-        }
-        return Restful.builder().msg("获取文件Url成功").data(map).build();
-    }
+	@Operation(summary = "根据fileKey获取文件url,通过上面的方法得到的filekey访问得到一个filerl，通过这个url下载(访问)文件")
+	@GetMapping("/url/{fileKey}")
+	public Restful getFileByFileKey(@PathVariable("fileKey") String fileKey,
+			@RequestParam(value = "context", required = false) String context) {
+		Map<String, Object> map = fileServerService.getFileByFileKey(fileKey, context);
+		if (map == null) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey为空").build();
+		}
+		if (!map.containsKey("timestamp")) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey不存在").build();
+		}
+		return Restful.builder().msg("获取文件Url成功").data(map).build();
+	}
 
-    @Operation(summary = "获取默认图标库")
-    @GetMapping("/url/default")
-    public Restful getDefaultFile() {
+	@Operation(summary = "获取默认图标库")
+	@GetMapping("/url/default")
+	public Restful getDefaultFile(@RequestParam(value = "context", required = false) String context) {
 
-        return fileServerService.getDefaultFiles();
-    }
+		return fileServerService.getDefaultFiles(context);
+	}
 }

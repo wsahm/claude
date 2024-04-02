@@ -24,12 +24,12 @@ public interface FileServerService {
 	 * @param fileKey
 	 * @return
 	 */
-	Map<String, Object> getFileByFileKey(String fileKey);
+	Map<String, Object> getFileByFileKey(String fileKey, String context);
 
 	/**
 	 * 默认图标库地址
 	 * 
 	 * @return
 	 */
-	Restful<Map<String,Object>> getDefaultFiles();
+	Restful<Map<String,Object>> getDefaultFiles(String context);
 }

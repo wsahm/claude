@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,9 +26,12 @@ import cn.hutool.core.util.StrUtil;
 public class FileServerServiceImpl implements FileServerService {
 
     private final GlobalProperties globalProperties;
+    
+    private final ServerProperties serverProperties;
 
-    public FileServerServiceImpl(GlobalProperties GlobalProperties) {
+    public FileServerServiceImpl(GlobalProperties GlobalProperties, ServerProperties serverProperties) {
         this.globalProperties = GlobalProperties;
+        this.serverProperties = serverProperties;
     }
 
     public Map<String, Object> upload(MultipartFile file) throws IOException {
@@ -50,7 +54,7 @@ public class FileServerServiceImpl implements FileServerService {
         return map;
     }
 
-    public Map<String, Object> getFileByFileKey(String fileKey) {
+    public Map<String, Object> getFileByFileKey(String fileKey, String context) {
         if (StrUtil.isEmpty(fileKey)) {
             return new HashMap<>();
         }
@@ -60,15 +64,22 @@ public class FileServerServiceImpl implements FileServerService {
             return new HashMap<>();
         }
         String fileUrl = globalProperties.getFileServer().getEndpointHostUrl().concat(fileKey);
+        if ("true".equals(context)) {
+        	fileUrl = fileUrl.substring(fileUrl.indexOf(serverProperties.getServlet().getContextPath()));
+        }
+        
         Map<String, Object> map = new HashMap<>(2);
         map.put("timestamp", System.currentTimeMillis());
         map.put("fileUrl", fileUrl);
         return map;
     }
-
+    
 	@Override
-	public Restful<Map<String,Object>> getDefaultFiles() {
+	public Restful<Map<String,Object>> getDefaultFiles(String context) {
 		String baseUrl = globalProperties.getFileServer().getEndpointHostUrl();
+		if ("true".equals(context)) {
+			baseUrl = baseUrl.substring(baseUrl.indexOf(serverProperties.getServlet().getContextPath()));
+		}
 		String iconLibraryPath = globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().ICON_DEFAULT);
 		File folder = new File(iconLibraryPath);
 		String[] iconNames = folder.list();
@@ -88,7 +99,5 @@ public class FileServerServiceImpl implements FileServerService {
 		result.put("defaultIconList", urlList);
 		return Restful.<Map<String,Object>>builder().code(Restful.CODE_OK).data(result).msg("获取默认图标库成功").build();
 	}
-    
-    
 
 }
