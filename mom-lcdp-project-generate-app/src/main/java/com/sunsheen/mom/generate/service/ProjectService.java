@@ -24,6 +24,14 @@ public interface ProjectService {
     Restful list(PageProjectDto pageProjectDto);
 
     /**
+     * 根据工程名查询工程信息
+     *
+     * @param projectName
+     * @return
+     */
+    Restful findProjectByCode(String projectName);
+
+    /**
      * 创建工程
      *
      * @param projectCreateDto

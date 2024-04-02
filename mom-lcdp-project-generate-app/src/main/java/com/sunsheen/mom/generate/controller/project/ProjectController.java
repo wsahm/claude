@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
@@ -8,8 +9,6 @@ import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.ProjectService;
-
-import cn.hutool.core.text.CharSequenceUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.core.io.FileSystemResource;
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * @author wutengda
@@ -45,6 +43,11 @@ public class ProjectController {
     @GetMapping("list")
     public Restful list(PageProjectDto pageProjectDto) {
         return projectService.list(pageProjectDto);
+    }
+
+    @GetMapping("find/{projectName}")
+    public Restful findProjectByCode(@PathVariable("projectName") String projectName) {
+        return projectService.findProjectByCode(projectName);
     }
 
     @CheckProjectExist(validated = false)
@@ -83,7 +86,8 @@ public class ProjectController {
      */
     @Operation(summary = "打开工程")
     @GetMapping("view")
-    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type, @RequestParam(name = "nodeCode", required = false) String nodeCode) {
+    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
+                        @RequestParam(name = "nodeCode", required = false) String nodeCode) {
         return projectService.view(projectName, type, nodeCode);
     }
 
