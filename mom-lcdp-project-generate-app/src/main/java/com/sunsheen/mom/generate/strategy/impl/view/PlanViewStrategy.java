@@ -187,7 +187,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
-			if (CharSequenceUtil.isNotEmpty(key) || !key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+			if (CharSequenceUtil.isEmpty(key) || !key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
 				continue;
 			}
 			OmlMetadata.Reference reference = entry.getValue();
