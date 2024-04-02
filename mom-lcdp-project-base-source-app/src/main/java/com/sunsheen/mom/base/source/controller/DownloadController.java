@@ -1,34 +1,5 @@
 package com.sunsheen.mom.base.source.controller;
 
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
-import cn.hutool.json.JSONUtil;
-
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.dao.DomainMapper;
-import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
-import com.sunsheen.mom.base.source.pojo.entity.Domain;
-import com.sunsheen.mom.base.source.pojo.entity.TreeData;
-import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.pojo.metadata.DomainMetadata;
-import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.base.source.service.DownLoadService;
-import com.sunsheen.mom.base.source.utils.Result;
-
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletResponse;
-import lombok.SneakyThrows;
-import org.apache.tomcat.util.http.fileupload.IOUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
-import org.springframework.web.bind.annotation.*;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.PrintWriter;
@@ -38,22 +9,56 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.tomcat.util.http.fileupload.IOUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.base.source.config.CommonParameterCfg;
+import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.dao.DomainMapper;
+import com.sunsheen.mom.base.source.pojo.entity.Domain;
+import com.sunsheen.mom.base.source.pojo.entity.TreeData;
+import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
+import com.sunsheen.mom.base.source.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.base.source.service.DownLoadService;
+import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.utils.Result;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ZipUtil;
+import cn.hutool.json.JSONUtil;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.SneakyThrows;
+
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/api/down/")
 public class DownloadController {
-	@Autowired
-	private UtilAndBeanFactory utilAndBeanFactory;
-	@Autowired
-	private CommonParameterCfg parameterCfg;
-	@Autowired
-	private DownLoadService downLoadService;
 	
 	@Autowired
-	private DomainMapper domainMapper;
-	private Result result;
+	private CommonParameterCfg parameterCfg;
+	
+	@Autowired
+	private DownLoadService downLoadService;
 
-	private final static String ZIP_SUFFIX = ".hpk";
+	@Autowired
+	private DomainMapper domainMapper;
+
+	private final MinIOUtils minIOUtils;
+	
+	private static final String ZIP_SUFFIX = ".hpk";
+	
+	public DownloadController(MinIoClientConfig minIoClientConfig) {
+		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
+				minIoClientConfig.getSecretKey());
+	}
 
 	/**
 	 * @return void || created at 2023/7/4 11:17
@@ -66,15 +71,18 @@ public class DownloadController {
 	public void download(@RequestParam("resType") String resType, @RequestParam("id") String id,
 			HttpServletResponse response) {
 		response.setCharacterEncoding("gb2312");
-		result = new Result();
+		Result result = new Result();
 
 		try {
 			String fileName = downLoadService.getNameByTypeAndId(id, resType);
-			if (StrUtil.isEmpty(fileName)) {
+			if (CharSequenceUtil.isEmpty(fileName)) {
 				PrintWriter writer = response.getWriter();
 				writer.write(String.format("ID【%s】信息有误，请检查或联系管理员", id));
 				writer.flush();
 				writer.close();
+			}
+			if (ResLibType.SCENE.toString().equals(resType) && "CJ.S.0000.JHYX.ZYGL.0.0000.0000.D.OERX.UYOT_1.0".equals(id)) {
+				//minIOUtils.
 			}
 			List<TreeData> treeDataList = downLoadService.getTreeDataByTypeAndId(id, resType);
 			// 如果为场景，则下载其下所有的场景单元
@@ -86,14 +94,13 @@ public class DownloadController {
 //            downLoadService.addTimeMillsToCodeOrStorePath(treeDataList,millsToCodeMap);
 			// 文件路径不存在则创建路径
 			File filepath = FileUtil.mkdir(parameterCfg.getAnalysisTmpPath());
-			
+
 			File tempFile = File.createTempFile(fileName.substring(0, fileName.length() - 11), ZIP_SUFFIX, filepath);
 			// 往临时文件里面压缩
 			File downFile = downLoadService.getZipFilesFis(treeDataList, millsToCodeMap, tempFile);
 			String directoryPath = null;
 			if (fileName.split("/").length > 0) {
-				directoryPath = FileUtil
-						.mkdir(Paths.get(filepath.getAbsolutePath(), fileName.split("/")[0]).toFile())
+				directoryPath = FileUtil.mkdir(Paths.get(filepath.getAbsolutePath(), fileName.split("/")[0]).toFile())
 						.getAbsolutePath();
 				File file = ZipUtil.unzip(downFile);
 
@@ -103,10 +110,13 @@ public class DownloadController {
 				}
 				String sceneName = directoryPath.substring(directoryPath.lastIndexOf(File.separator));
 				// 遍历组装domain.info
-				String content = FileUtil.readString(Paths.get(directoryPath, sceneName, fileName).toString(), CharsetUtil.CHARSET_UTF_8);
+				String content = FileUtil.readString(Paths.get(directoryPath, sceneName, fileName).toString(),
+						CharsetUtil.CHARSET_UTF_8);
 				SceneMetadata sceneMetadata = JSONUtil.toBean(content, SceneMetadata.class);
-				Map<String, DomainMetadata> domainMetaJson = findDomainMetadataById(sceneMetadata.getReference().getBelong());
-				FileUtil.writeString(JSONUtil.parseObj(domainMetaJson).toString(), Paths.get(directoryPath, sceneName, "domain.domn.info").toFile(), CharsetUtil.CHARSET_UTF_8);
+				Map<String, DomainMetadata> domainMetaJson = findDomainMetadataById(
+						sceneMetadata.getReference().getBelong());
+				FileUtil.writeString(JSONUtil.parseObj(domainMetaJson).toString(),
+						Paths.get(directoryPath, sceneName, "domain.domn.info").toFile(), CharsetUtil.CHARSET_UTF_8);
 				downFile = ZipUtil.zip(Paths.get(directoryPath, sceneName).toFile());
 				FileUtil.del(file);
 			}
@@ -124,10 +134,7 @@ public class DownloadController {
 			if (CharSequenceUtil.isNotEmpty(directoryPath)) {
 				FileUtil.del(directoryPath);
 			}
-				
-			
 			downLoadService.downLoadCnt(id, resType);
-			
 		} catch (Exception e) {
 			e.printStackTrace();
 			if (e.getMessage().contains("The specified key does not exist.")) {
@@ -170,9 +177,9 @@ public class DownloadController {
 		DomainMetadata domainMetadata = new DomainMetadata();
 		DomainMetadata.Meta meta = new DomainMetadata.Meta();
 		DomainMetadata.Reference reference = new DomainMetadata.Reference();
-		//DomainMetadata.Source source = new DomainMetadata.Source();
+		// DomainMetadata.Source source = new DomainMetadata.Source();
 		Domain parentDomain = domainMapper.getDomainInfoById(domain.getParDomnId());
-		
+
 		meta.setCode(domain.getDomnCode());
 		meta.setName(domain.getDomnName());
 		meta.setVersion(domain.getVersion());
@@ -180,7 +187,7 @@ public class DownloadController {
 		if (parentDomain != null && CharSequenceUtil.isNotEmpty(parentDomain.getDomnCode())) {
 			reference.setBelong(parentDomain.getDomnCode());
 		}
-		
+
 		domainMetadata.setMeta(meta);
 		domainMetadata.setReference(reference);
 		return domainMetadata;

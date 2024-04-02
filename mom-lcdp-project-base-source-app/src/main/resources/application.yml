@@ -1,39 +1,14 @@
 server:
-  port: 10086
+  port: 18080
   servlet:
-    context-path: /base-source
+    context-path: /base-source2
 application:
   registry:
-    address: 172.18.130.105:9998
-    web-address: 172.18.130.105:8999
-    enabled: true
-
-dubbo:
-  application:
-    name: ${application.profile.code}
-    serialize-check-status: DISABLE
-    check-serializable: false
-    qos-enable: false
-  hessian:
-    allowNonSerializable: true
-  protocol:
-    name: dubbo
-    port: -1
-    #transporter: custom
-  provider:
-    #listener: custom
-    dispatcher: custom
-    #consumer:
-    #listener: custom
-  registry:
-    #check: false
-    address: "N/A"  #zookeeper://${zookeeper.address:127.0.0.1}:2181?subscribe=false&register=false
-  use-as-config-center: false
-  use-as-metadata-report: false
-  network:
-    interface:
-      preferred: en7
-
+    client:
+      enabled: true
+    domain: 172.18.130.106
+  rpc:
+    port: 17171
 spring:
   application:
     name: 基础资源库
@@ -79,20 +54,20 @@ spring:
 logging:
   level:
     root: info
-    com:
+    com: 
       sunsheen:
         mom:
           base:
             source: 
-              dao: info
-              #dao: debug
+              dao: info #debug
+
 mom:
   base:
     source:
       gateway:
-        url: http://172.18.130.105:10000
+        url: http://gateway.das.sunsheen.cn
       iam:
-        url: http://172.18.130.105:10000
+        url: http://iam.das.sunsheen.cn
 
 git:
   #项目git仓库地址
@@ -154,23 +129,3 @@ suffix:
   page: .json
   logic: .json
   flow: .json
-    #  cloud:
-    #    # nacos 配置
-    #    nacos:
-    #      # 服务注册配置
-    #      discovery:
-    #        server-addr: 127.0.0.1:8848
-    #
-    #    # gateway 配置
-    #    gateway:
-    #      discovery:
-    #        locator:
-    #          #表明gateway开启服务注册和发现的功能，并且spring cloud gateway自动根据服务发现为每一个服务创建了一个router，这个router将以服务名开头的请求路径转发到对应的服务
-    #          enabled: true
-  #          #是将请求路径上的服务名配置为小写（因为服务注册的时候，向注册中心注册时将服务名转成大写的了
-  #          lowerCaseServiceId: true
-  #          #另一种写法
-  #          #lower-case-service-id: true
-  ##  application:
-  ##    name: springboot-gateway-service
-

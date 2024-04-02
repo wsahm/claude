@@ -298,31 +298,25 @@ public class AnalysisResService {
 		Page page = describeToPage(pageMetadata);
 		String minioStorPath = page.getPageStorePath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.PAGE_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					Page pageTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							Page.class, true, CopyOptions.create());
-					isEq = page.equals(pageTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				Page pageTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)), Page.class,
+						true, CopyOptions.create());
+				isEq = page.equals(pageTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -407,31 +401,25 @@ public class AnalysisResService {
 		PageLogic pageLogic = describeToPageLogic(flowMetadata);
 		String minioStorPath = pageLogic.getLogiStorePath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.PAGE_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					PageLogic pagelogicTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							PageLogic.class, true, CopyOptions.create());
-					isEq = pageLogic.equals(pagelogicTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				PageLogic pagelogicTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						PageLogic.class, true, CopyOptions.create());
+				isEq = pageLogic.equals(pagelogicTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -512,31 +500,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = busiDocument.getDocuStorePath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.DATA_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.DATA_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.DATA_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					BusiDocument busiDocumentTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							BusiDocument.class, true, CopyOptions.create());
-					isEq = busiDocument.equals(busiDocumentTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.DATA_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.DATA_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				BusiDocument busiDocumentTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						BusiDocument.class, true, CopyOptions.create());
+				isEq = busiDocument.equals(busiDocumentTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -574,31 +556,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = dataModelMain.getDtmdStorPath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.DATA_MODEL.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.DATA_MODEL.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.DATA_MODEL.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					DataModelMain dataModelTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							DataModelMain.class, true, CopyOptions.create());
-					isEq = dataModelMain.equals(dataModelTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.DATA_MODEL.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.DATA_MODEL.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				DataModelMain dataModelTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						DataModelMain.class, true, CopyOptions.create());
+				isEq = dataModelMain.equals(dataModelTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -632,31 +608,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = funcServ.getStorePath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.SERVICE_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					FuncServ servTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							FuncServ.class, true, CopyOptions.create());
-					isEq = funcServ.equals(servTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				FuncServ servTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						FuncServ.class, true, CopyOptions.create());
+				isEq = funcServ.equals(servTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -760,31 +730,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = compPagelogic.getPagelogicPath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.PAGELOGIC_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					CompPagelogic compPagelogicTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							CompPagelogic.class, true, CopyOptions.create());
-					isEq = compPagelogic.equals(compPagelogicTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				CompPagelogic compPagelogicTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						CompPagelogic.class, true, CopyOptions.create());
+				isEq = compPagelogic.equals(compPagelogicTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -929,7 +893,7 @@ public class AnalysisResService {
 		getPageComps(pageCompViewTool, compViewTools);
 		// 遍历查看组件是否存储
 		for (PageCompViewTool compViewTool : compViewTools) {
-			
+
 			Conflict conflict = new Conflict();
 			conflict.setResFilepath(relativePath);
 			conflict.setOrgFilepath(filePath);
@@ -937,28 +901,22 @@ public class AnalysisResService {
 			conflict.setResContent(JSON.toJSONString(compViewTool));
 			/*********** 当前这个设置有问题，待调整 *********/
 			conflict.setResIml(iml);
-			// 判断页面构件的存储桶是否存在
-			if (minIOUtils.bucketExists(BucketLibType.PAGECOMP_BUCKET.toString())) {
-				String minioPath = compViewTool.getCode() + "/" + compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE
-						+ FileEndEnum.INFO;
-				conflict.setResFilename(compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
-				if (minIOUtils.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
-					// 获取页面组件的内容比对
-					InputStream is = minIOUtils.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
-					String content = IoUtil.read(is, Charset.forName("UTF-8"));
-					// 获取存储在文件系统中的文件
-					PageCompViewTool pageCompViewToolTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content),
-							PageCompViewTool.class, true, CopyOptions.create());
-					// 判断当前组件是否冲突
-					boolean isEq = compViewTool.equals(pageCompViewToolTarget);
-					conflict.setConfType(
-							!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-					conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-							: ConflictType.NORMAL_TEXT.toString());
-				} else {
-					conflict.setConfType(ConflictType.NOT_FOUND.toString());
-					conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-				}
+			String minioPath = compViewTool.getCode() + "/" + compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE
+					+ FileEndEnum.INFO;
+			conflict.setResFilename(compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
+			if (minIOUtils.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
+				// 获取页面组件的内容比对
+				InputStream is = minIOUtils.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
+				String content = IoUtil.read(is, Charset.forName("UTF-8"));
+				// 获取存储在文件系统中的文件
+				PageCompViewTool pageCompViewToolTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content),
+						PageCompViewTool.class, true, CopyOptions.create());
+				// 判断当前组件是否冲突
+				boolean isEq = compViewTool.equals(pageCompViewToolTarget);
+				conflict.setConfType(
+						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
+						: ConflictType.NORMAL_TEXT.toString());
 			} else {
 				conflict.setConfType(ConflictType.NOT_FOUND.toString());
 				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -1036,31 +994,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = role.getStorPath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.SCENEUNIT_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					ObjRole roleTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							ObjRole.class, true, CopyOptions.create());
-					isEq = role.equals(roleTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				ObjRole roleTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						ObjRole.class, true, CopyOptions.create());
+				isEq = role.equals(roleTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -1092,31 +1044,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = sceneUnit.getUnitStorPath();
 		conflict.setResFilepath(minioStorPath);
-		// 判断场景单元（页面）的存储桶是否存在
-		if (minIOUtils.bucketExists(BucketLibType.SCENEUNIT_BUCKET.toString())) {
-			// 判断存储的对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
-				// 获取场景单元的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					SceneUnit sceneUnitTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							SceneUnit.class, true, CopyOptions.create());
-					isEq = sceneUnit.equals(sceneUnitTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断存储的对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
+			// 获取场景单元的内容比对
+			InputStream is = minIOUtils.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				SceneUnit sceneUnitTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
+						SceneUnit.class, true, CopyOptions.create());
+				isEq = sceneUnit.equals(sceneUnitTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -1225,31 +1171,25 @@ public class AnalysisResService {
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = scene.getScenStorPath();
 		conflict.setResFilepath(minioStorPath);
-		// 如果存储桶scenebucket是否已经存在
-		if (minIOUtils.bucketExists(BucketLibType.SCENE_BUCKET.toString())) {
-			// 判断场景的存储对象是否存在
-			if (minIOUtils.isObjectExist(BucketLibType.SCENE_BUCKET.toString(), minioStorPath)) {
-				// 获取库中已存在的场景的内容进行比对
-				InputStream is = minIOUtils.getObject(BucketLibType.SCENE_BUCKET.toString(), minioStorPath);
-				String content = IoUtil.read(is, Charset.forName("UTF-8"));
-				boolean isEq = true;
-				// 如果获取的文件内容不为空
-				if (StringUtils.isNotEmpty(content)) {
-					Scene sceneTarget = BeanUtil.mapToBean(
-							(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)),
-							Scene.class, true, CopyOptions.create());
-					isEq = scene.equals(sceneTarget);
-				} else {
-					isEq = false;
-				}
-				conflict.setConfType(
-						!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-				conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-						: ConflictType.NORMAL_TEXT.toString());
+		// 判断场景的存储对象是否存在
+		if (minIOUtils.isObjectExist(BucketLibType.SCENE_BUCKET.toString(), minioStorPath)) {
+			// 获取库中已存在的场景的内容进行比对
+			InputStream is = minIOUtils.getObject(BucketLibType.SCENE_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			boolean isEq = true;
+			// 如果获取的文件内容不为空
+			if (StringUtils.isNotEmpty(content)) {
+				Scene sceneTarget = BeanUtil.mapToBean(
+						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)), Scene.class,
+						true, CopyOptions.create());
+				isEq = scene.equals(sceneTarget);
 			} else {
-				conflict.setConfType(ConflictType.NOT_FOUND.toString());
-				conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
+				isEq = false;
 			}
+			conflict.setConfType(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+			conflict.setConfCause(
+					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
 		} else {
 			conflict.setConfType(ConflictType.NOT_FOUND.toString());
 			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -1422,7 +1362,7 @@ public class AnalysisResService {
 				tmplist.add(pageAndLogic);
 			}
 			// 批量执行新增域
-			 saveDamian(domains);
+			saveDamian(domains);
 			// 批量执行新增场景
 			saveScene(scenes);
 			// 批量执行新增场景单元
@@ -1882,12 +1822,12 @@ public class AnalysisResService {
 			compPage.setPageInfo(JSONUtil.parse(compViewTool).toString());
 			compPage.setPageId(compViewTool.getId());
 			compPage.setParentId(compViewTool.getParentId());
-			//  这个实际传的是物资编码值，不会为空
+			// 这个实际传的是物资编码值，不会为空
 			String pageCode = compViewTool.getCode();
 			if (CharSequenceUtil.isEmpty(pageCode)) {
 				throw new RuntimeException("物资编码为空");
 			}
-			
+
 			compPage.setPageCode(pageCode);
 			compPage.setPageName(StringUtils.isNotEmpty(compViewTool.getName()) ? compViewTool.getName()
 					: compViewTool.getComponentName());

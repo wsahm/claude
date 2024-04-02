@@ -79,6 +79,11 @@ public class SceneService {
 	private DefaultTransactionDefinition transactionDefinition;
 	private TransactionStatus transactionStatus;
 
+	public SceneService(MinIoClientConfig clientConfig) {
+		minIOUtils = MinIOUtils.getMinIoUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
+				clientConfig.getSecretKey());
+	}
+
 	/**
 	 * @return com.sunsheen.cn.mombr.entity.Scene || created at 2023/7/5 16:11
 	 * @author LQ
@@ -122,8 +127,6 @@ public class SceneService {
 	}
 
 	public void initMinioFile() throws Exception {
-		minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-				clientConfig.getSecretKey());
 		List<Scene> scenes = sceneMapper.getSceneDatas(new HashMap());
 		for (Scene scene : scenes) {
 			// 将domain的信息转化为字节输入流上传到minio中（同步手动维护的数据库信息）
@@ -168,9 +171,6 @@ public class SceneService {
 	 */
 	public Result detSceneBusiness(List<String> codes) {
 		Result result = new Result();
-		if (minIOUtils == null)
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
 		List<String> exceps = new ArrayList<>();
 		try {
 			for (String code : codes) {
@@ -283,38 +283,28 @@ public class SceneService {
 	 * @params paramJson
 	 */
 	public Result deleteScene(JSONObject paramJson) {
-		transactionDefinition = new DefaultTransactionDefinition();
-		// 创建新的事务
-		transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-		transactionStatus = transactionManager.getTransaction(transactionDefinition);
 		Result result = new Result(500, "删除失败", null);
 		List<String> idList = (List<String>) paramJson.get("ids");
 		if (idList == null) {
 			result.setMsg("id不能为空");
 			return result;
 		}
+		transactionDefinition = new DefaultTransactionDefinition();
+		// 创建新的事务
+		transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		transactionStatus = transactionManager.getTransaction(transactionDefinition);
+		// 存储路径列表 删除minio中的文件
+		List<String> storePathList = sceneMapper.selectScenStorPathById(idList);
 		// 删除数据库中场景表、下载次数表、动态表、评论表、场景流程表、场景单元关联表的数据
 		if (logMapper.deleteLogByLibId(idList) >= 0 && commentMapper.deleteCommentByLibId(idList) >= 0
 				&& objectLibMapper.deleteDownCnt(idList) > 0 && sceneMapper.deleteScene(idList) > 0) {
-			// 删除minio中的文件
-			List<String> storePathList = sceneMapper.selectScenStorPathById(idList);
 			if (storePathList == null) {
 				result.setMsg("文件路径为空");
 				return result;
 			}
-			// 将存储文件路径的List，转换成去掉开头的存储桶名称的List
-			List<String> objectNameList = new ArrayList<>();
-			for (String path : storePathList) {
-				// 查找第一个斜杠的索引位置
-				int firstIndex = path.indexOf('/');
-				// 去掉第一个斜杠及之前的所有字符
-				String objectName = path.substring(firstIndex + 1);
-				objectNameList.add(objectName);
-			}
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
+
 			try {
-				minIOUtils.removeFiles(BucketLibType.SCENE_BUCKET.toString(), objectNameList);
+				minIOUtils.removeFiles(BucketLibType.SCENE_BUCKET.toString(), storePathList);
 				transactionManager.commit(transactionStatus);
 				result.setCode(200);
 				result.setMsg("删除成功");
@@ -505,8 +495,6 @@ public class SceneService {
 			// 获取到编辑后的最新版本的信息
 			String scenCode = sceneMapper.getSceneCodeBySceneId((String) paramMap.get("id"));
 			Scene scene1 = sceneMapper.getMaxVersionSceneByCode(scenCode);
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
 			minIOUtils.uploadFile(BucketLibType.SCENE_BUCKET.toString(), scene1.getScenStorPath(),
 					new ByteArrayInputStream(JSONUtil.parse(scene1).toString().getBytes()));
 			transactionManager.commit(transactionStatus);
