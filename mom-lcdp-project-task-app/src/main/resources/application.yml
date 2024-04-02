@@ -1,0 +1,61 @@
+#端口
+server:
+  port: 8080
+  servlet:
+    context-path: /task-manager
+# 应用名称
+spring:
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  application:
+    name: 任务协同平台
+
+application:
+  registry:
+    address: 172.18.130.105:9998
+    web-address: 172.18.130.105:8999
+    enabled: true
+
+dubbo:
+  application:
+    name: ${application.profile.code}
+    serialize-check-status: DISABLE
+    check-serializable: false
+    qos-enable: false
+  hessian:
+    allowNonSerializable: true
+  protocol:
+    name: dubbo
+    port: -1
+    #transporter: custom
+  provider:
+    #listener: custom
+    dispatcher: custom
+    #consumer:
+    #listener: custom
+  registry:
+    #check: false
+    address: "N/A"  #zookeeper://${zookeeper.address:127.0.0.1}:2181?subscribe=false&register=false
+  use-as-config-center: false
+  use-as-metadata-report: false
+
+##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
+springdoc:
+  swagger-ui:
+    path: /api-doc
+    #关闭在线文档SwaggerUI
+    enabled: true
+  api-docs:
+    #关闭在线文档JSON格式数据
+    enabled: true
+  #需要扫描的包路径
+  packagesToScan: com.sunsheen.mom.generate.controller
+  #匹配的url路径
+  pathsToMatch: /**
+
+logging:
+  #  config: classpath:logback-das.xml
+  level:
+    root: info

@@ -4,11 +4,9 @@ server:
     context-path: /base-source2
 application:
   registry:
-    client:
-      enabled: true
-    domain: 172.18.130.106
-  rpc:
-    port: 17171
+    address: 172.18.130.105:9998
+    web-address: 172.18.130.105:8999
+    enabled: true
 spring:
   application:
     name: 基础资源库

@@ -16,6 +16,7 @@
 		<module>mom-lcdp-project-generate-app</module>
 		<module>mom-lcdp-project-devops</module>
 		<module>mom-lcdp-project-base-source-app</module>
+		<module>mom-lcdp-project-task-app</module>
 	</modules>
 
 	<properties>
