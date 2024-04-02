@@ -127,7 +127,7 @@ public class ProjectServiceImpl implements ProjectService {
             ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
             return Restful.builder().count(1).data(projectListVo).msg("查询工程详情").build();
         }
-        return Restful.builder().count(0).msg("[projectName]工程不存在").build();
+        return Restful.builder().code(Restful.CODE_ERROR).msg("[projectName]工程不存在").build();
     }
 
     @Override
