@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -44,7 +45,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
             Reference value = entry.getValue();
             String belong = value.getBelong();
             // 先根据上级为子域找到这里的顶级节点
-            if (belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            if (CharSequenceUtil.isNotEmpty(belong) && belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 TreeViewDto treeViewDto = new TreeViewDto();
                 treeViewDto.setCode(value.getCode());
                 treeViewDto.setName(value.getName());
