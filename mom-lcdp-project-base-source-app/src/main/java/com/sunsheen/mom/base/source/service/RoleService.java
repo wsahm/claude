@@ -1,23 +1,23 @@
 package com.sunsheen.mom.base.source.service;
 
-import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSONObject;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+
 import com.auth0.jwt.JWT;
 import com.sunsheen.mom.base.source.dao.RoleMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Role;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
-import jakarta.annotation.Resource;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.util.EntityUtils;
-import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.util.*;
+import cn.hutool.core.util.IdUtil;
+import jakarta.annotation.Resource;
 
 
 @Service
@@ -34,60 +34,9 @@ public class RoleService {
     */
     public List<Role> getRoleListByUser(String account) throws IOException {
         try {
-            String token = TokenUtil.getRequest().getHeader("token");
-            if (JWT.decode(token).getAudience() == null) {
-                try {
-                    List<Role> roleList = new ArrayList<>();
-                    // 创建一个HttpClient实例
-                    HttpClient httpClient1 = HttpClients.createDefault();
-                    // 创建一个HttpGet请求对象
-                    HttpGet request1 = new HttpGet("http://iam.das.sunsheen.cn/das-iam/external/user" + "?account=" + account);
-                    // 发送请求并接收响应
-                    HttpResponse response1 = httpClient1.execute(request1);
-                    // 获取响应实体
-                    HttpEntity entity1 = response1.getEntity();
-                    if (entity1 != null) {
-                        // 处理响应
-                        int statusCode1 = response1.getStatusLine().getStatusCode();
-                        String responseBody1 = EntityUtils.toString(entity1);
-                        if (statusCode1 == 200) {
-                            JSONObject jsonObject1 = JSONObject.parseObject(responseBody1);
-                            String userId = jsonObject1.getString("id");
-                            // 创建一个HttpClient实例
-                            HttpClient httpClient = HttpClients.createDefault();
-                            // 创建一个HttpGet请求对象
-                            HttpGet request = new HttpGet("http://iam.das.sunsheen.cn/das-iam/external/users-roles" + "?userId=" + userId);
-                            // 发送请求并接收响应
-                            HttpResponse response = httpClient.execute(request);
-                            // 获取响应实体
-                            HttpEntity entity = response.getEntity();
-                            if (entity != null) {
-                                // 处理响应
-                                int statusCode = response.getStatusLine().getStatusCode();
-                                String responseBody = EntityUtils.toString(entity);
-                                if (statusCode == 200) {
-                                    List<Map<String, Object>> jsonObject = (List<Map<String, Object>>) JSONObject.parseObject(responseBody, List.class);
-                                    boolean flag = false;
-                                    for (Map<String, Object> map : jsonObject) {
-                                        Role role;
-                                        if (map.get("id").equals("1") && map.get("code").equals("admin")) {
-                                            role = roleMapper.findByCode("sysadmin");
-                                            roleList.add(role);
-                                        } else if (!flag) {
-                                            role = roleMapper.findByCode("developer");
-                                            roleList.add(role);
-                                            flag = true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    return roleList;
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    throw e;
-                }
+        	String token = TokenUtil.getRequest().getHeader("token");
+        	if (JWT.decode(token).getAudience() == null) {
+                return new ArrayList<>();
             }
             return roleMapper.getRolesByUser(account);
         }catch (Exception e){
@@ -106,39 +55,6 @@ public class RoleService {
         Result result = new Result(500, "查询失败", null);
         String token = TokenUtil.getRequest().getHeader("token");
         if (JWT.decode(token).getAudience() == null) {
-            try {
-                // 创建一个HttpClient实例
-                HttpClient httpClient = HttpClients.createDefault();
-                // 创建一个HttpGet请求对象
-                HttpGet request = new HttpGet("http://iam.das.sunsheen.cn/das-iam/external/roles" + "?frame=react");
-                // 发送请求并接收响应
-                HttpResponse response = httpClient.execute(request);
-                // 获取响应实体
-                HttpEntity entity = response.getEntity();
-                if (entity != null) {
-                    // 处理响应
-                    int statusCode = response.getStatusLine().getStatusCode();
-                    String responseBody = EntityUtils.toString(entity);
-                    if (statusCode == 200) {
-                        JSONObject jsonObject = JSONObject.parseObject(responseBody);
-                        List<Map<String, Object>> mapList = (List<Map<String, Object>>) jsonObject.get("data");
-                        List<Role> roleList = new ArrayList<>();
-                        for (Map<String, Object> map : mapList) {
-                            Role role = new Role();
-                            role.setId((String) map.get("id"));
-                            role.setCode((String) map.get("code"));
-                            role.setText((String) map.get("name"));
-                            roleList.add(role);
-                        }
-                        result.setCode(200);
-                        result.setMsg("查询成功");
-                        result.setData(roleList);
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-                result.setMsg("查询失败：" + e.getMessage());
-            }
             return result;
         }
         try {

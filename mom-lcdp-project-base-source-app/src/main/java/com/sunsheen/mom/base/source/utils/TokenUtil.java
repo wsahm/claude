@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.utils;
 
-import org.apache.http.HttpStatus;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -17,15 +17,18 @@ import cn.hutool.core.text.CharSequenceUtil;
 import jakarta.servlet.http.HttpServletRequest;
 
 public class TokenUtil {
+	private static final String TOKEN = "token"; 
+	private static final String DAS_ACCESS_TOKEN = "das-access-token"; 
+	private static final String DAS_ACCESS_REFRESH_TOKEN = "das-access-refresh-token"; 
+	
 	public static String getTokenUserId() {
 		// 取出token
-		String token = getRequest().getHeader("token");
+		String token = getToken();
 		if (CharSequenceUtil.isEmpty(token)) {
 			return "";
 		}
 		// 本地 token
 		if (JWT.decode(token).getAudience() != null) {
-			System.out.println(JWT.decode(token).getAudience().get(0));
 			String userId = BeanUtil.mapToBean(JSON.parseObject(JWT.decode(token).getAudience().get(0)), User.class,
 					true, CopyOptions.create()).getUserid();
 			if (userId != null) {
@@ -36,7 +39,7 @@ public class TokenUtil {
 		// IAM token
 		IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
 		ResponseEntity<String> entity = iamApi.getPayload(token);
-		if (HttpStatus.SC_OK != entity.getStatusCode().value()) {
+		if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
 			return "";
 		}
 		JSONObject jsonObject = JSONObject.parseObject(entity.getBody());
@@ -45,7 +48,7 @@ public class TokenUtil {
 
 	public static User getTokenUser() {
 		// 取出token
-		String token = getRequest().getHeader("token");
+		String token = getToken();
 		if (CharSequenceUtil.isEmpty(token)) {
 			return new User();
 		}
@@ -58,7 +61,7 @@ public class TokenUtil {
 		// IAM token
 		IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
 		ResponseEntity<String> entity = iamApi.getPayload(token);
-		if (HttpStatus.SC_OK != entity.getStatusCode().value()) {
+		if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
 			return new User();
 		}
 		JSONObject jsonObject = JSONObject.parseObject(entity.getBody());
@@ -75,5 +78,25 @@ public class TokenUtil {
 				.getRequestAttributes();
 
 		return requestAttributes == null ? null : requestAttributes.getRequest();
+	}
+	
+	private static String getToken() {
+		HttpServletRequest request = getRequest();
+		if (request == null) {
+			return "";
+		}
+		String token = request.getHeader(TOKEN);
+		if (CharSequenceUtil.isNotEmpty(token)) {
+			return token;
+		}
+		token = request.getHeader(DAS_ACCESS_TOKEN);
+		if (CharSequenceUtil.isNotEmpty(token)) {
+			return token;
+		}
+		token = request.getHeader(DAS_ACCESS_REFRESH_TOKEN);
+		if (CharSequenceUtil.isNotEmpty(token)) {
+			return token;
+		}
+		return "";
 	}
 }

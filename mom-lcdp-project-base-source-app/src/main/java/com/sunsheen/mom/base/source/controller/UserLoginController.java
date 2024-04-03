@@ -1,9 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,17 +9,6 @@ import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.NameValuePair;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.entity.UrlEncodedFormEntity;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.client.utils.URIBuilder;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.message.BasicNameValuePair;
-import org.apache.http.util.EntityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.util.FastByteArrayOutputStream;
@@ -32,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.google.code.kaptcha.impl.DefaultKaptcha;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
@@ -40,12 +26,9 @@ import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.pojo.entity.UserIAM;
 import com.sunsheen.mom.base.source.service.TokenService;
 import com.sunsheen.mom.base.source.service.UserService;
 import com.sunsheen.mom.base.source.utils.MD5;
-import com.sunsheen.mom.base.source.utils.RSAHelper;
-import com.sunsheen.mom.base.source.utils.RequestToMap;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.codec.Base64Encoder;
@@ -84,89 +67,7 @@ public class UserLoginController {
     @RequestMapping(value = "/login")
     public Object login(@RequestParam("loginFrom") String loginFrom, User user) throws URISyntaxException {
         JSONObject jsonObject = new JSONObject();
-        if (loginFrom.equals("IAM")) {
-            // IAM加密
-            // 创建一个HttpClient实例
-            HttpClient httpClient1 = HttpClients.createDefault();
-            URIBuilder uriBuilder1 = new URIBuilder("http://iam.das.sunsheen.cn/das-iam/system/public-key");
-            String urlWithParams1 = uriBuilder1.build().toString();
-            // 创建一个HttpGet请求对象
-            HttpGet request1 = new HttpGet(urlWithParams1);
-            try {
-                // 发送请求并接收响应
-                HttpResponse response1 = httpClient1.execute(request1);
-                // 获取响应实体
-                HttpEntity entity1 = response1.getEntity();
-                if (entity1 != null) {
-                    // 处理响应
-                    int statusCode1 = response1.getStatusLine().getStatusCode();
-                    String responseBody1 = EntityUtils.toString(entity1);
-                    if (statusCode1 == 200) {
-                        String password2 = RSAHelper.encrypt(responseBody1, user.getOrgpassword());
-                        // 创建一个HttpClient实例
-                        HttpClient httpClient2 = HttpClients.createDefault();
-                        // 创建一个HttpPost请求对象
-                        HttpPost request2 = new HttpPost("http://iam.das.sunsheen.cn/das-iam/sso/login");
-                        // 设置请求参数
-                        List<NameValuePair> params = new ArrayList<>();
-                        params.add(new BasicNameValuePair("account", user.getAccount()));
-                        params.add(new BasicNameValuePair("password", password2));
-                        request2.setEntity(new UrlEncodedFormEntity(params, "UTF-8"));
-                        // 发送请求并接收响应
-                        HttpResponse response2 = httpClient2.execute(request2);
-                        // 获取响应实体
-                        HttpEntity entity2 = response2.getEntity();
-                        if (entity2 != null) {
-                            // 处理响应
-                            int statusCode2 = response2.getStatusLine().getStatusCode();
-                            String responseBody2 = EntityUtils.toString(entity2);
-                            if (statusCode2 == 200) {
-                                JSONObject jsonObject1 = JSON.parseObject(responseBody2);
-                                boolean status = jsonObject1.getBoolean("status");
-                                if (status) {
-                                    String token = jsonObject1.getString("data");
-                                    jsonObject.put("token", token);
-                                    // 获取userIAM
-                                    // 创建一个HttpClient实例
-                                    HttpClient httpClient3 = HttpClients.createDefault();
-                                    URIBuilder uriBuilder3 = new URIBuilder("http://iam.das.sunsheen.cn/das-iam/external/user?account=" + user.getAccount());
-                                    String urlWithParams3 = uriBuilder3.build().toString();
-                                    // 创建一个HttpGet请求对象
-                                    HttpGet request3 = new HttpGet(urlWithParams3);
-                                    // 发送请求并接收响应
-                                    HttpResponse response3 = httpClient3.execute(request3);
-                                    // 获取响应实体
-                                    HttpEntity entity3 = response3.getEntity();
-                                    if (entity3 != null) {
-                                        // 处理响应
-                                        int statusCode3 = response3.getStatusLine().getStatusCode();
-                                        String responseBody3 = EntityUtils.toString(entity3);
-                                        if (statusCode3 == 200) {
-                                            com.alibaba.fastjson.JSONObject jsonObject3 = com.alibaba.fastjson.JSONObject.parseObject(responseBody3);
-                                            UserIAM userIAM = jsonObject3.toJavaObject(UserIAM.class);
-                                            User user1 = new User();
-                                            user1.setAccount(userIAM.getAccount());
-                                            user1.setCreateTime(userIAM.getRegister());
-                                            user1.setEmail(userIAM.getEmail());
-                                            user1.setMemberOf(new ArrayList<>());
-                                            user1.setUsericon(userIAM.getAvatar());
-                                            user1.setUsername(userIAM.getName());
-                                            user1.setUserid(userIAM.getId());
-                                            jsonObject.put("user", user1);
-                                            return new Result(200, "IAM登录成功", jsonObject);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-                return new Result(500, "IAM登录失败，与IAM连接异常", e.getMessage());
-            }
-            return new Result(500, "IAM登录失败", null);
-        } else if (loginFrom.equals("local")) {
+         if (loginFrom.equals("local")) {
             User userForLogin = userService.findByAccount(user);
             if (userForLogin == null) {
                 return new Result(500, "本地登录失败，账号不存在", null);
@@ -246,8 +147,8 @@ public class UserLoginController {
     @UserLoginToken
     @RequestMapping(value = "/getUserList")
     public Object getUserList(HttpServletRequest request) {
-        Map param = RequestToMap.request2Json(request);
-        List<User> users = userService.getUserList(param);
+//        Map param = RequestToMap.request2Json(request);
+        List<User> users = userService.getUserList(null);
         return new Result(200, "查询成功", users);
     }
 

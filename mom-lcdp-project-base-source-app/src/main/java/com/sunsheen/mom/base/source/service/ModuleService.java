@@ -1,31 +1,31 @@
 package com.sunsheen.mom.base.source.service;
 
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.auth0.jwt.JWT;
+import com.sunsheen.mom.base.source.dao.ModuleFuncMapper;
+import com.sunsheen.mom.base.source.dao.ModuleMapper;
+import com.sunsheen.mom.base.source.pojo.Result;
+import com.sunsheen.mom.base.source.pojo.entity.Module;
+import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
+import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncPurview;
+import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncView;
+import com.sunsheen.mom.base.source.utils.TokenUtil;
+
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.lang.tree.TreeNodeConfig;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSONObject;
-import com.auth0.jwt.JWT;
-import com.sunsheen.mom.base.source.dao.ModuleFuncMapper;
-import com.sunsheen.mom.base.source.dao.ModuleMapper;
-import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
-import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncPurview;
-import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncView;
-import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.pojo.entity.Module;
-import com.sunsheen.mom.base.source.utils.TokenUtil;
 import jakarta.annotation.Resource;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.util.EntityUtils;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.util.*;
 
 @Service
 public class ModuleService {
@@ -46,52 +46,7 @@ public class ModuleService {
             String token = TokenUtil.getRequest().getHeader("token");
             List<ModuleFuncView> moduleFuncListTree = new ArrayList<>();
             if (JWT.decode(token).getAudience() == null) {
-                // 创建一个HttpClient实例
-                HttpClient httpClient = HttpClients.createDefault();
-                // 创建一个HttpGet请求对象
-                HttpGet request = new HttpGet("http://iam.das.sunsheen.cn/das-iam/type/get-iamtype-permissiongroups");
-                // 发送请求并接收响应
-                HttpResponse response = httpClient.execute(request);
-                // 获取响应实体
-                HttpEntity entity = response.getEntity();
-                if (entity != null) {
-                    // 处理响应
-                    int statusCode = response.getStatusLine().getStatusCode();
-                    String responseBody = EntityUtils.toString(entity);
-                    if (statusCode == 200) {
-                        List<Map<String, Object>> responseList = (List<Map<String, Object>>) JSONObject.parseObject(responseBody, List.class);
-                        List<Map<String, Object>> moduleList;
-                        for (Map<String, Object> responseMap : responseList) {
-                            String code = (String) responseMap.get("code");
-                            if (code.equals("base-data-config")) {
-                                moduleList = (List<Map<String, Object>>) responseMap.get("permissionGroupList");
-                                for (Map<String, Object> moduleMap : moduleList) {
-                                    ModuleFuncView moduleFuncView = new ModuleFuncView();
-                                    moduleFuncView.setId((String) moduleMap.get("id"));
-                                    moduleFuncView.setPid(("").equals((String) moduleMap.get("belongto")) ? null : (String) moduleMap.get("belongto"));
-                                    moduleFuncView.setName((String) moduleMap.get("name"));
-                                    moduleFuncView.setCode((String) moduleMap.get("code"));
-                                    if (moduleMap.get("ext") != null && !"".equals((String) moduleMap.get("ext"))) {
-                                        if (((String) moduleMap.get("ext")).contains(";")) {
-                                            if (((String) moduleMap.get("ext")).split(";").length == 2) {
-                                                String[] exts = ((String) moduleMap.get("ext")).split(";");
-                                                moduleFuncView.setAddr(exts[0]);
-                                                moduleFuncView.setModImg(exts[1]);
-                                            }
-                                        } else if (((String) moduleMap.get("ext")).charAt(0) == '/') {
-                                            moduleFuncView.setAddr((String) moduleMap.get("ext"));
-                                        } else {
-                                            moduleFuncView.setModImg((String) moduleMap.get("ext"));
-                                        }
-                                    }
-                                    moduleFuncView.setIsModule("Y");
-                                    moduleFuncListTree.add(moduleFuncView);
-                                }
-                                break;
-                            }
-                        }
-                    }
-                }
+            	return result;
             } else {
                 List<Module> moduleList = moduleMapper.getModuleAll();
                 List<ModuleFunc> moduleFuncList = moduleFuncMapper.getModuleFuncAll();
@@ -256,44 +211,7 @@ public class ModuleService {
             String token = TokenUtil.getRequest().getHeader("token");
             List<ModuleFuncPurview> moduleFuncPurviewListTree = new ArrayList<>();
             if (JWT.decode(token).getAudience() == null) {
-                // 创建一个HttpClient实例
-                HttpClient httpClient = HttpClients.createDefault();
-                // 创建一个HttpGet请求对象
-                HttpGet request = new HttpGet("http://iam.das.sunsheen.cn/das-iam/external/role-permissions" + "?roleId=" + roleId);
-                // 发送请求并接收响应
-                HttpResponse response = httpClient.execute(request);
-                // 获取响应实体
-                HttpEntity entity = response.getEntity();
-                if (entity != null) {
-                    // 处理响应
-                    int statusCode = response.getStatusLine().getStatusCode();
-                    String responseBody = EntityUtils.toString(entity);
-                    if (statusCode == 200) {
-                        JSONObject jsonObject = JSONObject.parseObject(responseBody);
-                        List<Map<String, Object>> mapList = (List<Map<String, Object>>) jsonObject.get("permissionGroup");
-                        for (Map<String, Object> map : mapList) {
-                            ModuleFuncPurview moduleFuncPurview = new ModuleFuncPurview();
-                            moduleFuncPurview.setId((String) map.get("id"));
-                            moduleFuncPurview.setPid(("").equals((String) map.get("belongto")) ? null : (String) map.get("belongto"));
-                            moduleFuncPurview.setName((String) map.get("name"));
-                            if (map.get("ext") != null && !"".equals((String) map.get("ext"))) {
-                                if (((String) map.get("ext")).contains(";")) {
-                                    if (((String) map.get("ext")).split(";").length == 2) {
-                                        String[] exts = ((String) map.get("ext")).split(";");
-                                        moduleFuncPurview.setAddr(exts[0]);
-                                    }
-                                } else if (((String) map.get("ext")).charAt(0) == '/') {
-                                    moduleFuncPurview.setAddr((String) map.get("ext"));
-                                }
-                            }
-                            moduleFuncPurview.setRoleId(roleId);
-                            moduleFuncPurview.setModId((String) map.get("id"));
-                            moduleFuncPurview.setIsModule("Y");
-                            moduleFuncPurview.setAllSelected("Y");
-                            moduleFuncPurviewListTree.add(moduleFuncPurview);
-                        }
-                    }
-                }
+               return result;
             } else {
                 List<ModuleFuncPurview> moduleFuncPurviewList = moduleMapper.getModuleFuncPurviewByRoleId(roleId);
                 List<String> idList = new ArrayList<>();
