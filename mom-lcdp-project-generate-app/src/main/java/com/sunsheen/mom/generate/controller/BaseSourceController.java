@@ -37,7 +37,7 @@ public class BaseSourceController {
         return baseSourceService.treeFromDomain(condition, fromScene, domainType);
     }
     
-    @Operation(summary = "获取场景细腻信息")
+    @Operation(summary = "获取场景信息")
     @GetMapping("scene/tree")
     public Restful treeFromScene(@RequestParam(value = "condition", required = false) String condition,
                                   @RequestParam(value = "typeCode", required = false) String typeCode,
