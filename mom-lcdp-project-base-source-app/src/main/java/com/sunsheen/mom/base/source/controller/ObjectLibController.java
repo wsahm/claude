@@ -3,8 +3,9 @@ package com.sunsheen.mom.base.source.controller;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.ObjectDto;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.service.ObjectLibService;
-import com.sunsheen.mom.base.source.utils.Result;
+
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

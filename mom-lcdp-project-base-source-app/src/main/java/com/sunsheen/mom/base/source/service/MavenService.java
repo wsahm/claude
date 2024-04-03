@@ -3,9 +3,10 @@ package com.sunsheen.mom.base.source.service;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.base.source.dao.MavenMapper;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.entity.Maven;
-import com.sunsheen.mom.base.source.utils.Result;
+
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 

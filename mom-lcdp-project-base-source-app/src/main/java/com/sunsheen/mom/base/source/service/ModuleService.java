@@ -12,6 +12,7 @@ import com.sunsheen.mom.base.source.dao.ModuleMapper;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncPurview;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFuncView;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Module;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 import jakarta.annotation.Resource;
@@ -23,7 +24,6 @@ import org.apache.http.impl.client.HttpClients;
 import org.apache.http.util.EntityUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import com.sunsheen.mom.base.source.utils.Result;
 
 import java.util.*;
 

@@ -1,11 +1,12 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
 import com.sunsheen.mom.base.source.service.AnalysisResService;
 import com.sunsheen.mom.base.source.service.ConflictService;
 import com.sunsheen.mom.base.source.service.ToDoListService;
-import com.sunsheen.mom.base.source.utils.Result;
+
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;

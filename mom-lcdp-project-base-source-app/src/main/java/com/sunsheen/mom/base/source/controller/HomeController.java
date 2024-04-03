@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.ResCnt;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
@@ -23,7 +24,6 @@ import com.sunsheen.mom.base.source.service.ResCntService;
 import com.sunsheen.mom.base.source.service.SceneService;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.base.source.service.ToDoListService;
-import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 /**

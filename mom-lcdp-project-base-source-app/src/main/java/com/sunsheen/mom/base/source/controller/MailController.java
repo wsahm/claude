@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Email;
 import com.sunsheen.mom.base.source.utils.MailUtils;
-import com.sunsheen.mom.base.source.utils.Result;
 
 import jakarta.servlet.http.HttpServletResponse;
 

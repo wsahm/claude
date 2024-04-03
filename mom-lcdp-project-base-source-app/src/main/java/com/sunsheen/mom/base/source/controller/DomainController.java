@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.DomnType;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.service.DomainService;
-import com.sunsheen.mom.base.source.utils.Result;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.SneakyThrows;

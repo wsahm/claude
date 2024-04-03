@@ -16,6 +16,7 @@ import com.sunsheen.mom.base.source.dao.PageLogicMapper;
 import com.sunsheen.mom.base.source.dao.PageMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
 import com.sunsheen.mom.base.source.pojo.entity.TopologyMap;
@@ -25,7 +26,6 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.Result;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;

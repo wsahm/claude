@@ -2,8 +2,9 @@ package com.sunsheen.mom.base.source.service;
 
 import cn.hutool.core.util.IdUtil;
 import com.sunsheen.mom.base.source.dao.ModuleFuncMapper;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
-import com.sunsheen.mom.base.source.utils.Result;
+
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 

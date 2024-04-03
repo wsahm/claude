@@ -1,12 +1,15 @@
 package com.sunsheen.mom.base.source.factory;
 
+import org.springframework.stereotype.Component;
+
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Email;
 import com.sunsheen.mom.base.source.pojo.entity.NotificationMessage;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.utils.*;
-import lombok.SneakyThrows;
-import org.springframework.stereotype.Component;
+import com.sunsheen.mom.base.source.utils.MD5;
+import com.sunsheen.mom.base.source.utils.MailUtils;
+import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 @Component
 public class UtilAndBeanFactory {
@@ -65,29 +68,7 @@ public class UtilAndBeanFactory {
     public Result getResultInstance(){
         return new Result();
     }
-    /**
-     *
-     * @author LQ
-     * @Describe 创建FileUtil工具对象
-     * @params
-     * @return  || created at 2023/7/13 14:42
-     *
-     */
-    public FileUtil getFileUtilInstance(){
-        return new FileUtil();
-    }
-    /**
-     *
-     * @author LQ
-     * @Describe 创建GitTool工具对象
-     * @params
-     * @return  || created at 2023/7/13 14:42
-     *
-     */
-    @SneakyThrows
-    public GitTool getGitToolInstance (String localPath){
-        return new GitTool(localPath);
-    }
+
     /**
      *
      * @author LQ
@@ -109,17 +90,6 @@ public class UtilAndBeanFactory {
      */
     public MD5 gtMD5Instance(){
         return new MD5();
-    }
-    /**
-     *
-     * @author LQ
-     * @Describe 创建MD5Util工具对象
-     * @params
-     * @return  || created at 2023/7/13 14:42
-     *
-     */
-    public MD5Util gtMD5UtilInstance(){
-        return new MD5Util();
     }
     /**
      *
@@ -154,15 +124,4 @@ public class UtilAndBeanFactory {
 //    public TreeUtils gtTreeUtilsInstance(){
 //        return new TreeUtils();
 //    }
-    /**
-     *
-     * @author LQ
-     * @Describe 创建UuidUtil工具对象
-     * @params
-     * @return  || created at 2023/7/13 14:42
-     *
-     */
-    public UuidUtil gtUuidUtilInstance(){
-        return new UuidUtil();
-    }
 }

@@ -1,9 +1,10 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.utils.Result;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.base.source.pojo.Result;
 
 @CrossOrigin
 @RestController("health")

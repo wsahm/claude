@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.utils;
+package com.sunsheen.mom.base.source.pojo;
 
 import cn.hutool.http.HttpStatus;
 import lombok.AllArgsConstructor;

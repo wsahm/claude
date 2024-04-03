@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
@@ -27,7 +28,6 @@ import com.sunsheen.mom.base.source.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.Result;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;

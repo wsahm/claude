@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.service.NotificationMsgService;
-import com.sunsheen.mom.base.source.utils.Result;
 
 @RestController
 @CrossOrigin

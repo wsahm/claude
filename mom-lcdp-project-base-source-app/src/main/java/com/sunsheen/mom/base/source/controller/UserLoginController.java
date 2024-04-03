@@ -38,6 +38,7 @@ import com.google.code.kaptcha.impl.DefaultKaptcha;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.entity.UserIAM;
 import com.sunsheen.mom.base.source.service.TokenService;
@@ -45,8 +46,6 @@ import com.sunsheen.mom.base.source.service.UserService;
 import com.sunsheen.mom.base.source.utils.MD5;
 import com.sunsheen.mom.base.source.utils.RSAHelper;
 import com.sunsheen.mom.base.source.utils.RequestToMap;
-import com.sunsheen.mom.base.source.utils.Result;
-import com.sunsheen.mom.base.source.utils.RetInfo;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.codec.Base64Encoder;
@@ -307,7 +306,6 @@ public class UserLoginController {
         FastByteArrayOutputStream out = new FastByteArrayOutputStream();
 
         try {
-            retMap.put(RetInfo.RETMSG, RetInfo.RETSUCCESS);
             // 将生成的验证码保存在session中
             String createText = new DefaultKaptcha().createText();
             System.out.println("checkCode:  " + createText);
@@ -318,8 +316,6 @@ public class UserLoginController {
             BufferedImage bi = new DefaultKaptcha().createImage(createText);
             ImageIO.write(bi, "jpg", out);
         } catch (Exception e) {
-            retMap.put("retInfo", RetInfo.FAILMSG);
-            retMap.put("retCode", RetInfo.FAILCODE);
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return "验证码生成错误";
         }
@@ -361,10 +357,8 @@ public class UserLoginController {
         System.out.println("IdentifyingCode:" + rightCode + " ———— inputCode:" + tryCode);
 //        System.out.println("IdentifyingCodeSESSIONID:" + request.getSession().getId() + " ———— inputCode:" + tryCode);
         if (!rightCode.equals(tryCode)) {
-            jsonObject.put(RetInfo.RETMSG, RetInfo.RETSUCCESS);
             jsonObject.put("checkInfo", "wrong");
         } else {
-            jsonObject.put(RetInfo.RETMSG, RetInfo.RETSUCCESS);
             jsonObject.put("checkInfo", "right");
         }
         return jsonObject;

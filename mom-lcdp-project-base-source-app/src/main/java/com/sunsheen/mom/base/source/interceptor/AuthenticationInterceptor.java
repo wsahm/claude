@@ -31,9 +31,9 @@ import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.api.IamApi;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.pojo.DasResponse;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.service.UserService;
-import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.SpringContextHolder;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 

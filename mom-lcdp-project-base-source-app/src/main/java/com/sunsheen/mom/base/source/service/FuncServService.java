@@ -28,6 +28,7 @@ import com.sunsheen.mom.base.source.dao.CommentMapper;
 import com.sunsheen.mom.base.source.dao.FuncServMapper;
 import com.sunsheen.mom.base.source.dao.LogMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Comment;
 import com.sunsheen.mom.base.source.pojo.entity.CompServ;
 import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
@@ -37,7 +38,6 @@ import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.collection.CollUtil;
