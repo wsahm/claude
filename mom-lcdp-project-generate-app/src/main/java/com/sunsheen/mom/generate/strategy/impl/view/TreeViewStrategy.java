@@ -107,8 +107,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
             Reference value = entry.getValue();
-
-            if (value.getBelong().equals(code)) {
+            String belong = value.getBelong();
+            if (code.equals(belong)) {
                 TreeViewDto treeViewDto = new TreeViewDto();
                 treeViewDto.setCode(key);
                 treeViewDto.setName(value.getName());
