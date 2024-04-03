@@ -1,15 +1,42 @@
 package com.sunsheen.mom.generate.test;
 
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.utils.ReUtil;
+
+import cn.hutool.core.text.CharSequenceUtil;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.junit.jupiter.api.Test;
 
 public class RegexTest {
 
+	@Test
+	public void isMatch() {
+		String STATELESS_SCENE_CODE_REGULAR = "CJ\\.0\\.0000\\.0000\\.0000\\.0\\.0000\\.0000\\.0\\.0000\\.[A-Z]{4}";
+		boolean result = ReUtil.isMatch(STATELESS_SCENE_CODE_REGULAR, "CJ.0.0000.0000.0000.0.0000.0000.0.0000.PEKR");
+		System.out.println(result);
+	}
 
-    @Test
-    public void isMatch() {
-        String STATELESS_SCENE_CODE_REGULAR = "CJ\\.0\\.0000\\.0000\\.0000\\.0\\.0000\\.0000\\.0\\.0000\\.[A-Z]{4}";
-        boolean result = ReUtil.isMatch(STATELESS_SCENE_CODE_REGULAR, "CJ.0.0000.0000.0000.0.0000.0000.0.0000.PEKR");
-        System.out.println(result);
+	@Test
+	public void replace() {
+		String input = "oa_genral_test";
+		
+		System.out.println(assembleLoginPath(input));
+
+	}
+	
+	private String assembleLoginPath(String projectName) {
+    	projectName = CharSequenceUtil.upperFirst(projectName);
+    	Pattern pattern = Pattern.compile("_(\\w)");
+        Matcher matcher = pattern.matcher(projectName);
+        StringBuffer result = new StringBuffer();
+        while (matcher.find()) {
+            matcher.appendReplacement(result, matcher.group(1).toUpperCase());
+        }
+        matcher.appendTail(result);
+        result.append(ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx");
+        return result.toString();
     }
 }
