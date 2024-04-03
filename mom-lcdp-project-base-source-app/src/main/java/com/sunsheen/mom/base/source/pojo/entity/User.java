@@ -1,16 +1,11 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
-import lombok.Data;
-import org.msgpack.annotation.Message;
 
-//import javax.persistence.Entity;
-//import javax.persistence.Id;
-//import javax.persistence.Table;
-//import javax.persistence.Transient;
 import java.util.List;
 
+import lombok.Data;
+
 @Data
-@Message
 //@Entity
 //@Table(name = "mom_br_ts_user")
 public class User {

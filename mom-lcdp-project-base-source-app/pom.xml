@@ -113,10 +113,11 @@
             <artifactId>httpclient</artifactId>
         </dependency>
 
-        <dependency>
+
+       <!-- <dependency>
             <groupId>org.msgpack</groupId>
             <artifactId>msgpack</artifactId>
-        </dependency>
+        </dependency>-->
 
         <dependency>
             <groupId>com.github.penggle</groupId>

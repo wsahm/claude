@@ -1,21 +1,30 @@
 package com.sunsheen.mom.base.source.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.ResCnt;
-import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.*;
-import com.sunsheen.mom.base.source.utils.MessagePackUtil;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.service.ConflictService;
+import com.sunsheen.mom.base.source.service.HotResService;
+import com.sunsheen.mom.base.source.service.ResCntService;
+import com.sunsheen.mom.base.source.service.SceneService;
+import com.sunsheen.mom.base.source.service.SceneUnitService;
+import com.sunsheen.mom.base.source.service.ToDoListService;
 import com.sunsheen.mom.base.source.utils.Result;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author Administrator
@@ -154,22 +163,6 @@ public class HomeController {
 			} else {
 				return result.setErr(e.getMessage());
 			}
-		}
-	}
-
-	@GetMapping("/getPojo")
-	@UserLoginToken
-	public Result getPojo() {
-		result = new Result();
-		try {
-			MinIOUtils minIOUtils = new MinIOUtils("http://172.16.14.79:9000", "sunsheen", "Jufeng2010");
-			MessagePackUtil<User> messagePackUtil = new MessagePackUtil<>();
-			User user = messagePackUtil.getPojoByMspFile(
-					minIOUtils.getObject("tempbucket", "fd48537f-18ff-4f13-86a0-a02b2644179f"), User.class);
-			return result.setOk(user);
-		} catch (Exception e) {
-			e.printStackTrace();
-			return result.setErr("查询数据有误");
 		}
 	}
 

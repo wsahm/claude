@@ -1,13 +1,19 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.annotation.PassToken;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.entity.Email;
 import com.sunsheen.mom.base.source.utils.MailUtils;
 import com.sunsheen.mom.base.source.utils.Result;
+
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 
 @RestController
@@ -19,7 +25,7 @@ public class MailController {
 
 
     @RequestMapping("/send")
-    @PassToken
+    @UserLoginToken(required = false)
     public Result sendMailTest() {
         Email email = new Email();
         String[] tos = new String[]{"1170393439@qq.com"};
@@ -30,7 +36,7 @@ public class MailController {
         return mailUtils.sendCommonEmail(email);
     }
 
-    @PassToken
+    @UserLoginToken(required = false)
     @RequestMapping(value = "/sendAndFile", method = RequestMethod.POST)
     public Result sendMailAndFile(@RequestBody MultipartFile file, HttpServletResponse response) {
         Email email = new Email();

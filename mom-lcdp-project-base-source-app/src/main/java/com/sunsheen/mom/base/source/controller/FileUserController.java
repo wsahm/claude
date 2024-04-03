@@ -1,15 +1,16 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.annotation.PassToken;
-import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
-import com.sunsheen.mom.base.source.pojo.entity.FileUser;
-import com.sunsheen.mom.base.source.service.FileUserService;
-import com.sunsheen.mom.base.source.utils.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
+import com.sunsheen.mom.base.source.pojo.entity.FileUser;
+import com.sunsheen.mom.base.source.service.FileUserService;
+import com.sunsheen.mom.base.source.utils.Result;
 
 @RestController
 @CrossOrigin
@@ -28,7 +29,7 @@ public class FileUserController {
      * @params []
      */
     @RequestMapping("/add")
-    @PassToken
+    @UserLoginToken(required = false)
     public Result getMsgsByIsRead(@RequestBody FileUser fileUser) {
         result = factory.getResultInstance();
         try {

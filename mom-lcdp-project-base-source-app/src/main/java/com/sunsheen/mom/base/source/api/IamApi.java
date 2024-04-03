@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
+import com.sunsheen.mom.base.source.pojo.DasResponse;
+
 /**
  * @author zhengfan
  * @date 2024年3月21日
@@ -16,4 +18,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public interface IamApi {
 	@GetMapping(value = "/das-iam/external/get-jwtpayload")
     ResponseEntity<String> getPayload(@RequestHeader("Authorization") String token);
+	
+	@GetMapping(value = "/das-iam/external/jwt/expire")
+	ResponseEntity<DasResponse<Boolean>> expire(@RequestHeader("Authorization") String token);
 }

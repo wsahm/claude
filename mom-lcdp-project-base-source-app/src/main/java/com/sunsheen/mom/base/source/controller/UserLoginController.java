@@ -1,21 +1,16 @@
 package com.sunsheen.mom.base.source.controller;
 
-import cn.hutool.core.codec.Base64Encoder;
-import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.google.code.kaptcha.impl.DefaultKaptcha;
-import com.sunsheen.mom.base.source.annotation.PassToken;
-import com.sunsheen.mom.base.source.annotation.UserLoginToken;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
-import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.pojo.entity.UserIAM;
-import com.sunsheen.mom.base.source.service.TokenService;
-import com.sunsheen.mom.base.source.service.UserService;
-import com.sunsheen.mom.base.source.utils.*;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import javax.imageio.ImageIO;
+
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpResponse;
 import org.apache.http.NameValuePair;
@@ -30,17 +25,34 @@ import org.apache.http.util.EntityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.util.FastByteArrayOutputStream;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.google.code.kaptcha.impl.DefaultKaptcha;
+import com.sunsheen.mom.base.source.annotation.UserLoginToken;
+import com.sunsheen.mom.base.source.config.CommonParameterCfg;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.base.source.pojo.entity.User;
+import com.sunsheen.mom.base.source.pojo.entity.UserIAM;
+import com.sunsheen.mom.base.source.service.TokenService;
+import com.sunsheen.mom.base.source.service.UserService;
+import com.sunsheen.mom.base.source.utils.MD5;
+import com.sunsheen.mom.base.source.utils.RSAHelper;
+import com.sunsheen.mom.base.source.utils.RequestToMap;
+import com.sunsheen.mom.base.source.utils.Result;
+import com.sunsheen.mom.base.source.utils.RetInfo;
+import com.sunsheen.mom.base.source.utils.TokenUtil;
+
+import cn.hutool.core.codec.Base64Encoder;
+import cn.hutool.core.util.StrUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author Administrator
@@ -69,7 +81,7 @@ public class UserLoginController {
      * @Params: [user, loginFrom]
      * @return: java.lang.Object
      **/
-    @PassToken
+    @UserLoginToken(required = false)
     @RequestMapping(value = "/login")
     public Object login(@RequestParam("loginFrom") String loginFrom, User user) throws URISyntaxException {
         JSONObject jsonObject = new JSONObject();

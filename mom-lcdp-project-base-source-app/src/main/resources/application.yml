@@ -6,7 +6,8 @@ application:
   registry:
     address: 172.18.130.105:9998
     web-address: 172.18.130.105:8999
-    enabled: true
+    client:
+      enabled: false
 spring:
   application:
     name: 基础资源库
@@ -57,7 +58,8 @@ logging:
         mom:
           base:
             source: 
-              dao: info #debug
+              dao: debug
+              #dao: info 
 
 mom:
   base:
