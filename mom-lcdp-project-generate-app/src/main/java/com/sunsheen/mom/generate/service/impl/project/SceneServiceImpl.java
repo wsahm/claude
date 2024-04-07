@@ -276,13 +276,13 @@ public class SceneServiceImpl implements SceneService {
                 File[] dyFiles = FileUtil.ls(dyPath.getParent());
                 for (File dy : dyFiles) {
                     String dyName = dy.getName();
-                    if (dyName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
+                    if (dyName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
                         Path pagePath = Paths.get(dy.getPath());
                         PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
                         pageMetadata.setSource(Optional.ofNullable(pageMetadata.getSource()).orElse(new PageMetadata.Source()));
                         pageMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
                         FileUtil.writeString(pageMetadata, pagePath);
-                    } else if (dyName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
+                    } else if (dyName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
                         Path plPath = Paths.get(dy.getPath());
                         PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(plPath, PageFlowMetadata.class);
                         pageFlowMetadata.setSource(Optional.ofNullable(pageFlowMetadata.getSource()).orElse(new PageFlowMetadata.Source()));
