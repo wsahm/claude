@@ -30,5 +30,11 @@ public class PageProjectDto extends BaseLimitDto {
 
     @Schema(description = "父工程")
     private List<String> parent;
+    
+    /**
+     * 未来或许会改为团队
+     */
+    @Schema(description = "项目创建者")
+    private String creator;
 
 }

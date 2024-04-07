@@ -115,12 +115,15 @@ public class ProjectServiceImpl implements ProjectService {
         List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
         List<String> parents = pageProjectDto.getParent();
         String paramName = pageProjectDto.getProjectName();
+        String creator = pageProjectDto.getCreator();
         // 筛选
         List<ProjectListVo> result = new ArrayList<>();
         for (BaseProjectMetadata projectBaseSource : projects) {
             String projectAsName = projectBaseSource.getProjectAsName();
             String parent = projectBaseSource.getParent();
-            if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) && (CollUtil.isEmpty(parents) || parents.contains(parent))) {
+            String projectCreator = projectBaseSource.getCreator();
+            if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) && (CollUtil.isEmpty(parents) || parents.contains(parent)) 
+            		&& (StrUtil.isEmpty(creator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
                 result.add(projectListVo);
             }
