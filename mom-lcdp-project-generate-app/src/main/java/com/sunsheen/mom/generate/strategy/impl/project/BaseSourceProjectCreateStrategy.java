@@ -61,10 +61,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final BaseSourceApi baseSourceApi;
 
-    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                           RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
-                                           JenkinsService jenkinsService, BaseSourceApi baseSourceApi, IamApi iamApi,
-                                           @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
+    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryService repositoryService, RepositoryCodeService repositoryCodeService, JenkinsService jenkinsService, BaseSourceApi baseSourceApi, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
 
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
@@ -88,6 +85,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSourceMetadata);
         // 加载导入的场景
         compileStrategy.loadScene(baseSourceDownloads, projectName);
+        //构件元数据
+        compileStrategy.buildMeta(baseSourceDownloads, projectName, null);
         // 将创建工程信息写入 ~/.business/.project文件下
         ProjectUtil.writeDotProject(rootPath, projectBaseSourceMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
