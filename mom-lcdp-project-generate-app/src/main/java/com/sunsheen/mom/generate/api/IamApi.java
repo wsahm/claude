@@ -26,7 +26,7 @@ public interface IamApi {
      * @param iamDto
      * @return
      */
-    @PutMapping(value = "/type/add")
+    @PostMapping(value = "/type/add")
     ResponseEntity<DasResponse> addType(@RequestBody IamDto iamDto);
 
     /**
@@ -50,7 +50,7 @@ public interface IamApi {
     /**
      * 根据code添加权限
      */
-    @PutMapping(value = "/external/permission/add")
+    @PostMapping(value = "/external/permission/add")
     ResponseEntity<DasResponse> addPermissions(@RequestBody PermissionsDto permissionsDto);
 
     /**
@@ -64,7 +64,7 @@ public interface IamApi {
                                                        @RequestParam("oldCode") String oldCode,
                                                        @RequestParam("newCode") String newCode);
 
-    @PutMapping("/external/permission-group-permission/add")
+    @PostMapping("/external/permission-group-permission/add")
     ResponseEntity<DasResponse> addPermissionGroupPermission(@RequestBody PermissionGroupPermissionDto permissionGroupPermissionDto);
 
     @DeleteMapping(value = "/external/permission-group/delete")
