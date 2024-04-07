@@ -123,7 +123,7 @@ public class ProjectServiceImpl implements ProjectService {
             String parent = projectBaseSource.getParent();
             String projectCreator = projectBaseSource.getCreator();
             if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) && (CollUtil.isEmpty(parents) || parents.contains(parent)) 
-            		&& (StrUtil.isEmpty(creator) || creator.equals(projectCreator))) {
+            		&& (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
                 result.add(projectListVo);
             }
