@@ -231,11 +231,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             String belong = reference.getBelong();
             if (code.equals(belong)) {
                 if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
+                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(), reference.getOriginal());
                     view.setPageFlow(reference.getPageFlow());
                     referenceVo.getPage().add(view);
                 } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
-                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName());
+                    ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(), reference.getOriginal());
                     referenceVo.getPageFlow().add(view);
                 }
             }

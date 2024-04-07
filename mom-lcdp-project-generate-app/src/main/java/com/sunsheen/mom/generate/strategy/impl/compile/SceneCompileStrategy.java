@@ -6,9 +6,8 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.metadata.*;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;
@@ -22,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 场景编译成oml的解析类
@@ -47,6 +47,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         OmlMetadata.Reference reference = new OmlMetadata.Reference();
         reference.setCode(sceneMetadata.getMeta().getCode());
         reference.setName(sceneMetadata.getMeta().getName());
+        reference.setOriginal(Optional.ofNullable(sceneMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         String belong = sceneMetadata.getReference().getBelong();
         if (StrUtil.isEmpty(belong)) {
             belong = sceneMetadata.getReference().getMainBizDomain();
@@ -104,6 +105,57 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
             }
         }
     }
+
+    @Override
+    public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentCode) {
+        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
+            String code = baseSourceDownload.getSourceCode();
+            buildMeta(projectName, code, parentCode);
+        }
+    }
+
+    private void buildMeta(String projectName, String code, String parentCode) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+        if (StrUtil.isNotEmpty(parentCode)) {
+            //创建项目的时候导入的场景是不需要修改父级的,但是在场景开发页面导入场景是需要修改其父级的
+            sceneMetadata.getReference().setBelong(parentCode);
+        }
+        //表示来源是基础资源库
+        sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source()));
+        sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+        FileUtil.writeString(sceneMetadata, path);
+        File[] files = FileUtil.ls(path.getParent());
+        for (File file : files) {
+            String fileName = file.getName();
+            if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && file.isDirectory()) {
+                Path dyPath = Paths.get(file.getPath(), fileName + ProjectConstants.SUFFIX_UNIT_INFO);
+                SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(dyPath, SceneUnitMetadata.class);
+                sceneUnitMetadata.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
+                sceneUnitMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+                FileUtil.writeString(sceneUnitMetadata, dyPath);
+                File[] dyFiles = FileUtil.ls(dyPath.getParent());
+                for (File dy : dyFiles) {
+                    String dyName = dy.getName();
+                    if (dyName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
+                        Path pagePath = Paths.get(dy.getPath());
+                        PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
+                        pageMetadata.setSource(Optional.ofNullable(pageMetadata.getSource()).orElse(new PageMetadata.Source()));
+                        pageMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+                        FileUtil.writeString(pageMetadata, pagePath);
+                    } else if (dyName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
+                        Path plPath = Paths.get(dy.getPath());
+                        PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(plPath, PageFlowMetadata.class);
+                        pageFlowMetadata.setSource(Optional.ofNullable(pageFlowMetadata.getSource()).orElse(new PageFlowMetadata.Source()));
+                        pageFlowMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+                        FileUtil.writeString(pageFlowMetadata, plPath);
+                    }
+                }
+            }
+        }
+
+    }
+
 
     /**
      * 移动场景文件

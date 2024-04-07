@@ -16,7 +16,7 @@ application:
   registry:
     address: 172.18.130.105:9998
     web-address: 172.18.130.105:8999
-    #    address: 127.0.0.1:9998
+#    address: 127.0.0.1:9998
     #    web-address: 127.0.0.1:9999
     enabled: true
 
@@ -26,6 +26,7 @@ dubbo:
     serialize-check-status: DISABLE
     check-serializable: false
     qos-enable: false
+    least-reconnect-duration: 5*1000
   hessian:
     allowNonSerializable: true
   protocol:

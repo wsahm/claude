@@ -23,6 +23,11 @@ public interface CompileStrategy<T extends BaseMetadata> {
     default void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
     }
 
+    default void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentCode) {
+
+    }
+
+
     default T getMetadata(String path, Class<T> clazz) {
         String content = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         T metadata = JSON.parseObject(content, clazz);

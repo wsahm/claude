@@ -5,6 +5,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.springframework.context.ApplicationContext;
@@ -26,11 +27,26 @@ public class OmlUtil {
      * @param belong      上级物质编码
      */
     public static void add(String rootPath, String projectName, String code, String name, String belong) {
+        add(rootPath, projectName, code, name, belong, OriginalEnums.create.name());
+    }
+
+    /**
+     * 添加oml索引信息
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @param code        物质编码
+     * @param name        汉语名字
+     * @param belong      上级物质编码
+     * @param original    来源
+     */
+    public static void add(String rootPath, String projectName, String code, String name, String belong, String original) {
         OmlMetadata metadata = readOml(rootPath, projectName);
         OmlMetadata.Reference ref = new OmlMetadata.Reference();
         ref.setName(name);
         ref.setCode(code);
         ref.setBelong(belong);
+        ref.setOriginal(original);
         metadata.getReference().put(code, ref);
         writeOml(metadata, rootPath, projectName);
     }
@@ -160,18 +176,6 @@ public class OmlUtil {
     public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
         String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
         FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
-    }
-
-    /**
-     * 删除oml文件
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     */
-    public static String delOml(String rootPath, String projectName) {
-        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        FileUtil.clean(path);
-        return path;
     }
 
     /**

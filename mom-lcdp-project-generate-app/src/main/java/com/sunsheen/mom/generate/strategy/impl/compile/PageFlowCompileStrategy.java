@@ -5,6 +5,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
@@ -37,6 +38,7 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
         reference.setCode(pageFlowMetadata.getMeta().getCode());
         reference.setName(pageFlowMetadata.getMeta().getName());
         reference.setBelong(pageFlowMetadata.getReference().getBelong());
+        reference.setOriginal(Optional.ofNullable(pageFlowMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         List<PageFlowCompMetadata> pageFlowComp = Optional.ofNullable(pageFlowMetadata.getComponent()).orElse(new ArrayList<>());
         for (PageFlowCompMetadata pl : pageFlowComp) {
             List<String> sv = pl.getReference().getService();

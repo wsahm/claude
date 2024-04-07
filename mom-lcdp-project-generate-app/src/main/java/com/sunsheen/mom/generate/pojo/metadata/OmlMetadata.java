@@ -46,6 +46,11 @@ public class OmlMetadata {
         private String pre;
 
         /**
+         * 前置关系
+         */
+        private String original;
+
+        /**
          * 页面逻辑流(为页面服务)
          */
         private List<String> pageFlow;

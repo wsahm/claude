@@ -191,7 +191,7 @@ public class SceneServiceImpl implements SceneService {
             updRelevance(projectName, code, newCode, reference.getBelong());
 
             //从基础资源库加载场景
-            List<BaseSourceDownload> baseSourceDownloads = flowSource(sceneFlowMetadata, projectName);
+            flowSource(sceneFlowMetadata, projectName, newCode);
 
             //通知任务面板
             sendTask(projectName, sceneMetadata.getSource());
@@ -204,7 +204,7 @@ public class SceneServiceImpl implements SceneService {
             }
             FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
             //重载oml
-            buildOml(baseSourceDownloads, projectName, newCode);
+            OmlUtil.buildOml(applicationContext, rootPath, projectName);
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
             //如果出现报错,直接将未修改前的数据重新写入
@@ -217,7 +217,7 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 从基础资源库下载场景
      */
-    private List<BaseSourceDownload> flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName) {
+    private void flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName, String newCode) {
         Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
         List<BaseSourceDownload> baseSourceDownloads = new ArrayList<>();
         for (String key : nodeMap.keySet()) {
@@ -235,22 +235,13 @@ public class SceneServiceImpl implements SceneService {
             }
         }
         if (CollUtil.isEmpty(baseSourceDownloads)) {
-            return baseSourceDownloads;
+            return;
         }
         //下载基础资源
         List<BaseSourceDownload> bsd = compileStrategy.downBaseSource(baseSourceDownloads);
         //加载场景
         compileStrategy.loadScene(bsd, projectName);
-        return bsd;
-    }
-
-    private void buildOml(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentCode) {
-        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
-            String code = baseSourceDownload.getSourceCode();
-            buildMetaAndSource(projectName, code, parentCode);
-        }
-        //重载oml
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        compileStrategy.buildMeta(bsd, projectName, newCode);
     }
 
     /**

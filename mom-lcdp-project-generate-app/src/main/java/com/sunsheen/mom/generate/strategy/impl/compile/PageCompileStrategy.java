@@ -4,6 +4,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.BaseCompMetadata;
@@ -35,6 +36,7 @@ public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
         reference.setCode(pageMetadata.getMeta().getCode());
         reference.setName(pageMetadata.getMeta().getName());
         reference.setBelong(pageMetadata.getReference().getBelong());
+        reference.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         List<PageCompMetadata> pageComp = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
         for (PageCompMetadata p : pageComp) {
             List<String> pf = p.getReference().getPageFlow();

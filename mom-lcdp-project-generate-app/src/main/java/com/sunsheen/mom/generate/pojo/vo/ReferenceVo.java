@@ -28,11 +28,14 @@ public class ReferenceVo {
 
         private String name;
 
+        private String original;
+
         public List<String> pageFlow;
 
-        public View(String code, String name) {
+        public View(String code, String name, String original) {
             this.code = code;
             this.name = name;
+            this.original = original;
             pageFlow = new ArrayList<>();
         }
     }
