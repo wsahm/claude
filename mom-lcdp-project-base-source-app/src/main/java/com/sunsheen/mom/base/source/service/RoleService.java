@@ -11,7 +11,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 
 import com.auth0.jwt.JWT;
-import com.sunsheen.mom.base.source.dao.RoleMapper;
+import com.sunsheen.mom.base.source.dao.system.RoleMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Role;
 import com.sunsheen.mom.base.source.utils.TokenUtil;

@@ -3,7 +3,7 @@ package com.sunsheen.mom.base.source.service;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.dao.LogMapper;
-import com.sunsheen.mom.base.source.dao.UserMapper;
+import com.sunsheen.mom.base.source.dao.system.UserMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Log;
 import com.sunsheen.mom.base.source.pojo.entity.User;

@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.dao;
+package com.sunsheen.mom.base.source.dao.system;
 
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
 import org.apache.ibatis.annotations.Mapper;

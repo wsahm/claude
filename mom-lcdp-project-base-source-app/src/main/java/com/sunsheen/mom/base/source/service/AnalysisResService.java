@@ -57,6 +57,7 @@ import com.sunsheen.mom.base.source.pojo.entity.PrimaryObj;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
+import com.sunsheen.mom.base.source.pojo.entity.SceneUnitLib;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
@@ -88,6 +89,7 @@ import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONArray;
@@ -2364,6 +2366,14 @@ public class AnalysisResService {
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
 				pagelogics.add(pagelogic);
 			}
+			// 增加页面逻辑流与场景单元的关联关系
+			String belong = logiMetadata.getReference().getBelong();
+			SceneUnitLib sceneUnitLib = new SceneUnitLib();
+			sceneUnitLib.setId(IdUtil.fastSimpleUUID());
+			sceneUnitLib.setUnitId(belong);
+			sceneUnitLib.setLibId(pagelogic.getLogiId());
+			sceneUnitLib.setLibType(ResLibType.PAGE_LOGIC.toString());
+			sceneUnitMapper.addUnitLib(sceneUnitLib);
 			/************* 逻辑流中组装关联关系 ***************/
 			List<PageFlowCompMetadata> compMetadataList = logiMetadata.getComponent() != null
 					? logiMetadata.getComponent()

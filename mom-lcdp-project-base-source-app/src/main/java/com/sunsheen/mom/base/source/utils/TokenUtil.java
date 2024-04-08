@@ -43,7 +43,7 @@ public class TokenUtil {
 			return "";
 		}
 		JSONObject jsonObject = JSONObject.parseObject(entity.getBody());
-		return jsonObject.getString("id");
+		return jsonObject.getJSONObject("data").getString("id");
 	}
 
 	public static User getTokenUser() {
@@ -64,7 +64,9 @@ public class TokenUtil {
 		if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
 			return new User();
 		}
-		JSONObject jsonObject = JSONObject.parseObject(entity.getBody());
+		
+		JSONObject jsonObject1 = JSONObject.parseObject(entity.getBody());
+		JSONObject jsonObject = JSONObject.parseObject(jsonObject1.getString("data"));
 		User user = new User();
 		user.setUserid(jsonObject.getString("id"));
 		user.setAccount(jsonObject.getString("account"));

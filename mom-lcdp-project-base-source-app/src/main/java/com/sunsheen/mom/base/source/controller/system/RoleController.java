@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.system;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.Result;

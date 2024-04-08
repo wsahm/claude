@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.sunsheen.mom.base.source.dao.ModuleFuncMapper">
+<mapper namespace="com.sunsheen.mom.base.source.dao.system.ModuleFuncMapper">
     <select id="getModuleFuncAll" resultType="com.sunsheen.mom.base.source.pojo.entity.ModuleFunc">
         select id, mod_id, func_name, func_code, func_addr, func_desc
         from mom_br_ts_module_func

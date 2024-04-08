@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.service;
+package com.sunsheen.mom.base.source.service.system;
 
 import com.alibaba.fastjson.JSON;
 import com.auth0.jwt.JWT;

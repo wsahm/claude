@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.sunsheen.mom.base.source.dao.ModuleMapper">
+<mapper namespace="com.sunsheen.mom.base.source.dao.system.ModuleMapper">
     <select id="getModuleAll" resultType="com.sunsheen.mom.base.source.pojo.entity.Module">
         select id, mod_pid, mod_name, mod_code, mod_addr, mod_img
         from mom_br_ts_module

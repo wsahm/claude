@@ -1,10 +1,10 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.system;
 
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.service.UserService;
+import com.sunsheen.mom.base.source.service.system.UserService;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.checkerframework.checker.units.qual.A;

@@ -710,4 +710,8 @@
             and a.version=b.version
             and a.unit_id=#{id}
     </select>
+    
+    <insert id="addUnitLib" parameterType="com.sunsheen.mom.base.source.pojo.entity.SceneUnitLib">
+    	insert mom_br_tb_unit_lib(id, unit_id, lib_id, lib_type) values(#{id}, #{unitId}, #{libId}, #{libType});
+    </insert>
 </mapper>

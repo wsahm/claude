@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.system;
 
 import java.awt.image.BufferedImage;
 import java.net.URISyntaxException;
@@ -26,8 +26,8 @@ import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.service.TokenService;
-import com.sunsheen.mom.base.source.service.UserService;
+import com.sunsheen.mom.base.source.service.system.TokenService;
+import com.sunsheen.mom.base.source.service.system.UserService;
 import com.sunsheen.mom.base.source.utils.MD5;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 

@@ -1,504 +1,566 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunsheen.mom.base.source.dao.SceneMapper">
-    <select id="getSceneInfoById" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene" parameterType="String">
-        select a.scen_id,
-               a.domn_id,
-               a.scen_name,
-               a.scen_code,
-               a.scen_desc,
-               a.scen_mobj,
-               a.pre_scen_id,
-               a.par_scen_id,
-               a.scen_stor_path,
-               a.scen_seq,
-               a.version,
-               a.created_by,
-               a.creation_date,
-               a.creation_ip,
-               a.last_edit_by,
-               a.last_edit_date,
-               a.last_edit_ip,
-               'scene' AS libType
-        from mom_br_tb_scen a,
-             scenemaxversion b
-        where a.scen_code = b.scen_code
-          and a.version = b.version
-          and a.scen_id = #{sceneId}
-    </select>
-    <insert id="addScenes" parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        insert into mom_br_tb_scen(
-            scen_id,
-            domn_id,
-            scen_name,
-            scen_code,
-            scen_desc,
-            scen_mobj,
-            pre_scen_id,
-            par_scen_id,
-            scen_stor_path,
-            scen_seq,
-            version,
-            created_by,
-            creation_date,
-            creation_ip,
-            last_edit_by,
-            last_edit_date,
-            last_edit_ip
-        )
-        values
-        <foreach collection="scenes" separator="," item="scene">
-            ( if((select scen_id from (select * from scenemaxversion) tmp where scen_code=#{scene.scenCode}) is not null,concat(#{scene.scenCode},'_',(select round(version,2)+0.01 from (select * from scenemaxversion) tmp where scen_code=#{scene.scenCode})),concat(#{scene.scenCode},'_',#{scene.version})), ifnull((select domn_id from domainmaxversion where domn_code=#{scene.domnId}),concat(#{scene.domnId},'_1.00')), #{scene.scenName}, #{scene.scenCode},#{scene.scenDesc},#{scene.scenMobj},#{scene.preScenId},#{scene.parScenId},#{scene.scenStorPath}
-            ,#{scene.scenSeq},ifnull((select round(version,2)+0.01 from (select * from scenemaxversion) tmp where scen_code=#{scene.scenCode}),#{scene.version}),#{scene.createdBy},if(#{scene.creationDate}='',null,#{scene.creationDate}),#{scene.creationIp},#{scene.lastEditBy},if(#{scene.lastEditDate}='',null,#{scene.lastEditDate}),#{scene.lastEditIp})
-        </foreach>
-    </insert>
-    <insert id="addSceneDomainRel" parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        insert into mom_br_tb_scen_domn(id,scen_id,domn_id) values
-        <foreach collection="scenes" separator="," item="scene">
-            (UUID_SHORT(),#{scene.scenId},ifnull((select domn_id from mom_br_tb_domn where domn_code=substring(#{scene.scenCode},1,8)),'66666'))
-        </foreach>
-    </insert>
-    <update id="updateSceneMaxVersion" parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        update mom_br_tb_scen a,(select max(version) as version from mom_br_tb_scen where scen_code = #{scenCode}) b
-        set domn_id=#{domnId},
-            scen_name=#{scenName},
-            scen_desc=#{scenDesc},
-            scen_mobj=#{scenMobj},
-            pre_scen_id=#{preScenId},
-            par_scen_id=#{parScenId},
-            scen_stor_path=#{scenStorPath},
-            scen_seq=#{scenSeq},
-            a.version=#{version},
-            last_edit_by=#{lastEditBy},
-            last_edit_date=#{lastEditDate},
-            last_edit_ip=#{lastEditIp}
-        where a.scen_code = #{scenCode}
-          and a.version = b.version
-    </update>
-    <update id="editScenes" parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        <foreach collection="scenes" separator="," item="scene">
-            update mom_br_tb_scen set
-                domn_id=#{scene.domainId},
-                scen_name=#{scene.scenName},
-                scen_desc=#{scene.scenDesc},
-                scen_mobj=#{scene.scenMobj},
-                pre_scen_id=#{scene.preScenId},
-                par_scen_id=#{scene.parScenId},
-                scen_stor_path=#{scene.scenStorPath},
-                scen_seq=#{scene.scenSeq},
-                version=round(version+1),
-                last_edit_by=#{scene.lastEditBy},
-                last_edit_date=#{scene.lastEditDate},
-                last_edit_ip=#{scene.lastEditIp}
-            where
-                scen_code=#{scene.scenCode}
-                and created_by=#{scene.createdBy}
-        </foreach>
-    </update>
-    <update id="editScene" parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        update mom_br_tb_scen
-        set domn_id=#{domainId},
-            scen_name=#{scenName},
-            scen_desc=#{scenDesc},
-            scen_mobj=#{scenMobj},
-            pre_scen_id=#{preScenId},
-            par_scen_id=#{parScenId},
-            scen_stor_path=#{scenStorPath},
-            scen_seq=#{scenSeq},
-            version=round(ifnull(version, 1) + 1),
-            last_edit_by=#{lastEditBy},
-            last_edit_date=#{lastEditDate},
-            last_edit_ip=#{lastEditIp}
-        where scen_code = #{scenCode}
-          and created_by = #{createdBy}
-    </update>
-    <select id="getSceneListByDomain" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
-        SELECT d.scen_id                                                                                   as id,
-               (case when d.par_scen_id is null or d.par_scen_id = '' then d.domn_id else par_scen_id end) as pid,
-               d.scen_code                                                                                 as `code`,
-               d.scen_name                                                                                 as `name`,
-               ''                                                                                          as cplx,
-               d.scen_desc                                                                                 as `desc`,
-               d.pre_scen_id                                                                               as pre_id,
-               d.scen_stor_path                                                                            as store_path,
-               d.version,
-               'scene'                                                                                     as `type`,
-               d.scen_seq                                                                                  as sequence
-        FROM (SELECT @ids                                                                                            AS _ids,
-                     (SELECT @ids := GROUP_CONCAT(scen_id)
-                      FROM mom_br_tb_scen
-                      WHERE FIND_IN_SET(par_scen_id, @ids))                                                          AS cids
-              FROM mom_br_tb_scen,
-                   (SELECT @ids := (SELECT GROUP_CONCAT(scen_id)
-                                    FROM mom_br_tb_scen
-                                    WHERE find_in_set(domn_id, #{nodeId})
-                                       or find_in_set(par_scen_id, #{nodeId}))) b
-              WHERE @ids IS NOT NULL) ID,
-             mom_br_tb_scen d
-        WHERE FIND_IN_SET(d.scen_id, ID._ids)
-          and find_in_set(d.scen_id, #{nodeId}) = 0
-    </select>
-    <select id="getStorePathById" parameterType="java.lang.String" resultType="java.lang.String">
-        select
-            scen_stor_path
-        from
-            mom_br_tb_scen a, scenemaxversion b
-        where
-            a.scen_code=b.scen_code
-            and a.version=b.version
-            and a.scen_id=#{id}
-    </select>
+	<select id="getSceneInfoById"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.Scene"
+		parameterType="String">
+		select a.scen_id,
+		a.domn_id,
+		a.scen_name,
+		a.scen_code,
+		a.scen_desc,
+		a.scen_mobj,
+		a.pre_scen_id,
+		a.par_scen_id,
+		a.scen_stor_path,
+		a.scen_seq,
+		a.version,
+		a.created_by,
+		a.creation_date,
+		a.creation_ip,
+		a.last_edit_by,
+		a.last_edit_date,
+		a.last_edit_ip,
+		'scene' AS libType
+		from mom_br_tb_scen a,
+		scenemaxversion b
+		where a.scen_code = b.scen_code
+		and a.version = b.version
+		and a.scen_id = #{sceneId}
+	</select>
+	<insert id="addScenes"
+		parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		insert into mom_br_tb_scen(
+		scen_id,
+		domn_id,
+		scen_name,
+		scen_code,
+		scen_desc,
+		scen_mobj,
+		pre_scen_id,
+		par_scen_id,
+		scen_stor_path,
+		scen_seq,
+		version,
+		created_by,
+		creation_date,
+		creation_ip,
+		last_edit_by,
+		last_edit_date,
+		last_edit_ip
+		)
+		values
+		<foreach collection="scenes" separator="," item="scene">
+			( if((select scen_id from (select * from scenemaxversion) tmp where
+			scen_code=#{scene.scenCode}) is not
+			null,concat(#{scene.scenCode},'_',(select round(version,2)+0.01 from
+			(select * from scenemaxversion) tmp where
+			scen_code=#{scene.scenCode})),concat(#{scene.scenCode},'_',#{scene.version})),
+			ifnull((select domn_id from domainmaxversion where
+			domn_code=#{scene.domnId}),concat(#{scene.domnId},'_1.00')),
+			#{scene.scenName},
+			#{scene.scenCode},#{scene.scenDesc},#{scene.scenMobj},#{scene.preScenId},#{scene.parScenId},#{scene.scenStorPath}
+			,#{scene.scenSeq},ifnull((select round(version,2)+0.01 from (select *
+			from scenemaxversion) tmp where
+			scen_code=#{scene.scenCode}),#{scene.version}),#{scene.createdBy},if(#{scene.creationDate}='',null,#{scene.creationDate}),#{scene.creationIp},#{scene.lastEditBy},if(#{scene.lastEditDate}='',null,#{scene.lastEditDate}),#{scene.lastEditIp})
+		</foreach>
+	</insert>
+	<insert id="addSceneDomainRel"
+		parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		insert into mom_br_tb_scen_domn(id,scen_id,domn_id) values
+		<foreach collection="scenes" separator="," item="scene">
+			(UUID_SHORT(),#{scene.scenId},ifnull((select domn_id from
+			mom_br_tb_domn where
+			domn_code=substring(#{scene.scenCode},1,8)),'66666'))
+		</foreach>
+	</insert>
+	<update id="updateSceneMaxVersion"
+		parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		update mom_br_tb_scen a,(select max(version) as version from mom_br_tb_scen
+		where scen_code = #{scenCode}) b
+		set domn_id=#{domnId},
+		scen_name=#{scenName},
+		scen_desc=#{scenDesc},
+		scen_mobj=#{scenMobj},
+		pre_scen_id=#{preScenId},
+		par_scen_id=#{parScenId},
+		scen_stor_path=#{scenStorPath},
+		scen_seq=#{scenSeq},
+		a.version=#{version},
+		last_edit_by=#{lastEditBy},
+		last_edit_date=#{lastEditDate},
+		last_edit_ip=#{lastEditIp}
+		where a.scen_code = #{scenCode}
+		and a.version = b.version
+	</update>
+	<update id="editScenes"
+		parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		<foreach collection="scenes" separator="," item="scene">
+			update mom_br_tb_scen set
+			domn_id=#{scene.domainId},
+			scen_name=#{scene.scenName},
+			scen_desc=#{scene.scenDesc},
+			scen_mobj=#{scene.scenMobj},
+			pre_scen_id=#{scene.preScenId},
+			par_scen_id=#{scene.parScenId},
+			scen_stor_path=#{scene.scenStorPath},
+			scen_seq=#{scene.scenSeq},
+			version=round(version+1),
+			last_edit_by=#{scene.lastEditBy},
+			last_edit_date=#{scene.lastEditDate},
+			last_edit_ip=#{scene.lastEditIp}
+			where
+			scen_code=#{scene.scenCode}
+			and created_by=#{scene.createdBy}
+		</foreach>
+	</update>
+	<update id="editScene"
+		parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		update mom_br_tb_scen
+		set domn_id=#{domainId},
+		scen_name=#{scenName},
+		scen_desc=#{scenDesc},
+		scen_mobj=#{scenMobj},
+		pre_scen_id=#{preScenId},
+		par_scen_id=#{parScenId},
+		scen_stor_path=#{scenStorPath},
+		scen_seq=#{scenSeq},
+		version=round(ifnull(version, 1) + 1),
+		last_edit_by=#{lastEditBy},
+		last_edit_date=#{lastEditDate},
+		last_edit_ip=#{lastEditIp}
+		where scen_code = #{scenCode}
+		and created_by = #{createdBy}
+	</update>
+	<select id="getSceneListByDomain"
+		parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+		SELECT d.scen_id as id,
+		(case when d.par_scen_id is null or d.par_scen_id = '' then d.domn_id else
+		par_scen_id end) as pid,
+		d.scen_code as `code`,
+		d.scen_name as `name`,
+		'' as cplx,
+		d.scen_desc as `desc`,
+		d.pre_scen_id as pre_id,
+		d.scen_stor_path as store_path,
+		d.version,
+		'scene' as `type`,
+		d.scen_seq as sequence
+		FROM (SELECT @ids AS _ids,
+		(SELECT @ids := GROUP_CONCAT(scen_id)
+		FROM mom_br_tb_scen
+		WHERE FIND_IN_SET(par_scen_id, @ids)) AS cids
+		FROM mom_br_tb_scen,
+		(SELECT @ids := (SELECT GROUP_CONCAT(scen_id)
+		FROM mom_br_tb_scen
+		WHERE find_in_set(domn_id, #{nodeId})
+		or find_in_set(par_scen_id, #{nodeId}))) b
+		WHERE @ids IS NOT NULL) ID,
+		mom_br_tb_scen d
+		WHERE FIND_IN_SET(d.scen_id, ID._ids)
+		and find_in_set(d.scen_id, #{nodeId}) = 0
+	</select>
+	<select id="getStorePathById" parameterType="java.lang.String"
+		resultType="java.lang.String">
+		select
+		scen_stor_path
+		from
+		mom_br_tb_scen a, scenemaxversion b
+		where
+		a.scen_code=b.scen_code
+		and a.version=b.version
+		and a.scen_id=#{id}
+	</select>
 
-    <select id="getSceneDatas"  resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        select
-            a.scen_id,
-            b.domn_id,
-            a.scen_name,
-            a.scen_code,
-            a.scen_desc,
-            a.scen_mobj,
-            a.pre_scen_id,
-            a.par_scen_id,
-            a.scen_stor_path,
-            a.scen_seq,
-            a.version,
-            a.created_by,
-            a.creation_date,
-            a.creation_ip,
-            a.last_edit_by,
-            a.last_edit_date,
-            a. last_edit_ip
-        from
-            mom_br_tb_scen a, domainsceneview b
-        where
-            a.scen_code=b.code
-            and a.version=b.version
-        <if test="subDomnIds!=null and subDomnIds!=''">
-            and locate(a.domn_id ,#{subDomnIds})>0
-        </if>
-        <if test="scenName!=null and scenName!=''">
-            and locate(#{scenName},a.scen_name)>0
-        </if>
-        <if test="scenCode!=null and scenCode!=''">
-            and locate(#{scenCode},a.scen_code)>0
-        </if>
-        <if test="domnType!=null and domnType!=''">
-            and b.type_code=#{domnType}
-        </if>
-    </select>
-    <select id="getMaxVersionByCode" resultType="java.lang.String">
-        select version from scenemaxversion where scen_code=#{scenCode}
-    </select>
+	<select id="getSceneDatas"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		select
+		a.scen_id,
+		b.domn_id,
+		a.scen_name,
+		a.scen_code,
+		a.scen_desc,
+		a.scen_mobj,
+		a.pre_scen_id,
+		a.par_scen_id,
+		a.scen_stor_path,
+		a.scen_seq,
+		a.version,
+		a.created_by,
+		a.creation_date,
+		a.creation_ip,
+		a.last_edit_by,
+		a.last_edit_date,
+		a. last_edit_ip
+		from
+		mom_br_tb_scen a, domainsceneview b
+		where
+		a.scen_code=b.code
+		and a.version=b.version
+		<if test="subDomnIds!=null and subDomnIds!=''">
+			and locate(a.domn_id ,#{subDomnIds})>0
+		</if>
+		<if test="scenName!=null and scenName!=''">
+			and locate(#{scenName},a.scen_name)>0
+		</if>
+		<if test="scenCode!=null and scenCode!=''">
+			and locate(#{scenCode},a.scen_code)>0
+		</if>
+		<if test="domnType!=null and domnType!=''">
+			and b.type_code=#{domnType}
+		</if>
+	</select>
+	<select id="getMaxVersionByCode" resultType="java.lang.String">
+		select version from scenemaxversion where scen_code=#{scenCode}
+	</select>
 
-    <select id="getSubDomainIds" resultType="java.lang.String">
-        select group_concat(distinct d.domn_id)
-        from (select @ids                                   as _ids,
-                     (select @ids := group_concat(domn_id)
-                      from mom_br_tb_domn
-                      where FIND_IN_SET(par_domn_id, _ids)) as cids
-              from mom_br_tb_domn,
-                   (select @ids := #{domnId}) t
-              where @ids is not null
-                and domn_type_code = #{domnType}) IDS,
-             mom_br_tb_domn d
-        where FIND_IN_SET(d.domn_id, IDS._ids)
-          and d.domn_type_code = #{domnType}
-    </select>
+	<select id="getSubDomainIds" resultType="java.lang.String">
+		select group_concat(distinct d.domn_id)
+		from (select @ids as _ids,
+		(select @ids := group_concat(domn_id)
+		from mom_br_tb_domn
+		where FIND_IN_SET(par_domn_id, _ids)) as cids
+		from mom_br_tb_domn,
+		(select @ids := #{domnId}) t
+		where @ids is not null
+		and domn_type_code = #{domnType}) IDS,
+		mom_br_tb_domn d
+		where FIND_IN_SET(d.domn_id, IDS._ids)
+		and d.domn_type_code = #{domnType}
+	</select>
 
-    <select id="selectSceneMaxVersionCount" parameterType="java.util.Map" resultType="java.lang.Integer">
-        select count(*)
-        from (SELECT t1.*
-              FROM domainsceneview t1
-                       LEFT JOIN domainsceneview t2 ON (t1.code = t2.code AND
-                                                        t2.version > t1.version)
-              WHERE t2.version IS NULL) a
-        where type = 'scene'
-        <if test="typeCode!=null and typeCode!=''">
-            and a.type_code = #{typeCode}
-        </if>
-        <if test="condition!=null and condition!=''">
-            and a.code like concat('%', #{condition}, '%') or a.name like concat('%', #{condition}, '%')
-        </if>
-    </select>
+	<select id="selectSceneMaxVersionCount"
+		parameterType="java.util.Map" resultType="java.lang.Integer">
+		select count(*)
+		from (SELECT t1.*
+		FROM domainsceneview t1
+		LEFT JOIN domainsceneview t2 ON (t1.code = t2.code AND
+		t2.version > t1.version)
+		WHERE t2.version IS NULL) a
+		where type = 'scene'
+		<if test="typeCode!=null and typeCode!=''">
+			and a.type_code = #{typeCode}
+		</if>
+		<if test="condition!=null and condition!=''">
+			and a.code like concat('%', #{condition}, '%') or a.name like
+			concat('%', #{condition}, '%')
+		</if>
+	</select>
 
-    <select id="getMaxVersionSceneNodeId" parameterType="java.util.Map" resultType="java.lang.String">
-        select group_concat(a.id) as id
-        from
-            mom_br_tb_domn_scen_cnt a
-        where 1=1
-        <if test="condition!=null and condition!=''">
-            and a.code like concat('%', #{condition}, '%') or a.name like concat('%', #{condition}, '%')
-        </if>
-    </select>
-    <select id="getSceneTreeByType" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
-        select t2.id as id,
-               t2.code as code,
-               t2.name as `name`,
-               t2.par_id as pid,
-               t2.type,
-               t2.count
-        from (SELECT @r                                                             AS _id,
-                     (SELECT @r := group_concat(id) FROM mom_br_tb_domn_scen_cnt WHERE FIND_IN_SET(par_id, _id))
-              FROM (SELECT @r := #{nodeId}) vars,
-                   mom_br_tb_domn_scen_cnt h
-              WHERE @r is not null
-                and @r != '') t1
-                 JOIN mom_br_tb_domn_scen_cnt t2 ON find_in_set(t2.id,t1._id)
-    </select>
-    <select id="selectSceneTree" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
-        select t2.id,
-               t2.pid,
-               t2.ptype,
-               t2.pname,
-               t2.pre_id,
-               t2.`name`,
-               t2.code,
-               t2.cplx,
-               t2.`desc`,
-               t2.store_path,
-               t2.`type`,
-               t2.stype,
-               t2.sequence
-        from (SELECT @r                                                             AS _id,
-                     (SELECT @r := pid FROM domainsceneview WHERE id = _id limit 1) AS pid
-              FROM (SELECT @r := #{nodeId}) vars,
-                   domainsceneview h
-              WHERE @r is not null
-                and @r != '') t1
-                 JOIN domainsceneview t2 ON t1._id = t2.id
-    </select>
+	<select id="getMaxVersionSceneNodeId"
+		parameterType="java.util.Map" resultType="java.lang.String">
+		select group_concat(a.id) as id
+		from
+		mom_br_tb_domn_scen_cnt a
+		where 1=1
+		<if test="condition!=null and condition!=''">
+			and a.code like concat('%', #{condition}, '%') or a.name like
+			concat('%', #{condition}, '%')
+		</if>
+	</select>
+	<select id="getSceneTreeByType"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+		select t2.id as id,
+		t2.code as code,
+		t2.name as `name`,
+		t2.par_id as pid,
+		t2.type,
+		t2.count
+		from (SELECT @r AS _id,
+		(SELECT @r := group_concat(id) FROM mom_br_tb_domn_scen_cnt WHERE
+		FIND_IN_SET(par_id, _id))
+		FROM (SELECT @r := #{nodeId}) vars,
+		mom_br_tb_domn_scen_cnt h
+		WHERE @r is not null
+		and @r != '') t1
+		JOIN mom_br_tb_domn_scen_cnt t2 ON find_in_set(t2.id,t1._id)
+	</select>
+	<select id="selectSceneTree" parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+		select t2.id,
+		t2.pid,
+		t2.ptype,
+		t2.pname,
+		t2.pre_id,
+		t2.`name`,
+		t2.code,
+		t2.cplx,
+		t2.`desc`,
+		t2.store_path,
+		t2.`type`,
+		t2.stype,
+		t2.sequence
+		from (SELECT @r AS _id,
+		(SELECT @r := pid FROM domainsceneview WHERE id = _id limit 1) AS pid
+		FROM (SELECT @r := #{nodeId}) vars,
+		domainsceneview h
+		WHERE @r is not null
+		and @r != '') t1
+		JOIN domainsceneview t2 ON t1._id = t2.id
+	</select>
 
-    <select id="getSceneTree" resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
-        select t2.id     as id,
-               t2.code   as code,
-               t2.name   as `name`,
-               t2.par_id as pid,
-               t2.type,
-               t2.count
-        from (SELECT @r                                                                        AS _id,
-                     (SELECT @r := par_id FROM mom_br_tb_domn_scen_cnt WHERE id = _id limit 1) AS par_id
-              FROM (SELECT @r := #{nodeId}) vars,
-                   mom_br_tb_domn_scen_cnt h
-              WHERE @r is not null
-                and @r != '') t1
-                 JOIN mom_br_tb_domn_scen_cnt t2 ON t1._id = t2.id
-    </select>
+	<select id="getSceneTree"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.TreeData">
+		select t2.id as id,
+		t2.code as code,
+		t2.name as `name`,
+		t2.par_id as pid,
+		t2.type,
+		t2.count
+		from (SELECT @r AS _id,
+		(SELECT @r := par_id FROM mom_br_tb_domn_scen_cnt WHERE id = _id limit 1) AS
+		par_id
+		FROM (SELECT @r := #{nodeId}) vars,
+		mom_br_tb_domn_scen_cnt h
+		WHERE @r is not null
+		and @r != '') t1
+		JOIN mom_br_tb_domn_scen_cnt t2 ON t1._id = t2.id
+	</select>
 
-    <select id="getDomainTypeId" resultType="java.lang.String">
-        select group_concat(code) as code
-        from mom_br_tb_domn_type
-    </select>
+	<select id="getDomainTypeId" resultType="java.lang.String">
+		select group_concat(code) as code
+		from mom_br_tb_domn_type
+	</select>
 
-    <select id="selectDomainTypeTree" parameterType="java.lang.String"
-            resultType="com.sunsheen.mom.base.source.pojo.entity.DomainType">
-        select *
-        from (SELECT @r                                                                     AS _id,
-                     (SELECT @r := pcode FROM mom_br_tb_domn_type WHERE code = _id limit 1) AS pid
-              FROM (SELECT @r := #{nodeId}) vars,
-                   mom_br_tb_domn_type h
-              WHERE @r is not null
-                and @r != '') t1
-                 JOIN mom_br_tb_domn_type t2 ON t1._id = t2.code
-    </select>
+	<select id="selectDomainTypeTree"
+		parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.DomainType">
+		select *
+		from (SELECT @r AS _id,
+		(SELECT @r := pcode FROM mom_br_tb_domn_type WHERE code = _id limit 1) AS pid
+		FROM (SELECT @r := #{nodeId}) vars,
+		mom_br_tb_domn_type h
+		WHERE @r is not null
+		and @r != '') t1
+		JOIN mom_br_tb_domn_type t2 ON t1._id = t2.code
+	</select>
 
-    <select id="selectScenStorPathById" parameterType="java.util.List" resultType="java.lang.String">
-        select scen_stor_path from mom_br_tb_scen where scen_id in
-        <foreach collection="list" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-    </select>
+	<select id="selectScenStorPathById"
+		parameterType="java.util.List" resultType="java.lang.String">
+		select scen_stor_path from mom_br_tb_scen where scen_id in
+		<foreach collection="list" item="id" open="(" separator=","
+			close=")">
+			#{id}
+		</foreach>
+	</select>
 
-    <delete id="deleteScene" parameterType="java.util.List">
-        delete from mom_br_tb_scen
-        where scen_id in
-        <foreach collection="list" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-    </delete>
+	<delete id="deleteScene" parameterType="java.util.List">
+		delete from mom_br_tb_scen
+		where scen_id in
+		<foreach collection="list" item="id" open="(" separator=","
+			close=")">
+			#{id}
+		</foreach>
+	</delete>
 
-    <update id="updateScenePub" parameterType="java.util.Map">
-        update mom_br_tb_scen
-        set is_pub         = #{isPub},
-            last_edit_by   = #{lastEditBy},
-            last_edit_date = now(),
-            last_edit_ip   = #{lastEditIp}
-        where scen_id = #{id}
-    </update>
+	<update id="updateScenePub" parameterType="java.util.Map">
+		update mom_br_tb_scen
+		set is_pub = #{isPub},
+		last_edit_by = #{lastEditBy},
+		last_edit_date = now(),
+		last_edit_ip = #{lastEditIp}
+		where scen_id = #{id}
+	</update>
 
-    <update id="updateSceneName" parameterType="java.util.Map">
-        update mom_br_tb_scen
-        set scen_name      = #{name},
-            last_edit_by   = #{lastEditBy},
-            last_edit_date = now(),
-            last_edit_ip   = #{lastEditIp}
-        where scen_id = #{id}
-    </update>
+	<update id="updateSceneName" parameterType="java.util.Map">
+		update mom_br_tb_scen
+		set scen_name = #{name},
+		last_edit_by = #{lastEditBy},
+		last_edit_date = now(),
+		last_edit_ip = #{lastEditIp}
+		where scen_id = #{id}
+	</update>
 
-    <update id="updateSceneDesc" parameterType="java.util.Map">
-        update mom_br_tb_scen
-        set scen_desc      = #{desc},
-            last_edit_by   = #{lastEditBy},
-            last_edit_date = now(),
-            last_edit_ip   = #{lastEditIp}
-        where scen_id = #{id}
-    </update>
+	<update id="updateSceneDesc" parameterType="java.util.Map">
+		update mom_br_tb_scen
+		set scen_desc = #{desc},
+		last_edit_by = #{lastEditBy},
+		last_edit_date = now(),
+		last_edit_ip = #{lastEditIp}
+		where scen_id = #{id}
+	</update>
 
-    <update id="updateSceneNameAndDesc" parameterType="java.util.Map">
-        update mom_br_tb_scen
-        set scen_name      = #{name},
-            scen_desc      = #{desc},
-            last_edit_by   = #{lastEditBy},
-            last_edit_date = now(),
-            last_edit_ip   = #{lastEditIp}
-        where scen_id = #{id}
-    </update>
+	<update id="updateSceneNameAndDesc"
+		parameterType="java.util.Map">
+		update mom_br_tb_scen
+		set scen_name = #{name},
+		scen_desc = #{desc},
+		last_edit_by = #{lastEditBy},
+		last_edit_date = now(),
+		last_edit_ip = #{lastEditIp}
+		where scen_id = #{id}
+	</update>
 
-    <select id="getSceneById" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        select *
-        from mom_br_tb_scen
-        where scen_id = #{sceneId}
-    </select>
+	<select id="getSceneById" parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		select *
+		from mom_br_tb_scen
+		where scen_id = #{sceneId}
+	</select>
 
-    <select id="getSubSceneIdList" parameterType="java.lang.String" resultType="java.lang.String">
-        SELECT scen_id
-        FROM mom_br_tb_scen
-        WHERE scen_id = #{id}
-        UNION
-        SELECT t.scen_id
-        FROM mom_br_tb_scen t
-                 INNER JOIN (SELECT scen_id
-                             FROM mom_br_tb_scen
-                             WHERE par_scen_id = #{id}
-                             UNION ALL
-                             SELECT #{id}) c ON t.par_scen_id = c.scen_id;
-    </select>
+	<select id="getSubSceneIdList" parameterType="java.lang.String"
+		resultType="java.lang.String">
+		SELECT scen_id
+		FROM mom_br_tb_scen
+		WHERE scen_id = #{id}
+		UNION
+		SELECT t.scen_id
+		FROM mom_br_tb_scen t
+		INNER JOIN (SELECT scen_id
+		FROM mom_br_tb_scen
+		WHERE par_scen_id = #{id}
+		UNION ALL
+		SELECT #{id}) c ON t.par_scen_id = c.scen_id;
+	</select>
 
-    <select id="getSubDomainIdList" parameterType="java.lang.String" resultType="java.lang.String">
-        SELECT domn_id
-        FROM mom_br_tb_domn
-        WHERE domn_id = #{id}
-        UNION
-        SELECT t.domn_id
-        FROM mom_br_tb_domn t
-                 INNER JOIN (SELECT domn_id
-                             FROM mom_br_tb_domn
-                             WHERE par_domn_id = #{id}
-                             UNION ALL
-                             SELECT #{id}) c ON t.par_domn_id = c.domn_id;
-    </select>
-    
-    <select id="getSceneListByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        select
-        a.scen_id,
-        b.domn_id,
-        a.scen_name,
-        a.scen_code,
-        a.scen_desc,
-        a.scen_mobj,
-        a.pre_scen_id,
-        a.par_scen_id,
-        a.scen_stor_path,
-        a.scen_seq,
-        a.is_pub,
-        a.version,
-        a.created_by,
-        a.creation_date,
-        a.creation_ip,
-        a.last_edit_by,
-        a.last_edit_date,
-        a. last_edit_ip,
-        'scene' AS libType
-        from
-        mom_br_tb_scen a, domainsceneview b
-        where
-        a.scen_code=b.code
-        and a.version=b.version
-        <if test="subDomainIds!=null and subDomainIds!=''">
-            and a.domn_id in
-            <foreach collection="subDomainIds" item="subDomainId" open="(" separator="," close=")">
-                #{subDomainId}
-            </foreach>
-        </if>
-        <if test="subSceneIds!=null and subSceneIds!=''">
-            and a.scen_id in
-            <foreach collection="subSceneIds" item="subSceneId" open="(" separator="," close=")">
-                #{subSceneId}
-            </foreach>
-        </if>
-        <if test="scenName!=null and scenName!=''">
-            and a.scen_name like concat('%',#{scenName},'%')
-        </if>
-        <if test="scenCode!=null and scenCode!=''">
-            and a.scen_code like concat('%',#{scenCode},'%')
-        </if>
-        <if test="domnType!=null and domnType!=''">
-            and b.type_code=#{domnType}
-        </if>
-        <if test="isPub!=null and isPub!=''">
-            and a.is_pub=#{isPub}
-        </if>
-        <if test="pageIndex != null and pageSize != null">
-            limit #{pageIndex}, #{pageSize}
-        </if>
-    </select>
+	<select id="getSubDomainIdList" parameterType="java.lang.String"
+		resultType="java.lang.String">
+		SELECT domn_id
+		FROM mom_br_tb_domn
+		WHERE domn_id = #{id}
+		UNION
+		SELECT t.domn_id
+		FROM mom_br_tb_domn t
+		INNER JOIN (SELECT domn_id
+		FROM mom_br_tb_domn
+		WHERE par_domn_id = #{id}
+		UNION ALL
+		SELECT #{id}) c ON t.par_domn_id = c.domn_id;
+	</select>
 
-    <select id="getSceneFlowBySceneCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.SceneFlow">
-        select * from mom_br_tb_scen_flow where scen_code = #{sceneCode}
-    </select>
+	<select id="getSceneListByCondition"
+		parameterType="java.util.Map"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		select
+		a.scen_id,
+		b.domn_id,
+		a.scen_name,
+		a.scen_code,
+		a.scen_desc,
+		a.scen_mobj,
+		a.pre_scen_id,
+		a.par_scen_id,
+		a.scen_stor_path,
+		a.scen_seq,
+		a.is_pub,
+		a.version,
+		a.created_by,
+		a.creation_date,
+		a.creation_ip,
+		a.last_edit_by,
+		a.last_edit_date,
+		a. last_edit_ip,
+		'scene' AS libType
+		from
+		mom_br_tb_scen a, domainsceneview b
+		where
+		a.scen_code=b.code
+		and a.version=b.version
+		<if test="subDomainIds!=null and subDomainIds!=''">
+			and a.domn_id in
+			<foreach collection="subDomainIds" item="subDomainId"
+				open="(" separator="," close=")">
+				#{subDomainId}
+			</foreach>
+		</if>
+		<if test="subSceneIds!=null and subSceneIds!=''">
+			and a.scen_id in
+			<foreach collection="subSceneIds" item="subSceneId" open="("
+				separator="," close=")">
+				#{subSceneId}
+			</foreach>
+		</if>
+		<if test="scenName!=null and scenName!=''">
+			and a.scen_name like concat('%',#{scenName},'%')
+		</if>
+		<if test="scenCode!=null and scenCode!=''">
+			and a.scen_code like concat('%',#{scenCode},'%')
+		</if>
+		<if test="domnType!=null and domnType!=''">
+			and b.type_code=#{domnType}
+		</if>
+		<if test="isPub!=null and isPub!=''">
+			and a.is_pub=#{isPub}
+		</if>
+		<if test="pageIndex != null and pageSize != null">
+			limit #{pageIndex}, #{pageSize}
+		</if>
+	</select>
 
-    <select id="getUnitIdBySceneId" parameterType="java.lang.String" resultType="java.lang.String">
-        select unit_id from mom_br_tb_unit_scen where scen_id = #{sceneId}
-    </select>
+	<select id="getSceneFlowBySceneCode"
+		parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.SceneFlow">
+		select * from mom_br_tb_scen_flow where scen_code = #{sceneCode}
+	</select>
 
-    <select id="getLibTypeCount" resultType="java.util.Map">
-        select lib_type, count(*) as count
-        from mom_br_tb_unit_lib
-        where unit_id in
-        <foreach collection="unitIdList" item="unitId" open="(" separator="," close=")">
-            #{unitId}
-        </foreach>
-        group by lib_type
-    </select>
+	<select id="getUnitIdBySceneId" parameterType="java.lang.String"
+		resultType="java.lang.String">
+		select unit_id from mom_br_tb_unit_scen where scen_id = #{sceneId}
+	</select>
 
-    <select id="getLibIdByTypeAndUnitId" parameterType="java.util.Map" resultType="java.lang.String">
-        select lib_id
-        from mom_br_tb_unit_lib
-        where lib_type = #{libType}
-        and unit_id = #{unitId}
-    </select>
+	<select id="getLibTypeCount" resultType="java.util.Map">
+		select lib_type, count(*) as count
+		from mom_br_tb_unit_lib
+		where unit_id in
+		<foreach collection="unitIdList" item="unitId" open="("
+			separator="," close=")">
+			#{unitId}
+		</foreach>
+		group by lib_type
+	</select>
 
-    <select id="getSceneCodeBySceneId" parameterType="java.lang.String" resultType="java.lang.String">
-        select scen_code from mom_br_tb_scen where scen_id = #{sceneId}
-    </select>
+	<select id="getLibIdByTypeAndUnitId"
+		parameterType="java.util.Map" resultType="java.lang.String">
+		select lib_id
+		from mom_br_tb_unit_lib
+		where lib_type = #{libType}
+		and unit_id = #{unitId}
+	</select>
 
-    <select id="getSceneBySceneCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        select * from mom_br_tb_scen where scen_code = #{sceneCode}
-    </select>
+	<select id="getSceneCodeBySceneId"
+		parameterType="java.lang.String" resultType="java.lang.String">
+		select scen_code from mom_br_tb_scen where scen_id = #{sceneId}
+	</select>
 
-    <select id="getMaxVersionSceneByCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
-        select a.scen_id,
-               a.domn_id,
-               a.scen_name,
-               a.scen_code,
-               a.scen_desc,
-               a.scen_mobj,
-               a.pre_scen_id,
-               a.par_scen_id,
-               a.scen_stor_path,
-               a.scen_seq,
-               a.version,
-               a.created_by,
-               a.creation_date,
-               a.creation_ip,
-               a.last_edit_by,
-               a.last_edit_date,
-               a.last_edit_ip,
-               'scene' AS libType
-        from mom_br_tb_scen a,
-             scenemaxversion b
-        where a.scen_code = b.scen_code
-          and a.version = b.version
-          and a.scen_Code = #{scenCode}
-    </select>
+	<select id="getSceneBySceneCode"
+		parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		select * from mom_br_tb_scen where scen_code = #{sceneCode}
+	</select>
+
+	<select id="getMaxVersionSceneByCode"
+		parameterType="java.lang.String"
+		resultType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+		select a.scen_id,
+		a.domn_id,
+		a.scen_name,
+		a.scen_code,
+		a.scen_desc,
+		a.scen_mobj,
+		a.pre_scen_id,
+		a.par_scen_id,
+		a.scen_stor_path,
+		a.scen_seq,
+		a.version,
+		a.created_by,
+		a.creation_date,
+		a.creation_ip,
+		a.last_edit_by,
+		a.last_edit_date,
+		a.last_edit_ip,
+		'scene' AS libType
+		from mom_br_tb_scen a,
+		scenemaxversion b
+		where a.scen_code = b.scen_code
+		and a.version = b.version
+		and a.scen_Code = #{scenCode}
+	</select>
+
+	<insert id="addSceneLib"
+		parameterType="com.sunsheen.mom.base.source.pojo.entity.SceneLib">
+		insert mom_br_tb_scen_lib(id, scen_id, lib_id, lib_type) values(#{id},
+		#{scenId}, #{libId}, #{libType});
+	</insert>
 
 </mapper>

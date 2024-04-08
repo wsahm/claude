@@ -1,7 +1,8 @@
-package com.sunsheen.mom.base.source.service;
+package com.sunsheen.mom.base.source.service.system;
 
 import cn.hutool.core.util.IdUtil;
-import com.sunsheen.mom.base.source.dao.ModuleFuncMapper;
+
+import com.sunsheen.mom.base.source.dao.system.ModuleFuncMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
 

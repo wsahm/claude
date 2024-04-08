@@ -1,8 +1,8 @@
-package com.sunsheen.mom.base.source.service;
+package com.sunsheen.mom.base.source.service.system;
 
 import cn.hutool.core.util.IdUtil;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
-import com.sunsheen.mom.base.source.dao.UserMapper;
+import com.sunsheen.mom.base.source.dao.system.UserMapper;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;

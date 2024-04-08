@@ -6,7 +6,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DevCodeMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
-import com.sunsheen.mom.base.source.dao.UserMapper;
+import com.sunsheen.mom.base.source.dao.system.UserMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.DevCode;
 import com.sunsheen.mom.base.source.pojo.entity.LibTdlDevCode;

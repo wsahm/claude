@@ -1,6 +1,6 @@
-package com.sunsheen.mom.base.source.service;
+package com.sunsheen.mom.base.source.service.system;
 
-import com.sunsheen.mom.base.source.dao.RoleMapper;
+import com.sunsheen.mom.base.source.dao.system.RoleMapper;
 import com.sunsheen.mom.base.source.pojo.enums.TsRoleType;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;

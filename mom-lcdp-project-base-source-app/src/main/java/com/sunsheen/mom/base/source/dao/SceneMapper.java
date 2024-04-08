@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.dao;
 import com.sunsheen.mom.base.source.pojo.entity.DomainType;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.SceneFlow;
+import com.sunsheen.mom.base.source.pojo.entity.SceneLib;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Param;
@@ -124,4 +125,6 @@ public interface SceneMapper {
     List<TreeData> getSceneTreeByType(@Param("nodeId") String nodeId);
 
     Scene getMaxVersionSceneByCode(@Param("scenCode") String scenCode);
+    
+    int addSceneLib(SceneLib sceneLib);
 }

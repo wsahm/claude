@@ -110,6 +110,8 @@ public interface SceneUnitMapper {
     String getStorePathById(@Param("id") String id);
 
     List<TreeData> getUnitTreeDataBySceneId(@Param("sceneId") String sceneId);
+    
+    int addUnitLib(SceneUnitLib sceneUnitLib);
 
 
 }

@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.service;
+package com.sunsheen.mom.base.source.service.system;
 
 import java.util.ArrayList;
 import java.util.Base64;
@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.auth0.jwt.JWT;
-import com.sunsheen.mom.base.source.dao.ModuleFuncMapper;
-import com.sunsheen.mom.base.source.dao.ModuleMapper;
+import com.sunsheen.mom.base.source.dao.system.ModuleFuncMapper;
+import com.sunsheen.mom.base.source.dao.system.ModuleMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Module;
 import com.sunsheen.mom.base.source.pojo.entity.ModuleFunc;
