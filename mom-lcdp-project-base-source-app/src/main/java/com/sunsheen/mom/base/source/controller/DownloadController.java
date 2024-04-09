@@ -81,7 +81,7 @@ public class DownloadController {
 				writer.flush();
 				writer.close();
 			}
-			if (ResLibType.SCENE.toString().equals(resType) && "CJ.S.0000.JHYX.ZYGL.0.0000.0000.D.OERX.UYOT_1.0".equals(id)) {
+			if (ResLibType.SCENE.toString().equals(resType)) {
 				//minIOUtils.
 			}
 			List<TreeData> treeDataList = downLoadService.getTreeDataByTypeAndId(id, resType);

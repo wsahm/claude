@@ -4,6 +4,7 @@ import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.entity.Edge;
 import com.sunsheen.mom.base.source.pojo.entity.Node;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -27,4 +28,7 @@ public interface PageMapper {
     int updatePageMaxVersion(Page page);
 
     int addPages(@Param("pages") List<Page> pages);
+
+	@Select("select version from pagemaxversion where page_code = #{code}")
+	String getMaxVersionByCode(String code);
 }

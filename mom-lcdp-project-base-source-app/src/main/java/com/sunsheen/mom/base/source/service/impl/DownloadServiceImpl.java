@@ -56,6 +56,7 @@ import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
@@ -194,28 +195,35 @@ public class DownloadServiceImpl implements DownLoadService {
 				} else if (bucketLibType.equals(BucketLibType.SCENEUNIT_BUCKET)) {
 					SceneUnit unit = BeanUtil.mapToBean(JSON.parseObject(IoUtil.read(in, Charset.forName("utf-8"))),
 							SceneUnit.class, true, CopyOptions.create());
+					String unitId = unit.getUnitId();
 					// 添加与场景单元相关的角色对象
-					roles.addAll(sceneUnitMapper.getObjRoleByUnit(unit.getUnitId()));
+					roles.addAll(sceneUnitMapper.getObjRoleByUnit(unitId));
 					// 添加与场景单元相关的数据对象单据
-					busiDocuments.addAll(sceneUnitMapper.getObjDataByUnit(unit.getUnitId()));
+					busiDocuments.addAll(sceneUnitMapper.getObjDataByUnit(unitId));
 					// 添加与场景单元相关的服务的数据信息
-					funcServs.addAll(sceneUnitMapper.getObjServByUnit(unit.getUnitId()));
+					funcServs.addAll(sceneUnitMapper.getObjServByUnit(unitId));
 					// 将页面信息放置在当前场景单元的目录下
-					for (Page page : sceneUnitMapper.getPageByUnit(unit.getUnitId())) {
-						BaseMetadata baseMetadata = new BaseMetadata();
-						pageToInfoFileMeta(page, baseMetadata, unit.getUnitCode(), unit.getVersion());
-						innerFiles.add(localScenePath + page.getPageCode() + FileSuffixEnum.PAGE + FileEndEnum.INFO);
-						fileInputStreams.add(new ByteArrayInputStream(JSONUtil.toJsonStr(baseMetadata).getBytes()));
+					List<Page> pages = sceneUnitMapper.getMaxPageByUnit(unitId);
+					if (CollUtil.isNotEmpty(pages)) {
+						for (Page page : pages) {
+							BaseMetadata baseMetadata = new BaseMetadata();
+							pageToInfoFileMeta(page, baseMetadata, unit.getUnitCode(), unit.getVersion());
+							innerFiles.add(localScenePath + page.getPageCode() + FileSuffixEnum.PAGE + FileEndEnum.INFO);
+							fileInputStreams.add(new ByteArrayInputStream(JSONUtil.toJsonStr(baseMetadata).getBytes()));
+						}
 					}
-					// 将逻辑流信息放置在当前场景单元的目录下
-					for (PageLogic pageLogic : sceneUnitMapper.getPageLogicByUnit(unit.getUnitId())) {
-						BaseMetadata baseMetadata = new BaseMetadata();
-
-						pageLogicToInfoFileMeta(pageLogic, baseMetadata, unit.getUnitCode(), unit.getVersion());
-						innerFiles.add(
-								localScenePath + pageLogic.getLogiCode() + FileSuffixEnum.PAGELOGIC + FileEndEnum.INFO);
-						fileInputStreams.add(new ByteArrayInputStream(JSONUtil.toJsonStr(baseMetadata).getBytes()));
+					List<PageLogic> pageLogics = sceneUnitMapper.getMaxPageLogicByUnit(unitId);
+					if (CollUtil.isNotEmpty(pageLogics)) {
+						// 将逻辑流信息放置在当前场景单元的目录下
+						for (PageLogic pageLogic : pageLogics) {
+							BaseMetadata baseMetadata = new BaseMetadata();
+							pageLogicToInfoFileMeta(pageLogic, baseMetadata, unit.getUnitCode(), unit.getVersion());
+							innerFiles.add(
+									localScenePath + pageLogic.getLogiCode() + FileSuffixEnum.PAGELOGIC + FileEndEnum.INFO);
+							fileInputStreams.add(new ByteArrayInputStream(JSONUtil.toJsonStr(baseMetadata).getBytes()));
+						}
 					}
+					
 					BaseMetadata baseMetadata = new BaseMetadata();
 					sceneUnitToInfoFileMeta(unit, baseMetadata);
 					in = new ByteArrayInputStream(JSONUtil.toJsonStr(baseMetadata).getBytes());

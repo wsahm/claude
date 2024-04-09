@@ -313,6 +313,8 @@ public class SceneService {
 				transactionManager.rollback(transactionStatus);
 				result.setErr(e.getMessage());
 			}
+		} else {
+			transactionManager.rollback(transactionStatus);
 		}
 		return result;
 	}

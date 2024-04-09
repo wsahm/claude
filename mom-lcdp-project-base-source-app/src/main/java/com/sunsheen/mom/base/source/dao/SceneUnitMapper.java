@@ -17,8 +17,12 @@ public interface SceneUnitMapper {
     List<FuncServ> getObjServByUnit(@Param("unitId") String unitId);
 
     List<Page> getPageByUnit(@Param("unitId") String unitId);
+    
+    List<Page> getMaxPageByUnit(@Param("unitId") String unitId);
 
     List<PageLogic> getPageLogicByUnit(@Param("unitId") String unitId);
+    
+    List<PageLogic> getMaxPageLogicByUnit(@Param("unitId") String unitId);
 
     /**
      * @return int || created at 2023/8/30 10:18

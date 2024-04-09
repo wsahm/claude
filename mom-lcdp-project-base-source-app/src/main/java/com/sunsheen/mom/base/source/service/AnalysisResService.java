@@ -8,7 +8,9 @@ import java.nio.charset.Charset;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -25,6 +27,7 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.Constants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.ConflictMapper;
 import com.sunsheen.mom.base.source.dao.DataModelMapper;
@@ -83,9 +86,11 @@ import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.math.MathUtil;
 import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -133,6 +138,11 @@ public class AnalysisResService {
 
 	private DefaultTransactionDefinition transactionDefinition;
 	private TransactionStatus transactionStatus;
+
+	/**
+	 * 存储场景、场景单元、页面与其对应版本
+	 */
+	private Map<String, String> versionMap = new HashMap<>();
 
 	public AnalysisResService(MinIoClientConfig minIoClientConfig) {
 		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
@@ -1233,6 +1243,7 @@ public class AnalysisResService {
 	 */
 //    @Transactional(rollbackFor = TransactionalException.class)
 	public void inputLibByTempFileId(String ids, String templibId) throws TransactionalException {
+
 		List<Domain> domains = new ArrayList<>();
 		List<Scene> scenes = new ArrayList<>();
 		List<SceneUnit> sceneunits = new ArrayList<>();
@@ -1270,13 +1281,14 @@ public class AnalysisResService {
 		List<RelEntity> pageCompInnerRels = new ArrayList<>();
 		// 页面组件和逻辑流的关联关系
 		List<RelEntity> compPageAndFlowRels = new ArrayList<>();
+		// 获取冲突的信息
+		List<Conflict> conflicts = conflictMapper.getConflictByIds(ids);
 		// 手动事务管理
 		transactionDefinition = new DefaultTransactionDefinition();
 		// 创建新的事务
 		transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
 		transactionStatus = transactionManager.getTransaction(transactionDefinition);
-		// 获取冲突的信息
-		List<Conflict> conflicts = conflictMapper.getConflictByIds(ids);
+
 		// 获取本次上传中的场景
 		List<Conflict> sceneConflicts = conflictMapper.getSceneConflictsByTempFileId(templibId);
 		AtomicReference<List<PageAndLogic>> pageAndLogicList = new AtomicReference<>();
@@ -1330,7 +1342,9 @@ public class AnalysisResService {
 					inputServiceLib(conflict, resType, minioStorPath, servs, servAndCompRels, transactionStatus);
 					break;
 				case PAGE_LOGIC:
-					inputPageLogicLib(conflict, resType, minioStorPath, pagelogics, compImg, flowAndCompRels,
+//					inputPageLogicLib(conflict, resType, minioStorPath, pagelogics, compImg, flowAndCompRels,
+//							transactionStatus);
+					inputPageLogicLib(conflict, resType, minioStorPath, pagelogics, compImg, unitAndLibRels,
 							transactionStatus);
 					break;
 				case PAGE_LOGIC_COMP:
@@ -1363,6 +1377,8 @@ public class AnalysisResService {
 				}
 				tmplist.add(pageAndLogic);
 			}
+			updateVersionMap(templibId );
+			updateRelEntity(unitAndLibRels,pageAndCompRels, flowAndCompRels, pageCompInnerRels, flowCompInnerRels, servCompInnerRels);
 			// 批量执行新增域
 			saveDamian(domains);
 			// 批量执行新增场景
@@ -1415,6 +1431,47 @@ public class AnalysisResService {
 //            }
 //        });
 
+	}
+
+	
+	/**
+	 * 从冲突表中读取正常的配置用以指定某些内容版本
+	 */
+	private void updateVersionMap(String templibId) {
+		List<Conflict> normalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, ConflictType.NORMAL.toString());
+		if (CollUtil.isEmpty(normalConflicts)) {
+			return ;
+		}
+		for (Conflict conflict: normalConflicts) {
+			String resId = conflict.getResId();
+			// 去除版本信息
+			resId = resId.replaceAll("_.*", "");
+			versionMap.put(resId, conflict.getConfVersion());
+		}
+		
+	}
+
+	private void updateRelEntity(List<RelEntity>... relEntityList) {
+		if (relEntityList == null || relEntityList.length == 0) {
+			return ;
+		}
+		for (List<RelEntity> relEntitys:relEntityList) {
+			if (CollUtil.isEmpty(relEntitys)) {
+				continue;
+			}
+			for (RelEntity relEntity: relEntitys) {
+				String code = relEntity.getPreId();
+				if (!code.contains("_")) {
+					String version = versionMap.getOrDefault(code, Constants.INITD_VERSION);
+					relEntity.setPreId(code + "_" + version);	
+				}
+				code = relEntity.getAfterId();
+				code = code.replaceAll("_.*", "");
+				String version = versionMap.getOrDefault(code, Constants.INITD_VERSION);
+				relEntity.setAfterId(code + "_" + version);	
+			}
+			
+		}
 	}
 
 	/**
@@ -2052,15 +2109,26 @@ public class AnalysisResService {
 		Map domainJson = JSON.parseObject(conflict.getResContent());
 		BaseMetadata domainMetadata = BeanUtil.mapToBean(domainJson, BaseMetadata.class, true, CopyOptions.create());
 		Domain domain = describeToDomain(domainMetadata);
+		String code = domain.getDomnCode();
+		String originVersion = domain.getVersion();
 		try {
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				domainMapper.updateSceneMaxVersion(domain);
 				// 删除原来的对象
 				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				String version = domainMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+				
 				domains.add(domain);
 			}
 			if (!minIOUtils.bucketExists(BucketLibType.getByContainsValue(resType).toString())) {
@@ -2097,14 +2165,26 @@ public class AnalysisResService {
 			SceneMetadata sceneMetaData = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					SceneMetadata.class, true, CopyOptions.create());
 			Scene scene = describeToScene(sceneMetaData);
+			String code = scene.getScenCode();
+			String originVersion = scene.getVersion();
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				sceneMapper.updateSceneMaxVersion(scene);
 				// 删除原来的对象
 				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				
+				String version = sceneMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+				
 				scenes.add(scene);
 			}
 			List<RelEntity> rels = new ArrayList<>();
@@ -2163,14 +2243,25 @@ public class AnalysisResService {
 			SceneUnitMetadata unitMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					SceneUnitMetadata.class, true, CopyOptions.create());
 			SceneUnit sceneUnit = describeToSceneUnit(unitMetadata);
+			String code = sceneUnit.getUnitCode();
+			String originVersion = sceneUnit.getVersion();
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				sceneUnitMapper.updateSceneUnitMaxVersion(sceneUnit);
 				// 删除原来的对象
 				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				String version = sceneUnitMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+				
 				sceneunits.add(sceneUnit);
 			}
 			List<RelEntity> rels = new ArrayList<>();
@@ -2277,14 +2368,25 @@ public class AnalysisResService {
 			PageMetadata pageMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					PageMetadata.class, true, CopyOptions.create());
 			Page page = describeToPage(pageMetadata);
+			String code = page.getPageCode();
+			String originVersion = page.getVersion();
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				pageMapper.updatePageMaxVersion(page);
 				// 删除原来的对象
 				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				String version = pageMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+				
 				pages.add(page);
 			}
 
@@ -2311,6 +2413,7 @@ public class AnalysisResService {
 			if (pageMetadata.getReference().getBelong() != null
 					&& StringUtils.isNotEmpty(pageMetadata.getReference().getBelong())) {
 				rel = new RelEntity();
+				// 此处未指定场景单元版本
 				rel.setPreId(pageMetadata.getReference().getBelong());
 				rel.setIsUpdw("N");
 				rel.setAfterId(page.getPageId());
@@ -2356,30 +2459,44 @@ public class AnalysisResService {
 //        pagelogic.setLogiId(UUID.randomUUID().toString());
 			// 预览图
 			pagelogic.setLogiView(compImg);
+			String code = pagelogic.getLogiCode();
+			String originVersion = pagelogic.getVersion();
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				pageLogicMapper.updatePageLogicMaxVersion(pagelogic);
 				// 删除原来的对象
 				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				String version = pageLogicMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+
 				pagelogics.add(pagelogic);
 			}
 			// 增加页面逻辑流与场景单元的关联关系
 			String belong = logiMetadata.getReference().getBelong();
-			SceneUnitLib sceneUnitLib = new SceneUnitLib();
-			sceneUnitLib.setId(IdUtil.fastSimpleUUID());
-			sceneUnitLib.setUnitId(belong);
-			sceneUnitLib.setLibId(pagelogic.getLogiId());
-			sceneUnitLib.setLibType(ResLibType.PAGE_LOGIC.toString());
-			sceneUnitMapper.addUnitLib(sceneUnitLib);
+			RelEntity rel = new RelEntity();
+			rel.setPreId(belong);
+			rel.setAfterId(pagelogic.getLogiId());
+			rel.setIsUpdw("N");
+			rel.setRelStorePath(pagelogic.getLogiStorePath());
+			rel.setCompType(ResLibType.PAGE_LOGIC.toString());
+			rels.add(rel);
+			// addSceneUnitLib(belong, pagelogic);
+			
 			/************* 逻辑流中组装关联关系 ***************/
 			List<PageFlowCompMetadata> compMetadataList = logiMetadata.getComponent() != null
 					? logiMetadata.getComponent()
 					: new ArrayList<>();
 			for (PageFlowCompMetadata compMetadata : compMetadataList) {
-				RelEntity rel = new RelEntity();
+				rel = new RelEntity();
 				CompPagelogic compPagelogic = describeToCompPageLogic(compMetadata);
 				// 如果是页面和组件的关系
 				if ((StringUtils.isNotEmpty(compMetadata.getReference().getBelong())
@@ -2412,6 +2529,15 @@ public class AnalysisResService {
 		}
 	}
 
+	private void addSceneUnitLib(String belong, PageLogic pagelogic) {
+		SceneUnitLib sceneUnitLib = new SceneUnitLib();
+		sceneUnitLib.setId(IdUtil.fastSimpleUUID());
+		sceneUnitLib.setUnitId(belong);
+		sceneUnitLib.setLibId(pagelogic.getLogiId());
+		sceneUnitLib.setLibType(ResLibType.PAGE_LOGIC.toString());
+		sceneUnitMapper.addUnitLib(sceneUnitLib);
+	}
+	
 	/**
 	 * @return void || created at 2023/8/29 11:04
 	 * @author LQ

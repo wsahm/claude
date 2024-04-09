@@ -5,6 +5,7 @@ import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.entity.Edge;
 import com.sunsheen.mom.base.source.pojo.entity.Node;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -37,4 +38,7 @@ public interface PageLogicMapper {
     int updatePageLogicMaxVersion(PageLogic pagelogic);
 
     int addPageLogics(@Param("logics") List<PageLogic> logics);
+	
+    @Select("select version from logimaxversion where logi_code = #{code}")
+	String getMaxVersionByCode(@Param("code") String code);
 }
