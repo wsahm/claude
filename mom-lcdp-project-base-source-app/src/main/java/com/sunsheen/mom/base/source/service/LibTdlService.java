@@ -188,7 +188,7 @@ public class LibTdlService {
                     libTdl.setIsDeal("N");
                     libTdl.setStatus(ResMgrStatus.TO_BE_SUBMITTED.toString());
                     libTdl.setCreationIp(request.getRemoteAddr());
-                    libTdl.setCreatedBy(user != null ? user.getUserid() : "developer");
+                    libTdl.setCreatedBy(user != null && CharSequenceUtil.isNotEmpty(user.getUserid())? user.getUserid() : "developer");
                     if (libTdlMapper.insertLibTdl(libTdl) > 0) {
                         result.setCode(200);
                         result.setMsg("上传成功");

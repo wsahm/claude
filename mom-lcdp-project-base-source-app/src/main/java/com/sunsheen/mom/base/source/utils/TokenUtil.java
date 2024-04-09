@@ -17,62 +17,77 @@ import cn.hutool.core.text.CharSequenceUtil;
 import jakarta.servlet.http.HttpServletRequest;
 
 public class TokenUtil {
-	private static final String TOKEN = "token"; 
-	private static final String DAS_ACCESS_TOKEN = "das-access-token"; 
-	private static final String DAS_ACCESS_REFRESH_TOKEN = "das-access-refresh-token"; 
-	
+	private static final String TOKEN = "token";
+	private static final String DAS_ACCESS_TOKEN = "das-access-token";
+	private static final String DAS_ACCESS_REFRESH_TOKEN = "das-access-refresh-token";
+	private static final String DEFAULT_USERID = "developer";
+
 	public static String getTokenUserId() {
-		// 取出token
-		String token = getToken();
-		if (CharSequenceUtil.isEmpty(token)) {
-			return "";
-		}
-		// 本地 token
-		if (JWT.decode(token).getAudience() != null) {
-			String userId = BeanUtil.mapToBean(JSON.parseObject(JWT.decode(token).getAudience().get(0)), User.class,
-					true, CopyOptions.create()).getUserid();
-			if (userId != null) {
-				return userId;
+		try {
+			// 取出token
+			String token = getToken();
+			if (CharSequenceUtil.isEmpty(token)) {
+				return DEFAULT_USERID;
 			}
-			return "";
+			// 本地 token
+			if (JWT.decode(token).getAudience() != null) {
+				String userId = BeanUtil.mapToBean(JSON.parseObject(JWT.decode(token).getAudience().get(0)), User.class,
+						true, CopyOptions.create()).getUserid();
+				if (userId != null) {
+					return userId;
+				}
+				return DEFAULT_USERID;
+			}
+			// IAM token
+			IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
+			ResponseEntity<String> entity = iamApi.getPayload(token);
+			if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
+				return DEFAULT_USERID;
+			}
+			JSONObject jsonObject = JSONObject.parseObject(entity.getBody());
+			return jsonObject.getJSONObject("data").getString("id");
+		} catch (Exception e) {
+			// TODO
+			e.printStackTrace();
+			return DEFAULT_USERID;
 		}
-		// IAM token
-		IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
-		ResponseEntity<String> entity = iamApi.getPayload(token);
-		if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
-			return "";
-		}
-		JSONObject jsonObject = JSONObject.parseObject(entity.getBody());
-		return jsonObject.getJSONObject("data").getString("id");
+
 	}
 
 	public static User getTokenUser() {
-		// 取出token
-		String token = getToken();
-		if (CharSequenceUtil.isEmpty(token)) {
-			return new User();
-		}
-		// 本地 token
-		if (JWT.decode(token).getAudience() != null) {
-			User user = BeanUtil.mapToBean(JSON.parseObject(JWT.decode(token).getAudience().get(0)), User.class, true,
-					CopyOptions.create());
-			return user;
-		}
-		// IAM token
-		IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
-		ResponseEntity<String> entity = iamApi.getPayload(token);
-		if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
-			return new User();
-		}
-		
-		JSONObject jsonObject1 = JSONObject.parseObject(entity.getBody());
-		JSONObject jsonObject = JSONObject.parseObject(jsonObject1.getString("data"));
-		User user = new User();
-		user.setUserid(jsonObject.getString("id"));
-		user.setAccount(jsonObject.getString("account"));
-		user.setUsername(jsonObject.getString("name"));
+		try {
+			// 取出token
+			String token = getToken();
+			if (CharSequenceUtil.isEmpty(token)) {
+				return new User();
+			}
+			// 本地 token
+			if (JWT.decode(token).getAudience() != null) {
+				User user = BeanUtil.mapToBean(JSON.parseObject(JWT.decode(token).getAudience().get(0)), User.class,
+						true, CopyOptions.create());
+				return user;
+			}
+			// IAM token
+			IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
+			ResponseEntity<String> entity = iamApi.getPayload(token);
+			if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
+				return new User();
+			}
 
-		return user;
+			JSONObject jsonObject1 = JSONObject.parseObject(entity.getBody());
+			JSONObject jsonObject = JSONObject.parseObject(jsonObject1.getString("data"));
+			User user = new User();
+			user.setUserid(jsonObject.getString("id"));
+			user.setAccount(jsonObject.getString("account"));
+			user.setUsername(jsonObject.getString("name"));
+
+			return user;
+		} catch (Exception e) {
+			// TODO
+			e.printStackTrace();
+			return new User();
+		}
+
 	}
 
 	public static HttpServletRequest getRequest() {
@@ -81,7 +96,7 @@ public class TokenUtil {
 
 		return requestAttributes == null ? null : requestAttributes.getRequest();
 	}
-	
+
 	private static String getToken() {
 		HttpServletRequest request = getRequest();
 		if (request == null) {

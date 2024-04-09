@@ -8,7 +8,6 @@ import java.nio.charset.Charset;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -18,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
@@ -40,6 +40,7 @@ import com.sunsheen.mom.base.source.dao.PageMapper;
 import com.sunsheen.mom.base.source.dao.RelMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
+import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
@@ -81,6 +82,7 @@ import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceMetadata;
+import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
@@ -90,7 +92,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
-import cn.hutool.core.math.MathUtil;
 import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -133,6 +134,9 @@ public class AnalysisResService {
 	private PageMapper pageMapper;
 	@Resource
 	private RelMapper relMapper;
+	
+	@Autowired
+	private TmpMapper tmpMapper;
 	@Resource
 	private DataSourceTransactionManager transactionManager;
 
@@ -1406,6 +1410,8 @@ public class AnalysisResService {
 			saveObjRole(roles);
 			// 批量保存数据对象信息
 			saveObjData(datas);
+			String path = libTdl.getStorePath();
+			saveTmp(domains, scenes, sceneunits, pages,pagelogics, path);
 			// 提交事务
 			transactionManager.commit(transactionStatus);
 		} catch (Exception e) {
@@ -1433,6 +1439,42 @@ public class AnalysisResService {
 //        });
 
 	}
+
+	/**
+	 * @param domains
+	 * @param scenes
+	 * @param sceneunits
+	 * @param pages
+	 * @param pagelogics
+	 * @param path
+	 */
+	private void saveTmp(List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits, List<Page> pages,
+			List<PageLogic> pagelogics, String path) {
+		List<MomBrTbTmp> tmps = new ArrayList<>();
+		tmps.addAll(geTmpsByScenes(scenes, path));
+		if (CollUtil.isEmpty(tmps)) {
+			return ;
+		}
+		tmpMapper.addTmps(tmps);
+	}
+	
+	private List<MomBrTbTmp> geTmpsByScenes(List<Scene> scenes, String path) {
+		if (CollUtil.isEmpty(scenes)) {
+			return new ArrayList<>();
+		}
+		List<MomBrTbTmp> result = new ArrayList<>();
+		for (Scene scene: scenes) {
+			MomBrTbTmp momBrTbTmp = new MomBrTbTmp();
+			String code = scene.getScenCode();
+			String version = versionMap.getOrDefault(code, Constants.INIT_VERSION).toString();
+			momBrTbTmp.setId(code + "_" + version);
+			momBrTbTmp.setPath(path);
+			result.add(momBrTbTmp);
+		}
+		return result;
+	}
+	
+
 
 	/**
 	 * 从冲突表中读取正常的配置用以指定某些内容版本

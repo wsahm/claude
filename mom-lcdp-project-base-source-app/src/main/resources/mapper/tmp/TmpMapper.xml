@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.tmp.TmpMapper">
+<insert id="addTmps"
+		parameterType="com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp">
+		insert into mom_br_tb_tmp(
+		id,
+		path
+		)
+		values
+		<foreach collection="tmps" separator="," item="tmp">
+			(#{tmp.id}, #{tmp.path})
+		</foreach>
+	</insert>
+</mapper>

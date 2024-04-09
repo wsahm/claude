@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
+import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
@@ -27,7 +28,9 @@ import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
+import com.sunsheen.mom.base.source.strategy.download.DownloadStrategy;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.utils.SpringContextHolder;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -81,7 +84,19 @@ public class DownloadController {
 				writer.flush();
 				writer.close();
 			}
-			
+			if (ResLibType.SCENE.toString().equals(resType)) {
+				DownloadStrategy downloadStrategy = SpringContextHolder.getBean(ResLibType.SCENE.toString(), DownloadStrategy.class);
+				File file = downloadStrategy.downLoad(id, fileName);
+				fileName = file.getName().replace(".zip", ".hpk");
+				FileInputStream fis = new FileInputStream(file);
+				response.setContentType("application/octet-stream");
+				response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileName, "UTF-8"));
+				IOUtils.copy(fis, response.getOutputStream());
+				fis.close();
+				response.getOutputStream().close();
+				downLoadService.downLoadCnt(id, resType);
+				return ;
+			}
 			List<TreeData> treeDataList = downLoadService.getTreeDataByTypeAndId(id, resType);
 			// 如果为场景，则下载其下所有的场景单元
 			if (ResLibType.SCENE.toString().equals(resType)) {
