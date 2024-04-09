@@ -1332,7 +1332,7 @@ public class AnalysisResService {
 					inputObjRoleLib(conflict, resType, minioStorPath, roles, transactionStatus);
 					break;
 				case OBEJCT_DATA:
-					inputObjDataLib(conflict, resType, minioStorPath, datas, transactionStatus);
+					inputObjDataLib(conflict, resType, minioStorPath, datas, unitAndLibRels, transactionStatus);
 					break;
 				case PAGE:
 					inputPageLib(conflict, resType, minioStorPath, pages, pageAndCompRels, unitAndLibRels,
@@ -1345,7 +1345,7 @@ public class AnalysisResService {
 //					inputPageLogicLib(conflict, resType, minioStorPath, pagelogics, compImg, flowAndCompRels,
 //							transactionStatus);
 					inputPageLogicLib(conflict, resType, minioStorPath, pagelogics, compImg, unitAndLibRels,
-							transactionStatus);
+							flowAndCompRels, transactionStatus);
 					break;
 				case PAGE_LOGIC_COMP:
 					if (!conflict.getResContent().trim().contains("{\"meta\":")) {
@@ -1377,8 +1377,9 @@ public class AnalysisResService {
 				}
 				tmplist.add(pageAndLogic);
 			}
-			updateVersionMap(templibId );
-			updateRelEntity(unitAndLibRels,pageAndCompRels, flowAndCompRels, pageCompInnerRels, flowCompInnerRels, servCompInnerRels);
+			updateVersionMap(templibId);
+			updateRelEntity(unitAndLibRels, pageAndCompRels, flowAndCompRels, pageCompInnerRels, flowCompInnerRels,
+					servCompInnerRels);
 			// 批量执行新增域
 			saveDamian(domains);
 			// 批量执行新增场景
@@ -1433,44 +1434,44 @@ public class AnalysisResService {
 
 	}
 
-	
 	/**
 	 * 从冲突表中读取正常的配置用以指定某些内容版本
 	 */
 	private void updateVersionMap(String templibId) {
-		List<Conflict> normalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, ConflictType.NORMAL.toString());
+		List<Conflict> normalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId,
+				ConflictType.NORMAL.toString());
 		if (CollUtil.isEmpty(normalConflicts)) {
-			return ;
+			return;
 		}
-		for (Conflict conflict: normalConflicts) {
+		for (Conflict conflict : normalConflicts) {
 			String resId = conflict.getResId();
 			// 去除版本信息
 			resId = resId.replaceAll("_.*", "");
 			versionMap.put(resId, conflict.getConfVersion());
 		}
-		
+
 	}
 
 	private void updateRelEntity(List<RelEntity>... relEntityList) {
 		if (relEntityList == null || relEntityList.length == 0) {
-			return ;
+			return;
 		}
-		for (List<RelEntity> relEntitys:relEntityList) {
+		for (List<RelEntity> relEntitys : relEntityList) {
 			if (CollUtil.isEmpty(relEntitys)) {
 				continue;
 			}
-			for (RelEntity relEntity: relEntitys) {
+			for (RelEntity relEntity : relEntitys) {
 				String code = relEntity.getPreId();
 				if (!code.contains("_")) {
-					String version = versionMap.getOrDefault(code, Constants.INITD_VERSION);
-					relEntity.setPreId(code + "_" + version);	
+					String version = versionMap.getOrDefault(code, Constants.INIT_VERSION);
+					relEntity.setPreId(code + "_" + version);
 				}
 				code = relEntity.getAfterId();
 				code = code.replaceAll("_.*", "");
-				String version = versionMap.getOrDefault(code, Constants.INITD_VERSION);
-				relEntity.setAfterId(code + "_" + version);	
+				String version = versionMap.getOrDefault(code, Constants.INIT_VERSION);
+				relEntity.setAfterId(code + "_" + version);
 			}
-			
+
 		}
 	}
 
@@ -1585,7 +1586,7 @@ public class AnalysisResService {
 	 * @params [conflict, resType, minioStorPath, datas]
 	 */
 	private void inputObjDataLib(Conflict conflict, String resType, String minioStorPath, List<BusiDocument> datas,
-			TransactionStatus transactionStatus) throws Exception {
+			List<RelEntity> unitAndLibRels, TransactionStatus transactionStatus) throws Exception {
 		try {
 			DataMetadata dataMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					DataMetadata.class, true, CopyOptions.create());
@@ -2128,7 +2129,7 @@ public class AnalysisResService {
 					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
-				
+
 				domains.add(domain);
 			}
 			if (!minIOUtils.bucketExists(BucketLibType.getByContainsValue(resType).toString())) {
@@ -2176,7 +2177,6 @@ public class AnalysisResService {
 				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
-				
 				String version = sceneMapper.getMaxVersionByCode(code);
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
@@ -2184,7 +2184,6 @@ public class AnalysisResService {
 					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
-				
 				scenes.add(scene);
 			}
 			List<RelEntity> rels = new ArrayList<>();
@@ -2261,7 +2260,7 @@ public class AnalysisResService {
 					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
-				
+
 				sceneunits.add(sceneUnit);
 			}
 			List<RelEntity> rels = new ArrayList<>();
@@ -2386,7 +2385,7 @@ public class AnalysisResService {
 					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
-				
+
 				pages.add(page);
 			}
 
@@ -2451,7 +2450,8 @@ public class AnalysisResService {
 	 * @params [conflict, dataMap, resType, minioStorPath, domains]
 	 */
 	private void inputPageLogicLib(Conflict conflict, String resType, String minioStorPath, List<PageLogic> pagelogics,
-			String compImg, List<RelEntity> rels, TransactionStatus transactionStatus) throws Exception {
+			String compImg, List<RelEntity> unitAndRels, List<RelEntity> rels, TransactionStatus transactionStatus)
+			throws Exception {
 		try {
 			PageFlowMetadata logiMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					PageFlowMetadata.class, true, CopyOptions.create());
@@ -2488,9 +2488,9 @@ public class AnalysisResService {
 			rel.setIsUpdw("N");
 			rel.setRelStorePath(pagelogic.getLogiStorePath());
 			rel.setCompType(ResLibType.PAGE_LOGIC.toString());
-			rels.add(rel);
+			unitAndRels.add(rel);
 			// addSceneUnitLib(belong, pagelogic);
-			
+
 			/************* 逻辑流中组装关联关系 ***************/
 			List<PageFlowCompMetadata> compMetadataList = logiMetadata.getComponent() != null
 					? logiMetadata.getComponent()
@@ -2505,6 +2505,7 @@ public class AnalysisResService {
 					rel.setPreId(pagelogic.getLogiId());
 					rel.setAfterId(compPagelogic.getPagelogicId());
 					rel.setRelStorePath(pagelogic.getLogiStorePath());
+
 					rels.add(rel);
 				}
 			}
@@ -2537,7 +2538,7 @@ public class AnalysisResService {
 		sceneUnitLib.setLibType(ResLibType.PAGE_LOGIC.toString());
 		sceneUnitMapper.addUnitLib(sceneUnitLib);
 	}
-	
+
 	/**
 	 * @return void || created at 2023/8/29 11:04
 	 * @author LQ
@@ -2631,7 +2632,7 @@ public class AnalysisResService {
 		scene.setScenDesc(baseMetadata.getMeta().getDescribe());
 		scene.setVersion(
 				StringUtils.isNotEmpty(baseMetadata.getMeta().getVersion()) ? baseMetadata.getMeta().getVersion()
-						: "1.00");
+						: Constants.INIT_VERSION);
 		scene.setScenId(baseMetadata.getMeta().getCode() + "_" + scene.getVersion());
 		scene.setScenStorPath(baseMetadata.getMeta().getCode() + "/" + baseMetadata.getMeta().getCode()
 				+ FileSuffixEnum.SCENE + FileEndEnum.INFO);

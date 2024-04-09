@@ -13,5 +13,5 @@ public class Constants {
 	
 	public static final Double ADD_VERSION = 0.01d;
 	
-	public static final String INITD_VERSION = "1.00";
+	public static final String INIT_VERSION = "1.00";
 }

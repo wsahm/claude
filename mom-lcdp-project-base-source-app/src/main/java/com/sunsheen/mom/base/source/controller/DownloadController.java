@@ -81,9 +81,7 @@ public class DownloadController {
 				writer.flush();
 				writer.close();
 			}
-			if (ResLibType.SCENE.toString().equals(resType)) {
-				//minIOUtils.
-			}
+			
 			List<TreeData> treeDataList = downLoadService.getTreeDataByTypeAndId(id, resType);
 			// 如果为场景，则下载其下所有的场景单元
 			if (ResLibType.SCENE.toString().equals(resType)) {
