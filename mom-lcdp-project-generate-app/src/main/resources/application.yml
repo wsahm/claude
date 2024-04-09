@@ -16,9 +16,8 @@ application:
   registry:
     address: 172.18.130.105:9998
     web-address: 172.18.130.105:8999
-#    address: 127.0.0.1:9998
-    #    web-address: 127.0.0.1:9999
-    enabled: true
+    client:
+      enabled: true
 
 dubbo:
   application:
@@ -69,12 +68,12 @@ mom:
     username: hearken
     token: 1108e9580f905440a0c723cbc2c68a6eb7
     params:
-      app-type-id: 871bc613012d471f85f43713e8378757
+      app-type-id: 8227abe18a324f8aa0edc114cfa6ca06
       app-type-name: MOM制品
       maven-repository-url: http://maven.hearker.com/repository/maven-releases/
       maven-repository-id: deploy
       registry-url: ${application.registry.web-address}
-      manager-app-id: bf57462679504d49b252f94e1eecc14a
+      jdk: jdk11
   gateway:
     url: http://gateway.das.sunsheen.cn
   base-source:

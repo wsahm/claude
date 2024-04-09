@@ -77,7 +77,7 @@
     <disabled>false</disabled>
     <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
     <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
-    <jdk>jdk11</jdk>
+    <jdk>${jdk_version}</jdk>
     <triggers class="vector">
         <org.jenkinsci.plugins.gwt.GenericTrigger plugin="generic-webhook-trigger@1.72">
             <spec/>

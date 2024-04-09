@@ -30,7 +30,7 @@ public class JenkinsProperties {
 
         private String registryUrl;
 
-        private String managerAppId;
+        private String jdk;
     }
 
 }

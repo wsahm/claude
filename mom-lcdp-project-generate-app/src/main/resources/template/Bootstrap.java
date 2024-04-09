@@ -1,6 +1,6 @@
 package com.sunsheen.mom.${project-name};
 
-import com.sunsheen.jfids.das.registry.client.annotation.EnableRegistryClient;
+import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
