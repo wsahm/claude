@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "页面管理")
 @RestController
-@RequestMapping("page-get")
+@RequestMapping("page-component")
 @CheckHealth
 public class PageComponentController {
 

@@ -37,13 +37,6 @@ public class BaseSourceServiceImpl implements BaseSourceService {
     }
 
     @Override
-    public Restful component() {
-        ResponseEntity<BaseSourceResponse<List<ComponentDto>>> response = baseSourceApi.compPageAll();
-        BaseSourceResponse<List<ComponentDto>> componentDto = response.getBody();
-        return Restful.builder().msg(componentDto.getMsg()).data(componentDto.getData()).build();
-    }
-
-    @Override
     public Restful objectLib(PageObjectLibDto pageObjectLibDto) {
         SelectObjectLibRequestDto selectObjectLibRequestDto = new SelectObjectLibRequestDto();
         selectObjectLibRequestDto.setObjectLibType(pageObjectLibDto.getType());
