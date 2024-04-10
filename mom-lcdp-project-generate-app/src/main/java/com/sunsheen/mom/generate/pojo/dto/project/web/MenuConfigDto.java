@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * @author zhengfan
- * @date 2023年11月9日
+ * @date 2023年11月9日 用于业务结构图展示
  */
 @Data
 @NoArgsConstructor
@@ -29,9 +29,9 @@ public class MenuConfigDto {
 	 * 
 	 */
 	private String key;
-	
+
 	private String icon;
-	
+
 	private List<MenuConfigDto> children;
 
 }

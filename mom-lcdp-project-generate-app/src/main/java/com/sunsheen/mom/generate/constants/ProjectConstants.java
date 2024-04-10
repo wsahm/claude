@@ -327,6 +327,11 @@ public class ProjectConstants {
      * 工程信息存储文件.project
      */
     public static final String DOT_PROJECT = ".project";
+    
+    /**
+     * 前端存储信息，如：登录页面、主页面、展示方式等等
+     */
+    public static final String DOT_WEB = ".web";
 
     /**
      * 场景 scene
