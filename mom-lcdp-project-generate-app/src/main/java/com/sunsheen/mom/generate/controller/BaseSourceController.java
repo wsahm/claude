@@ -22,12 +22,6 @@ public class BaseSourceController {
         this.baseSourceService = baseSourceService;
     }
 
-    @Operation(summary = "业务组件清单")
-    @GetMapping("component")
-    public Restful component() {
-        return baseSourceService.component();
-    }
-
     @Operation(summary = "获取基础资源信息")
     @GetMapping("domain/tree")
     public Restful treeFromDomain(@RequestParam(value = "condition", required = false) String condition,

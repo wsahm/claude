@@ -9,8 +9,6 @@ public interface BaseSourceService {
 
     Restful treeFromDomain(String condition, String fromScene, String domainType);
 
-    Restful component();
-
     Restful objectLib(PageObjectLibDto pageObjectLibDto);
 
     Restful docu(String id);

@@ -4,11 +4,13 @@ import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.LibTdlUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,14 +27,11 @@ public interface BaseSourceApi {
     ResponseEntity<BaseSourceResponse<List<ComponentDto>>> compPageAll();
 
     @GetMapping("/api/tree/from/domn")
-    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", defaultValue = "") String condition,
-                                                                           @RequestParam(value = "fromScene", defaultValue = "") String fromScene,
-                                                                           @RequestParam(value = "domainType", defaultValue = "") String domainType,
-                                                                           @RequestParam(value = "onlyDomain", defaultValue = "") String onlyDomain);
+    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", defaultValue = "") String condition, @RequestParam(value = "fromScene", defaultValue = "") String fromScene, @RequestParam(value = "domainType", defaultValue = "") String domainType, @RequestParam(value = "onlyDomain", defaultValue = "") String onlyDomain);
 
     @GetMapping("/api/scene/tree")
     ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromScene(@RequestBody SceneTreeConditionDto sceneTreeConditionDto);
-    
+
     @PostMapping("/objectLib/selectObjectLib")
     @Headers("Accept: application/json")
     ResponseEntity<BaseSourceResponse<SelectObjectLibDto>> selectObjectLib(@RequestBody SelectObjectLibRequestDto selectObjectLibRequestDto);
@@ -50,4 +49,7 @@ public interface BaseSourceApi {
 
     @GetMapping("/maven/all")
     ResponseEntity<BaseSourceResponse<List<Maven>>> getMaven();
+
+    @PostMapping(value = "/api/libTdl/uploadLibTdl", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<BaseSourceResponse> uploadLibTdl(LibTdlUploadDto libTdlUploadDto);
 }

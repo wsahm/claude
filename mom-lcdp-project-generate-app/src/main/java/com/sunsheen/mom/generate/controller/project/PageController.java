@@ -2,13 +2,11 @@ package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
 import com.sunsheen.mom.generate.service.PageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "页面管理")
@@ -59,9 +57,5 @@ public class PageController {
         return pageService.saveSystem(pageSaveDto);
     }
 
-    @Operation(summary = "上传页面组件")
-    @PostMapping(value = "component", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Restful pageComponent(@RequestBody PageComponentDto pageComponentDto) {
-        return pageService.pageComponent(pageComponentDto);
-    }
+
 }
