@@ -43,16 +43,15 @@ public class ExampleServiceImpl implements ExampleService {
 
     private final String rootPath;
 
-    public ExampleServiceImpl(GlobalProperties globalProperties, ApplicationContext applicationContext, IamApi iamApi,
-                              @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy1,
-                              @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy2) {
+    public ExampleServiceImpl(GlobalProperties globalProperties, ApplicationContext applicationContext,
+                              PageService pageService, PageFlowService pageFlowService) {
         this.globalProperties = globalProperties;
         examplePath = globalProperties.getExample().getRootPath();
         rootPath = globalProperties.getProject().getRootPath();
         projectName = globalProperties.getExample().getProjectName();
         this.applicationContext = applicationContext;
-        this.pageFlowService = new PageFlowServiceImpl(examplePath, compileStrategy2);
-        this.pageService = new PageServiceImpl(applicationContext, examplePath, iamApi, compileStrategy1);
+        this.pageFlowService = pageFlowService;
+        this.pageService = pageService;
     }
 
 

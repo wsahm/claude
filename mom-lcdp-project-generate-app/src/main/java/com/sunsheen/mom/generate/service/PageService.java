@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
 
@@ -18,4 +19,5 @@ public interface PageService {
 
     Restful delete(String projectName, String code);
 
+    Restful pageComponent(PageComponentDto pageComponentDto);
 }
