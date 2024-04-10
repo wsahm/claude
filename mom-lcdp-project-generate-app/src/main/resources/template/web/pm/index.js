@@ -90,7 +90,7 @@ export default function TodoPage() {
 		let params = getParams(window.location.search);
 		let sessionId = params.sessionId || '';
 		let activeType = key ? key : tabActiveKey;
-		let url = `${taskGateway}/workflow/task/tree/${activeType}`
+		let url = `${gateway.das.sunsheen.cn}/workflow/task/tree/${activeType}`
 		// if(activeType == 'unclaimed'){
 		//     url =  `${gateway.das.sunsheen.cn}/workflow/task/${activeType}`
 		// }
