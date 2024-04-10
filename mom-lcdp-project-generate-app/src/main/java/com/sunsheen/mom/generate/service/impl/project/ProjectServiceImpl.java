@@ -247,7 +247,11 @@ public class ProjectServiceImpl implements ProjectService {
 		deleteOldResource(projectName);
 		// 组装出码json
 		Map<String, Object> result = assembleCompileJson(projectName);
-		String dstPath = executeComplie(projectName, result.get("data").toString());
+		Restful<String> compileRestful = executeComplie(projectName, result.get("data").toString());
+		if (compileRestful.getCode() == Restful.CODE_ERROR) {
+			return compileRestful;
+		}
+		String dstPath = compileRestful.getData();
 		// 出码后置操作
 		compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
 		addPublic(projectName);
@@ -422,7 +426,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param projectName
 	 * @param json
 	 */
-	private String executeComplie(String projectName, String json) {
+	private Restful<String> executeComplie(String projectName, String json) {
 		// tmp文件路径
 		String tmpFilePath = Paths
 				.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
@@ -438,11 +442,12 @@ public class ProjectServiceImpl implements ProjectService {
 		String consoleResult = CmdUtil.cmdByFolder(commands, file.getParent());
 		if (CharSequenceUtil.isNotEmpty(consoleResult)) {
 			logger.error(consoleResult);
+			return Restful.<String>builder().code(Restful.CODE_ERROR).data("出码错误：" + consoleResult).build();
 		}
 		// 删除临时文件
 		FileUtil.del(file);
 
-		return dstPath;
+		return Restful.<String>builder().data(dstPath).build();
 	}
 
 	/**
@@ -580,49 +585,19 @@ public class ProjectServiceImpl implements ProjectService {
 			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
 			FileUtil.writeFromStream(in, file);
 		} else if (path.endsWith("routes.js")) {
-			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-			int index = content.indexOf("routerConfig");
-			if (index == -1) {
-				return;
+			File webFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
+			if (!webFile.exists()) {
+				 dealRouterWithSingle(file);
+				 return ;
 			}
-			String tmp = content.substring(index);
-			String routerConfig = tmp.substring(tmp.indexOf("["), tmp.lastIndexOf("]") + 1);
-			String prefix = content.substring(0, content.indexOf(routerConfig));
-			String suffix = content.substring(content.indexOf(routerConfig) + routerConfig.length());
-			List<Map> data = JSONUtil.toList(routerConfig, Map.class);
-			if (CollUtil.isEmpty(data)) {
-				return;
+			WebConfigDto webConfigDto = FileUtil.readJsonToBean(webFile, WebConfigDto.class);
+			if (webConfigDto == null || !DisplayEnums.MULTI.getValue().equals(webConfigDto.getDisplay())) {
+				dealRouterWithSingle(file);
+				return ;
 			}
-			Map<String, Object> login = new HashMap<>();
-			// 将登录抽取到路由顶级
-			for (Map item : data) {
-				if (!"BasicLayout".equals(item.get("component"))) {
-					continue;
-				}
-				List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
-						new ArrayList<>());
-				Map<String, Object> todo = new HashMap<String, Object>();
-				todo.put("path", "todo");
-				todo.put("component", ProjectConstants.TODO);
-				Iterator<Map<String, Object>> iterator = children.iterator();
-				while (iterator.hasNext()) {
-					Map<String, Object> child = iterator.next();
-					if ("/login".equals(child.get("path"))) {
-						for (Map.Entry<String, Object> entry : child.entrySet()) {
-							login.put(entry.getKey(), entry.getValue());
-						}
-						iterator.remove();
-					}
-				}
-				children.add(todo);
-			}
-			data.add(0, login);
-			String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
-			content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
-			// 去除""
-			content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
-
-			FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
+			// 处理多页面方式
+			dealRouterWithMulti(file);
+			
 		} else if (path.endsWith(assembleLoginPath(projectName))) {
 			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
 			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
@@ -630,6 +605,100 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 	}
 
+	/**
+	 * @param file
+	 */
+	private void dealRouterWithMulti(File file) {
+		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+		int index = content.indexOf("routerConfig");
+		if (index == -1) {
+			return;
+		}
+		String tmp = content.substring(index);
+		String routerConfig = tmp.substring(tmp.indexOf("["), tmp.lastIndexOf("]") + 1);
+		String prefix = content.substring(0, content.indexOf(routerConfig));
+		String suffix = content.substring(content.indexOf(routerConfig) + routerConfig.length());
+		List<Map> data = JSONUtil.toList(routerConfig, Map.class);
+		if (CollUtil.isEmpty(data)) {
+			return;
+		}
+		// 子路由抽取出来
+		List<Map<String, Object>> multi = new ArrayList<>();
+		//Map<String, Object> login = new HashMap<>();
+		// 将登录抽取到路由顶级
+		for (Map item : data) {
+			if (!"BasicLayout".equals(item.get("component"))) {
+				continue;
+			}
+			List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
+					new ArrayList<>());
+			Map<String, Object> todo = new HashMap<String, Object>();
+			todo.put("path", "todo");
+			todo.put("component", ProjectConstants.TODO);
+			Iterator<Map<String, Object>> iterator = children.iterator();
+			while (iterator.hasNext()) {
+				Map<String, Object> child = iterator.next();
+				multi.add(child);
+				iterator.remove();
+			}
+			children.add(todo);
+		}
+		data.addAll(multi);
+		String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
+		content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
+		// 去除""
+		content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
+
+		FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
+		
+	}
+
+	private void dealRouterWithSingle(File file) {
+		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+		int index = content.indexOf("routerConfig");
+		if (index == -1) {
+			return;
+		}
+		String tmp = content.substring(index);
+		String routerConfig = tmp.substring(tmp.indexOf("["), tmp.lastIndexOf("]") + 1);
+		String prefix = content.substring(0, content.indexOf(routerConfig));
+		String suffix = content.substring(content.indexOf(routerConfig) + routerConfig.length());
+		List<Map> data = JSONUtil.toList(routerConfig, Map.class);
+		if (CollUtil.isEmpty(data)) {
+			return;
+		}
+		Map<String, Object> login = new HashMap<>();
+		// 将登录抽取到路由顶级
+		for (Map item : data) {
+			if (!"BasicLayout".equals(item.get("component"))) {
+				continue;
+			}
+			List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
+					new ArrayList<>());
+			Map<String, Object> todo = new HashMap<String, Object>();
+			todo.put("path", "todo");
+			todo.put("component", ProjectConstants.TODO);
+			Iterator<Map<String, Object>> iterator = children.iterator();
+			while (iterator.hasNext()) {
+				Map<String, Object> child = iterator.next();
+				if ("/login".equals(child.get("path"))) {
+					for (Map.Entry<String, Object> entry : child.entrySet()) {
+						login.put(entry.getKey(), entry.getValue());
+					}
+					iterator.remove();
+				}
+			}
+			children.add(todo);
+		}
+		data.add(0, login);
+		String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
+		content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
+		// 去除""
+		content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
+
+		FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
+	}
+	
 	private String assembleLoginPath(String projectName) {
 		projectName = CharSequenceUtil.upperFirst(projectName);
 		Pattern pattern = Pattern.compile("_(\\w)");

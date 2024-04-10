@@ -58,6 +58,12 @@ const Navigation = (props, context) => {
 				let data = res.data.data;
 				if (props.setUser && data.user) {
 					props.setUser(data.user);
+				} else {
+					let user = {};
+					user.account = data.account;
+					user.name = data.name;
+					user.sourceId = data.sourceId;
+					props.setUser(user);
 				}
 				getIamGroupTree({ account: data.account, sourceId: data.sourceId, projectKey: localStorage.getItem("projectKey") }).then((res) => {
 					if (res.status === 200 && res.data && res.data.data) {

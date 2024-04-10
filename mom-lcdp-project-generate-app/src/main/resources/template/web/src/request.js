@@ -39,8 +39,8 @@ axios.interceptors.request.use(
 		// 增加请求头
 		config.headers['das-access-token'] = token;
 		config.headers['das-access-refresh-token'] = refreshToken;
-		if (!headers?.Authorization && token) {
-			headers.Authorization = token;
+		if (!config.headers?.Authorization && token) {
+			config.headers.Authorization = token;
 		}
 		return config;
 	},
@@ -55,7 +55,7 @@ axios.interceptors.response.use(
 	},
 	(error) => {
 		console.log(error)
-		if (error && error.response && error.response.status === 400 || error.response.status === 401) {
+		if (error && error?.response?.status === 400 || error?.response?.status === 401) {
 			// 验证token失败，返回登录
 			window.location.href = "./#/login";
 		}

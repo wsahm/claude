@@ -34,7 +34,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
     public Restful push(String projectName, String commitMsg, String account) {
         Restful compileRestful = projectService.compile(projectName);
         if (compileRestful.getCode() == Restful.CODE_ERROR) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("出码失败").build();
+            return compileRestful;
         }
         String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
         String fullMsg = assembleFullMsg(account, commitMsg);
