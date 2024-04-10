@@ -265,11 +265,6 @@ public class ProjectConstants {
     public static final String TMP_DIR = "tmp";
 
     /**
-     * 临时文件后缀
-     */
-    public static final String DOT_TMP = ".tmp";
-
-    /**
      * 场景文件后缀
      */
     public static final String SUFFIX_SCEN_INFO = ".scen.info";
@@ -327,7 +322,7 @@ public class ProjectConstants {
      * 工程信息存储文件.project
      */
     public static final String DOT_PROJECT = ".project";
-    
+
     /**
      * 前端存储信息，如：登录页面、主页面、展示方式等等
      */

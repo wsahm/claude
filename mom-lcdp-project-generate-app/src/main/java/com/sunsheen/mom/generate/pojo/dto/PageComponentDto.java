@@ -1,19 +1,33 @@
 package com.sunsheen.mom.generate.pojo.dto;
 
+import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
 @Data
 public class PageComponentDto {
 
+    @Schema(title = "项目名称")
+    private String projectName;
+
+    @Schema(title = "页面code")
+    private String pageCode;
+
+    @Schema(title = "业务组件的code")
     private String code;
 
-    private String component;
+    @Schema(title = "文件存储桶的Code")
+    private String libCode;
 
-    private MultipartFile img;
+    @Schema(title = "业务组件的内容")
+    private ComponentsTreeMetadata component;
 
+    @Schema(title = "业务组件的图片")
+    private String img;
+
+    @Schema(title = "业务组件所关联的页面逻辑流")
     private List<String> pageFlows;
 
 }
