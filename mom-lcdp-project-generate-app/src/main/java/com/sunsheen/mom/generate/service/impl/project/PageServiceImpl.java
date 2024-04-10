@@ -7,8 +7,10 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -38,16 +40,20 @@ public class PageServiceImpl implements PageService {
 
     private final IamApi iamApi;
 
+    private final BaseSourceApi baseSourceApi;
+
     private final ApplicationContext applicationContext;
 
     private final CompileStrategy<PageMetadata> compileStrategy;
 
     private final String rootPath;
 
-    public PageServiceImpl(ApplicationContext applicationContext, String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
+    public PageServiceImpl(ApplicationContext applicationContext, String rootPath, BaseSourceApi baseSourceApi,
+                           IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
         this.applicationContext = applicationContext;
         this.rootPath = rootPath;
         this.iamApi = iamApi;
+        this.baseSourceApi = baseSourceApi;
         this.compileStrategy = compileStrategy;
     }
 
@@ -164,6 +170,14 @@ public class PageServiceImpl implements PageService {
         // 删除iam权限
         delIamPermission(code);
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
+    }
+
+    @Override
+    public Restful pageComponent(PageComponentDto pageComponentDto) {
+        
+
+
+        return null;
     }
 
     private void addIamPermission(String projectName, String pageCode, String pageName) {
