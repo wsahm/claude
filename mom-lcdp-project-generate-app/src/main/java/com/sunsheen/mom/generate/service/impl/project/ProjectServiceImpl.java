@@ -587,16 +587,16 @@ public class ProjectServiceImpl implements ProjectService {
 		} else if (path.endsWith("routes.js")) {
 			File webFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
 			if (!webFile.exists()) {
-				 dealRouterWithSingle(file);
+				 dealRouterWithSingle(file, null);
 				 return ;
 			}
 			WebConfigDto webConfigDto = FileUtil.readJsonToBean(webFile, WebConfigDto.class);
 			if (webConfigDto == null || !DisplayEnums.MULTI.getValue().equals(webConfigDto.getDisplay())) {
-				dealRouterWithSingle(file);
+				dealRouterWithSingle(file, webConfigDto);
 				return ;
 			}
 			// 处理多页面方式
-			dealRouterWithMulti(file);
+			dealRouterWithMulti(file, webConfigDto);
 			
 		} else if (path.endsWith(assembleLoginPath(projectName))) {
 			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
@@ -608,7 +608,7 @@ public class ProjectServiceImpl implements ProjectService {
 	/**
 	 * @param file
 	 */
-	private void dealRouterWithMulti(File file) {
+	private void dealRouterWithMulti(File file, WebConfigDto webConfigDto) {
 		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
 		int index = content.indexOf("routerConfig");
 		if (index == -1) {
@@ -624,12 +624,18 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		// 子路由抽取出来
 		List<Map<String, Object>> multi = new ArrayList<>();
-		//Map<String, Object> login = new HashMap<>();
-		// 将登录抽取到路由顶级
+		Map<String,Object> main = new HashMap<>();
 		for (Map item : data) {
 			if (!"BasicLayout".equals(item.get("component"))) {
 				continue;
 			}
+			if ("/".equals(item.get("path"))) {
+				if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
+					item.put("component", webConfigDto.getMain());
+				}
+				main = item;
+			}
+			
 			List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
 					new ArrayList<>());
 			Map<String, Object> todo = new HashMap<String, Object>();
@@ -638,12 +644,22 @@ public class ProjectServiceImpl implements ProjectService {
 			Iterator<Map<String, Object>> iterator = children.iterator();
 			while (iterator.hasNext()) {
 				Map<String, Object> child = iterator.next();
+				if ("/login".equals(child.get("path"))) {
+					if (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getLogin())) {
+						child.put("path", "/login");
+						child.put("component", webConfigDto.getLogin());
+					} 
+				}
 				multi.add(child);
 				iterator.remove();
 			}
 			children.add(todo);
 		}
 		data.addAll(multi);
+		data.addLast(main);
+		data.remove(0);
+		// 处理login及main对应的组件
+		dealRouterConfig(data, webConfigDto);
 		String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
 		content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
 		// 去除""
@@ -653,7 +669,60 @@ public class ProjectServiceImpl implements ProjectService {
 		
 	}
 
-	private void dealRouterWithSingle(File file) {
+	/**
+	 * @param data
+	 */
+	private void dealRouterConfig(List<Map> data, WebConfigDto webConfigDto) {
+		if (webConfigDto == null) {
+			return ;
+		}
+		String loginCode = webConfigDto.getLogin();
+		String mainCode = webConfigDto.getMain();
+		boolean loginIsEmpty = CharSequenceUtil.isEmpty(loginCode);
+		boolean mainIsEmpty = CharSequenceUtil.isEmpty(mainCode);
+		if (loginIsEmpty && mainIsEmpty) {
+			return ;
+		}
+		Iterator<Map> iterator = data.iterator();
+		Map<String, Object> login = null;
+		Map<String, Object> main = null;
+		String loginComponet = null;
+		String mainComponet = null;
+		while (iterator.hasNext()) {
+			Map<String, Object> item = iterator.next();
+			String path = item.get("path").toString();
+			if (!loginIsEmpty) {
+				if (loginCode.equals(path)) {
+					loginComponet = item.get("component").toString();
+					if (login != null) {
+						login.put("component", loginComponet);
+					}
+				} 
+				if ("/login".equals(path)) {
+					login = item;
+					if (CharSequenceUtil.isNotEmpty(loginComponet)) {
+						login.put("component", loginComponet);
+					}
+				}
+			}
+			if (!mainIsEmpty) {
+				if (mainCode.equals(path)) {
+					mainComponet = item.get("component").toString();
+					if (main != null) {
+						main.put("component", loginComponet);
+					}
+				}
+				if ("/".equals(path)) {
+					main = item;
+					if (CharSequenceUtil.isNotEmpty(mainComponet)) {
+						main.put("component", loginComponet);
+					}
+				}
+			}
+		}
+	}
+
+	private void dealRouterWithSingle(File file, WebConfigDto webConfigDto) {
 		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
 		int index = content.indexOf("routerConfig");
 		if (index == -1) {
@@ -673,6 +742,11 @@ public class ProjectServiceImpl implements ProjectService {
 			if (!"BasicLayout".equals(item.get("component"))) {
 				continue;
 			}
+			if ("/".equals(item.get("path"))) {
+				if (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
+					item.put("component", webConfigDto.getMain());
+				}
+			}
 			List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
 					new ArrayList<>());
 			Map<String, Object> todo = new HashMap<String, Object>();
@@ -682,8 +756,13 @@ public class ProjectServiceImpl implements ProjectService {
 			while (iterator.hasNext()) {
 				Map<String, Object> child = iterator.next();
 				if ("/login".equals(child.get("path"))) {
-					for (Map.Entry<String, Object> entry : child.entrySet()) {
-						login.put(entry.getKey(), entry.getValue());
+					if (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getLogin())) {
+						login.put("path", "/login");
+						login.put("component", webConfigDto.getLogin());
+					} else {
+						for (Map.Entry<String, Object> entry : child.entrySet()) {
+							login.put(entry.getKey(), entry.getValue());
+						}
 					}
 					iterator.remove();
 				}
@@ -691,6 +770,7 @@ public class ProjectServiceImpl implements ProjectService {
 			children.add(todo);
 		}
 		data.add(0, login);
+		dealRouterConfig(data, webConfigDto);
 		String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
 		content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
 		// 去除""
