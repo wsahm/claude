@@ -93,7 +93,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
             return Restful.builder().code(Restful.CODE_OK).data(commit).msg("推送成功").build();
         } catch (IOException | GitAPIException e) {
             log.error(e.getMessage(), e);
-            return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常  " + e.getMessage()).build();
         }
 
     }

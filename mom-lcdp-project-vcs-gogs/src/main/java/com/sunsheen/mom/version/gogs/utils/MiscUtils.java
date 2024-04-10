@@ -51,7 +51,7 @@ public class MiscUtils {
             }
             sb.append(baseUrls[i]);
         }
-        return sb.toString();
+        return sb.toString() + REPOSITORY_SUFFIX;
     }
 
     /**

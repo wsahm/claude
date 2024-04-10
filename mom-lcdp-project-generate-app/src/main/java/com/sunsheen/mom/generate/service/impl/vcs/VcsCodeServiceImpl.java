@@ -40,7 +40,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
         String fullMsg = assembleFullMsg(account, commitMsg);
         Restful<Commit> restful = repositoryCodeService.push(projectPath, projectName, fullMsg);
         if (restful.getCode() == Restful.CODE_ERROR) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("推送代码失败").build();
+            return restful;
         }
 
         return Restful.builder().msg("提交代码成功").build();
