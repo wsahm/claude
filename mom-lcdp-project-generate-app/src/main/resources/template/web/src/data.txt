@@ -1,1 +1,1 @@
-app.js, request.js, server.js
+app.js, request.js, server.js, jwt.js

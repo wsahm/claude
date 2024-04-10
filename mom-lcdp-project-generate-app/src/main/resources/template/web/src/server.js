@@ -21,6 +21,6 @@ export const getIamJwtpayload = () => {
 // 工程列表,异步函数
 export const getIamGroupTree = (data) => {
   return axios(`${ip}/das-iam/external/get-group-tree/${data.account}/${data.projectKey}/${data.sourceId}`, {
-    method: 'post',
+    method: 'get',
   })
 }

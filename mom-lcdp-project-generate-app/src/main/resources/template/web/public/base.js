@@ -5,7 +5,7 @@ const DAOAddUpdate = `http://gateway.das.sunsheen.cn/base-service/json/SaveData.
 const getIdTableData = `http://gateway.das.sunsheen.cn/base-service/data/SelectData.Map`
 $.ajaxPrefilter((options)=>{
     options.headers = {
-        'Das-Access-Token': `eyJhbGciOiJIUzI1NiIsInR5cCIgOiAiSldUIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiJ9.eyJzdWIiOiIiLCJpc3MiOiIiLCJleHAiOjE3MTIzNzM0MDA4NzksImlhdCI6MTcwOTc4MTQwMDg3OSwiaWQiOiIxIiwiYWNjb3VudCI6ImFkbWluIiwibmFtZSI6Iumhueebrue7j-eQhiIsInNvdXJjZUlkIjoiMiIsInR5cGUiOiIyIiwiYXZhdGFyIjoiIiwicHJvZmlsZSI6IiIsImV4dCI6IiIsInVzZXIiOm51bGx9.zxO737J0_ZGGr9m_5eqJoPur0_ZajK3LZ3dl7CONKwg`
+        'Das-Access-Token': localStorage.getItem('das-access-token')
     }
 })
 var STRINGUTIL = {

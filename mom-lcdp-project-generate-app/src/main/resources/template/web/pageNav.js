@@ -54,9 +54,9 @@ const Navigation = (props, context) => {
 		 */
 	const getMenuSyncData = () => {
 		getIamJwtpayload().then((res) => {
-			if (res.status === 200 && res.data) {
-				let data = res.data;
-				if (props.setUser) {
+			if (res.status === 200 && res?.data?.data) {
+				let data = res.data.data;
+				if (props.setUser && data.user) {
 					props.setUser(data.user);
 				}
 				getIamGroupTree({ account: data.account, sourceId: data.sourceId, projectKey: localStorage.getItem("projectKey") }).then((res) => {

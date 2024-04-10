@@ -490,14 +490,14 @@ public class ProjectServiceImpl implements ProjectService {
 			value = value.trim();
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_SRC_CLASSPATH + value);
 			// 目前只有一个需要单独处理，没必要使用策略模式
-			if (value.equals(ProjectConstants.SERVER_JS)) {
+//			if (value.equals(ProjectConstants.SERVER_JS)) {
 				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
 				// 先写死，之后需要换为项目配置方式
 				content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
 				FileUtil.writeString(content, Paths.get(webSrcPath, value).toString(), CharsetUtil.CHARSET_UTF_8);
-				continue;
-			}
-			FileUtil.writeFromStream(item, Paths.get(webSrcPath, value).toString());
+//				continue;
+//			}
+//			FileUtil.writeFromStream(item, Paths.get(webSrcPath, value).toString());
 		}
 	}
 

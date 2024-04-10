@@ -10,8 +10,8 @@ let getPublicKey = function () {
             url: ip + '/das-iam/system/public-key',
             type: "GET",
             async: false,
-            success: function (data) {
-                publicKey = data;
+            success: function (res) {
+                publicKey = res.data;
                 sessionStorage.setItem('public_key', publicKey);
             },
             error: function (error1, error2, error3) {
