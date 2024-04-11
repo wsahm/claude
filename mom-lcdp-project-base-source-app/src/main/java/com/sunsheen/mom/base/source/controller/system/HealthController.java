@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.system;
 
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;

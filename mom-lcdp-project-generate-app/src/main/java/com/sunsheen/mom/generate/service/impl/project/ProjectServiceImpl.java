@@ -651,9 +651,8 @@ public class ProjectServiceImpl implements ProjectService {
 				multi.add(child);
 				iterator.remove();
 			}
-//			children.add(todo);
 		}
-		Map<String, Object> todo = new HashMap<String, Object>();
+		Map<String, Object> todo = new HashMap<>();
 		todo.put("path", "todo");
 		todo.put("component", ProjectConstants.TODO);
 		data.addAll(multi);
@@ -662,6 +661,12 @@ public class ProjectServiceImpl implements ProjectService {
 		data.remove(0);
 		// 处理login及main对应的组件
 		dealRouterConfig(data, webConfigDto);
+		// 添加/
+		for (Map item : data) {
+			if (!item.getOrDefault("path", "").toString().startsWith("/")) {
+				item.put("path", "/"+item.get("path"));
+			}
+		}
 		String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
 		content = todoImport + prefix + JSONUtil.toJsonStr(data) + suffix;
 		// 去除""
@@ -711,13 +716,13 @@ public class ProjectServiceImpl implements ProjectService {
 				if (mainCode.equals(path)) {
 					mainComponet = item.get("component").toString();
 					if (main != null) {
-						main.put("component", loginComponet);
+						main.put("component", mainComponet);
 					}
 				}
 				if ("/".equals(path)) {
 					main = item;
 					if (CharSequenceUtil.isNotEmpty(mainComponet)) {
-						main.put("component", loginComponet);
+						main.put("component", mainComponet);
 					}
 				}
 			}
