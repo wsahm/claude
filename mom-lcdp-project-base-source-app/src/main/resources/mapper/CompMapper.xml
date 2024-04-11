@@ -56,7 +56,8 @@
 	<select id="selectCompPageAllMaxVersion"
 		resultType="java.util.Map">
 		select
-		a.page_code as `key`,
+		a.page_id as `key`,
+		<!-- a.page_code as `key`, -->
 		a.page_name as `name`,
 		a.page_info as `schema`,
 		a.page_view as `img`,
