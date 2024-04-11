@@ -52,7 +52,7 @@ public class PageComponentServiceImpl implements PageComponentService {
         try {
             //创建临时目录
             temp.mkdir();
-            Path component = Paths.get(temp.getAbsolutePath(), code);
+            Path component = Paths.get(temp.getAbsolutePath(), code + ".pcom.info");
             //将构建内容写入文件
             FileUtil.writeString(pageComponentDto.getComponent(), component);
             //复制页面逻辑流文件

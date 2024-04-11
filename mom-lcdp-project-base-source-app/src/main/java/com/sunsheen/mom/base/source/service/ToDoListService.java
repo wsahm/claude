@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.service;
 
 import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.mom.base.source.dao.ToDoListMapper;
+import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.ToDoList;
 import com.sunsheen.mom.base.source.service.system.UserPurviewService;
 
@@ -24,14 +25,16 @@ public class ToDoListService {
      * @Describe 获取待办事项
      * @params [userId]
      */
-    public List<ToDoList> getToDoList(String userId, int pageNum, int pageSize, String status) {
+    public Result getToDoList(String userId, int pageNum, int pageSize, String status) {
 
         try {
             String role = purviewService.getRoleStrByUserId(userId);
             String initCond = purviewService.initToDoWhereCond(role, "userid");
+            initCond = initCond + " or created_by = 'developer'";
             //必须放在mapper调用上，PageHelper.statPage（page,pageSize）,这个配置一定要放在在你要分页的Mapper语句上
             List<ToDoList> toDoLists = toDoListMapper.getToDoList(initCond, userId, status);
-            return CollUtil.page(pageNum - 1, pageSize, toDoLists);
+            List<ToDoList> data = CollUtil.page(pageNum - 1, pageSize, toDoLists);
+            return Result.builder().data(data).total(toDoLists.size()).build();
         } catch (Exception e) {
             throw e;
         }

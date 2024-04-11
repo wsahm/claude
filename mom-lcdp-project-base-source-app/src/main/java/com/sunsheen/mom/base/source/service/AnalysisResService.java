@@ -8,6 +8,7 @@ import java.nio.charset.Charset;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -27,7 +28,7 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
-import com.sunsheen.mom.base.source.constants.Constants;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.ConflictMapper;
 import com.sunsheen.mom.base.source.dao.DataModelMapper;
@@ -134,7 +135,7 @@ public class AnalysisResService {
 	private PageMapper pageMapper;
 	@Resource
 	private RelMapper relMapper;
-	
+
 	@Autowired
 	private TmpMapper tmpMapper;
 	@Resource
@@ -207,6 +208,9 @@ public class AnalysisResService {
 			throws Exception {
 		List<Conflict> conflicts = new ArrayList<>();
 		for (String key : fileMap.keySet()) {
+			if (!key.endsWith(BaseSourceConstants.INFO_SUFFIX)) {
+				continue;
+			}
 			int n = key.length();
 			int lastIndex = StrUtil.lastIndexOf(key, ".", n, false);
 			int tmp = StrUtil.lastIndexOf(key, ".", lastIndex - 1, false);
@@ -900,10 +904,12 @@ public class AnalysisResService {
 		PageCompViewTool pageCompViewTool = BeanUtil.mapToBean(
 				(StringUtils.isEmpty(info) ? JSONUtil.createObj() : JSONUtil.parseObj(info)), PageCompViewTool.class,
 				true, CopyOptions.create());
+		String code = relativePath.replace(BaseSourceConstants.PAGE_COMP_SUFFIX, "");
 //        String minioStorPath = conflict.getResFilepath().substring(StringUtils.lastOrdinalIndexOf(conflict.getResFilepath(), "/", 2) + 1);
 //        String[] paths = SceneSubFold.SCENE_UNIT.toString().split("/");
 		// 将page_flow目录替换为页面逻辑流的编码（文件夹）
 //        minioStorPath = minioStorPath.replace(paths[paths.length - 1], conflict.getResFilename().split(FileSuffixEnum.COMPONENT_PAGE.toString())[0]);
+		pageCompViewTool.setCode(code);
 		List<PageCompViewTool> compViewTools = new ArrayList<>();
 		// 获取组合组件下所以的基础组件
 		getPageComps(pageCompViewTool, compViewTools);
@@ -1411,7 +1417,7 @@ public class AnalysisResService {
 			// 批量保存数据对象信息
 			saveObjData(datas);
 			String path = libTdl.getStorePath();
-			saveTmp(domains, scenes, sceneunits, pages,pagelogics, path);
+			saveTmp(domains, scenes, sceneunits, pages, pagelogics, compPages, path);
 			// 提交事务
 			transactionManager.commit(transactionStatus);
 		} catch (Exception e) {
@@ -1449,32 +1455,52 @@ public class AnalysisResService {
 	 * @param path
 	 */
 	private void saveTmp(List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits, List<Page> pages,
-			List<PageLogic> pagelogics, String path) {
+			List<PageLogic> pagelogics, List<CompPage> compPages, String path) {
 		List<MomBrTbTmp> tmps = new ArrayList<>();
 		tmps.addAll(geTmpsByScenes(scenes, path));
+		tmps.addAll(getTmpsByPageComps(compPages, path));
 		if (CollUtil.isEmpty(tmps)) {
-			return ;
+			return;
 		}
 		tmpMapper.addTmps(tmps);
 	}
-	
-	private List<MomBrTbTmp> geTmpsByScenes(List<Scene> scenes, String path) {
-		if (CollUtil.isEmpty(scenes)) {
-			return new ArrayList<>();
+
+	/**
+	 * @param compPages
+	 * @param path
+	 * @return
+	 */
+	private List<MomBrTbTmp> getTmpsByPageComps(List<CompPage> compPages, String path) {
+		if (CollUtil.isEmpty(compPages)) {
+			return Collections.emptyList();
 		}
 		List<MomBrTbTmp> result = new ArrayList<>();
-		for (Scene scene: scenes) {
+		for (CompPage compPage : compPages) {
 			MomBrTbTmp momBrTbTmp = new MomBrTbTmp();
-			String code = scene.getScenCode();
-			String version = versionMap.getOrDefault(code, Constants.INIT_VERSION).toString();
+			String code = compPage.getPageCode();
+			String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION).toString();
 			momBrTbTmp.setId(code + "_" + version);
 			momBrTbTmp.setPath(path);
 			result.add(momBrTbTmp);
 		}
 		return result;
 	}
-	
 
+	private List<MomBrTbTmp> geTmpsByScenes(List<Scene> scenes, String path) {
+		if (CollUtil.isEmpty(scenes)) {
+			return new ArrayList<>();
+		}
+		List<MomBrTbTmp> result = new ArrayList<>();
+		for (Scene scene : scenes) {
+			MomBrTbTmp momBrTbTmp = new MomBrTbTmp();
+			String code = scene.getScenCode();
+			String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION).toString();
+			momBrTbTmp.setId(code + "_" + version);
+			momBrTbTmp.setPath(path);
+			result.add(momBrTbTmp);
+		}
+		return result;
+	}
 
 	/**
 	 * 从冲突表中读取正常的配置用以指定某些内容版本
@@ -1505,12 +1531,12 @@ public class AnalysisResService {
 			for (RelEntity relEntity : relEntitys) {
 				String code = relEntity.getPreId();
 				if (!code.contains("_")) {
-					String version = versionMap.getOrDefault(code, Constants.INIT_VERSION);
+					String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION);
 					relEntity.setPreId(code + "_" + version);
 				}
 				code = relEntity.getAfterId();
 				code = code.replaceAll("_.*", "");
-				String version = versionMap.getOrDefault(code, Constants.INIT_VERSION);
+				String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION);
 				relEntity.setAfterId(code + "_" + version);
 			}
 
@@ -1772,6 +1798,8 @@ public class AnalysisResService {
 			PageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					PageCompMetadata.class, true, CopyOptions.create());
 			CompPage compPage = describeToCompPage(compMetadata);
+//			String code = compPage.getPageCode();
+//			String originVersion = compPage.getPageVersion();
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
 				// 修改数据库信息()
@@ -1922,13 +1950,16 @@ public class AnalysisResService {
 					? getDoubleVersion(cp.getPageVersion().toString(), Double.NaN)
 					: 1.00);
 			compPage.setPageInfo(JSONUtil.parse(compViewTool).toString());
-			compPage.setPageId(compViewTool.getId());
-			compPage.setParentId(compViewTool.getParentId());
-			// 这个实际传的是物资编码值，不会为空
 			String pageCode = compViewTool.getCode();
 			if (CharSequenceUtil.isEmpty(pageCode)) {
 				throw new RuntimeException("物资编码为空");
 			}
+//			compPage.setPageId(compViewTool.getId());
+			String version = compPage.getPageVersion() + "";
+			compPage.setPageId(pageCode + "_" + version);
+			compPage.setParentId(compViewTool.getParentId());
+			// 这个实际传的是物资编码值，不会为空
+			
 
 			compPage.setPageCode(pageCode);
 			compPage.setPageName(StringUtils.isNotEmpty(compViewTool.getName()) ? compViewTool.getName()
@@ -1940,8 +1971,12 @@ public class AnalysisResService {
 			compPage.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
 			compPage.setCreationIp(Ipv4Util.LOCAL_IP);
 			compPage.setPageView(compImg);
+			
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				version = (cp != null && cp.getPageVersion() != null) ? cp.getPageVersion().toString()
+						: BaseSourceConstants.INIT_VERSION;
+				versionMap.put(pageCode, version);
 				// 修改数据库信息()
 				compMapper.updateCompPageMaxVersion(compPage);
 				// 删除原来的对象
@@ -1949,6 +1984,7 @@ public class AnalysisResService {
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
 				compPages.add(compPage);
+				versionMap.put(pageCode, version);
 			}
 
 			List<RelEntity> rels = new ArrayList<>();
@@ -2168,7 +2204,7 @@ public class AnalysisResService {
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
 				} else {
-					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
 
@@ -2223,7 +2259,7 @@ public class AnalysisResService {
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
 				} else {
-					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
 				scenes.add(scene);
@@ -2299,7 +2335,7 @@ public class AnalysisResService {
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
 				} else {
-					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
 
@@ -2424,7 +2460,7 @@ public class AnalysisResService {
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
 				} else {
-					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
 
@@ -2516,7 +2552,7 @@ public class AnalysisResService {
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
 				} else {
-					double actualVersion = Double.parseDouble(version) + Constants.ADD_VERSION;
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
 					versionMap.put(code, actualVersion + "");
 				}
 
@@ -2674,7 +2710,7 @@ public class AnalysisResService {
 		scene.setScenDesc(baseMetadata.getMeta().getDescribe());
 		scene.setVersion(
 				StringUtils.isNotEmpty(baseMetadata.getMeta().getVersion()) ? baseMetadata.getMeta().getVersion()
-						: Constants.INIT_VERSION);
+						: BaseSourceConstants.INIT_VERSION);
 		scene.setScenId(baseMetadata.getMeta().getCode() + "_" + scene.getVersion());
 		scene.setScenStorPath(baseMetadata.getMeta().getCode() + "/" + baseMetadata.getMeta().getCode()
 				+ FileSuffixEnum.SCENE + FileEndEnum.INFO);

@@ -84,8 +84,8 @@ public class DownloadController {
 				writer.flush();
 				writer.close();
 			}
-			if (ResLibType.SCENE.toString().equals(resType)) {
-				DownloadStrategy downloadStrategy = SpringContextHolder.getBean(ResLibType.SCENE.toString(), DownloadStrategy.class);
+			if (ResLibType.SCENE.toString().equals(resType) || ResLibType.PAGE_COMP.toString().equals(resType)) {
+				DownloadStrategy downloadStrategy = SpringContextHolder.getBean(resType, DownloadStrategy.class);
 				File file = downloadStrategy.downLoad(id, fileName);
 				fileName = file.getName().replace(".zip", ".hpk");
 				FileInputStream fis = new FileInputStream(file);

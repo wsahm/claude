@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.home;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,10 +84,8 @@ public class HomeController {
 			@RequestParam(value = "pageSize", defaultValue = PAGE_SIZE) int pageSize,
 			@RequestParam(value = "status", required = false) String status) {
 		String userId = TokenUtil.getTokenUserId();
-		result = new Result();
 		try {
-			return result.setOk(toDoListService.getToDoList(userId, pageNum, pageSize, status));
-//            return result.setOk(toDoListService.getToDoList(userId));
+			return toDoListService.getToDoList(userId, pageNum, pageSize, status);
 		} catch (Exception e) {
 			e.printStackTrace();
 			return result.setErr("查询数据有误");

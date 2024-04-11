@@ -7,7 +7,7 @@ application:
     address: 172.18.130.105:9998
     web-address: 172.18.130.105:8999
     client:
-      enabled: false
+      enabled: true
 spring:
   application:
     name: 基础资源库
@@ -58,8 +58,8 @@ logging:
         mom:
           base:
             source: 
-              #dao: debug
-              dao: info 
+              dao: debug
+#              dao: info 
 
 mom:
   base:
@@ -97,7 +97,7 @@ pagehelper:
   support-methods-arguments: true
   params: count=countSql
 
-#配置工作空间的下载临时路径和解析文件的临时路径
+#配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
 space:
   temp:
     downpath: /data/temp/downfile
