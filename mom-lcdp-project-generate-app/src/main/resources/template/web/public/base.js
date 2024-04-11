@@ -5,7 +5,8 @@ const DAOAddUpdate = `http://gateway.das.sunsheen.cn/base-service/json/SaveData.
 const getIdTableData = `http://gateway.das.sunsheen.cn/base-service/data/SelectData.Map`
 $.ajaxPrefilter((options)=>{
     options.headers = {
-        'Das-Access-Token': localStorage.getItem('das-access-token')
+        'Das-Access-Token': localStorage.getItem('das-access-token'),
+        ...options.headers
     }
 })
 var STRINGUTIL = {

@@ -245,6 +245,13 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful compile(String projectName) {
 		deleteOldResource(projectName);
+		File dotProjectFile = Paths
+				.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
+		String projectAsName = "";
+		if (dotProjectFile.exists()) {
+			BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile, BaseProjectMetadata.class);
+			projectAsName = projectBaseSource.getProjectAsName();
+		}
 		// 组装出码json
 		Map<String, Object> result = assembleCompileJson(projectName);
 		Restful<String> compileRestful = executeComplie(projectName, result.get("data").toString());
@@ -254,7 +261,7 @@ public class ProjectServiceImpl implements ProjectService {
 		String dstPath = compileRestful.getData();
 		// 出码后置操作
 		compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
-		addPublic(projectName);
+		addPublic(projectName, projectAsName);
 		addSrc(projectName);
 		addPm(projectName);
 		return Restful.builder().msg("工程出码成功").build();
@@ -468,15 +475,25 @@ public class ProjectServiceImpl implements ProjectService {
 	 *
 	 * @param projectName
 	 */
-	private void addPublic(String projectName) {
+	private void addPublic(String projectName, String projectAsName) {
 		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
 		String[] values = IoUtil.readUtf8(in).split(",");
 
 		String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
 				.toString();
+		if (CharSequenceUtil.isEmpty(projectAsName)) {
+			projectAsName = projectName;
+		}
 		for (String value : values) {
 			value = value.trim();
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
+			if (value.equals("index.html")) {
+				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
+				content = content.replace("${projectName}", projectAsName);
+				FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(),
+						CharsetUtil.CHARSET_UTF_8);
+				continue;
+			}
 			FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
 		}
 	}
@@ -494,15 +511,10 @@ public class ProjectServiceImpl implements ProjectService {
 		for (String value : values) {
 			value = value.trim();
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_SRC_CLASSPATH + value);
-			// 目前只有一个需要单独处理，没必要使用策略模式
-//			if (value.equals(ProjectConstants.SERVER_JS)) {
-				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-				// 先写死，之后需要换为项目配置方式
-				content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
-				FileUtil.writeString(content, Paths.get(webSrcPath, value).toString(), CharsetUtil.CHARSET_UTF_8);
-//				continue;
-//			}
-//			FileUtil.writeFromStream(item, Paths.get(webSrcPath, value).toString());
+			String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
+			// 先写死，之后需要换为项目配置方式
+			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
+			FileUtil.writeString(content, Paths.get(webSrcPath, value).toString(), CharsetUtil.CHARSET_UTF_8);
 		}
 	}
 
@@ -585,19 +597,20 @@ public class ProjectServiceImpl implements ProjectService {
 			InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
 			FileUtil.writeFromStream(in, file);
 		} else if (path.endsWith("routes.js")) {
-			File webFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
+			File webFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB)
+					.toFile();
 			if (!webFile.exists()) {
-				 dealRouterWithSingle(file, null);
-				 return ;
+				dealRouterWithSingle(file, null);
+				return;
 			}
 			WebConfigDto webConfigDto = FileUtil.readJsonToBean(webFile, WebConfigDto.class);
 			if (webConfigDto == null || !DisplayEnums.MULTI.getValue().equals(webConfigDto.getDisplay())) {
 				dealRouterWithSingle(file, webConfigDto);
-				return ;
+				return;
 			}
 			// 处理多页面方式
 			dealRouterWithMulti(file, webConfigDto);
-			
+
 		} else if (path.endsWith(assembleLoginPath(projectName))) {
 			String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
 			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
@@ -624,7 +637,7 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		// 子路由抽取出来
 		List<Map<String, Object>> multi = new ArrayList<>();
-		Map<String,Object> main = new HashMap<>();
+		Map<String, Object> main = new HashMap<>();
 		for (Map item : data) {
 			if (!"BasicLayout".equals(item.get("component"))) {
 				continue;
@@ -635,10 +648,10 @@ public class ProjectServiceImpl implements ProjectService {
 				}
 				main = item;
 			}
-			
+
 			List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
 					new ArrayList<>());
-			
+
 			Iterator<Map<String, Object>> iterator = children.iterator();
 			while (iterator.hasNext()) {
 				Map<String, Object> child = iterator.next();
@@ -646,7 +659,7 @@ public class ProjectServiceImpl implements ProjectService {
 					if (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getLogin())) {
 						child.put("path", "/login");
 						child.put("component", webConfigDto.getLogin());
-					} 
+					}
 				}
 				multi.add(child);
 				iterator.remove();
@@ -664,7 +677,7 @@ public class ProjectServiceImpl implements ProjectService {
 		// 添加/
 		for (Map item : data) {
 			if (!item.getOrDefault("path", "").toString().startsWith("/")) {
-				item.put("path", "/"+item.get("path"));
+				item.put("path", "/" + item.get("path"));
 			}
 		}
 		String todoImport = "import " + ProjectConstants.TODO + " from '@/pages/" + ProjectConstants.TODO + "';";
@@ -673,7 +686,7 @@ public class ProjectServiceImpl implements ProjectService {
 		content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
 
 		FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
-		
+
 	}
 
 	/**
@@ -681,14 +694,14 @@ public class ProjectServiceImpl implements ProjectService {
 	 */
 	private void dealRouterConfig(List<Map> data, WebConfigDto webConfigDto) {
 		if (webConfigDto == null) {
-			return ;
+			return;
 		}
 		String loginCode = webConfigDto.getLogin();
 		String mainCode = webConfigDto.getMain();
 		boolean loginIsEmpty = CharSequenceUtil.isEmpty(loginCode);
 		boolean mainIsEmpty = CharSequenceUtil.isEmpty(mainCode);
 		if (loginIsEmpty && mainIsEmpty) {
-			return ;
+			return;
 		}
 		Iterator<Map> iterator = data.iterator();
 		Map<String, Object> login = null;
@@ -704,7 +717,7 @@ public class ProjectServiceImpl implements ProjectService {
 					if (login != null) {
 						login.put("component", loginComponet);
 					}
-				} 
+				}
 				if ("/login".equals(path)) {
 					login = item;
 					if (CharSequenceUtil.isNotEmpty(loginComponet)) {
@@ -785,7 +798,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 		FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
 	}
-	
+
 	private String assembleLoginPath(String projectName) {
 		projectName = CharSequenceUtil.upperFirst(projectName);
 		Pattern pattern = Pattern.compile("_(\\w)");
@@ -996,7 +1009,7 @@ public class ProjectServiceImpl implements ProjectService {
 		FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);
 		return Restful.builder().msg("配置工程前端成功").build();
 	}
-	
+
 	@Override
 	public Restful web(String projectName, String mode) {
 		WebStrtegy webStrtegy = applicationContext.getBean(mode, WebStrtegy.class);
