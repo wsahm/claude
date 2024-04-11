@@ -7,6 +7,7 @@ import com.sunsheen.mom.base.source.service.AnalysisResService;
 import com.sunsheen.mom.base.source.service.ConflictService;
 import com.sunsheen.mom.base.source.service.ToDoListService;
 
+import cn.hutool.core.collection.CollUtil;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -63,15 +64,16 @@ public class ConflictController {
 			conflicts.forEach(conflict -> {
 				ids.add(conflict.getId());
 			});
-			// 更新冲突信息的处理方式
-			if (conflicts.size() > 0 && conflictService.inputLibByConflicts(conflicts) == conflicts.size()) {
+			if (CollUtil.isNotEmpty(conflicts)) {
 				// 解析上传的临时文件并读取信息，根据处理方式入正式库
 				analysisResService.inputLibByTempFileId(ids.toString(), templibId);
+				// 更新冲突信息
+				conflictService.inputLibByConflicts(conflicts);
 				// 更新待办事项列表中的状态
 				return result.setOk(
 						toDoListService.setStatusById(ResMgrStatus.PASSED.toString(), conflicts.get(0).getTemplibId()));
 			} else {
-				return result.setErr("更新条数不一致");
+				return result.setErr("冲突信息为空");
 			}
 		} catch (Exception e) {
 			e.printStackTrace();

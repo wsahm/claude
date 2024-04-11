@@ -9,7 +9,7 @@ public enum ResLibType {
 	BUSI_LOGIC_COMP("busilogiccomp"), BUSI_LOGIC_TEXT("业务逻辑流构件"), OBJECT("object"), OBJECT_TEXT("对象"),
 	OBJECT_ROLE("role"), OBJECT_ROLE_TEXT("对象-人"), OBJECT_DEVICE("device"), OBJECT_DEVICE_TEXT("对象-机"),
 	OBJECT_MATERIAL("material"), OBJECT_MATERIAL_TEXT("对象-料"), OBJECT_METHOD("method"), OBJECT_METHOD_TEXT("对象-法"),
-	OBEJCT_ENVIR("environment"), OBEJCT_ENVIR_TEXT("对象-环"), OBEJCT_DATA("data"), OBEJCT_DATA_TEXT("数据对象"),
+	OBEJCT_ENVIR("obj-environment"), OBEJCT_ENVIR_TEXT("对象-环"), OBEJCT_DATA("data"), OBEJCT_DATA_TEXT("数据对象"),
 	SERVICE("service"), SERVICE_TEXT("服务"), DEV_COMPONENT("component"), DEV_COMPONENT_TEXT("开发构件"),
 	DEV_CODING("coding"), DEV_CODING_TEXT("代码"), DATA_MODEL("datamodel"), DATA_MODEL_TEXT("数据模型");
 
@@ -32,6 +32,11 @@ public enum ResLibType {
 		return resLibType.toString();
 	}
 
+	public String getValue() {
+		return this.value;
+	}
+
+	
 	public String toString() {
 		return this.value;
 	}
