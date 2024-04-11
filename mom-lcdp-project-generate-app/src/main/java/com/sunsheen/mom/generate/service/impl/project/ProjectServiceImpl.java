@@ -638,9 +638,7 @@ public class ProjectServiceImpl implements ProjectService {
 			
 			List<Map<String, Object>> children = (List<Map<String, Object>>) item.getOrDefault("children",
 					new ArrayList<>());
-			Map<String, Object> todo = new HashMap<String, Object>();
-			todo.put("path", "todo");
-			todo.put("component", ProjectConstants.TODO);
+			
 			Iterator<Map<String, Object>> iterator = children.iterator();
 			while (iterator.hasNext()) {
 				Map<String, Object> child = iterator.next();
@@ -653,9 +651,13 @@ public class ProjectServiceImpl implements ProjectService {
 				multi.add(child);
 				iterator.remove();
 			}
-			children.add(todo);
+//			children.add(todo);
 		}
+		Map<String, Object> todo = new HashMap<String, Object>();
+		todo.put("path", "todo");
+		todo.put("component", ProjectConstants.TODO);
 		data.addAll(multi);
+		data.add(todo);
 		data.addLast(main);
 		data.remove(0);
 		// 处理login及main对应的组件
