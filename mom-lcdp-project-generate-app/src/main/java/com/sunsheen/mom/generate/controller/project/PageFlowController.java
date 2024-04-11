@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,8 +35,8 @@ public class PageFlowController {
 
     @Operation(summary = "保存页面逻辑流")
     @PostMapping("save")
-    public Restful save(@RequestBody PageFlowSaveDto pageFlowSaveDto) {
-        return pageFlowService.save(pageFlowSaveDto);
+    public Restful save(@RequestBody PageFlowDto pageFlowDto) {
+        return pageFlowService.save(pageFlowDto);
     }
 
     @Operation(summary = "删除页面逻辑流")

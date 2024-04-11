@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.service.PageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,14 +35,20 @@ public class PageController {
 
     @Operation(summary = "保存页面")
     @PostMapping("save")
-    public Restful save(@RequestBody PageSaveDto pageSaveDto) {
-        return pageService.save(pageSaveDto);
+    public Restful save(@RequestBody PageDto pageDto) {
+        return pageService.save(pageDto);
     }
 
     @Operation(summary = "删除页面")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageService.delete(projectName, code);
+    }
+
+    @Operation(summary = "复制页面")
+    @PostMapping("copy")
+    public Restful copy(PageDto pageDto) {
+        return pageService.copy(pageDto);
     }
 
     @Operation(summary = "读取system下页面")
@@ -53,8 +59,8 @@ public class PageController {
 
     @Operation(summary = "保存系统页面")
     @PostMapping("/system/save")
-    public Restful saveSystem(@RequestBody PageSaveDto pageSaveDto) {
-        return pageService.saveSystem(pageSaveDto);
+    public Restful saveSystem(@RequestBody PageDto pageDto) {
+        return pageService.saveSystem(pageDto);
     }
 
 

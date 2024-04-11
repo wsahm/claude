@@ -1,28 +1,50 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
 import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class PageFlowDto {
 
-    private String original;
+    @Schema(title = "页面逻辑流的物资编码")
+    private String code;
 
-    private String methodName;
+    @Schema(title = "项目名")
+    private String projectName;
 
-    private Map<String, Object> graphData;
+    @Schema(title = "页面逻辑流内容文件")
+    private PageFlowContentDto pageFlowDto;
 
-    private Map<String, Object> globalData;
+    @Data
+    public static class PageFlowContentDto {
 
-    private Map<String, Object> flowArgumentsData;
+        private String original;
 
-    private Map<String, Object> nodesDescription;
+        private String methodName;
 
-    private Map<String, Object> returnJSON;
+        private Map<String, Object> graphData;
 
-    private Map<String, Object> judgeIndex;
+        private Map<String, Object> globalData;
 
-    private JsMethodMetadata jsMethod;
+        private Map<String, Object> flowArgumentsData;
+
+        private Map<String, Object> nodesDescription;
+
+        private Map<String, Object> returnJSON;
+
+        private Map<String, Object> judgeIndex;
+
+        private JsMethodMetadata jsMethod;
+
+        private List<String> pageFlows;
+    }
+
 }

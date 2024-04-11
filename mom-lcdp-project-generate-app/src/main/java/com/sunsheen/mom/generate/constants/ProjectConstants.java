@@ -162,7 +162,6 @@ public class ProjectConstants {
      */
     public static final String TODO = "Todo";
     public static final String TODO_JS = "index.js";
-    public static final String TODO_LESS = "todoPage.less";
     /**
      * web-src
      */
@@ -290,6 +289,11 @@ public class ProjectConstants {
     public static final String SUFFIX_ROLE_INFO = ".role.info";
 
     /**
+     * 页面构件的文件后缀
+     */
+    public static final String SUFFIX_PCOM_INFO = ".pcom.info";
+
+    /**
      * 数据对象文件后缀
      */
     public static final String SUFFIX_DATA_INFO = ".data.info";
@@ -346,7 +350,7 @@ public class ProjectConstants {
     /**
      * 页面逻辑流
      */
-    public static final String PAGE_FLOW = "pageFlow";
+    public static final String PAGE_FLOW = "page-flow";
 
     /**
      * 场景物质编码的前缀

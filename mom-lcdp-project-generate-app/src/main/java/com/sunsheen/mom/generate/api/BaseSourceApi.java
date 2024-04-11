@@ -52,4 +52,5 @@ public interface BaseSourceApi {
 
     @PostMapping(value = "/api/libTdl/uploadLibTdl", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<BaseSourceResponse> uploadLibTdl(LibTdlUploadDto libTdlUploadDto);
+
 }

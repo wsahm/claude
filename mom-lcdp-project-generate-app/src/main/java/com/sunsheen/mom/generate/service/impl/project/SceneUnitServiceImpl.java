@@ -236,6 +236,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
                     referenceVo.getPage().add(view);
                 } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
                     ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(), reference.getOriginal());
+                    view.setPageFlow(reference.getPageFlow());
                     referenceVo.getPageFlow().add(view);
                 }
             }

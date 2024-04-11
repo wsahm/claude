@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -12,15 +13,17 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -29,6 +32,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
@@ -39,13 +44,18 @@ public class PageServiceImpl implements PageService {
 
     private final CompileStrategy<PageMetadata> compileStrategy;
 
+    private final MaterialCodeStrategy pageCodeStrategy;
+
+    private final MaterialCodeStrategy pageFlowCodeStrategy;
+
     private final String rootPath;
 
-    public PageServiceImpl(String rootPath, IamApi iamApi,
-                           @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy) {
+    public PageServiceImpl(String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy, @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
         this.rootPath = rootPath;
         this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
+        this.pageCodeStrategy = pageCodeStrategy;
+        this.pageFlowCodeStrategy = pageFlowCodeStrategy;
     }
 
     @Override
@@ -60,7 +70,7 @@ public class PageServiceImpl implements PageService {
         List<ComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
         List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
         TransformUtil.pageFlowJsMethodTransform(file.getParent(), sourceTree, pageCompMetadata);
-        PageDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.class);
+        PageDto.PageContentDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.PageContentDto.class);
         page.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();
     }
@@ -103,17 +113,17 @@ public class PageServiceImpl implements PageService {
     }
 
     @Override
-    public Restful save(PageSaveDto pageSaveDto) {
+    public Restful save(PageDto pageSaveDto) {
         String projectName = pageSaveDto.getProjectName();
         String code = pageSaveDto.getCode();
-        PageDto pageDto = pageSaveDto.getPageDto();
+        PageDto.PageContentDto pageContentDto = pageSaveDto.getPageDto();
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
-        PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
+        PageMetadata.Source source = BeanUtil.copyProperties(pageContentDto, PageMetadata.Source.class);
         // 存储源数据
         pageMetadata.setSource(source);
         // 存储页面构件信息
@@ -134,10 +144,47 @@ public class PageServiceImpl implements PageService {
     }
 
     @Override
-    public Restful saveSystem(PageSaveDto pageSaveDto) {
+    public Restful copy(PageDto pageDto) {
+        String projectName = pageDto.getProjectName();
+        String code = pageDto.getCode();
+        String sourcePageUnitCode = OmlUtil.findBelong(rootPath, projectName, code);
+        String sourcePageSceneCode = OmlUtil.findBelong(rootPath, projectName, sourcePageUnitCode);
+        PageDto.CopyTarget copyTarget = pageDto.getCopyTarget();
+        String sceneCode = copyTarget.getSceneCode();
+        String unitCode = copyTarget.getUnitCode();
+        Path sourcePage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        String targetCode = pageCodeStrategy.getCode();
+        Path targetPage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
+        try {
+            targetPage.toFile().createNewFile();
+            //复制页面
+            FileUtil.copy(sourcePage, targetPage);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        //复制完成后,修改元数据
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
+        pageMetadata.getMeta().setCode(targetCode);
+        pageMetadata.getMeta().setName(pageMetadata.getMeta().getName() + "_副本");
+        //复制页面关联的页面逻辑流
+        List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
+        for (PageCompMetadata pcm : pageCompMetadata) {
+            List<String> pageFlows = pcm.getReference().getPageFlow();
+            List<String> newPageFlows = copyPageFlow(rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+            pcm.getReference().setPageFlow(newPageFlows);
+        }
+        //写入文件
+        FileUtil.writeString(pageMetadata, targetPage);
+        //写入oml文件
+        OmlUtil.add(rootPath, projectName, targetCode, pageMetadata.getMeta().getName(), unitCode);
+        return Restful.builder().msg("复制成功").build();
+    }
+
+    @Override
+    public Restful saveSystem(PageDto pageSaveDto) {
         String projectName = pageSaveDto.getProjectName();
         String code = pageSaveDto.getCode();
-        PageDto pageDto = pageSaveDto.getPageDto();
+        PageDto.PageContentDto pageDto = pageSaveDto.getPageDto();
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code).toFile();
         PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(file, PageMetadata.class);
         PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
@@ -161,6 +208,46 @@ public class PageServiceImpl implements PageService {
         // 删除iam权限
         delIamPermission(code);
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
+    }
+
+    /**
+     * 复制页面逻辑流
+     *
+     * @return
+     */
+    private List<String> copyPageFlow(String rootPath, String projectName, String sourceParentPath, String targetParentPath, List<String> flow) {
+        if (CollUtil.isEmpty(flow)) {
+            return new ArrayList<>();
+        }
+        List<String> newFlowCode = new ArrayList<>();
+        for (String s : flow) {
+            Path sourcePageFlow = Paths.get(sourceParentPath, s + ProjectConstants.SUFFIX_PFLO_INFO);
+            String newPageFlowCode = pageFlowCodeStrategy.getCode();
+            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + ProjectConstants.SUFFIX_PFLO_INFO);
+            try {
+                targetPageFlow.toFile().createNewFile();
+                FileUtil.copy(sourcePageFlow, targetPageFlow);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
+            pageFlowMetadata.getMeta().setCode(newPageFlowCode);
+            pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
+            List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+            pageFlowMetadata.getSource().setPageFlows(copyPageFlow(rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
+            //更新数据,并写入文件
+            FileUtil.writeString(pageFlowMetadata, targetPageFlow);
+            //写入关系到oml;
+            List<PageFlowCompMetadata> pageFlowCompMetadataList = pageFlowMetadata.getComponent();
+            Set<String> service = new HashSet<>();
+            for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
+                service.addAll(plcm.getReference().getService());
+            }
+            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(),
+                    OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
+            newFlowCode.add(newPageFlowCode);
+        }
+        return newFlowCode;
     }
 
     private void addIamPermission(String projectName, String pageCode, String pageName) {

@@ -41,12 +41,31 @@ public class OmlUtil {
      * @param original    来源
      */
     public static void add(String rootPath, String projectName, String code, String name, String belong, String original) {
+        add(rootPath, projectName, code, name, belong, original, new ArrayList<>(), new ArrayList<>());
+    }
+
+
+    /**
+     * 添加oml索引信息
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @param code        物质编码
+     * @param name        汉语名字
+     * @param belong      上级物质编码
+     * @param original    来源
+     * @param pageFlow    页面逻辑流
+     * @param service     虚服务
+     */
+    public static void add(String rootPath, String projectName, String code, String name, String belong, String original, List<String> pageFlow, List<String> service) {
         OmlMetadata metadata = readOml(rootPath, projectName);
         OmlMetadata.Reference ref = new OmlMetadata.Reference();
         ref.setName(name);
         ref.setCode(code);
         ref.setBelong(belong);
         ref.setOriginal(original);
+        ref.setPageFlow(pageFlow);
+        ref.setService(service);
         metadata.getReference().put(code, ref);
         writeOml(metadata, rootPath, projectName);
     }

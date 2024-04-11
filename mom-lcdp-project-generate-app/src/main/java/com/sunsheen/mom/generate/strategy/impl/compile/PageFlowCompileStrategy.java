@@ -46,6 +46,8 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
                 reference.addService(sv);
             }
         }
+        List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+        reference.setPageFlow(pageFlows);
         return reference;
     }
 
@@ -109,8 +111,7 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
                     jsonArray.forEach(item -> {
                         JSONObject itemJsonObject = JSONUtil.parseObj(item);
                         if (itemJsonObject.getStr("name", "").equals("url")) {
-                            List<String> serviceList = Optional.ofNullable(reference.getService())
-                                    .orElse(new ArrayList<>());
+                            List<String> serviceList = Optional.ofNullable(reference.getService()).orElse(new ArrayList<>());
                             serviceList.add(itemJsonObject.getStr("value"));
                             reference.setService(serviceList);
                         }
