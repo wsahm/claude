@@ -1,35 +1,21 @@
 package com.sunsheen.mom.base.source.service;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.lang.tree.Tree;
-import cn.hutool.core.lang.tree.TreeNodeConfig;
-import cn.hutool.core.lang.tree.TreeUtil;
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
-import com.sunsheen.mom.base.source.dao.*;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
-import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.pojo.entity.*;
-import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
-import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
-import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.TokenUtil;
-import com.sunsheen.mom.base.source.utils.TreeUtils;
-
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cloud.context.restart.RestartEndpoint;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
@@ -38,10 +24,58 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import java.io.*;
-import java.util.*;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.dao.CommentMapper;
+import com.sunsheen.mom.base.source.dao.DataModelMapper;
+import com.sunsheen.mom.base.source.dao.DomainMapper;
+import com.sunsheen.mom.base.source.dao.DownloadCntMapper;
+import com.sunsheen.mom.base.source.dao.FuncServMapper;
+import com.sunsheen.mom.base.source.dao.LogMapper;
+import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
+import com.sunsheen.mom.base.source.dao.SceneMapper;
+import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.base.source.pojo.Result;
+import com.sunsheen.mom.base.source.pojo.entity.DataModelMain;
+import com.sunsheen.mom.base.source.pojo.entity.DomainType;
+import com.sunsheen.mom.base.source.pojo.entity.Edge;
+import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
+import com.sunsheen.mom.base.source.pojo.entity.Log;
+import com.sunsheen.mom.base.source.pojo.entity.Node;
+import com.sunsheen.mom.base.source.pojo.entity.ObjDevc;
+import com.sunsheen.mom.base.source.pojo.entity.ObjEnvr;
+import com.sunsheen.mom.base.source.pojo.entity.ObjMeth;
+import com.sunsheen.mom.base.source.pojo.entity.ObjMetr;
+import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
+import com.sunsheen.mom.base.source.pojo.entity.Scene;
+import com.sunsheen.mom.base.source.pojo.entity.SceneFlow;
+import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
+import com.sunsheen.mom.base.source.pojo.entity.TopologyMap;
+import com.sunsheen.mom.base.source.pojo.entity.TreeData;
+import com.sunsheen.mom.base.source.pojo.entity.User;
+import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
+import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
+import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
+import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
+import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.utils.TokenUtil;
+import com.sunsheen.mom.base.source.utils.TreeUtils;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.lang.tree.Tree;
+import cn.hutool.core.lang.tree.TreeNodeConfig;
+import cn.hutool.core.lang.tree.TreeUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Service
 @Transactional(rollbackFor = TransactionalException.class)
@@ -856,10 +890,55 @@ public class SceneService {
 	 * @return
 	 */
 	private Result selectAllSceneTree(Map<String, Object> paramMap) {
-		List<TreeData> treeDatas = domainMapper.getNodeIdByCondition(null, null, paramMap.get("typeCode").toString(),
-				"true");
-		List<TreeData> treeNodes = TreeUtils.findTree(treeDatas);
+		List<TreeData> domains = domainMapper.selectListByType(paramMap.get("typeCode").toString());
+		List<TreeData> treeNodes = buildTree(domains);
+
 		return Result.builder().data(treeNodes).build();
+	}
+	
+	private List<TreeData> buildTree(List<TreeData> domains) {
+		List<TreeData> rootTreeData = new ArrayList<>();
+		for (TreeData nav : domains) {
+			// 父节点是null的，为根节点。
+			if (CharSequenceUtil.isEmpty(nav.getPid())) {
+				rootTreeData.add(nav);
+			}
+		}
+		/* 根据TreeData类的sequence排序 */
+		rootTreeData.sort(TreeUtils.sequence());
+		// 为根菜单设置子菜单，递归调用getClild
+		for (TreeData nav : rootTreeData) {
+			List<TreeData> childList = getChild(nav.getId(), domains);
+			// 给根节点设置子节点
+			nav.setChildren(childList);
+		}
+
+		return rootTreeData;
+	}
+	
+	private List<TreeData> getChild(String id,  List<TreeData> allTreeData) {
+		// 子菜单
+		List<TreeData> childList = new ArrayList<>();
+		for (TreeData nav : allTreeData) {
+			// 遍历所有节点，将所有菜单的父id与传过来的根节点的id比较
+			// 相等说明：为该根节点的子节点。
+			if (id.equals(nav.getPid())) {
+				childList.add(nav);
+			}
+
+		}
+		// 递归
+		for (TreeData nav : childList) {
+			nav.setChildren(getChild(nav.getId(),  allTreeData));
+		}
+		// 排序
+		childList.sort(TreeUtils.sequence());
+		// 如果节点下没有子节点，返回一个空List（递归退出）
+		if (childList.isEmpty()) {
+			return sceneMapper.selectListByDomain(id);
+			//return new ArrayList<>();
+		}
+		return childList;
 	}
 
 }

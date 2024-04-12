@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 public interface DomainMapper {
+	
+	List<TreeData> selectListByType(@Param("type") String type);
 
     /**
      * @return java.util.List<com.sunsheen.cn.mombr.entity.Domain> || created at 2023/8/21 9:37

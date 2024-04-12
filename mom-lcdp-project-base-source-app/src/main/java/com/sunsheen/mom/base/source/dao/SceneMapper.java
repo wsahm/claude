@@ -1,17 +1,19 @@
 package com.sunsheen.mom.base.source.dao;
 
+import java.util.List;
+import java.util.Map;
+
+import org.apache.ibatis.annotations.MapKey;
+import org.apache.ibatis.annotations.Param;
+
 import com.sunsheen.mom.base.source.pojo.entity.DomainType;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.SceneFlow;
 import com.sunsheen.mom.base.source.pojo.entity.SceneLib;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
-import org.apache.ibatis.annotations.MapKey;
-import org.apache.ibatis.annotations.Param;
-
-import java.util.List;
-import java.util.Map;
 
 public interface SceneMapper {
+	List<TreeData> selectListByDomain(@Param("domnId")String id);
     /**
      * @return void || created at 2023/7/5 15:50
      * @author LQ
