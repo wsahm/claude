@@ -107,15 +107,6 @@ public class RoleServiceImpl implements RoleService {
         roleMetadata.setSource(new BaseMetadata.Source());
         FileUtil.writeString(JSON.toJSONString(roleMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //更新场景对于角色对象的引用关系
-//        List<String> parentCodes = new ArrayList<>();
-//        String pc = parentCode;
-//        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-//        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-//        do {
-//            parentCodes.add(pc);
-//            pc = referenceMap.get(pc).getBelong();
-//        } while (pc.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
-//        ProjectUtil.addSceneObject(code, null, rootPath, projectName, parentCodes);
         ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), null, parentCode, null);
         return Restful.builder().msg("新建角色成功").build();
     }

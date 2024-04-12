@@ -9,7 +9,6 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
@@ -23,7 +22,6 @@ import java.io.File;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -99,15 +97,6 @@ public class DataServiceImpl implements DataService {
         dataMetadata.setReference(new BaseMetadata.Reference());
         dataMetadata.setSource(source);
         FileUtil.writeString(JSON.toJSONString(dataMetadata), file, CharsetUtil.CHARSET_UTF_8);
-        //更新场景对于数据对象的引用关系
-//        List<String> parentCodes = new ArrayList<>();
-//        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-//        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-//        do {
-//            parentCodes.add(parentCode);
-//            parentCode = referenceMap.get(parentCode).getBelong();
-//        } while (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
-//        ProjectUtil.addSceneObject(code, null, rootPath, projectName, parentCodes);
         //更新场景对于数据对象的引用关系
         ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), null, parentCode, null);
         return Restful.builder().msg("新建数据对象成功").build();

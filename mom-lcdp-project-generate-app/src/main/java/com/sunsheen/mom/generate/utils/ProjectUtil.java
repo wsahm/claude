@@ -26,65 +26,6 @@ import java.util.*;
 public class ProjectUtil {
 
     /**
-     * 向场景里面添加属性
-     *
-     * @param code        要添加的对象属性物质编码
-     * @param rootPath    工作空间绝对地址
-     * @param projectName 工程名字
-     * @param sceneCodes  场景的物质编码
-     */
-    @Deprecated
-    public static void addSceneObject(String code, String serviceType, String rootPath, String projectName, List<String> sceneCodes) {
-        //判断是添加在场景还是场景单元
-        int i = 0;
-        //如果是场景单元
-        if (sceneCodes.get(0).startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
-            i = 1;
-            //写入场景单元信息
-            writeUnit(CollUtil.newArrayList(code), serviceType, rootPath, projectName, sceneCodes.get(0));
-        }
-        for (; i < sceneCodes.size(); i++) {
-            String sceneCode = sceneCodes.get(i);
-            File scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
-
-            String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
-            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            if (sceneMetadata.getSource() == null) {
-                sceneMetadata.setSource(new SceneMetadata.Source());
-            }
-            SceneMetadata.Source se = sceneMetadata.getSource();
-
-            if (ObjectUtil.isEmpty(se.getObjectData())) {
-                se.setObjectData(new FlowDataMetadata());
-            }
-            if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(code, serviceType);
-                se.getObjectData().getService().add(s1);
-            } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
-                se.getObjectData().getData().add(code);
-            } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
-                se.getObjectData().getRole().add(code);
-            }
-            sceneMetadata.getReference().setObjectData(JSON.parseObject(JSON.toJSONString(se.getObjectData()), FlowDataMetadata.class));
-
-            //场景里面FlowData
-            if (i > 0) {
-                //修改flowData数据
-                se.getFlowData().computeIfAbsent(sceneCodes.get(i - 1), k -> new FlowDataMetadata());
-                if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                    se.getFlowData().get(sceneCodes.get(i - 1)).getService().add(new FlowDataMetadata.Service(code, serviceType));
-                } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
-                    se.getFlowData().get(sceneCodes.get(i - 1)).getData().add(code);
-                } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
-                    se.getFlowData().get(sceneCodes.get(i - 1)).getRole().add(code);
-                }
-            }
-            FileUtil.writeString(JSON.toJSONString(sceneMetadata), scene, CharsetUtil.CHARSET_UTF_8);
-        }
-    }
-
-
-    /**
      * 向场景和场景单元里面添加属性,如果物质编码相同,则不会添加
      *
      * @param rootPath    工作空间绝对地址

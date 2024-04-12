@@ -191,35 +191,63 @@ public class SceneServiceImpl implements SceneService {
             meta.setDescribe(sceneDto.getDescribe());
             //物质编码更改后,同步更新oml文件和其关联文件
             updRelevance(projectName, code, newCode, reference.getBelong());
+
+            //回写场景文件内容
+            FileUtil.writeUtf8String(JSON.toJSONString(sceneMetadata), path);
+
             //从基础资源库加载场景
             Map<String, FlowDataMetadata> flowDataMetadataMap = flowSource(sceneFlowMetadata, projectName, newCode);
-            for (String str : flowDataMetadataMap.keySet()) {
-                //将数据对象加入父级场景
-                ProjectUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getData(), null, str, null);
-            }
+            //加载从基础资源库下载的对象数据  注意:执行这里之前,需要将场景的数据进行保存
+            addSceneObject(projectName, flowDataMetadataMap, newCode);
             //通知其他应用
-            notificationService(projectName, newCode, code, sceneMetadata.getSource());
-            //回写场景文件内容
-            FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
+            notificationService(projectName, newCode, code, flowDataMetadataMap, source);
             //重载oml
             OmlUtil.buildOml(applicationContext, rootPath, projectName);
             return Restful.builder().msg("场景保存成功").data(newCode).build();
         } catch (RuntimeException e) {
             //如果出现报错,直接将未修改前的数据重新写入
-            FileUtil.writeString(text, path, CharsetUtil.CHARSET_UTF_8);
+            FileUtil.writeUtf8String(text, path);
             e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
         }
     }
 
     /**
+     * 加载从基础资源库下载的对象数据
+     * 注意:执行这里之前,需要将场景的数据进行保存
+     *
+     * @param projectName
+     * @param flowDataMetadataMap
+     * @param newCode
+     */
+    private void addSceneObject(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap, String newCode) {
+        //加载从基础资源库下载的对象数据  注意:执行这里之前,需要将场景的数据进行保存
+        List<FlowDataMetadata.Service> notificationService = new ArrayList<>();
+        for (String str : flowDataMetadataMap.keySet()) {
+            //将数据对象加入父级场景
+            ProjectUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getData(), null, newCode, str);
+            ProjectUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getRole(), null, newCode, str);
+            List<FlowDataMetadata.Service> services = flowDataMetadataMap.get(str).getService();
+            for (FlowDataMetadata.Service service : services) {
+                ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(service.getCode()), service.getType(), newCode, str);
+            }
+            notificationService.addAll(services);
+        }
+    }
+
+    /**
      * 通知其他服务
      */
-    private void notificationService(String projectName, String newCode, String code, SceneMetadata.Source source) {
+    private void notificationService(String projectName, String newCode, String code, Map<String, FlowDataMetadata> flowDataMetadataMap, SceneMetadata.Source source) {
+        List<FlowDataMetadata.Service> notificationService = new ArrayList<>();
+        for (String str : flowDataMetadataMap.keySet()) {
+            notificationService.addAll(flowDataMetadataMap.get(str).getService());
+        }
+        notificationService.addAll(Optional.ofNullable(source.getObjectData().getService()).orElse(new ArrayList<>()));
         //通知任务面板
-        sendTask(projectName, source);
+        sendTask(projectName, notificationService);
         //添加hkdas虚服务
-        addDasService(projectName, source);
+        addDasService(projectName, notificationService);
         if (!newCode.equals(code)) {
             // 如果物质编码更新了,那么同步更新iam权限组
             updIamPermissionGroupCode(projectName, code, newCode);
@@ -309,9 +337,9 @@ public class SceneServiceImpl implements SceneService {
         }
     }
 
-    private void addDasService(String projectName, SceneMetadata.Source source) {
+    private void addDasService(String projectName, List<FlowDataMetadata.Service> services) {
         String gatewayUrl = globalProperties.getGateway().getUrl();
-        Optional.ofNullable(source.getObjectData().getService()).get().forEach(service -> {
+        services.forEach(service -> {
             String code = service.getCode();
             Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
             ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);
@@ -322,8 +350,7 @@ public class SceneServiceImpl implements SceneService {
         });
     }
 
-    private void sendTask(String projectName, SceneMetadata.Source source) {
-        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getObjectData().getService()).orElse(new ArrayList<>());
+    private void sendTask(String projectName, List<FlowDataMetadata.Service> services) {
         List<TaskDto> taskDtos = new ArrayList<>();
         for (FlowDataMetadata.Service service : services) {
             TaskDto taskDto = new TaskDto();
