@@ -1,0 +1,18 @@
+package com.sunsheen.mom.generate.constants;
+
+public class WebConstants {
+	public static final String TODO_PATH = "todo";
+
+	public static final String MAIN_PATH = "/";
+
+	public static final String LOGIN_PATH = "/login";
+
+	public static final String PATH = "/";
+
+	public static final String DEFAULT_MAIN_COMPONENT = "BasicLayout";
+
+	public static final String TODO_COMPONENT = "Todo";
+
+	public static final String TODO_IMPORT = "import " + TODO_COMPONENT + " from '@/pages/" + TODO_COMPONENT + "';";
+
+}
