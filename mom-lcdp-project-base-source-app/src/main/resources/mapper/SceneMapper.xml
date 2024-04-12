@@ -9,7 +9,8 @@
 		a.scen_code as code,
 		a.version as version,
 		a.scen_name as name,
-		a.scen_stor_path as store_path
+		a.scen_stor_path as store_path,
+		'scene' as type
 		FROM
 		mom_br_tb_scen a
 		JOIN scenemaxversion b ON a.scen_code = b.scen_code

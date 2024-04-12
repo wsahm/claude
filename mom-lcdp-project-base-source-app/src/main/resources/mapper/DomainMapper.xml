@@ -10,7 +10,8 @@
 		code,
 		a.domn_name as name,
 		a.version as version,
-		a.domn_stor_path as store_path
+		a.domn_stor_path as store_path,
+		'domain' as type
 		FROM
 		mom_br_tb_domn a
 		JOIN domainmaxversion b ON a.domn_code = b.domn_code
