@@ -14,12 +14,12 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
@@ -67,7 +67,7 @@ public class PageServiceImpl implements PageService {
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
         //页面逻辑流内容转换到页面上
-        List<ComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
+        List<PageComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
         List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
         TransformUtil.pageFlowJsMethodTransform(file.getParent(), sourceTree, pageCompMetadata);
         PageDto.PageContentDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.PageContentDto.class);
@@ -166,12 +166,15 @@ public class PageServiceImpl implements PageService {
         PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
         pageMetadata.getMeta().setCode(targetCode);
         pageMetadata.getMeta().setName(pageMetadata.getMeta().getName() + "_副本");
-        //复制页面关联的页面逻辑流
-        List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
-        for (PageCompMetadata pcm : pageCompMetadata) {
-            List<String> pageFlows = pcm.getReference().getPageFlow();
-            List<String> newPageFlows = copyPageFlow(rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
-            pcm.getReference().setPageFlow(newPageFlows);
+        //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
+        if (!sourcePageUnitCode.equals(unitCode) || !sourcePageSceneCode.equals(sceneCode)) {
+            //复制页面关联的页面逻辑流
+            List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
+            for (PageCompMetadata pcm : pageCompMetadata) {
+                List<String> pageFlows = pcm.getReference().getPageFlow();
+                List<String> newPageFlows = copyPageFlow(rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+                pcm.getReference().setPageFlow(newPageFlows);
+            }
         }
         //写入文件
         FileUtil.writeString(pageMetadata, targetPage);
@@ -243,8 +246,8 @@ public class PageServiceImpl implements PageService {
             for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
                 service.addAll(plcm.getReference().getService());
             }
-            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(),
-                    OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
+            //将逻辑流加入oml内
+            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(), OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
             newFlowCode.add(newPageFlowCode);
         }
         return newFlowCode;

@@ -39,7 +39,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
-import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
@@ -350,7 +350,7 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 
 			// 页面逻辑流内容转换到页面文件上
-			List<ComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
+			List<PageComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
 			List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent())
 					.orElse(new ArrayList<>());
 			TransformUtil.pageFlowJsMethodTransform(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
@@ -402,7 +402,7 @@ public class ProjectServiceImpl implements ProjectService {
 		if (CollUtil.isNotEmpty(pageComponetsMap)) {
 			componentsMap.addAll(pageComponetsMap);
 		}
-		List<ComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
+		List<PageComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
 		// 转换
 		List<Map<String, Object>> componetsTree = convertedComponentsTree(sourceTree);
 
@@ -416,12 +416,12 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 	}
 
-	private List<Map<String, Object>> convertedComponentsTree(List<ComponentsTreeMetadata> sourceTree) {
+	private List<Map<String, Object>> convertedComponentsTree(List<PageComponentsTreeMetadata> sourceTree) {
 		if (CollUtil.isEmpty(sourceTree)) {
 			return new ArrayList<>();
 		}
 		List<Map<String, Object>> componetsTree = new ArrayList<>();
-		for (ComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
+		for (PageComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
 			componetsTree.add(BeanUtil.beanToMap(componentsTreeMetadata));
 		}
 		return componetsTree;

@@ -12,6 +12,10 @@ import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
 import com.sunsheen.mom.generate.pojo.dto.source.ComponentDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.LibTdlUploadDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageComponentService;
 import com.sunsheen.mom.generate.utils.FileUtil;
@@ -27,7 +31,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PageComponentServiceImpl implements PageComponentService {
@@ -107,28 +113,80 @@ public class PageComponentServiceImpl implements PageComponentService {
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode);
         File tmpZip = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, pageComponentCode + ProjectConstants.SUFFIX_HPK).toFile();
-        String resType = "pagecomp";
-        Resource resource = baseSourceApi.downloadFile(resType, pageComponentCode);
-        if (resource != null && resource.exists()) {
-            try (InputStream inputStream = resource.getInputStream()) {
-                FileUtil.writeFromStream(inputStream, tmpZip);
-            } catch (IOException e) {
-                throw new DownloadException("从基础资源库下载业务组件失败", e);
+        try {
+            Resource resource = baseSourceApi.downloadFile("pagecomp", pageComponentCode);
+            if (resource != null && resource.exists()) {
+                try (InputStream inputStream = resource.getInputStream()) {
+                    FileUtil.writeFromStream(inputStream, tmpZip);
+                } catch (IOException e) {
+                    throw new DownloadException("从基础资源库下载业务组件失败", e);
+                }
+            } else {
+                throw new DownloadException("从基础资源库下载业务组件失败,下载内容为null");
             }
-        } else {
-            throw new DownloadException("从基础资源库下载业务组件失败,下载内容为null");
-        }
-        ZipUtil.unzip(tmpZip);
-        File[] files = FileUtil.ls(Paths.get(tmpZip.getParent(), pageComponentCode));
-        List<String> pageFlows = new ArrayList<>();
-        for (File file : files) {
-            String fileName = file.getName();
-            if (fileName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(ProjectConstants.SUFFIX_PFLO_INFO)) {
-                FileUtil.move(file.toPath(), unit, true);
-                pageFlows.add(fileName.replace(ProjectConstants.SUFFIX_PFLO_INFO, ""));
+            ZipUtil.unzip(tmpZip);
+            String pageComponentTemp = Paths.get(tmpZip.getParent(), pageComponentCode).toString();
+            File[] files = FileUtil.ls(pageComponentTemp);
+            List<String> pageFlows = new ArrayList<>();
+            for (File file : files) {
+                String fileName = file.getName();
+                if (fileName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(ProjectConstants.SUFFIX_PFLO_INFO)) {
+                    //获取文件内的物质编码
+                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
+                    String plCode = pageFlowMetadata.getMeta().getCode();
+                    String plName = pageFlowMetadata.getMeta().getName();
+                    //修改业务逻辑流的belong
+                    pageFlowMetadata.getReference().setBelong(sceneUnitCode);
+                    //重新写入文件
+                    FileUtil.writeString(pageFlowMetadata, file.toPath());
+                    //将逻辑流加入OML
+                    OmlUtil.add(rootPath, projectName, plCode, plName, sceneUnitCode);
+                    //移动文件,覆盖操作
+                    FileUtil.move(file.toPath(), unit, true);
+                    pageFlows.add(fileName.replace(ProjectConstants.SUFFIX_PFLO_INFO, ""));
+                }
             }
+            Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + ProjectConstants.SUFFIX_PCOM_INFO);
+            Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO);
+            //组装页面文件中的构建信息
+            buildPageComponent(page, pageComponentFile, pageComponentCode, pageFlows);
+            return Restful.builder().msg("下载成功").data(pageFlows).build();
+        } catch (Exception e) {
+            throw new DownloadException("导入页面构件中的页面逻辑流失败", e);
+        } finally {
+            //清空tmp目录
+            FileUtil.clean(tmpZip.getParentFile());
         }
-        return Restful.builder().msg("下载成功").data(pageFlows).build();
+    }
+
+    /**
+     * 组装页面文件中的构建信息
+     */
+    private void buildPageComponent(Path pagePath, Path pageComponentFile, String pageComponentCode, List<String> pageFlows) {
+        PageComponentsTreeMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageComponentsTreeMetadata.class);
+        String componentName = component.getComponentName();
+        //组装构件元数据
+        PageCompMetadata.Meta meta = new PageCompMetadata.Meta();
+        meta.setName(componentName);
+        meta.setCode(pageComponentCode);
+        long dateTime = new Date().getTime();
+        meta.setUpdateTime(dateTime);
+        meta.setCreateTime(dateTime);
+        meta.setVersion("1.0.0");
+        //组装页面组件与逻辑流的引用关系
+        PageCompMetadata.Reference reference = new PageCompMetadata.Reference();
+        reference.setPageFlow(pageFlows);
+        //组装构件
+        PageCompMetadata pageCompMetadata = new PageCompMetadata();
+        pageCompMetadata.setMeta(meta);
+        pageCompMetadata.setReference(reference);
+        //将下载的页面逻辑流加入到页面的引用关系里
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
+        List<PageCompMetadata> pageCompMetadataList = pageMetadata.getComponent();
+        Optional.ofNullable(pageCompMetadataList).orElse(new ArrayList<>()).add(pageCompMetadata);
+        pageMetadata.setComponent(pageCompMetadataList);
+        //回写页面文件内容
+        FileUtil.writeString(pageMetadata, pagePath);
     }
 
 }

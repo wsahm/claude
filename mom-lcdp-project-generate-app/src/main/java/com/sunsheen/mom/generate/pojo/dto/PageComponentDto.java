@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto;
 
-import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -22,7 +22,7 @@ public class PageComponentDto {
     private String libCode;
 
     @Schema(title = "业务组件的内容")
-    private ComponentsTreeMetadata component;
+    private PageComponentsTreeMetadata component;
 
     @Schema(title = "业务组件的图片")
     private String img;

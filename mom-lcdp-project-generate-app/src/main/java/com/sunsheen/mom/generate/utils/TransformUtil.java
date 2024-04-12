@@ -10,7 +10,7 @@ import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
-import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
@@ -116,7 +116,7 @@ public class TransformUtil {
     }
 
 
-    public static void pageFlowJsMethodTransform(String parentPath, List<ComponentsTreeMetadata> sourceTree, List<PageCompMetadata> pageCompMetadata) {
+    public static void pageFlowJsMethodTransform(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<PageCompMetadata> pageCompMetadata) {
 
         for (PageCompMetadata comp : pageCompMetadata) {
             PageCompMetadata.Reference pcr = comp.getReference();
@@ -125,11 +125,11 @@ public class TransformUtil {
         }
     }
 
-    private static void pageFlowTransform(String parentPath, List<ComponentsTreeMetadata> sourceTree, List<String> flow) {
+    private static void pageFlowTransform(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<String> flow) {
         for (String s : flow) {
             String key = s.replace(".", "_");
             File flowFile = Paths.get(parentPath, s + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
-            for (ComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
+            for (PageComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
                 Map<String, JsMethodMetadata> jsMethodMetadataMaps = componentsTreeMetadata.getMethods();
                 if (!flowFile.exists()) {
                     jsMethodMetadataMaps.remove(key);

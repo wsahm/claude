@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
-import com.sunsheen.mom.generate.pojo.metadata.ComponentsTreeMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -45,7 +45,7 @@ public class PageDto {
 
         private List<Map<String, Object>> componentsMap;
 
-        private List<ComponentsTreeMetadata> componentsTree;
+        private List<PageComponentsTreeMetadata> componentsTree;
 
         private Map<String, Object> i18n;
 

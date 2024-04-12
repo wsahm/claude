@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.pojo.metadata;
 
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import lombok.Data;
@@ -35,7 +36,7 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
 
         private List<Map<String, Object>> componentsMap;
 
-        private List<ComponentsTreeMetadata> componentsTree;
+        private List<PageComponentsTreeMetadata> componentsTree;
 
         private Map<String, Object> i18n;
     }

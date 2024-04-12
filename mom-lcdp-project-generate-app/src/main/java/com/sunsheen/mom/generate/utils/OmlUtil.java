@@ -148,6 +148,19 @@ public class OmlUtil {
     }
 
     /**
+     * 根据code盘点节点是否存在
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @param code        物质编码
+     * @return
+     */
+    public static boolean exist(String rootPath, String projectName, String code) {
+        OmlMetadata metadata = readOml(rootPath, projectName);
+        return metadata.getReference().containsKey(code);
+    }
+
+    /**
      * 根据code查找belong
      *
      * @param rootPath    根据带你

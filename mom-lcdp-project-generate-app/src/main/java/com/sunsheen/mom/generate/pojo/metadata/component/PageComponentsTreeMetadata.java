@@ -1,12 +1,13 @@
-package com.sunsheen.mom.generate.pojo.metadata;
+package com.sunsheen.mom.generate.pojo.metadata.component;
 
+import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import lombok.Data;
 
 import java.util.List;
 import java.util.Map;
 
 @Data
-public class ComponentsTreeMetadata {
+public class PageComponentsTreeMetadata {
 
     private String componentName;
 
