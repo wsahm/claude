@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 import com.sunsheen.mom.generate.service.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,13 +28,13 @@ public class RoleController {
 
     @Operation(summary = "创建角色")
     @PostMapping("create")
-    public Restful create(@RequestBody RoleSaveDto roleSaveDto) {
+    public Restful create(@RequestBody RoleDto roleSaveDto) {
         return roleService.create(roleSaveDto);
     }
 
     @Operation(summary = "修改角色")
     @PutMapping("update")
-    public Restful update(@RequestBody RoleSaveDto roleSaveDto) {
+    public Restful update(@RequestBody RoleDto roleSaveDto) {
         return roleService.update(roleSaveDto);
     }
 }

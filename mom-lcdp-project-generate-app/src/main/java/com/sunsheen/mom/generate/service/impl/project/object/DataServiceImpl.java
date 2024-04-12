@@ -7,14 +7,12 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DataService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -30,14 +28,10 @@ import java.util.Optional;
 @Service
 public class DataServiceImpl implements DataService {
 
-
-    private final GlobalProperties globalProperties;
-
     private final String rootPath;
 
-    public DataServiceImpl(GlobalProperties globalProperties) {
-        this.globalProperties = globalProperties;
-        this.rootPath = globalProperties.getProject().getRootPath();
+    public DataServiceImpl(String rootPath) {
+        this.rootPath = rootPath;
     }
 
     @Override
@@ -62,13 +56,13 @@ public class DataServiceImpl implements DataService {
         }
         codes.addAll(roles);
 
-        List<DataDto> dataDtos = new ArrayList<>();
+        List<DataDto.DataContent> dataDtos = new ArrayList<>();
         for (String code : codes) {
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_DATA_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             DataMetadata dataMetadata = JSON.parseObject(text1, DataMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
-            DataDto dataDto = BeanUtil.copyProperties(meta, DataDto.class);
+            DataDto.DataContent dataDto = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
             DataMetadata.Source source = dataMetadata.getSource();
             List<DataDto.Attribute> attributes = BeanUtil.copyToList(source.getAttribute(), DataDto.Attribute.class);
             dataDto.setAttributes(attributes);
@@ -78,9 +72,9 @@ public class DataServiceImpl implements DataService {
     }
 
     @Override
-    public Restful create(DataSaveDto dataSaveDto) {
+    public Restful create(DataDto dataSaveDto) {
         String projectName = dataSaveDto.getProjectName();
-        DataDto dataDto = dataSaveDto.getData();
+        DataDto.DataContent dataDto = dataSaveDto.getData();
         String code = dataDto.getCode();
         String parentCode = dataSaveDto.getParentCode();
         String fileName = code + ProjectConstants.SUFFIX_DATA_INFO;
@@ -117,7 +111,7 @@ public class DataServiceImpl implements DataService {
     }
 
     @Override
-    public Restful update(DataSaveDto dataSaveDto) {
+    public Restful update(DataDto dataSaveDto) {
         String projectName = dataSaveDto.getProjectName();
         String oldCode = dataSaveDto.getCode();
         String fileName = oldCode + ProjectConstants.SUFFIX_DATA_INFO;
@@ -133,6 +127,20 @@ public class DataServiceImpl implements DataService {
         dataMetadata.getSource().setAttribute(BeanUtil.copyToList(dataSaveDto.getData().getAttributes(), DataMetadata.Attribute.class));
         FileUtil.writeString(JSON.toJSONString(dataMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("修改数据对象成功").build();
+    }
+
+    @Override
+    public Restful findReference(String projectName, String code) {
+
+
+        return null;
+    }
+
+    @Override
+    public Restful delete(DataDto dataDto) {
+
+
+        return null;
     }
 
 }

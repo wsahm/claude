@@ -1,24 +1,26 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 
 public class ProjectUtil {
 
@@ -79,6 +81,56 @@ public class ProjectUtil {
             FileUtil.writeString(JSON.toJSONString(sceneMetadata), scene, CharsetUtil.CHARSET_UTF_8);
         }
     }
+
+
+
+    /**
+     * 复制页面逻辑流
+     * 迭代复制页面逻辑流所引用的页面逻辑流
+     *
+     * @param pageFlowCodeStrategy 获取页面逻辑流流物质编码的策略类
+     * @param rootPath             根目录
+     * @param projectName          项目名字
+     * @param sourceParentPath     被复制的页面逻辑流所在的文件夹(场景单元)
+     * @param targetParentPath     复制到的页面逻辑流所在的文件夹(场景单元)
+     * @param flow                 被复制的页面逻辑流的物质编码集合
+     * @return 复制后的页面逻辑流, 物质编码会更改;返回更改后的最新的物质编码
+     */
+    public static List<String> copyPageFlow(MaterialCodeStrategy pageFlowCodeStrategy, String rootPath, String projectName, String sourceParentPath, String targetParentPath, List<String> flow) {
+        if (CollUtil.isEmpty(flow)) {
+            return new ArrayList<>();
+        }
+        List<String> newFlowCode = new ArrayList<>();
+        for (String s : flow) {
+            Path sourcePageFlow = Paths.get(sourceParentPath, s + ProjectConstants.SUFFIX_PFLO_INFO);
+            String newPageFlowCode = pageFlowCodeStrategy.getCode();
+            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + ProjectConstants.SUFFIX_PFLO_INFO);
+            try {
+                targetPageFlow.toFile().createNewFile();
+                com.sunsheen.mom.generate.utils.FileUtil.copy(sourcePageFlow, targetPageFlow);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
+            pageFlowMetadata.getMeta().setCode(newPageFlowCode);
+            pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
+            List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+            pageFlowMetadata.getSource().setPageFlows(copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
+            //更新数据,并写入文件
+            FileUtil.writeString(pageFlowMetadata, targetPageFlow);
+            //写入关系到oml;
+            List<PageFlowCompMetadata> pageFlowCompMetadataList = pageFlowMetadata.getComponent();
+            Set<String> service = new HashSet<>();
+            for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
+                service.addAll(plcm.getReference().getService());
+            }
+            //将逻辑流加入oml内
+            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(), OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
+            newFlowCode.add(newPageFlowCode);
+        }
+        return newFlowCode;
+    }
+
 
     public static void writeUnit(String code, String serviceType, String rootPath, String projectName, String unitCode) {
         String pc = OmlUtil.findBelong(rootPath, projectName, unitCode);

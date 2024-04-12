@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
 import com.sunsheen.mom.generate.service.DataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,13 +28,25 @@ public class DataController {
 
     @Operation(summary = "创建数据对象")
     @PostMapping("create")
-    public Restful create(@RequestBody DataSaveDto dataSaveDto) {
+    public Restful create(@RequestBody DataDto dataSaveDto) {
         return dataService.create(dataSaveDto);
     }
 
     @Operation(summary = "修改数据对象")
     @PutMapping("update")
-    public Restful update(@RequestBody DataSaveDto dataSaveDto) {
+    public Restful update(@RequestBody DataDto dataSaveDto) {
         return dataService.update(dataSaveDto);
+    }
+
+    @Operation(summary = "查询此数据对象所有的关联关系")
+    @GetMapping("reference")
+    public Restful findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return dataService.findReference(projectName, code);
+    }
+
+    @Operation(summary = "删除数据对象")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestBody DataDto dataDto) {
+        return dataService.delete(dataDto);
     }
 }

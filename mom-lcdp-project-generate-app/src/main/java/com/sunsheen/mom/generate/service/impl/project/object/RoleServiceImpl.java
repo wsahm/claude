@@ -7,8 +7,7 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
@@ -69,25 +68,25 @@ public class RoleServiceImpl implements RoleService {
                     }).orElse(new ArrayList<>());
         }
         codes.addAll(roles);
-        List<RoleDto> roleDtos = new ArrayList<>();
+        List<RoleDto.RoleContent> roleContents = new ArrayList<>();
         for (String code : codes) {
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
                     ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             RoleMetadata roleMetadata = JSON.parseObject(text1, RoleMetadata.class);
             BaseMetadata.Meta meta = roleMetadata.getMeta();
-            RoleDto roleDto = BeanUtil.copyProperties(meta, RoleDto.class);
-            roleDtos.add(roleDto);
+            RoleDto.RoleContent roleContent = BeanUtil.copyProperties(meta, RoleDto.RoleContent.class);
+            roleContents.add(roleContent);
         }
-        return Restful.builder().msg("获取全部角色信息成功").data(roleDtos).build();
+        return Restful.builder().msg("获取全部角色信息成功").data(roleContents).build();
     }
 
 
     @Override
-    public Restful create(RoleSaveDto roleSaveDto) {
+    public Restful create(RoleDto roleSaveDto) {
         String projectName = roleSaveDto.getProjectName();
-        RoleDto roleDto = roleSaveDto.getRole();
-        String code = roleDto.getCode();
+        RoleDto.RoleContent roleContent = roleSaveDto.getRole();
+        String code = roleContent.getCode();
         String parentCode = roleSaveDto.getParentCode();
         String fileName = code + ProjectConstants.SUFFIX_ROLE_INFO;
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
@@ -96,7 +95,7 @@ public class RoleServiceImpl implements RoleService {
         }
         long dateTime = DateUtil.current();
         //组装meta
-        RoleMetadata.Meta meta = BeanUtil.copyProperties(roleDto, RoleMetadata.Meta.class);
+        RoleMetadata.Meta meta = BeanUtil.copyProperties(roleContent, RoleMetadata.Meta.class);
         meta.setVersion("1.0");
         meta.setCreateTime(dateTime);
         meta.setUpdateTime(dateTime);
@@ -121,7 +120,7 @@ public class RoleServiceImpl implements RoleService {
 
 
     @Override
-    public Restful update(RoleSaveDto roleSaveDto) {
+    public Restful update(RoleDto roleSaveDto) {
         String projectName = roleSaveDto.getProjectName();
         String oldCode = roleSaveDto.getCode();
         String fileName = oldCode + ProjectConstants.SUFFIX_ROLE_INFO;

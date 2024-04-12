@@ -6,24 +6,19 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.data.DataDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.role.RoleDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
-import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
-import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -50,11 +45,11 @@ public class TransformUtil {
      * @return
      */
     public static FlowDataMetadata flowDataTransformDtoToMetadata(FlowDataDto flowDataDto) {
-        List<FlowDataMetadata.Service> code1 = flowDataDto.getService().stream().map(serviceDto -> {
-            return BeanUtil.copyProperties(serviceDto, FlowDataMetadata.Service.class);
+        List<FlowDataMetadata.Service> code1 = flowDataDto.getService().stream().map(serviceContent -> {
+            return BeanUtil.copyProperties(serviceContent, FlowDataMetadata.Service.class);
         }).collect(Collectors.toList());
-        List<String> code2 = flowDataDto.getData().stream().map(DataDto::getCode).collect(Collectors.toList());
-        List<String> code3 = flowDataDto.getRole().stream().map(RoleDto::getCode).collect(Collectors.toList());
+        List<String> code2 = flowDataDto.getData().stream().map(DataDto.DataContent::getCode).collect(Collectors.toList());
+        List<String> code3 = flowDataDto.getRole().stream().map(RoleDto.RoleContent::getCode).collect(Collectors.toList());
         FlowDataMetadata save = new FlowDataMetadata();
         save.setService(code1);
         save.setData(code2);
@@ -88,7 +83,7 @@ public class TransformUtil {
             return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
         }).map(s -> {
             DataMetadata dataMetadata = com.alibaba.fastjson2.JSON.parseObject(s, DataMetadata.class);
-            DataDto dataDto = BeanUtil.copyProperties(dataMetadata.getMeta(), DataDto.class);
+            DataDto.DataContent dataDto = BeanUtil.copyProperties(dataMetadata.getMeta(), DataDto.DataContent.class);
             List<DataDto.Attribute> attributes = BeanUtil.copyToList(dataMetadata.getSource().getAttribute(), DataDto.Attribute.class);
             dataDto.setAttributes(attributes);
             return dataDto;
@@ -99,7 +94,7 @@ public class TransformUtil {
             return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
         }).map(s -> {
             RoleMetadata roleMetadata = com.alibaba.fastjson2.JSON.parseObject(s, RoleMetadata.class);
-            RoleDto dataDto = BeanUtil.copyProperties(roleMetadata.getMeta(), RoleDto.class);
+            RoleDto.RoleContent dataDto = BeanUtil.copyProperties(roleMetadata.getMeta(), RoleDto.RoleContent.class);
             return dataDto;
         }).collect(Collectors.toList()));
 
@@ -108,13 +103,13 @@ public class TransformUtil {
             File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, c + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
             String text = FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
             ServiceMetadata serviceMetadata = JSON.parseObject(text, ServiceMetadata.class);
-            ServiceDto serviceDto = BeanUtil.copyProperties(serviceMetadata.getMeta(), ServiceDto.class);
+            ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(serviceMetadata.getMeta(), ServiceDto.ServiceContent.class);
             List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(serviceMetadata.getSource().getAttribute(), ServiceDto.Attribute.class);
-            serviceDto.setType(service.getType());
-            serviceDto.setBind(serviceMetadata.getSource().getBind());
-            serviceDto.setAppCode(serviceMetadata.getSource().getAppCode());
-            serviceDto.setAttributes(attributes);
-            return serviceDto;
+            serviceContent.setType(service.getType());
+            serviceContent.setBind(serviceMetadata.getSource().getBind());
+            serviceContent.setAppCode(serviceMetadata.getSource().getAppCode());
+            serviceContent.setAttributes(attributes);
+            return serviceContent;
         }).collect(Collectors.toList()));
         return flowDataDto;
     }
@@ -128,55 +123,6 @@ public class TransformUtil {
             pageFlowTransform(parentPath, sourceTree, flow);
         }
     }
-
-
-    /**
-     * 复制页面逻辑流
-     * 迭代复制页面逻辑流所引用的页面逻辑流
-     *
-     * @param pageFlowCodeStrategy 获取页面逻辑流流物质编码的策略类
-     * @param rootPath             根目录
-     * @param projectName          项目名字
-     * @param sourceParentPath     被复制的页面逻辑流所在的文件夹(场景单元)
-     * @param targetParentPath     复制到的页面逻辑流所在的文件夹(场景单元)
-     * @param flow                 被复制的页面逻辑流的物质编码集合
-     * @return 复制后的页面逻辑流, 物质编码会更改;返回更改后的最新的物质编码
-     */
-    public static List<String> copyPageFlow(MaterialCodeStrategy pageFlowCodeStrategy, String rootPath, String projectName, String sourceParentPath, String targetParentPath, List<String> flow) {
-        if (CollUtil.isEmpty(flow)) {
-            return new ArrayList<>();
-        }
-        List<String> newFlowCode = new ArrayList<>();
-        for (String s : flow) {
-            Path sourcePageFlow = Paths.get(sourceParentPath, s + ProjectConstants.SUFFIX_PFLO_INFO);
-            String newPageFlowCode = pageFlowCodeStrategy.getCode();
-            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + ProjectConstants.SUFFIX_PFLO_INFO);
-            try {
-                targetPageFlow.toFile().createNewFile();
-                com.sunsheen.mom.generate.utils.FileUtil.copy(sourcePageFlow, targetPageFlow);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
-            pageFlowMetadata.getMeta().setCode(newPageFlowCode);
-            pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
-            List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
-            pageFlowMetadata.getSource().setPageFlows(copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
-            //更新数据,并写入文件
-            FileUtil.writeString(pageFlowMetadata, targetPageFlow);
-            //写入关系到oml;
-            List<PageFlowCompMetadata> pageFlowCompMetadataList = pageFlowMetadata.getComponent();
-            Set<String> service = new HashSet<>();
-            for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
-                service.addAll(plcm.getReference().getService());
-            }
-            //将逻辑流加入oml内
-            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(), OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
-            newFlowCode.add(newPageFlowCode);
-        }
-        return newFlowCode;
-    }
-
 
     private static void pageFlowTransform(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<String> flow) {
         for (String s : flow) {

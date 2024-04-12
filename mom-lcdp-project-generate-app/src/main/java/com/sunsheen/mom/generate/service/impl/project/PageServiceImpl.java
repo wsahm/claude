@@ -170,7 +170,7 @@ public class PageServiceImpl implements PageService {
             List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
             for (PageCompMetadata pcm : pageCompMetadata) {
                 List<String> pageFlows = pcm.getReference().getPageFlow();
-                List<String> newPageFlows = TransformUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
                 pcm.getReference().setPageFlow(newPageFlows);
             }
         }

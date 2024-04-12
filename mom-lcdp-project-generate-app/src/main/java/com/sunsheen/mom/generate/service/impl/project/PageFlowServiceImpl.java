@@ -160,7 +160,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
         if (!sourceUnitCode.equals(unitCode) || !sourceSceneCode.equals(sceneCode)) {
             List<String> pageFlows = Optional.ofNullable(pageFlowMetadata.getSource().getPageFlows()).orElse(new ArrayList<>());
-            List<String> newPageFlows = TransformUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+            List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
             pageFlowMetadata.getSource().setPageFlows(newPageFlows);
         }
         //写入文件

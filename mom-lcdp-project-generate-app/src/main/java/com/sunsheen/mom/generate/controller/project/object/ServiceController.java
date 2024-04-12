@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.service.ServiceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,13 +28,13 @@ public class ServiceController {
 
     @Operation(summary = "创建接口")
     @PostMapping("create")
-    public Restful create(@RequestBody ServiceSaveDto serviceSaveDto) {
+    public Restful create(@RequestBody ServiceDto serviceSaveDto) {
         return serviceService.create(serviceSaveDto);
     }
 
     @Operation(summary = "修改接口")
     @PutMapping("update")
-    public Restful update(@RequestBody ServiceSaveDto serviceSaveDto) {
+    public Restful update(@RequestBody ServiceDto serviceSaveDto) {
         return serviceService.update(serviceSaveDto);
     }
 

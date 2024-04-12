@@ -12,8 +12,7 @@ import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceDto;
-import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
@@ -69,7 +68,7 @@ public class ServiceServiceImpl implements ServiceService {
             }).orElse(new ArrayList<>());
         }
         codes.addAll(services);
-        List<ServiceDto> serviceDtos = new ArrayList<>();
+        List<ServiceDto.ServiceContent> serviceContents = new ArrayList<>();
 
         for (FlowDataMetadata.Service service : codes) {
             String code = service.getCode();
@@ -77,23 +76,23 @@ public class ServiceServiceImpl implements ServiceService {
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             ServiceMetadata serviceMetadata = JSON.parseObject(text1, ServiceMetadata.class);
             ServiceMetadata.Meta meta = serviceMetadata.getMeta();
-            ServiceDto serviceDto = BeanUtil.copyProperties(meta, ServiceDto.class);
+            ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(meta, ServiceDto.ServiceContent.class);
             ServiceMetadata.Source source = serviceMetadata.getSource();
-            serviceDto.setBind(source.getBind());
-            serviceDto.setAppCode(source.getAppCode());
+            serviceContent.setBind(source.getBind());
+            serviceContent.setAppCode(source.getAppCode());
             List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(source.getAttribute(), ServiceDto.Attribute.class);
-            serviceDto.setAttributes(attributes);
-            serviceDtos.add(serviceDto);
+            serviceContent.setAttributes(attributes);
+            serviceContents.add(serviceContent);
         }
 
-        return Restful.builder().msg("获取全部内部接口信息成功").data(serviceDtos).build();
+        return Restful.builder().msg("获取全部内部接口信息成功").data(serviceContents).build();
     }
 
     @Override
-    public Restful create(ServiceSaveDto serviceSaveDto) {
+    public Restful create(ServiceDto serviceSaveDto) {
         String projectName = serviceSaveDto.getProjectName();
-        ServiceDto serviceDto = serviceSaveDto.getService();
-        String code = serviceDto.getCode();
+        ServiceDto.ServiceContent serviceContent = serviceSaveDto.getService();
+        String code = serviceContent.getCode();
         String parentCode = serviceSaveDto.getParentCode();
         String fileName = code + ProjectConstants.SUFFIX_SERVICE_INFO;
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
@@ -102,15 +101,15 @@ public class ServiceServiceImpl implements ServiceService {
         }
         long dateTime = DateUtil.current();
         //组装meta
-        ServiceMetadata.Meta meta = BeanUtil.copyProperties(serviceDto, ServiceMetadata.Meta.class);
+        ServiceMetadata.Meta meta = BeanUtil.copyProperties(serviceContent, ServiceMetadata.Meta.class);
         meta.setVersion("1.0");
         meta.setCreateTime(dateTime);
         meta.setUpdateTime(dateTime);
         //组装source
         ServiceMetadata.Source source = new ServiceMetadata.Source();
-        source.setBind(serviceDto.getBind());
-        source.setAppCode(serviceDto.getAppCode());
-        source.setAttribute(BeanUtil.copyToList(serviceDto.getAttributes(), ServiceMetadata.Attribute.class));
+        source.setBind(serviceContent.getBind());
+        source.setAppCode(serviceContent.getAppCode());
+        source.setAttribute(BeanUtil.copyToList(serviceContent.getAttributes(), ServiceMetadata.Attribute.class));
         ServiceMetadata serviceMetadata = new ServiceMetadata();
         serviceMetadata.setModelVersion("1.0");
         serviceMetadata.setMeta(meta);
@@ -126,12 +125,12 @@ public class ServiceServiceImpl implements ServiceService {
             parentCodes.add(pc);
             pc = referenceMap.get(pc).getBelong();
         } while (pc.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
-        ProjectUtil.addSceneObject(code, serviceDto.getType(), rootPath, projectName, parentCodes);
+        ProjectUtil.addSceneObject(code, serviceContent.getType(), rootPath, projectName, parentCodes);
         return Restful.builder().msg("新建服务接口成功").build();
     }
 
     @Override
-    public Restful update(ServiceSaveDto serviceSaveDto) {
+    public Restful update(ServiceDto serviceSaveDto) {
         String projectName = serviceSaveDto.getProjectName();
         String oldCode = serviceSaveDto.getCode();
         String fileName = oldCode + ProjectConstants.SUFFIX_SERVICE_INFO;

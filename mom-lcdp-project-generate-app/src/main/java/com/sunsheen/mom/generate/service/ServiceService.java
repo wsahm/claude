@@ -1,15 +1,15 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.project.object.service.ServiceSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 
 public interface ServiceService {
 
     Restful getAll(String projectName, String parentCode);
 
-    Restful create(ServiceSaveDto serviceSaveDto);
+    Restful create(ServiceDto serviceSaveDto);
 
-    Restful update(ServiceSaveDto serviceSaveDto);
+    Restful update(ServiceDto serviceSaveDto);
 
     Restful getDasService(String projectName);
 }
