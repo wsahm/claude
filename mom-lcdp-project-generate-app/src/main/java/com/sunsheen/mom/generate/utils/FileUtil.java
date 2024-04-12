@@ -1,17 +1,16 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.json.JSONUtil;
+
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import com.alibaba.fastjson.JSON;
-
-import cn.hutool.core.io.IORuntimeException;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
 
 public class FileUtil extends cn.hutool.core.io.FileUtil {
 
@@ -29,7 +28,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
     public static <T> T readJsonToBean(File file, Class<T> tClass) {
         String text = readString(file, CharsetUtil.CHARSET_UTF_8);
-        return JSON.parseObject(text, tClass);
+        return JSONUtil.toBean(text, tClass);
     }
 
     public static <T> List<T> readJsonToList(Path path, Class<T> tClass) {
@@ -42,7 +41,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         if (CharSequenceUtil.isEmpty(text)) {
             return new ArrayList<>();
         }
-        return JSON.parseArray(text, tClass);
+        return JSONUtil.toList(text, tClass);
     }
 
     /**
@@ -59,10 +58,10 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
     public static <T> Map<String, T> readJsonToMap(File file, Class<T> tClass) {
         String text = readString(file, CharsetUtil.CHARSET_UTF_8);
-        Map<String, Object> map = JSON.parseObject(text, Map.class);
+        Map<String, Object> map = JSONUtil.toBean(text, Map.class);
         Map<String, T> result = new HashMap<>();
         for (String key : map.keySet()) {
-            T t = JSON.parseObject(map.get(key).toString(), tClass);
+            T t = JSONUtil.toBean(map.get(key).toString(), tClass);
             result.put(key, t);
         }
         return result;
@@ -78,7 +77,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      * @throws IORuntimeException
      */
     public static <T> File writeString(T t, Path path) throws IORuntimeException {
-        String text = JSON.toJSONString(t);
+        String text = JSONUtil.toJsonStr(t);
         return writeString(text, path.toFile(), CharsetUtil.CHARSET_UTF_8);
     }
 

@@ -119,7 +119,7 @@ public class SceneServiceImpl implements SceneService {
             String belongDomain = domainService.findBelongDomain(projectName, parentCode).getData();
             String belongSubDomain = domainService.findBelongSubDomain(projectName, parentCode).getData();
             reference.setBelongDomain(belongDomain);
-            reference.setMainBizDomain(parentCode);
+            reference.setMainBizDomain(OmlUtil.getDomain(rootPath, projectName, parentCode));
             reference.setBelongSubDomain(belongSubDomain);
         }
         SceneMetadata sceneMetadata = new SceneMetadata();
@@ -294,7 +294,7 @@ public class SceneServiceImpl implements SceneService {
                 Path subScene = Paths.get(biz, key, key + ProjectConstants.SUFFIX_SCEN_INFO);
                 SceneMetadata subSceneMetadata = FileUtil.readJsonToBean(subScene, SceneMetadata.class);
                 subSceneMetadata.getSource().setObjectData(flowDataMetadata);
-                subSceneMetadata.getReference().setObjectData(subSceneMetadata.source.getObjectData());
+                subSceneMetadata.getReference().setObjectData(flowDataMetadata);
                 FileUtil.writeString(subSceneMetadata, subScene);
             } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
                 //更改场景单元
@@ -304,7 +304,7 @@ public class SceneServiceImpl implements SceneService {
                 SceneUnitMetadata unitMetadata = com.alibaba.fastjson.JSON.parseObject(text, SceneUnitMetadata.class);
                 SceneUnitMetadata.Reference reference = unitMetadata.getReference();
                 reference.setObjectData(flowDataMetadata);
-                FileUtil.writeString(com.alibaba.fastjson.JSON.toJSONString(unitMetadata), unit, CharsetUtil.CHARSET_UTF_8);
+                FileUtil.writeString(JSON.toJSONString(unitMetadata), unit, CharsetUtil.CHARSET_UTF_8);
             }
         }
     }
@@ -451,6 +451,7 @@ public class SceneServiceImpl implements SceneService {
                 return stringFlowDataMetadataMap.getOrDefault(code, new FlowDataMetadata());
             }).orElse(new FlowDataMetadata());
             source.setObjectData(flowDataMetadata);
+            source.setMainBizDomain(smd.getSource().getMainBizDomain());
         }
         source.setOriginal(OriginalEnums.create.name());
         return source;

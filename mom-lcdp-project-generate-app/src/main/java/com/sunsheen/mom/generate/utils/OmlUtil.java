@@ -187,6 +187,23 @@ public class OmlUtil {
     }
 
     /**
+     * 根据物质编码查找直属域
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @param code        物质编码
+     * @return
+     */
+    public static String getDomain(String rootPath, String projectName, String code) {
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        while (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) || code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            code = referenceMap.get(code).getBelong();
+        }
+        return code;
+    }
+
+    /**
      * 读取omlReference数据
      *
      * @param omlMetadata
