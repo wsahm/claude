@@ -38,8 +38,10 @@
 		)values
 		<foreach collection="compTypes" separator="," item="c">
 			(
-			#{c.compTypeId}, #{c.compTypeName}, #{c.compTypeCode}, #{c.compGridName},
-			#{c.parentId}, #{c.createdBy}, now(), #{c.creationIp}
+			#{c.compTypeId}, #{c.compTypeName}, #{c.compTypeCode},
+			#{c.compGridName},
+			#{c.parentId}, #{c.createdBy}, now(),
+			#{c.creationIp}
 			)
 		</foreach>
 	</insert>
@@ -55,26 +57,37 @@
 	<!-- *******************页面组件******************* -->
 	<select id="selectCompPageAllMaxVersion"
 		resultType="java.util.Map">
-		select
-		a.page_id as `key`,
+		SELECT
+		a.page_id AS `key`,
 		<!-- a.page_code as `key`, -->
-		a.page_name as `name`,
-		a.page_info as `schema`,
-		a.page_view as `img`,
-		a.page_meth as `meth`
-		from (SELECT t1.*
-		FROM mom_br_tb_comp_page t1
-		LEFT JOIN mom_br_tb_comp_page t2 ON (t1.page_code = t2.page_code AND
-		t2.page_version > t1.page_version)
-		WHERE t2.page_version IS NULL) a
+		a.page_name AS `name`,
+		a.page_info AS `schema`,
+		a.page_view AS `img`,
+		a.page_meth AS `meth`
+		FROM
+		(
+		SELECT
+		t1.*
+		FROM
+		mom_br_tb_comp_page t1
+		LEFT JOIN mom_br_tb_comp_page t2 ON (
+		t1.page_code = t2.page_code AND t2.page_version > t1.page_version )
+		WHERE
+		t2.page_version IS NULL
+		) a
+		ORDER BY
+		a.creation_date DESC
 	</select>
 	<select id="selectCompPageList"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
 		select
 		t2.id as page_id,
-		if( t2.is_page = 'Y', IF ( t2.have_topo = 'N', if((select count(1) from
-		mom_br_tb_comp_type where comp_type_id=t2.pid)>0,pid,'pageCompBasic'),
-		'pageCompBusi' ), pid ) as parent_id,
+		if( t2.is_page = 'Y', IF (
+		t2.have_topo = 'N', if((select count(1) from
+		mom_br_tb_comp_type where
+		comp_type_id=t2.pid)>0,pid,'pageCompBasic'),
+		'pageCompBusi' ), pid ) as
+		parent_id,
 		t2.name as page_name,
 		t2.code as page_code,
 		t2.page_view,
@@ -86,9 +99,12 @@
 	</select>
 
 	<select id="selectCompPageTypeCount" resultType="java.util.Map">
-		select IF(t2.have_topo = 'N',
-		if((select count(1) from mom_br_tb_comp_type where comp_type_id = t2.pid) > 0,
-		pid, 'pageCompBasic'), 'pageCompBusi') as pid,
+		select
+		IF(t2.have_topo = 'N',
+		if((select count(1) from mom_br_tb_comp_type
+		where comp_type_id = t2.pid) > 0,
+		pid, 'pageCompBasic'),
+		'pageCompBusi') as pid,
 		count(pid) as count
 		from pagecomptreedata t2
 		where is_page = 'Y'
@@ -100,16 +116,21 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
 		select page_id, page_type, page_name, page_code, a.page_view,
 		page_grid, page_desc, page_use, page_demo,
-		page_path, page_info, page_version, version_desc, method_name, graph_data,
+		page_path, page_info,
+		page_version, version_desc, method_name, graph_data,
 		flow_arguments_data, return_json,
-		judge_index, created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
+		judge_index, created_by,
+		creation_date, creation_ip, last_edit_by, last_edit_date,
 		last_edit_ip, 'pagecomp' AS
-		libType, (SELECT IF((count(1) > 0), 'Y', 'N') FROM
+		libType, (SELECT IF((count(1) > 0), 'Y',
+		'N') FROM
 		`mom_br_tb_busi_base_comp_rel` `r` WHERE (`r`.`source_id` =
 		`a`.`page_id`)) AS `have_topo`
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_page t1
-		LEFT JOIN mom_br_tb_comp_page t2 ON (t1.page_code = t2.page_code AND
+		FROM
+		mom_br_tb_comp_page t1
+		LEFT JOIN mom_br_tb_comp_page t2 ON
+		(t1.page_code = t2.page_code AND
 		t2.page_version > t1.page_version)
 		WHERE t2.page_version IS NULL) a
 		where 1=1
@@ -133,14 +154,17 @@
 		resultType="java.lang.String">
 		select group_concat(a.page_id) as id
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_page t1
-		LEFT JOIN mom_br_tb_comp_page t2 ON (t1.page_code = t2.page_code AND
+		FROM
+		mom_br_tb_comp_page t1
+		LEFT JOIN mom_br_tb_comp_page t2 ON
+		(t1.page_code = t2.page_code AND
 		t2.page_version > t1.page_version)
 		WHERE t2.page_version IS NULL) a
 		where
 		1=1
 		<if test="condition!=null and condition!=''">
-			locate(#{condition},a.page_code)>0 and locate(#{condition},a.page_name)>0
+			locate(#{condition},a.page_code)>0 and
+			locate(#{condition},a.page_name)>0
 		</if>
 	</select>
 	<select id="getCompPageTreeData"
@@ -148,35 +172,43 @@
 		select
 		cp.page_id as id,
 		tmp.pid as pid,
-		cp.page_name as `name`,
+		cp.page_name as
+		`name`,
 		cp.page_code as code,
 		'pagecomp' as ptype,
 		'pagecomp' as `type`,
 		cp.page_version as version,
 		cp.page_desc as `desc`,
-		cp.page_path as store_path
+		cp.page_path as
+		store_path
 		from
 		(select
 		@r as _id,
 		p.pid as pid,
-		(select @r:=group_concat(t.id) from pagecomptreedata t where
+		(select
+		@r:=group_concat(t.id) from pagecomptreedata t where
 		find_in_set(t.pid,_id) and t.is_page='Y') as cids
 		from
-		(select @r:=#{nodeId}) vars,
+		(select
+		@r:=#{nodeId}) vars,
 		pagecomptreedata p
 		where
 		@r is not null
 		and @r != ''
 		and p.is_page='Y'
 		) tmp
-		join mom_br_tb_comp_page cp on find_in_set(cp.page_id,tmp._id)
+		join mom_br_tb_comp_page cp on
+		find_in_set(cp.page_id,tmp._id)
 	</select>
 	<select id="selectCompPageTree" parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
 		SELECT t2.id as page_id,
-		if( t2.is_page = 'Y', IF ( t2.have_topo = 'N', if((select count(1) from
-		mom_br_tb_comp_type where comp_type_id=t2.pid)>0,pid,'pageCompBasic'),
-		'pageCompBusi' ), pid ) as parent_id,
+		if( t2.is_page = 'Y', IF (
+		t2.have_topo = 'N', if((select count(1) from
+		mom_br_tb_comp_type where
+		comp_type_id=t2.pid)>0,pid,'pageCompBasic'),
+		'pageCompBusi' ), pid ) as
+		parent_id,
 		t2.name as page_name,
 		t2.code as page_code,
 		t2.page_view,
@@ -188,7 +220,8 @@
 		parent_id
 		FROM (SELECT @r := #{nodeId}) vars,
 		pagecomptreedata tmp
-		WHERE @r IS NOT NULL) t1
+		WHERE
+		@r IS NOT NULL) t1
 		JOIN pagecomptreedata t2 ON t1._id = t2.id
 	</select>
 
@@ -217,8 +250,10 @@
 		select *, 'pagecomp' AS libType
 		from mom_br_tb_comp_page
 		where page_code = #{pageCode}
-		and page_version = (select max(page_version) from mom_br_tb_comp_page
-		where page_code = #{pageCode})
+		and page_version = (select
+		max(page_version) from mom_br_tb_comp_page
+		where page_code =
+		#{pageCode})
 	</select>
 	<insert id="addCompPages">
 		insert into mom_br_tb_comp_page(
@@ -247,7 +282,8 @@
 			(
 			if((select page_id from (select * from pagecompmaxversion) tmp where
 			page_code=#{d.pageCode}) is not
-			null,concat(#{d.pageCode},'_',(select round(version,2)+0.01 from (select * from pagecompmaxversion) tmp
+			null,concat(#{d.pageCode},'_',(select
+			round(version,2)+0.01 from (select * from pagecompmaxversion) tmp
 			where page_code=#{d.pageCode})),#{d.pageId}),
 			#{d.pageName},#{d.pageCode},#{d.pageView},#{d.pageGrid},#{d.pageDesc},#{d.pageUse},#{d.pageDemo}
 			,#{d.pagePath},#{d.pageInfo}, ifnull((select round(version,2)+0.01
@@ -283,7 +319,8 @@
 	<update id="updateCompPageMaxVersion"
 		parameterType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
 		update
-		mom_br_tb_comp_page a,(select max(page_version) as page_version from mom_br_tb_comp_page
+		mom_br_tb_comp_page a,(select max(page_version) as
+		page_version from mom_br_tb_comp_page
 		where page_code=#{pageCode}) b
 		set
 		a.parent_id=#{parentId},
@@ -299,19 +336,24 @@
 		a.creationIp=#{creationIp}
 		where
 		a.page_version=b.page_version
-		and a.page_code=#{pageCode}
+		and
+		a.page_code=#{pageCode}
 	</update>
 	<select id="selectCompPageByCode"
 		parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
-		select page_id, page_type, page_name, page_code, page_view, page_grid,
+		select page_id, page_type, page_name, page_code, page_view,
+		page_grid,
 		page_desc, page_use, page_demo,
-		page_path, page_info, page_version, version_desc, method_name, graph_data,
+		page_path, page_info,
+		page_version, version_desc, method_name, graph_data,
 		flow_arguments_data, return_json,
-		judge_index, created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
+		judge_index, created_by,
+		creation_date, creation_ip, last_edit_by, last_edit_date,
 		last_edit_ip, 'pagecomp' AS libType
 		from mom_br_tb_comp_page
-		where page_code = #{pageCode}
+		where
+		page_code = #{pageCode}
 	</select>
 
 	<select id="selectCompPageByCondition2"
@@ -320,7 +362,8 @@
 		select
 		id as page_id
 		from
-		(select if( t2.is_page = 'Y', IF ( t2.have_topo = 'N', if((select count(1)
+		(select if( t2.is_page = 'Y', IF ( t2.have_topo
+		= 'N', if((select count(1)
 		from mom_br_tb_comp_type where
 		comp_type_id=t2.pid)>0,pid,'pageCompBasic'), 'pageCompBusi' ), pid )
 		as pid,
@@ -330,7 +373,8 @@
 			and pid = #{parentId}
 		</if>
 		<if test="condition != null and condition != ''">
-			and `name` like '%${condition}%' or `code` like '%${condition}'
+			and `name` like '%${condition}%' or `code` like
+			'%${condition}'
 		</if>
 	</select>
 
@@ -339,17 +383,24 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
 		select page_id, page_type, page_name, page_code, page_view, page_grid,
 		page_desc, page_use, page_demo,
-		page_path, page_info, page_version, version_desc, method_name, graph_data,
-		flow_arguments_data, return_json,
-		judge_index, created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
+		page_path, page_info, page_version,
+		version_desc, method_name, graph_data,
+		flow_arguments_data,
+		return_json,
+		judge_index, created_by, creation_date, creation_ip,
+		last_edit_by, last_edit_date,
 		last_edit_ip, 'pagecomp' AS
 		libType
-		from (SELECT t1.*
+		from
+		(SELECT t1.*
 		FROM mom_br_tb_comp_page t1
-		LEFT JOIN mom_br_tb_comp_page t2 ON (t1.page_code = t2.page_code AND
-		t2.page_version > t1.page_version)
+		LEFT JOIN mom_br_tb_comp_page
+		t2 ON (t1.page_code = t2.page_code AND
+		t2.page_version >
+		t1.page_version)
 		WHERE t2.page_version IS NULL) a
-		where (page_name like '%${pageName}%' or page_code like '%${pageName}%')
+		where (page_name like
+		'%${pageName}%' or page_code like '%${pageName}%')
 		<if test="pageType != null and pageType != ''">
 			and page_type in
 			<foreach collection="pageType" item="id" open="("
@@ -431,15 +482,19 @@
 	</select>
 
 	<update id="updateCompPageName" parameterType="java.util.Map">
-		update mom_br_tb_comp_page
-		set page_name = #{pageName}, last_edit_by = #{lastEditBy}, last_edit_date
+		update
+		mom_br_tb_comp_page
+		set page_name = #{pageName}, last_edit_by =
+		#{lastEditBy}, last_edit_date
 		= now(), last_edit_ip = #{lastEditIp}
 		where page_id = #{pageId}
 	</update>
 
 	<update id="updateCompPageDesc" parameterType="java.util.Map">
-		update mom_br_tb_comp_page
-		set page_desc = #{pageDesc}, last_edit_by = #{lastEditBy}, last_edit_date
+		update
+		mom_br_tb_comp_page
+		set page_desc = #{pageDesc}, last_edit_by =
+		#{lastEditBy}, last_edit_date
 		= now(), last_edit_ip = #{lastEditIp}
 		where page_id = #{pageId}
 	</update>
@@ -447,14 +502,17 @@
 	<update id="updateCompPageNameAndDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_page
-		set page_name = #{pageName}, page_desc = #{pageDesc}, last_edit_by =
-		#{lastEditBy}, last_edit_date = now(), last_edit_ip = #{lastEditIp}
+		set page_name = #{pageName},
+		page_desc = #{pageDesc}, last_edit_by =
+		#{lastEditBy}, last_edit_date =
+		now(), last_edit_ip = #{lastEditIp}
 		where page_id = #{pageId}
 	</update>
 
 	<select id="getPageCodeByPageId"
 		parameterType="java.lang.String" resultType="java.lang.String">
-		select page_code from mom_br_tb_comp_page where page_id = #{pageId}
+		select page_code from
+		mom_br_tb_comp_page where page_id = #{pageId}
 	</select>
 
 	<select id="getCompPageTopologyNodes"
@@ -466,7 +524,8 @@
 		from mom_br_tb_comp_page a,
 		mom_br_tb_busi_base_comp_rel b,
 		pagecomptreedata c
-		where c.have_topo = 'Y'
+		where c.have_topo =
+		'Y'
 		and a.page_id = #{compPageId}
 		and b.source_id = a.page_id
 		union all
@@ -476,10 +535,12 @@
 		from mom_br_tb_comp_page
 		where page_id = #{compPageId}
 		union all
-		select b.logi_id as id,
+		select
+		b.logi_id as id,
 		b.logi_name as label,
 		'pagelogic' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from
+		mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_logi b
 		where b.logi_id = a.pglg_id
 		and a.pgcp_id = #{compPageId}
@@ -487,17 +548,21 @@
 		select c.pagelogic_id as id,
 		c.pagelogic_name as label,
 		'component_plogic' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from
+		mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_comp_pagelogic_busi c
 		where c.pagelogic_id = b.plcp_id
-		and b.pglg_id = a.pglg_id
+		and
+		b.pglg_id = a.pglg_id
 		and a.pgcp_id = #{compPageId}
 		union all
-		select d.id as id,
+		select d.id
+		as id,
 		d.name as label,
 		'service' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from mom_br_tb_pgcp_pglg_rel
+		a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_plcp_serv_rel c,
 		mom_br_tb_func_serv d
@@ -506,22 +571,27 @@
 		and b.pglg_id = a.pglg_id
 		and a.pgcp_id = #{compPageId}
 		union all
-		select e.serv_id as id,
+		select
+		e.serv_id as id,
 		e.serv_name as label,
 		'component_serv' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from
+		mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_plcp_serv_rel c,
 		mom_br_tb_serv_svcp_rel d,
 		mom_br_tb_comp_serv_busi e
 		where e.serv_id = d.svcp_id
-		and d.serv_id = c.serv_id
+		and d.serv_id =
+		c.serv_id
 		and c.plcp_id = b.plcp_id
 		and b.pglg_id = a.pglg_id
-		and a.pgcp_id = #{compPageId}
+		and
+		a.pgcp_id = #{compPageId}
 		union all
 		select f.busi_id as id,
-		f.busi_name as label,
+		f.busi_name
+		as label,
 		'busilogic' as `type`
 		from mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
@@ -531,15 +601,18 @@
 		mom_br_tb_busi f
 		where f.busi_id = e.bslg_id
 		and e.svcp_id = d.svcp_id
-		and d.serv_id = c.serv_id
+		and d.serv_id =
+		c.serv_id
 		and c.plcp_id = b.plcp_id
 		and b.pglg_id = a.pglg_id
-		and a.pgcp_id = #{compPageId}
+		and
+		a.pgcp_id = #{compPageId}
 		union all
 		select g.busilogic_id as id,
 		g.busilogic_name as label,
 		'component_blogic' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from
+		mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_plcp_serv_rel c,
 		mom_br_tb_serv_svcp_rel d,
@@ -547,12 +620,15 @@
 		mom_br_tb_bslg_blcp_rel f,
 		mom_br_tb_comp_busilogic_busi g
 		where g.busilogic_id = f.blcp_id
-		and f.bslg_id = e.bslg_id
+		and
+		f.bslg_id = e.bslg_id
 		and e.svcp_id = d.svcp_id
-		and d.serv_id = c.serv_id
+		and d.serv_id =
+		c.serv_id
 		and c.plcp_id = b.plcp_id
 		and b.pglg_id = a.pglg_id
-		and a.pgcp_id = #{compPageId}
+		and
+		a.pgcp_id = #{compPageId}
 	</select>
 
 	<select id="getCompPageTopologyEdges"
@@ -563,7 +639,8 @@
 		'' as `type`
 		from mom_br_tb_busi_base_comp_rel
 		where source_id = #{compPageId}
-		union all
+		union
+		all
 		select pgcp_id as source,
 		pglg_id as target,
 		'pcomp_plogic' as `type`
@@ -572,50 +649,61 @@
 		union all
 		select b.pglg_id as source,
 		b.plcp_id as target,
-		'plogic_plcomp' as `type`
+		'plogic_plcomp' as
+		`type`
 		from mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b
-		where pgcp_id = #{compPageId}
+		where
+		pgcp_id = #{compPageId}
 		and a.pglg_id = b.pglg_id
 		union all
-		select c.plcp_id as source,
+		select
+		c.plcp_id as source,
 		c.serv_id as target,
 		'plcomp_serv' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from
+		mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_plcp_serv_rel c
 		where pgcp_id = #{compPageId}
-		and a.pglg_id = b.pglg_id
+		and a.pglg_id =
+		b.pglg_id
 		and b.plcp_id = c.plcp_id
 		union all
 		select d.serv_id as source,
 		d.svcp_id as target,
 		'serv_scomp' as `type`
-		from mom_br_tb_pgcp_pglg_rel a,
+		from mom_br_tb_pgcp_pglg_rel
+		a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_plcp_serv_rel c,
 		mom_br_tb_serv_svcp_rel d
 		where pgcp_id = #{compPageId}
-		and a.pglg_id = b.pglg_id
+		and a.pglg_id =
+		b.pglg_id
 		and b.plcp_id = c.plcp_id
 		and c.serv_id = d.serv_id
 		union all
 		select e.svcp_id as source,
 		e.bslg_id as target,
-		'scomp_blogic' as `type`
+		'scomp_blogic' as
+		`type`
 		from mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
 		mom_br_tb_plcp_serv_rel c,
 		mom_br_tb_serv_svcp_rel d,
 		mom_br_tb_svcp_bslg_rel e
 		where pgcp_id = #{compPageId}
-		and a.pglg_id = b.pglg_id
+		and a.pglg_id =
+		b.pglg_id
 		and b.plcp_id = c.plcp_id
 		and c.serv_id = d.serv_id
-		and d.svcp_id = e.svcp_id
+		and
+		d.svcp_id = e.svcp_id
 		union all
 		select f.bslg_id as source,
-		f.blcp_id as target,
+		f.blcp_id as
+		target,
 		'blogic_blcomp' as `type`
 		from mom_br_tb_pgcp_pglg_rel a,
 		mom_br_tb_pglg_plcp_rel b,
@@ -624,10 +712,12 @@
 		mom_br_tb_svcp_bslg_rel e,
 		mom_br_tb_bslg_blcp_rel f
 		where pgcp_id = #{compPageId}
-		and a.pglg_id = b.pglg_id
+		and a.pglg_id =
+		b.pglg_id
 		and b.plcp_id = c.plcp_id
 		and c.serv_id = d.serv_id
-		and d.svcp_id = e.svcp_id
+		and
+		d.svcp_id = e.svcp_id
 		and e.bslg_id = f.bslg_id
 	</select>
 
@@ -643,14 +733,17 @@
 	<!-- *******************构件类型******************* -->
 	<select id="selectCompTypeById" parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompType">
-		select * from mom_br_tb_comp_type where comp_type_id = #{id}
+		select * from mom_br_tb_comp_type where comp_type_id =
+		#{id}
 	</select>
 
 	<select id="getCompTypeNodeIdByGridName"
 		parameterType="java.lang.String" resultType="java.lang.String">
-		select group_concat(comp_type_id) as id
+		select
+		group_concat(comp_type_id) as id
 		from mom_br_tb_comp_type
-		where comp_grid_name = #{compGridName}
+		where
+		comp_grid_name = #{compGridName}
 	</select>
 
 	<select id="selectCompTypeTree" parameterType="java.lang.String"
@@ -662,22 +755,29 @@
 		WHERE comp_type_id = _id
 		LIMIT 1) AS parent_id,
 		@l := @l + 1 AS lvl
-		FROM (SELECT @r := #{nodeId}, @l := 0) vars,
-		(SELECT comp_type_id, parent_id FROM mom_br_tb_comp_type) tmp
+		FROM
+		(SELECT @r := #{nodeId}, @l := 0) vars,
+		(SELECT comp_type_id, parent_id
+		FROM mom_br_tb_comp_type) tmp
 		WHERE @r IS NOT NULL) t1
-		JOIN mom_br_tb_comp_type t2 ON t1._id = t2.comp_type_id
-		ORDER BY t1.lvl DESC;
+		JOIN
+		mom_br_tb_comp_type t2 ON t1._id = t2.comp_type_id
+		ORDER BY t1.lvl
+		DESC;
 	</select>
 
 	<select id="selectSubCompTypeIdById"
 		parameterType="java.lang.String" resultType="java.lang.String">
 		SELECT comp_type_id
-		FROM mom_br_tb_comp_type
+		FROM
+		mom_br_tb_comp_type
 		WHERE comp_type_id = #{id}
 		UNION
-		SELECT t.comp_type_id
+		SELECT
+		t.comp_type_id
 		FROM mom_br_tb_comp_type t
-		INNER JOIN (SELECT comp_type_id
+		INNER JOIN (SELECT
+		comp_type_id
 		FROM mom_br_tb_comp_type
 		WHERE parent_id = #{id}
 		UNION ALL
@@ -687,13 +787,17 @@
 	<!-- *******************页面逻辑流******************* -->
 	<select id="selectCompPagelogicAllMaxVersion"
 		resultType="java.util.Map">
-		select a.pagelogic_code, a.pagelogic_name, a.pagelogic_info,
+		select a.pagelogic_code, a.pagelogic_name,
+		a.pagelogic_info,
 		a.pagelogic_view
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_pagelogic t1
-		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON (t1.pagelogic_code =
+		FROM
+		mom_br_tb_comp_pagelogic t1
+		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON
+		(t1.pagelogic_code =
 		t2.pagelogic_code AND
-		t2.pagelogic_version > t1.pagelogic_version)
+		t2.pagelogic_version >
+		t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
 		union all
 		select b.pagelogic_code, b.pagelogic_name, b.pagelogic_info,
@@ -707,20 +811,28 @@
 	</select>
 
 	<select id="selectPagelogicTypeCount" resultType="java.util.Map">
-		select pagelogictp_id, sum(count) as count
-		from (select pagelogictp_id, count(pagelogictp_id) as count
+		select
+		pagelogictp_id, sum(count) as count
+		from (select pagelogictp_id,
+		count(pagelogictp_id) as count
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_pagelogic t1
-		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON (t1.pagelogic_code =
+		FROM
+		mom_br_tb_comp_pagelogic t1
+		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON
+		(t1.pagelogic_code =
 		t2.pagelogic_code AND
-		t2.pagelogic_version > t1.pagelogic_version)
+		t2.pagelogic_version >
+		t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
-		group by pagelogictp_id
+		group by
+		pagelogictp_id
 		union all
-		select pagelogictp_id, count(pagelogictp_id) as count
+		select pagelogictp_id, count(pagelogictp_id) as
+		count
 		from (SELECT t1.*
 		FROM mom_br_tb_comp_pagelogic_busi t1
-		LEFT JOIN mom_br_tb_comp_pagelogic_busi t2 ON (t1.pagelogic_code =
+		LEFT JOIN
+		mom_br_tb_comp_pagelogic_busi t2 ON (t1.pagelogic_code =
 		t2.pagelogic_code AND
 		t2.pagelogic_version > t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
@@ -735,19 +847,25 @@
 		pagelogic_code, pagelogic_view,
 		pagelogic_grid,
 		pagelogic_desc,
-		pagelogic_path, pagelogic_info, pagelogic_version, version_desc, method_name,
+		pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		method_name,
 		graph_data, flow_arguments_data,
 		return_json,
-		judge_index, created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
+		judge_index,
+		created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
 		last_edit_ip, 'pagelogic' AS
-		libType, (SELECT IF((count(1) > 0), 'Y', 'N') FROM
+		libType, (SELECT IF((count(1) > 0), 'Y',
+		'N') FROM
 		`mom_br_tb_busi_base_comp_rel` `r` WHERE (`r`.`source_id` =
 		`a`.`pagelogic_id`)) AS `have_topo`
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_pagelogic t1
-		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON (t1.pagelogic_code =
+		FROM
+		mom_br_tb_comp_pagelogic t1
+		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON
+		(t1.pagelogic_code =
 		t2.pagelogic_code AND
-		t2.pagelogic_version > t1.pagelogic_version)
+		t2.pagelogic_version >
+		t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
 		where 1=1
 		<if test="pagelogictpId != null and pagelogictpId != ''">
@@ -761,20 +879,26 @@
 			and pagelogic_code = #{pagelogicCode}
 		</if>
 		union all
-		select pagelogic_id, pagelogictp_id, pagelogic_name, pagelogic_code,
+		select pagelogic_id, pagelogictp_id, pagelogic_name,
+		pagelogic_code,
 		pagelogic_view, pagelogic_grid,
 		pagelogic_desc,
-		pagelogic_path, pagelogic_info, pagelogic_version, version_desc, method_name,
+		pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		method_name,
 		graph_data, flow_arguments_data,
 		return_json,
-		judge_index, created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
+		judge_index,
+		created_by, creation_date, creation_ip, last_edit_by, last_edit_date,
 		last_edit_ip, 'pagelogic' AS
-		libType, (SELECT IF((count(1) > 0), 'Y', 'N') FROM
+		libType, (SELECT IF((count(1) > 0), 'Y',
+		'N') FROM
 		`mom_br_tb_busi_base_comp_rel` `r` WHERE (`r`.`source_id` =
 		`a`.`pagelogic_id`)) AS `have_topo`
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_pagelogic_busi t1
-		LEFT JOIN mom_br_tb_comp_pagelogic_busi t2 ON (t1.pagelogic_code =
+		FROM
+		mom_br_tb_comp_pagelogic_busi t1
+		LEFT JOIN
+		mom_br_tb_comp_pagelogic_busi t2 ON (t1.pagelogic_code =
 		t2.pagelogic_code AND
 		t2.pagelogic_version > t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
@@ -802,18 +926,26 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPagelogic">
 		select * from (select pagelogic_id, pagelogictp_id, pagelogic_name,
 		pagelogic_code, pagelogic_view,
-		pagelogic_grid, pagelogic_desc, pagelogic_path, pagelogic_info, pagelogic_version,
-		version_desc, method_name,
-		graph_data, flow_arguments_data, return_json, judge_index, created_by,
+		pagelogic_grid, pagelogic_desc,
+		pagelogic_path, pagelogic_info, pagelogic_version,
+		version_desc,
+		method_name,
+		graph_data, flow_arguments_data, return_json, judge_index,
+		created_by,
 		creation_date, creation_ip, last_edit_by,
-		last_edit_date, last_edit_ip, 'pagelogic' AS libType
+		last_edit_date,
+		last_edit_ip, 'pagelogic' AS libType
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_pagelogic t1
-		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON (t1.pagelogic_code =
+		FROM
+		mom_br_tb_comp_pagelogic t1
+		LEFT JOIN mom_br_tb_comp_pagelogic t2 ON
+		(t1.pagelogic_code =
 		t2.pagelogic_code AND
-		t2.pagelogic_version > t1.pagelogic_version)
+		t2.pagelogic_version >
+		t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
-		where (pagelogic_name like '%${pagelogicName}%' or pagelogic_code like
+		where
+		(pagelogic_name like '%${pagelogicName}%' or pagelogic_code like
 		'%${pagelogicName}%')
 		<if test="pagelogictpId != null and pagelogictpId != ''">
 			and pagelogictp_id in
@@ -823,20 +955,27 @@
 			</foreach>
 		</if>
 		union all
-		select pagelogic_id, pagelogictp_id, pagelogic_name, pagelogic_code,
+		select pagelogic_id, pagelogictp_id, pagelogic_name,
+		pagelogic_code,
 		pagelogic_view, pagelogic_grid,
-		pagelogic_desc, pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		pagelogic_desc,
+		pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
 		method_name, graph_data,
-		flow_arguments_data, return_json, judge_index, created_by, creation_date, creation_ip,
+		flow_arguments_data, return_json, judge_index,
+		created_by, creation_date, creation_ip,
 		last_edit_by,
-		last_edit_date, last_edit_ip, 'pagelogic' AS libType
+		last_edit_date,
+		last_edit_ip, 'pagelogic' AS libType
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_pagelogic_busi t1
-		LEFT JOIN mom_br_tb_comp_pagelogic_busi t2 ON (t1.pagelogic_code =
+		FROM
+		mom_br_tb_comp_pagelogic_busi t1
+		LEFT JOIN
+		mom_br_tb_comp_pagelogic_busi t2 ON (t1.pagelogic_code =
 		t2.pagelogic_code AND
 		t2.pagelogic_version > t1.pagelogic_version)
 		WHERE t2.pagelogic_version IS NULL) a
-		where (pagelogic_name like '%${pagelogicName}%' or pagelogic_code like
+		where (pagelogic_name like
+		'%${pagelogicName}%' or pagelogic_code like
 		'%${pagelogicName}%')
 		<if test="pagelogictpId != null and pagelogictpId != ''">
 			and pagelogictp_id in
@@ -858,31 +997,42 @@
 	<select id="selectCompPagelogicByCode"
 		parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPagelogic">
-		select pagelogic_id, pagelogictp_id, pagelogic_name, pagelogic_code,
+		select pagelogic_id, pagelogictp_id, pagelogic_name,
+		pagelogic_code,
 		pagelogic_view, pagelogic_grid,
-		pagelogic_desc, pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		pagelogic_desc,
+		pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
 		method_name, graph_data,
-		flow_arguments_data, return_json, judge_index, created_by, creation_date, creation_ip,
+		flow_arguments_data, return_json, judge_index,
+		created_by, creation_date, creation_ip,
 		last_edit_by,
-		last_edit_date, last_edit_ip, 'pagelogic' AS libType
+		last_edit_date,
+		last_edit_ip, 'pagelogic' AS libType
 		from mom_br_tb_comp_pagelogic
 		where pagelogic_code = #{pagelogicCode}
 		union all
-		select pagelogic_id, pagelogictp_id, pagelogic_name, pagelogic_code,
-		pagelogic_view, pagelogic_grid,
-		pagelogic_desc, pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		select pagelogic_id,
+		pagelogictp_id, pagelogic_name, pagelogic_code,
+		pagelogic_view,
+		pagelogic_grid,
+		pagelogic_desc, pagelogic_path, pagelogic_info,
+		pagelogic_version, version_desc,
 		method_name, graph_data,
-		flow_arguments_data, return_json, judge_index, created_by, creation_date, creation_ip,
+		flow_arguments_data, return_json, judge_index, created_by,
+		creation_date, creation_ip,
 		last_edit_by,
-		last_edit_date, last_edit_ip, 'pagelogic' AS libType
+		last_edit_date, last_edit_ip,
+		'pagelogic' AS libType
 		from mom_br_tb_comp_pagelogic_busi
-		where pagelogic_code = #{pagelogicCode}
+		where
+		pagelogic_code = #{pagelogicCode}
 	</select>
 
 	<delete id="deleteCompPagelogic" parameterType="java.util.List">
 		DELETE t1, t2
 		FROM mom_br_tb_comp_pagelogic t1
-		JOIN mom_br_tb_comp_pagelogic_busi t2 ON t1.pagelogic_id = t2.pagelogic_id
+		JOIN
+		mom_br_tb_comp_pagelogic_busi t2 ON t1.pagelogic_id = t2.pagelogic_id
 		where t1.pagelogic_id in
 		<foreach collection="list" item="id" open="(" separator=","
 			close=")">
@@ -904,9 +1054,11 @@
 	<update id="updateCompPagelogicNameAndDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_pagelogic
-		set pagelogic_name = #{pagelogicName},
+		set pagelogic_name =
+		#{pagelogicName},
 		pagelogic_desc = #{pagelogicDesc},
-		last_edit_by = #{lastEditBy},
+		last_edit_by =
+		#{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
 		where pagelogic_id = #{pagelogicId}
@@ -915,9 +1067,11 @@
 	<update id="updateCompPagelogicBusiNameAndDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_pagelogic_busi
-		set pagelogic_name = #{pagelogicName},
+		set pagelogic_name =
+		#{pagelogicName},
 		pagelogic_desc = #{pagelogicDesc},
-		last_edit_by = #{lastEditBy},
+		last_edit_by =
+		#{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
 		where pagelogic_id = #{pagelogicId}
@@ -926,7 +1080,8 @@
 	<update id="updateCompPagelogicName"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_pagelogic
-		set pagelogic_name = #{pagelogicName},
+		set pagelogic_name =
+		#{pagelogicName},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -936,7 +1091,8 @@
 	<update id="updateCompPagelogicBusiName"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_pagelogic_busi
-		set pagelogic_name = #{pagelogicName},
+		set pagelogic_name =
+		#{pagelogicName},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -946,7 +1102,8 @@
 	<update id="updateCompPagelogicDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_pagelogic
-		set pagelogic_desc = #{pagelogicDesc},
+		set pagelogic_desc =
+		#{pagelogicDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -956,7 +1113,8 @@
 	<update id="updateCompPagelogicBusiDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_pagelogic_busi
-		set pagelogic_desc = #{pagelogicDesc},
+		set pagelogic_desc =
+		#{pagelogicDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -965,39 +1123,55 @@
 
 	<select id="getPagelogicCodeByPagelogicId"
 		parameterType="java.lang.String" resultType="java.lang.String">
-		select pagelogic_code from mom_br_tb_comp_pagelogic where pagelogic_id =
+		select pagelogic_code from
+		mom_br_tb_comp_pagelogic where pagelogic_id =
 		#{pagelogicId}
 		union all
-		select pagelogic_code from mom_br_tb_comp_pagelogic_busi where pagelogic_id
+		select pagelogic_code from mom_br_tb_comp_pagelogic_busi where
+		pagelogic_id
 		= #{pagelogicId}
 	</select>
 
 	<select id="selectCompPagelogicMaxVersionByCode"
 		parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompPagelogic">
-		select pagelogic_id, pagelogictp_id, pagelogic_name, pagelogic_code,
+		select pagelogic_id, pagelogictp_id, pagelogic_name,
+		pagelogic_code,
 		pagelogic_view, pagelogic_grid,
-		pagelogic_desc, pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		pagelogic_desc,
+		pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
 		method_name, graph_data,
-		flow_arguments_data, return_json, judge_index, created_by, creation_date, creation_ip,
+		flow_arguments_data, return_json, judge_index,
+		created_by, creation_date, creation_ip,
 		last_edit_by,
-		last_edit_date, last_edit_ip, 'pagelogic' AS libType
+		last_edit_date,
+		last_edit_ip, 'pagelogic' AS libType
 		from mom_br_tb_comp_pagelogic
 		where pagelogic_code = #{pagelogicCode}
-		and pagelogic_version = (select max(pagelogic_version) from
-		mom_br_tb_comp_pagelogic where pagelogic_code = #{pagelogicCode})
+		and pagelogic_version = (select
+		max(pagelogic_version) from
+		mom_br_tb_comp_pagelogic where
+		pagelogic_code = #{pagelogicCode})
 		union all
-		select pagelogic_id, pagelogictp_id, pagelogic_name, pagelogic_code,
-		pagelogic_view, pagelogic_grid,
-		pagelogic_desc, pagelogic_path, pagelogic_info, pagelogic_version, version_desc,
+		select pagelogic_id,
+		pagelogictp_id, pagelogic_name, pagelogic_code,
+		pagelogic_view,
+		pagelogic_grid,
+		pagelogic_desc, pagelogic_path, pagelogic_info,
+		pagelogic_version, version_desc,
 		method_name, graph_data,
-		flow_arguments_data, return_json, judge_index, created_by, creation_date, creation_ip,
+		flow_arguments_data, return_json, judge_index, created_by,
+		creation_date, creation_ip,
 		last_edit_by,
-		last_edit_date, last_edit_ip, 'pagelogic' AS libType
+		last_edit_date, last_edit_ip,
+		'pagelogic' AS libType
 		from mom_br_tb_comp_pagelogic_busi
-		where pagelogic_code = #{pagelogicCode}
-		and pagelogic_version = (select max(pagelogic_version) from
-		mom_br_tb_comp_pagelogic_busi where pagelogic_code = #{pagelogicCode})
+		where
+		pagelogic_code = #{pagelogicCode}
+		and pagelogic_version = (select
+		max(pagelogic_version) from
+		mom_br_tb_comp_pagelogic_busi where
+		pagelogic_code = #{pagelogicCode})
 	</select>
 
 	<select id="selectPagelogicPathById"
@@ -1009,7 +1183,8 @@
 			#{id}
 		</foreach>
 		union all
-		select pagelogic_path from mom_br_tb_comp_pagelogic_busi where pagelogic_id
+		select pagelogic_path from mom_br_tb_comp_pagelogic_busi
+		where pagelogic_id
 		in
 		<foreach collection="list" item="id" open="(" separator=","
 			close=")">
@@ -1046,11 +1221,13 @@
 		values
 		<foreach collection="compPagelogics" separator=","
 			item="CompPagelogic">
-			(#{CompPagelogic.pagelogicId}, if(#{CompPagelogic.pagelogictpId}='' or
+			(#{CompPagelogic.pagelogicId},
+			if(#{CompPagelogic.pagelogictpId}='' or
 			#{CompPagelogic.pagelogictpId} is
 			null,'otherPageLogic',#{CompPagelogic.pagelogictpId}),
 			#{CompPagelogic.pagelogicName},
-			#{CompPagelogic.pagelogicCode}, #{CompPagelogic.pagelogicView}, #{CompPagelogic.pagelogicGrid},
+			#{CompPagelogic.pagelogicCode},
+			#{CompPagelogic.pagelogicView}, #{CompPagelogic.pagelogicGrid},
 			#{CompPagelogic.pagelogicDesc}, #{CompPagelogic.pagelogicPath},
 			#{CompPagelogic.pagelogicInfo},
 			#{CompPagelogic.pagelogicVersion},
@@ -1065,22 +1242,31 @@
 	<update id="updateCompPagelogicMaxVersion"
 		parameterType="com.sunsheen.mom.base.source.pojo.entity.CompPagelogic">
 		update
-		mom_br_tb_comp_pagelogic a, (select max(pagelogic_version) version from
-		mom_br_tb_comp_pagelogic where pagelogic_code = #{pagelogicCode}) b
+		mom_br_tb_comp_pagelogic a, (select
+		max(pagelogic_version) version from
+		mom_br_tb_comp_pagelogic where
+		pagelogic_code = #{pagelogicCode}) b
 		set
-		pagelogic_name = #{pagelogicName},
+		pagelogic_name =
+		#{pagelogicName},
 		pagelogic_view = #{pagelogicView},
-		pagelogic_grid = #{pagelogicGrid},
+		pagelogic_grid =
+		#{pagelogicGrid},
 		pagelogic_desc = #{pagelogicDesc},
-		pagelogic_path = #{pagelogicPath},
+		pagelogic_path =
+		#{pagelogicPath},
 		pagelogic_info = #{pagelogicInfo},
-		pagelogic_version = #{pagelogicVersion},
+		pagelogic_version =
+		#{pagelogicVersion},
 		method_name = #{methodName},
-		graph_data = #{graphData},
+		graph_data =
+		#{graphData},
 		flow_arguments_data = #{flowArgumentsData},
-		return_json = #{returnJSON},
+		return_json =
+		#{returnJSON},
 		judge_index = #{judgeIndex},
-		version_desc = #{versionDesc},
+		version_desc =
+		#{versionDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1102,20 +1288,23 @@
 		from mom_br_tb_comp_pagelogic a,
 		mom_br_tb_busi_base_comp_rel b,
 		mom_br_tb_comp_pagelogic_busi c
-		where c.pagelogic_id = #{compPagelogicId}
+		where
+		c.pagelogic_id = #{compPagelogicId}
 		and b.source_id = c.pagelogic_id
 		and a.pagelogic_id = b.target_id
 		union all
 		select pagelogic_id as id,
 		pagelogic_name as label,
 		'component_plogic' as `type`
-		from mom_br_tb_comp_pagelogic_busi
+		from
+		mom_br_tb_comp_pagelogic_busi
 		where pagelogic_id = #{compPagelogicId}
 		union all
 		select b.id as id,
 		b.name as label,
 		'service' as `type`
-		from mom_br_tb_plcp_serv_rel a,
+		from
+		mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_func_serv b
 		where b.id = a.serv_id
 		and a.plcp_id = #{compPagelogicId}
@@ -1123,37 +1312,45 @@
 		select c.serv_id as id,
 		c.serv_name as label,
 		'component_serv' as `type`
-		from mom_br_tb_plcp_serv_rel a,
+		from
+		mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_serv_svcp_rel b,
 		mom_br_tb_comp_serv_busi c
 		where c.serv_id = b.svcp_id
-		and b.serv_id = a.serv_id
+		and b.serv_id =
+		a.serv_id
 		and a.plcp_id = #{compPagelogicId}
 		union all
-		select d.busi_id as id,
+		select d.busi_id
+		as id,
 		d.busi_name as label,
 		'busilogic' as `type`
-		from mom_br_tb_plcp_serv_rel a,
+		from
+		mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_serv_svcp_rel b,
 		mom_br_tb_svcp_bslg_rel c,
 		mom_br_tb_busi d
 		where d.busi_id = c.bslg_id
 		and c.svcp_id = b.svcp_id
 		and b.serv_id = a.serv_id
-		and a.plcp_id = #{compPagelogicId}
+		and a.plcp_id =
+		#{compPagelogicId}
 		union all
 		select e.busilogic_id as id,
 		e.busilogic_name as label,
 		'component_busi' as `type`
-		from mom_br_tb_plcp_serv_rel a,
+		from
+		mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_serv_svcp_rel b,
 		mom_br_tb_svcp_bslg_rel c,
 		mom_br_tb_bslg_blcp_rel d,
 		mom_br_tb_comp_busilogic_busi e
 		where e.busilogic_id = d.blcp_id
-		and d.bslg_id = c.bslg_id
+		and
+		d.bslg_id = c.bslg_id
 		and c.svcp_id = b.svcp_id
-		and b.serv_id = a.serv_id
+		and b.serv_id =
+		a.serv_id
 		and a.plcp_id = #{compPagelogicId}
 	</select>
 
@@ -1168,13 +1365,15 @@
 		union all
 		select plcp_id as source,
 		serv_id as target,
-		'plcomp_serv' as `type`
+		'plcomp_serv' as
+		`type`
 		from mom_br_tb_plcp_serv_rel
 		where plcp_id = #{compPagelogicId}
 		union all
 		select b.serv_id as source,
 		b.svcp_id as target,
-		'serv_scomp' as `type`
+		'serv_scomp'
+		as `type`
 		from mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_serv_svcp_rel b
 		where plcp_id = #{compPagelogicId}
@@ -1182,22 +1381,27 @@
 		union all
 		select c.svcp_id as source,
 		c.bslg_id as target,
-		'scomp_blogic' as `type`
+		'scomp_blogic' as
+		`type`
 		from mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_serv_svcp_rel b,
 		mom_br_tb_svcp_bslg_rel c
 		where plcp_id = #{compPagelogicId}
-		and a.serv_id = b.serv_id
+		and
+		a.serv_id = b.serv_id
 		and b.svcp_id = c.svcp_id
 		union all
-		select d.bslg_id as source,
+		select
+		d.bslg_id as source,
 		d.blcp_id as target,
 		'blogic_blcomp' as `type`
-		from mom_br_tb_plcp_serv_rel a,
+		from
+		mom_br_tb_plcp_serv_rel a,
 		mom_br_tb_serv_svcp_rel b,
 		mom_br_tb_svcp_bslg_rel c,
 		mom_br_tb_bslg_blcp_rel d
-		where plcp_id = #{compPagelogicId}
+		where plcp_id =
+		#{compPagelogicId}
 		and a.serv_id = b.serv_id
 		and b.svcp_id = c.svcp_id
 		and c.bslg_id = d.bslg_id
@@ -1214,25 +1418,34 @@
 
 	<!-- *******************业务逻辑流******************* -->
 	<select id="selectBusilogicTypeCount" resultType="java.util.Map">
-		select busilogictp_id, sum(count) as count
-		from (select busilogictp_id, count(busilogictp_id) as count
+		select
+		busilogictp_id, sum(count) as count
+		from (select busilogictp_id,
+		count(busilogictp_id) as count
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_busilogic t1
-		LEFT JOIN mom_br_tb_comp_busilogic t2 ON (t1.busilogic_code =
+		FROM
+		mom_br_tb_comp_busilogic t1
+		LEFT JOIN mom_br_tb_comp_busilogic t2 ON
+		(t1.busilogic_code =
 		t2.busilogic_code AND
-		t2.busilogic_version > t1.busilogic_version)
+		t2.busilogic_version >
+		t1.busilogic_version)
 		WHERE t2.busilogic_version IS NULL) a
-		group by busilogictp_id
+		group by
+		busilogictp_id
 		union all
-		select busilogictp_id, count(busilogictp_id) as count
+		select busilogictp_id, count(busilogictp_id) as
+		count
 		from (SELECT t1.*
 		FROM mom_br_tb_comp_busilogic_busi t1
-		LEFT JOIN mom_br_tb_comp_busilogic_busi t2 ON (t1.busilogic_code =
+		LEFT JOIN
+		mom_br_tb_comp_busilogic_busi t2 ON (t1.busilogic_code =
 		t2.busilogic_code AND
 		t2.busilogic_version > t1.busilogic_version)
 		WHERE t2.busilogic_version IS NULL) a
 		group by busilogictp_id) b
-		group by busilogictp_id
+		group
+		by busilogictp_id
 	</select>
 
 	<select id="selectCompBusilogicMaxVersion"
@@ -1240,18 +1453,25 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompBusilogic">
 		select * from (select busilogic_id, busilogictp_id, busilogic_name,
 		busilogic_code, busilogic_view,
-		busilogic_grid, busilogic_desc, busilogic_path, busilogic_info, busilogic_version,
-		version_desc, created_by,
-		creation_date, creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic'
+		busilogic_grid, busilogic_desc,
+		busilogic_path, busilogic_info, busilogic_version,
+		version_desc,
+		created_by,
+		creation_date, creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'busilogic'
 		AS libType, (SELECT
-		IF((count(1) > 0), 'Y', 'N') FROM `mom_br_tb_busi_base_comp_rel` `r` WHERE
+		IF((count(1) > 0), 'Y',
+		'N') FROM `mom_br_tb_busi_base_comp_rel` `r` WHERE
 		(`r`.`source_id` =
 		`a`.`busilogic_id`)) AS `have_topo`
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_busilogic t1
-		LEFT JOIN mom_br_tb_comp_busilogic t2 ON (t1.busilogic_code =
+		FROM
+		mom_br_tb_comp_busilogic t1
+		LEFT JOIN mom_br_tb_comp_busilogic t2 ON
+		(t1.busilogic_code =
 		t2.busilogic_code AND
-		t2.busilogic_version > t1.busilogic_version)
+		t2.busilogic_version >
+		t1.busilogic_version)
 		WHERE t2.busilogic_version IS NULL) a
 		where 1=1
 		<if test="busilogictpId != null and busilogictpId != ''">
@@ -1265,18 +1485,24 @@
 			and busilogic_code = #{busilogicCode}
 		</if>
 		union all
-		select busilogic_id, busilogictp_id, busilogic_name, busilogic_code,
+		select busilogic_id, busilogictp_id, busilogic_name,
+		busilogic_code,
 		busilogic_view, busilogic_grid,
-		busilogic_desc, busilogic_path, busilogic_info, busilogic_version, version_desc,
+		busilogic_desc,
+		busilogic_path, busilogic_info, busilogic_version, version_desc,
 		created_by, creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic' AS libType,
+		creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'busilogic' AS libType,
 		(SELECT
-		IF((count(1) > 0), 'Y', 'N') FROM `mom_br_tb_busi_base_comp_rel` `r` WHERE
+		IF((count(1) > 0), 'Y',
+		'N') FROM `mom_br_tb_busi_base_comp_rel` `r` WHERE
 		(`r`.`source_id` =
 		`a`.`busilogic_id`)) AS `have_topo`
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_busilogic_busi t1
-		LEFT JOIN mom_br_tb_comp_busilogic_busi t2 ON (t1.busilogic_code =
+		FROM
+		mom_br_tb_comp_busilogic_busi t1
+		LEFT JOIN
+		mom_br_tb_comp_busilogic_busi t2 ON (t1.busilogic_code =
 		t2.busilogic_code AND
 		t2.busilogic_version > t1.busilogic_version)
 		WHERE t2.busilogic_version IS NULL) a
@@ -1304,17 +1530,24 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompBusilogic">
 		select * from (select busilogic_id, busilogictp_id, busilogic_name,
 		busilogic_code, busilogic_view,
-		busilogic_grid, busilogic_desc, busilogic_path, busilogic_info, busilogic_version,
-		version_desc, created_by,
-		creation_date, creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic'
+		busilogic_grid, busilogic_desc,
+		busilogic_path, busilogic_info, busilogic_version,
+		version_desc,
+		created_by,
+		creation_date, creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'busilogic'
 		AS libType
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_busilogic t1
-		LEFT JOIN mom_br_tb_comp_busilogic t2 ON (t1.busilogic_code =
+		FROM
+		mom_br_tb_comp_busilogic t1
+		LEFT JOIN mom_br_tb_comp_busilogic t2 ON
+		(t1.busilogic_code =
 		t2.busilogic_code AND
-		t2.busilogic_version > t1.busilogic_version)
+		t2.busilogic_version >
+		t1.busilogic_version)
 		WHERE t2.busilogic_version IS NULL) a
-		where (busilogic_name like '%${busilogicName}%' or busilogic_code like
+		where
+		(busilogic_name like '%${busilogicName}%' or busilogic_code like
 		'%${busilogicName}%')
 		<if test="busilogictpId != null and busilogictpId != ''">
 			and busilogictp_id in
@@ -1324,18 +1557,24 @@
 			</foreach>
 		</if>
 		union all
-		select busilogic_id, busilogictp_id, busilogic_name, busilogic_code,
+		select busilogic_id, busilogictp_id, busilogic_name,
+		busilogic_code,
 		busilogic_view, busilogic_grid,
-		busilogic_desc, busilogic_path, busilogic_info, busilogic_version, version_desc,
+		busilogic_desc,
+		busilogic_path, busilogic_info, busilogic_version, version_desc,
 		created_by, creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic' AS libType
+		creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'busilogic' AS libType
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_busilogic_busi t1
-		LEFT JOIN mom_br_tb_comp_busilogic_busi t2 ON (t1.busilogic_code =
+		FROM
+		mom_br_tb_comp_busilogic_busi t1
+		LEFT JOIN
+		mom_br_tb_comp_busilogic_busi t2 ON (t1.busilogic_code =
 		t2.busilogic_code AND
 		t2.busilogic_version > t1.busilogic_version)
 		WHERE t2.busilogic_version IS NULL) a
-		where (busilogic_name like '%${busilogicName}%' or busilogic_code like
+		where (busilogic_name like
+		'%${busilogicName}%' or busilogic_code like
 		'%${busilogicName}%')
 		<if test="busilogictpId != null and busilogictpId != ''">
 			and busilogictp_id in
@@ -1357,27 +1596,36 @@
 	<select id="selectCompBusilogicByCode"
 		parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompBusilogic">
-		select busilogic_id, busilogictp_id, busilogic_name, busilogic_code,
+		select busilogic_id, busilogictp_id, busilogic_name,
+		busilogic_code,
 		busilogic_view, busilogic_grid,
-		busilogic_desc, busilogic_path, busilogic_info, busilogic_version, version_desc,
+		busilogic_desc,
+		busilogic_path, busilogic_info, busilogic_version, version_desc,
 		created_by, creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic' AS libType
+		creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'busilogic' AS libType
 		from mom_br_tb_comp_busilogic
 		where busilogic_code = #{busilogicCode}
 		union all
-		select busilogic_id, busilogictp_id, busilogic_name, busilogic_code,
-		busilogic_view, busilogic_grid,
-		busilogic_desc, busilogic_path, busilogic_info, busilogic_version, version_desc,
+		select busilogic_id,
+		busilogictp_id, busilogic_name, busilogic_code,
+		busilogic_view,
+		busilogic_grid,
+		busilogic_desc, busilogic_path, busilogic_info,
+		busilogic_version, version_desc,
 		created_by, creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic' AS libType
+		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic'
+		AS libType
 		from mom_br_tb_comp_busilogic_busi
-		where busilogic_code = #{busilogicCode}
+		where busilogic_code =
+		#{busilogicCode}
 	</select>
 
 	<delete id="deleteCompBusilogic" parameterType="java.util.List">
 		DELETE t1, t2
 		FROM mom_br_tb_comp_busilogic t1
-		JOIN mom_br_tb_comp_busilogic_busi t2 ON t1.busilogic_id = t2.busilogic_id
+		JOIN
+		mom_br_tb_comp_busilogic_busi t2 ON t1.busilogic_id = t2.busilogic_id
 		where t2.busilogic_id in
 		<foreach collection="list" item="id" open="(" separator=","
 			close=")">
@@ -1388,9 +1636,11 @@
 	<update id="updateCompBusilogicNameAndDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_busilogic
-		set busilogic_name = #{busilogicName},
+		set busilogic_name =
+		#{busilogicName},
 		busilogic_desc = #{busilogicDesc},
-		last_edit_by = #{lastEditBy},
+		last_edit_by =
+		#{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
 		where busilogic_id = #{busilogicId}
@@ -1399,9 +1649,11 @@
 	<update id="updateCompBusilogicBusiNameAndDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_busilogic_busi
-		set busilogic_name = #{busilogicName},
+		set busilogic_name =
+		#{busilogicName},
 		busilogic_desc = #{busilogicDesc},
-		last_edit_by = #{lastEditBy},
+		last_edit_by =
+		#{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
 		where busilogic_id = #{busilogicId}
@@ -1410,7 +1662,8 @@
 	<update id="updateCompBusilogicName"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_busilogic
-		set busilogic_name = #{busilogicName},
+		set busilogic_name =
+		#{busilogicName},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1420,7 +1673,8 @@
 	<update id="updateCompBusilogicBusiName"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_busilogic_busi
-		set busilogic_name = #{busilogicName},
+		set busilogic_name =
+		#{busilogicName},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1430,7 +1684,8 @@
 	<update id="updateCompBusilogicDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_busilogic
-		set busilogic_desc = #{busilogicDesc},
+		set busilogic_desc =
+		#{busilogicDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1440,7 +1695,8 @@
 	<update id="updateCompBusilogicBusiDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_busilogic_busi
-		set busilogic_desc = #{busilogicDesc},
+		set busilogic_desc =
+		#{busilogicDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1449,37 +1705,50 @@
 
 	<select id="getBusilogicCodeByBusilogicId"
 		parameterType="java.lang.String" resultType="java.lang.String">
-		select busilogic_code from mom_br_tb_comp_busilogic where busilogic_id =
+		select busilogic_code from
+		mom_br_tb_comp_busilogic where busilogic_id =
 		#{busilogicId}
 		union all
-		select busilogic_code from mom_br_tb_comp_busilogic_busi where busilogic_id
+		select busilogic_code from mom_br_tb_comp_busilogic_busi where
+		busilogic_id
 		= #{busilogicId}
 	</select>
 
 	<select id="selectCompBusilogicMaxVersionByCode"
 		parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompBusilogic">
-		select busilogic_id, busilogictp_id, busilogic_name, busilogic_code,
+		select busilogic_id, busilogictp_id, busilogic_name,
+		busilogic_code,
 		busilogic_view, busilogic_grid,
-		busilogic_desc, busilogic_path, busilogic_info, busilogic_version, version_desc,
+		busilogic_desc,
+		busilogic_path, busilogic_info, busilogic_version, version_desc,
 		created_by, creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic' AS libType
+		creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'busilogic' AS libType
 		from mom_br_tb_comp_busilogic
 		where busilogic_code = #{busilogicCode}
 		and busilogic_version =
-		(select max(busilogic_version) from mom_br_tb_comp_busilogic where
+		(select
+		max(busilogic_version) from mom_br_tb_comp_busilogic where
 		busilogic_code = #{busilogicCode})
 		union all
-		select busilogic_id, busilogictp_id, busilogic_name, busilogic_code,
-		busilogic_view, busilogic_grid,
-		busilogic_desc, busilogic_path, busilogic_info, busilogic_version, version_desc,
+		select busilogic_id,
+		busilogictp_id, busilogic_name, busilogic_code,
+		busilogic_view,
+		busilogic_grid,
+		busilogic_desc, busilogic_path, busilogic_info,
+		busilogic_version, version_desc,
 		created_by, creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic' AS libType
+		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'busilogic'
+		AS libType
 		from mom_br_tb_comp_busilogic_busi
-		where busilogic_code = #{busilogicCode}
+		where busilogic_code =
+		#{busilogicCode}
 		and busilogic_version =
-		(select max(busilogic_version) from mom_br_tb_comp_busilogic_busi where
-		busilogic_code = #{busilogicCode})
+		(select max(busilogic_version)
+		from mom_br_tb_comp_busilogic_busi where
+		busilogic_code =
+		#{busilogicCode})
 	</select>
 
 	<select id="selectBusilogicPathById"
@@ -1491,7 +1760,8 @@
 			#{id}
 		</foreach>
 		union all
-		select busilogic_path from mom_br_tb_comp_busilogic_busi where busilogic_id
+		select busilogic_path from mom_br_tb_comp_busilogic_busi
+		where busilogic_id
 		in
 		<foreach collection="list" item="id" open="(" separator=","
 			close=")">
@@ -1508,14 +1778,16 @@
 		from mom_br_tb_comp_busilogic a,
 		mom_br_tb_busi_base_comp_rel b,
 		mom_br_tb_comp_busilogic_busi c
-		where c.busilogic_id = #{compBusilogicId}
+		where
+		c.busilogic_id = #{compBusilogicId}
 		and b.source_id = c.busilogic_id
 		and a.busilogic_id = b.target_id
 		union all
 		select busilogic_id as id,
 		busilogic_name as label,
 		'component_blogic' as `type`
-		from mom_br_tb_comp_busilogic_busi
+		from
+		mom_br_tb_comp_busilogic_busi
 		where busilogic_id = #{compBusilogicId}
 	</select>
 
@@ -1566,11 +1838,13 @@
 		</foreach>
 	</insert>
 	<select id="selectServTypeCount" resultType="java.util.Map">
-		select servtp_id, sum(count) as count
+		select servtp_id,
+		sum(count) as count
 		from (select servtp_id, count(servtp_id) as count
 		from (SELECT t1.*
 		FROM mom_br_tb_comp_serv t1
-		LEFT JOIN mom_br_tb_comp_serv t2 ON (t1.serv_code = t2.serv_code AND
+		LEFT JOIN
+		mom_br_tb_comp_serv t2 ON (t1.serv_code = t2.serv_code AND
 		t2.serv_version > t1.serv_version)
 		WHERE t2.serv_version IS NULL) a
 		group by servtp_id
@@ -1578,7 +1852,8 @@
 		select servtp_id, count(servtp_id) as count
 		from (SELECT t1.*
 		FROM mom_br_tb_comp_serv_busi t1
-		LEFT JOIN mom_br_tb_comp_serv_busi t2 ON (t1.serv_code = t2.serv_code AND
+		LEFT JOIN
+		mom_br_tb_comp_serv_busi t2 ON (t1.serv_code = t2.serv_code AND
 		t2.serv_version > t1.serv_version)
 		WHERE t2.serv_version IS NULL) a
 		group by servtp_id) b
@@ -1615,16 +1890,22 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompServ">
 		select * from (select serv_id, servtp_id, serv_name, serv_code,
 		serv_view,
-		serv_arg, serv_ret, serv_desc, serv_path, serv_info, serv_version,
+		serv_arg, serv_ret, serv_desc, serv_path, serv_info,
+		serv_version,
 		version_desc, created_by,
-		creation_date, creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'servcomp'
-		AS libType, (SELECT
-		IF((count(1) > 0), 'Y', 'N') FROM `mom_br_tb_busi_base_comp_rel` `r` WHERE
+		creation_date, creation_ip,
+		last_edit_by, last_edit_date, last_edit_ip, 'servcomp'
+		AS libType,
+		(SELECT
+		IF((count(1) > 0), 'Y', 'N') FROM
+		`mom_br_tb_busi_base_comp_rel` `r` WHERE
 		(`r`.`source_id` =
 		`a`.`serv_id`)) AS `have_topo`
 		from (SELECT t1.*
-		FROM mom_br_tb_comp_serv t1
-		LEFT JOIN mom_br_tb_comp_serv t2 ON (t1.serv_code = t2.serv_code AND
+		FROM
+		mom_br_tb_comp_serv t1
+		LEFT JOIN mom_br_tb_comp_serv t2 ON
+		(t1.serv_code = t2.serv_code AND
 		t2.serv_version > t1.serv_version)
 		WHERE t2.serv_version IS NULL) a
 		where 1=1
@@ -1639,18 +1920,23 @@
 			and serv_code = #{servCode}
 		</if>
 		union all
-		select serv_id, servtp_id, serv_name, serv_code, serv_view, serv_arg,
+		select serv_id, servtp_id, serv_name, serv_code, serv_view,
+		serv_arg,
 		serv_ret,
-		serv_desc, serv_path, serv_info, serv_version, version_desc, created_by,
+		serv_desc, serv_path, serv_info, serv_version,
+		version_desc, created_by,
 		creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'servcomp' AS libType,
+		creation_ip, last_edit_by,
+		last_edit_date, last_edit_ip, 'servcomp' AS libType,
 		(SELECT
-		IF((count(1) > 0), 'Y', 'N') FROM `mom_br_tb_busi_base_comp_rel` `r` WHERE
+		IF((count(1) > 0), 'Y', 'N') FROM `mom_br_tb_busi_base_comp_rel` `r`
+		WHERE
 		(`r`.`source_id` =
 		`a`.`serv_id`)) AS `have_topo`
 		from (SELECT t1.*
 		FROM mom_br_tb_comp_serv_busi t1
-		LEFT JOIN mom_br_tb_comp_serv_busi t2 ON (t1.serv_code = t2.serv_code AND
+		LEFT JOIN mom_br_tb_comp_serv_busi t2
+		ON (t1.serv_code = t2.serv_code AND
 		t2.serv_version > t1.serv_version)
 		WHERE t2.serv_version IS NULL) a
 		where 1=1
@@ -1677,15 +1963,21 @@
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompServ">
 		select * from (select serv_id, servtp_id, serv_name, serv_code,
 		serv_view, serv_arg, serv_ret,
-		serv_desc, serv_path, serv_info, serv_version, version_desc, created_by,
+		serv_desc, serv_path, serv_info,
+		serv_version, version_desc, created_by,
 		creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'servcomp' AS libType
-		from (SELECT t1.*
+		creation_ip,
+		last_edit_by, last_edit_date, last_edit_ip, 'servcomp' AS libType
+		from
+		(SELECT t1.*
 		FROM mom_br_tb_comp_serv t1
-		LEFT JOIN mom_br_tb_comp_serv t2 ON (t1.serv_code = t2.serv_code AND
-		t2.serv_version > t1.serv_version)
+		LEFT JOIN mom_br_tb_comp_serv
+		t2 ON (t1.serv_code = t2.serv_code AND
+		t2.serv_version >
+		t1.serv_version)
 		WHERE t2.serv_version IS NULL) a
-		where (serv_name like '%${servName}%' or serv_code like '%${servName}%')
+		where (serv_name like
+		'%${servName}%' or serv_code like '%${servName}%')
 		<if test="servtpId != null and servtpId != ''">
 			and servtp_id in
 			<foreach collection="servtpId" item="id" open="("
@@ -1694,17 +1986,22 @@
 			</foreach>
 		</if>
 		union all
-		select serv_id, servtp_id, serv_name, serv_code, serv_view, serv_arg,
+		select serv_id, servtp_id, serv_name, serv_code, serv_view,
+		serv_arg,
 		serv_ret,
-		serv_desc, serv_path, serv_info, serv_version, version_desc, created_by,
+		serv_desc, serv_path, serv_info, serv_version,
+		version_desc, created_by,
 		creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'servcomp' AS libType
+		creation_ip, last_edit_by,
+		last_edit_date, last_edit_ip, 'servcomp' AS libType
 		from (SELECT t1.*
 		FROM mom_br_tb_comp_serv_busi t1
-		LEFT JOIN mom_br_tb_comp_serv_busi t2 ON (t1.serv_code = t2.serv_code AND
+		LEFT JOIN mom_br_tb_comp_serv_busi t2
+		ON (t1.serv_code = t2.serv_code AND
 		t2.serv_version > t1.serv_version)
 		WHERE t2.serv_version IS NULL) a
-		where (serv_name like '%${servName}%' or serv_code like '%${servName}%')
+		where (serv_name like '%${servName}%'
+		or serv_code like '%${servName}%')
 		<if test="servtpId != null and servtpId != ''">
 			and servtp_id in
 			<foreach collection="servtpId" item="id" open="("
@@ -1725,27 +2022,36 @@
 	<select id="selectCompServByCode"
 		parameterType="java.lang.String"
 		resultType="com.sunsheen.mom.base.source.pojo.entity.CompServ">
-		select serv_id, servtp_id, serv_name, serv_code, serv_view, serv_arg,
+		select serv_id, servtp_id, serv_name, serv_code, serv_view,
+		serv_arg,
 		serv_ret,
-		serv_desc, serv_path, serv_info, serv_version, version_desc, created_by,
+		serv_desc, serv_path, serv_info, serv_version,
+		version_desc, created_by,
 		creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'servcomp' AS libType
-		from mom_br_tb_comp_serv
+		creation_ip, last_edit_by,
+		last_edit_date, last_edit_ip, 'servcomp' AS libType
+		from
+		mom_br_tb_comp_serv
 		where serv_code = #{servCode}
 		union all
-		select serv_id, servtp_id, serv_name, serv_code, serv_view, serv_arg,
+		select
+		serv_id, servtp_id, serv_name, serv_code, serv_view, serv_arg,
 		serv_ret,
-		serv_desc, serv_path, serv_info, serv_version, version_desc, created_by,
+		serv_desc, serv_path, serv_info, serv_version, version_desc,
+		created_by,
 		creation_date,
-		creation_ip, last_edit_by, last_edit_date, last_edit_ip, 'servcomp' AS libType
+		creation_ip, last_edit_by, last_edit_date,
+		last_edit_ip, 'servcomp' AS libType
 		from mom_br_tb_comp_serv_busi
-		where serv_code = #{servCode}
+		where
+		serv_code = #{servCode}
 	</select>
 
 	<delete id="deleteCompServ" parameterType="java.util.List">
 		DELETE t1, t2
 		FROM mom_br_tb_comp_serv t1
-		JOIN mom_br_tb_comp_serv_busi t2 ON t1.serv_id = t2.serv_id
+		JOIN mom_br_tb_comp_serv_busi
+		t2 ON t1.serv_id = t2.serv_id
 		where t1.serv_id in
 		<foreach collection="list" item="id" open="(" separator=","
 			close=")">
@@ -1759,7 +2065,8 @@
 		set serv_name = #{servName},
 		serv_desc = #{servDesc},
 		last_edit_by = #{lastEditBy},
-		last_edit_date = now(),
+		last_edit_date =
+		now(),
 		last_edit_ip = #{lastEditIp}
 		where serv_id = #{servId}
 	</update>
@@ -1767,18 +2074,22 @@
 	<update id="updateCompServBusiNameAndDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_serv_busi
-		set serv_name = #{servName},
+		set serv_name =
+		#{servName},
 		serv_desc = #{servDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
-		where serv_id = #{servId}
+		where serv_id =
+		#{servId}
 	</update>
 
 	<update id="updateCompServName" parameterType="java.util.Map">
-		update mom_br_tb_comp_serv
+		update
+		mom_br_tb_comp_serv
 		set serv_name = #{servName},
-		last_edit_by = #{lastEditBy},
+		last_edit_by =
+		#{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
 		where serv_id = #{servId}
@@ -1787,7 +2098,8 @@
 	<update id="updateCompServBusiName"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_serv_busi
-		set serv_name = #{servName},
+		set serv_name =
+		#{servName},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1795,9 +2107,11 @@
 	</update>
 
 	<update id="updateCompServDesc" parameterType="java.util.Map">
-		update mom_br_tb_comp_serv
+		update
+		mom_br_tb_comp_serv
 		set serv_desc = #{servDesc},
-		last_edit_by = #{lastEditBy},
+		last_edit_by =
+		#{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
 		where serv_id = #{servId}
@@ -1806,7 +2120,8 @@
 	<update id="updateCompServBusiDesc"
 		parameterType="java.util.Map">
 		update mom_br_tb_comp_serv_busi
-		set serv_desc = #{servDesc},
+		set serv_desc =
+		#{servDesc},
 		last_edit_by = #{lastEditBy},
 		last_edit_date = now(),
 		last_edit_ip = #{lastEditIp}
@@ -1815,7 +2130,8 @@
 	<update id="updateCompServMaxVersion"
 		parameterType="com.sunsheen.mom.base.source.pojo.entity.CompServ">
 		update
-		mom_br_tb_comp_serv a,(select max(serv_version) as serv_version from mom_br_tb_comp_serv
+		mom_br_tb_comp_serv a,(select max(serv_version) as
+		serv_version from mom_br_tb_comp_serv
 		where serv_code=#{servCode}) b
 		set
 		a.serv_name=#{servName},
@@ -1835,9 +2151,11 @@
 
 	<select id="getServCodeByServId"
 		parameterType="java.lang.String" resultType="java.lang.String">
-		select serv_code from mom_br_tb_comp_serv where serv_id = #{servId}
+		select serv_code from
+		mom_br_tb_comp_serv where serv_id = #{servId}
 		union all
-		select serv_code from mom_br_tb_comp_serv_busi where serv_id = #{servId}
+		select serv_code
+		from mom_br_tb_comp_serv_busi where serv_id = #{servId}
 	</select>
 
 	<select id="selectCompServMaxVersionByCode"
@@ -1862,7 +2180,8 @@
 		last_edit_date,
 		last_edit_ip,
 		'servcomp' AS libType
-		from mom_br_tb_comp_serv
+		from
+		mom_br_tb_comp_serv
 		where serv_code = #{servCode}
 		and serv_version =
 		(select max(serv_version) from mom_br_tb_comp_serv where serv_code =
@@ -1887,10 +2206,13 @@
 		last_edit_date,
 		last_edit_ip,
 		'servcomp' AS libType
-		from mom_br_tb_comp_serv_busi
+		from
+		mom_br_tb_comp_serv_busi
 		where serv_code = #{servCode}
-		and serv_version =
-		(select max(serv_version) from mom_br_tb_comp_serv_busi where serv_code =
+		and serv_version
+		=
+		(select max(serv_version) from mom_br_tb_comp_serv_busi where
+		serv_code =
 		#{servCode})
 	</select>
 
@@ -1902,7 +2224,8 @@
 			#{id}
 		</foreach>
 		union all
-		select serv_path from mom_br_tb_comp_serv_busi where serv_id in
+		select serv_path from mom_br_tb_comp_serv_busi where serv_id
+		in
 		<foreach collection="list" item="id" open="(" separator=","
 			close=")">
 			#{id}
@@ -1918,15 +2241,18 @@
 		from mom_br_tb_comp_serv a,
 		mom_br_tb_busi_base_comp_rel b,
 		mom_br_tb_comp_serv_busi c
-		where c.serv_id = #{compServId}
+		where
+		c.serv_id = #{compServId}
 		and b.source_id = c.serv_id
-		and a.serv_id = b.target_id
+		and a.serv_id =
+		b.target_id
 		union all
 		select serv_id as id,
 		serv_name as label,
 		'component_serv' as `type`
 		from mom_br_tb_comp_serv_busi
-		where serv_id = #{compServId}
+		where serv_id =
+		#{compServId}
 		union all
 		select b.busi_id as id,
 		b.busi_name as label,
@@ -1942,9 +2268,11 @@
 		from mom_br_tb_svcp_bslg_rel a,
 		mom_br_tb_bslg_blcp_rel b,
 		mom_br_tb_comp_busilogic_busi c
-		where c.busilogic_id = b.blcp_id
+		where
+		c.busilogic_id = b.blcp_id
 		and b.bslg_id = a.bslg_id
-		and a.svcp_id = #{compServId}
+		and a.svcp_id =
+		#{compServId}
 	</select>
 
 	<select id="getCompServTopologyEdges"
@@ -1955,7 +2283,8 @@
 		'' as `type`
 		from mom_br_tb_busi_base_comp_rel
 		where source_id = #{compServId}
-		union all
+		union
+		all
 		select svcp_id as source,
 		bslg_id as target,
 		'scomp_blogic' as `type`
@@ -1964,10 +2293,12 @@
 		union all
 		select b.bslg_id as source,
 		b.blcp_id as target,
-		'blogic_blcomp' as `type`
+		'blogic_blcomp' as
+		`type`
 		from mom_br_tb_svcp_bslg_rel a,
 		mom_br_tb_bslg_blcp_rel b
-		where svcp_id = #{compServId}
+		where
+		svcp_id = #{compServId}
 		and a.bslg_id = b.bslg_id
 	</select>
 
