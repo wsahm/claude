@@ -13,4 +13,6 @@ public interface PageFlowService {
     Restful save(PageFlowDto pageFlowDto);
 
     Restful delete(String projectName, String code);
+
+    Restful copy(PageFlowDto pageFlowDto);
 }

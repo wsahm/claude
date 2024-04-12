@@ -44,4 +44,10 @@ public class PageFlowController {
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageFlowService.delete(projectName, code);
     }
+
+    @Operation(summary = "复制页面逻辑流")
+    @PostMapping("copy")
+    public Restful copy(PageFlowDto pageFlowDto) {
+        return pageFlowService.copy(pageFlowDto);
+    }
 }

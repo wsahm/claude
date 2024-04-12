@@ -1,7 +1,6 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -12,15 +11,14 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -149,7 +147,7 @@ public class PageServiceImpl implements PageService {
         String code = pageDto.getCode();
         String sourcePageUnitCode = OmlUtil.findBelong(rootPath, projectName, code);
         String sourcePageSceneCode = OmlUtil.findBelong(rootPath, projectName, sourcePageUnitCode);
-        PageDto.CopyTarget copyTarget = pageDto.getCopyTarget();
+        CopyTargetDto copyTarget = pageDto.getCopyTarget();
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
         Path sourcePage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
@@ -172,7 +170,7 @@ public class PageServiceImpl implements PageService {
             List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
             for (PageCompMetadata pcm : pageCompMetadata) {
                 List<String> pageFlows = pcm.getReference().getPageFlow();
-                List<String> newPageFlows = copyPageFlow(rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+                List<String> newPageFlows = TransformUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
                 pcm.getReference().setPageFlow(newPageFlows);
             }
         }
@@ -180,7 +178,7 @@ public class PageServiceImpl implements PageService {
         FileUtil.writeString(pageMetadata, targetPage);
         //写入oml文件
         OmlUtil.add(rootPath, projectName, targetCode, pageMetadata.getMeta().getName(), unitCode);
-        return Restful.builder().msg("复制成功").build();
+        return Restful.builder().msg("页面复制成功").build();
     }
 
     @Override
@@ -211,46 +209,6 @@ public class PageServiceImpl implements PageService {
         // 删除iam权限
         delIamPermission(code);
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
-    }
-
-    /**
-     * 复制页面逻辑流
-     *
-     * @return
-     */
-    private List<String> copyPageFlow(String rootPath, String projectName, String sourceParentPath, String targetParentPath, List<String> flow) {
-        if (CollUtil.isEmpty(flow)) {
-            return new ArrayList<>();
-        }
-        List<String> newFlowCode = new ArrayList<>();
-        for (String s : flow) {
-            Path sourcePageFlow = Paths.get(sourceParentPath, s + ProjectConstants.SUFFIX_PFLO_INFO);
-            String newPageFlowCode = pageFlowCodeStrategy.getCode();
-            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + ProjectConstants.SUFFIX_PFLO_INFO);
-            try {
-                targetPageFlow.toFile().createNewFile();
-                FileUtil.copy(sourcePageFlow, targetPageFlow);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
-            pageFlowMetadata.getMeta().setCode(newPageFlowCode);
-            pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
-            List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
-            pageFlowMetadata.getSource().setPageFlows(copyPageFlow(rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
-            //更新数据,并写入文件
-            FileUtil.writeString(pageFlowMetadata, targetPageFlow);
-            //写入关系到oml;
-            List<PageFlowCompMetadata> pageFlowCompMetadataList = pageFlowMetadata.getComponent();
-            Set<String> service = new HashSet<>();
-            for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
-                service.addAll(plcm.getReference().getService());
-            }
-            //将逻辑流加入oml内
-            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(), OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
-            newFlowCode.add(newPageFlowCode);
-        }
-        return newFlowCode;
     }
 
     private void addIamPermission(String projectName, String pageCode, String pageName) {
