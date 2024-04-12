@@ -186,22 +186,13 @@ public class SceneServiceImpl implements SceneService {
                 meta.setName(sceneDto.getName());
             }
             meta.setDescribe(sceneDto.getDescribe());
-
             //物质编码更改后,同步更新oml文件和其关联文件
             updRelevance(projectName, code, newCode, reference.getBelong());
-
             //从基础资源库加载场景
             flowSource(sceneFlowMetadata, projectName, newCode);
-
-            //通知任务面板
-            sendTask(projectName, sceneMetadata.getSource());
-
-            //添加hkdas虚服务
-            addDasService(projectName, sceneMetadata.getSource());
-            // 如果物质编码更新了,那么同步更新iam权限组
-            if (!newCode.equals(code)) {
-                updIamPermissionGroupCode(projectName, code, newCode);
-            }
+            //通知其他应用
+            notificationService(projectName, newCode, code, sceneMetadata.getSource());
+            //回写场景文件内容
             FileUtil.writeString(JSON.toJSONString(sceneMetadata), path, CharsetUtil.CHARSET_UTF_8);
             //重载oml
             OmlUtil.buildOml(applicationContext, rootPath, projectName);
@@ -211,6 +202,20 @@ public class SceneServiceImpl implements SceneService {
             FileUtil.writeString(text, path, CharsetUtil.CHARSET_UTF_8);
             e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
+        }
+    }
+
+    /**
+     * 通知其他服务
+     */
+    private void notificationService(String projectName, String newCode, String code, SceneMetadata.Source source) {
+        //通知任务面板
+        sendTask(projectName, source);
+        //添加hkdas虚服务
+        addDasService(projectName, source);
+        if (!newCode.equals(code)) {
+            // 如果物质编码更新了,那么同步更新iam权限组
+            updIamPermissionGroupCode(projectName, code, newCode);
         }
     }
 
@@ -241,6 +246,7 @@ public class SceneServiceImpl implements SceneService {
         List<BaseSourceDownload> bsd = compileStrategy.downBaseSource(baseSourceDownloads);
         //加载场景
         compileStrategy.loadScene(bsd, projectName);
+        //构建场景元数据
         compileStrategy.buildMeta(bsd, projectName, newCode);
     }
 

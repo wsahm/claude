@@ -15,6 +15,13 @@ import java.util.Map;
 public class StrTest {
 
     @Test
+    public void sub1() {
+        String pageComponentCode = "21212.21212_1.0.0";
+        pageComponentCode = pageComponentCode.substring(0, pageComponentCode.indexOf("_"));
+        System.out.println(pageComponentCode);
+    }
+
+    @Test
     public void replace() {
         String aaa = "";
         aaa = aaa.replaceAll("//", "");

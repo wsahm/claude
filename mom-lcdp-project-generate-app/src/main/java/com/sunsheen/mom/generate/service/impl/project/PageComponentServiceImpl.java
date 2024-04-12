@@ -146,10 +146,9 @@ public class PageComponentServiceImpl implements PageComponentService {
                     pageFlows.add(fileName.replace(ProjectConstants.SUFFIX_PFLO_INFO, ""));
                 }
             }
-            Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + ProjectConstants.SUFFIX_PCOM_INFO);
             Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO);
             //组装页面文件中的构建信息
-            buildPageComponent(page, pageComponentFile, pageComponentCode, pageFlows);
+            buildPageComponent(page, pageComponentTemp, pageComponentCode, pageFlows);
             return Restful.builder().msg("下载成功").data(pageFlows).build();
         } catch (Exception e) {
             throw new DownloadException("导入页面构件中的页面逻辑流失败", e);
@@ -162,7 +161,9 @@ public class PageComponentServiceImpl implements PageComponentService {
     /**
      * 组装页面文件中的构建信息
      */
-    private void buildPageComponent(Path pagePath, Path pageComponentFile, String pageComponentCode, List<String> pageFlows) {
+    private void buildPageComponent(Path pagePath, String pageComponentTemp, String pageComponentCode, List<String> pageFlows) {
+        pageComponentCode = pageComponentCode.substring(0, pageComponentCode.indexOf("_"));
+        Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + ProjectConstants.SUFFIX_PCOM_INFO);
         PageComponentsTreeMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageComponentsTreeMetadata.class);
         String componentName = component.getComponentName();
         //组装构件元数据
