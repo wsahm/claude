@@ -43,7 +43,8 @@ public class UserPurviewService {
         StringBuilder sb = new StringBuilder();
         //角色为空或为开发者
         if ((null != role && role.isEmpty()) || role.contains(TsRoleType.DEVELOPER.toString())) {
-            sb.append(TsRoleType.CREATED_BY.toString()+"=#{"+userIdField+"}");
+        	sb.append(" 1=1 and (");
+            sb.append(TsRoleType.CREATED_BY.toString()+"=#{"+userIdField+"}"  + " or created_by = 'developer')");
             return sb.toString();
         }
         //域库管理员

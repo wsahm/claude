@@ -30,7 +30,6 @@ public class ToDoListService {
         try {
             String role = purviewService.getRoleStrByUserId(userId);
             String initCond = purviewService.initToDoWhereCond(role, "userid");
-            initCond = initCond + " or created_by = 'developer'";
             //必须放在mapper调用上，PageHelper.statPage（page,pageSize）,这个配置一定要放在在你要分页的Mapper语句上
             List<ToDoList> toDoLists = toDoListMapper.getToDoList(initCond, userId, status);
             List<ToDoList> data = CollUtil.page(pageNum - 1, pageSize, toDoLists);
