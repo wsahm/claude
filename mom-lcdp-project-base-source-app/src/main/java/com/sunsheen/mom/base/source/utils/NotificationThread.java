@@ -1,20 +1,5 @@
 package com.sunsheen.mom.base.source.utils;
 
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
-import com.sunsheen.mom.base.source.pojo.entity.Email;
-import com.sunsheen.mom.base.source.pojo.entity.NotificationMessage;
-import com.sunsheen.mom.base.source.service.WebSocketServer;
-import io.minio.CloseableIterator;
-import io.minio.Result;
-import io.minio.messages.Event;
-import io.minio.messages.NotificationRecords;
-import jakarta.websocket.Session;
-import lombok.SneakyThrows;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.core.RedisTemplate;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -22,13 +7,27 @@ import java.io.OutputStream;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+
+import com.sunsheen.mom.base.source.config.CommonParameterCfg;
+import com.sunsheen.mom.base.source.pojo.entity.Email;
+import com.sunsheen.mom.base.source.pojo.entity.NotificationMessage;
+import com.sunsheen.mom.base.source.service.WebSocketServer;
+
+import io.minio.CloseableIterator;
+import io.minio.Result;
+import io.minio.messages.Event;
+import io.minio.messages.NotificationRecords;
+import jakarta.websocket.Session;
+import lombok.SneakyThrows;
+
 public class NotificationThread extends Thread {
     //当文件变更时，如用户不在线则消息临时存储到Redis后台中，当用户上线时再推送
     private RedisTemplate<String, LinkedBlockingQueue<NotificationMessage>> redisTemplate;
     //公共的配置文件参数
     private CommonParameterCfg commonParameterCfg;
-    //封装有工具类和实体的初始化方法
-    private UtilAndBeanFactory factory;
     //
 //    private FileUserRepository fileUserRepository;
     private String endpoint;
@@ -61,9 +60,7 @@ public class NotificationThread extends Thread {
         this.commonParameterCfg = commonParameterCfg;
     }
 
-    public void setUtilAndBeanFactory(UtilAndBeanFactory factory) {
-        this.factory = factory;
-    }
+
 //    public void setFileUserRepository(FileUserRepository fileUserRepository){
 //        this.fileUserRepository=fileUserRepository;
 //    }
@@ -71,7 +68,7 @@ public class NotificationThread extends Thread {
     @SneakyThrows
     public void run() {
         //每个存储桶添加监听事件
-        MinIOUtils minIOUtils = factory.gtMinIOUtilsInstance(endpoint, accessKey, secretKey);
+        MinIOUtils minIOUtils = MinIOUtils.getMinIoUtils(endpoint, accessKey, secretKey);
         logger.debug("当前线程为：thread" + currentThread().getId() + ",名称为：" + currentThread().getName() + "，存储桶名称：" + this.bucketName + " MinioUtils是否为空" + (minIOUtils == null));
         CloseableIterator<Result<NotificationRecords>> results = minIOUtils.listenBucketNotification(this.bucketName);
         logger.debug(String.format("存储桶{%s}的消息接收中...", this.bucketName));
@@ -128,7 +125,7 @@ public class NotificationThread extends Thread {
     private boolean sendNotificationMsgForMail(Event event, MinIOUtils minIOUtils, List<String> userEmails) {
         try {
             //邮件主体信息
-            Email email = factory.getEmailInstance();
+            Email email = new Email();
             email.setTos(userEmails.toArray(new String[0]));
             email.setSubject(String.format("【%S】内容变更提醒", event.objectName()));
             email.setContent("Event " + event.eventType() + " occurred at " + event.eventTime() + " for " + event.bucketName() + " user:" + event.userId() + "operated /" + event.objectName());
@@ -139,7 +136,7 @@ public class NotificationThread extends Thread {
             File file = File.createTempFile(fileName, fileName.substring(fileName.lastIndexOf(".")));
             inputStreamToFile(fis, file);
             //发送邮件
-            factory.gtMailUtilsInstance().enclosureEmail(email, file);
+            new MailUtils().enclosureEmail(email, file);
         } catch (Exception e) {
             e.printStackTrace();
             return false;

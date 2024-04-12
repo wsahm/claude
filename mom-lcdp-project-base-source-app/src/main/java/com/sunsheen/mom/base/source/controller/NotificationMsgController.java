@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.service.NotificationMsgService;
 
@@ -18,14 +17,11 @@ import com.sunsheen.mom.base.source.service.NotificationMsgService;
 @RequestMapping(path = "/notification")
 public class NotificationMsgController {
     @Autowired
-    private UtilAndBeanFactory factory;
-    @Autowired
     private NotificationMsgService notificationMsgService;
     @Autowired
     private RedisTemplate redisTemplate;
     @Autowired
     private CommonParameterCfg commonParameterCfg;
-    private Result result;
 
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/7/13 17:28
@@ -36,7 +32,7 @@ public class NotificationMsgController {
     @RequestMapping("/getMsgs")
     @UserLoginToken(required = false)
     public Result getMsgsByIsRead(@RequestParam("isRead") String isRead) {
-        result = factory.getResultInstance();
+    	Result result = new Result();
         try {
             result.setOk(notificationMsgService.getNotificationMsgsByIsRead(isRead));
         } catch (Exception e) {
@@ -54,7 +50,7 @@ public class NotificationMsgController {
     @RequestMapping("/editRead")
     @UserLoginToken(required = false)
     public Result setIsRead(@RequestParam("isRead") String isRead, String id) {
-        result = factory.getResultInstance();
+    	Result result = new Result();
         try {
             result.setOk(notificationMsgService.editNotificationRead(id, isRead));
         } catch (Exception e) {
@@ -72,7 +68,7 @@ public class NotificationMsgController {
     @RequestMapping("/clearKey")
     @UserLoginToken(required = false)
     public Result clearNotificationMsg(@RequestParam("bucketName") String bucketName) {
-        result = factory.getResultInstance();
+    	Result result = new Result();
         result.setOk(redisTemplate.opsForValue().getOperations().delete(commonParameterCfg.getWebsocketBackMessage() + bucketName));
         return result;
     }

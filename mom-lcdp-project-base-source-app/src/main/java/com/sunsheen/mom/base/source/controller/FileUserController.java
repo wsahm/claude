@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
-import com.sunsheen.mom.base.source.factory.UtilAndBeanFactory;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.FileUser;
 import com.sunsheen.mom.base.source.service.FileUserService;
@@ -18,9 +17,6 @@ import com.sunsheen.mom.base.source.service.FileUserService;
 public class FileUserController {
     @Autowired
     private FileUserService fileUserService;
-    @Autowired
-    private UtilAndBeanFactory factory;
-    private Result result;
 
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/7/13 17:28
@@ -31,7 +27,7 @@ public class FileUserController {
     @RequestMapping("/add")
     @UserLoginToken(required = false)
     public Result getMsgsByIsRead(@RequestBody FileUser fileUser) {
-        result = factory.getResultInstance();
+    	Result result = new Result();
         try {
             result.setOk(fileUserService.addFileUser(fileUser));
         } catch (Exception e) {
