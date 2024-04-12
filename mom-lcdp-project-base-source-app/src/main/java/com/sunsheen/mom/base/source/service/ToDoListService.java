@@ -33,6 +33,12 @@ public class ToDoListService {
             //必须放在mapper调用上，PageHelper.statPage（page,pageSize）,这个配置一定要放在在你要分页的Mapper语句上
             List<ToDoList> toDoLists = toDoListMapper.getToDoList(initCond, userId, status);
             List<ToDoList> data = CollUtil.page(pageNum - 1, pageSize, toDoLists);
+            // 返回最后一页
+            if (CollUtil.isEmpty(data) && CollUtil.isNotEmpty(toDoLists)) {
+            	int count = toDoLists.size();
+            	pageNum = count / pageSize + 1;
+            	data = CollUtil.page(pageNum - 1, pageSize, toDoLists);
+            }
             return Result.builder().data(data).total(toDoLists.size()).build();
         } catch (Exception e) {
             throw e;
