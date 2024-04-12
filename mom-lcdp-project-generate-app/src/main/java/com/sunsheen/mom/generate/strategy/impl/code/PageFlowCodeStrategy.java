@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 /**
  * 页面逻辑流的物质编码
  */
-@Service("page-flow")
+@Service(ProjectConstants.PAGE_FLOW)
 public class PageFlowCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL;

@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "页面管理")
+@Tag(name = "页面组件管理")
 @RestController
 @RequestMapping("page-component")
 @CheckHealth
@@ -26,10 +26,16 @@ public class PageComponentController {
         return pageComponentService.upload(pageComponentDto);
     }
 
-
     @Operation(summary = "业务组件清单")
     @GetMapping("get")
     public Restful get() {
         return pageComponentService.get();
+    }
+
+    @Operation(summary = "下载业务组件")
+    @GetMapping("download")
+    public Restful download(@RequestParam("projectName") String projectName, @RequestParam("pageCode") String pageCode,
+                            @RequestParam("pageComponentCode") String pageComponentCode) {
+        return pageComponentService.download(projectName, pageCode, pageComponentCode);
     }
 }

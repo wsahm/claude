@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 /**
  * 页面的物质编码
  */
-@Service("page")
+@Service(ProjectConstants.PAGE)
 public class PageCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = ProjectConstants.PAGE_CODE_PREFIX_PG;

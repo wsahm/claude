@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
 
 public interface PageFlowService {
 
@@ -10,7 +10,7 @@ public interface PageFlowService {
 
     Restful create(AddDto addDto);
 
-    Restful save(PageFlowSaveDto pageFlowSaveDto);
+    Restful save(PageFlowDto pageFlowDto);
 
     Restful delete(String projectName, String code);
 }

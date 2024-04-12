@@ -38,5 +38,7 @@ public class PageFlowMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetada
         private Map<String, Object> judgeIndex;
 
         private JsMethodMetadata jsMethod;
+
+        private List<String> pageFlows;
     }
 }

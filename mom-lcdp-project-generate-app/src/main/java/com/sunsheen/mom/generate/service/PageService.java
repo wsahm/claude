@@ -2,19 +2,21 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 
 public interface PageService {
 
     Restful get(String projectName, String code);
-    
+
     Restful getSystem(String projectName, String code);
-    
-    Restful saveSystem(PageSaveDto pageSaveDto);
+
+    Restful saveSystem(PageDto pageDto);
 
     Restful create(AddDto addDto);
 
-    Restful save(PageSaveDto pageSaveDto);
+    Restful save(PageDto pageDto);
+
+    Restful copy(PageDto pageDto);
 
     Restful delete(String projectName, String code);
 }

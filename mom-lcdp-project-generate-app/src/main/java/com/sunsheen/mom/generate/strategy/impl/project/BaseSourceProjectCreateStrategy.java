@@ -69,7 +69,6 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         ProjectBaseSourceMetadata projectBaseSourceMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSourceMetadata.class);
         String projectName = projectBaseSourceMetadata.getProjectName();
         // 下载所选择的基础资源
-//        List<BaseSourceDownload> baseSourceDownloads = downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
         List<BaseSourceDownload> baseSourceDownloads = compileStrategy.downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
         // 创建工程结构
         createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSourceMetadata);

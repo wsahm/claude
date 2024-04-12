@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
@@ -8,7 +9,6 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageFlowSaveDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
@@ -48,7 +48,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
-        PageFlowDto pageFlowDto = BeanUtil.copyProperties(pageFlowMetadata.getSource(), PageFlowDto.class);
+        PageFlowDto.PageFlowContentDto pageFlowDto = BeanUtil.copyProperties(pageFlowMetadata.getSource(), PageFlowDto.PageFlowContentDto.class);
         pageFlowDto.setOriginal(Optional.ofNullable(pageFlowMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         return Restful.builder().msg("页面逻辑流[" + code + "]查询成功").data(pageFlowDto).build();
     }
@@ -81,17 +81,17 @@ public class PageFlowServiceImpl implements PageFlowService {
     }
 
     @Override
-    public Restful save(PageFlowSaveDto pageFlowSaveDto) {
-        String projectName = pageFlowSaveDto.getProjectName();
-        String code = pageFlowSaveDto.getCode();
-        PageFlowDto pageFlowDto = pageFlowSaveDto.getPageFlowDto();
+    public Restful save(PageFlowDto pageFlowDto) {
+        String projectName = pageFlowDto.getProjectName();
+        String code = pageFlowDto.getCode();
+        PageFlowDto.PageFlowContentDto pageFlowContentDto = pageFlowDto.getPageFlowDto();
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
-        PageFlowMetadata.Source source = BeanUtil.copyProperties(pageFlowDto, PageFlowMetadata.Source.class);
+        PageFlowMetadata.Source source = BeanUtil.copyProperties(pageFlowContentDto, PageFlowMetadata.Source.class);
         pageFlowMetadata.setSource(source);
         //解析逻辑流构件关系
         PageFlowMetadata pfm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source));
@@ -102,8 +102,12 @@ public class PageFlowServiceImpl implements PageFlowService {
         for (PageFlowCompMetadata pfcm : pageFlowCompMetadataList) {
             service.addAll(Optional.ofNullable(pfcm.getReference().getService()).orElse(new ArrayList<>()));
         }
-        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, null, service);
-
+        List<String> pageFlows = pageFlowContentDto.getPageFlows();
+        Set<String> plSet = new HashSet<>();
+        if (CollUtil.isNotEmpty(pageFlows)) {
+            plSet.addAll(pageFlows);
+        }
+        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, plSet, service);
         FileUtil.writeString(JSON.toJSONString(pageFlowMetadata), file, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("页面逻辑流[" + code + "]保存成功").build();
     }
