@@ -107,20 +107,16 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
     }
 
     @Override
-    public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentCode) {
+    public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
             String code = baseSourceDownload.getSourceCode();
-            buildMeta(projectName, code, parentCode);
+            buildMeta(projectName, code);
         }
     }
 
-    private void buildMeta(String projectName, String code, String parentCode) {
+    private void buildMeta(String projectName, String code) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
-        if (StrUtil.isNotEmpty(parentCode)) {
-            //创建项目的时候导入的场景是不需要修改父级的,但是在场景开发页面导入场景是需要修改其父级的
-            sceneMetadata.getReference().setBelong(parentCode);
-        }
         //表示来源是基础资源库
         sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source()));
         sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());

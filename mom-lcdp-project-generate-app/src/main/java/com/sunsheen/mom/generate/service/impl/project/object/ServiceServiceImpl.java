@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project.object;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -117,15 +118,16 @@ public class ServiceServiceImpl implements ServiceService {
         serviceMetadata.setSource(source);
         FileUtil.writeString(JSON.toJSONString(serviceMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //更新场景对于接口对象的引用关系
-        List<String> parentCodes = new ArrayList<>();
-        String pc = parentCode;
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        do {
-            parentCodes.add(pc);
-            pc = referenceMap.get(pc).getBelong();
-        } while (pc.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
-        ProjectUtil.addSceneObject(code, serviceContent.getType(), rootPath, projectName, parentCodes);
+//        List<String> parentCodes = new ArrayList<>();
+//        String pc = parentCode;
+//        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+//        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+//        do {
+//            parentCodes.add(pc);
+//            pc = referenceMap.get(pc).getBelong();
+//        } while (pc.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
+//        ProjectUtil.addSceneObject(code, serviceContent.getType(), rootPath, projectName, parentCodes);
+        ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), serviceContent.getType(), parentCode, null);
         return Restful.builder().msg("新建服务接口成功").build();
     }
 

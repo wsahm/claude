@@ -18,7 +18,10 @@ import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.metadata.*;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
@@ -189,7 +192,11 @@ public class SceneServiceImpl implements SceneService {
             //物质编码更改后,同步更新oml文件和其关联文件
             updRelevance(projectName, code, newCode, reference.getBelong());
             //从基础资源库加载场景
-            flowSource(sceneFlowMetadata, projectName, newCode);
+            Map<String, FlowDataMetadata> flowDataMetadataMap = flowSource(sceneFlowMetadata, projectName, newCode);
+            for (String str : flowDataMetadataMap.keySet()) {
+                //将数据对象加入父级场景
+                ProjectUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getData(), null, str, null);
+            }
             //通知其他应用
             notificationService(projectName, newCode, code, sceneMetadata.getSource());
             //回写场景文件内容
@@ -222,7 +229,7 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 从基础资源库下载场景
      */
-    private void flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName, String newCode) {
+    private Map<String, FlowDataMetadata> flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName, String newCode) {
         Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
         List<BaseSourceDownload> baseSourceDownloads = new ArrayList<>();
         for (String key : nodeMap.keySet()) {
@@ -231,65 +238,48 @@ public class SceneServiceImpl implements SceneService {
             if (StrUtil.isNotEmpty(original) && OriginalEnums.base_source.name().equals(original)) {
                 //组装基础资源库下载数据
                 SceneFlowMetadata.Parameter parameter = node.getParameter();
+                String sceneCode = parameter.getCode();
+                File sceneFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode).toFile();
+                //如果已经存在,就不去下载
+                if (sceneFile.isDirectory() && sceneFile.exists()) {
+                    continue;
+                }
                 BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
                 baseSourceDownload.setId(parameter.getId());
-                baseSourceDownload.setSourceCode(parameter.getCode());
+                baseSourceDownload.setSourceCode(sceneCode);
                 baseSourceDownload.setSourceVersion(parameter.getVersion());
                 baseSourceDownload.setSourceType(parameter.getType());
                 baseSourceDownloads.add(baseSourceDownload);
             }
         }
         if (CollUtil.isEmpty(baseSourceDownloads)) {
-            return;
+            return new HashMap<>();
         }
         //下载基础资源
         List<BaseSourceDownload> bsd = compileStrategy.downBaseSource(baseSourceDownloads);
         //加载场景
         compileStrategy.loadScene(bsd, projectName);
         //构建场景元数据
-        compileStrategy.buildMeta(bsd, projectName, newCode);
-    }
-
-    /**
-     * 构件从基础资源库下载来的场景元数据(来源和直属域相关信息)
-     */
-    private void buildMetaAndSource(String projectName, String code, String parentCode) {
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
-        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
-        sceneMetadata.getReference().setBelong(parentCode);
-        //表示来源是基础资源库
-        sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source()));
-        sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-        FileUtil.writeString(sceneMetadata, path);
-        File[] files = FileUtil.ls(path.getParent());
-        for (File file : files) {
-            String fileName = file.getName();
-            if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && file.isDirectory()) {
-                Path dyPath = Paths.get(file.getPath(), fileName + ProjectConstants.SUFFIX_UNIT_INFO);
-                SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(dyPath, SceneUnitMetadata.class);
-                sceneUnitMetadata.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
-                sceneUnitMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-                FileUtil.writeString(sceneUnitMetadata, dyPath);
-                File[] dyFiles = FileUtil.ls(dyPath.getParent());
-                for (File dy : dyFiles) {
-                    String dyName = dy.getName();
-                    if (dyName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
-                        Path pagePath = Paths.get(dy.getPath());
-                        PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
-                        pageMetadata.setSource(Optional.ofNullable(pageMetadata.getSource()).orElse(new PageMetadata.Source()));
-                        pageMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-                        FileUtil.writeString(pageMetadata, pagePath);
-                    } else if (dyName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
-                        Path plPath = Paths.get(dy.getPath());
-                        PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(plPath, PageFlowMetadata.class);
-                        pageFlowMetadata.setSource(Optional.ofNullable(pageFlowMetadata.getSource()).orElse(new PageFlowMetadata.Source()));
-                        pageFlowMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-                        FileUtil.writeString(pageFlowMetadata, plPath);
-                    }
-                }
-            }
+        compileStrategy.buildMeta(bsd, projectName);
+        //搜索从基础资源库下载的场景中所拥有的数据对象
+        Map<String, FlowDataMetadata> result = new HashMap<>();
+        for (BaseSourceDownload baseSourceDownload : bsd) {
+            FlowDataMetadata fdm = new FlowDataMetadata();
+            String code = baseSourceDownload.getSourceCode();
+            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+            //修改其负级关系
+            sceneMetadata.getReference().setBelong(newCode);
+            //回写场景文件
+            FileUtil.writeString(sceneMetadata, path);
+            //场景开发导入的场景,需要将场景本身的数据对象同步至上级
+            FlowDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
+            CollUtil.addAllIfNotContains(fdm.getRole(), flowDataMetadata.getRole());
+            CollUtil.addAllIfNotContains(fdm.getService(), flowDataMetadata.getService());
+            CollUtil.addAllIfNotContains(fdm.getData(), flowDataMetadata.getData());
+            result.put(code, fdm);
         }
-
+        return result;
     }
 
     private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {

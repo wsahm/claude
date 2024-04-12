@@ -3,16 +3,17 @@ package com.sunsheen.mom.generate.utils;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 
@@ -25,13 +26,14 @@ import java.util.*;
 public class ProjectUtil {
 
     /**
-     * 向多场景单元里面添加属性
+     * 向场景里面添加属性
      *
      * @param code        要添加的对象属性物质编码
      * @param rootPath    工作空间绝对地址
      * @param projectName 工程名字
      * @param sceneCodes  场景的物质编码
      */
+    @Deprecated
     public static void addSceneObject(String code, String serviceType, String rootPath, String projectName, List<String> sceneCodes) {
         //判断是添加在场景还是场景单元
         int i = 0;
@@ -39,12 +41,11 @@ public class ProjectUtil {
         if (sceneCodes.get(0).startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             i = 1;
             //写入场景单元信息
-            writeUnit(code, serviceType, rootPath, projectName, sceneCodes.get(0));
+            writeUnit(CollUtil.newArrayList(code), serviceType, rootPath, projectName, sceneCodes.get(0));
         }
         for (; i < sceneCodes.size(); i++) {
             String sceneCode = sceneCodes.get(i);
-            File scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
 
             String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
@@ -83,6 +84,72 @@ public class ProjectUtil {
     }
 
 
+    /**
+     * 向场景和场景单元里面添加属性,如果物质编码相同,则不会添加
+     *
+     * @param rootPath    工作空间绝对地址
+     * @param projectName 工程名字
+     * @param objectCodes 要添加的对象属性物质编码
+     * @param serviceType 虚服务的类型
+     * @param parentCode  物质编码
+     * @param childCode   子集物质编码
+     */
+    public static void addSceneObject(String rootPath, String projectName, List<String> objectCodes, String serviceType, String parentCode, String childCode) {
+        if (!parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && !parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            return;
+        }
+        if (CollUtil.isEmpty(objectCodes)) {
+            return;
+        }
+        if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            //写入场景单元信息
+            writeUnit(objectCodes, serviceType, rootPath, projectName, parentCode);
+        } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            //场景处理
+            File scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
+            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+            if (sceneMetadata.getSource() == null) {
+                sceneMetadata.setSource(new SceneMetadata.Source());
+            }
+            SceneMetadata.Source se = sceneMetadata.getSource();
+
+            if (ObjectUtil.isEmpty(se.getObjectData())) {
+                se.setObjectData(new FlowDataMetadata());
+            }
+            for (String objectCode : objectCodes) {
+                if (objectCode.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+                    FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(objectCode, serviceType);
+                    CollUtil.addIfAbsent(se.getObjectData().getService(), s1);
+                } else if (objectCode.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+                    CollUtil.addIfAbsent(se.getObjectData().getData(), objectCode);
+                } else if (objectCode.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+                    CollUtil.addIfAbsent(se.getObjectData().getRole(), objectCode);
+                }
+            }
+            sceneMetadata.getReference().setObjectData(JSON.parseObject(JSON.toJSONString(se.getObjectData()), FlowDataMetadata.class));
+            //场景里面FlowData
+            if (StrUtil.isNotEmpty(childCode)) {
+                //修改flowData数据
+                if (ObjectUtil.isEmpty(se.getFlowData())) {
+                    se.setFlowData(new HashMap<>());
+                }
+                for (String objectCode : objectCodes) {
+                    se.getFlowData().computeIfAbsent(childCode, k -> new FlowDataMetadata());
+                    if (objectCode.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+                        CollUtil.addIfAbsent(se.getFlowData().get(childCode).getService(), new FlowDataMetadata.Service(objectCode, serviceType));
+                    } else if (objectCode.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+                        CollUtil.addIfAbsent(se.getFlowData().get(childCode).getData(), objectCode);
+                    } else if (objectCode.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+                        CollUtil.addIfAbsent(se.getFlowData().get(childCode).getRole(), objectCode);
+                    }
+                }
+            }
+            FileUtil.writeString(JSON.toJSONString(sceneMetadata), scene, CharsetUtil.CHARSET_UTF_8);
+        }
+        String belong = OmlUtil.findBelong(rootPath, projectName, parentCode);
+        addSceneObject(rootPath, projectName, objectCodes, serviceType, belong, parentCode);
+    }
 
     /**
      * 复制页面逻辑流
@@ -132,10 +199,9 @@ public class ProjectUtil {
     }
 
 
-    public static void writeUnit(String code, String serviceType, String rootPath, String projectName, String unitCode) {
+    public static void writeUnit(List<String> objectCodes, String serviceType, String rootPath, String projectName, String unitCode) {
         String pc = OmlUtil.findBelong(rootPath, projectName, unitCode);
-        File unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                pc, unitCode, unitCode + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        File unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, pc, unitCode, unitCode + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
         String text = FileUtil.readString(unit, CharsetUtil.CHARSET_UTF_8);
         SceneUnitMetadata unitMetadata = JSON.parseObject(text, SceneUnitMetadata.class);
         SceneUnitMetadata.Reference reference = unitMetadata.getReference();
@@ -144,13 +210,15 @@ public class ProjectUtil {
             objectData = new FlowDataMetadata();
             reference.setObjectData(objectData);
         }
-        if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-            FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(code, serviceType);
-            reference.getObjectData().getService().add(s1);
-        } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
-            reference.getObjectData().getData().add(code);
-        } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
-            reference.getObjectData().getRole().add(code);
+        for (String code : objectCodes) {
+            if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+                FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(code, serviceType);
+                reference.getObjectData().getService().add(s1);
+            } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+                reference.getObjectData().getData().add(code);
+            } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+                reference.getObjectData().getRole().add(code);
+            }
         }
         FileUtil.writeString(JSON.toJSONString(unitMetadata), unit, CharsetUtil.CHARSET_UTF_8);
     }
@@ -193,9 +261,7 @@ public class ProjectUtil {
             if (project.isFile()) {
                 continue;
             }
-            File dotProjectFile = Paths
-                    .get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
-                    .toFile();
+            File dotProjectFile = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
             if (dotProjectFile.exists()) {
                 String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
                 projects.add(JSON.parseObject(contents, BaseProjectMetadata.class));
@@ -235,8 +301,7 @@ public class ProjectUtil {
      * @param <T>
      */
     public static <T extends BaseProjectMetadata> void writeDotProject(String rootPath, T baseProject) {
-        Path path = Paths.get(rootPath, baseProject.getProjectName(), ProjectConstants.DOT_BUSINESS,
-                ProjectConstants.DOT_PROJECT);
+        Path path = Paths.get(rootPath, baseProject.getProjectName(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT);
         FileUtil.writeString(baseProject, path);
     }
 

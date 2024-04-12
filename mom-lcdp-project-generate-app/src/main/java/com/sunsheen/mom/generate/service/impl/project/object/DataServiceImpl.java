@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project.object;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -99,14 +100,16 @@ public class DataServiceImpl implements DataService {
         dataMetadata.setSource(source);
         FileUtil.writeString(JSON.toJSONString(dataMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //更新场景对于数据对象的引用关系
-        List<String> parentCodes = new ArrayList<>();
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        do {
-            parentCodes.add(parentCode);
-            parentCode = referenceMap.get(parentCode).getBelong();
-        } while (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
-        ProjectUtil.addSceneObject(code, null, rootPath, projectName, parentCodes);
+//        List<String> parentCodes = new ArrayList<>();
+//        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+//        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+//        do {
+//            parentCodes.add(parentCode);
+//            parentCode = referenceMap.get(parentCode).getBelong();
+//        } while (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ));
+//        ProjectUtil.addSceneObject(code, null, rootPath, projectName, parentCodes);
+        //更新场景对于数据对象的引用关系
+        ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), null, parentCode, null);
         return Restful.builder().msg("新建数据对象成功").build();
     }
 

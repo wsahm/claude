@@ -23,7 +23,7 @@ public interface CompileStrategy<T extends BaseMetadata> {
     default void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
     }
 
-    default void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentCode) {
+    default void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
 
     }
 

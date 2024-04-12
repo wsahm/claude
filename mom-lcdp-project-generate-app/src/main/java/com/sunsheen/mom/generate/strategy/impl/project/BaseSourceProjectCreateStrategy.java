@@ -75,7 +75,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         // 加载导入的场景
         compileStrategy.loadScene(baseSourceDownloads, projectName);
         //构建元数据
-        compileStrategy.buildMeta(baseSourceDownloads, projectName, null);
+        compileStrategy.buildMeta(baseSourceDownloads, projectName);
         // 将创建工程信息写入 ~/.business/.project文件下
         ProjectUtil.writeDotProject(rootPath, projectBaseSourceMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
