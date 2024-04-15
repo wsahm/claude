@@ -4,6 +4,7 @@ import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson2.JSON;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -28,7 +29,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
     public static <T> T readJsonToBean(File file, Class<T> tClass) {
         String text = readString(file, CharsetUtil.CHARSET_UTF_8);
-        return JSONUtil.toBean(text, tClass);
+        return JSON.parseObject(text, tClass);
     }
 
     public static <T> List<T> readJsonToList(Path path, Class<T> tClass) {

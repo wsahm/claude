@@ -150,16 +150,10 @@ public class PageServiceImpl implements PageService {
         CopyTargetDto copyTarget = pageDto.getCopyTarget();
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
-        Path sourcePage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
         String targetCode = pageCodeStrategy.getCode();
-        Path targetPage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
-        try {
-            targetPage.toFile().createNewFile();
-            //复制页面
-            FileUtil.copy(sourcePage, targetPage);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
+        FileUtil.copy(sourcePage, targetPage);
         //复制完成后,修改元数据
         PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
         pageMetadata.getMeta().setCode(targetCode);

@@ -47,7 +47,7 @@ public class PageController {
 
     @Operation(summary = "复制页面")
     @PostMapping("copy")
-    public Restful copy(PageDto pageDto) {
+    public Restful copy(@RequestBody PageDto pageDto) {
         return pageService.copy(pageDto);
     }
 
