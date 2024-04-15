@@ -13,6 +13,8 @@ public class Maven {
 
     private String artifactId;
 
+    private String description;
+
     private String version;
 
     private Long createTime;
