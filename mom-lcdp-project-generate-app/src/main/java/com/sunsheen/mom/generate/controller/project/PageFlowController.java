@@ -47,7 +47,7 @@ public class PageFlowController {
 
     @Operation(summary = "复制页面逻辑流")
     @PostMapping("copy")
-    public Restful copy(PageFlowDto pageFlowDto) {
+    public Restful copy(@RequestBody PageFlowDto pageFlowDto) {
         return pageFlowService.copy(pageFlowDto);
     }
 }

@@ -144,16 +144,11 @@ public class PageFlowServiceImpl implements PageFlowService {
         CopyTargetDto copyTarget = pageFlowDto.getCopyTarget();
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
-        Path sourcePage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourceSceneCode, sourceUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourceSceneCode, sourceUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO);
         String targetCode = pageFlowCodeStrategy.getCode();
-        Path targetPage = Paths.get(projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
-        try {
-            targetPage.toFile().createNewFile();
-            //复制页面逻辑流
-            FileUtil.copy(sourcePage, targetPage);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PFLO_INFO);
+        //复制页面逻辑流
+        FileUtil.copy(sourcePage, targetPage);
         PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPage, PageFlowMetadata.class);
         pageFlowMetadata.getMeta().setCode(targetCode);
         pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
