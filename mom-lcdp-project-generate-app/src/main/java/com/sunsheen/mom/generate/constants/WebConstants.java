@@ -14,5 +14,7 @@ public class WebConstants {
 	public static final String TODO_COMPONENT = "Todo";
 
 	public static final String TODO_IMPORT = "import " + TODO_COMPONENT + " from '@/pages/" + TODO_COMPONENT + "';";
+	
+	public static final String PAGE_VERSION_DEFAULT = "1.0.0";
 
 }

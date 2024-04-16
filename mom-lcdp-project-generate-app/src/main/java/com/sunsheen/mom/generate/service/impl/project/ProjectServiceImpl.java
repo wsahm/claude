@@ -369,9 +369,14 @@ public class ProjectServiceImpl implements ProjectService {
 				componentsTree.add(validPageComponetsTree);
 			}
 			// 这部分是公有数据
-			if (isFirst) {
-				result.put("version", pageSource.getVersion());
-				result.put("i18n", pageSource.getI18n());
+			if (isFirst ) {
+				// pageSource中值可能为空
+				String version = pageSource.getVersion();
+				if (CharSequenceUtil.isEmpty(version)) {
+					version = WebConstants.PAGE_VERSION_DEFAULT;
+				}
+				result.put("version", version);
+				result.put("i18n", new HashMap<>());
 				isFirst = false;
 			}
 		}
