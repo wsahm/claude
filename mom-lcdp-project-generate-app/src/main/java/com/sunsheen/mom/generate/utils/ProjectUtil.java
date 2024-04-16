@@ -7,6 +7,8 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
+import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
@@ -240,5 +242,59 @@ public class ProjectUtil {
         Path path = Paths.get(rootPath, baseProject.getProjectName(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT);
         FileUtil.writeString(baseProject, path);
     }
+
+    /**
+     * 根据物质编码,查找引用关系
+     *
+     * @param files
+     * @param code
+     * @return
+     */
+    public static TileViewDto findReference(File[] files, String code) {
+        TileViewDto tileViewDto = new TileViewDto();
+        for (File file : files) {
+            String fileName = file.getName();
+            if (file.isDirectory()) {
+                File[] bizFiles = FileUtil.ls(file.toPath());
+                TileViewDto tvd = findReference(bizFiles, code);
+                tileViewDto.getScene().addAll(tvd.getScene());
+                tileViewDto.getSceneUnit().addAll(tvd.getSceneUnit());
+            } else {
+                if (fileName.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && fileName.endsWith(ProjectConstants.SUFFIX_SCEN_INFO)) {
+                    SceneMetadata sceneMetadata = FileUtil.readJsonToBean(file, SceneMetadata.class);
+                    FlowDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
+                    if (ObjectUtil.isEmpty(flowDataMetadata)) {
+                        continue;
+                    }
+                    boolean flag1 = Optional.ofNullable(flowDataMetadata.getService()).orElse(new ArrayList<>()).stream().anyMatch(service -> code.equals(service.getCode()));
+                    boolean flag2 = Optional.ofNullable(flowDataMetadata.getData()).orElse(new ArrayList<>()).stream().anyMatch(code::equals);
+                    boolean flag3 = Optional.ofNullable(flowDataMetadata.getRole()).orElse(new ArrayList<>()).stream().anyMatch(code::equals);
+                    if (flag1 || flag2 || flag3) {
+                        ViewDto viewDto = new ViewDto();
+                        viewDto.setCode(sceneMetadata.getMeta().getCode());
+                        viewDto.setName(sceneMetadata.getMeta().getName());
+                        tileViewDto.getScene().add(viewDto);
+                    }
+                } else if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && fileName.endsWith(ProjectConstants.SUFFIX_UNIT_INFO)) {
+                    SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+                    FlowDataMetadata flowDataMetadata = sceneUnitMetadata.getReference().getObjectData();
+                    if (ObjectUtil.isEmpty(flowDataMetadata)) {
+                        continue;
+                    }
+                    boolean flag1 = Optional.ofNullable(flowDataMetadata.getService()).orElse(new ArrayList<>()).stream().anyMatch(service -> code.equals(service.getCode()));
+                    boolean flag2 = Optional.ofNullable(flowDataMetadata.getData()).orElse(new ArrayList<>()).stream().anyMatch(code::equals);
+                    boolean flag3 = Optional.ofNullable(flowDataMetadata.getRole()).orElse(new ArrayList<>()).stream().anyMatch(code::equals);
+                    if (flag1 || flag2 || flag3) {
+                        ViewDto viewDto = new ViewDto();
+                        viewDto.setCode(sceneUnitMetadata.getMeta().getCode());
+                        viewDto.setName(sceneUnitMetadata.getMeta().getName());
+                        tileViewDto.getScene().add(viewDto);
+                    }
+                }
+            }
+        }
+        return tileViewDto;
+    }
+
 
 }

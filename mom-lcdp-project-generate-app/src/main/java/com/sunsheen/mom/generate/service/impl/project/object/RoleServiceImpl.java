@@ -3,28 +3,28 @@ package com.sunsheen.mom.generate.service.impl.project.object;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.RoleService;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -46,33 +46,24 @@ public class RoleServiceImpl implements RoleService {
         List<String> roles = new ArrayList<>();
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            roles = Optional.ofNullable(sceneMetadata)
-                    .map(SceneMetadata::getSource)
-                    .map(SceneMetadata.Source::getFlowData)
-                    .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getRole();
-                    }).orElse(new ArrayList<>());
+            roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
+                return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getRole();
+            }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            roles = Optional.ofNullable(sceneMetadata)
-                    .map(SceneMetadata::getSource)
-                    .map(SceneMetadata.Source::getObjectData)
-                    .map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getRole();
-                    }).orElse(new ArrayList<>());
+            roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getObjectData).map(stringFlowDataMap -> {
+                return stringFlowDataMap.getRole();
+            }).orElse(new ArrayList<>());
         }
         codes.addAll(roles);
         List<RoleDto.RoleContent> roleContents = new ArrayList<>();
         for (String code : codes) {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             RoleMetadata roleMetadata = JSON.parseObject(text1, RoleMetadata.class);
             BaseMetadata.Meta meta = roleMetadata.getMeta();
@@ -128,5 +119,13 @@ public class RoleServiceImpl implements RoleService {
         roleMetadata.getMeta().setUpdateTime(DateUtil.current());
         FileUtil.writeString(JSON.toJSONString(roleMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("修改角色成功").build();
+    }
+
+    @Override
+    public Restful findReference(String projectName, String code) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
+        File[] bizFiles = FileUtil.ls(path);
+        TileViewDto tileViewDto = ProjectUtil.findReference(bizFiles, code);
+        return Restful.builder().msg("检索引用关系成功").data(tileViewDto).build();
     }
 }

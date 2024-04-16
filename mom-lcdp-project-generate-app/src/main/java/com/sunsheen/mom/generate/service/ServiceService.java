@@ -12,4 +12,6 @@ public interface ServiceService {
     Restful update(ServiceDto serviceSaveDto);
 
     Restful getDasService(String projectName);
+
+    Restful findReference(String projectName, String code);
 }

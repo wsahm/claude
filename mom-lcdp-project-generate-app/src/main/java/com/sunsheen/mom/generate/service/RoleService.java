@@ -11,4 +11,5 @@ public interface RoleService {
 
     Restful update(RoleDto roleSaveDto);
 
+    Restful findReference(String projectName, String code);
 }

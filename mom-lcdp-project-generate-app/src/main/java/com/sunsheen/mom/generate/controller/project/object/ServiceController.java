@@ -43,4 +43,10 @@ public class ServiceController {
     public Restful getDasService(@RequestParam(value = "projectName", required = false) String projectName) {
         return serviceService.getDasService(projectName);
     }
+
+    @Operation(summary = "查询此接口所有的关联关系")
+    @GetMapping("reference")
+    public Restful findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return serviceService.findReference(projectName, code);
+    }
 }

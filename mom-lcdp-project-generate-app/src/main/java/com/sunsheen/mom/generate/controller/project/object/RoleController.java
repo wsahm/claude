@@ -37,4 +37,10 @@ public class RoleController {
     public Restful update(@RequestBody RoleDto roleSaveDto) {
         return roleService.update(roleSaveDto);
     }
+
+    @Operation(summary = "查询此角色所有的关联关系")
+    @GetMapping("reference")
+    public Restful findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return roleService.findReference(projectName, code);
+    }
 }

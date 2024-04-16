@@ -14,6 +14,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
@@ -26,6 +27,7 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -170,6 +172,14 @@ public class ServiceServiceImpl implements ServiceService {
             return Restful.builder().msg("获取das服务成功").data(result).build();
         }
         return Restful.builder().code(Restful.CODE_ERROR).msg("获取das服务失败").build();
+    }
+
+    @Override
+    public Restful findReference(String projectName, String code) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
+        File[] bizFiles = com.sunsheen.mom.generate.utils.FileUtil.ls(path);
+        TileViewDto tileViewDto = ProjectUtil.findReference(bizFiles, code);
+        return Restful.builder().msg("检索引用关系成功").data(tileViewDto).build();
     }
 
     private boolean isDasApp(String appCode) {

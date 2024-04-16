@@ -3,22 +3,24 @@ package com.sunsheen.mom.generate.service.impl.project.object;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.service.DataService;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -123,9 +125,10 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful findReference(String projectName, String code) {
-
-
-        return null;
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
+        File[] bizFiles = FileUtil.ls(path);
+        TileViewDto tileViewDto = ProjectUtil.findReference(bizFiles, code);
+        return Restful.builder().msg("检索引用关系成功").data(tileViewDto).build();
     }
 
     @Override
@@ -134,5 +137,4 @@ public class DataServiceImpl implements DataService {
 
         return null;
     }
-
 }
