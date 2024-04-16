@@ -31,4 +31,8 @@ public class ManagerNodeCreateDto {
 	 * 密码
 	 */
 	private String password;
+	
+	private String appRepo;
+	
+	private String jdkLocation;
 }

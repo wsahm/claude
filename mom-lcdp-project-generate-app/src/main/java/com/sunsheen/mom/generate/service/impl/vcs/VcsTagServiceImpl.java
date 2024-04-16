@@ -109,6 +109,8 @@ public class VcsTagServiceImpl implements VcsTagService {
         formData.add("port", managerNodeCreateDto.getPort());
         formData.add("userName", managerNodeCreateDto.getUserName());
         formData.add("password", managerNodeCreateDto.getPassword());
+        formData.add("appRepo", managerNodeCreateDto.getAppRepo());
+        formData.add("jdkLocation", managerNodeCreateDto.getJdkLocation());
         String result = registryApi.addManageNode(formData, token, refreshToken).getBody();
         return Restful.builder().data(result).build();
     }
