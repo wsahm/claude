@@ -345,4 +345,13 @@ public class OmlUtil {
         }
         writeOml(omlMetadata, rootPath, projectName);
     }
+
+    public static void rename(String rootPath, String projectName, String code, String name) {
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        OmlMetadata.Reference reference = referenceMap.get(code);
+        reference.setName(name);
+        referenceMap.put(code, reference);
+        writeOml(omlMetadata, rootPath, projectName);
+    }
 }

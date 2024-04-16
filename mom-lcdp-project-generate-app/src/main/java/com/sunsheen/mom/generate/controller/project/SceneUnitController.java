@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
+import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,13 +41,19 @@ public class SceneUnitController {
 
     @Operation(summary = "保存场景单元")
     @PostMapping("save")
-    public Restful save(@RequestBody SceneUnitSaveDto sceneUnitSaveDto) {
-        return sceneUnitService.save(sceneUnitSaveDto);
+    public Restful save(@RequestBody SceneUnitDto sceneUnitDto) {
+        return sceneUnitService.save(sceneUnitDto);
     }
 
     @Operation(summary = "删除场景单元")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneUnitService.delete(projectName, code);
+    }
+
+    @Operation(summary = "场景重命名")
+    @PostMapping("/rename")
+    public Restful rename(@RequestBody SceneUnitDto sceneUnitDto) {
+        return sceneUnitService.rename(sceneUnitDto.getProjectName(), sceneUnitDto.getCode(), sceneUnitDto.getName());
     }
 }

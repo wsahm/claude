@@ -50,4 +50,11 @@ public class PageFlowController {
     public Restful copy(@RequestBody PageFlowDto pageFlowDto) {
         return pageFlowService.copy(pageFlowDto);
     }
+
+
+    @Operation(summary = "页面逻辑流重命名")
+    @PostMapping("/rename")
+    public Restful rename(@RequestBody PageFlowDto pageFlowDto) {
+        return pageFlowService.rename(pageFlowDto.getProjectName(), pageFlowDto.getCode(), pageFlowDto.getName());
+    }
 }

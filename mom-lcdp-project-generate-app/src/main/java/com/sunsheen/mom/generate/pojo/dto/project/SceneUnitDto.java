@@ -13,24 +13,42 @@ import java.util.Map;
 @NoArgsConstructor
 public class SceneUnitDto {
 
-    @Schema(title = "来源")
-    private String original;
-
-    @Schema(title = "物质编码")
+    @Schema(title = "场景code")
     private String code;
+
+    @Schema(title = "项目名")
+    private String projectName;
+
+    @Schema(title = "场景单元内容文件")
+    private SceneUnitContent sceneUnit;
 
     @Schema(title = "中文名称")
     private String name;
 
-    @Schema(title = "场景单元描述")
-    private String describe;
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class SceneUnitContent {
 
-    @Schema(title = "工作流数据")
-    private Map<String, Object> flow;
+        @Schema(title = "来源")
+        private String original;
 
-    @Schema(title = "主业务对象")
-    private Map<String, Object> mainBizObject;
+        @Schema(title = "物质编码")
+        private String code;
 
-    @Schema(title = "工作流数据")
-    private Map<String, FlowDataDto> flowData;
+        @Schema(title = "中文名称")
+        private String name;
+
+        @Schema(title = "场景单元描述")
+        private String describe;
+
+        @Schema(title = "工作流数据")
+        private Map<String, Object> flow;
+
+        @Schema(title = "主业务对象")
+        private Map<String, Object> mainBizObject;
+
+        @Schema(title = "工作流数据")
+        private Map<String, FlowDataDto> flowData;
+    }
 }

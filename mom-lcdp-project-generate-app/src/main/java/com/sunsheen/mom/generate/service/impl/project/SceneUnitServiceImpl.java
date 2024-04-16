@@ -12,7 +12,6 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
-import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitSaveDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
@@ -95,10 +94,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     }
 
     @Override
-    public Restful save(SceneUnitSaveDto sceneUnitSaveDto) {
-        String projectName = sceneUnitSaveDto.getProjectName();
-        String code = sceneUnitSaveDto.getCode();
-        SceneUnitDto sceneUnit = sceneUnitSaveDto.getSceneUnit();
+    public Restful save(SceneUnitDto sceneUnitDto) {
+        String projectName = sceneUnitDto.getProjectName();
+        String code = sceneUnitDto.getCode();
+        SceneUnitDto.SceneUnitContent sceneUnit = sceneUnitDto.getSceneUnit();
         String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
         String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
@@ -212,7 +211,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
-        SceneUnitDto unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.class);
+        SceneUnitDto.SceneUnitContent unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.SceneUnitContent.class);
         SceneUnitMetadata.Source source = unitMetadata.getSource();
         unitDto.setFlow(source.getFlow());
         unitDto.setMainBizObject(source.getMainBizObject());
@@ -242,5 +241,18 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             }
         }
         return Restful.builder().msg("获取关系数据成功").data(referenceVo).build();
+    }
+
+    @Override
+    public Restful rename(String projectName, String code, String name) {
+        String belong = OmlUtil.findBelong(rootPath, projectName, code);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO);
+        SceneUnitMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
+        //重命名
+        sceneMetadata.getMeta().setName(name);
+        //回写文件
+        FileUtil.writeString(sceneMetadata, path);
+        OmlUtil.rename(rootPath, projectName, code, name);
+        return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
     }
 }

@@ -15,4 +15,6 @@ public interface PageFlowService {
     Restful delete(String projectName, String code);
 
     Restful copy(PageFlowDto pageFlowDto);
+
+    Restful rename(String projectName, String code, String name);
 }

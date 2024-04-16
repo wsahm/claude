@@ -20,6 +20,9 @@ public class PageFlowDto {
     @Schema(title = "项目名")
     private String projectName;
 
+    @Schema(title = "中文名称")
+    private String name;
+
     @Schema(title = "复制的时候使用的属性")
     private CopyTargetDto copyTarget;
 

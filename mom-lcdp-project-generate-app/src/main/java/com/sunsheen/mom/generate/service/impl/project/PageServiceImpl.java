@@ -30,7 +30,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -207,8 +206,17 @@ public class PageServiceImpl implements PageService {
 
     @Override
     public Restful rename(String projectName, String code, String name) {
-
-        return null;
+        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+        String sceneUnitCode = metadata.getReference().get(code).getBelong();
+        String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(path, PageMetadata.class);
+        //重命名
+        pageMetadata.getMeta().setName(name);
+        //回写文件
+        FileUtil.writeString(pageMetadata, path);
+        OmlUtil.rename(rootPath, projectName, code, name);
+        return Restful.builder().msg("页面重命名成功[" + code + "]").build();
     }
 
     private void addIamPermission(String projectName, String pageCode, String pageName) {

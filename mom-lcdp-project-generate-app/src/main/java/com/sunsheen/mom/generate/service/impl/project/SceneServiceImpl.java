@@ -16,7 +16,6 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
-import com.sunsheen.mom.generate.pojo.dto.project.SceneSaveDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
@@ -100,6 +99,18 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
+    public Restful rename(String projectName, String code, String name) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+        //重命名
+        sceneMetadata.getMeta().setName(name);
+        //回写文件
+        FileUtil.writeString(sceneMetadata, path);
+        OmlUtil.rename(rootPath, projectName, code, name);
+        return Restful.builder().msg("场景重命名成功[" + code + "]").build();
+    }
+
+    @Override
     public Restful create(AddDto addDto) {
         String projectName = addDto.getProjectName();
         String code = addDto.getCode();
@@ -134,26 +145,26 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
-    public Restful save(SceneSaveDto sceneSaveDto) {
-        String projectName = sceneSaveDto.getProjectName();
-        String code = sceneSaveDto.getCode();
-        SceneDto sceneDto = sceneSaveDto.getScene();
+    public Restful save(SceneDto sceneDto) {
+        String projectName = sceneDto.getProjectName();
+        String code = sceneDto.getCode();
+        SceneDto.SceneContent sceneContent = sceneDto.getScene();
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toString();
         String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         try {
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             //组装source
             SceneMetadata.Source source = sceneMetadata.getSource();
-            source.setArguments(sceneDto.getArguments());
+            source.setArguments(sceneContent.getArguments());
 
-            SceneFlowMetadata sceneFlowMetadata = sceneDto.getBizFlow();
+            SceneFlowMetadata sceneFlowMetadata = sceneContent.getBizFlow();
             source.setBizFlow(sceneFlowMetadata);
             source.setFlow(new HashMap<>());
-            source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneDto.getFlowData()));
-            source.setPreScene(sceneDto.getPreScene());
-            source.setAssociateDomain(sceneDto.getAssociateDomain());
-            source.setMainBizDomain(sceneDto.getMainBizDomain());
-            source.setMainBizObject(sceneDto.getMainBizObject());
+            source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneContent.getFlowData()));
+            source.setPreScene(sceneContent.getPreScene());
+            source.setAssociateDomain(sceneContent.getAssociateDomain());
+            source.setMainBizDomain(sceneContent.getMainBizDomain());
+            source.setMainBizObject(sceneContent.getMainBizObject());
             //处理子集flowData
             updSubObjectData(projectName, source.getFlowData());
             //从source中读取出来解析完放入ref
@@ -185,10 +196,10 @@ public class SceneServiceImpl implements SceneService {
                 //物质编剑麻变更后,需要重新为path文件地址赋值
                 path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode, newCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
             }
-            if (StrUtil.isNotEmpty(sceneDto.getName())) {
-                meta.setName(sceneDto.getName());
+            if (StrUtil.isNotEmpty(sceneContent.getName())) {
+                meta.setName(sceneContent.getName());
             }
-            meta.setDescribe(sceneDto.getDescribe());
+            meta.setDescribe(sceneContent.getDescribe());
             //物质编码更改后,同步更新oml文件和其关联文件
             updRelevance(projectName, code, newCode, reference.getBelong());
 
@@ -422,18 +433,18 @@ public class SceneServiceImpl implements SceneService {
         }
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
-        SceneDto sceneDto = BeanUtil.copyProperties(sceneMetadata.getMeta(), SceneDto.class);
+        SceneDto.SceneContent sceneContent = BeanUtil.copyProperties(sceneMetadata.getMeta(), SceneDto.SceneContent.class);
         SceneMetadata.Source source = Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source());
-        sceneDto.setFlow(source.getFlow());
-        sceneDto.setBizFlow(source.getBizFlow());
-        sceneDto.setArguments(source.getArguments());
-        sceneDto.setPreScene(source.getPreScene());
-        sceneDto.setAssociateDomain(source.getAssociateDomain());
-        sceneDto.setMainBizDomain(source.getMainBizDomain());
-        sceneDto.setMainBizObject(source.getMainBizObject());
-        sceneDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
-        sceneDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
-        return Restful.builder().msg("读取场景内容成功").data(sceneDto).build();
+        sceneContent.setFlow(source.getFlow());
+        sceneContent.setBizFlow(source.getBizFlow());
+        sceneContent.setArguments(source.getArguments());
+        sceneContent.setPreScene(source.getPreScene());
+        sceneContent.setAssociateDomain(source.getAssociateDomain());
+        sceneContent.setMainBizDomain(source.getMainBizDomain());
+        sceneContent.setMainBizObject(source.getMainBizObject());
+        sceneContent.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
+        sceneContent.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
+        return Restful.builder().msg("读取场景内容成功").data(sceneContent).build();
     }
 
     /**

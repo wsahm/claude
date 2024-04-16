@@ -23,12 +23,10 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -163,6 +161,21 @@ public class PageFlowServiceImpl implements PageFlowService {
         //写入oml文件
         OmlUtil.add(rootPath, projectName, targetCode, pageFlowMetadata.getMeta().getName(), unitCode);
         return Restful.builder().msg("页面逻辑流复制成功").build();
+    }
+
+    @Override
+    public Restful rename(String projectName, String code, String name) {
+        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+        String sceneUnitCode = metadata.getReference().get(code).getBelong();
+        String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO);
+        PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(path, PageFlowMetadata.class);
+        //重命名
+        pageFlowMetadata.getMeta().setName(name);
+        //回写文件
+        FileUtil.writeString(pageFlowMetadata, path);
+        OmlUtil.rename(rootPath, projectName, code, name);
+        return Restful.builder().msg("页面逻辑流重命名成功[" + code + "]").build();
     }
 
     /**
