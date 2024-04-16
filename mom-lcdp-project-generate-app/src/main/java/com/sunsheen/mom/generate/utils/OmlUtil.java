@@ -299,6 +299,7 @@ public class OmlUtil {
      * @param projectName 工程名字
      * @param oldCode     老的物质编码
      * @param newCode     新的物质编码
+     * @param parentCode  父级物质编码
      * @return
      */
     public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode, String parentCode) {
@@ -308,7 +309,7 @@ public class OmlUtil {
         for (String key : referenceMap.keySet()) {
             OmlMetadata.Reference reference = referenceMap.get(key);
             String belong = reference.getBelong();
-            if (belong.equals(oldCode)) {
+            if (oldCode.equals(belong)) {
                 keys.add(key);
                 reference.setBelong(newCode);
             }

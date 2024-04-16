@@ -26,6 +26,9 @@ public class PageDto {
     @Schema(title = "页面内容文件")
     private PageContentDto pageDto;
 
+    @Schema(title = "中文名称")
+    private String name;
+
     @Data
     public static class PageContentDto {
 

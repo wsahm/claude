@@ -19,4 +19,6 @@ public interface PageService {
     Restful copy(PageDto pageDto);
 
     Restful delete(String projectName, String code);
+
+    Restful rename(String projectName, String code, String name);
 }

@@ -205,6 +205,12 @@ public class PageServiceImpl implements PageService {
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
     }
 
+    @Override
+    public Restful rename(String projectName, String code, String name) {
+
+        return null;
+    }
+
     private void addIamPermission(String projectName, String pageCode, String pageName) {
         PermissionsDto permissionsDto = new PermissionsDto();
         permissionsDto.setCode(projectName);

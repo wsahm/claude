@@ -51,6 +51,12 @@ public class PageController {
         return pageService.copy(pageDto);
     }
 
+    @Operation(summary = "页面重命名")
+    @PostMapping("/rename")
+    public Restful rename(@RequestBody PageDto pageDto) {
+        return pageService.rename(pageDto.getProjectName(), pageDto.getCode(), pageDto.getName());
+    }
+
     @Operation(summary = "读取system下页面")
     @GetMapping("/system/get")
     public Restful getSystem(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
