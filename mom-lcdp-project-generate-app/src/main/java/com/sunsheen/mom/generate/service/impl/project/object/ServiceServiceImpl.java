@@ -3,7 +3,6 @@ package com.sunsheen.mom.generate.service.impl.project.object;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
@@ -14,14 +13,14 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
-import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ServiceService;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -148,8 +146,7 @@ public class ServiceServiceImpl implements ServiceService {
             serviceMetadata.getSource().setAppCode(appCode);
         }
         FileUtil.writeString(JSON.toJSONString(serviceMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("服务接口接口成功").build();
-
+        return Restful.builder().msg("服务接口修改成功").build();
     }
 
     @Override
@@ -177,9 +174,24 @@ public class ServiceServiceImpl implements ServiceService {
     @Override
     public Restful findReference(String projectName, String code) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
-        File[] bizFiles = com.sunsheen.mom.generate.utils.FileUtil.ls(path);
-        TileViewDto tileViewDto = ProjectUtil.findReference(bizFiles, code);
-        return Restful.builder().msg("检索引用关系成功").data(tileViewDto).build();
+        File[] bizFiles = FileUtil.ls(path);
+        List<ObjectReferenceVo> objectReferenceVos = ProjectUtil.findReference(bizFiles, code);
+        return Restful.builder().msg("检索引用关系成功").data(objectReferenceVos).build();
+    }
+
+    @Override
+    public Restful delete(String projectName, String code, List<String> reference) {
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+        if (file.exists()) {
+            //删除文件
+            FileUtil.del(file);
+        }
+        //剔除此文件所关联的
+        if (CollUtil.isNotEmpty(reference)) {
+            ProjectUtil.delObjectDataByReference(rootPath, projectName, code, reference);
+        }
+        return Restful.builder().msg("数据对象删除成功").build();
     }
 
     private boolean isDasApp(String appCode) {

@@ -8,11 +8,11 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
-import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.RoleService;
 import com.sunsheen.mom.generate.utils.FileUtil;
@@ -125,7 +125,22 @@ public class RoleServiceImpl implements RoleService {
     public Restful findReference(String projectName, String code) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
         File[] bizFiles = FileUtil.ls(path);
-        TileViewDto tileViewDto = ProjectUtil.findReference(bizFiles, code);
-        return Restful.builder().msg("检索引用关系成功").data(tileViewDto).build();
+        List<ObjectReferenceVo> objectReferenceVos = ProjectUtil.findReference(bizFiles, code);
+        return Restful.builder().msg("检索引用关系成功").data(objectReferenceVos).build();
+    }
+
+    @Override
+    public Restful delete(String projectName, String code, List<String> reference) {
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
+        if (file.exists()) {
+            //删除文件
+            FileUtil.del(file);
+        }
+        //剔除此文件所关联的
+        if (CollUtil.isNotEmpty(reference)) {
+            ProjectUtil.delObjectDataByReference(rootPath, projectName, code, reference);
+        }
+        return Restful.builder().msg("数据对象删除成功").build();
     }
 }

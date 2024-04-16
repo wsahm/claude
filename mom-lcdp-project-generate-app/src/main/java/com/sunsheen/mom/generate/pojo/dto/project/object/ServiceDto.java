@@ -21,6 +21,9 @@ public class ServiceDto {
     @Schema(title = "工程名字")
     private String projectName;
 
+    @Schema(title = "服务所关联的数据")
+    private List<String> reference;
+
     @Schema(title = "内部接口详细信息")
     private ServiceContent service;
 

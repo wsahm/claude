@@ -21,6 +21,9 @@ public class DataDto {
     @Schema(title = "工程名字")
     private String projectName;
 
+    @Schema(title = "数据对象所关联的数据")
+    private List<String> reference;
+
     @Schema(title = "数据对象的详细信息")
     private DataContent data;
 

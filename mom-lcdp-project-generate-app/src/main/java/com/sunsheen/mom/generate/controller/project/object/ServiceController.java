@@ -49,4 +49,10 @@ public class ServiceController {
     public Restful findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return serviceService.findReference(projectName, code);
     }
+
+    @Operation(summary = "删除服务")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestBody ServiceDto serviceDto) {
+        return serviceService.delete(serviceDto.getProjectName(), serviceDto.getCode(), serviceDto.getReference());
+    }
 }

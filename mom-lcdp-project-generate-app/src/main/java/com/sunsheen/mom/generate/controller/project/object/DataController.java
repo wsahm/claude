@@ -47,6 +47,6 @@ public class DataController {
     @Operation(summary = "删除数据对象")
     @DeleteMapping("delete")
     public Restful delete(@RequestBody DataDto dataDto) {
-        return dataService.delete(dataDto);
+        return dataService.delete(dataDto.getProjectName(), dataDto.getCode(), dataDto.getReference());
     }
 }

@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -18,6 +20,9 @@ public class RoleDto {
 
     @Schema(title = "工程名字")
     private String projectName;
+
+    @Schema(title = "角色所关联的数据")
+    private List<String> reference;
 
     @Schema(title = "角色详细信息")
     private RoleContent role;

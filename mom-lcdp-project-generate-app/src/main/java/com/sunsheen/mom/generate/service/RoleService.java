@@ -3,6 +3,8 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 
+import java.util.List;
+
 public interface RoleService {
 
     Restful getAll(String projectName, String parentCode);
@@ -12,4 +14,6 @@ public interface RoleService {
     Restful update(RoleDto roleSaveDto);
 
     Restful findReference(String projectName, String code);
+
+    Restful delete(String projectName, String code, List<String> reference);
 }
