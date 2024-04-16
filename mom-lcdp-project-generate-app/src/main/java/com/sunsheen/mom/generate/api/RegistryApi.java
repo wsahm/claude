@@ -8,7 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "das", url = "http://127.0.0.1:9999")
+@FeignClient(name = "das", url = "${mom.gateway.url}")
 public interface RegistryApi {
     /**
      * 应用上线
