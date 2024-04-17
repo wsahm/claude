@@ -169,12 +169,10 @@ public class PageFlowServiceImpl implements PageFlowService {
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO);
-        PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(path, PageFlowMetadata.class);
-        //重命名
-        pageFlowMetadata.getMeta().setName(name);
-        //回写文件
-        FileUtil.writeString(pageFlowMetadata, path);
-        OmlUtil.rename(rootPath, projectName, code, name);
+        //更改名字
+        ProjectUtil.rename(rootPath, projectName, code, path, name);
+        //修改父级:场景单元内的flow数据
+        ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
         return Restful.builder().msg("页面逻辑流重命名成功[" + code + "]").build();
     }
 

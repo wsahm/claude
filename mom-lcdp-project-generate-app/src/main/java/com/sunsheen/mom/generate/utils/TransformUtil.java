@@ -6,11 +6,13 @@ import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
@@ -55,6 +57,29 @@ public class TransformUtil {
         save.setData(code2);
         save.setRole(code3);
         return save;
+    }
+
+
+    /**
+     * Flow的元数据转换为dto数据
+     *
+     * @param metadataFlow
+     * @return
+     */
+    public static SceneUnitDto.Flow transformMetadataFlowToDtoFlow(SceneUnitMetadata.Flow metadataFlow) {
+        SceneUnitDto.Flow dtoFlow = BeanUtil.copyProperties(metadataFlow, SceneUnitDto.Flow.class);
+        return dtoFlow;
+    }
+
+    /**
+     * Flow的dto数据转换为元数据
+     *
+     * @param dtoFlow
+     * @return
+     */
+    public static SceneUnitMetadata.Flow transformDtoFlowToMetadataFlow(SceneUnitDto.Flow dtoFlow) {
+        SceneUnitMetadata.Flow metadataFlow = BeanUtil.copyProperties(dtoFlow, SceneUnitMetadata.Flow.class);
+        return metadataFlow;
     }
 
     /**
