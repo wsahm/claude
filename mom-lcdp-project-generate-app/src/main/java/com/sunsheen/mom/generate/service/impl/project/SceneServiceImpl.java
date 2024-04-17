@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.exception.SceneException;
@@ -101,12 +102,13 @@ public class SceneServiceImpl implements SceneService {
     @Override
     public Restful rename(String projectName, String code, String name) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
-        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
-        //重命名
-        sceneMetadata.getMeta().setName(name);
-        //回写文件
-        FileUtil.writeString(sceneMetadata, path);
-        OmlUtil.rename(rootPath, projectName, code, name);
+        //更改名字
+        ProjectUtil.rename(rootPath, projectName, code, path, name);
+        String belong = OmlUtil.findBelong(rootPath, projectName, code);
+        if (StrUtil.isNotEmpty(belong) && belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            //修改父级:场景内的bizFlow数据
+            ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
+        }
         return Restful.builder().msg("场景重命名成功[" + code + "]").build();
     }
 
@@ -156,7 +158,6 @@ public class SceneServiceImpl implements SceneService {
             //组装source
             SceneMetadata.Source source = sceneMetadata.getSource();
             source.setArguments(sceneContent.getArguments());
-
             SceneFlowMetadata sceneFlowMetadata = sceneContent.getBizFlow();
             source.setBizFlow(sceneFlowMetadata);
             source.setFlow(new HashMap<>());
@@ -208,10 +209,16 @@ public class SceneServiceImpl implements SceneService {
 
             //从基础资源库加载场景
             Map<String, FlowDataMetadata> flowDataMetadataMap = flowSource(sceneFlowMetadata, projectName, newCode);
+
+            //检查业务活动图里面的子集是否修改了名字
+            bizFlowChildRename(projectName, newCode, sceneFlowMetadata);
+
             //加载从基础资源库下载的对象数据  注意:执行这里之前,需要将场景的数据进行保存
             addSceneObject(projectName, flowDataMetadataMap, newCode);
+
             //通知其他应用
             notificationService(projectName, newCode, code, flowDataMetadataMap, source);
+
             //重载oml
             OmlUtil.buildOml(applicationContext, rootPath, projectName);
             return Restful.builder().msg("场景保存成功").data(newCode).build();
@@ -221,6 +228,35 @@ public class SceneServiceImpl implements SceneService {
             e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
         }
+    }
+
+    /**
+     * 检查业务活动图里面的子集是否修改了名字
+     */
+    private void bizFlowChildRename(String projectName, String sceneCode, SceneFlowMetadata sceneFlowMetadata) {
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        Optional.ofNullable(sceneFlowMetadata.getNodes()).ifPresent(stringNodeMap -> {
+            stringNodeMap.entrySet().stream().forEach(entry -> {
+                String key = entry.getKey();
+                String name = entry.getValue().getName();
+                OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, key);
+                if (ObjectUtil.isEmpty(reference)) {
+                    return;
+                }
+                if (!name.equals(reference.getName())) {
+                    Path path = null;
+                    if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                        path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, key, key + ProjectConstants.SUFFIX_UNIT_INFO);
+                    } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                        path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, key, key + ProjectConstants.SUFFIX_UNIT_INFO);
+                    }
+                    //更改名字
+                    if (path != null) {
+                        ProjectUtil.rename(rootPath, projectName, key, path, name);
+                    }
+                }
+            });
+        });
     }
 
     /**

@@ -81,9 +81,7 @@ public class OmlUtil {
     public static List<String> delete(String rootPath, String projectName, String code) {
         OmlMetadata metadata = readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> referenceMap = metadata.getReference();
-        OmlMetadata.Reference delete = referenceMap.get(code);
-        metadata.getReference().remove(code);
-        List<String> keys = delete(referenceMap, code);
+        List<String> keys = findChild(referenceMap, code);
         keys.add(code);
         for (String key : keys) {
             metadata.getReference().remove(key);
@@ -93,41 +91,22 @@ public class OmlUtil {
     }
 
     /**
-     * 查找需要同步删除的子集
+     * 查找需要其所有的子集
      *
      * @param map  oml的map对象
-     * @param code 要删除的物质编码
+     * @param code 物质编码
      * @return
      */
-    public static List<String> delete(Map<String, OmlMetadata.Reference> map, String code) {
+    public static List<String> findChild(Map<String, OmlMetadata.Reference> map, String code) {
         List<String> keys = new ArrayList<>();
         for (String key : map.keySet()) {
             if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
                 continue;
             }
-            keys.addAll(delete(map, key, code));
-        }
-        return keys;
-    }
-
-    /**
-     * 迭代查找需要同步删除的子集
-     *
-     * @param map    oml的map对象
-     * @param code   当前得带的节点code
-     * @param belong 父节点的物质编码
-     * @return
-     */
-    public static List<String> delete(Map<String, OmlMetadata.Reference> map, String code, String belong) {
-        List<String> keys = new ArrayList<>();
-        if (map.get(code) == null) {
-            return keys;
-        }
-        String bl = map.get(code).getBelong();
-        if (bl.equals(belong)) {
-            keys.add(code);
-            for (String key : map.keySet()) {
-                keys.addAll(delete(map, key, code));
+            String bl = map.get(key).getBelong();
+            if (code.equals(bl)) {
+                keys.add(key);
+                keys.addAll(findChild(map, key));
             }
         }
         return keys;

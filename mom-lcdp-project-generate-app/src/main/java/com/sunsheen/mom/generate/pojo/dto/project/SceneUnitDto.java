@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -43,12 +44,60 @@ public class SceneUnitDto {
         private String describe;
 
         @Schema(title = "工作流数据")
-        private Map<String, Object> flow;
+        private Flow flow;
 
         @Schema(title = "主业务对象")
         private Map<String, Object> mainBizObject;
 
         @Schema(title = "工作流数据")
         private Map<String, FlowDataDto> flowData;
+    }
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class Flow {
+
+        private Map<String, Object> layoutOptions;
+
+        private Integer $H;
+
+        private List<FlowChildren> children;
+
+        private List<Map<String, Object>> edges;
+
+        private Integer x;
+
+        private Integer width;
+
+        private Integer y;
+
+        private String id;
+
+        private Integer height;
+    }
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class FlowChildren {
+
+        private String asName;
+
+        private String shape;
+
+        private Integer $H;
+
+        private Integer width;
+
+        private Integer x;
+
+        private Integer y;
+
+        private String id;
+
+        private String label;
+
+        private Integer height;
     }
 }

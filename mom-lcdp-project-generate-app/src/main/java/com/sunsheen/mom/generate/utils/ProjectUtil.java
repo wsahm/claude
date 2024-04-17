@@ -4,13 +4,12 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.*;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -352,4 +351,87 @@ public class ProjectUtil {
         return flowDataMetadata;
     }
 
+
+    /**
+     * 修改场景单元内子集的名字
+     *
+     * @param rootPath      根路径
+     * @param projectName   项目名字
+     * @param sceneCode     场景code
+     * @param sceneUnitCode 场景单元code
+     * @param code          页面或页面逻辑流的code
+     * @param name          修改后的名字
+     */
+    public static void updUnitSourceFlow(String rootPath, String projectName, String sceneCode, String sceneUnitCode, String code, String name) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, sceneUnitCode + ProjectConstants.SUFFIX_UNIT_INFO);
+        SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
+        Optional.ofNullable(sceneUnitMetadata.getSource().getFlow().getChildren()).orElse(new ArrayList<>()).stream().filter(flowChildren -> flowChildren.getId().equals(code)).forEach(flowChildren -> {
+            flowChildren.setAsName(name);
+            flowChildren.setLabel(name);
+        });
+        FileUtil.writeString(sceneUnitMetadata, path);
+    }
+
+    /**
+     * 修改场景内子集的名字
+     *
+     * @param rootPath    根目录
+     * @param projectName 项目名
+     * @param sceneCode   场景code
+     * @param code        场景单元的code
+     * @param name        修改后的名字
+     */
+    public static void updSceneBizFlow(String rootPath, String projectName, String sceneCode, String code, String name) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+        Optional.ofNullable(sceneMetadata.getSource().getBizFlow().getNodes()).ifPresent(nodes -> {
+            nodes.entrySet().stream().filter(entry -> entry.getKey().equals(code)).forEach(entry -> {
+                SceneFlowMetadata.Node node = entry.getValue();
+                node.setName(name);
+                entry.setValue(node);
+            });
+            // 将修改后的节点集合重新放回 Optional 对象中
+            sceneMetadata.getSource().getBizFlow().setNodes(nodes);
+        });
+        FileUtil.writeString(sceneMetadata, path);
+    }
+
+    /**
+     * 修改汉语名称
+     *
+     * @param path 文件地址
+     * @param name 改后的名字
+     */
+    public static void rename(String rootPath, String projectName, String code, Path path, String name) {
+        String content = FileUtil.readUtf8String(path.toFile());
+        if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            //场景
+            SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
+            //重命名
+            sceneMetadata.getMeta().setName(name);
+            content = JSONUtil.toJsonStr(sceneMetadata);
+        } else if (code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            //场景单元
+            SceneUnitMetadata sceneUnitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
+            //重命名
+            sceneUnitMetadata.getMeta().setName(name);
+            content = JSONUtil.toJsonStr(sceneUnitMetadata);
+        } else if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            //场景单元
+            PageMetadata pageMetadata = JSON.parseObject(content, PageMetadata.class);
+            //重命名
+            pageMetadata.getMeta().setName(name);
+            content = JSONUtil.toJsonStr(pageMetadata);
+        } else if (code.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+            //场景单元
+            PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
+            //重命名
+            pageFlowMetadata.getMeta().setName(name);
+            content = JSONUtil.toJsonStr(pageFlowMetadata);
+        }
+        //回写文件
+        FileUtil.writeString(content, path);
+        //修改oml文件
+        OmlUtil.rename(rootPath, projectName, code, name);
+    }
 }

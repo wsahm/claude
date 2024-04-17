@@ -105,7 +105,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
             // 组装source
             SceneUnitMetadata.Source source = unit.getSource();
-            source.setFlow(sceneUnit.getFlow());
+            source.setFlow(TransformUtil.transformDtoFlowToMetadataFlow(sceneUnit.getFlow()));
             source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
             source.setMainBizObject(sceneUnit.getMainBizObject());
             // 修改子集数据
@@ -213,7 +213,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
         SceneUnitDto.SceneUnitContent unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.SceneUnitContent.class);
         SceneUnitMetadata.Source source = unitMetadata.getSource();
-        unitDto.setFlow(source.getFlow());
+        unitDto.setFlow(TransformUtil.transformMetadataFlowToDtoFlow(source.getFlow()));
         unitDto.setMainBizObject(source.getMainBizObject());
         unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
         unitDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
@@ -247,12 +247,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful rename(String projectName, String code, String name) {
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO);
-        SceneUnitMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
-        //重命名
-        sceneMetadata.getMeta().setName(name);
-        //回写文件
-        FileUtil.writeString(sceneMetadata, path);
-        OmlUtil.rename(rootPath, projectName, code, name);
+        //更改名字
+        ProjectUtil.rename(rootPath, projectName, code, path, name);
+        //修改父级:场景内的bizFlow数据
+        ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
         return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
     }
+
 }
