@@ -293,10 +293,14 @@ public class ProjectServiceImpl implements ProjectService {
 		Map<String, Object> resultMap = new HashMap<>();
 		// 值为编码与名称与页面顶级场景名
 		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
-		Map<String, Object> result = new HashMap<>();
+		
+		//PageMetadata.Source result = new PageMetadata.Source();
+		//List<PageComponentsTreeMetadata> componentsTree = new ArrayList<>();
 		List<Map<String, Object>> componentsMap = new ArrayList<>();
+		Map<String, Object> result = new HashMap<>();
 		List<Map<String, Object>> componentsTree = new ArrayList<>();
-
+		//result.setComponentsMap(componentsMap);
+		//result.setComponentsTree(componentsTree);
 		result.put("componentsMap", componentsMap);
 		result.put("componentsTree", componentsTree);
 		boolean isFirst = true;
@@ -328,7 +332,6 @@ public class ProjectServiceImpl implements ProjectService {
 			String content = FileUtil.readString(pageInfoFile, CharsetUtil.CHARSET_UTF_8);
 			pageMetadata = JSON.parseObject(content, PageMetadata.class);// JSONUtil.toBean(content,
 																			// PageMetadata.class);
-
 			// 页面本身数据
 			Source pageSource = pageMetadata.getSource();
 			if (pageSource == null) {
@@ -358,8 +361,9 @@ public class ProjectServiceImpl implements ProjectService {
 					.orElse(new ArrayList<>());
 			TransformUtil.pageFlowJsMethodTransform(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
 			List<Map<String, Object>> componetTree = convertedComponentsTree(sourceTree);
-
+			//List<PageComponentsTreeMetadata> componetTree = sourceTree;
 			if (CollUtil.isNotEmpty(componetTree)) {
+				//PageComponentsTreeMetadata validPageComponetsTree = componetTree.get(0);
 				Map<String, Object> validPageComponetsTree = componetTree.get(0);
 				Map<String, String> router = new HashMap<>();
 				router.put("router", code);
@@ -380,6 +384,8 @@ public class ProjectServiceImpl implements ProjectService {
 				isFirst = false;
 			}
 		}
+		result.put("version", result.getOrDefault("version", WebConstants.PAGE_VERSION_DEFAULT));
+		result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
 		// 单独处理登录页面，router设为login即可
 		dealLoginPage(componentsMap, componentsTree, projectName);
 		resultMap.put("data", JSONUtil.toJsonStr(result));

@@ -117,9 +117,9 @@ public class GitUtil {
 	 */
 	public static Git getGit(String localPath, String remoteUrl, String username, String password)
 			throws IOException, GitAPIException {
-		String separator = File.separator;
 		File parentFile = FileUtil.mkdir(localPath);
-		File gitDir = new File(localPath + separator + Constants.DOT_GIT);
+		File gitDir = Paths.get(localPath, Constants.DOT_GIT).toFile();
+		//new File(localPath + separator + );
 		// 本地不存在.git目录 init.git目录
 		if (!gitDir.exists()) {
 			Git.init().setDirectory(parentFile).call();
@@ -138,7 +138,7 @@ public class GitUtil {
 	 * @param username
 	 * @param password
 	 * @return
-	 * @throws GitAPIException
+	 * @throws GitAPIExceptionf
 	 * @throws IOException
 	 */
 	public static Git cloneRepository(String localPath, String remoteUrl, String username, String password)

@@ -1,0 +1,821 @@
+{
+    "meta": {
+		"code": "${project-name}.Main",
+		"projectName": "${projectAsName}",
+		"name": "主页面"
+	},
+    "source": {
+        "version": "1.0.0",
+        "componentsMap": [
+            {
+                "package": "@alilc/antd-lowcode-materials",
+                "version": "1.2.1",
+                "exportName": "Image",
+                "main": "",
+                "destructuring": true,
+                "componentName": "Image"
+            },
+            {
+                "package": "@alilc/antd-lowcode-materials",
+                "version": "1.2.1",
+                "exportName": "Typography",
+                "main": "",
+                "destructuring": true,
+                "subName": "Text",
+                "componentName": "Typography.Text"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HCol",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HCol"
+            },
+            {
+                "package": "@alilc/antd-lowcode-materials",
+                "version": "1.2.1",
+                "exportName": "Icon",
+                "main": "",
+                "destructuring": true,
+                "componentName": "Icon"
+            },
+            {
+                "package": "@alilc/antd-lowcode-materials",
+                "version": "1.2.1",
+                "exportName": "Button",
+                "main": "",
+                "destructuring": true,
+                "componentName": "Button"
+            },
+            {
+                "package": "@alilc/antd-lowcode-materials",
+                "version": "1.2.1",
+                "exportName": "Menu",
+                "main": "",
+                "destructuring": true,
+                "componentName": "Menu"
+            },
+            {
+                "package": "@alilc/antd-lowcode-materials",
+                "version": "1.2.1",
+                "exportName": "Dropdown",
+                "main": "",
+                "destructuring": true,
+                "componentName": "Dropdown"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HRow",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HRow"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HAntdHeader",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HAntdHeader"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HIcon",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HIcon"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HLeftMenu",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HLeftMenu"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HAntdSider",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HAntdSider"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HTabPageView",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HTabPageView"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HAntdContent",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HAntdContent"
+            },
+            {
+                "package": "hearken-basic-components",
+                "exportName": "HAntdLayout",
+                "main": "",
+                "destructuring": true,
+                "subName": "",
+                "version": "0.2.42",
+                "componentName": "HAntdLayout"
+            },
+            {
+                "devMode": "lowCode",
+                "componentName": "Page"
+            }
+        ],
+        "componentsTree": [
+            {
+                "componentName": "Page",
+                "id": "node_dockcviv8fo1",
+                "props": {
+                    "ref": "outerView",
+                    "style": {
+                        "height": "100%"
+                    },
+                    "__events": {
+                        "eventDataList": [
+                            {
+                                "type": "componentEvent",
+                                "name": "onPageReady",
+                                "text": "onPageReady",
+                                "relatedEventName": "PL_JAHB",
+                                "paramStr": "{\n \t \"parant\":this\n}",
+                                "code": "PL.JAHB",
+                                "showName": "页面准备事件"
+                            }
+                        ],
+                        "eventList": [
+                            {
+                                "name": "onPageReady",
+                                "template": "onPageOnReady(){}",
+                                "disabled": true
+                            }
+                        ]
+                    },
+                    "onPageReady": {
+                        "type": "JSFunction",
+                        "value": "function(){this.PL_JAHB.apply(this,Array.prototype.slice.call(arguments).concat([{\n \t \"parant\":this\n}])) }"
+                    }
+                },
+                "fileName": "/",
+                "css": "body {\n  font-size: 12px;\n}\n\n.button {\n  width: 100px;\n  color: #ff00ff\n}\n .tab-page-view .ant-tabs-tabpane {\n height: 100%;\n} .ant-image{\n display: inline-block;\n}\n",
+                "hidden": false,
+                "methods": {
+                    "onClick": {
+                        "source": "function onClick() {\n  this.setState({\n    isShowDialog: true\n  });\n}",
+                        "type": "JSFunction",
+                        "value": "function onClick() {\n  this.setState({\n    isShowDialog: true\n  });\n}"
+                    },
+                    "PL_BSOY": {
+                        "source": "function PL_BSOY(arg) {\n       \nif (arg.key === \"logout\") {\n localStorage.removeItem(\"das-access-token\");\n window.location.href = \"./#/login\";\n};\n      }",
+                        "type": "JSFunction",
+                        "value": "function PL_BSOY(arg) {\n       \nif (arg.key === \"logout\") {\n localStorage.removeItem(\"das-access-token\");\n window.location.href = \"./#/login\";\n};\n      }"
+                    },
+                    "PL_ALAB": {
+                        "source": "function PL_ALAB() {\n       \nif (window.collapsed) {\n    window.ComponentMap.get(\"pageSider\").setState({collapsed: false});\n    window.collapsed = false;\n    window.ComponentMap.get(\"collapsedIcon\").setState({type: \"MenuFoldOutlined\", color: '#fff', size: 20, style: {position: 'absolute', top: '8px', right: '8px', zIndex: 999}});\n} else {\n    window.ComponentMap.get(\"pageSider\").setState({collapsed: true});\n    window.collapsed = true;\n    window.ComponentMap.get(\"collapsedIcon\").setState({type: \"DoubleRightOutlined\", color: '#555', size: 11, style: {position: 'absolute', top: 'calc(50% - 25px)', color: '#555', background: '#ffffff', width: '10px', height: '50px', fontSize: '11px', lineHeight: '50px', zIndex: 999}});\n}\n;\n      }",
+                        "type": "JSFunction",
+                        "value": "function PL_ALAB() {\n       \nif (window.collapsed) {\n    window.ComponentMap.get(\"pageSider\").setState({collapsed: false});\n    window.collapsed = false;\n    window.ComponentMap.get(\"collapsedIcon\").setState({type: \"MenuFoldOutlined\", color: '#fff', size: 20, style: {position: 'absolute', top: '8px', right: '8px', zIndex: 999}});\n} else {\n    window.ComponentMap.get(\"pageSider\").setState({collapsed: true});\n    window.collapsed = true;\n    window.ComponentMap.get(\"collapsedIcon\").setState({type: \"DoubleRightOutlined\", color: '#555', size: 11, style: {position: 'absolute', top: 'calc(50% - 25px)', color: '#555', background: '#ffffff', width: '10px', height: '50px', fontSize: '11px', lineHeight: '50px', zIndex: 999}});\n}\n;\n      }"
+                    },
+                    "closeDialog": {
+                        "source": "function closeDialog() {\n  this.setState({\n    isShowDialog: false\n  });\n}",
+                        "type": "JSFunction",
+                        "value": "function closeDialog() {\n  this.setState({\n    isShowDialog: false\n  });\n}"
+                    },
+                    "PL_JAHB": {
+                        "source": "function PL_JAHB() {\n       \n$.ajax({\n  url: \"${gateway.das.sunsheen.cn}/das-iam/external/get-jwtpayload\",\n  type: \"GET\",\n  headers: {\n    Authorization: localStorage.getItem(\"das-access-token\")\n  },\n  data: {},\n  success: function (ret) {\n    if (ret && ret.data) {\n      let headerSpans = document.getElementById(\"pageHeader\").getElementsByTagName(\"span\");\n      for (let i=0; i<headerSpans.length; i++) {\n        if (headerSpans[i].innerHTML === '用户') {\n          headerSpans[i].innerHTML = ret.data.name;\n          break;\n        }\n      }\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});\n\nwindow.ComponentMap.get(\"pageSider\").setState({trigger: null});\n\nlet pageTab = window.ComponentMap.get(\"pageTab\");\nif (!pageTab.props.__id) {\n  pageTab.setState({homePage: pageTab.props.homePage.replace('_', '.')});\n};\n      }",
+                        "type": "JSFunction",
+                        "value": "function PL_JAHB() {\n       \n$.ajax({\n  url: \"${gateway.das.sunsheen.cn}/das-iam/external/get-jwtpayload\",\n  type: \"GET\",\n  headers: {\n    Authorization: localStorage.getItem(\"das-access-token\")\n  },\n  data: {},\n  success: function (ret) {\n    if (ret && ret.data) {\n      let headerSpans = document.getElementById(\"pageHeader\").getElementsByTagName(\"span\");\n      for (let i=0; i<headerSpans.length; i++) {\n        if (headerSpans[i].innerHTML === '用户') {\n          headerSpans[i].innerHTML = ret.data.name;\n          break;\n        }\n      }\n    }\n  },\n  error: function (e, messagge) {\n    window.location.href = \"/#/login\";\n  }\n});\n\nwindow.ComponentMap.get(\"pageSider\").setState({trigger: null});\n\nlet pageTab = window.ComponentMap.get(\"pageTab\");\nif (!pageTab.props.__id) {\n  pageTab.setState({homePage: pageTab.props.homePage.replace('_', '.')});\n};\n      }"
+                    },
+                    "testFunc": {
+                        "source": "function testFunc() {\n  console.log('test func');\n}",
+                        "type": "JSFunction",
+                        "value": "function testFunc() {\n  console.log('test func');\n}"
+                    },
+                    "PL_BXIC": {
+                        "source": "function PL_BXIC(menuData) {\n       let pageTab = window.ComponentMap.get(\"pageTab\");\n\nif (pageTab.props.__id) {\n  // 仿真\n  menuData.resource = menuData.resource.replace('.', '_');\n} else {\n  menuData.resource = menuData.resource.replace('_', '.');\n}\npageTab.setState({newPage: menuData});;\n      }",
+                        "type": "JSFunction",
+                        "value": "function PL_BXIC(menuData) {\n       let pageTab = window.ComponentMap.get(\"pageTab\");\n\nif (pageTab.props.__id) {\n  // 仿真\n  menuData.resource = menuData.resource.replace('.', '_');\n} else {\n  menuData.resource = menuData.resource.replace('_', '.');\n}\npageTab.setState({newPage: menuData});;\n      }"
+                    }
+                },
+                "conditionGroup": "",
+                "title": "",
+                "lifeCycles": {
+                    "componentWillUnmount": {
+                        "type": "JSFunction",
+                        "value": "function componentWillUnmount() {\n  console.log('will unmount');\n}",
+                        "source": "function componentWillUnmount() {\n  console.log('will unmount');\n}"
+                    },
+                    "componentDidMount": {
+                        "type": "JSFunction",
+                        "value": "function componentDidMount() {\n   this.PL_JAHB();\n}",
+                        "source": "function componentDidMount() {\n   this.PL_JAHB();\n}"
+                    }
+                },
+                "condition": true,
+                "isLocked": false,
+                "state": {
+                    "userMenu": [
+                        {
+                            "key": "logout",
+                            "label": "注销"
+                        }
+                    ],
+                    "isShowDialog": {
+                        "type": "JSExpression",
+                        "value": "false"
+                    },
+                    "text": {
+                        "type": "JSExpression",
+                        "value": "\"outer\""
+                    }
+                },
+                "dataSource": {
+                    "list": [
+                        {
+                            "type": "fetch",
+                            "isInit": true,
+                            "options": {
+                                "params": {},
+                                "method": "GET",
+                                "isCors": true,
+                                "timeout": 5000,
+                                "headers": {},
+                                "uri": "mock/info.json"
+                            },
+                            "id": "info",
+                            "shouldFetch": {
+                                "type": "JSFunction",
+                                "value": "function() { \n  console.log('should fetch.....');\n  return true; \n}"
+                            }
+                        }
+                    ]
+                },
+                "children": [
+                    {
+                        "componentName": "HAntdLayout",
+                        "id": "node_oclujleglc1",
+                        "props": {
+                            "title": "通用布局",
+                            "style": {
+                                "height": "100vh"
+                            },
+                            "id": "holp",
+                            "className": ""
+                        },
+                        "docId": "doclujmgvt1",
+                        "hidden": false,
+                        "title": "",
+                        "isLocked": false,
+                        "condition": true,
+                        "conditionGroup": "",
+                        "children": [
+                            {
+                                "componentName": "HAntdHeader",
+                                "id": "node_oclujleglcs",
+                                "props": {
+                                    "title": "页头",
+                                    "id": "pageHeader",
+                                    "className": "",
+                                    "style": {
+                                        "paddingLeft": "0px",
+                                        "paddingRight": "0px",
+                                        "height": "56px",
+                                        "lineHeight": "56px",
+                                        "backgroundColor": "#1f76cb"
+                                    }
+                                },
+                                "docId": "doclujmgvt1",
+                                "hidden": false,
+                                "title": "",
+                                "isLocked": false,
+                                "condition": true,
+                                "conditionGroup": "",
+                                "children": [
+                                    {
+                                        "componentName": "HRow",
+                                        "id": "node_oclujll15q2",
+                                        "props": {
+                                            "align": "top",
+                                            "justify": "start",
+                                            "wrap": false
+                                        },
+                                        "docId": "doclujmgvt1",
+                                        "hidden": false,
+                                        "title": "",
+                                        "isLocked": false,
+                                        "condition": true,
+                                        "conditionGroup": "",
+                                        "children": [
+                                            {
+                                                "componentName": "HCol",
+                                                "id": "node_oclujll15q3",
+                                                "props": {
+                                                    "span": 12,
+                                                    "order": 0,
+                                                    "style": {
+                                                        "paddingLeft": "32px"
+                                                    }
+                                                },
+                                                "docId": "doclujmgvt1",
+                                                "hidden": false,
+                                                "title": "",
+                                                "isLocked": false,
+                                                "condition": true,
+                                                "conditionGroup": "",
+                                                "children": [
+                                                    {
+                                                        "componentName": "Image",
+                                                        "id": "node_oclujmgswk4",
+                                                        "props": {
+                                                            "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACMAAAAjCAYAAAAe2bNZAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAUqSURBVFhHzVf5b1RVFPY/cTcuQRPFGHeNGk2MIRp/wKiRxDX+4BITQCggIFAVQdAiCAUKBqsgYEAihQoiRWSm23TvtJ2us3Rfpsu00x7vd+edO/fddzuOWCNf8mXmvXfuud+799xzzrvq6sU+ulL4v4t5/PMqempztfx/WWIe/iRAb+4L0oqjbfRVcZjyfg3T2mPt9M6BZrp/Q6V1jI2LdjdSbXiUrlmSus5azENCwNdnwhSMjZGO+ERS3isJDtF5QThvjI7RN79F6N71dmHXL/XLF5iZmaGNJzvV/b8VM39NOe27EKOp5IwzPdHg2JSc7PltdXSt81Y6b/jQT8/l1dHu36Ny7J2ry9WzJzdVU1XnqPQDn3evrVDPMorBMg6PJ+VAAIN3nI3Q7avKrPY2zltZRltOddHb3zbRNrGy45PTdKZ+UPoqqhlw2c4qJvdEB01Pp1ejPz5FC7fXW20zEfHwfmEL9cUnJQ9c7KbekUnp8639TS5bq5h1x9ulMQNOEDM220x8eVcD1XSltqSjf4KK6waovW9CXg+Jrb5RbKdu7xHz6p5G14okpqZlbJh2mfjSzga62DzseCAZ0IgTFgYU/tntGecSg0DTYwT4Quy3bpOJOO6BjrgzMoXythGKDSXIF0qLAxCP5niXGES+ju7hSbolp9Q1wOSt4nnOkVbPkR9LJOXq8C+OMQOncc/5qMeXEvPIpwHX8QU2FaVzgElkzgIhfkTkGR0Izor2uNwaoFKsFATpOF07QIWXeuScuk8lZuvpLsc0DeQE3fjm5aX03nfNdKFpyLFIA4EJEQhURlP3OMXE6ppY/3OHPJlIfLp/JaYh4l5mbBHu42i+sKOeDvl7aNR4Q0adyLp8XBmIk2YhxoZn82rpuqU+auud8IpBPTGBt8TK+EMjzh07Qj3jUrgOlAgzkBlIesjQmLdrIEH3rDMyMI6iiZPV/crowdwALT4YoiNlvRQZTDgWRGHhjPMGA4GqH2sT9WIH2C9e9PW9QXUtxXzwfYtjmsZZkbLZyCSq9vLDrZ6tBS61DFNSy1MmSkS8sR8E97IfW9W1FIPUbwJxwEY27hVH0wQy7GxxwjhW0ad8REVcYW6+lmKQJ0wgWHlvTaKSfyxKhk70MzctS9k/trGKcsTKHa/s8wR2QUlM2qCAItNjhdmvFPNGQdAxdeOV/AZl+G+InIRG7ESgn1b91CbvvStSBPCaGTPPbK2RD0z84OtRhnPNU6J9AJ7eUqPuSTHovFBFTSAjP2pkSSbKBGoZKu98p0G6T3R2fA/XD+RWqpZS54Iva6V/lAXMzfelGBDH1oZikbrZRidKBYIRzrD8yBe7zkXps186ZcygkUI86G0liM6Qc9fh0l7XMyVmtrgBMIE+CG+LnhedGvoctJdoQ7HkLOZoeWqi21a4C22+sGXo8QIqMZhA7zd0IJEtORRSgxblN8pahq8BNOlYdk5mLGalCNid5yK0uSjdgqAmMdDf8H2mEgO+aMnEOrACqCn6mGyII39QHAYdqHemnUsMiH3MhBZRi9Bcm+NsxGoju3dqlRxA0bXZe8TgLUpbMxdHAK0CVgpbhjwyT3wx3PFRGT0h/qN13f9HTGZYE37h2+x9mR4x4F0iw3JzNJeAT/0byqRVDIhTwIlpLoCThxbVNhdzVjEg9hyfLbaEmC2Q2FC7bP5NZhTDxBckviThOFvAdrsYg1iy+bQxKzFMZFscSQQu+mD0uPi0AfEfvQqS2kJhczkp4B+J+a95BYnx0V+p+D4PxGyaEwAAAABJRU5ErkJggg==",
+                                                            "height": 32,
+                                                            "width": 32,
+                                                            "alt": "",
+                                                            "preview": false,
+                                                            "fallback": "",
+                                                            "style": {
+                                                                "width": "32px",
+                                                                "height": "32px",
+                                                                "marginBottom": "8px"
+                                                            }
+                                                        },
+                                                        "docId": "doclujmgvt1",
+                                                        "hidden": false,
+                                                        "title": "",
+                                                        "isLocked": false,
+                                                        "condition": true,
+                                                        "conditionGroup": ""
+                                                    },
+                                                    {
+                                                        "componentName": "Typography.Text",
+                                                        "id": "node_oclujmgswk5",
+                                                        "props": {
+                                                            "children": "${projectAsName}",
+                                                            "code": false,
+                                                            "delete": false,
+                                                            "disabled": false,
+                                                            "mark": false,
+                                                            "keyboard": false,
+                                                            "underline": false,
+                                                            "strong": false,
+                                                            "style": {
+                                                                "fontSize": "22px",
+                                                                "color": "#ffffff",
+                                                                "marginLeft": "6px"
+                                                            }
+                                                        },
+                                                        "docId": "doclujmgvt1",
+                                                        "hidden": false,
+                                                        "title": "",
+                                                        "isLocked": false,
+                                                        "condition": true,
+                                                        "conditionGroup": ""
+                                                    },
+                                                    {
+                                                        "componentName": "Typography.Text",
+                                                        "id": "node_oclujmgswk6",
+                                                        "props": {
+                                                            "children": "内部",
+                                                            "code": false,
+                                                            "delete": false,
+                                                            "disabled": false,
+                                                            "mark": false,
+                                                            "keyboard": false,
+                                                            "underline": false,
+                                                            "strong": false,
+                                                            "style": {
+                                                                "backgroundColor": "#fe8624",
+                                                                "width": "40px",
+                                                                "height": "18px",
+                                                                "color": "#ffffff",
+                                                                "position": "absolute",
+                                                                "top": "12px",
+                                                                "borderRadius": "30px",
+                                                                "lineHeight": "17px",
+                                                                "textAlign": "center",
+                                                                "fontSize": "13px",
+                                                                "marginLeft": "4px"
+                                                            }
+                                                        },
+                                                        "docId": "doclujmgvt1",
+                                                        "hidden": false,
+                                                        "title": "",
+                                                        "isLocked": false,
+                                                        "condition": true,
+                                                        "conditionGroup": ""
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "componentName": "HCol",
+                                                "id": "node_oclujll15q4",
+                                                "props": {
+                                                    "span": 12,
+                                                    "order": 0,
+                                                    "style": {
+                                                        "textAlign": "right"
+                                                    }
+                                                },
+                                                "docId": "doclujmgvt1",
+                                                "hidden": false,
+                                                "title": "",
+                                                "isLocked": false,
+                                                "condition": true,
+                                                "conditionGroup": "",
+                                                "children": [
+                                                    {
+                                                        "componentName": "Image",
+                                                        "id": "node_oclujmgvt17",
+                                                        "props": {
+                                                            "src": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBzdGFuZGFsb25lPSJubyI/PjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+PHN2ZyB0PSIxNzAwNjM1NzU5NDY1IiBjbGFzcz0iaWNvbiIgdmlld0JveD0iMCAwIDEwMjQgMTAyNCIgdmVyc2lvbj0iMS4xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHAtaWQ9IjczMCIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHBhdGggZD0iTTgwMi4yNjA0MTYgNDcyLjQ2NTYwNkM3NDIuMzIyNjg4IDU0OS42Mzg4MDMgNjQ5LjY0NDggNjAwLjM5NzM1NyA1NDQuNTIxOTIgNjAwLjM5NzM1NyA0MzguMDcwMDggNjAwLjM5NzM1NyAzNDQuMzQxMzc2IDU0OC41MDU1NjggMjg0LjQ2NTQ3MiA0NjkuNjYzNDMgMjAzLjg5MjU0NCA1NzcuMTM1MTYyIDE1Mi43NjMxMzYgNzE3LjgyMDk0MSAxNTIuNzYzMTM2IDgyMC45MjQ1NzYgMTUyLjc2MzEzNiA5MzMuMTE0NjgyIDMyNS44Mzg3ODQgMTAyNCA1MzkuMzkxNDg4IDEwMjQgNzUyLjkyMzU4NCAxMDI0IDkyNS45NjgzMiA5MzMuMTE0NjgyIDkyNS45NjgzMiA4MjAuOTI0NTc2IDkyNS45NjgzMiA3MDkuMjkwNzg0IDg3OC4yMDc2OCA1NzUuMTM2NTUgODAyLjI2MDQxNiA0NzIuNDY1NjA2TDgwMi4yNjA0MTYgNDcyLjQ2NTYwNlpNODE3LjMzMjQxNiAyNzIuOTAzMjA2QzgxNy4zMzI0MTYgNDIzLjYxMjk0NyA2OTUuMjcyODk2IDU0NS43MjM5OTQgNTQ0LjUyMTkyIDU0NS43MjM5OTQgMzkzLjgxMjE2IDU0NS43MjM5OTQgMjcxLjcwMTEyIDQyMy42MDI2NDMgMjcxLjcwMTEyIDI3Mi45MDMyMDYgMjcxLjcwMTEyIDEyMi4xNzI4NjQgMzkzLjgxMjE2IDAgNTQ0LjUyMTkyIDAgNjk1LjI4MzIgMCA4MTcuMzMyNDE2IDEyMi4xNzI4NjQgODE3LjMzMjQxNiAyNzIuOTAzMjA2TDgxNy4zMzI0MTYgMjcyLjkwMzIwNloiIGZpbGw9IiNmZmZmZmYiIHAtaWQ9IjczMSI+PC9wYXRoPjwvc3ZnPg==",
+                                                            "height": 16,
+                                                            "width": 16,
+                                                            "alt": "",
+                                                            "preview": false,
+                                                            "fallback": "",
+                                                            "style": {
+                                                                "marginBottom": "4px"
+                                                            }
+                                                        },
+                                                        "docId": "doclujmgvt1",
+                                                        "hidden": false,
+                                                        "title": "",
+                                                        "isLocked": false,
+                                                        "condition": true,
+                                                        "conditionGroup": ""
+                                                    },
+                                                    {
+                                                        "componentName": "Dropdown",
+                                                        "id": "node_oclujmgswkv",
+                                                        "props": {
+                                                            "overlay": {
+                                                                "type": "JSSlot",
+                                                                "value": [
+                                                                    {
+                                                                        "componentName": "Menu",
+                                                                        "id": "node_oclus43xmx4",
+                                                                        "props": {
+                                                                            "defaultOpenKeys": [],
+                                                                            "defaultSelectedKeys": [],
+                                                                            "forceSubMenuRender": false,
+                                                                            "inlineCollapsed": false,
+                                                                            "inlineIndent": 0,
+                                                                            "mode": "vertical",
+                                                                            "multiple": false,
+                                                                            "openKeys": [],
+                                                                            "selectable": false,
+                                                                            "selectedKeys": [],
+                                                                            "subMenuCloseDelay": 0,
+                                                                            "subMenuOpenDelay": 0,
+                                                                            "theme": "light",
+                                                                            "triggerSubMenuAction": "hover",
+                                                                            "_unsafe_MixedSetter_items_select": "ExpressionSetter",
+                                                                            "items": {
+                                                                                "type": "JSExpression",
+                                                                                "value": "this.state.userMenu"
+                                                                            },
+                                                                            "style": {},
+                                                                            "__events": {
+                                                                                "eventDataList": [
+                                                                                    {
+                                                                                        "type": "componentEvent",
+                                                                                        "name": "onClick",
+                                                                                        "text": "onClick",
+                                                                                        "relatedEventName": "PL_BSOY",
+                                                                                        "paramStr": "{\n \t \"parant\":this\n}",
+                                                                                        "code": "PL.BSOY",
+                                                                                        "showName": "用户下拉菜单点击事件"
+                                                                                    }
+                                                                                ],
+                                                                                "eventList": [
+                                                                                    {
+                                                                                        "name": "onClick",
+                                                                                        "template": "onClick({item,key,keyPath,domEvent},${extParams}){\n// 点击 MenuItem 调用此函数\nconsole.log('onClick',item,key,keyPath,domEvent);}",
+                                                                                        "disabled": true
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "onDeselect",
+                                                                                        "template": "onDeselect({item,key,keyPath,selectedKeys,domEvent},${extParams}){\n// 取消选中时调用，仅在 multiple 生效\nconsole.log('onDeselect',item,key,keyPath,selectedKeys,domEvent);}",
+                                                                                        "disabled": false
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "onOpenChange",
+                                                                                        "template": "onOpenChange(openKeys,${extParams}){\n// SubMenu 展开/关闭的回调\nconsole.log('onOpenChange',openKeys);}",
+                                                                                        "disabled": false
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "onSelect",
+                                                                                        "template": "onSelect({item,key,keyPath,selectedKeys,domEvent},${extParams}){\n// 被选中时调用\nconsole.log('onSelect',item,key,keyPath,selectedKeys,domEvent);}",
+                                                                                        "disabled": false
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            "onClick": {
+                                                                                "type": "JSFunction",
+                                                                                "value": "function(){this.PL_BSOY.apply(this,Array.prototype.slice.call(arguments).concat([{\n \t \"parant\":this\n}])) }"
+                                                                            }
+                                                                        },
+                                                                        "docId": "doclujmgvt1",
+                                                                        "hidden": false,
+                                                                        "title": "",
+                                                                        "isLocked": false,
+                                                                        "condition": true,
+                                                                        "conditionGroup": ""
+                                                                    }
+                                                                ],
+                                                                "title": ""
+                                                            },
+                                                            "arrow": false,
+                                                            "disabled": false,
+                                                            "placement": "bottomLeft",
+                                                            "trigger": [
+                                                                "click"
+                                                            ],
+                                                            "style": {}
+                                                        },
+                                                        "docId": "doclujmgvt1",
+                                                        "hidden": false,
+                                                        "title": "",
+                                                        "isLocked": false,
+                                                        "condition": true,
+                                                        "conditionGroup": "",
+                                                        "children": [
+                                                            {
+                                                                "componentName": "Button",
+                                                                "id": "node_oclujmgswkz",
+                                                                "props": {
+                                                                    "type": "link",
+                                                                    "children": {
+                                                                        "type": "JSSlot",
+                                                                        "value": [
+                                                                            {
+                                                                                "componentName": "Typography.Text",
+                                                                                "id": "node_oclus43xmx6",
+                                                                                "props": {
+                                                                                    "children": "用户",
+                                                                                    "style": {
+                                                                                        "color": "#ffffff",
+                                                                                        "lineHeight": "18px"
+                                                                                    },
+                                                                                    "code": false,
+                                                                                    "delete": false,
+                                                                                    "disabled": false,
+                                                                                    "mark": false,
+                                                                                    "keyboard": false,
+                                                                                    "underline": false,
+                                                                                    "strong": false
+                                                                                },
+                                                                                "docId": "doclujmgvt1",
+                                                                                "hidden": false,
+                                                                                "title": "",
+                                                                                "isLocked": false,
+                                                                                "condition": true,
+                                                                                "conditionGroup": ""
+                                                                            },
+                                                                            {
+                                                                                "componentName": "Icon",
+                                                                                "id": "node_oclus43xmx7",
+                                                                                "props": {
+                                                                                    "type": "CaretDownOutlined",
+                                                                                    "size": 15,
+                                                                                    "style": {
+                                                                                        "marginLeft": 4,
+                                                                                        "verticalAlign": "middle",
+                                                                                        "lineHeight": "18px"
+                                                                                    },
+                                                                                    "color": "#ffffff",
+                                                                                    "rotate": 0,
+                                                                                    "spin": false
+                                                                                },
+                                                                                "docId": "doclujmgvt1",
+                                                                                "hidden": false,
+                                                                                "title": "",
+                                                                                "isLocked": false,
+                                                                                "condition": true,
+                                                                                "conditionGroup": ""
+                                                                            }
+                                                                        ],
+                                                                        "title": ""
+                                                                    },
+                                                                    "htmlType": "button",
+                                                                    "size": "middle",
+                                                                    "shape": "default",
+                                                                    "icon": "",
+                                                                    "block": false,
+                                                                    "danger": false,
+                                                                    "ghost": false,
+                                                                    "disabled": false,
+                                                                    "style": {
+                                                                        "marginTop": "0px",
+                                                                        "paddingLeft": "8px",
+                                                                        "marginRight": "24px"
+                                                                    }
+                                                                },
+                                                                "docId": "doclujmgvt1",
+                                                                "hidden": false,
+                                                                "title": "",
+                                                                "isLocked": false,
+                                                                "condition": true,
+                                                                "conditionGroup": ""
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "componentName": "HAntdLayout",
+                                "id": "node_oclujleglc1x",
+                                "props": {
+                                    "title": "通用布局",
+                                    "id": "holp",
+                                    "className": ""
+                                },
+                                "docId": "doclujmgvt1",
+                                "hidden": false,
+                                "title": "",
+                                "isLocked": false,
+                                "condition": true,
+                                "conditionGroup": "",
+                                "children": [
+                                    {
+                                        "componentName": "HAntdSider",
+                                        "id": "node_oclujleglc2o",
+                                        "props": {
+                                            "title": "页面侧边栏",
+                                            "id": "pageSider",
+                                            "className": "",
+                                            "width": 380,
+                                            "collapsible": true,
+                                            "collapsedWidth": 0,
+                                            "reverseArrow": false,
+                                            "theme": "light",
+                                            "style": {
+                                                "textAlign": "right"
+                                            },
+                                            "extra": {}
+                                        },
+                                        "docId": "doclujmgvt1",
+                                        "hidden": false,
+                                        "title": "",
+                                        "isLocked": false,
+                                        "condition": true,
+                                        "conditionGroup": "",
+                                        "children": [
+                                            {
+                                                "componentName": "HIcon",
+                                                "id": "collapsedIcon",
+                                                "props": {
+                                                    "id": "collapsedIcon",
+                                                    "type": "MenuFoldOutlined",
+                                                    "size": 20,
+                                                    "color": "#ffffff",
+                                                    "rotate": 0,
+                                                    "spin": false,
+                                                    "style": {
+                                                        "position": "absolute",
+                                                        "top": "8px",
+                                                        "right": "8px",
+                                                        "zIndex": 999
+                                                    },
+                                                    "__events": {
+                                                        "eventDataList": [
+                                                            {
+                                                                "type": "componentEvent",
+                                                                "name": "onClick",
+                                                                "text": "onClick",
+                                                                "relatedEventName": "PL_ALAB",
+                                                                "paramStr": "{\n \t \"parant\":this\n}",
+                                                                "code": "PL.ALAB",
+                                                                "showName": "折叠图标点击"
+                                                            }
+                                                        ],
+                                                        "eventList": [
+                                                            {
+                                                                "name": "onClick",
+                                                                "disabled": true
+                                                            }
+                                                        ]
+                                                    },
+                                                    "onClick": {
+                                                        "type": "JSFunction",
+                                                        "value": "function(){this.PL_ALAB.apply(this,Array.prototype.slice.call(arguments).concat([{\n \t \"parant\":this\n}])) }"
+                                                    }
+                                                },
+                                                "docId": "doclus43xmx",
+                                                "hidden": false,
+                                                "title": "",
+                                                "isLocked": false,
+                                                "condition": true,
+                                                "conditionGroup": ""
+                                            },
+                                            {
+                                                "componentName": "HLeftMenu",
+                                                "id": "node_oclujmgswk1",
+                                                "props": {
+                                                    "title": "左侧菜单",
+                                                    "fromIAM": true,
+                                                    "iamIp": "${gateway.das.sunsheen.cn}",
+                                                    "defaultData": [],
+                                                    "id": "pageMenu",
+                                                    "__events": {
+                                                        "eventDataList": [
+                                                            {
+                                                                "type": "componentEvent",
+                                                                "name": "menuClick",
+                                                                "text": "menuClick",
+                                                                "relatedEventName": "PL_BXIC",
+                                                                "paramStr": "{\n \t \"parant\":this\n}",
+                                                                "code": "PL.BXIC",
+                                                                "showName": "菜单点击事件"
+                                                            }
+                                                        ],
+                                                        "eventList": [
+                                                            {
+                                                                "name": "menuClick",
+                                                                "description": "点击子菜单的回调",
+                                                                "template": "menuClick(menuData, ${extParams}){\n// 点击子菜单的回调函数\nconsole.log('menuClick', menuData);\n}",
+                                                                "disabled": true
+                                                            }
+                                                        ]
+                                                    },
+                                                    "menuClick": {
+                                                        "type": "JSFunction",
+                                                        "value": "function(){this.PL_BXIC.apply(this,Array.prototype.slice.call(arguments).concat([{\n \t \"parant\":this\n}])) }"
+                                                    },
+                                                    "extra": {}
+                                                },
+                                                "docId": "doclujmgvt1",
+                                                "hidden": false,
+                                                "title": "",
+                                                "isLocked": false,
+                                                "condition": true,
+                                                "conditionGroup": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "componentName": "HAntdContent",
+                                        "id": "node_oclujleglc39",
+                                        "props": {
+                                            "title": "页面内容",
+                                            "id": "pageContent",
+                                            "className": "",
+                                            "style": {}
+                                        },
+                                        "docId": "doclujmgvt1",
+                                        "hidden": false,
+                                        "title": "",
+                                        "isLocked": false,
+                                        "condition": true,
+                                        "conditionGroup": "",
+                                        "children": [
+                                            {
+                                                "componentName": "HTabPageView",
+                                                "id": "node_oclurog3lk3",
+                                                "props": {
+                                                    "title": "tab标签页面展示",
+                                                    "id": "pageTab",
+                                                    "homePage": "PG_EHWI"
+                                                },
+                                                "docId": "doclus08n20",
+                                                "hidden": false,
+                                                "title": "",
+                                                "isLocked": false,
+                                                "condition": true,
+                                                "conditionGroup": ""
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "i18n": {}
+    }
+}

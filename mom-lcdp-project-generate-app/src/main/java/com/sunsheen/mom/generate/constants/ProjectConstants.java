@@ -144,6 +144,10 @@ public class ProjectConstants {
      * 登录出码文件策略名
      */
     public static final String LOGIN_JSON = "login.page.info";
+    /**
+     * 主页出码文件策略名
+     */
+    public static final String MAIN_JSON = "main.page.info";
 
     /**
      * 首字母大写的Login字符串

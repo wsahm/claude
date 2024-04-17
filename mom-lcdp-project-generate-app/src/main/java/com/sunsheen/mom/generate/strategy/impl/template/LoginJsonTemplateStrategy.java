@@ -19,6 +19,7 @@ public class LoginJsonTemplateStrategy implements TemplateStrategy{
 	@Override
 	public String replace(String content, BaseMetadata projectCreateDto, String... params) {
 		content = content.replace("${project-name}", projectCreateDto.getProjectName());
+		content = content.replace("${projectAsName}", projectCreateDto.getProjectAsName());
 		return content;
 	}
 

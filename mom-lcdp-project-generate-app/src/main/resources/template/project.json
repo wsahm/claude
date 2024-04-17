@@ -41,6 +41,10 @@
                       "name": "登录页面"
                     },
                     {
+                      "code": "main.page.info",
+                      "name": "主页面"
+                    },
+                    {
                       "code": "system.json",
                       "name": "系统模板描述问题"
                     }
