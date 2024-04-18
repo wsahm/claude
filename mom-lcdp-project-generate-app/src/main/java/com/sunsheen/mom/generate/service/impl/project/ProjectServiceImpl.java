@@ -388,6 +388,8 @@ public class ProjectServiceImpl implements ProjectService {
 		result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
 		// 单独处理登录页面，router设为login即可
 		dealLoginPage(componentsMap, componentsTree, projectName);
+		// 单独处理主页面，router设为/
+		//dealMainPage(componentsMap, componentsTree, projectName);
 		resultMap.put("data", JSONUtil.toJsonStr(result));
 		resultMap.put("pagePath", pagePathMap);
 		return resultMap;
@@ -398,6 +400,39 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param componentsTree
 	 */
 	private void dealLoginPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
+			String projectName) {
+		// 从文件获取数据
+		PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath,
+				projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.LOGIN_JSON),
+				PageMetadata.class);
+		if (pageMetadata == null) {
+			return;
+		}
+		// 页面本身数据
+		Source pageSource = pageMetadata.getSource();
+		if (pageSource == null) {
+			return;
+		}
+		String code = pageMetadata.getMeta().getCode();
+		List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
+		if (CollUtil.isNotEmpty(pageComponetsMap)) {
+			componentsMap.addAll(pageComponetsMap);
+		}
+		List<PageComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
+		// 转换
+		List<Map<String, Object>> componetsTree = convertedComponentsTree(sourceTree);
+
+		if (CollUtil.isNotEmpty(componetsTree)) {
+			Map<String, Object> validPageComponetsTree = componetsTree.get(0);
+			Map<String, String> router = new HashMap<>();
+			router.put("router", "/login");
+			validPageComponetsTree.put("meta", router);
+			validPageComponetsTree.put("fileName", code);
+			componentsTree.add(validPageComponetsTree);
+		}
+	}
+	
+	private void dealMainPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
 			String projectName) {
 		// 从文件获取数据
 		PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath,
@@ -990,6 +1025,7 @@ public class ProjectServiceImpl implements ProjectService {
 		WebConfigDto webConfigDto = FileUtil.readJsonToBean(file, WebConfigDto.class);
 		if (webConfigDto == null) {
 			webConfigDto = new WebConfigDto();
+			webConfigDto.setUrl(gatewayUrl);
 			webConfigDto.setDisplay(DisplayEnums.SINGLE.getValue());
 			webConfigDto.setLogin(ProjectConstants.LOGIN_JSON);
 			FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);

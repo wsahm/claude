@@ -35,5 +35,10 @@ public class WebConfigDto {
 	 * 页面展示形式
 	 */
 	private String display;
+	
+	/**
+	 * 前端访问地址，默认网关地址
+	 */
+	private String url;
 
 }
