@@ -59,7 +59,7 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
 
     default ReposDto createRepos(RepositoryService repositoryService, String projectName, String description) {
         GogsCreateReposPo gogsCreateReposPo = new GogsCreateReposPo(projectName, description);
-        gogsCreateReposPo.setPrivate(false);
+        gogsCreateReposPo.setPrivate(true);
         Restful<ReposDto> repos = repositoryService.createRepos(gogsCreateReposPo);
         return repos.getData();
     }

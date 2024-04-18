@@ -8,6 +8,7 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -27,6 +28,7 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -227,7 +229,7 @@ public class PageServiceImpl implements PageService {
         permission.setResource(pageCode);
         list.add(permission);
         permissionsDto.setPermissions(list);
-        iamApi.addPermissions(permissionsDto);
+        ResponseEntity<DasResponse> entity = iamApi.addPermissions(permissionsDto);
     }
 
     private void addIamPermissionPermissionGroup(String projectName, String pageCode) {
