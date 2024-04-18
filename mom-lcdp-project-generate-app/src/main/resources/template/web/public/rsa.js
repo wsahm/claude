@@ -1,4 +1,4 @@
-const ip = "http://gateway.das.sunsheen.cn";
+const ip = `${window.gateway_ip}`; //"http://gateway.das.sunsheen.cn";
 
 
 let getPublicKey = function () {

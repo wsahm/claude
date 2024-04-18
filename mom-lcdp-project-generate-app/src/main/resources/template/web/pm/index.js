@@ -13,6 +13,8 @@ import {
 import axios from 'axios';
 const { TreeNode } = Tree;
 const { TextArea } = Input;
+
+const ip = `${window.gateway_ip}`;
 export default function TodoPage() {
 	const [checkid, setcheckid] = useState('');
 	const [checkdata, setcheckdata] = useState({});
@@ -90,9 +92,9 @@ export default function TodoPage() {
 		let params = getParams(window.location.search);
 		let sessionId = params.sessionId || '';
 		let activeType = key ? key : tabActiveKey;
-		let url = `${gateway.das.sunsheen.cn}/workflow/task/tree/${activeType}`
+		let url = `${ip}/workflow/task/tree/${activeType}`
 		// if(activeType == 'unclaimed'){
-		//     url =  `${gateway.das.sunsheen.cn}/workflow/task/${activeType}`
+		//     url =  `${ip}/workflow/task/${activeType}`
 		// }
 		// 发送跨域请求
 		axios.get(url, {
@@ -119,7 +121,7 @@ export default function TodoPage() {
 	};
 	const flowchart = () => {
 		if (checkid) {
-			const httpAddress = `${gateway.das.sunsheen.cn}/pm/image/instance/${checkid}/svg?menu=1`;
+			const httpAddress = `${ip}/pm/image/instance/${checkid}/svg?menu=1`;
 			Modal.info({
 				title: '作业流',
 				icon: null,
@@ -142,7 +144,7 @@ export default function TodoPage() {
 		if (checkid) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${gateway.das.sunsheen.cn}/workflow/job/finish/${checkdata.id}`
+			let url = `${ip}/workflow/job/finish/${checkdata.id}`
 
 			// 发送跨域请求
 			axios.post(url, {
@@ -176,7 +178,7 @@ export default function TodoPage() {
 		if (id) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${gateway.das.sunsheen.cn}/workflow/task/${id}/real-url`
+			let url = `${ip}/workflow/task/${id}/real-url`
 			// 发送跨域请求
 			axios.get(url, {
 				headers: {
@@ -207,7 +209,7 @@ export default function TodoPage() {
 		if (checkid) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${gateway.das.sunsheen.cn}/workflow/job/root/${checkdata.id}`
+			let url = `${ip}/workflow/job/root/${checkdata.id}`
 
 			// 发送跨域请求
 			axios.post(url, {}, {
@@ -237,7 +239,7 @@ export default function TodoPage() {
 		if (checkid) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${gateway.das.sunsheen.cn}/workflow/job/back/${checkdata.id}`
+			let url = `${ip}/workflow/job/back/${checkdata.id}`
 
 			// 发送跨域请求
 			axios.post(url, {}, {

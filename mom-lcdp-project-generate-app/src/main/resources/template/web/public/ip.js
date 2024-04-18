@@ -1,0 +1,1 @@
+var gateway_ip=`${gateway.das.sunsheen.cn}`

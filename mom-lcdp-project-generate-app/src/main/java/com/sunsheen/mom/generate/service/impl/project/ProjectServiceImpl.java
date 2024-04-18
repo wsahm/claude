@@ -2,20 +2,16 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,10 +33,7 @@ import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.project.web.MenuConfigDto;
-import com.sunsheen.mom.generate.pojo.dto.project.web.ReactRouterDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
-import com.sunsheen.mom.generate.pojo.dto.project.web.WebRouterConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
@@ -376,87 +369,20 @@ public class ProjectServiceImpl implements ProjectService {
         }
         result.put("version", result.getOrDefault("version", WebConstants.PAGE_VERSION_DEFAULT));
         result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
-        // 单独处理登录页面，router设为login即可
-        //dealLoginPage(componentsMap, componentsTree, projectName);
         OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO, OutputCodeStrategy.class);
 		outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
 		// 有单独设置主页面方才出码
 		WebConfigDto webConfigDto = web(projectName).getData();
 		if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
-			// 单独处理主页面，router设为/
+			// 单独处理主页面，router设为/main
 			outputCodeStrategy = SpringContextUtil.getBean(WebConstants.MAIN_PAGE_INFO, OutputCodeStrategy.class);
 			outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
 		}
-        // 单独处理主页面，router设为/
-        //dealMainPage(componentsMap, componentsTree, projectName);
         resultMap.put("data", JSONUtil.toJsonStr(result));
         resultMap.put("pagePath", pagePathMap);
         return resultMap;
     }
 
-    /**
-     * @param componentsMap
-     * @param componentsTree
-     */
-    private void dealLoginPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree, String projectName) {
-        // 从文件获取数据
-        PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.LOGIN_JSON), PageMetadata.class);
-        if (pageMetadata == null) {
-            return;
-        }
-        // 页面本身数据
-        Source pageSource = pageMetadata.getSource();
-        if (pageSource == null) {
-            return;
-        }
-        String code = pageMetadata.getMeta().getCode();
-        List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
-        if (CollUtil.isNotEmpty(pageComponetsMap)) {
-            componentsMap.addAll(pageComponetsMap);
-        }
-        List<PageComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
-        // 转换
-        List<Map<String, Object>> componetsTree = convertedComponentsTree(sourceTree);
-
-        if (CollUtil.isNotEmpty(componetsTree)) {
-            Map<String, Object> validPageComponetsTree = componetsTree.get(0);
-            Map<String, String> router = new HashMap<>();
-            router.put("router", "/login");
-            validPageComponetsTree.put("meta", router);
-            validPageComponetsTree.put("fileName", code);
-            componentsTree.add(validPageComponetsTree);
-        }
-    }
-
-    private void dealMainPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree, String projectName) {
-        // 从文件获取数据
-        PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.LOGIN_JSON), PageMetadata.class);
-        if (pageMetadata == null) {
-            return;
-        }
-        // 页面本身数据
-        Source pageSource = pageMetadata.getSource();
-        if (pageSource == null) {
-            return;
-        }
-        String code = pageMetadata.getMeta().getCode();
-        List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
-        if (CollUtil.isNotEmpty(pageComponetsMap)) {
-            componentsMap.addAll(pageComponetsMap);
-        }
-        List<PageComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
-        // 转换
-        List<Map<String, Object>> componetsTree = convertedComponentsTree(sourceTree);
-
-        if (CollUtil.isNotEmpty(componetsTree)) {
-            Map<String, Object> validPageComponetsTree = componetsTree.get(0);
-            Map<String, String> router = new HashMap<>();
-            router.put("router", "/login");
-            validPageComponetsTree.put("meta", router);
-            validPageComponetsTree.put("fileName", code);
-            componentsTree.add(validPageComponetsTree);
-        }
-    }
 
     private List<Map<String, Object>> convertedComponentsTree(List<PageComponentsTreeMetadata> sourceTree) {
         if (CollUtil.isEmpty(sourceTree)) {
@@ -534,7 +460,13 @@ public class ProjectServiceImpl implements ProjectService {
                 content = content.replace("${projectName}", projectAsName);
                 FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
                 continue;
+            } else if (value.equals("ip.js")) {
+            	String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
+                content = content.replace("${gateway.das.sunsheen.cn}", web(projectName).getData().getUrl());
+                FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
+                continue;
             }
+            
             FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
         }
     }

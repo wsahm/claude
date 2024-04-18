@@ -2,7 +2,7 @@ import axios from "axios";
 import { setJwt, setRefreshJwt, parseJwt, parseRefreshJwt, getJwt, getRefreshJwt, clearJwt } from './jwt'
 
 const $ = window.$;
-const getTokenUrl = "${gateway.das.sunsheen.cn}/das-iam/sso/token";
+const getTokenUrl = `${window.gateway_ip}` + "${gateway.das.sunsheen.cn}/das-iam/sso/token";
 const DAS_ACCESS_TOKEN = "das-access-token";
 const DAS_ACCESS_REFRESH_TOKEN = "das-access-refresh-token";
 

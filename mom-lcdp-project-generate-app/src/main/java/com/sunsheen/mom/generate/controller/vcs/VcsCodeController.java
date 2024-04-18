@@ -23,7 +23,10 @@ public class VcsCodeController {
 	@PostMapping("push/{projectName}")
 	public Restful push(@PathVariable("projectName") String projectName, @RequestParam("commitMsg") String commitMsg,
 			@RequestParam("account") String account) {
-
-		return vcsCodeService.push(projectName, commitMsg, account);
+		long start = System.currentTimeMillis();
+		Restful restful = vcsCodeService.push(projectName, commitMsg, account);
+		long end = System.currentTimeMillis();
+		System.out.println("耗时："+ (end - start));
+		return restful;
 	}
 }
