@@ -33,6 +33,7 @@ import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.constants.WebConstants;
+import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
@@ -56,11 +57,13 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.SpringContextUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -374,7 +377,16 @@ public class ProjectServiceImpl implements ProjectService {
         result.put("version", result.getOrDefault("version", WebConstants.PAGE_VERSION_DEFAULT));
         result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
         // 单独处理登录页面，router设为login即可
-        dealLoginPage(componentsMap, componentsTree, projectName);
+        //dealLoginPage(componentsMap, componentsTree, projectName);
+        OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO, OutputCodeStrategy.class);
+		outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
+		// 有单独设置主页面方才出码
+		WebConfigDto webConfigDto = web(projectName).getData();
+		if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
+			// 单独处理主页面，router设为/
+			outputCodeStrategy = SpringContextUtil.getBean(WebConstants.MAIN_PAGE_INFO, OutputCodeStrategy.class);
+			outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
+		}
         // 单独处理主页面，router设为/
         //dealMainPage(componentsMap, componentsTree, projectName);
         resultMap.put("data", JSONUtil.toJsonStr(result));
@@ -492,7 +504,12 @@ public class ProjectServiceImpl implements ProjectService {
         List<File> files = getFiles(dstPath);
         // 对每一个file进行操作
         for (File file : files) {
-            rebuildFile(projectName, file, pagePathMap);
+        	OutputCodeStrategy outputCodeStrategy = WebOutputFactory.getCodeStrategy(projectName, file);
+			if (outputCodeStrategy == null) {
+				continue;
+			}
+			outputCodeStrategy.rebuid(projectName, file, pagePathMap);
+            //rebuildFile(projectName, file, pagePathMap);
         }
     }
 
@@ -566,293 +583,6 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * 对出码后的文件进行处理
-     *
-     * @param file
-     */
-    private void rebuildFile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
-        String fileName = file.getName();
-        String path = file.getAbsolutePath().replace(File.separator, "/");
-
-        if (fileName.endsWith("index.html") || fileName.endsWith(".eslintrc.js") || fileName.endsWith(".eslintignore") || fileName.endsWith(".stylelintignore") || fileName.endsWith(".stylelintrc.js")) {
-            FileUtil.del(file);
-        } else if (fileName.endsWith("global.scss")) {
-            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.GLOBAL_SCSS);
-            FileUtil.writeFromStream(in, file);
-        } else if (fileName.endsWith("build.json")) {
-            String content = FileUtil.readUtf8String(file);
-            Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
-            contentMap.put("outputDir", "../../../target/classes/static");
-            contentMap.put("publicPath", "./");
-            FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
-        } else if (fileName.endsWith("package.json")) {
-            String content = FileUtil.readUtf8String(file);
-            Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
-            Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies", new HashMap<>());
-            Map<String, Object> dependencies = (Map<String, Object>) contentMap.getOrDefault("dependencies", new HashMap<>());
-            devDendencies.remove("stylelint");
-            devDendencies.remove("eslint");
-            dependencies.remove("undefined");
-            // 增加
-            devDendencies.put("webpack", "^4.46.0");
-            // 手动修改版本号
-            dependencies.put("hearken-basic-components", "^0.2.13");
-            dependencies.put("react", "^18.2.0");
-            dependencies.put("react-dom", "^18.2.0");
-            dependencies.put("webpack", "^4.46.0");
-
-            FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
-        } else if (fileName.endsWith("tsconfig.json")) {
-            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.TS_CONFIG_JSON);
-            FileUtil.writeFromStream(in, file);
-        } else if (fileName.endsWith("menuConfig.js")) {
-            FileUtil.writeUtf8String(assembleMenuConfigJson(projectName, pagePathMap), file);
-        } else if (path.endsWith("src/layouts/BasicLayout/index.jsx")) {
-            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.LAYOUT_JS);
-            FileUtil.writeFromStream(in, file);
-        } else if (path.endsWith("src/layouts/BasicLayout/components/PageNav/index.jsx")) {
-            InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.PAGE_NAV_JS);
-            FileUtil.writeFromStream(in, file);
-        } else if (path.endsWith("routes.js")) {
-            dealRouterConfigFile(file, projectName);
-        } else if (path.endsWith(assembleLoginPath(projectName))) {
-            String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-            content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
-            FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
-        }
-    }
-
-    private void dealRouterConfigFile(File file, String projectName) {
-        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        int index = content.indexOf("routerConfig");
-        if (index == -1) {
-            return;
-        }
-        String tmp = content.substring(index);
-        String routerConfig = tmp.substring(tmp.indexOf("["), tmp.lastIndexOf("]") + 1);
-        String prefix = content.substring(0, content.indexOf(routerConfig));
-        String suffix = content.substring(content.indexOf(routerConfig) + routerConfig.length());
-        List<ReactRouterDto> data = JSONUtil.toList(routerConfig, ReactRouterDto.class);
-        if (CollUtil.isEmpty(data)) {
-            return;
-        }
-        File webFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
-        if (!webFile.exists()) {
-            dealRouterWithSingle(data, null);
-        } else {
-            WebConfigDto webConfigDto = FileUtil.readJsonToBean(webFile, WebConfigDto.class);
-            if (webConfigDto == null || !DisplayEnums.MULTI.getValue().equals(webConfigDto.getDisplay())) {
-                dealRouterWithSingle(data, webConfigDto);
-            } else {
-                // 处理多页面方式
-                dealRouterWithMulti(data, webConfigDto);
-            }
-        }
-        content = WebConstants.TODO_IMPORT + prefix + JSONUtil.toJsonStr(data) + suffix;
-        // 去除""
-        content = content.replaceAll("\"component\":\"([^\"]+)\"", "\"component\":$1");
-        FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
-    }
-
-    /**
-     * @param file
-     */
-    private void dealRouterWithMulti(List<ReactRouterDto> data, WebConfigDto webConfigDto) {
-        // 子路由抽取出来
-        List<ReactRouterDto> multi = new ArrayList<>();
-        ReactRouterDto main = new ReactRouterDto();
-        for (ReactRouterDto item : data) {
-            if (!WebConstants.DEFAULT_MAIN_COMPONENT.equals(item.getComponent())) {
-                continue;
-            }
-            if (WebConstants.MAIN_PATH.equals(item.getPath())) {
-                if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
-                    item.setComponent(webConfigDto.getMain());
-                }
-                main = item;
-            }
-            List<ReactRouterDto> children = Optional.of(item.getChildren()).orElse(new ArrayList<>());
-            Iterator<ReactRouterDto> iterator = children.iterator();
-            while (iterator.hasNext()) {
-                ReactRouterDto child = iterator.next();
-                if (WebConstants.LOGIN_PATH.equals(child.getPath()) && (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getLogin()))) {
-                    child.setComponent(webConfigDto.getLogin());
-
-                }
-                multi.add(child);
-                iterator.remove();
-            }
-        }
-        ReactRouterDto todo = new ReactRouterDto(WebConstants.TODO_PATH, ProjectConstants.TODO);
-        data.addAll(multi);
-        data.add(todo);
-        data.addLast(main);
-        data.remove(0);
-        // 处理login及main对应的组件
-        dealRouterConfig(data, webConfigDto);
-        // 添加/
-        for (ReactRouterDto item : data) {
-            if (!item.getPath().startsWith(WebConstants.PATH)) {
-                item.setPath(WebConstants.PATH + item.getPath());
-            }
-        }
-    }
-
-    private void dealRouterWithSingle(List<ReactRouterDto> data, WebConfigDto webConfigDto) {
-        ReactRouterDto login = new ReactRouterDto();
-        // 将登录抽取到路由顶级
-        for (ReactRouterDto item : data) {
-            if (!WebConstants.DEFAULT_MAIN_COMPONENT.equals(item.getComponent())) {
-                continue;
-            }
-            if (WebConstants.MAIN_PATH.equals(item.getPath()) && (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getMain()))) {
-                item.setComponent(webConfigDto.getMain());
-
-            }
-            List<ReactRouterDto> children = Optional.of(item.getChildren()).orElse(new ArrayList<>());
-            ReactRouterDto todo = new ReactRouterDto(WebConstants.TODO_PATH, ProjectConstants.TODO);
-            Iterator<ReactRouterDto> iterator = children.iterator();
-            while (iterator.hasNext()) {
-                ReactRouterDto child = iterator.next();
-                if (!WebConstants.LOGIN_PATH.equals(child.getPath())) {
-                    continue;
-                }
-                if (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getLogin())) {
-                    login.setComponent(webConfigDto.getLogin());
-                } else {
-                    login = child;
-                }
-                iterator.remove();
-                break;
-            }
-            children.add(todo);
-        }
-        data.add(0, login);
-        dealRouterConfig(data, webConfigDto);
-    }
-
-    /**
-     * @param data
-     */
-    private void dealRouterConfig(List<ReactRouterDto> data, WebConfigDto webConfigDto) {
-        if (webConfigDto == null) {
-            return;
-        }
-        String loginCode = webConfigDto.getLogin();
-        String mainCode = webConfigDto.getMain();
-        boolean loginIsEmpty = CharSequenceUtil.isEmpty(loginCode);
-        boolean mainIsEmpty = CharSequenceUtil.isEmpty(mainCode);
-        if (loginIsEmpty && mainIsEmpty) {
-            return;
-        }
-        // 或者直接循环取值，.分隔，再首字母大写小写其他字母合并
-        ReactRouterDto login = null;
-        ReactRouterDto main = null;
-        String loginComponet = null;
-        String mainComponet = null;
-        for (ReactRouterDto item : data) {
-            String path = item.getPath();
-            if (!loginIsEmpty) {
-                WebRouterConfigDto webRouterConfigDto = adjust(item, loginCode, path, loginComponet, login, WebConstants.LOGIN_PATH);
-                loginComponet = webRouterConfigDto.getComponent();
-                login = webRouterConfigDto.getReactRouterDto();
-                loginIsEmpty = webRouterConfigDto.isEmpty();
-            }
-            if (!mainIsEmpty) {
-                WebRouterConfigDto webRouterConfigDto = adjust(item, mainCode, path, mainComponet, main, WebConstants.MAIN_PATH);
-                mainComponet = webRouterConfigDto.getComponent();
-                main = webRouterConfigDto.getReactRouterDto();
-                mainIsEmpty = webRouterConfigDto.isEmpty();
-            } else {
-                break;
-            }
-        }
-    }
-
-    private WebRouterConfigDto adjust(ReactRouterDto item, String code, String path, String componet, ReactRouterDto dst, String dstPath) {
-        WebRouterConfigDto result = new WebRouterConfigDto(componet, dst);
-        if (code.equals(path)) {
-            componet = item.getComponent();
-            result.setComponent(componet);
-            if (dst != null) {
-                dst.setComponent(componet);
-                result.setEmpty(true);
-                return result;
-            }
-        } else if (dstPath.equals(path)) {
-            dst = item;
-            result.setReactRouterDto(dst);
-            if (CharSequenceUtil.isNotEmpty(componet)) {
-                dst.setComponent(componet);
-                result.setEmpty(true);
-                return result;
-            }
-        }
-        result.setEmpty(false);
-        return result;
-    }
-
-    private String assembleLoginPath(String projectName) {
-        projectName = CharSequenceUtil.upperFirst(projectName);
-        Pattern pattern = Pattern.compile("_(\\w)");
-        Matcher matcher = pattern.matcher(projectName);
-        StringBuffer result = new StringBuffer();
-        while (matcher.find()) {
-            matcher.appendReplacement(result, matcher.group(1).toUpperCase());
-        }
-        matcher.appendTail(result);
-        result.append(ProjectConstants.LOGIN_UPPER_FIRST + "/index.jsx");
-        return result.toString();
-    }
-
-    /**
-     * 组装menuConfig.js所需数据
-     *
-     * @param projectName
-     * @param pagePathMap
-     * @return
-     */
-    private String assembleMenuConfigJson(String projectName, MultiValueMap<String, String> pagePathMap) {
-        if (pagePathMap == null) {
-            String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
-            content = content.replace("${asideMenuConfig}", "[]").replace("${name}", projectName);
-            return content;
-        }
-        List<MenuConfigDto> menuConfigDtoList = new ArrayList<>();
-        Map<String, MenuConfigDto> map = new HashMap<>();
-        for (Map.Entry<String, List<String>> entry : pagePathMap.entrySet()) {
-            String pageCode = entry.getKey();
-            List<String> values = entry.getValue();
-            String pagePath = values.get(0);
-            String pageName = values.get(1);
-
-            String sceneCode = values.get(2);
-            String sceneName = values.get(3);
-
-            MenuConfigDto child = new MenuConfigDto();
-            child.setKey(pageCode);
-            child.setLink(pagePath);
-            child.setName(pageName);
-
-            if (!map.containsKey(sceneCode)) {
-                MenuConfigDto menuConfigDto = new MenuConfigDto();
-                menuConfigDto.setKey(sceneCode);
-                menuConfigDto.setLink(sceneCode);
-                menuConfigDto.setName(sceneName);
-                map.put(sceneCode, menuConfigDto);
-                menuConfigDtoList.add(menuConfigDto);
-            }
-            MenuConfigDto menuConfigDto = map.getOrDefault(sceneCode, new MenuConfigDto());
-            List<MenuConfigDto> children = Optional.ofNullable(menuConfigDto.getChildren()).orElse(new ArrayList<>());
-            children.add(child);
-            menuConfigDto.setChildren(children);
-        }
-        String content = ResourceUtil.readUtf8Str(ProjectConstants.WEB_CLASSPATH + ProjectConstants.MENU_CONFIG_JS);
-        content = content.replace("${asideMenuConfig}", JSONUtil.toJsonStr(menuConfigDtoList)).replace("${name}", projectName);
-        return content;
-    }
-
-    /**
      * 获取全部文件
      *
      * @param dstPath
@@ -869,20 +599,6 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         return result;
-    }
-
-    /**
-     * 获取页面数据
-     *
-     * @return
-     */
-    private PageMetadata getPageMetadata(String projectName, String sceneCode, String sceneUnitCode, String pageCode) {
-        File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
-        if (!pageInfoFile.exists()) {
-            return new PageMetadata();
-        }
-        String content = FileUtil.readString(pageInfoFile, StandardCharsets.UTF_8);
-        return JSONUtil.toBean(content, PageMetadata.class);
     }
 
     @Override
@@ -976,7 +692,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful web(String projectName) {
+    public Restful<WebConfigDto> web(String projectName) {
         File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
         file = FileUtil.touch(file);
         WebConfigDto webConfigDto = FileUtil.readJsonToBean(file, WebConfigDto.class);
@@ -991,7 +707,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (CharSequenceUtil.isEmpty(url)) {
             webConfigDto.setUrl(gatewayUrl);
         }
-        return Restful.builder().msg("获取工程前端配置成功").data(webConfigDto).build();
+        return Restful.<WebConfigDto>builder().msg("获取工程前端配置成功").data(webConfigDto).build();
     }
 
     @Override

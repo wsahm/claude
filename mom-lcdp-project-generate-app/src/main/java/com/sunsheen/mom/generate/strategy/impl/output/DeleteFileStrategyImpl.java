@@ -1,0 +1,27 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.strategy.impl.output;
+
+import java.io.File;
+
+import org.springframework.stereotype.Service;
+import org.springframework.util.MultiValueMap;
+
+import com.sunsheen.mom.generate.constants.WebConstants;
+import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
+import com.sunsheen.mom.generate.utils.FileUtil;
+
+/**
+ * @author zhengfan
+ * @date 2024年4月18日
+ */
+@Service(WebConstants.DELETE_FILE)
+public class DeleteFileStrategyImpl implements OutputCodeStrategy {
+
+	@Override
+	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+		FileUtil.del(file);
+	}
+
+}
