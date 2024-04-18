@@ -1030,6 +1030,10 @@ public class ProjectServiceImpl implements ProjectService {
 			webConfigDto.setLogin(ProjectConstants.LOGIN_JSON);
 			FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);
 		}
+		String url = webConfigDto.getUrl();
+		if (CharSequenceUtil.isEmpty(url)) {
+			webConfigDto.setUrl(gatewayUrl);
+		}
 		return Restful.builder().msg("获取工程前端配置成功").data(webConfigDto).build();
 	}
 
