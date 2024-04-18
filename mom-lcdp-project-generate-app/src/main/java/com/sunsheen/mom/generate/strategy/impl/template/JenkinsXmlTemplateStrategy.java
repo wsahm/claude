@@ -26,6 +26,7 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
     public String replace(String content, BaseMetadata projectCreateDto, String... params) {
         String appTypeId = jenkinsProperties.getParams().getAppTypeId();
         String jdk = jenkinsProperties.getParams().getJdk();
+        String gitCredentialsId = jenkinsProperties.getParams().getGitCredentialsId();
         String appTypeName = jenkinsProperties.getParams().getAppTypeName();
         String registryUrl = jenkinsProperties.getParams().getRegistryUrl();
         content = content.replace("${project_description}", projectCreateDto.getDescription())
@@ -34,6 +35,7 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
                 .replace("${jdk_version}", jdk)
                 .replace("${git_repository_url}", params[0])
                 .replace("${project_type_id}", appTypeId)
+                .replace("${git_credentials_id}", gitCredentialsId)
                 .replace("${project_type_name}", appTypeName);
         return content;
     }

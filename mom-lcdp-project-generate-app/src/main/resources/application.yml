@@ -14,8 +14,10 @@ spring:
 
 application:
   registry:
-    address: 172.18.130.105:9998
-    web-address: 172.18.130.105:8999
+    #    address: 172.18.130.105:9998
+    #    web-address: 172.18.130.105:8999
+    address: ${das.application.registry.address:127.0.0.1:9998}
+    web-address: ${das.application.registry.web-address:127.0.0.1:9999}
     client:
       enabled: true
 
@@ -72,6 +74,7 @@ mom:
       app-type-name: MOM制品
       maven-repository-url: http://maven.hearker.com/repository/maven-releases/
       maven-repository-id: deploy
+      git-credentials-id: ${mom.vcs.gogs.username}
       registry-url: ${application.registry.web-address}
       jdk: jdk11
   gateway:

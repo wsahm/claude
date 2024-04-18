@@ -28,6 +28,8 @@ public class JenkinsProperties {
 
         private String mavenRepositoryId;
 
+        private String gitCredentialsId;
+
         private String registryUrl;
 
         private String jdk;
