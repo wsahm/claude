@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.task.dao.TaskMapper">
+    <select id="getTaskNodesByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.TaskNode">
+        select task_id                                        as id,
+               task_title                                     as text,
+               if(story_id is null, task_parent_id, story_id) as parent,
+               task_start_time                                as startDate,
+               task_end_time                                  as endDate,
+               completion_per / 100                           as progress,
+               true                                           as open,
+               if(is_error is null, 0, is_error)              as isError,
+               error_desc                                     as errorDesc,
+               'task'                                         as type
+        from portal_task_info a
+                 left join portal_relate_info b
+                           on b.relate_table_name = 'portal_task_info' and b.relate_data_id = a.task_id
+        where project_id = #{projectId}
+        union all
+        select story_id                          as id,
+               story_name                        as text,
+               epic_id                           as parent,
+               start_time                        as startDate,
+               end_time                          as endDate,
+               story_progress                    as progress,
+               true                              as open,
+               if(is_error is null, 0, is_error) as isError,
+               error_desc                        as errorDesc,
+               'story'                           as type
+        from portal_story_info a
+                 left join portal_relate_info b
+                           on b.relate_table_name = 'portal_story_info' and b.relate_data_id = a.story_id
+        where project_id = #{projectId}
+        union all
+        select epic_id                           as id,
+               epic_name                         as text,
+               project_id                        as parent,
+               start_time                        as startDate,
+               end_time                          as endDate,
+               epic_progress                     as progress,
+               true                              as open,
+               if(is_error is null, 0, is_error) as isError,
+               error_desc                        as errorDesc,
+               'epic'                            as type
+        from portal_epic_info a
+                 left join portal_relate_info b
+                           on b.relate_table_name = 'portal_epic_info' and b.relate_data_id = a.epic_id
+        where project_id = #{projectId}
+        union all
+        select project_id       as id,
+               project_name     as text,
+               null             as parent,
+               plan_starttime   as startDate,
+               plan_starttime   as endDate,
+               project_progress as progress,
+               true             as open,
+               0                as isError,
+               null             as errorDesc,
+               'project'        as type
+        from portal_project_mgr
+        where project_id = #{projectId}
+    </select>
+    <select id="getTaskEdgesByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.TaskEdge">
+        select relate_id as id, relate_data_id as source, related_data_id as target, 'task_task' as type
+        from portal_task_info a, portal_relate_info b
+        where b.relate_table_name = 'portal_task_info' and a.task_id = b.relate_data_id
+          and a.project_id = #{projectId}
+        union all
+        select relate_id as id, relate_data_id as source, related_data_id as target, 'story_story' as type
+        from portal_story_info a, portal_relate_info b
+        where b.relate_table_name = 'portal_story_info' and a.story_id = b.relate_data_id
+          and a.project_id = #{projectId}
+        union all
+        select relate_id as id, relate_data_id as source, related_data_id as target, 'epic_epic' as type
+        from portal_epic_info a, portal_relate_info b
+        where b.relate_table_name = 'portal_epic_info' and a.epic_id = b.relate_data_id
+          and a.project_id = #{projectId}
+    </select>
+    <select id="getTaskStateCount" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT b.text, COUNT(*) AS state_count
+        FROM portal_task_info a, portal_task_state b
+        WHERE a.task_state = b.code AND a.project_id = #{projectId}
+        GROUP BY task_state;
+    </select>
+    <select id="getProjectInfoByProjectId" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.ProjectInfo" >
+        select project_id, project_name, project_code, project_desc, project_img, project_state, project_progress,
+               is_public, plan_starttime, plan_endtime, create_account, create_time
+        from portal_project_mgr
+        where project_id = #{project_id}
+    </select>
+    <update id="setPreNodeError" parameterType="java.util.Map">
+        update portal_relate_info
+        set is_error = 1, error_desc = #{errorDesc}
+        where relate_table_name = #{type} and related_table_name = #{type} and relate_data_id = #{preNodeId} and related_data_id = #{nodeId}
+    </update>
+    <update id="setPreNodeNormal" parameterType="java.util.Map">
+        update portal_relate_info
+        set is_error = 0, error_desc = null
+        where relate_table_name = #{type} and related_table_name = #{type} and relate_data_id = #{preNodeId} and related_data_id = #{nodeId}
+    </update>
+
+    <select id="selectPortalMenu"
+            resultType="com.sunsheen.mom.task.pojo.TreeData">
+        select *
+        from portal_menu
+        where 1 = 1
+    </select>
+
+    <select id="countTaskByAssignerIdAndTaskTypeId"
+            resultType="java.util.Map" parameterType="java.lang.String">
+        SELECT c.text AS taskType,
+        i.task_state AS taskState,
+        COUNT(*) AS count
+        FROM
+        portal_task_info i
+        INNER JOIN portal_task_code c
+        ON i.task_type_id =
+        c.CODE
+        WHERE
+        i.task_exec_id=#{taskExecId}
+        <if test="projectId != null and projectId != ''">
+            AND i.project_id=#{projectId}
+        </if>
+        <if test="children!=null and children.size()>0">
+            and
+            i.task_type_id in
+            <foreach item="item" collection="children" separator=","
+                     open="(" close=")" index="">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        c.text,
+        i.task_state
+    </select>
+
+    <select id="countTaskAllByIdAndTypeList"
+            resultType="java.util.Map" parameterType="java.lang.String">
+        SELECT c.text AS taskType,
+        i.task_state AS taskState,
+        COUNT(*) AS count
+        FROM
+        portal_task_info i
+        INNER JOIN portal_task_code c
+        ON i.task_type_id =
+        c.CODE
+        WHERE
+        1 = 1
+        <if test="projectId != null and projectId != ''">
+            and i.project_id=#{projectId}
+        </if>
+        and (i.task_exec_id=#{taskExecId} or i.task_assigner_id=#{taskExecId})
+        <if test="children!=null and children.size()>0">
+            and i.task_type_id in
+            <foreach item="item" collection="children" separator=","
+                     open="(" close=")" index="">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        c.text,
+        i.task_state
+    </select>
+
+    <select id="selectTaskType"
+            resultType="com.sunsheen.mom.task.pojo.PortalTaskCode">
+        select *
+        from portal_task_code
+        where 1 = 1
+        order by sequence
+    </select>
+
+    <select id="selectTaskBytTag" parameterType="java.lang.String"
+            resultType="com.sunsheen.mom.task.pojo.PortalTaskInfo">
+        SELECT *
+        FROM portal_task_info
+        WHERE
+        1 = 1
+        and task_assigner_id = #{userId}
+        OR task_exec_id = #{userId}
+        and task_type_id = #{tag}
+        <if test="projectId != null and projectId != ''">
+            AND project_id = #{projectId}
+        </if>
+        order by task_id
+    </select>
+
+    <select id="selectTask" parameterType="java.util.HashMap"
+            resultType="com.sunsheen.mom.task.pojo.PortalTaskInfo">
+        SELECT
+        *
+        FROM
+        portal_task_info
+        WHERE
+        task_state = #{taskState}
+        <if test="projectId != null and projectId != ''">
+            AND project_id = #{projectId}
+        </if>
+        AND ( task_assigner_id = #{taskExecId} OR task_exec_id = #{taskExecId}
+        )
+        <if test="children!=null and children.size()>0">
+            and task_type_id in
+            <foreach item="item" collection="children" separator=","
+                     open="(" close=")" index="">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="selectTaskTypeById" parameterType="java.lang.String"
+            resultType="java.lang.String">
+        select text from portal_task_code where code=#{taskTypeId}
+    </select>
+</mapper>

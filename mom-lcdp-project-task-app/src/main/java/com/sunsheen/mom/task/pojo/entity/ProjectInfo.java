@@ -1,0 +1,19 @@
+package com.sunsheen.mom.task.pojo.entity;
+
+import lombok.Data;
+
+@Data
+public class ProjectInfo {
+    private String projectId;
+    private String projectName;
+    private String projectCode;
+    private String projectDesc;
+    private String projectImg;
+    private String projectState;
+    private Double projectProgress;
+    private Integer isPublic;
+    private String planStarttime;
+    private String planEndtime;
+    private String createAccount;
+    private String createTime;
+}

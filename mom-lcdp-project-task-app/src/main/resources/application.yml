@@ -11,12 +11,42 @@ spring:
       max-request-size: 100MB
   application:
     name: 任务协同平台
+  datasource:
+    username: edusypt
+    password: edusypt
+    url: jdbc:mysql://www.sunsheen.cn:13405/mom_task_panel?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 25
+      auto-commit: false
+      idle-timeout: 30000
+      pool-name: testHikariCP
+      max-lifetime: 300000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+
+mybatis:
+  #mapper配置文件
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null:
+    call-setters-on-nulls: true
+
+mom:
+  task:
+    iam:
+      url: http://iam.das.sunsheen.cn/
+      #url: 127.0.0.1:8686
+      enabled: true
 
 application:
   registry:
-    address: 172.18.130.105:9998
-    web-address: 172.18.130.105:8999
-    enabled: true
+    address: 127.0.0.1:9998
+    web-address: 127.0.0.1:8999
+    enabled: false
 
 dubbo:
   application:
