@@ -2,6 +2,8 @@ package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -10,6 +12,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.service.VcsLogService;
+import com.sunsheen.mom.generate.service.impl.project.ProjectServiceImpl;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
@@ -17,6 +20,7 @@ import cn.hutool.json.JSONUtil;
 
 @Service
 public class VcsCodeServiceImpl implements VcsCodeService {
+	private static final Logger logger = LoggerFactory.getLogger(VcsCodeServiceImpl.class);
     private final RepositoryCodeService repositoryCodeService;
 
     private final GlobalProperties globalProperties;
@@ -32,9 +36,13 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 
     @Override
     public Restful push(String projectName, String commitMsg, String account) {
+    	long start = System.currentTimeMillis();
         Restful compileRestful = projectService.compile(projectName);
         if (compileRestful.getCode() == Restful.CODE_ERROR) {
             return compileRestful;
+        }
+        if (logger.isDebugEnabled()) {
+        	logger.debug("出码耗时：" + (System.currentTimeMillis() - start) + "ms");
         }
         String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
         String fullMsg = assembleFullMsg(account, commitMsg);

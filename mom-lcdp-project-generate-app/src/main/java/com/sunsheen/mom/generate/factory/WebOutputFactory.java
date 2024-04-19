@@ -53,13 +53,34 @@ public class WebOutputFactory {
 		projectName = CharSequenceUtil.upperFirst(projectName);
 		Pattern pattern = Pattern.compile("_(\\w)");
 		Matcher matcher = pattern.matcher(projectName);
-		StringBuffer result = new StringBuffer();
+		StringBuffer item = new StringBuffer();
 		while (matcher.find()) {
-			matcher.appendReplacement(result, matcher.group(1).toUpperCase());
+			matcher.appendReplacement(item, matcher.group(1).toUpperCase());
 		}
-		matcher.appendTail(result);
-		result.append(code + "/index.jsx");
-		return result.toString();
+		matcher.appendTail(item);
+		// item.append(code + "/index.jsx");
+		String result = getCode(item.toString());
+		return result + code +"/index.jsx";
+	}
+	
+	private static String getCode(String str) {
+		char[] array = str.toCharArray();
+		char[] result = new char[array.length];
+		int i = 0;
+		int count = 0;
+		for (char a: array) {
+			if (a >= 'A' && a <= 'Z') {
+				if (count != 0) {
+					a = Character.toLowerCase(a);
+				}
+				count++;
+			} else {
+				count = 0;
+			}
+			result[i++] = a;
+		}
+		
+		return new String(result);
 	}
 
 }
