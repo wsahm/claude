@@ -43,8 +43,8 @@ public class MainDefaultStrategyImpl implements OutputCodeStrategy {
 	public void dealPageInfo(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
 			String projectName) {
 		// 从文件获取数据
-		PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath,
-				projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.MAIN_JSON),
+		PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(
+				Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.MAIN_JSON),
 				PageMetadata.class);
 		if (pageMetadata == null) {
 			return;
@@ -76,7 +76,10 @@ public class MainDefaultStrategyImpl implements OutputCodeStrategy {
 	@Override
 	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-		content = content.replace("\"${gateway.das.sunsheen.cn}", "`${window.gateway_ip}`+\"").replace("'${gateway.das.sunsheen.cn}", "`${window.gateway_ip}`+'");
+
+		content = content.replace("iamIp=\"${gateway.das.sunsheen.cn}\"", "iamIp={`${window.gateway_ip}`}")
+				.replace("\"${gateway.das.sunsheen.cn}", "`${window.gateway_ip}`+\"")
+				.replace("'${gateway.das.sunsheen.cn}", "`${window.gateway_ip}`+'");
 		FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
 	}
 

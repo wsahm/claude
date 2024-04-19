@@ -737,7 +737,7 @@
                                                 "props": {
                                                     "title": "左侧菜单",
                                                     "fromIAM": true,
-                                                    "iamIp": "{${gateway.das.sunsheen.cn}}",
+                                                    "iamIp": "${gateway.das.sunsheen.cn}",
                                                     "defaultData": [],
                                                     "id": "pageMenu",
                                                     "__events": {
