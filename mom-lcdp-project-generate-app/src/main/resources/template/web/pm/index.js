@@ -92,9 +92,9 @@ export default function TodoPage() {
 		let params = getParams(window.location.search);
 		let sessionId = params.sessionId || '';
 		let activeType = key ? key : tabActiveKey;
-		let url = `${ip}/workflow/task/tree/${activeType}`
+		let url = `${ip}/das-pm/workflow/task/tree/${activeType}`
 		// if(activeType == 'unclaimed'){
-		//     url =  `${ip}/workflow/task/${activeType}`
+		//     url =  `${ip}/das-pm/workflow/task/${activeType}`
 		// }
 		// 发送跨域请求
 		axios.get(url, {
@@ -121,7 +121,7 @@ export default function TodoPage() {
 	};
 	const flowchart = () => {
 		if (checkid) {
-			const httpAddress = `${ip}/pm/image/instance/${checkid}/svg?menu=1`;
+			const httpAddress = `${ip}/das-pm/pm/image/instance/${checkid}/svg?menu=1`;
 			Modal.info({
 				title: '作业流',
 				icon: null,
@@ -144,7 +144,7 @@ export default function TodoPage() {
 		if (checkid) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${ip}/workflow/job/finish/${checkdata.id}`
+			let url = `${ip}/das-pm/workflow/job/finish/${checkdata.id}`
 
 			// 发送跨域请求
 			axios.post(url, {
@@ -178,7 +178,7 @@ export default function TodoPage() {
 		if (id) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${ip}/workflow/task/${id}/real-url`
+			let url = `${ip}/das-pm/workflow/task/${id}/real-url`
 			// 发送跨域请求
 			axios.get(url, {
 				headers: {
@@ -209,7 +209,7 @@ export default function TodoPage() {
 		if (checkid) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${ip}/workflow/job/root/${checkdata.id}`
+			let url = `${ip}/das-pm/workflow/job/root/${checkdata.id}`
 
 			// 发送跨域请求
 			axios.post(url, {}, {
@@ -239,13 +239,12 @@ export default function TodoPage() {
 		if (checkid) {
 			let params = getParams(window.location.search);
 			let sessionId = params.sessionId || '';
-			let url = `${ip}/workflow/job/back/${checkdata.id}`
+			let url = `${ip}/das-pm/workflow/job/back/${checkdata.id}`
 
 			// 发送跨域请求
 			axios.post(url, {}, {
 				headers: {
 					'Content-Type': 'application/json',
-					// 'Das-Access-Token': `${sessionId}`
 				}
 			}).then(res => {
 				// 处理响应
