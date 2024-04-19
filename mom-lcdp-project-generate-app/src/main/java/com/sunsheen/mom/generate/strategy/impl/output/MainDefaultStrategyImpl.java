@@ -66,7 +66,7 @@ public class MainDefaultStrategyImpl implements OutputCodeStrategy {
 		if (CollUtil.isNotEmpty(componetsTree)) {
 			Map<String, Object> validPageComponetsTree = componetsTree.get(0);
 			Map<String, String> router = new HashMap<>();
-			router.put("router", "/main");
+			router.put("router", ProjectConstants.MAIN_JSON);
 			validPageComponetsTree.put("meta", router);
 			validPageComponetsTree.put("fileName", code);
 			componentsTree.add(validPageComponetsTree);

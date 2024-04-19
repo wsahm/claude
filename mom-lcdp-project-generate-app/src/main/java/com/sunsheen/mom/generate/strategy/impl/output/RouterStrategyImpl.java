@@ -92,8 +92,9 @@ public class RouterStrategyImpl implements OutputCodeStrategy {
 				continue;
 			}
 			if (WebConstants.MAIN_PATH.equals(item.getPath())) {
-				if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
-					item.setComponent(webConfigDto.getMain());
+				String mainPageCode = webConfigDto.getMain();
+				if (CharSequenceUtil.isNotEmpty(mainPageCode)) {
+					item.setComponent(mainPageCode);
 				}
 				main = item;
 			}
@@ -136,7 +137,6 @@ public class RouterStrategyImpl implements OutputCodeStrategy {
 			if (WebConstants.MAIN_PATH.equals(item.getPath())
 					&& (webConfigDto != null && CharSequenceUtil.isNotEmpty(webConfigDto.getMain()))) {
 				item.setComponent(webConfigDto.getMain());
-
 			}
 			List<ReactRouterDto> children = Optional.of(item.getChildren()).orElse(new ArrayList<>());
 			ReactRouterDto todo = new ReactRouterDto(WebConstants.TODO_PATH, ProjectConstants.TODO);
@@ -211,12 +211,12 @@ public class RouterStrategyImpl implements OutputCodeStrategy {
 			return Collections.emptyList();
 		}
 		List<ReactRouterDto> result = new ArrayList<>();
-		for (ReactRouterDto item: data) {
+		for (ReactRouterDto item : data) {
 			result.add(item);
 			result.addAll(convertReactRouter(item.getChildren()));
 		}
 		return result;
-		
+
 	}
 
 	private WebRouterConfigDto adjust(ReactRouterDto item, String code, String path, String componet,
