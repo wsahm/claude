@@ -369,6 +369,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
         result.put("version", result.getOrDefault("version", WebConstants.PAGE_VERSION_DEFAULT));
         result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
+        // 用于兼容以前代码
         OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO, OutputCodeStrategy.class);
 		outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
 		// 有单独设置主页面方才出码

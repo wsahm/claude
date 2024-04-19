@@ -76,7 +76,7 @@ public class LoginDefaultStrategy implements OutputCodeStrategy {
 	@Override
 	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-		content = content.replace("${gateway.das.sunsheen.cn}", "${window.gateway_ip}");
+		content = content.replace("\"${gateway.das.sunsheen.cn}", "`${window.gateway_ip}`\"");
 		FileUtil.writeString(content, file, CharsetUtil.CHARSET_UTF_8);
 	}
 	
