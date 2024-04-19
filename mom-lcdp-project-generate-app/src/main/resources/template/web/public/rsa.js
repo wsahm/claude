@@ -1,6 +1,5 @@
 const ip = `${window.gateway_ip}`; //"http://gateway.das.sunsheen.cn";
 
-
 let getPublicKey = function () {
     // 获取公钥
     var publicKey = sessionStorage.getItem("public_key");
