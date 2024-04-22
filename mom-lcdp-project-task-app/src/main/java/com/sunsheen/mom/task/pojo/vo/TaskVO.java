@@ -1,5 +1,8 @@
 package com.sunsheen.mom.task.pojo.vo;
 import lombok.Data;
+
+import java.util.Date;
+
 /**
  * @author xiangwei
  **/
@@ -36,11 +39,19 @@ public class TaskVO {
     /**
      * 任务开始时间
      */
-    //private Date   taskStartTime;
+    private Date taskStartTime;
     /**
      * 任务结束时间
      */
-    //private Date  taskEndTime;
+    private Date taskEndTime;
     private String note;
     private String taskContactId;
+    /**
+     * 优先级
+     */
+    private Integer taskLevel;
+    /**
+     * 父任务ID
+     */
+    private String taskParentId;
 }

@@ -1,6 +1,8 @@
 package com.sunsheen.mom.task.service.impl;
 
+import java.text.DecimalFormat;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -15,6 +17,7 @@ import com.sunsheen.mom.task.constants.Constants;
 import com.sunsheen.mom.task.dao.TaskActivityMapper;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.*;
+import com.sunsheen.mom.task.pojo.entity.ProjectInfo;
 import com.sunsheen.mom.task.pojo.enums.TaskStateEnum;
 import com.sunsheen.mom.task.pojo.enums.TaskTagEnum;
 import com.sunsheen.mom.task.pojo.vo.TaskActivityVO;
@@ -92,6 +95,43 @@ public class TaskServiceImpl implements TaskService {
         return result;
     }
 
+    // 获取项目进度
+    @Override
+    public Result getProjectProgress(String projectId) {
+        Result result = new Result(500, "查询失败", null);
+        ProjectInfo projectInfo = taskMapper.getProjectInfoByProjectId(projectId);
+        String startTime = projectInfo.getPlanStarttime();
+        String endTime = projectInfo.getPlanEndtime();
+        LocalDate start = LocalDate.parse(startTime);
+        LocalDate end = LocalDate.parse(endTime);
+        long daysAll = end.toEpochDay() - start.toEpochDay();
+        long daysNow = LocalDate.now().toEpochDay() - start.toEpochDay();
+        Double planProgress1 = (double) daysNow / (double) daysAll;
+        DecimalFormat df = new DecimalFormat("#.##");
+        String planProgress = df.format(planProgress1);
+        Double realProgress1 = projectInfo.getProjectProgress();
+        String realProgress = df.format(realProgress1);
+        Map<String, Object> projectProgress = new HashMap<>();
+        projectProgress.put("realProgress", realProgress);
+        projectProgress.put("planProgress", planProgress);
+        result.setData(projectProgress);
+        result.setCode(200);
+        result.setMsg("查询成功");
+        return result;
+    }
+
+    // 根据名称搜索任务
+    @Override
+    public Result getTaskByTitle(String projectId, String taskTitle) {
+        Result result = new Result(500, "查询失败", null);
+        List<TaskInfo> taskInfos = taskMapper.getTaskByTitle(projectId, taskTitle);
+        result.setData(taskInfos);
+        result.setCode(200);
+        result.setMsg("查询成功");
+        return result;
+
+    }
+
     // 给前置节点标记错误
     @Override
     public Result setPreNodeError(Map<String, Object> param) {
@@ -166,7 +206,7 @@ public class TaskServiceImpl implements TaskService {
      */
     @Override
     public Map<String, Object> getTaskByExecId(Integer taskState, String taskTypeId, String taskExecId, Integer tag,
-                                               String projectId) {
+                                               String projectId, String taskTitle, Integer pageNum, Integer pageSize) {
         if (CharSequenceUtil.isBlank(taskExecId)) {
             return new HashMap<>(16);
         }
@@ -186,7 +226,7 @@ public class TaskServiceImpl implements TaskService {
                 // 遍历任务类型
                 for (String taskType : taskTypeList) {
                     List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskType, taskExecId, tag,
-                            projectId);
+                            projectId, taskTitle);
                     taskList.addAll(data);
                     if (state == stateList[i]) {
                         Map<String, Object> item = getTaskCount(taskState, taskType, taskExecId, tag, projectId);
@@ -194,8 +234,11 @@ public class TaskServiceImpl implements TaskService {
                     }
                 }
             }
+            int startIndex = (pageNum - 1) * pageSize;
+            int endIndex = Math.min(startIndex + pageSize, taskList.size());
+            List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
             result.put("countInfo", countInfo);
-            result.put("taskInfo", taskList);
+            result.put("taskInfo", taskList1);
 
             return result;
         }
@@ -210,17 +253,20 @@ public class TaskServiceImpl implements TaskService {
             }
         }
         // 获取任务类型、状态等对应的数据
-        List<PortalTaskInfo> data = getTaskListByCondition(taskState, taskTypeId, taskExecId, tag, projectId);
+        List<PortalTaskInfo> data = getTaskListByCondition(taskState, taskTypeId, taskExecId, tag, projectId, taskTitle);
         taskList.addAll(data);
         // @SS为满足3/22所提需求(异常状态数据也显示在未开始状态下)，将异常与未开始放一起
         if (taskState.intValue() == TaskStateEnum.recevied.getCode()) {
-            data = getTaskListByCondition(TaskStateEnum.error.getCode(), taskTypeId, taskExecId, tag, projectId);
+            data = getTaskListByCondition(TaskStateEnum.error.getCode(), taskTypeId, taskExecId, tag, projectId, taskTitle);
             taskList.addAll(data);
         }
         // end
 
+        int startIndex = (pageNum - 1) * pageSize;
+        int endIndex = Math.min(startIndex + pageSize, taskList.size());
+        List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
         result.put("countInfo", countInfo);
-        result.put("taskInfo", taskList);
+        result.put("taskInfo", taskList1);
 
         return result;
     }
@@ -248,7 +294,7 @@ public class TaskServiceImpl implements TaskService {
         // 遍历任务状态
         for (int i = 0; i < stateList.length; i++) {
             // 数据
-            List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskTypeId, taskExecId, tag, projectId);
+            List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskTypeId, taskExecId, tag, projectId, "");
             taskList.addAll(data);
         }
         result.put("countInfo", countInfo);
@@ -265,10 +311,11 @@ public class TaskServiceImpl implements TaskService {
      * @param taskExecId 执行人id
      * @param tag        查看所有或我的待办
      * @param projectId  项目id
+     * @param taskTitle  任务标题
      * @return
      */
     private List<PortalTaskInfo> getTaskListByCondition(Integer taskState, String taskTypeId, String taskExecId,
-                                                        Integer tag, String projectId) {
+                                                        Integer tag, String projectId, String taskTitle) {
         List<PortalTaskInfo> taskList = new ArrayList<>();
         if (CharSequenceUtil.isBlank(taskExecId)) {
             return taskList;
@@ -290,6 +337,7 @@ public class TaskServiceImpl implements TaskService {
             if (childList != null && !childList.isEmpty()) {
                 queryWrapper.in("task_type_id", childList);
             }
+            queryWrapper.like("task_title", taskTitle);
             taskList = taskMapper.selectList(queryWrapper);
         } else { // 查看所有
             Map<String, Object> hashMap = new HashMap<>(4);
@@ -298,6 +346,7 @@ public class TaskServiceImpl implements TaskService {
             // 类型下所有子类型
             hashMap.put("children", childList);
             hashMap.put("projectId", projectId);
+            hashMap.put("taskTitle", taskTitle);
             taskList = taskMapper.selectTask(hashMap);
         }
         // 设置用户信息
@@ -473,11 +522,19 @@ public class TaskServiceImpl implements TaskService {
         String taskId = taskVO.getId();
         String projectName = taskVO.getProjectName();
         String taskTitle = taskVO.getTitle();
+        Integer taskLevel = taskVO.getTaskLevel();
+        Date taskStartTime = taskVO.getTaskStartTime();
+        Date taskEndTime = taskVO.getTaskEndTime();
+        String taskParentId = taskVO.getTaskParentId();
         String userAccount = user.getAccount();
 
         PortalTaskInfo taskInfo = new PortalTaskInfo();
         taskInfo.setTaskId(taskId);
         taskInfo.setTaskTitle(taskTitle);
+        taskInfo.setTaskLevel(taskLevel);
+        taskInfo.setTaskStartTime(taskStartTime);
+        taskInfo.setTaskEndTime(taskEndTime);
+        taskInfo.setTaskParentId(taskParentId);
         taskInfo.setTaskState(TaskStateEnum.recevied.getCode());
         taskInfo.setCompletionPer(0);
         if (CharSequenceUtil.isEmpty(taskVO.getTypeId())) {
@@ -491,14 +548,13 @@ public class TaskServiceImpl implements TaskService {
         taskInfo.setUpdateTime(nowDate);
         taskInfo.setTaskNote(taskVO.getNote());
         taskInfo.setTaskContactId(taskVO.getTaskContactId());
-        taskInfo.setTaskEndTime(TaskBoardUtil.getTaskEndTime(nowDate));
         taskInfo.setTaskAssignerId(userAccount);
+        taskInfo.setCreateAccount(userAccount);
         String taskExecId = taskVO.getTaskExecId();
         taskExecId = CharSequenceUtil.isEmpty(taskExecId) ? "" : taskExecId;
         taskInfo.setTaskExecId(taskExecId);
         taskInfo.setTeamId("efg");
         taskInfo.setProjectId(projectName);
-        taskInfo.setTaskNote("");
 
         return taskInfo;
     }

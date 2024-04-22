@@ -78,6 +78,31 @@ public class PortalTaskInfo {
     private String taskContactId;
     private String taskNote;
     /**
+     * 任务编码
+     */
+    private String taskCode;
+    /**
+     * 优先级
+     */
+    private Integer taskLevel;
+    /**
+     * 关联故事ID
+     */
+    private String storyId;
+    /**
+     * 任务开始时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm",timezone="GMT+8")
+    private Date taskStartTime;
+    /**
+     * 创建人账号
+     */
+    private String createAccount;
+    /**
+     * 父任务ID
+     */
+    private String taskParentId;
+    /**
      * 头像
      */
     @TableField(exist = false)
