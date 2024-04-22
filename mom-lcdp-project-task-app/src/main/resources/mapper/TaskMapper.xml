@@ -86,7 +86,10 @@
         select project_id, project_name, project_code, project_desc, project_img, project_state, project_progress,
                is_public, plan_starttime, plan_endtime, create_account, create_time
         from portal_project_mgr
-        where project_id = #{project_id}
+        where project_id = #{projectId}
+    </select>
+    <select id="getTaskByTitle" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.TaskInfo">
+        select * from portal_task_info where project_id = #{projectId} and task_title like CONCAT('%',#{taskTitle},'%')
     </select>
     <update id="setPreNodeError" parameterType="java.util.Map">
         update portal_relate_info
@@ -204,6 +207,9 @@
                      open="(" close=")" index="">
                 #{item}
             </foreach>
+        </if>
+        <if test="taskTitle != null and taskTitle != ''">
+            and task_title like '%${taskTitle}%'
         </if>
     </select>
 

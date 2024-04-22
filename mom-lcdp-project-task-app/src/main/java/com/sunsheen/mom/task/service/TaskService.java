@@ -19,6 +19,12 @@ public interface TaskService {
     // 获取任务状态统计
     Result getTaskStateCount(String projectId);
 
+    // 获取任务进度
+    Result getProjectProgress(String projectId);
+
+    // 根据名称搜索任务
+    Result getTaskByTitle(String taskTitle, String projectId);
+
     // 给前置节点标记错误
     Result setPreNodeError(Map<String, Object> param);
 
@@ -77,11 +83,12 @@ public interface TaskService {
      * @param taskTypeId 任务类型
      * @param tag        区分执行与所有(执行+分配)
      * @param projectId  工程id
+     * @param taskTitle  任务标题
      * @version v2 目前页面右侧点击任务状态等，使用中
      * @return
      */
     Map<String, Object> getTaskByExecId(Integer taskState, String taskTypeId, String taskExecId, Integer tag,
-                                        String projectId);
+                                        String projectId, String taskTitle, Integer pageNum, Integer pageSize);
 
     /**
      * 获取任务活动信息

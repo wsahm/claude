@@ -35,6 +35,16 @@ public class TaskController {
         return taskService.getTaskStateCount(projectId);
     }
 
+    @GetMapping("/getProjectProgress")
+    public Result getProjectProgress(@RequestParam("projectId") String projectId) {
+        return taskService.getProjectProgress(projectId);
+    }
+
+    @GetMapping("/getTaskByTitle")
+    public Result getTaskByTitle(@RequestParam("projectId") String projectId, @RequestParam("taskTitle") String taskTitle) {
+        return taskService.getTaskByTitle(projectId, taskTitle);
+    }
+
     @PostMapping("/setPreNodeError")
     public Result setPreNodeError(@RequestBody Map<String, Object> param) {
         return taskService.setPreNodeError(param);
@@ -114,18 +124,22 @@ public class TaskController {
      * @param taskTypeId 任务类型
      * @param tag        0自己执行任务，1所有与自己相关
      * @param projectId
+     * @param taskTitle  任务标题
      * @version v2
      * @return
      */
     @GetMapping("/get/{taskState}/{taskTypeId}/{userId}/{tag}/{projectId}")
     public Result getTaskByExecId(@PathVariable("taskState") Integer taskState, @PathVariable("userId") String userId,
                                   @PathVariable("taskTypeId") String taskTypeId, @PathVariable("tag") Integer tag,
-                                  @PathVariable("projectId") String projectId) {
+                                  @PathVariable("projectId") String projectId,
+                                  @RequestParam(name = "taskTitle", defaultValue = "") String taskTitle,
+                                  @RequestParam(name = "pageNum", defaultValue = "1") Integer pageNum,
+                                  @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         boolean flag = CharSequenceUtil.isNotBlank(userId) && tag != null && taskState != null
                 && CharSequenceUtil.isNotBlank(taskTypeId) && CharSequenceUtil.isNotBlank(projectId);
         if (flag) {
             return new Result(HttpStatus.HTTP_OK, "查询成功",
-                    taskService.getTaskByExecId(taskState, taskTypeId, userId, tag, projectId));
+                    taskService.getTaskByExecId(taskState, taskTypeId, userId, tag, projectId, taskTitle, pageNum, pageSize));
         }
         return new Result(HttpStatus.HTTP_NO_CONTENT, "参数不能为空", null);
     }

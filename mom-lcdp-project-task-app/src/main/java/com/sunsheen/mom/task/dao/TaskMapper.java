@@ -3,6 +3,7 @@ package com.sunsheen.mom.task.dao;
 import com.sunsheen.mom.task.pojo.PortalTaskCode;
 import com.sunsheen.mom.task.pojo.PortalTaskInfo;
 import com.sunsheen.mom.task.pojo.TreeData;
+import com.sunsheen.mom.task.pojo.entity.ProjectInfo;
 import com.sunsheen.mom.task.pojo.entity.TaskEdge;
 import com.sunsheen.mom.task.pojo.entity.TaskInfo;
 import com.sunsheen.mom.task.pojo.entity.TaskNode;
@@ -20,6 +21,8 @@ public interface TaskMapper extends EasyBaseMapper<PortalTaskInfo> {
     List<TaskEdge> getTaskEdgesByCondition(Map<String, Object> param);
     @MapKey("task_state")
     List<Map<String, Object>> getTaskStateCount(String projectId);
+    ProjectInfo getProjectInfoByProjectId(String projectId);
+    List<TaskInfo> getTaskByTitle(@Param("projectId") String projectId, @Param("taskTitle") String taskTitle);
     int setPreNodeError(Map<String, Object> param);
     int setPreNodeNormal(Map<String, Object> param);
 
