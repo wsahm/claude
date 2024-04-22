@@ -3,6 +3,9 @@ server:
   servlet:
     context-path: /base-source2
 application:
+  profile:
+    code: MOM_BASE_SOURCE_APP
+    name: 基础资源库
   registry:
     address: 172.18.130.105:9998
     web-address: 172.18.130.105:8999
@@ -10,7 +13,7 @@ application:
       enabled: true
 spring:
   application:
-    name: 基础资源库
+    name: ${application.profile.name}
   datasource:
     username: root
     password: 123456
