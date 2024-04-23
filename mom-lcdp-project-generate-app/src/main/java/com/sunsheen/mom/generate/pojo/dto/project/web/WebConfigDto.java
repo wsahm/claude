@@ -40,5 +40,7 @@ public class WebConfigDto {
 	 * 前端访问地址，默认网关地址
 	 */
 	private String url;
+	
+	private String prefix;
 
 }

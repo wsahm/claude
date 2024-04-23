@@ -45,5 +45,9 @@ public class Restful<T> {
      * 数据
      */
     private T data;
+    
+    public boolean isSuccess() {
+    	return code == CODE_OK;
+    }
 
 }
