@@ -1,9 +1,9 @@
 // //Create By JFUI Engine ver 3.0.1 2019-09-18 09:25:20
 // import {startWorkflow} from '../../src/services/ip'
-const startWorkflow = `http://gateway.das.sunsheen.cn/das-pm/pm`
-const DAOAddUpdate = `http://gateway.das.sunsheen.cn/base-service/json/SaveData.json`
-const getIdTableData = `http://gateway.das.sunsheen.cn/base-service/data/SelectData.Map`
-$.ajaxPrefilter((options)=>{
+const startWorkflow = `${window.gateway_ip}/das-pm/pm`
+const DAOAddUpdate = `${window.gateway_ip}/base-service/json/SaveData.json`
+const getIdTableData = `${window.gateway_ip}/base-service/data/SelectData.Map`
+$.ajaxPrefilter((options) => {
     options.headers = {
         'Das-Access-Token': localStorage.getItem('das-access-token'),
         ...options.headers
@@ -33,12 +33,43 @@ var STRINGUTIL = {
     //         var A = StringUtil.decimaltoAnother(B.getTime() + StringUtil.key++, 36).toLowerCase();
     //         return A
     //     },
-    uuid: function (A, B) {
-        return Math.uuid(A, B)
+    uuid: function (len, radix) {
+        var CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
+        var chars = CHARS, uuid = [], i;
+        radix = radix || chars.length;
+
+        if (len) {
+            // Compact form
+            for (i = 0; i < len; i++) uuid[i] = chars[0 | Math.random() * radix];
+        } else {
+            // rfc4122, version 4 form
+            var r;
+
+            // rfc4122 requires these characters
+            uuid[8] = uuid[13] = uuid[18] = uuid[23] = '-';
+            uuid[14] = '4';
+
+            // Fill in random data.  At i==19 set the high bits of clock sequence as
+            // per rfc4122, sec. 4.1.5
+            for (i = 0; i < 36; i++) {
+                if (!uuid[i]) {
+                    r = 0 | Math.random() * 16;
+                    uuid[i] = chars[(i == 19) ? (r & 0x3) | 0x8 : r];
+                }
+            }
+        }
+
+        return uuid.join('');
     },
-    //     convertToJson: function(str) {
-    //         return eval("(" + str + ")")
-    //     },
+    convertToJson: function (str) {
+        // return eval("(" + str + ")")
+        try {
+            return JSON.parse(str);
+        } catch (error) {
+            console.error('解析 JSON 字符串失败：', error);
+            return null; // 或者根据具体需求返回适当的值
+        }
+    },
     //     concat: function(A, B) {
     //         A = A == null || A == undefined ? "" : A;
     //         return A.concat(B)
@@ -187,8 +218,8 @@ var TREE = {
         return tree.getNodeData(nodeid)
     },
     reload(id) {
-        const tree = _$(tree);
-        tree.reload(id)
+        const tree = _$(id);
+        tree.reload()
     }
 }
 
@@ -349,11 +380,40 @@ var MSG = {
     alert: function (A, B) {
         window.Modal.info({ content: A, onOk: B });
     },
+
+    confirm: function ({ content, success, error }) {
+        window.Modal.confirm({ content: content, okText: "确定", cancelText: "取消", onOk: success, onCancel: error });
+    },
 }
 
 
 
 var HKDAS = {
+    getUserInfo: function({ url, data, success, error }){
+        let ajaxUrl = "http://gateway.das.sunsheen.cn/das-iam/external/get-jwtpayload"
+        if(url&&url!=window.gateway_ip){
+            ajaxUrl = url
+        }
+            $.ajax({
+                url: ajaxUrl,
+                type: "GET",
+                headers: {
+                  Authorization: localStorage.getItem("das-access-token")
+                },
+                data: data,
+                success: function (e) {
+                    if (typeof success == "function") {
+                        success.call(this, e)
+                    }
+                },
+                error: function (e) {
+                    if (typeof error == "function") {
+                        error.call(this, e)
+                    }
+                }
+              });
+        },
+    
     ajax: function (data) {
         $.ajax({
             url: data.url,
@@ -404,6 +464,32 @@ var HKDAS = {
             }
         })
     },
+    GET1: function ({ url,dataId, data, success, error }) {
+        var type;
+        var data = data || {}
+        // 添加参数
+        if (((type = typeof data) != "undefined") && (data != null)) {
+            if (type == "string") {
+                data = JSON.parse(data);
+            }
+        }
+        data.dataId = dataId
+        HKDAS.ajax({
+            url: url,
+            type: "GET",
+            data: data,
+            success: function (e) {
+                if (typeof success == "function") {
+                    success.call(this, e)
+                }
+            },
+            error: function (e) {
+                if (typeof error == "function") {
+                    error.call(this, e)
+                }
+            }
+        })
+    },
     POST: function ({ url, data, success, error }) {
         var type;
         var data = data || {}
@@ -418,6 +504,28 @@ var HKDAS = {
             type: "POST",
             contentType: "application/json",
             data: data,
+            success: function (e) {
+                if (typeof success == "function") {
+                    success.call(this, e)
+                }
+            },
+            error: function (e) {
+                if (typeof error == "function") {
+                    error.call(this, e)
+                }
+            }
+        });
+    },
+    POST1: function ({ url, dataId,data, success, error }) {
+        var type;
+        var data = data || {}
+        // 添加参数
+        let postdata = {dataId:dataId,data:data}
+        HKDAS.ajax({
+            url: url,
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(postdata),
             success: function (e) {
                 if (typeof success == "function") {
                     success.call(this, e)
@@ -496,7 +604,8 @@ var EDITGRID = {
     },
     removeRow: function (gridId, rowIndex) {
         const grid = _$(gridId);
-        grid.removeRow(rowIndex)
+        if (rowIndex > -1)
+            grid.removeRow(rowIndex)
     },
     setRowData: function (gridId, rowIndex, data) {
         const grid = _$(gridId);
@@ -636,8 +745,11 @@ var GRID = {
     removeRow: function (gridId, rowIndex) {
         const grid = _$(gridId);
         let data = grid.state.data
-        data.splice(rowIndex, 1)
-        grid.setState({ data })
+        if (rowIndex > -1) {
+            data.splice(rowIndex, 1)
+            grid.setState({ data })
+        }
+
     },
     getCurrentRowIndex: function (gridId) {
         const grid = _$(gridId);
@@ -872,10 +984,10 @@ var TRANSFER = {
 
 var HKWF = {
     startProcess: (data) => {
-        let param = { 
-            processId: data.defineId ,
-            key:data.key,
-            variables:data.vars
+        let param = {
+            processId: data.defineId,
+            key: data.key,
+            variables: data.vars
         }
         $.ajax({
             url: `${startWorkflow}/instance`,
@@ -900,11 +1012,11 @@ var HKWF = {
         });
     },
     startSkipProcess: (data) => {
-        let param = { 
-            processId: data.defineId ,
-            key:data.key,
-            variables:data.vars,
-            skip:1
+        let param = {
+            processId: data.defineId,
+            key: data.key,
+            variables: data.vars,
+            skip: 1
         }
         $.ajax({
             url: `${startWorkflow}/instance`,
@@ -953,12 +1065,12 @@ var HKWF = {
     },
     showProcessImage: (data) => {
         // window.open(`${startWorkflow}/image/${data.instanceId}/svg?menu=1`);
-        const httpAddress = `${startWorkflow}/image/instance/${data}/svg?menu=1`; 
+        const httpAddress = `${startWorkflow}/image/instance/${data}/svg?menu=1`;
 
 
         window.showModal({
             title: '作业流',
-            width: 800, // 自定义宽度
+            width: 1201, // 自定义宽度
             src: httpAddress
         });
     }
@@ -972,7 +1084,7 @@ var DAO = {
             async: true,
             contentType: "application/json;charset=utf-8",
             data: JSON.stringify({
-                "dsId": "Demo.insert_demo_vacate",
+                "dsId": data.dsId ? data.dsId : "Demo.insert_demo_vacate",
                 "data": data.param
             }),
             timeout: 60000,
@@ -998,7 +1110,7 @@ var DAO = {
             async: true,
             contentType: "application/json;charset=utf-8",
             data: JSON.stringify({
-                "dsId": "Demo.update_demo_vacate",
+                "dsId": data.dsId ? data.dsId : "Demo.update_demo_vacate",
                 "data": data.param
             }),
             timeout: 60000,
@@ -1024,7 +1136,7 @@ var DAO = {
             async: true,
             contentType: "application/json;charset=utf-8",
             data: JSON.stringify({
-                "dsId": "Demo.delete_demo_vacate",
+                "dsId": data.dsId ? data.dsId : "Demo.delete_demo_vacate",
                 "data": data.param
             }),
             timeout: 60000,
@@ -1050,7 +1162,7 @@ var DAO = {
             async: true,
             contentType: "application/json;charset=utf-8",
             data: JSON.stringify({
-                "dsId": "Demo.insert_demo_vacate",
+                // "dsId": data.dsId ? data.dsId : "Demo.insert_demo_vacate",
                 "data": data.paramArr
             }),
             timeout: 60000,
@@ -1074,7 +1186,7 @@ var DAO = {
 
 
 var SERVER = {
-    getMapWithParam:(data)=>{
+    getMapWithParam: (data) => {
         $.ajax({
             url: `${getIdTableData}?dsId=${data.dsId}`,
             type: "post",
@@ -1102,7 +1214,7 @@ var SERVER = {
 }
 
 var URLFUN = {
-    getParameter: function(C) {
+    getParameter: function (C) {
         var B = location.href;
         var E = B.substring(B.indexOf("?") + 1, B.length).split("&");
         var A = {};
@@ -1117,11 +1229,11 @@ var URLFUN = {
         }
         return F
     },
-    paramToJson: function(B) {
+    paramToJson: function (B) {
         var G = {};
         var A = [];
         var E = ""
-          , F = "";
+            , F = "";
         var D = B.substring(B.indexOf("?") + 1, B.length).split("&");
         for (var C = 0; C < D.length; C++) {
             A = D[C].split("=");
@@ -1132,3 +1244,34 @@ var URLFUN = {
         return G
     }
 };
+
+var DIALOG = {
+    show: function (url, width, height, title) {
+        window.showModal({
+            title: title,
+            width: width,
+            height: height,
+            src: url
+        });
+    },
+}
+
+var MAP = {
+    moveToMapPoint(mapId, center, zoom) {
+        const map = _$(mapId);
+        map.moveToMapPoint(center, zoom)
+    },
+    setPointConfig(mapId, pointConfig) {
+        const map = _$(mapId);
+        map.moveToMapPoint(pointConfig)
+    },
+    setDrawConfig(mapId, drawConfig) {
+        const map = _$(mapId);
+        map.setDrawConfig(drawConfig)
+    },
+    setTileConfig(mapId, tileConfig) {
+        const map = _$(mapId);
+        map.setTileConfig(tileConfig)
+    }
+}
+
