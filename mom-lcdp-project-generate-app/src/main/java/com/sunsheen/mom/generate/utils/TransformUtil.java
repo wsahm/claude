@@ -161,7 +161,7 @@ public class TransformUtil {
                 }
                 String flowText = FileUtil.readString(flowFile, CharsetUtil.CHARSET_UTF_8);
                 PageFlowMetadata pageFlowMetadata = JSON.parseObject(flowText, PageFlowMetadata.class);
-                JsMethodMetadata jsMethodMetadata = pageFlowMetadata.getSource().getJsMethod();
+                JsMethodMetadata jsMethodMetadata = Optional.ofNullable(pageFlowMetadata.getSource().getJsMethod()).orElse(new JsMethodMetadata());
                 jsMethodMetadataMaps.put(key, jsMethodMetadata);
                 List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
                 if (CollUtil.isNotEmpty(pageFlows)) {

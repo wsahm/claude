@@ -11,6 +11,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
@@ -80,6 +81,11 @@ public class PageFlowServiceImpl implements PageFlowService {
         pl.setReference(reference);
         pl.setSource(new PageFlowMetadata.Source());
         pl.getSource().setOriginal(OriginalEnums.create.name());
+        JsMethodMetadata jsMethodMetadata = new JsMethodMetadata();
+        String function = "function " + code.replace(".", "_") + "() {\n       \n      }";
+        jsMethodMetadata.setSource(function);
+        jsMethodMetadata.setValue(function);
+        pl.getSource().setJsMethod(jsMethodMetadata);
         FileUtil.writeString(JSON.toJSONString(pl), file, CharsetUtil.CHARSET_UTF_8);
         //写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
