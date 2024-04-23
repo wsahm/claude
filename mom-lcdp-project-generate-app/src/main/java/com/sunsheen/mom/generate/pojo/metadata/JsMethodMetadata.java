@@ -10,4 +10,11 @@ public class JsMethodMetadata {
     private String type;
 
     private String value;
+
+    public JsMethodMetadata() {
+        this.source = "";
+        this.value = "JSFunction";
+        this.type = "";
+
+    }
 }
