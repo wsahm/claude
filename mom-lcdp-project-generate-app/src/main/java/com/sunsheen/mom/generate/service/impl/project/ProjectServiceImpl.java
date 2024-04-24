@@ -1,26 +1,17 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import java.io.File;
-import java.io.InputStream;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
+import cn.hutool.json.JSONUtil;
+import cn.hutool.system.SystemUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.exception.ProjectException;
@@ -44,7 +35,6 @@ import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -54,26 +44,23 @@ import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
-import com.sunsheen.mom.generate.utils.FileUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.TransformUtil;
+import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
-import cn.hutool.json.JSONUtil;
-import cn.hutool.system.SystemUtil;
+import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
 
 /**
  * @author wutengda
@@ -371,14 +358,14 @@ public class ProjectServiceImpl implements ProjectService {
         result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
         // 用于兼容以前代码
         OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO, OutputCodeStrategy.class);
-		outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
-		// 有单独设置主页面方才出码
-		WebConfigDto webConfigDto = web(projectName).getData();
-		if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
-			// 单独处理主页面，router设为/main
-			outputCodeStrategy = SpringContextUtil.getBean(WebConstants.MAIN_PAGE_INFO, OutputCodeStrategy.class);
-			outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
-		}
+        outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
+        // 有单独设置主页面方才出码
+        WebConfigDto webConfigDto = web(projectName).getData();
+        if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
+            // 单独处理主页面，router设为/main
+            outputCodeStrategy = SpringContextUtil.getBean(WebConstants.MAIN_PAGE_INFO, OutputCodeStrategy.class);
+            outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
+        }
         resultMap.put("data", JSONUtil.toJsonStr(result));
         resultMap.put("pagePath", pagePathMap);
         return resultMap;
@@ -431,12 +418,11 @@ public class ProjectServiceImpl implements ProjectService {
         List<File> files = getFiles(dstPath);
         // 对每一个file进行操作
         for (File file : files) {
-        	OutputCodeStrategy outputCodeStrategy = WebOutputFactory.getCodeStrategy(projectName, file);
-			if (outputCodeStrategy == null) {
-				continue;
-			}
-			outputCodeStrategy.rebuid(projectName, file, pagePathMap);
-            //rebuildFile(projectName, file, pagePathMap);
+            OutputCodeStrategy outputCodeStrategy = WebOutputFactory.getCodeStrategy(projectName, file);
+            if (outputCodeStrategy == null) {
+                continue;
+            }
+            outputCodeStrategy.rebuid(projectName, file, pagePathMap);
         }
     }
 
@@ -567,9 +553,6 @@ public class ProjectServiceImpl implements ProjectService {
         String projectName = filename.substring(0, filename.indexOf("."));
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
-        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
-        String domainText = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
-        Map<String, Object> domainMap = JSON.parseObject(domainText, Map.class);
         Map<String, DomainMetadata> domainResult = new HashMap<>();
         for (String code : codes) {
             File scene = Paths.get(path, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
@@ -577,10 +560,12 @@ public class ProjectServiceImpl implements ProjectService {
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             // 处理域信息
             SceneMetadata.Reference reference = sceneMetadata.getReference();
-            domainResult.putAll(findDomain(domainMap, reference));
+            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(),
+                    reference.getMainBizDomain(), reference.getAssociateDomain());
+            domainResult.putAll(domainMetadataMap);
             // 处理对象信息
             SceneMetadata.Source source = sceneMetadata.getSource();
-            copyObjectToTmp(projectName, source.getObjectData());
+            TmpUtil.copyObjectToTmp(rootPath, projectName, source.getObjectData());
             Path path1 = Paths.get(path, code);
             FileUtil.copy(path1, tmpObjectDir);
         }
@@ -588,35 +573,8 @@ public class ProjectServiceImpl implements ProjectService {
         FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
         File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
         // 清空tmp目录
-        deleteTmpFile(projectName);
+        TmpUtil.cleanTmp(rootPath, projectName);
         return Restful.<File>builder().msg("打包成功").data(zipFile).build();
-    }
-
-    private Map<String, DomainMetadata> findDomain(Map<String, Object> domainMap, SceneMetadata.Reference reference) {
-        String belong = reference.getBelong();
-        Map<String, DomainMetadata> domainResult = new HashMap<>();
-        if (StrUtil.isNotEmpty(belong) && (belong.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW) || belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY))) {
-            DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(belong).toString(), DomainMetadata.class);
-            domainResult.putIfAbsent(belong, domainMetadata);
-        }
-        String mainBizDomain = reference.getMainBizDomain();
-        if (StrUtil.isNotEmpty(mainBizDomain)) {
-            Object mainBizDomainData = domainMap.get(mainBizDomain);
-            if (mainBizDomainData != null) {
-                DomainMetadata domainMetadata = JSON.parseObject(mainBizDomainData.toString(), DomainMetadata.class);
-                domainResult.putIfAbsent(mainBizDomain, domainMetadata);
-            }
-        }
-        List<String> associateDomain = reference.getAssociateDomain();
-        if (CollUtil.isNotEmpty(associateDomain)) {
-            for (String ad : associateDomain) {
-                if (ad.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
-                    DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
-                    domainResult.putIfAbsent(ad, domainMetadata);
-                }
-            }
-        }
-        return domainResult;
     }
 
     @Override
@@ -658,43 +616,5 @@ public class ProjectServiceImpl implements ProjectService {
     public Restful web(String projectName, String mode) {
         WebStrtegy webStrtegy = applicationContext.getBean(mode, WebStrtegy.class);
         return webStrtegy.getWebData(rootPath, projectName);
-    }
-
-    private void deleteTmpFile(String projectName) {
-        File tmp = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toFile();
-        ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
-        scheduledExecutorService.schedule((new Runnable() {
-            @Override
-            public void run() {
-                FileUtil.clean(tmp);
-            }
-        }), 60, TimeUnit.SECONDS);
-    }
-
-    private void copyObjectToTmp(String projectName, FlowDataMetadata flowDataMetadata) {
-        String objectDir = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR).toString();
-        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName, ProjectConstants.OBJECT_DIR);
-        FileUtil.mkdir(tmpObjectDir);
-        flowDataMetadata.getData().forEach(s -> {
-            String fileName = s + ProjectConstants.SUFFIX_DATA_INFO;
-            Path src = Paths.get(objectDir, fileName);
-            if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
-                FileUtil.copy(src, tmpObjectDir);
-            }
-        });
-        flowDataMetadata.getRole().forEach(s -> {
-            String fileName = s + ProjectConstants.SUFFIX_ROLE_INFO;
-            Path src = Paths.get(objectDir, fileName);
-            if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
-                FileUtil.copy(src, tmpObjectDir);
-            }
-        });
-        flowDataMetadata.getService().forEach(s -> {
-            String fileName = s.getCode() + ProjectConstants.SUFFIX_SERVICE_INFO;
-            Path src = Paths.get(objectDir, fileName);
-            if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
-                FileUtil.copy(src, tmpObjectDir);
-            }
-        });
     }
 }

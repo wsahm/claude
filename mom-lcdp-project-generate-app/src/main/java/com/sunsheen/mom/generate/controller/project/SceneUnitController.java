@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
@@ -17,6 +18,16 @@ import com.sunsheen.mom.generate.service.SceneUnitService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 
 @Tag(name = "场景单元管理")
 @RestController
@@ -68,5 +79,27 @@ public class SceneUnitController {
     @PostMapping("/rename")
     public Restful rename(@RequestBody SceneUnitDto sceneUnitDto) {
         return sceneUnitService.rename(sceneUnitDto.getProjectName(), sceneUnitDto.getCode(), sceneUnitDto.getName());
+    }
+
+    @Operation(summary = "导出场景")
+    @GetMapping("/{filename:.+\\.hpk}")
+    public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
+        if (CharSequenceUtil.isEmpty(codes)) {
+            return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
+        }
+        String[] codeArray = codes.split(",");
+        Restful<File> restful = sceneUnitService.zipHpk(filename, Arrays.asList(codeArray));
+        // 创建文件资源
+        Resource resource = new FileSystemResource(restful.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
     }
 }

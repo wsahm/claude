@@ -272,11 +272,11 @@ public class SceneServiceImpl implements SceneService {
         List<FlowDataMetadata.Service> notificationService = new ArrayList<>();
         for (String str : flowDataMetadataMap.keySet()) {
             //将数据对象加入父级场景
-            ProjectUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getData(), null, newCode, str);
-            ProjectUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getRole(), null, newCode, str);
+            ObjectDataUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getData(), null, newCode, str);
+            ObjectDataUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getRole(), null, newCode, str);
             List<FlowDataMetadata.Service> services = flowDataMetadataMap.get(str).getService();
             for (FlowDataMetadata.Service service : services) {
-                ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(service.getCode()), service.getType(), newCode, str);
+                ObjectDataUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(service.getCode()), service.getType(), newCode, str);
             }
             notificationService.addAll(services);
         }

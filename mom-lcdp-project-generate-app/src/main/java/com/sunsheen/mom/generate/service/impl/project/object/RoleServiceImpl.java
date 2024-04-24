@@ -16,6 +16,7 @@ import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.RoleService;
 import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
@@ -98,7 +99,7 @@ public class RoleServiceImpl implements RoleService {
         roleMetadata.setSource(new BaseMetadata.Source());
         FileUtil.writeString(JSON.toJSONString(roleMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //更新场景对于角色对象的引用关系
-        ProjectUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), null, parentCode, null);
+        ObjectDataUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), null, parentCode, null);
         return Restful.builder().msg("新建角色成功").build();
     }
 
@@ -124,8 +125,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public Restful findReference(String projectName, String code) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
-        File[] bizFiles = FileUtil.ls(path);
-        List<ObjectReferenceVo> objectReferenceVos = ProjectUtil.findReference(bizFiles, code);
+        List<ObjectReferenceVo> objectReferenceVos = ObjectDataUtil.findReference(path, code);
         return Restful.builder().msg("检索引用关系成功").data(objectReferenceVos).build();
     }
 
@@ -139,7 +139,7 @@ public class RoleServiceImpl implements RoleService {
         }
         //剔除此文件所关联的
         if (CollUtil.isNotEmpty(reference)) {
-            ProjectUtil.delObjectDataByReference(rootPath, projectName, code, reference);
+            ObjectDataUtil.delObjectDataByReference(rootPath, projectName, code, reference);
         }
         return Restful.builder().msg("数据对象删除成功").build();
     }
