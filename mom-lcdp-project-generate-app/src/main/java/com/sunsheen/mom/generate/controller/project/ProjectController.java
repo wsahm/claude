@@ -72,14 +72,6 @@ public class ProjectController {
 		return projectService.delete(projectName);
 	}
 
-	/**
-	 * @param projectName 工程名字
-	 * @param type        type 类型，可选值为 {@link ProjectConstants#TREE_VIEW}
-	 *                    {@link ProjectConstants#PLAN_VIEW}
-	 *                    {@link ProjectConstants#TILE_VIEW}
-	 *                    {@link ProjectConstants#BLOCK_VIEW}
-	 * @return
-	 */
 	@Operation(summary = "查看工程")
 	@GetMapping("view")
 	public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
