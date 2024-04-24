@@ -1,16 +1,17 @@
 package com.sunsheen.mom.generate.handler;
 
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.controller.vcs.VcsCodeController;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import com.sunsheen.mom.common.pojo.Restful;
+
+@Order(2)
 @ControllerAdvice
 public class GlobalExceptionHandler {
 	private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);

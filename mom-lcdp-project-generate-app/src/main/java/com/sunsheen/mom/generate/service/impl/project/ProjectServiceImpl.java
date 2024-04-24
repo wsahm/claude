@@ -22,6 +22,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.CmdUtil;
@@ -56,7 +57,6 @@ import com.sunsheen.mom.generate.strategy.WebStrtegy;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.SpringContextUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;

@@ -7,9 +7,9 @@ import java.io.File;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.generate.constants.WebConstants;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.generate.utils.SpringContextUtil;
 
 import cn.hutool.core.text.CharSequenceUtil;
 
