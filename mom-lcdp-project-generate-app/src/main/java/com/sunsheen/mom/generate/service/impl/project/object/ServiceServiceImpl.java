@@ -165,16 +165,17 @@ public class ServiceServiceImpl implements ServiceService {
 	@Override
 	public Restful getDasService(String projectName) {
 		String regex = "http://(\\d+\\.\\d+\\.\\d+\\.\\d+):(\\d+)";
-		String newBaseUrl = globalProperties.getGateway().getUrl();
+		//String newBaseUrl = globalProperties.getGateway().getUrl();
 		DasResponse dasResponse = registryApi.getProviders(projectName).getBody();
 		if (dasResponse.getStatus()) {
 			List<DasServiceProviderDto> dasServiceProviderDtos = JSON.parseArray(dasResponse.getData().toString(),
 					DasServiceProviderDto.class);
 			List<DasServiceProviderDto> result = new ArrayList<>();
 			for (DasServiceProviderDto dasServiceProviderDto : dasServiceProviderDtos) {
+				
 				if (!result.contains(dasServiceProviderDto) && !isDasApp(dasServiceProviderDto.getAppCode())) {
 					for (DasServiceProviderDto.ApiInfo apiInfo : dasServiceProviderDto.getRest()) {
-						String updatedUrl = ReUtil.replaceAll(apiInfo.getInterfaceName(), regex, newBaseUrl);
+						String updatedUrl = ReUtil.replaceAll(apiInfo.getInterfaceName(), regex, "");
 						apiInfo.setInterfaceName(updatedUrl);
 					}
 					result.add(dasServiceProviderDto);

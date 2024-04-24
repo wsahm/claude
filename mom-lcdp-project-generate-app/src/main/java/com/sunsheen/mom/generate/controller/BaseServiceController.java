@@ -27,9 +27,6 @@ public class BaseServiceController {
 	@GetMapping("/data-ids")
 	public Restful getRestful(@RequestParam("projectName") String projectName,
 			@RequestParam(value = "prefix", required = false) String prefix) {
-		if (true) {
-			throw new RuntimeException("dd");
-		}
 		return baseServiceService.dataIds(projectName, prefix);
 	}
 

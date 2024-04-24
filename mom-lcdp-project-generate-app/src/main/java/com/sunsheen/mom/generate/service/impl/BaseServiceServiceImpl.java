@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.service.impl;
 
 import java.net.URI;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import com.sunsheen.mom.generate.service.BaseServiceService;
 import com.sunsheen.mom.generate.service.ProjectService;
 
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.json.JSONUtil;
 
 /**
  * @author zhengfan
@@ -50,7 +52,8 @@ public class BaseServiceServiceImpl implements BaseServiceService {
 		String url = gatewayUrl + prefix;
 		URI uri = URI.create(url);
 		String data = baseServiceApi.getDataIds(uri).getBody();
-		return Restful.builder().data(data).build();
+		Map<String, Object> map = com.sunsheen.jfids.das.spring.common.utils.JSONUtil.toMap(data);
+		return Restful.builder().data(map.get("dataIds")).build();
 	}
 
 }
