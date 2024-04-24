@@ -2,12 +2,9 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
-
-import java.io.File;
-import java.util.List;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 
 /**
  * @author wutengda
@@ -46,14 +43,6 @@ public interface ProjectService {
 	 * @return
 	 */
 	Restful delete(String projectName);
-
-	/**
-	 * 打包hpk,下载
-	 *
-	 * @param filename
-	 * @return
-	 */
-	Restful<File> zipHpk(String filename, List<String> codes);
 
 	/**
 	 * 工程视图

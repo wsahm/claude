@@ -7,6 +7,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.exception.SceneException;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -18,10 +19,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.*;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
@@ -228,6 +226,35 @@ public class SceneServiceImpl implements SceneService {
             e.printStackTrace();
             throw new SceneException(e.getMessage(), e.fillInStackTrace());
         }
+    }
+
+    @Override
+    public Restful<File> zipHpk(String filename, List<String> codes) {
+        String projectName = filename.substring(0, filename.indexOf("."));
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
+        Map<String, DomainMetadata> domainResult = new HashMap<>();
+        for (String code : codes) {
+            File scene = Paths.get(path, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
+            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+            // 处理域信息
+            SceneMetadata.Reference reference = sceneMetadata.getReference();
+            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(),
+                    reference.getMainBizDomain(), reference.getAssociateDomain());
+            domainResult.putAll(domainMetadataMap);
+            // 处理对象信息
+            SceneMetadata.Source source = sceneMetadata.getSource();
+            TmpUtil.copyObjectToTmp(rootPath, projectName, source.getObjectData());
+            Path path1 = Paths.get(path, code);
+            FileUtil.copy(path1, tmpObjectDir);
+        }
+        File f1 = Paths.get(tmpObjectDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
+        FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
+        File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
+        // 清空tmp目录
+        TmpUtil.cleanTmp(rootPath, projectName);
+        return Restful.<File>builder().msg("打包成功").data(zipFile).build();
     }
 
     /**

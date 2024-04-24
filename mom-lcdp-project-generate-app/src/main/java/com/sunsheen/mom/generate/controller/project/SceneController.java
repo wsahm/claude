@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,16 @@ import com.sunsheen.mom.generate.service.SceneService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 
 @Tag(name = "场景管理")
 @RestController
@@ -49,7 +60,7 @@ public class SceneController {
     public Restful create(@RequestBody AddDto addDto) {
         return sceneService.create(addDto);
     }
-    
+
     @Log(msg = "保存场景")
     @Operation(summary = "保存场景")
     @PostMapping("save")
@@ -69,5 +80,27 @@ public class SceneController {
     @PostMapping("/rename")
     public Restful rename(@RequestBody SceneDto sceneDto) {
         return sceneService.rename(sceneDto.getProjectName(), sceneDto.getCode(), sceneDto.getName());
+    }
+
+    @Operation(summary = "导出场景")
+    @GetMapping("/{filename:.+\\.hpk}")
+    public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
+        if (CharSequenceUtil.isEmpty(codes)) {
+            return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
+        }
+        String[] codeArray = codes.split(",");
+        Restful<File> restful = sceneService.zipHpk(filename, Arrays.asList(codeArray));
+        // 创建文件资源
+        Resource resource = new FileSystemResource(restful.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
     }
 }

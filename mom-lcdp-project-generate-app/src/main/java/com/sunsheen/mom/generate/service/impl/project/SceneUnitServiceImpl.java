@@ -185,29 +185,29 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful<File> zipHpk(String filename, List<String> codes) {
         String projectName = filename.substring(0, filename.indexOf("."));
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
+        Path tmpDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
         Map<String, DomainMetadata> domainResult = new HashMap<>();
         for (String code : codes) {
-            File scene = Paths.get(path, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
-            String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
-            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+            String sceneCode = OmlUtil.readOmlReferenceByCode(omlMetadata, code).getBelong();
+            String domainCode = OmlUtil.readOmlReferenceByCode(omlMetadata, sceneCode).getBelong();
             // 处理域信息
-            SceneMetadata.Reference reference = sceneMetadata.getReference();
-            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(),
-                    reference.getMainBizDomain(), reference.getAssociateDomain());
+            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, domainCode, null, null);
             domainResult.putAll(domainMetadataMap);
             // 处理对象信息
+            Path scene = Paths.get(path, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO);
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
             SceneMetadata.Source source = sceneMetadata.getSource();
-            TmpUtil.copyObjectToTmp(rootPath, projectName, source.getObjectData());
-            Path path1 = Paths.get(path, code);
-            FileUtil.copy(path1, tmpObjectDir);
+            TmpUtil.copyObjectToTmp(rootPath, projectName, source.getFlowData().get(code));
+            Path path1 = Paths.get(path, sceneCode, code);
+            FileUtil.copy(path1, tmpDir);
         }
-        File f1 = Paths.get(tmpObjectDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
+        File f1 = Paths.get(tmpDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
         FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
-        File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
+        File zipFile = ZipUtil.zip(tmpDir.toFile());
         // 清空tmp目录
         TmpUtil.cleanTmp(rootPath, projectName);
-        return Restful.<File>builder().msg("打包成功").data(zipFile).build();
+        return Restful.<File>builder().msg("场景单元打包成功").data(zipFile).build();
     }
 
 

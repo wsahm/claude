@@ -9,7 +9,6 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
 import com.alibaba.fastjson2.JSON;
@@ -28,11 +27,9 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
-import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
-import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -44,7 +41,10 @@ import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
-import com.sunsheen.mom.generate.utils.*;
+import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -58,7 +58,6 @@ import org.springframework.util.MultiValueMap;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
@@ -546,35 +545,6 @@ public class ProjectServiceImpl implements ProjectService {
             logger.info("权限类型[" + projectName + "]删除成功!");
         }
         return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
-    }
-
-    @Override
-    public Restful<File> zipHpk(String filename, List<String> codes) {
-        String projectName = filename.substring(0, filename.indexOf("."));
-        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
-        Map<String, DomainMetadata> domainResult = new HashMap<>();
-        for (String code : codes) {
-            File scene = Paths.get(path, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
-            String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
-            SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-            // 处理域信息
-            SceneMetadata.Reference reference = sceneMetadata.getReference();
-            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(),
-                    reference.getMainBizDomain(), reference.getAssociateDomain());
-            domainResult.putAll(domainMetadataMap);
-            // 处理对象信息
-            SceneMetadata.Source source = sceneMetadata.getSource();
-            TmpUtil.copyObjectToTmp(rootPath, projectName, source.getObjectData());
-            Path path1 = Paths.get(path, code);
-            FileUtil.copy(path1, tmpObjectDir);
-        }
-        File f1 = Paths.get(tmpObjectDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
-        FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
-        File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
-        // 清空tmp目录
-        TmpUtil.cleanTmp(rootPath, projectName);
-        return Restful.<File>builder().msg("打包成功").data(zipFile).build();
     }
 
     @Override

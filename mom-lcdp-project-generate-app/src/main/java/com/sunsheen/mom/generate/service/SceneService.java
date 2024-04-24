@@ -4,6 +4,9 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 
+import java.io.File;
+import java.util.List;
+
 public interface SceneService {
 
     Restful create(AddDto sceneDto);
@@ -17,4 +20,6 @@ public interface SceneService {
     Restful getAll(String projectName);
 
     Restful rename(String projectName, String code, String name);
+
+    Restful<File> zipHpk(String filename, List<String> codes);
 }

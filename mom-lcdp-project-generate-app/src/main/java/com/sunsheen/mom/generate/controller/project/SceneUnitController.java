@@ -81,7 +81,7 @@ public class SceneUnitController {
         return sceneUnitService.rename(sceneUnitDto.getProjectName(), sceneUnitDto.getCode(), sceneUnitDto.getName());
     }
 
-    @Operation(summary = "导出场景")
+    @Operation(summary = "导出场景单元")
     @GetMapping("/{filename:.+\\.hpk}")
     public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
         if (CharSequenceUtil.isEmpty(codes)) {
