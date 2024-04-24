@@ -22,10 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
+import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
+import com.sunsheen.mom.generate.pojo.enums.log.FileTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.LogOperationEnums;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.ProjectService;
 
@@ -68,6 +71,7 @@ public class ProjectController {
 		return projectService.history();
 	}
 
+	@Log(type = FileTypeEnums.PROJECT, operation = LogOperationEnums.ADD)
 	@CheckProjectExist(validated = false)
 	@Operation(summary = "创建项目")
 	@PostMapping("create")
@@ -75,12 +79,14 @@ public class ProjectController {
 		return projectService.create(projectCreateDto);
 	}
 
+	@Log(type = FileTypeEnums.PROJECT, operation = LogOperationEnums.UPDATE)
 	@Operation(summary = "修改项目")
 	@PutMapping("update")
 	public Restful update(@RequestBody BaseProjectMetadata baseProjectMetadata) {
 		return projectService.update(baseProjectMetadata);
 	}
 
+	@Log(type = FileTypeEnums.PROJECT, operation = LogOperationEnums.DEL)
 	@Operation(summary = "删除项目")
 	@DeleteMapping("delete/{projectName}")
 	public Restful delete(@PathVariable("projectName") String projectName) {
@@ -136,6 +142,7 @@ public class ProjectController {
 		return projectService.web(projectName);
 	}
 
+	@Log(type = FileTypeEnums.WEB, operation = LogOperationEnums.UPDATE)
 	@Operation(summary = "修改前端配置")
 	@PostMapping("web")
 	public Restful web(@RequestBody WebConfigDto webConfigDto) {
