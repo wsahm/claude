@@ -1,16 +1,22 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
-import com.sunsheen.mom.generate.pojo.enums.log.FileTypeEnums;
-import com.sunsheen.mom.generate.pojo.enums.log.LogOperationEnums;
 import com.sunsheen.mom.generate.service.PageFlowService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "页面逻辑流管理")
 @RestController
@@ -30,21 +36,21 @@ public class PageFlowController {
         return pageFlowService.get(projectName, code);
     }
 
-    @Log(type = FileTypeEnums.PAGELOGIC, operation = LogOperationEnums.ADD)
+    @Log(msg = "新建页面逻辑流")
     @Operation(summary = "新建页面逻辑流")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
         return pageFlowService.create(addDto);
     }
 
-    @Log(type = FileTypeEnums.PAGELOGIC, operation = LogOperationEnums.UPDATE)
+    @Log(msg = "保存页面逻辑流")
     @Operation(summary = "保存页面逻辑流")
     @PostMapping("save")
     public Restful save(@RequestBody PageFlowDto pageFlowDto) {
         return pageFlowService.save(pageFlowDto);
     }
 
-    @Log(type = FileTypeEnums.PAGELOGIC, operation = LogOperationEnums.DEL)
+    @Log(msg = "删除页面逻辑流")
     @Operation(summary = "删除页面逻辑流")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -57,7 +63,7 @@ public class PageFlowController {
         return pageFlowService.copy(pageFlowDto);
     }
 
-    @Log(type = FileTypeEnums.PAGELOGIC, operation = LogOperationEnums.RENAME)
+    @Log(msg = "页面逻辑流重命名")
     @Operation(summary = "页面逻辑流重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody PageFlowDto pageFlowDto) {

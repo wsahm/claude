@@ -335,6 +335,8 @@ public class ProjectConstants {
      * 前端存储信息，如：登录页面、主页面、展示方式等等
      */
     public static final String DOT_WEB = ".web";
+    
+    public static final String DOT_LOG = ".log";
 
     /**
      * 场景 scene

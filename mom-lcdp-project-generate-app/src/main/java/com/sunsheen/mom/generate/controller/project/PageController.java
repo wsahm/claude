@@ -13,8 +13,6 @@ import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
-import com.sunsheen.mom.generate.pojo.enums.log.FileTypeEnums;
-import com.sunsheen.mom.generate.pojo.enums.log.LogOperationEnums;
 import com.sunsheen.mom.generate.service.PageService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,21 +36,21 @@ public class PageController {
         return pageService.get(projectName, code);
     }
 
-    @Log(type = FileTypeEnums.PAGE, operation = LogOperationEnums.ADD)
+    @Log(msg = "新建页面")
     @Operation(summary = "新建页面")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
         return pageService.create(addDto);
     }
     
-    @Log(type = FileTypeEnums.PAGE, operation = LogOperationEnums.UPDATE)
+    @Log(msg = "保存页面")
     @Operation(summary = "保存页面")
     @PostMapping("save")
     public Restful save(@RequestBody PageDto pageDto) {
         return pageService.save(pageDto);
     }
 
-    @Log(type = FileTypeEnums.PAGE, operation = LogOperationEnums.DEL)
+    @Log(msg = "删除页面")
     @Operation(summary = "删除页面")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -65,7 +63,7 @@ public class PageController {
         return pageService.copy(pageDto);
     }
 
-    @Log(type = FileTypeEnums.PAGE, operation = LogOperationEnums.RENAME)
+    @Log(msg = "保存系统页面")
     @Operation(summary = "页面重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody PageDto pageDto) {
@@ -78,7 +76,7 @@ public class PageController {
         return pageService.getSystem(projectName, code);
     }
 
-    @Log(type = FileTypeEnums.PAGE, operation = LogOperationEnums.UPDATE)
+    @Log(msg = "保存系统页面")
     @Operation(summary = "保存系统页面")
     @PostMapping("/system/save")
     public Restful saveSystem(@RequestBody PageDto pageDto) {
