@@ -110,7 +110,8 @@ public interface TaskService {
      * @version v2
      * @return
      */
-    Map<String, Object> getTaskByTaskType(Integer tag, String taskTypeId, String taskExecId, String projectId);
+    Map<String, Object> getTaskByTaskType(Integer tag, String taskTypeId, String taskExecId, String projectId,
+                                          String taskTitle, Integer pageNum, Integer pageSize);
 
     /**
      * 增加任务活动

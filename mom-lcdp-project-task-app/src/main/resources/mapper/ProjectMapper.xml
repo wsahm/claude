@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.task.dao.ProjectMapper">
+    <select id="getProjectByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.ProjectInfo">
+        select * from portal_project_mgr where 1 = 1
+        <if test="projectId != null and projectId != ''">
+            and project_id = #{projectId}
+        </if>
+        <if test="projectName != null and projectName != ''">
+            and project_name like concat('%', #{projectName}, '%')
+        </if>
+    </select>
+</mapper>

@@ -54,4 +54,8 @@ public class TaskVO {
      * 父任务ID
      */
     private String taskParentId;
+    /**
+     * 故事ID
+     */
+    private String storyId;
 }

@@ -9,7 +9,7 @@ public class ProjectInfo {
     private String projectCode;
     private String projectDesc;
     private String projectImg;
-    private String projectState;
+    private Integer projectState;
     private Double projectProgress;
     private Integer isPublic;
     private String planStarttime;

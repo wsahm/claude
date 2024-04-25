@@ -1,5 +1,6 @@
 package com.sunsheen.mom.task.pojo.entity;
 
+import com.sunsheen.mom.task.pojo.enums.TableNameEnum;
 import lombok.Data;
 
 @Data
@@ -23,4 +24,6 @@ public class TaskInfo {
     private String storyId;
     private String taskStartTime;
     private String createAccount;
+    private String taskParentId;
+    private final TableNameEnum tableName = TableNameEnum.TASK;
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.task.dao.RelateMapper">
+    <insert id="addRelate" parameterType="com.sunsheen.mom.task.pojo.entity.RelateInfo">
+        insert into portal_relate_info
+        (relate_id, relate_table_name, relate_data_id, related_table_name, related_data_id, create_account,
+         create_time, is_error, error_desc)
+        values (#{relateId}, #{relateTableName}, #{relateDataId}, #{relatedTableName}, #{relatedDataId},
+                #{createAccount}, #{createTime}, #{isError}, #{errorDesc})
+    </insert>
+    <select id="getRelate" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.RelateInfo">
+        select * from portal_relate_info where relate_table_name = #{relateTableName} and relate_data_id = #{relateDataId}
+    </select>
+</mapper>

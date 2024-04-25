@@ -17,7 +17,7 @@ import com.sunsheen.mom.task.constants.Constants;
 import com.sunsheen.mom.task.dao.TaskActivityMapper;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.*;
-import com.sunsheen.mom.task.pojo.entity.ProjectInfo;
+import com.sunsheen.mom.task.pojo.entity.*;
 import com.sunsheen.mom.task.pojo.enums.TaskStateEnum;
 import com.sunsheen.mom.task.pojo.enums.TaskTagEnum;
 import com.sunsheen.mom.task.pojo.vo.TaskActivityVO;
@@ -37,9 +37,6 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.sunsheen.jfids.das.spring.iam.client.model.Role;
 import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.task.dao.TaskMapper;
-import com.sunsheen.mom.task.pojo.entity.TaskEdge;
-import com.sunsheen.mom.task.pojo.entity.TaskInfo;
-import com.sunsheen.mom.task.pojo.entity.TaskNode;
 import com.sunsheen.mom.task.service.TaskService;
 
 import cn.hutool.core.collection.CollUtil;
@@ -237,8 +234,12 @@ public class TaskServiceImpl implements TaskService {
             int startIndex = (pageNum - 1) * pageSize;
             int endIndex = Math.min(startIndex + pageSize, taskList.size());
             List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
+            Integer total = taskList.size();
+            Map<String, Object> taskMap = new HashMap<>();
+            taskMap.put("taskList", taskList1);
+            taskMap.put("total", total);
             result.put("countInfo", countInfo);
-            result.put("taskInfo", taskList1);
+            result.put("taskInfo", taskMap);
 
             return result;
         }
@@ -265,8 +266,12 @@ public class TaskServiceImpl implements TaskService {
         int startIndex = (pageNum - 1) * pageSize;
         int endIndex = Math.min(startIndex + pageSize, taskList.size());
         List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
+        Integer total = taskList.size();
+        Map<String, Object> taskMap = new HashMap<>();
+        taskMap.put("taskList", taskList1);
+        taskMap.put("total", total);
         result.put("countInfo", countInfo);
-        result.put("taskInfo", taskList1);
+        result.put("taskInfo", taskMap);
 
         return result;
     }
@@ -275,7 +280,8 @@ public class TaskServiceImpl implements TaskService {
      * 根据任务类型、执行人、项目查看任务,不区分任务状态
      */
     @Override
-    public Map<String, Object> getTaskByTaskType(Integer tag, String taskTypeId, String taskExecId, String projectId) {
+    public Map<String, Object> getTaskByTaskType(Integer tag, String taskTypeId, String taskExecId, String projectId,
+                                                 String taskTitle, Integer pageNum, Integer pageSize) {
         List<Map<String, Object>> countInfo = new ArrayList<>();
         List<PortalTaskInfo> taskList = new ArrayList<>();
         Map<String, Object> result = new HashMap<>(TaskBoardUtil.getMapInitCapacity(2));
@@ -294,11 +300,18 @@ public class TaskServiceImpl implements TaskService {
         // 遍历任务状态
         for (int i = 0; i < stateList.length; i++) {
             // 数据
-            List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskTypeId, taskExecId, tag, projectId, "");
+            List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskTypeId, taskExecId, tag, projectId, taskTitle);
             taskList.addAll(data);
         }
+        int startIndex = (pageNum - 1) * pageSize;
+        int endIndex = Math.min(startIndex + pageSize, taskList.size());
+        List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
+        Integer total = taskList.size();
+        Map<String, Object> taskMap = new HashMap<>();
+        taskMap.put("taskList", taskList1);
+        taskMap.put("total", total);
         result.put("countInfo", countInfo);
-        result.put("taskInfo", taskList);
+        result.put("taskInfo", taskMap);
 
         return result;
     }
@@ -525,7 +538,8 @@ public class TaskServiceImpl implements TaskService {
         Integer taskLevel = taskVO.getTaskLevel();
         Date taskStartTime = taskVO.getTaskStartTime();
         Date taskEndTime = taskVO.getTaskEndTime();
-        String taskParentId = taskVO.getTaskParentId();
+        String taskParentId = taskVO.getTaskParentId() == null || taskVO.getTaskParentId().isEmpty() ? null : taskVO.getTaskParentId();
+        String storyId = taskVO.getStoryId() == null || taskVO.getStoryId().isEmpty() ? null : taskVO.getStoryId();
         String userAccount = user.getAccount();
 
         PortalTaskInfo taskInfo = new PortalTaskInfo();
@@ -535,6 +549,7 @@ public class TaskServiceImpl implements TaskService {
         taskInfo.setTaskStartTime(taskStartTime);
         taskInfo.setTaskEndTime(taskEndTime);
         taskInfo.setTaskParentId(taskParentId);
+        taskInfo.setStoryId(storyId);
         taskInfo.setTaskState(TaskStateEnum.recevied.getCode());
         taskInfo.setCompletionPer(0);
         if (CharSequenceUtil.isEmpty(taskVO.getTypeId())) {

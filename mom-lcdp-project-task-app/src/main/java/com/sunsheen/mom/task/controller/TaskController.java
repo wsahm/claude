@@ -156,12 +156,15 @@ public class TaskController {
      */
     @GetMapping("/tag/{tag}/{userId}/{taskTypeId}/{projectId}")
     public Result getTaskBytTag(@PathVariable("userId") String userId, @PathVariable("tag") Integer tag,
-                                @PathVariable("taskTypeId") String taskTypeId, @PathVariable("projectId") String projectId) {
+                                @PathVariable("taskTypeId") String taskTypeId, @PathVariable("projectId") String projectId,
+                                @RequestParam(name = "taskTitle", defaultValue = "") String taskTitle,
+                                @RequestParam(name = "pageNum", defaultValue = "1") Integer pageNum,
+                                @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         boolean flag = CharSequenceUtil.isNotBlank(userId) && tag != null && CharSequenceUtil.isNotBlank(taskTypeId)
                 && CharSequenceUtil.isNotBlank(projectId);
         if (flag) {
             return new Result(HttpStatus.HTTP_OK, "查询成功",
-                    taskService.getTaskByTaskType(tag, taskTypeId, userId, projectId));
+                    taskService.getTaskByTaskType(tag, taskTypeId, userId, projectId, taskTitle, pageNum, pageSize));
         }
         return new Result(HttpStatus.HTTP_NO_CONTENT, "参数不能为空", null);
     }

@@ -42,6 +42,12 @@ mom:
       #url: 127.0.0.1:8686
       enabled: true
 
+minio:
+  url: http://172.16.14.84:9000
+  accessKey: minioadmin
+  secretKey: minioadmin
+  bucketName: ggw
+
 application:
   registry:
     address: 127.0.0.1:9998
