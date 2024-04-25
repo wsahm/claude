@@ -37,6 +37,7 @@ import com.sunsheen.mom.base.source.dao.LogMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
+import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.DataModelMain;
@@ -83,7 +84,10 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SceneService {
 	@Autowired
 	private DomainMapper domainMapper;
-
+	
+	@Autowired
+	private TmpMapper tmpMapper;
+	
 	@Resource
 	private SceneUnitServiceImpl sceneUnitService;
 	@Resource
@@ -347,6 +351,9 @@ public class SceneService {
 				e.printStackTrace();
 				transactionManager.rollback(transactionStatus);
 				result.setErr(e.getMessage());
+			}
+			for (String id: idList) {
+				tmpMapper.delTmp(id);
 			}
 		} else {
 			transactionManager.rollback(transactionStatus);
