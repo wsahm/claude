@@ -31,6 +31,9 @@ public class TmpUtil {
         String objectDir = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR).toString();
         Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName, ProjectConstants.OBJECT_DIR);
         FileUtil.mkdir(tmpObjectDir);
+        if (flowDataMetadata == null) {
+        	return ;
+        }
         flowDataMetadata.getData().forEach(s -> {
             String fileName = s + ProjectConstants.SUFFIX_DATA_INFO;
             Path src = Paths.get(objectDir, fileName);
