@@ -8,9 +8,6 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +24,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.api.IamApi;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
@@ -34,7 +32,6 @@ import com.sunsheen.mom.base.source.pojo.DasResponse;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.service.system.UserService;
-import com.sunsheen.mom.base.source.utils.SpringContextHolder;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.text.CharSequenceUtil;
@@ -188,7 +185,7 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
 	 * @throws Exception
 	 */
 	private boolean iamAuthencate(String token, HttpServletResponse httpServletResponse) throws Exception {
-		IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
+		IamApi iamApi = SpringContextUtil.getBean(IamApi.class);
 		ResponseEntity<DasResponse<Boolean>> dasResponse = iamApi.expire(token);
 		if (dasResponse.getStatusCode().value() != HttpStatus.OK.value()) {
 			log.error("校验token发生异常");

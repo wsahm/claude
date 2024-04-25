@@ -1,15 +1,28 @@
 package com.sunsheen.mom.base.source.dao;
 
-import com.sunsheen.mom.base.source.pojo.Page;
-import com.sunsheen.mom.base.source.pojo.PageLogic;
-import com.sunsheen.mom.base.source.pojo.entity.*;
-import org.apache.ibatis.annotations.Param;
-
 import java.util.List;
 import java.util.Map;
 
-public interface SceneUnitMapper {
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
+import com.sunsheen.mom.base.source.pojo.Page;
+import com.sunsheen.mom.base.source.pojo.PageLogic;
+import com.sunsheen.mom.base.source.pojo.dto.SceneUnitListVo;
+import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
+import com.sunsheen.mom.base.source.pojo.entity.Edge;
+import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
+import com.sunsheen.mom.base.source.pojo.entity.Node;
+import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
+import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
+import com.sunsheen.mom.base.source.pojo.entity.SceneUnitLib;
+import com.sunsheen.mom.base.source.pojo.entity.TreeData;
+import com.sunsheen.mom.base.source.pojo.entity.Version;
+
+public interface SceneUnitMapper {
+	@Select("select * from mom_br_tb_unit where unit_code = #{code}")
+	List<SceneUnit> getSceneUnitsByCode(@Param("code") String code);
+	
     List<ObjRole> getObjRoleByUnit(@Param("unitId") String unitId);
 
     List<BusiDocument> getObjDataByUnit(@Param("unitId") String unitId);
@@ -54,7 +67,7 @@ public interface SceneUnitMapper {
      * @Describe 获取场景单元的数据集
      * @params [condition, type, typeId]
      */
-    List<SceneUnit> getSceneUnits(Map param);
+    List<SceneUnit> getSceneUnits(SceneUnitListVo param);
 
     /**
      * @return int || created at 2023/9/1 9:48

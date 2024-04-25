@@ -60,6 +60,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
+import com.sunsheen.mom.base.source.service.impl.SceneUnitServiceImpl;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 import com.sunsheen.mom.base.source.utils.TreeUtils;
@@ -84,7 +85,7 @@ public class SceneService {
 	private DomainMapper domainMapper;
 
 	@Resource
-	private SceneUnitService sceneUnitService;
+	private SceneUnitServiceImpl sceneUnitService;
 	@Resource
 	private DataModelMapper dataModelMapper;
 	@Resource

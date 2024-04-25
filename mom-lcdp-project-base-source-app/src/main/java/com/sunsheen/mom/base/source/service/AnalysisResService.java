@@ -4,10 +4,9 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.nio.charset.Charset;
-import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -18,6 +17,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
@@ -87,15 +89,12 @@ import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.SpringContextHolder;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -109,6 +108,7 @@ import jakarta.annotation.Resource;
 
 @Service
 public class AnalysisResService {
+	private static final Logger logger = LoggerFactory.getLogger(AnalysisResService.class);
 	private final MinIOUtils minIOUtils;
 	private final static String ZIP_SUFFIX = ".hpk";
 	private final static String HANDLE_TYPE_COVER = "cover";
@@ -169,7 +169,12 @@ public class AnalysisResService {
 		InputStream is = minIOUtils.getObject(bucketName, filePath);
 //        ZipInputStream zipInputStream=new ZipInputStream(is,Charset.forName("GBK"));
 		FileUtil.mkdir(targetFold);
-		ZipUtil.unzip(is, new File(targetFold), CharsetUtil.CHARSET_GBK);
+		try {
+			ZipUtil.unzip(is, new File(targetFold), CharsetUtil.CHARSET_GBK);
+		} catch (Exception e) {
+			logger.error(e.getMessage(), e);
+		}
+
 		String unzipFoldName = (filePath.contains("/") ? filePath.substring(filePath.lastIndexOf("/") + 1) : filePath)
 				.replace(ZIP_SUFFIX, "");
 
@@ -223,7 +228,7 @@ public class AnalysisResService {
 			if (suffixEnum != null && fileEndEnum != null && fileEndEnum.equals(FileEndEnum.INFO)) {
 				String replace = key.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString());
 				String type = ConvertUtil.convertFileSuffixToType(suffixEnum);
-				ComponentStrategy componentStrategy = SpringContextHolder.getBean(type, ComponentStrategy.class);
+				ComponentStrategy componentStrategy = SpringContextUtil.getBean(type, ComponentStrategy.class);
 				List<Conflict> coflictItemList = componentStrategy.analysisConflict(key, fileMap.get(key).toString(),
 						replace, filePath);
 				conflicts.addAll(coflictItemList);
@@ -477,17 +482,29 @@ public class AnalysisResService {
 		List<MomBrTbTmp> tmps = new ArrayList<>();
 		tmps.addAll(geTmpsByScenes(scenes, path));
 		tmps.addAll(getTmpsByPageComps(compPages, path));
+		tmps.addAll(getTmpsBySceneUnits(sceneunits, path));
 		if (CollUtil.isEmpty(tmps)) {
 			return;
 		}
 		tmpMapper.addTmps(tmps);
 	}
 
-	/**
-	 * @param compPages
-	 * @param path
-	 * @return
-	 */
+	private Collection<? extends MomBrTbTmp> getTmpsBySceneUnits(List<SceneUnit> sceneunits, String path) {
+		if (CollUtil.isEmpty(sceneunits)) {
+			return Collections.emptyList();
+		}
+		List<MomBrTbTmp> result = new ArrayList<>();
+		for (SceneUnit sceneUnit : sceneunits) {
+			MomBrTbTmp momBrTbTmp = new MomBrTbTmp();
+			String code = sceneUnit.getUnitCode();
+			String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION).toString();
+			momBrTbTmp.setId(code + "_" + version);
+			momBrTbTmp.setPath(path);
+			result.add(momBrTbTmp);
+		}
+		return result;
+	}
+
 	private List<MomBrTbTmp> getTmpsByPageComps(List<CompPage> compPages, String path) {
 		if (CollUtil.isEmpty(compPages)) {
 			return Collections.emptyList();

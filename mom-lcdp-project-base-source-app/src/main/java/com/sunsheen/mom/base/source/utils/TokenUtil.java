@@ -8,6 +8,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.auth0.jwt.JWT;
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.api.IamApi;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 
@@ -39,7 +40,7 @@ public class TokenUtil {
 				return DEFAULT_USERID;
 			}
 			// IAM token
-			IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
+			IamApi iamApi = SpringContextUtil.getBean(IamApi.class);
 			ResponseEntity<String> entity = iamApi.getPayload(token);
 			if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
 				return DEFAULT_USERID;
@@ -68,7 +69,7 @@ public class TokenUtil {
 				return user;
 			}
 			// IAM token
-			IamApi iamApi = SpringContextHolder.getBean(IamApi.class);
+			IamApi iamApi = SpringContextUtil.getBean(IamApi.class);
 			ResponseEntity<String> entity = iamApi.getPayload(token);
 			if (HttpStatus.OK.value() != entity.getStatusCode().value()) {
 				return new User();

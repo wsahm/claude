@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper
 	namespace="com.sunsheen.mom.base.source.dao.SceneUnitMapper">
-	<select id="getSceneUnits" resultMap="getPrimaryObj">
+	<select id="getSceneUnits" resultMap="getPrimaryObj" parameterType="com.sunsheen.mom.base.source.pojo.dto.SceneUnitListVo">
 		select
 		a.unit_id,
 		a.scen_id,
@@ -71,11 +71,11 @@
 				mom_br_tb_scen where
 				find_in_set(domn_id,getDomainTreeIdsFromParent(#{typeId}))))
 			</when>
-			<when test='typeId!="" and type==""'>
+			<!-- <when test='typeId!="" and type==""'>
 				and a.scen_id in (select id from domainsceneview
 				where
 				type_code=#{typeId} and `type`='scene')
-			</when>
+			</when> -->
 		</choose>
 	</select>
 	<select id="getObjRoleByUnit"

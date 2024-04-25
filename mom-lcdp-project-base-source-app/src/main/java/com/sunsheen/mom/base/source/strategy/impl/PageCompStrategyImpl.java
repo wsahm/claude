@@ -3,10 +3,8 @@
  */
 package com.sunsheen.mom.base.source.strategy.impl;
 
-import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.Charset;
-import java.nio.file.Paths;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -17,11 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
-import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
 import com.sunsheen.mom.base.source.pojo.entity.CompType;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
@@ -33,13 +29,11 @@ import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.NpmPageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompViewTool;
-import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
@@ -54,40 +48,13 @@ import io.micrometer.common.util.StringUtils;
 public class PageCompStrategyImpl implements ComponentStrategy {
 
 	private final MinIOUtils minIOUtils;
-	@Autowired
-	private CommonParameterCfg parameterCfg;
 
 	@Autowired
 	private CompMapper compMapper;
 
-	@Autowired
-	private TmpMapper tmpMapper;
-
 	public PageCompStrategyImpl(MinIoClientConfig minIoClientConfig) {
 		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
 				minIoClientConfig.getSecretKey());
-	}
-
-	@Override
-	public File downLoad(String id, String fileName) {
-		try {
-			fileName = fileName.substring(0, fileName.indexOf("/"));
-			MomBrTbTmp momBrTbTmp = tmpMapper.selecTbTmpById(id);
-			String path = momBrTbTmp.getPath();
-			int index = path.indexOf("/");
-			String bucketName = path.substring(0, index);
-			InputStream in = minIOUtils.getObject(bucketName, path.substring(index + 1));
-
-			File file = Paths.get(parameterCfg.getAnalysisTmpPath(), fileName + BaseSourceConstants.ZIP_SUFFIX)
-					.toFile();
-
-			FileUtil.writeFromStream(in, file);
-			return file;
-		} catch (Exception e) {
-			// TODO: handle exception
-		}
-
-		return null;
 	}
 
 	@Override

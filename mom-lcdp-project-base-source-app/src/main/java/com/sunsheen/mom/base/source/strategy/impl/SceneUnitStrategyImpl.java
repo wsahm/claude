@@ -9,13 +9,10 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
-import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.PrimaryObj;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
@@ -44,11 +41,6 @@ import io.micrometer.common.util.StringUtils;
 @Service("sceneunit")
 public class SceneUnitStrategyImpl implements ComponentStrategy{
 	private final MinIOUtils minIOUtils;
-	@Autowired
-	private CommonParameterCfg parameterCfg;
-
-	@Autowired
-	private TmpMapper tmpMapper;
 
 	public SceneUnitStrategyImpl(MinIoClientConfig minIoClientConfig) {
 		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),

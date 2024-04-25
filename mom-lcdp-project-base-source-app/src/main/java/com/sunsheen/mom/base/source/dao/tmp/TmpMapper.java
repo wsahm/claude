@@ -5,6 +5,7 @@ package com.sunsheen.mom.base.source.dao.tmp;
 
 import java.util.List;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
@@ -20,4 +21,7 @@ public interface TmpMapper {
 	
 	@Select("select id, path from mom_br_tb_tmp where id = #{id}")
 	MomBrTbTmp selecTbTmpById(@Param("id") String id);
+	
+	@Delete("delete from mom_br_tb_tmp where id = #{id}")
+	int delTmp(@Param("id") String id);
 }

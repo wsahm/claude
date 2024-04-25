@@ -22,8 +22,8 @@ import com.sunsheen.mom.base.source.service.ConflictService;
 import com.sunsheen.mom.base.source.service.HotResService;
 import com.sunsheen.mom.base.source.service.ResCntService;
 import com.sunsheen.mom.base.source.service.SceneService;
-import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.base.source.service.ToDoListService;
+import com.sunsheen.mom.base.source.service.impl.SceneUnitServiceImpl;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 /**
@@ -45,7 +45,7 @@ public class HomeController {
 	@Autowired
 	private SceneService sceneService;
 	@Autowired
-	private SceneUnitService sceneUnitService;
+	private SceneUnitServiceImpl sceneUnitService;
 	private Result result;
 
 	private static final String PAGE_NUM = "1";

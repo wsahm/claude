@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
@@ -29,7 +30,6 @@ import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.SpringContextHolder;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -83,8 +83,8 @@ public class DownloadController {
 				writer.flush();
 				writer.close();
 			}
-			if (ResLibType.SCENE.toString().equals(resType) || ResLibType.PAGE_COMP.toString().equals(resType)) {
-				ComponentStrategy downloadStrategy = SpringContextHolder.getBean(resType, ComponentStrategy.class);
+			if (ResLibType.SCENE.toString().equals(resType) || ResLibType.PAGE_COMP.toString().equals(resType) || ResLibType.SCENE_UNIT.toString().equals(resType)) {
+				ComponentStrategy downloadStrategy = SpringContextUtil.getBean(resType, ComponentStrategy.class);
 				File file = downloadStrategy.downLoad(id, fileName);
 				fileName = file.getName().replace(".zip", ".hpk");
 				FileInputStream fis = new FileInputStream(file);

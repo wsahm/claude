@@ -19,6 +19,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.pojo.Result;
+import com.sunsheen.mom.base.source.pojo.dto.SceneUnitListVo;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
@@ -49,7 +50,7 @@ public class SceneUnitController {
 		try {
 			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
 					clientConfig.getSecretKey());
-			List<SceneUnit> sceneUnits = sceneUnitService.getSceneUnitsServ(new JSONObject(), 1, 9999);
+			List<SceneUnit> sceneUnits = sceneUnitService.getSceneUnitsServ(new SceneUnitListVo(), 1, 9999);
 			sceneUnits.forEach(sceneUnit -> {
 				for (FileEndEnum endEnum : FileEndEnum.values()) {
 					try {
@@ -100,7 +101,7 @@ public class SceneUnitController {
 	 */
 	@PostMapping("/list")
 	@UserLoginToken
-	public Result getSceneUnitList(@RequestBody JSONObject param,
+	public Result getSceneUnitList(@RequestBody SceneUnitListVo param,
 			@RequestParam(value = "pageIndex", required = true) int pageIndex,
 			@RequestParam(value = "pageSize") int pageSize) {
 		result = new Result();
