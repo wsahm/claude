@@ -31,9 +31,8 @@ public class DomainUtil {
 
 
         if (StrUtil.isNotEmpty(mainBizDomain)) {
-            Object mainBizDomainData = domainMap.get(mainBizDomain);
-            if (mainBizDomainData != null) {
-                DomainMetadata domainMetadata = JSON.parseObject(mainBizDomainData.toString(), DomainMetadata.class);
+            DomainMetadata domainMetadata = domainMap.get(mainBizDomain);
+            if (domainMetadata != null) {
                 domainResult.putIfAbsent(mainBizDomain, domainMetadata);
             }
         }
@@ -41,7 +40,7 @@ public class DomainUtil {
         if (CollUtil.isNotEmpty(associateDomain)) {
             for (String ad : associateDomain) {
                 if (ad.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
-                    DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(ad).toString(), DomainMetadata.class);
+                    DomainMetadata domainMetadata = domainMap.get(ad);
                     domainResult.putIfAbsent(ad, domainMetadata);
                 }
             }
