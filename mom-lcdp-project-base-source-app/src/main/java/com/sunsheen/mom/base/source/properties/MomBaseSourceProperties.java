@@ -22,6 +22,7 @@ public class MomBaseSourceProperties {
 	private Gateway gateway;
 	private Iam iam;
 	private Tmp tmp;
+	private Minio minio;
 
 	@Data
 	public static class Tmp {
@@ -37,6 +38,13 @@ public class MomBaseSourceProperties {
 	@Data
 	public static class Iam {
 		private String url;
+	}
+	
+	@Data
+	public static class Minio {
+		private String url;
+		private String accessKey;
+		private String secretKey;
 	}
 
 

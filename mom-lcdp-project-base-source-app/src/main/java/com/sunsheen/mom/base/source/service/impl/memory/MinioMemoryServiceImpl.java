@@ -24,8 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.google.common.collect.Lists;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
 import com.sunsheen.mom.base.source.service.MemoryService;
 
 import cn.hutool.core.util.ObjectUtil;
@@ -111,14 +111,10 @@ public class MinioMemoryServiceImpl implements MemoryService {
 
 	private static final String SEPARATOR = "/";
 
-	public MinioMemoryServiceImpl(MinIoClientConfig config) {
-		new MinioMemoryServiceImpl(config.getEndpoint(), config.getAccessKey(), config.getSecretKey());
-	}
-
-	public MinioMemoryServiceImpl(String endpoint, String accessKey, String secretKey) {
-		this.endpoint = endpoint;
-		this.accessKey = accessKey;
-		this.secretKey = secretKey;
+	public MinioMemoryServiceImpl(MomBaseSourceProperties momBaseSourceProperties) {
+		this.endpoint = momBaseSourceProperties.getMinio().getUrl();
+		this.accessKey = momBaseSourceProperties.getMinio().getAccessKey();
+		this.secretKey = momBaseSourceProperties.getMinio().getSecretKey();
 		if (ObjectUtil.isEmpty(minioClient)) {
 			minioClient = createMinioClient();
 		}

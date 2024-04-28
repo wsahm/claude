@@ -65,25 +65,23 @@ logging:
 #              dao: info 
 
 mom:
-  base:
-    source:
-      gateway:
-        url: http://gateway.das.sunsheen.cn
-      iam:
-        url: http://iam.das.sunsheen.cn
+  base-path: E:/data
+  upload-path: ${mom.base-path}/workspace
+  gateway:
+     url: http://gateway.das.sunsheen.cn
+  iam:
+     url: http://iam.das.sunsheen.cn
+  #配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
+  tmp:
+    down-path: ${mom.base-path}/temp/downfile
+    analysis-path: ${mom.base-path}/temp/analysis
+  memory: minio #可选disk、minio
+  minio:
+   url: http://172.18.195.101:9000
+   access-key: minioadmin
+   secret-key: minioadmin
+   #bucketName: ggw
 
-git:
-  #项目git仓库地址
-  repositoryBaseUrl: http://hklcdp.it.sunsheen.cn/api/v1
-  #HooksEvent钩子 在项目推送或发布时 向此地址推送信息
-  returnUrl: http://hklcdp.it.sunsheen.cn/
-  collaboratorsPermission: write
-
-minio:
-  url: http://172.18.195.101:9000
-  accessKey: minioadmin
-  secretKey: minioadmin
-  bucketName: ggw
 
 mybatis:
   #mapper配置文件
