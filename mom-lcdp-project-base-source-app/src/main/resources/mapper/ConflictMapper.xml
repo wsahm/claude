@@ -17,7 +17,7 @@
 		conf_cause,
 		conf_version,
 		conf_versiondesc,
-		ifnull(handle_type,'create') as handle_type,
+		ifnull(handle_type,'') as handle_type,
 		is_deal,
 		npm_code_addr,
 		org_filepath,
