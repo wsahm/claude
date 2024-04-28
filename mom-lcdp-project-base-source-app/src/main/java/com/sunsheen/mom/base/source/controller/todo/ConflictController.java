@@ -64,17 +64,16 @@ public class ConflictController {
 			conflicts.forEach(conflict -> {
 				ids.add(conflict.getId());
 			});
-			if (CollUtil.isNotEmpty(conflicts)) {
-				// 解析上传的临时文件并读取信息，根据处理方式入正式库
-				analysisResService.inputLibByTempFileId(ids.toString(), templibId);
-				// 更新冲突信息
-				conflictService.inputLibByConflicts(conflicts);
-				// 更新待办事项列表中的状态
-				return result.setOk(
-						toDoListService.setStatusById(ResMgrStatus.PASSED.toString(), conflicts.get(0).getTemplibId()));
-			} else {
+			if (CollUtil.isEmpty(conflicts)) {
 				return result.setErr("冲突信息为空");
 			}
+			// 解析上传的临时文件并读取信息，根据处理方式入正式库
+			analysisResService.inputLibByTempFileId(conflicts, templibId);
+			// 更新冲突信息
+			conflictService.inputLibByConflicts(conflicts);
+			// 更新待办事项列表中的状态
+			return result.setOk(
+					toDoListService.setStatusById(ResMgrStatus.PASSED.toString(), conflicts.get(0).getTemplibId()));
 		} catch (Exception e) {
 			e.printStackTrace();
 			return result.setErr(e.getMessage());

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
@@ -26,6 +27,7 @@ import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.ImlFileMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.InfoFileMetadata;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
+import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -41,7 +43,7 @@ import io.micrometer.common.util.StringUtils;
  * @author zhengfan
  * @date 2024年4月11日
  */
-@Service("datamodel")
+@Service(BaseSourceConstants.DATA_MODEL)
 public class DataModelStrategyImpl implements ComponentStrategy {
 
 	private final MinIOUtils minIOUtils;
@@ -79,7 +81,7 @@ public class DataModelStrategyImpl implements ComponentStrategy {
 		ImlFileMetadata imlFileMetadata = BeanUtil.mapToBean(
 				(StringUtils.isEmpty(iml) ? JSONUtil.createObj() : JSONUtil.parseObj(iml)), ImlFileMetadata.class, true,
 				CopyOptions.create());
-		DataModelMain dataModelMain = describeToDataModel(infoFileMetadata.getDescribe(),
+		DataModelMain dataModelMain = ConvertUtil.describeToDataModel(infoFileMetadata.getDescribe(),
 				imlFileMetadata.getDescribe());
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = dataModelMain.getDtmdStorPath();
@@ -116,31 +118,6 @@ public class DataModelStrategyImpl implements ComponentStrategy {
 		return conflict;
 	}
 	
-	private DataModelMain describeToDataModel(InfoFileMetadata.Describe infoDescribe,
-			ImlFileMetadata.Describe imlDescribe) {
-		DataModelMain dataModelMain = new DataModelMain();
-
-		dataModelMain.setDtmdName(infoDescribe.getAsName());
-		dataModelMain.setDtmdCode(infoDescribe.getName());
-		dataModelMain.setDtmdDesc(infoDescribe.getDesc());
-		dataModelMain
-				.setVersion(StringUtils.isNotEmpty(infoDescribe.getVersion()) ? infoDescribe.getVersion() : "1.00");
-		dataModelMain.setDtmdId(dataModelMain.getDtmdId());
-		dataModelMain.setDtmdStorPath(
-				infoDescribe.getName() + "/" + infoDescribe.getName() + FileSuffixEnum.DATA_MODEL + FileEndEnum.INFO);
-		// 设置数据模型是属于什么类型hkdas还是其他
-		dataModelMain.setDtmdType("hkdas");
-		dataModelMain.setDtmdRet(infoDescribe.getInfo());
-		dataModelMain.setCreatedBy(infoDescribe.getCreateUserId());
-		if (infoDescribe.getCreateTime() != 0) {
-			dataModelMain.setCreationDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(infoDescribe.getCreateTime())));
-		}
-		if (infoDescribe.getUpdateTime() != 0) {
-			dataModelMain.setLastEditDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(infoDescribe.getUpdateTime())));
-		}
-		return dataModelMain;
-	}
+	
 
 }

@@ -52,7 +52,7 @@ public class CompController {
     }
 
     @UserLoginToken
-    @DeleteMapping("/deleteCompPage")
+    @DeleteMapping("/delete")
     public Result deleteCompPage(@RequestBody JSONObject paramJson) {
         return compService.deleteCompPage(paramJson);
     }

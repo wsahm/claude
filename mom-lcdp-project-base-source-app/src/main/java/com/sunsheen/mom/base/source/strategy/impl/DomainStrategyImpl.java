@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
@@ -27,6 +28,7 @@ import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.BaseMetadata;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
+import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -41,7 +43,7 @@ import io.micrometer.common.util.StringUtils;
  * @author zhengfan
  * @date 2024年4月11日
  */
-@Service("domain")
+@Service(BaseSourceConstants.DOMAIN)
 public class DomainStrategyImpl implements ComponentStrategy{
 	private final MinIOUtils minIOUtils;
 	@Autowired
@@ -85,7 +87,7 @@ public class DomainStrategyImpl implements ComponentStrategy{
 				conflict.setOrgFilepath(filePath);
 				conflict.setResContent(JSONUtil.toJsonStr(domainMetadata));
 				conflict.setResIml(tempIml);
-				Domain domain = describeToDomain(domainMetadata);
+				Domain domain = ConvertUtil.describeToDomain(domainMetadata);
 				// 冲突ID
 				conflict.setId(UUID.randomUUID().toString());
 				String minioStorPath = domain.getDomnStorPath();
@@ -128,30 +130,5 @@ public class DomainStrategyImpl implements ComponentStrategy{
 		return retConflicts;
 	}
 	
-	private Domain describeToDomain(BaseMetadata baseMetadata) {
-		Domain domain = new Domain();
-		domain.setDomnName(baseMetadata.getMeta().getName());
-		domain.setDomnCode(baseMetadata.getMeta().getCode());
-		domain.setDomnDesc(baseMetadata.getMeta().getDescribe());
-		domain.setVersion(
-				StringUtils.isNotEmpty(baseMetadata.getMeta().getVersion()) ? baseMetadata.getMeta().getVersion()
-						: "1.00");
-		domain.setDomnId(baseMetadata.getMeta().getCode() + "_" + domain.getVersion());
-		domain.setDomnStorPath(baseMetadata.getMeta().getCode() + "/" + baseMetadata.getMeta().getCode()
-				+ FileSuffixEnum.DOMAIN + FileEndEnum.INFO);
-		domain.setDomnTypeCode("prof_custom");
-		domain.setDomnCplx("专业");
-		domain.setDomnStyp("自定义");
-		domain.setParDomnId(baseMetadata.getReference().getBelong());
-		domain.setCreatedBy(baseMetadata.getMeta().getCreator());
-		if (baseMetadata.getMeta().getCreateTime() != 0) {
-			domain.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(baseMetadata.getMeta().getCreateTime())));
-		}
-		if (baseMetadata.getMeta().getUpdateTime() != 0) {
-			domain.setLastEditDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(baseMetadata.getMeta().getUpdateTime())));
-		}
-		return domain;
-	}
+	
 }

@@ -45,6 +45,7 @@ import com.sunsheen.mom.base.source.dao.SceneMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.base.source.factory.ComponentStrategyFactory;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
@@ -60,7 +61,6 @@ import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
 import com.sunsheen.mom.base.source.pojo.entity.LibTdl;
 import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
 import com.sunsheen.mom.base.source.pojo.entity.PageAndLogic;
-import com.sunsheen.mom.base.source.pojo.entity.PrimaryObj;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
@@ -103,6 +103,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
+import feign.Logger.ErrorLogger;
 import io.micrometer.common.util.StringUtils;
 import jakarta.annotation.Resource;
 
@@ -275,7 +276,7 @@ public class AnalysisResService {
 	 * @params [ids]
 	 */
 //    @Transactional(rollbackFor = TransactionalException.class)
-	public void inputLibByTempFileId(String ids, String templibId) throws TransactionalException {
+	public void inputLibByTempFileId(List<Conflict> conflicts, String templibId) throws TransactionalException {
 
 		List<Domain> domains = new ArrayList<>();
 		List<Scene> scenes = new ArrayList<>();
@@ -314,8 +315,10 @@ public class AnalysisResService {
 		List<RelEntity> pageCompInnerRels = new ArrayList<>();
 		// 页面组件和逻辑流的关联关系
 		List<RelEntity> compPageAndFlowRels = new ArrayList<>();
+		
 		// 获取冲突的信息
-		List<Conflict> conflicts = conflictMapper.getConflictByIds(ids);
+		List<Conflict> norMalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, "normal");
+		conflicts.addAll(norMalConflicts);
 		// 手动事务管理
 		transactionDefinition = new DefaultTransactionDefinition();
 		// 创建新的事务
@@ -323,8 +326,8 @@ public class AnalysisResService {
 		transactionStatus = transactionManager.getTransaction(transactionDefinition);
 
 		// 获取本次上传中的场景
-		List<Conflict> sceneConflicts = conflictMapper.getSceneConflictsByTempFileId(templibId);
-		AtomicReference<List<PageAndLogic>> pageAndLogicList = new AtomicReference<>();
+		//List<Conflict> sceneConflicts = conflictMapper.getSceneConflictsByTempFileId(templibId);
+		//AtomicReference<List<PageAndLogic>> pageAndLogicList = new AtomicReference<>();
 		// 解压获取到目标文件的内容
 //        Map<String, String> dataMap = decompressZipRes(BucketLibType.TEMP_BUCKET.toString(), conflicts.get(0).getOrgFilepath());
 		// 获取临时库中构件的预览图
@@ -338,7 +341,11 @@ public class AnalysisResService {
 		List<PageAndLogic> tmplist = new ArrayList<>();
 		try {
 			for (Conflict conflict : conflicts) {
-
+				ComponentStrategyFactory.inputLib(conflict, domains, scenes, sceneunits, compTypes, pagelogiccomps,
+						pagelogics, dataModels, roles, datas, servs, compServs, pages, compPages, unitAndLibRels,
+						flowAndCompRels, flowCompInnerRels, compServAndFlowRels, servAndCompRels, servCompInnerRels,
+						pageAndCompRels, pageCompInnerRels, compPageAndFlowRels, compImg, versionMap,
+						transactionManager, transactionStatus);
 				PageAndLogic pageAndLogic = new PageAndLogic();
 				// 以字节流的方式保存到正式库中去
 				String resType = conflict.getResType().contains("_")
@@ -353,10 +360,11 @@ public class AnalysisResService {
 					inputDomainLib(conflict, resType, minioStorPath, domains, transactionStatus);
 					break;
 				case SCENE:
-					inputSceneLib(conflict, resType, minioStorPath, scenes, transactionStatus);
+					// inputSceneLib(conflict, resType, minioStorPath, scenes, transactionStatus);
 					break;
 				case SCENE_UNIT:
-					inputSceneUnitLib(conflict, resType, minioStorPath, sceneunits, unitAndLibRels, transactionStatus);
+					// inputSceneUnitLib(conflict, resType, minioStorPath, sceneunits,
+					// unitAndLibRels, transactionStatus);
 					break;
 				case DATA_MODEL:
 					inputDataModelLib(conflict, resType, minioStorPath, dataModels, transactionStatus);
@@ -368,8 +376,8 @@ public class AnalysisResService {
 					inputObjDataLib(conflict, resType, minioStorPath, datas, unitAndLibRels, transactionStatus);
 					break;
 				case PAGE:
-					inputPageLib(conflict, resType, minioStorPath, pages, pageAndCompRels, unitAndLibRels,
-							transactionStatus);
+//					inputPageLib(conflict, resType, minioStorPath, pages, pageAndCompRels, unitAndLibRels,
+//							transactionStatus);
 					break;
 				case SERVICE:
 					inputServiceLib(conflict, resType, minioStorPath, servs, servAndCompRels, transactionStatus);
@@ -390,13 +398,13 @@ public class AnalysisResService {
 					}
 					break;
 				case PAGE_COMP:
-					if (!conflict.getResContent().trim().contains("{\"meta\":")) {
-						inputPageCompLib(conflict, resType, minioStorPath, compPages, compImg, pageCompInnerRels,
-								transactionStatus);
-					} else {
-						inputPageCompLib(conflict, resType, minioStorPath, compPages, pageCompInnerRels,
-								compPageAndFlowRels, transactionStatus);
-					}
+//					if (!conflict.getResContent().trim().contains("{\"meta\":")) {
+//						inputPageCompLib(conflict, resType, minioStorPath, compPages, compImg, pageCompInnerRels,
+//								transactionStatus);
+//					} else {
+//						inputPageCompLib(conflict, resType, minioStorPath, compPages, pageCompInnerRels,
+//								compPageAndFlowRels, transactionStatus);
+//					}
 					break;
 				case SERV_COMP:
 					inputServCompLib(conflict, resType, minioStorPath, compServs, servCompInnerRels,
@@ -446,7 +454,7 @@ public class AnalysisResService {
 		} catch (Exception e) {
 			// 回滚事务
 			transactionManager.rollback(transactionStatus);
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 			throw new TransactionalException("资源入库异常：" + e.getMessage());
 		}
 		// 临时库中的压缩包是按照 打包的文件夹存储的
@@ -786,7 +794,7 @@ public class AnalysisResService {
 			// 根据文件内容获取Iml中的Describe信息
 			ImlFileMetadata.Describe imlDescribe = BeanUtil.mapToBean(JSONUtil.parseObj(conflict.getResIml()),
 					ImlFileMetadata.class, true, CopyOptions.create()).getDescribe();
-			DataModelMain dataModel = describeToDataModel(infoDescribe, imlDescribe);
+			DataModelMain dataModel = ConvertUtil.describeToDataModel(infoDescribe, imlDescribe);
 			// 覆盖
 			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
 				// 修改数据库信息
@@ -1201,7 +1209,7 @@ public class AnalysisResService {
 			TransactionStatus transactionStatus) throws Exception {
 		Map domainJson = JSON.parseObject(conflict.getResContent());
 		BaseMetadata domainMetadata = BeanUtil.mapToBean(domainJson, BaseMetadata.class, true, CopyOptions.create());
-		Domain domain = describeToDomain(domainMetadata);
+		Domain domain = ConvertUtil.describeToDomain(domainMetadata);
 		String code = domain.getDomnCode();
 		String originVersion = domain.getVersion();
 		try {
@@ -1257,7 +1265,7 @@ public class AnalysisResService {
 		try {
 			SceneMetadata sceneMetaData = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					SceneMetadata.class, true, CopyOptions.create());
-			Scene scene = describeToScene(sceneMetaData);
+			Scene scene = ConvertUtil.describeToScene(sceneMetaData);
 			String code = scene.getScenCode();
 			String originVersion = scene.getVersion();
 			// 覆盖
@@ -1333,7 +1341,7 @@ public class AnalysisResService {
 		try {
 			SceneUnitMetadata unitMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					SceneUnitMetadata.class, true, CopyOptions.create());
-			SceneUnit sceneUnit = describeToSceneUnit(unitMetadata);
+			SceneUnit sceneUnit = ConvertUtil.describeToSceneUnit(unitMetadata);
 			String code = sceneUnit.getUnitCode();
 			String originVersion = sceneUnit.getVersion();
 			// 覆盖
@@ -1674,109 +1682,6 @@ public class AnalysisResService {
 		return JSONUtil.parseArray(retPageAndLogics);
 	}
 
-	/********************************************************************************
-	 * 将工程传过来的info和iml文件内容转化为对象
-	 *******************************************************************************/
-
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.Domain || created at 2023/10/19 10:07
-	 * @author LQ
-	 * @Describe 根据info和iml文件内容将其组装成Domain对象
-	 * @params [domainDescribe, imlDescribe]
-	 */
-	private Domain describeToDomain(BaseMetadata baseMetadata) {
-		Domain domain = new Domain();
-		domain.setDomnName(baseMetadata.getMeta().getName());
-		domain.setDomnCode(baseMetadata.getMeta().getCode());
-		domain.setDomnDesc(baseMetadata.getMeta().getDescribe());
-		domain.setVersion(
-				StringUtils.isNotEmpty(baseMetadata.getMeta().getVersion()) ? baseMetadata.getMeta().getVersion()
-						: "1.00");
-		domain.setDomnId(baseMetadata.getMeta().getCode() + "_" + domain.getVersion());
-		domain.setDomnStorPath(baseMetadata.getMeta().getCode() + "/" + baseMetadata.getMeta().getCode()
-				+ FileSuffixEnum.DOMAIN + FileEndEnum.INFO);
-		domain.setDomnTypeCode("prof_custom");
-		domain.setDomnCplx("专业");
-		domain.setDomnStyp("自定义");
-		domain.setParDomnId(baseMetadata.getReference().getBelong());
-		domain.setCreatedBy(baseMetadata.getMeta().getCreator());
-		if (baseMetadata.getMeta().getCreateTime() != 0) {
-			domain.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(baseMetadata.getMeta().getCreateTime())));
-		}
-		if (baseMetadata.getMeta().getUpdateTime() != 0) {
-			domain.setLastEditDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(baseMetadata.getMeta().getUpdateTime())));
-		}
-		return domain;
-	}
-
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.Scene || created at 2023/10/19 10:41
-	 * @author LQ
-	 * @Describe 根据info和iml文件内容将其组装成Scene对象
-	 * @params [sceneInfoDescribe, sceneImlDescribe]
-	 */
-	private Scene describeToScene(SceneMetadata baseMetadata) {
-		Scene scene = new Scene();
-		scene.setScenName(baseMetadata.getMeta().getName());
-		scene.setScenCode(baseMetadata.getMeta().getCode());
-		scene.setScenDesc(baseMetadata.getMeta().getDescribe());
-		scene.setVersion(
-				StringUtils.isNotEmpty(baseMetadata.getMeta().getVersion()) ? baseMetadata.getMeta().getVersion()
-						: BaseSourceConstants.INIT_VERSION);
-		scene.setScenId(baseMetadata.getMeta().getCode() + "_" + scene.getVersion());
-		scene.setScenStorPath(baseMetadata.getMeta().getCode() + "/" + baseMetadata.getMeta().getCode()
-				+ FileSuffixEnum.SCENE + FileEndEnum.INFO);
-		scene.setParScenId(baseMetadata.getReference().getBelong());
-		scene.setPreScenId(baseMetadata.getReference().getPreScene());
-		scene.setDomnId(baseMetadata.getReference().getBelongSubDomain());
-		scene.setCreatedBy(baseMetadata.getMeta().getCreator());
-		if (baseMetadata.getMeta().getCreateTime() != 0) {
-			scene.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(baseMetadata.getMeta().getCreateTime())));
-		}
-		if (baseMetadata.getMeta().getUpdateTime() != 0) {
-			scene.setLastEditDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(baseMetadata.getMeta().getUpdateTime())));
-		}
-		return scene;
-	}
-
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.SceneUnit || created at 2023/10/19 10:51
-	 * @author LQ
-	 * @Describe 根据info和iml文件内容将其组装成Unit对象
-	 * @params [infoDescribe, imlDescribe]
-	 */
-	private SceneUnit describeToSceneUnit(SceneUnitMetadata metadata) {
-		SceneUnit unit = new SceneUnit();
-		unit.setUnitName(metadata.getMeta().getName());
-		unit.setUnitCode(metadata.getMeta().getCode());
-		unit.setUnitDesc(metadata.getMeta().getDescribe());
-		unit.setVersion(
-				StringUtils.isNotEmpty(metadata.getMeta().getVersion()) ? metadata.getMeta().getVersion() : "1.00");
-		unit.setUnitId(metadata.getMeta().getCode() + "_" + unit.getVersion());
-		unit.setUnitStorPath(metadata.getMeta().getCode() + "/" + metadata.getMeta().getCode()
-				+ FileSuffixEnum.SCENE_UNIT + FileEndEnum.INFO);
-		unit.setScenId(metadata.getReference().getBelong());
-		unit.setPrimaryPageId(metadata.getReference().getPrimaryPage());
-		PrimaryObj primaryObj = new PrimaryObj();
-		primaryObj.setPrimObjId(metadata.getReference().getMainBizObject());
-		unit.setPrimaryObj(primaryObj);
-//        unit.set(metadata.getReference().getPrimaryObj());
-		unit.setCreatedBy(metadata.getMeta().getCreator());
-		if (metadata.getMeta().getCreateTime() != 0) {
-			unit.setCreationDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(metadata.getMeta().getCreateTime())));
-		}
-		if (metadata.getMeta().getUpdateTime() != 0) {
-			unit.setLastEditDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(metadata.getMeta().getUpdateTime())));
-		}
-		return unit;
-	}
-
 	/**
 	 * @return com.sunsheen.cn.mombr.entity.ObjRole || created at 2023/10/20 11:33
 	 * @author LQ
@@ -1924,40 +1829,6 @@ public class AnalysisResService {
 			items.add(item);
 		}
 		return items;
-	}
-
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.DataModelMain || created at 2023/10/20
-	 *         10:36
-	 * @author LQ
-	 * @Describe 根据info和iml文件内容将其组装成DataModelMain对象
-	 * @params [infoDescribe, imlDescribe]
-	 */
-	private DataModelMain describeToDataModel(InfoFileMetadata.Describe infoDescribe,
-			ImlFileMetadata.Describe imlDescribe) {
-		DataModelMain dataModelMain = new DataModelMain();
-
-		dataModelMain.setDtmdName(infoDescribe.getAsName());
-		dataModelMain.setDtmdCode(infoDescribe.getName());
-		dataModelMain.setDtmdDesc(infoDescribe.getDesc());
-		dataModelMain
-				.setVersion(StringUtils.isNotEmpty(infoDescribe.getVersion()) ? infoDescribe.getVersion() : "1.00");
-		dataModelMain.setDtmdId(dataModelMain.getDtmdId());
-		dataModelMain.setDtmdStorPath(
-				infoDescribe.getName() + "/" + infoDescribe.getName() + FileSuffixEnum.DATA_MODEL + FileEndEnum.INFO);
-		// 设置数据模型是属于什么类型hkdas还是其他
-		dataModelMain.setDtmdType("hkdas");
-		dataModelMain.setDtmdRet(infoDescribe.getInfo());
-		dataModelMain.setCreatedBy(infoDescribe.getCreateUserId());
-		if (infoDescribe.getCreateTime() != 0) {
-			dataModelMain.setCreationDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(infoDescribe.getCreateTime())));
-		}
-		if (infoDescribe.getUpdateTime() != 0) {
-			dataModelMain.setLastEditDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(infoDescribe.getUpdateTime())));
-		}
-		return dataModelMain;
 	}
 
 	/**
@@ -2195,11 +2066,8 @@ public class AnalysisResService {
 				}
 			}
 		} catch (Exception e) {
-			if (e.getMessage().contains("Duplicate entry")) {
-				throw new Exception("其中有数据已存在，请考虑切换操作方式");
-			} else {
-				throw new Exception(e.getCause());
-			}
+			throw new Exception(e);
+			
 		}
 		return 0;
 	}

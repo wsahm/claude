@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.CompPagelogic;
@@ -41,7 +42,7 @@ import io.micrometer.common.util.StringUtils;
  * @author zhengfan
  * @date 2024年4月11日
  */
-@Service("pagelogiccomp")
+@Service(BaseSourceConstants.PAGE_LOGIC_COMP)
 public class PageLogicCompStrategyImpl implements ComponentStrategy {
 
 	private final MinIOUtils minIOUtils;

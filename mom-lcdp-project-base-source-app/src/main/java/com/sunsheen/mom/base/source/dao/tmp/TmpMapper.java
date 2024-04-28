@@ -24,4 +24,6 @@ public interface TmpMapper {
 	
 	@Delete("delete from mom_br_tb_tmp where id = #{id}")
 	int delTmp(@Param("id") String id);
+	
+	int delTmps(@Param("ids") List<String> ids);
 }

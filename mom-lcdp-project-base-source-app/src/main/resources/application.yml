@@ -103,8 +103,8 @@ pagehelper:
 #配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
 space:
   temp:
-    downpath: /data/temp/downfile
-    analysispath: /data/temp/analysis
+    downpath: E:/data/temp/downfile
+    analysispath: E:/data/temp/analysis
 
 
 token:

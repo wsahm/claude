@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
@@ -22,6 +23,7 @@ import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.LogMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.dao.system.UserMapper;
+import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Comment;
 import com.sunsheen.mom.base.source.pojo.entity.CompBusilogic;
@@ -63,6 +65,10 @@ public class CompService {
 	private CompMapper compMapper;
 	@Resource
 	private MinIoClientConfig clientConfig;
+	
+	@Autowired
+	private TmpMapper tmpMapper;
+	
 	private MinIOUtils minIOUtils;
 	// 数据源事务管理器
 	@Resource
@@ -299,6 +305,7 @@ public class CompService {
 		}
 		// 删除minio中的文件
 		List<String> storePathList = compMapper.selectPagePathById(idList);
+		tmpMapper.delTmps(idList);
 		// 删除数据库中页面组件表、下载次数表的数据
 		if (objectLibMapper.deleteDownCnt(idList) >= 0 && compMapper.deleteCompPage(idList) > 0) {
 			try {
@@ -314,6 +321,7 @@ public class CompService {
 				result.setErr(e.getMessage());
 			}
 		}
+		
 		return result;
 	}
 

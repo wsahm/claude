@@ -10,4 +10,5 @@ public class RelEntity {
     private String compType;
     private String isUpdw;
     private String relStorePath;
+    private String creationDate;
 }

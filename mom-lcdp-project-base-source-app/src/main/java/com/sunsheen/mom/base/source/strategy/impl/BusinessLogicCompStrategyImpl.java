@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
@@ -21,7 +22,7 @@ import com.sunsheen.mom.base.source.utils.MinIOUtils;
  * @author zhengfan
  * @date 2024年4月11日
  */
-@Service("busilogiccomp")
+@Service(BaseSourceConstants.BUSINESS_LOGIC)
 public class BusinessLogicCompStrategyImpl implements ComponentStrategy {
 
 	private final MinIOUtils minIOUtils;

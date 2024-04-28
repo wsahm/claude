@@ -29,6 +29,8 @@ public class Page {
     private String i18n;
 
     private List<PageCompMetadata> compPages;
+    
+    private List<com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata> compPages1;
     @Override
     public boolean equals(Object obj) {
         //比对类型是否一致
