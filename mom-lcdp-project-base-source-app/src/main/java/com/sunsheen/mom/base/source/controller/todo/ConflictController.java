@@ -1,5 +1,16 @@
 package com.sunsheen.mom.base.source.controller.todo;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
@@ -9,11 +20,6 @@ import com.sunsheen.mom.base.source.service.ToDoListService;
 
 import cn.hutool.core.collection.CollUtil;
 import lombok.SneakyThrows;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @RestController
 @CrossOrigin

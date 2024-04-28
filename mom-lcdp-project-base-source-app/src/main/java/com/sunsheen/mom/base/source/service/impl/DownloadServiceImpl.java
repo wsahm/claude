@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.dao.DownloadCntMapper;
@@ -52,7 +51,7 @@ import com.sunsheen.mom.base.source.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.service.MemoryService;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -81,13 +80,9 @@ public class DownloadServiceImpl implements DownLoadService {
 	private SceneUnitMapper sceneUnitMapper;
 	@Autowired
 	private CompMapper compMapper;
+	@Autowired
+	private MemoryService memoryService;
 
-	private final MinIOUtils minIOUtils;
-
-	public DownloadServiceImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
-	}
 
 	/**
 	 * @author LQ
@@ -184,7 +179,7 @@ public class DownloadServiceImpl implements DownLoadService {
 			String localScenePath = "";
 			try {
 				String miniopath = treeData.getStorePath().replaceAll(treeData.getCode(), fileName);
-				in = minIOUtils.getObject(bucketLibType.toString(),
+				in = memoryService.getObject(bucketLibType.toString(),
 						miniopath.substring(StrUtil.lastIndexOf(miniopath, "/", 2, false) + 1));
 				localScenePath = getParentPath(treeDatas, treeData, treeData.getCode());
 				// 如果是域则只需要拼接信息 不需要存储目录和文件，信息最后存储到最外层的domain.domn.info中

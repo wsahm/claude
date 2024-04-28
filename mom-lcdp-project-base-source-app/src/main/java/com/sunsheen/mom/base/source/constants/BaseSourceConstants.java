@@ -10,6 +10,9 @@ import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
  * @date 2024年4月8日
  */
 public class BaseSourceConstants {
+	public static final String DISK = "disk";
+	public static final String MINIO = "minio";
+	
 	public static final String ZIP_SUFFIX = ".hpk";
 	public static final String HPK_SUFFIX = ".hpk";
 
@@ -25,6 +28,8 @@ public class BaseSourceConstants {
 	public static final String SCENE = "scene";
 	public static final String SCENE_UNIT = "sceneunit";
 	public static final String PAGE = "page";
+	public static final String DATA = "data";
+	public static final String ROLE = "role";
 	public static final String PAGE_COMP = "pagecomp";
 	public static final String PAGE_LOGIC = "pagelogic";
 	public static final String PAGE_LOGIC_COMP = "pagelogiccomp";

@@ -3,28 +3,32 @@
  */
 package com.sunsheen.mom.base.source.strategy.impl.obj;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
-import com.sunsheen.mom.base.source.pojo.entity.BusiDocumentItem;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
+import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
-import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.pojo.metadata.DataMetadata;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.utils.ConvertUtil;
+import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -39,14 +43,18 @@ import io.micrometer.common.util.StringUtils;
  * @author zhengfan
  * @date 2024年4月11日
  */
-@Service("data")
-public class ObjDataStrategyImpl implements ComponentStrategy {
+@Service(BaseSourceConstants.DATA)
+public class ObjDataStrategyImpl implements ComponentStrategy<BusiDocument> {
 
-	private final MinIOUtils minIOUtils;
+	@Autowired
+	private ObjectLibMapper objectLibMapper;
+	@Autowired
+	private MemoryService memoryService;
 
-	public ObjDataStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
+	@Override
+	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<BusiDocument> datas,
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
+		inputObjDataLib(conflict, resType, minioStorPath, datas, versionMap, compImg);
 	}
 
 	@Override
@@ -56,6 +64,39 @@ public class ObjDataStrategyImpl implements ComponentStrategy {
 		return CollUtil.toList(analysisObjDataConflict(relativePath, info, replace, filePath));
 	}
 
+	private void inputObjDataLib(Conflict conflict, String resType, String minioStorPath, List<BusiDocument> datas,
+			Map<String, String> versionMap,  String compImg) throws Exception {
+		try {
+			DataMetadata dataMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
+					DataMetadata.class, true, CopyOptions.create());
+			BusiDocument busiDocument = ConvertUtil.ConvertDataMetadataToBusiDocument(dataMetadata);
+			// 覆盖
+			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				// 修改数据库信息
+				objectLibMapper.updateBusiDocuMaxVersion(busiDocument);
+				// 删除原来的对象
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				// 创建新版本
+			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				datas.add(busiDocument);
+			}
+			// 上传info文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+					new ByteArrayInputStream(JSONUtil.toJsonStr(busiDocument).getBytes()));
+			// 上传iml文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+					new ByteArrayInputStream(conflict.getResIml().getBytes()));
+			// 上传src文件内容（源文件）
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
+					new ByteArrayInputStream(conflict.getResContent().getBytes()));
+
+		} catch (Exception e) {
+			throw new TransactionalException("数据对象入库异常：" + e.getMessage());
+		}
+	}
+
 	private Conflict analysisObjDataConflict(String relativePath, String info, String iml, String filePath)
 			throws Exception {
 		Conflict conflict = new Conflict();
@@ -63,17 +104,17 @@ public class ObjDataStrategyImpl implements ComponentStrategy {
 		conflict.setOrgFilepath(filePath);
 		conflict.setResIml(iml);
 		conflict.setResContent(info);
-		DataMetadata dataBasedata = BeanUtil.mapToBean(JSON.parseObject(info), DataMetadata.class, true,
-				CopyOptions.create());
-		BusiDocument busiDocument = describeToBusiDocument(dataBasedata);
+		DataMetadata dataBasedata = JSONUtil.toBean(info, DataMetadata.class);
+		BeanUtil.mapToBean(JSON.parseObject(info), DataMetadata.class, true, CopyOptions.create());
+		BusiDocument busiDocument = ConvertUtil.ConvertDataMetadataToBusiDocument(dataBasedata);
 		conflict.setId(UUID.randomUUID().toString());
 		String minioStorPath = busiDocument.getDocuStorePath();
 		conflict.setResFilepath(minioStorPath);
 		// 判断存储的对象是否存在
-		if (minIOUtils.isObjectExist(BucketLibType.DATA_BUCKET.toString(), minioStorPath)) {
+		if (memoryService.isObjectExist(BucketLibType.DATA_BUCKET.toString(), minioStorPath)) {
 			// 获取场景单元的内容比对
-			InputStream is = minIOUtils.getObject(BucketLibType.DATA_BUCKET.toString(), minioStorPath);
-			String content = IoUtil.read(is, Charset.forName("UTF-8"));
+			InputStream is = memoryService.getObject(BucketLibType.DATA_BUCKET.toString(), minioStorPath);
+			String content = IoUtil.read(is, StandardCharsets.UTF_8);
 			boolean isEq = true;
 			// 如果获取的文件内容不为空
 			if (StringUtils.isNotEmpty(content)) {
@@ -99,44 +140,6 @@ public class ObjDataStrategyImpl implements ComponentStrategy {
 		conflict.setResType(ResLibType.OBEJCT_DATA.toString());
 		conflict.setResId(busiDocument.getDocuCode());
 		return conflict;
-	}
-
-	private BusiDocument describeToBusiDocument(DataMetadata metadata) {
-		BusiDocument busiDocument = new BusiDocument();
-		busiDocument.setDocuName(metadata.getMeta().getName());
-		busiDocument.setDocuCode(metadata.getMeta().getCode());
-		busiDocument.setDocuDesc(metadata.getMeta().getDescribe());
-		busiDocument.setVersion(
-				StringUtils.isNotEmpty(metadata.getMeta().getVersion()) ? metadata.getMeta().getVersion() : "1.00");
-		busiDocument.setDocuId(metadata.getMeta().getCode() + "_" + busiDocument.getVersion());
-		busiDocument.setDocuStorePath(metadata.getMeta().getCode() + "/" + metadata.getMeta().getCode()
-				+ FileSuffixEnum.OBJ_DATA + FileEndEnum.INFO);
-		busiDocument.setCreatedBy(metadata.getMeta().getCreator());
-		busiDocument.setItems(metadata.getSource().getAttributes() != null
-				? getDocumentItems(metadata.getSource().getAttributes(), busiDocument.getDocuId())
-				: new ArrayList<BusiDocumentItem>());
-		if (metadata.getMeta().getCreateTime() != 0) {
-			busiDocument.setCreationDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(metadata.getMeta().getCreateTime())));
-		}
-		if (metadata.getMeta().getUpdateTime() != 0) {
-			busiDocument.setLastEditDate(
-					new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(metadata.getMeta().getUpdateTime())));
-		}
-		return busiDocument;
-	}
-
-	private List<BusiDocumentItem> getDocumentItems(List<DataMetadata.Attribute> attributes, String docuId) {
-		List<BusiDocumentItem> items = new ArrayList<>();
-		for (DataMetadata.Attribute attribute : attributes) {
-			BusiDocumentItem item = new BusiDocumentItem();
-			item.setItemId(attribute.getId());
-			item.setItemName(attribute.getName());
-			item.setItemType(attribute.getType());
-			item.setDocuId(docuId);
-			items.add(item);
-		}
-		return items;
 	}
 
 }

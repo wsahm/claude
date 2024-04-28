@@ -14,12 +14,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionStatus;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
@@ -35,9 +32,9 @@ import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.NpmPageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompViewTool;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -55,25 +52,20 @@ import io.micrometer.common.util.StringUtils;
 @Service(BaseSourceConstants.PAGE_COMP)
 public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 
-	private final MinIOUtils minIOUtils;
-
 	@Autowired
 	private CompMapper compMapper;
 
-	public PageCompStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
-	}
-
+	@Autowired
+	private MemoryService memoryService;
+	
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<CompPage> datas,
-			Map<String, String> versionMap, DataSourceTransactionManager transactionManager,
-			TransactionStatus transactionStatus, String compImg, List<RelEntity>... relsEntities) throws Exception {
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
 		if (!conflict.getResContent().trim().contains("{\"meta\":")) {
-			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap, transactionManager, transactionStatus,
+			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap,
 					compImg, relsEntities);
 		} else {
-			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap, transactionManager, transactionStatus,
+			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap, 
 					relsEntities);
 		}
 	}
@@ -89,8 +81,7 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 	}
 
 	private void inputPageCompLib(Conflict conflict, String resType, String minioStorPath, List<CompPage> compPages,
-			Map<String, String> versionMap, DataSourceTransactionManager transactionManager,
-			TransactionStatus transactionStatus, String compImg, List<RelEntity>... relsEntities) throws Exception {
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
 		try {
 			List<RelEntity> busiBaseCompRels = relsEntities[0];
 			// 将文件内容转化为可视化工具的的实例
@@ -135,7 +126,7 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 				// 修改数据库信息()
 				compMapper.updateCompPageMaxVersion(compPage);
 				// 删除原来的对象
-				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
 				compPages.add(compPage);
@@ -155,31 +146,24 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 				busiBaseCompRels.add(rel);
 				rels.add(rel);
 			}
-			if (!minIOUtils.bucketExists(BucketLibType.getByContainsValue(resType).toString())) {
-				minIOUtils.createBucket(BucketLibType.getByContainsValue(resType).toString());
-			}
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
 					new ByteArrayInputStream(JSONUtil.toJsonStr(compPage).getBytes()));
 			// 上传iml文件内容
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
 					new ByteArrayInputStream(JSONUtil.toJsonStr(rel).getBytes()));
 			// 上传src文件内容（源文件）
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
 					new ByteArrayInputStream(conflict.getResContent().getBytes()));
 
 		} catch (Exception e) {
-			e.printStackTrace();
-			// 回滚事务
-			transactionManager.rollback(transactionStatus);
 			throw new TransactionalException("页面组件入库异常：" + e.getMessage());
 		}
 	}
 
 	private void inputPageCompLib(Conflict conflict, String resType, String minioStorPath, List<CompPage> compPages,
-			Map<String, String> versionMap, DataSourceTransactionManager transactionManager,
-			TransactionStatus transactionStatus, List<RelEntity>... relsEntities) throws Exception {
+			Map<String, String> versionMap,  List<RelEntity>... relsEntities) throws Exception {
 		try {
 			List<RelEntity> busiBaseCompRels = relsEntities[0];
 			List<RelEntity> compPageAndFlowRels = relsEntities[1];
@@ -194,7 +178,7 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 				// 修改数据库信息()
 				compMapper.updateCompPageMaxVersion(compPage);
 				// 删除原来的对象
-				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
 				compPages.add(compPage);
@@ -225,25 +209,19 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 				rels.add(rel);
 				compPageAndFlowRels.add(rel);
 			}
-			if (!minIOUtils.bucketExists(BucketLibType.getByContainsValue(resType).toString())) {
-				minIOUtils.createBucket(BucketLibType.getByContainsValue(resType).toString());
-			}
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
 					new ByteArrayInputStream(JSONUtil.toJsonStr(compPage).getBytes()));
 			// 上传iml文件内容
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
 					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
 			// 上传src文件内容（源文件）
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
 					new ByteArrayInputStream(conflict.getResContent().getBytes()));
 
 		} catch (Exception e) {
-			e.printStackTrace();
-			// 回滚事务
-			transactionManager.rollback(transactionStatus);
-			throw new TransactionalException("页面构件入库异常：" + e.getMessage());
+			throw new TransactionalException("页面构件入库异常：" + e.getMessage(), e);
 		}
 	}
 
@@ -302,33 +280,26 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 				compMetadata.getReference().setBelong(npmPageCompMetadata.getCode());
 				/*********** 当前这个设置有问题，待调整 *********/
 				conflict.setResIml(JSONUtil.toJsonStr(compMetadata.getReference()));
-				// 判断页面构件的存储桶是否存在
-				if (minIOUtils.bucketExists(BucketLibType.PAGECOMP_BUCKET.toString())) {
-					String minioPath = compMetadata.getMeta().getCode() + "/" + compMetadata.getMeta().getCode()
-							+ FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO;
-					conflict.setResFilename(
-							compMetadata.getMeta().getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
-					if (minIOUtils.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
-						// 获取页面组件的内容比对
-						InputStream is = minIOUtils.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
-						String content = IoUtil.read(is, Charset.forName("UTF-8"));
-						// 获取存储在文件系统中的文件
-						CompPage compPageTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content), CompPage.class, true,
-								CopyOptions.create());
-						// 判断当前组件是否冲突
-						boolean isEq = compPageTarget.equals(compPage);
-						conflict.setConfType(
-								!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-						conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
-								: ConflictType.NORMAL_TEXT.toString());
-						conflict.setOrgSize(
-								decimalFormat.parse((JSONUtil.toJsonStr(compPageTarget).getBytes().length / 1024d) + "")
-										.doubleValue());
-						conflict.setOrgCtime(compPageTarget.getCreationDate());
-					} else {
-						conflict.setConfType(ConflictType.NOT_FOUND.toString());
-						conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-					}
+				String minioPath = compMetadata.getMeta().getCode() + "/" + compMetadata.getMeta().getCode()
+						+ FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO;
+				conflict.setResFilename(
+						compMetadata.getMeta().getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
+				if (memoryService.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
+					// 获取页面组件的内容比对
+					InputStream is = memoryService.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
+					String content = IoUtil.read(is, Charset.forName("UTF-8"));
+					// 获取存储在文件系统中的文件
+					CompPage compPageTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content), CompPage.class, true,
+							CopyOptions.create());
+					// 判断当前组件是否冲突
+					boolean isEq = compPageTarget.equals(compPage);
+					conflict.setConfType(
+							!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
+					conflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString()
+							: ConflictType.NORMAL_TEXT.toString());
+					conflict.setOrgSize(decimalFormat
+							.parse((JSONUtil.toJsonStr(compPageTarget).getBytes().length / 1024d) + "").doubleValue());
+					conflict.setOrgCtime(compPageTarget.getCreationDate());
 				} else {
 					conflict.setConfType(ConflictType.NOT_FOUND.toString());
 					conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
@@ -379,9 +350,9 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 			String minioPath = compViewTool.getCode() + "/" + compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE
 					+ FileEndEnum.INFO;
 			conflict.setResFilename(compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
-			if (minIOUtils.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
+			if (memoryService.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
 				// 获取页面组件的内容比对
-				InputStream is = minIOUtils.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
+				InputStream is = memoryService.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
 				String content = IoUtil.read(is, Charset.forName("UTF-8"));
 				// 获取存储在文件系统中的文件
 				PageCompViewTool pageCompViewToolTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content),

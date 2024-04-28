@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.base.source.strategy.impl;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.text.SimpleDateFormat;
@@ -15,27 +16,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
+import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
-import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.pojo.metadata.BaseMetadata;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import io.micrometer.common.util.StringUtils;
 
@@ -44,17 +46,19 @@ import io.micrometer.common.util.StringUtils;
  * @date 2024年4月11日
  */
 @Service(BaseSourceConstants.DOMAIN)
-public class DomainStrategyImpl implements ComponentStrategy{
-	private final MinIOUtils minIOUtils;
+public class DomainStrategyImpl implements ComponentStrategy<Domain> {
 	@Autowired
-	private CommonParameterCfg parameterCfg;
+	private DomainMapper domainMapper;
 
 	@Autowired
 	private TmpMapper tmpMapper;
+	@Autowired
+	private MemoryService memoryService;
 
-	public DomainStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
+	@Override
+	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<Domain> datas,
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
+		inputDomainLib(conflict, resType, minioStorPath, datas, versionMap);
 	}
 
 	@Override
@@ -62,7 +66,50 @@ public class DomainStrategyImpl implements ComponentStrategy{
 			throws Exception {
 		return analysisDomainConflict(relativePath, info, filePath);
 	}
-	
+
+	private void inputDomainLib(Conflict conflict, String resType, String minioStorPath, List<Domain> domains,
+			Map<String, String> versionMap) throws Exception {
+		Map domainJson = JSON.parseObject(conflict.getResContent());
+		BaseMetadata domainMetadata = BeanUtil.mapToBean(domainJson, BaseMetadata.class, true, CopyOptions.create());
+		Domain domain = ConvertUtil.convertDomainMetadataToDomain(domainMetadata);
+		String code = domain.getDomnCode();
+		String originVersion = domain.getVersion();
+		try {
+			// 覆盖
+			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
+				// 修改数据库信息
+				domainMapper.updateSceneMaxVersion(domain);
+				// 删除原来的对象
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				// 创建新版本
+			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				String version = domainMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+				domains.add(domain);
+			}
+			// 上传info文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+					new ByteArrayInputStream(JSONUtil.toJsonStr(domain).getBytes()));
+			// 上传iml文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+					new ByteArrayInputStream(JSONUtil.toJsonStr(new RelEntity()).getBytes()));
+			// 上传src文件内容（源文件）
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
+					new ByteArrayInputStream(conflict.getResContent().getBytes()));
+		} catch (Exception e) {
+			throw new TransactionalException("业务域入库发生异常：" + e.getMessage());
+		}
+
+	}
+
 	private List<Conflict> analysisDomainConflict(String relativePath, String info, String filePath) throws Exception {
 
 		List<Conflict> retConflicts = new ArrayList<>();
@@ -87,7 +134,7 @@ public class DomainStrategyImpl implements ComponentStrategy{
 				conflict.setOrgFilepath(filePath);
 				conflict.setResContent(JSONUtil.toJsonStr(domainMetadata));
 				conflict.setResIml(tempIml);
-				Domain domain = ConvertUtil.describeToDomain(domainMetadata);
+				Domain domain = ConvertUtil.convertDomainMetadataToDomain(domainMetadata);
 				// 冲突ID
 				conflict.setId(UUID.randomUUID().toString());
 				String minioStorPath = domain.getDomnStorPath();
@@ -95,9 +142,9 @@ public class DomainStrategyImpl implements ComponentStrategy{
 				// 判断值设置冲突类型，判断是域
 //        if (null == domain.getParDomnId() || "".equals(domain.getParDomnId())) {
 				// 如果域已经存在
-				if (minIOUtils.isFolderExist(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnCode())) {
+				if (memoryService.isObjectExist(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnCode())) {
 					// 获取域的内容比对
-					InputStream is = minIOUtils.getObject(BucketLibType.DOMAIN_BUCKET.toString(), minioStorPath);
+					InputStream is = memoryService.getObject(BucketLibType.DOMAIN_BUCKET.toString(), minioStorPath);
 					String content = IoUtil.read(is, Charset.forName("UTF-8"));
 					boolean isEq = true;
 					// 如果获取的文件内容不为空
@@ -129,6 +176,5 @@ public class DomainStrategyImpl implements ComponentStrategy{
 		}
 		return retConflicts;
 	}
-	
-	
+
 }

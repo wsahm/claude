@@ -6,9 +6,6 @@ package com.sunsheen.mom.base.source.factory;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.TransactionStatus;
-
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.Page;
@@ -43,8 +40,7 @@ public class ComponentStrategyFactory {
 			List<RelEntity> flowAndCompRels, List<RelEntity> flowCompInnerRels, List<RelEntity> compServAndFlowRels,
 			List<RelEntity> servAndCompRels, List<RelEntity> servCompInnerRels, List<RelEntity> pageAndCompRels,
 			List<RelEntity> pageCompInnerRels, List<RelEntity> compPageAndFlowRels, String compImg,
-			Map<String, String> versionMap, DataSourceTransactionManager transactionManager,
-			TransactionStatus transactionStatus) throws Exception {
+			Map<String, String> versionMap) throws Exception {
 		// 以字节流的方式保存到正式库中去
 		String resType = conflict.getResType().contains("_")
 				? conflict.getResType().substring(conflict.getResType().lastIndexOf("_"))
@@ -55,26 +51,63 @@ public class ComponentStrategyFactory {
 				.substring(StrUtil.lastIndexOf(conflict.getResFilepath(), "/", 2, false) + 1);
 		ComponentStrategy componentStrategy;
 		switch (resLibType) {
+		case DOAMIN:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.DOMAIN, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, domains, versionMap, compImg);
+			break;
 		case SCENE:
 			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.SCENE, ComponentStrategy.class);
-			componentStrategy.inputLib(conflict, resType, minioStorPath, scenes, versionMap, transactionManager,
-					transactionStatus, compImg);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, scenes, versionMap, compImg);
 			break;
 		case SCENE_UNIT:
 			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.SCENE_UNIT, ComponentStrategy.class);
-			componentStrategy.inputLib(conflict, resType, minioStorPath, sceneunits, versionMap, transactionManager,
-					transactionStatus, compImg, unitAndLibRels);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, sceneunits, versionMap, compImg,
+					unitAndLibRels);
+			break;
+		case OBEJCT_DATA:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.DATA, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, datas, versionMap, compImg, unitAndLibRels);
+			break;
+		case OBJECT_ROLE:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.ROLE, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, roles, versionMap, compImg);
+			break;
+		case SERVICE:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.SERVICE, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, servs, versionMap, compImg, servAndCompRels);
 			break;
 		case PAGE:
 			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.PAGE, ComponentStrategy.class);
-			componentStrategy.inputLib(conflict, resType, minioStorPath, pages, versionMap, transactionManager,
-					transactionStatus, compImg, pageAndCompRels, unitAndLibRels);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, pages, versionMap, compImg, pageAndCompRels,
+					unitAndLibRels);
 			break;
 		case PAGE_COMP:
 			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.PAGE_COMP, ComponentStrategy.class);
-			componentStrategy.inputLib(conflict, resType, minioStorPath, compPages, versionMap, transactionManager,
-					transactionStatus, compImg, pageCompInnerRels, compPageAndFlowRels);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, compPages, versionMap, compImg,
+					pageCompInnerRels, compPageAndFlowRels);
 			break;
+		case PAGE_LOGIC:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.PAGE_LOGIC, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, pagelogics, versionMap, compImg,
+					unitAndLibRels, flowAndCompRels);
+			break;
+		case DATA_MODEL:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.DATA_MODEL, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, dataModels, versionMap, compImg);
+			break;
+		case SERV_COMP:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.SERVICE_COMP, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, compServs, versionMap, compImg,
+					servCompInnerRels, compServAndFlowRels);
+			break;
+		case PAGE_LOGIC_COMP:
+			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.PAGE_LOGIC_COMP, ComponentStrategy.class);
+			componentStrategy.inputLib(conflict, resType, minioStorPath, compServs, versionMap, compImg,
+					pagelogiccomps, flowCompInnerRels);
+			break;
+//		case COMP_TYPE:
+//			inputCompTypeLib(conflict, resType, minioStorPath, compTypes, transactionStatus);
+//			break;
 		default:
 			break;
 		}

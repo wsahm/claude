@@ -1,8 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
-import java.io.ByteArrayInputStream;
 import java.util.Arrays;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -17,18 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.dto.SceneUnitListVo;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
-import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
 
 /**
  * @author Administrator
@@ -39,36 +32,8 @@ import cn.hutool.json.JSONUtil;
 public class SceneUnitController {
 	@Autowired
 	private SceneUnitService sceneUnitService;
-	@Autowired
-	private MinIoClientConfig clientConfig;
-	private MinIOUtils minIOUtils;
 	private Result result;
 
-	@RequestMapping("/init")
-	public Result initSceneUnitMinio() {
-		result = new Result();
-		try {
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
-			List<SceneUnit> sceneUnits = sceneUnitService.getSceneUnitsServ(new SceneUnitListVo(), 1, 9999);
-			sceneUnits.forEach(sceneUnit -> {
-				for (FileEndEnum endEnum : FileEndEnum.values()) {
-					try {
-						minIOUtils.uploadFile(BucketLibType.SCENEUNIT_BUCKET.toString(),
-								sceneUnit.getUnitStorPath().replace(FileEndEnum.INFO.toString(), endEnum.toString()),
-								new ByteArrayInputStream(
-										(endEnum.equals(FileEndEnum.INFO) ? JSONUtil.parse(sceneUnit).toString() : "{}")
-												.getBytes()));
-					} catch (Exception e) {
-						e.printStackTrace();
-					}
-				}
-			});
-			return result.setOk(true);
-		} catch (Exception e) {
-			return result.setErr(e.getMessage());
-		}
-	}
 
 	/**
 	 * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/10/7

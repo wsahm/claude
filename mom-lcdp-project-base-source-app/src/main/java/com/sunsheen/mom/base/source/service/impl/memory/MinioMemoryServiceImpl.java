@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.utils;
+package com.sunsheen.mom.base.source.service.impl.memory;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -19,9 +19,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.bouncycastle.crypto.InvalidCipherTextException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.google.common.collect.Lists;
+import com.sunsheen.mom.base.source.config.MinIoClientConfig;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.service.MemoryService;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -94,10 +99,10 @@ import lombok.extern.slf4j.Slf4j;
  * @author guoj
  * @date 2021/12/14 19:30
  */
+@Service
+@ConditionalOnProperty(prefix = "mom", name = "memory", havingValue = BaseSourceConstants.MINIO)
 @Slf4j
-public class MinIOUtils {
-	private static MinIOUtils minIoUtils;
-
+public class MinioMemoryServiceImpl implements MemoryService {
 	private static MinioClient minioClient;
 	private static MinioAdminClient minioAdminClient;
 	private String endpoint;
@@ -106,25 +111,11 @@ public class MinIOUtils {
 
 	private static final String SEPARATOR = "/";
 
-	/**
-	 * 增加一个单例方法类，双重锁懒汉。还可以优化交给spring容器管理，由容器控制单例
-	 * 
-	 * @return
-	 */
-	public static MinIOUtils getMinIoUtils(String endpoint, String accessKey, String secretKey) {
-		if (minIoUtils != null) {
-			return minIoUtils;
-		}
-		synchronized (MinIOUtils.class) {
-			if (minIoUtils == null) {
-				minIoUtils = new MinIOUtils(endpoint, accessKey, secretKey);
-			}
-		}
-
-		return minIoUtils;
+	public MinioMemoryServiceImpl(MinIoClientConfig config) {
+		new MinioMemoryServiceImpl(config.getEndpoint(), config.getAccessKey(), config.getSecretKey());
 	}
 
-	public MinIOUtils(String endpoint, String accessKey, String secretKey) {
+	public MinioMemoryServiceImpl(String endpoint, String accessKey, String secretKey) {
 		this.endpoint = endpoint;
 		this.accessKey = accessKey;
 		this.secretKey = secretKey;
@@ -134,10 +125,6 @@ public class MinIOUtils {
 		if (ObjectUtil.isEmpty(minioAdminClient)) {
 			minioAdminClient = createMinioAdminClient();
 		}
-	}
-
-	public MinIOUtils() {
-
 	}
 
 	public void setEndpoint(String endpoint) {
@@ -443,6 +430,7 @@ public class MinIOUtils {
 	 * @param objectName 文件名
 	 * @return
 	 */
+	@Override
 	public boolean isObjectExist(String bucketName, String objectName) {
 		boolean exist = true;
 		try {
@@ -517,9 +505,14 @@ public class MinIOUtils {
 	 * @param objectName 文件名
 	 * @return 二进制流
 	 */
-	public InputStream getObject(String bucketName, String objectName) throws Exception {
-//        System.out.println("---------"+bucketName);
-		return minioClient.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
+	@Override
+	public InputStream getObject(String bucketName, String objectName) {
+
+		try {
+			return minioClient.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	/**
@@ -765,10 +758,14 @@ public class MinIOUtils {
 	 * @param objectName  文件对象
 	 * @param inputStream 文件流
 	 */
-	public ObjectWriteResponse uploadFile(String bucketName, String objectName, InputStream inputStream)
-			throws Exception {
-		return minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(objectName)
-				.stream(inputStream, inputStream.available(), -1).build());
+	@Override
+	public void uploadFile(String bucketName, String objectName, InputStream inputStream) {
+		try {
+			minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(objectName)
+					.stream(inputStream, inputStream.available(), -1).build());
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	/**
@@ -911,10 +908,15 @@ public class MinIOUtils {
 	 * @param bucketName 存储桶
 	 * @param objectName 文件名称
 	 */
-	public void removeFile(String bucketName, String objectName) throws Exception {
+	@Override
+	public void removeFile(String bucketName, String objectName) {
 //        VersioningConfiguration delVersion=new VersioningConfiguration(VersioningConfiguration.Status.SUSPENDED,true);
 //        minioClient.setBucketVersioning(SetBucketVersioningArgs.builder().bucket(bucketName).config(delVersion).build());
-		minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucketName).object(objectName).build());
+		try {
+			minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucketName).object(objectName).build());
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
 //        VersioningConfiguration enabledVersion=new VersioningConfiguration(VersioningConfiguration.Status.ENABLED,true);
 //        minioClient.setBucketVersioning(SetBucketVersioningArgs.builder().bucket(bucketName).config(enabledVersion).build());
 
@@ -927,7 +929,8 @@ public class MinIOUtils {
 	 * @param keys       需要删除的文件列表
 	 * @return
 	 */
-	public void removeFiles(String bucketName, List<String> keys) throws Exception {
+	@Override
+	public void removeFiles(String bucketName, List<String> keys) {
 		List<DeleteObject> objects = new LinkedList<>();
 		for (String s : keys) {
 			objects.add(new DeleteObject(s));

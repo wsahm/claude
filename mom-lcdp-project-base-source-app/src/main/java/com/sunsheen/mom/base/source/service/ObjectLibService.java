@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
@@ -24,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.LogMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.pojo.ObjectDto;
@@ -39,7 +39,6 @@ import com.sunsheen.mom.base.source.pojo.entity.TopologyMap;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.collection.CollUtil;
@@ -63,24 +62,8 @@ public class ObjectLibService {
 	private DefaultTransactionDefinition transactionDefinition;
 	// 事务的状态设置
 	private TransactionStatus transactionStatus;
-
-	private final MinIoClientConfig clientConfig;
-	private MinIOUtils minIOUtils;
-
-	public ObjectLibService(MinIoClientConfig clientConfig) {
-		this.clientConfig = clientConfig;
-		init();
-	}
-
-	/**
-	 * 也可以采用@PostConstruct，但是算了
-	 */
-	public void init() {
-//		minIOUtils = new MinIOUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(),
-//				this.clientConfig.getSecretKey());
-		minIOUtils = MinIOUtils.getMinIoUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(),
-				this.clientConfig.getSecretKey());
-	}
+	@Autowired
+	private MemoryService memoryService;
 
 	// 查询每个库的数量
 	public Result selectObjectLibCount() {
@@ -240,7 +223,7 @@ public class ObjectLibService {
 		} catch (Exception e) {
 			transactionManager.rollback(transactionStatus);
 		}
-		
+
 		return result;
 	}
 
@@ -423,9 +406,9 @@ public class ObjectLibService {
 				String objectName = path.substring(firstIndex + 1);
 				objectNameList.add(objectName);
 			}
-			minIOUtils.removeFiles(BucketLibType.ROLE_BUCKET.toString(), objectNameList);
+			memoryService.removeFiles(BucketLibType.ROLE_BUCKET.toString(), objectNameList);
 		}
-		
+
 		// 删除数据库中角色表、下载次数表的数据
 		if (objectLibMapper.deleteDownCnt(idList) >= 0 && objectLibMapper.deleteRole(idList) > 0) {
 			result.setCode(200);
@@ -518,7 +501,7 @@ public class ObjectLibService {
 				// 去掉第一个斜杠及之前的所有字符
 				String objectName = roleStorPath.substring(firstIndex + 1);
 				// 获取文件流
-				InputStream inputStream = minIOUtils.getObject(BucketLibType.ROLE_BUCKET.toString(), objectName);
+				InputStream inputStream = memoryService.getObject(BucketLibType.ROLE_BUCKET.toString(), objectName);
 				BufferedInputStream bis = new BufferedInputStream(inputStream);
 				// 创建Zip实体并添加到Zip输出流中
 				ZipEntry zipEntry = new ZipEntry(objectName);
@@ -616,7 +599,7 @@ public class ObjectLibService {
 			String objectName = path.substring(firstIndex + 1);
 			objectNameList.add(objectName);
 		}
-		minIOUtils.removeFiles(BucketLibType.DEVICE_BUCKET.toString(), objectNameList);
+		memoryService.removeFiles(BucketLibType.DEVICE_BUCKET.toString(), objectNameList);
 		// 删除数据库中设备表、下载次数表的数据
 		if (objectLibMapper.deleteDownCnt(idList) > 0 && objectLibMapper.deleteDevc(idList) > 0) {
 			result.setCode(200);
@@ -709,7 +692,7 @@ public class ObjectLibService {
 				// 去掉第一个斜杠及之前的所有字符
 				String objectName = devcStorPath.substring(firstIndex + 1);
 				// 获取文件流
-				InputStream inputStream = minIOUtils.getObject(BucketLibType.DEVICE_BUCKET.toString(), objectName);
+				InputStream inputStream = memoryService.getObject(BucketLibType.DEVICE_BUCKET.toString(), objectName);
 				BufferedInputStream bis = new BufferedInputStream(inputStream);
 				// 创建Zip实体并添加到Zip输出流中
 				ZipEntry zipEntry = new ZipEntry(objectName);
@@ -806,7 +789,7 @@ public class ObjectLibService {
 			String objectName = path.substring(firstIndex + 1);
 			objectNameList.add(objectName);
 		}
-		minIOUtils.removeFiles(BucketLibType.MATERIAL_BUCKET.toString(), objectNameList);
+		memoryService.removeFiles(BucketLibType.MATERIAL_BUCKET.toString(), objectNameList);
 		// 删除数据库中物料表、下载次数表的数据
 		if (objectLibMapper.deleteDownCnt(idList) > 0 && objectLibMapper.deleteMetr(idList) > 0) {
 			result.setCode(200);
@@ -899,7 +882,7 @@ public class ObjectLibService {
 				// 去掉第一个斜杠及之前的所有字符
 				String objectName = metrStorPath.substring(firstIndex + 1);
 				// 获取文件流
-				InputStream inputStream = minIOUtils.getObject(BucketLibType.MATERIAL_BUCKET.toString(), objectName);
+				InputStream inputStream = memoryService.getObject(BucketLibType.MATERIAL_BUCKET.toString(), objectName);
 				BufferedInputStream bis = new BufferedInputStream(inputStream);
 				// 创建Zip实体并添加到Zip输出流中
 				ZipEntry zipEntry = new ZipEntry(objectName);
@@ -996,7 +979,7 @@ public class ObjectLibService {
 			String objectName = path.substring(firstIndex + 1);
 			objectNameList.add(objectName);
 		}
-		minIOUtils.removeFiles(BucketLibType.METHOD_BUCKET.toString(), objectNameList);
+		memoryService.removeFiles(BucketLibType.METHOD_BUCKET.toString(), objectNameList);
 		// 删除数据库中方法表、下载次数表的数据
 		if (objectLibMapper.deleteDownCnt(idList) > 0 && objectLibMapper.deleteMeth(idList) > 0) {
 			result.setCode(200);
@@ -1089,7 +1072,7 @@ public class ObjectLibService {
 				// 去掉第一个斜杠及之前的所有字符
 				String objectName = methStorPath.substring(firstIndex + 1);
 				// 获取文件流
-				InputStream inputStream = minIOUtils.getObject(BucketLibType.METHOD_BUCKET.toString(), objectName);
+				InputStream inputStream = memoryService.getObject(BucketLibType.METHOD_BUCKET.toString(), objectName);
 				BufferedInputStream bis = new BufferedInputStream(inputStream);
 				// 创建Zip实体并添加到Zip输出流中
 				ZipEntry zipEntry = new ZipEntry(objectName);
@@ -1203,7 +1186,7 @@ public class ObjectLibService {
 			String objectName = path.substring(firstIndex + 1);
 			objectNameList.add(objectName);
 		}
-		minIOUtils.removeFiles(BucketLibType.ENVIRONMENT_BUCKET.toString(), objectNameList);
+		memoryService.removeFiles(BucketLibType.ENVIRONMENT_BUCKET.toString(), objectNameList);
 		// 删除数据库中环境表、下载次数表的数据
 		if (objectLibMapper.deleteDownCnt(idList) > 0 && objectLibMapper.deleteEnvr(idList) > 0) {
 			result.setCode(200);
@@ -1296,7 +1279,7 @@ public class ObjectLibService {
 				// 去掉第一个斜杠及之前的所有字符
 				String objectName = envrStorPath.substring(firstIndex + 1);
 				// 获取文件流
-				InputStream inputStream = minIOUtils.getObject(BucketLibType.ENVIRONMENT_BUCKET.toString(), objectName);
+				InputStream inputStream = memoryService.getObject(BucketLibType.ENVIRONMENT_BUCKET.toString(), objectName);
 				BufferedInputStream bis = new BufferedInputStream(inputStream);
 				// 创建Zip实体并添加到Zip输出流中
 				ZipEntry zipEntry = new ZipEntry(objectName);
@@ -1389,7 +1372,6 @@ public class ObjectLibService {
 	 */
 	public InputStream getFileInputStream(String type, String filePath) throws Exception {
 		// 初始化minioUtils对象
-		init();
 		String bucketName = "";
 		if (type.equals("role")) {
 			bucketName = "rolebucket";
@@ -1400,7 +1382,7 @@ public class ObjectLibService {
 		} else if (type.equals("meth")) {
 			bucketName = "methodbucket";
 		}
-		return minIOUtils.getObject(bucketName, filePath);
+		return memoryService.getObject(bucketName, filePath);
 	}
 
 	/**

@@ -1,9 +1,24 @@
 package com.sunsheen.mom.base.source.service;
 
-import cn.hutool.core.util.IdUtil;
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DevCodeMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.dao.system.UserMapper;
@@ -13,40 +28,24 @@ import com.sunsheen.mom.base.source.pojo.entity.LibTdlDevCode;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
-import jakarta.annotation.PostConstruct;
+
+import cn.hutool.core.util.IdUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 @Service
 public class DevCodeService {
     @Resource
     ObjectLibMapper objectLibMapper;
     @Resource
-    private MinIoClientConfig clientConfig;
-    private MinIOUtils minIOUtils;
-    @Resource
     private UserMapper userMapper;
     @Resource
     private DevCodeMapper devCodeMapper;
 
-    @PostConstruct
-    public void init() {
-        minIOUtils = new MinIOUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(), this.clientConfig.getSecretKey());
-    }
-
+    @Autowired
+	private MemoryService memoryService;
     /**
      * @return result || created at 2023/8/18 14:33
      * @author WZY
@@ -211,7 +210,7 @@ public class DevCodeService {
             String modifiedFilename = fileName.replace(fileExtension, account + fileExtension);
             try {
                 LibTdlDevCode libTdlDevCode = new LibTdlDevCode();
-                minIOUtils.uploadFile(BucketLibType.TEMP_BUCKET.toString(), "coding/" + modifiedFilename, file.getInputStream());
+                memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(), "coding/" + modifiedFilename, file.getInputStream());
                 libTdlDevCode.setLibCode(BucketLibType.CODING_BUCKET.toString());
                 libTdlDevCode.setStorePath(BucketLibType.TEMP_BUCKET + "/coding/" + modifiedFilename);
                 libTdlDevCode.setId(IdUtil.getSnowflakeNextIdStr());
@@ -303,7 +302,7 @@ public class DevCodeService {
             String objectName = path.substring(firstIndex + 1);
             objectNameList.add(objectName);
         }
-        minIOUtils.removeFiles(BucketLibType.TEMP_BUCKET.toString(), objectNameList);
+        memoryService.removeFiles(BucketLibType.TEMP_BUCKET.toString(), objectNameList);
         // 删除数据库中的数据
         if (devCodeMapper.deleteLibTdlDevCodeById(idList) > 0) {
             result.setCode(200);
@@ -345,7 +344,7 @@ public class DevCodeService {
             String objectName = path.substring(firstIndex + 1);
             objectNameList.add(objectName);
         }
-        minIOUtils.removeFiles(BucketLibType.CODING_BUCKET.toString(), objectNameList);
+        memoryService.removeFiles(BucketLibType.CODING_BUCKET.toString(), objectNameList);
         // 删除数据库中服务表、下载次数表的数据
         if (objectLibMapper.deleteDownCnt(idList) > 0 && devCodeMapper.deleteDevCode(idList) > 0) {
             result.setCode(200);
@@ -380,7 +379,7 @@ public class DevCodeService {
                 // 去掉第一个斜杠及之前的所有字符
                 String objectName = storePath.substring(firstIndex + 1);
                 // 获取文件流
-                InputStream inputStream = minIOUtils.getObject(BucketLibType.CODING_BUCKET.toString(), objectName);
+                InputStream inputStream = memoryService.getObject(BucketLibType.CODING_BUCKET.toString(), objectName);
                 BufferedInputStream bis = new BufferedInputStream(inputStream);
                 // 创建Zip实体并添加到Zip输出流中
                 ZipEntry zipEntry = new ZipEntry(objectName);

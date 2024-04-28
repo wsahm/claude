@@ -5,7 +5,6 @@ package com.sunsheen.mom.base.source.strategy.impl;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -16,13 +15,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionStatus;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.PageMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
@@ -37,9 +32,9 @@ import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -56,27 +51,19 @@ import io.micrometer.common.util.StringUtils;
  */
 @Service(BaseSourceConstants.PAGE)
 public class PageStrategyImpl implements ComponentStrategy<Page> {
-	private final MinIOUtils minIOUtils;
 
 	@Autowired
 	private PageMapper pageMapper;
-	@Autowired
-	private CommonParameterCfg parameterCfg;
 
 	@Autowired
 	private TmpMapper tmpMapper;
-
-	public PageStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
-	}
+	@Autowired
+	private MemoryService memoryService;
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<Page> datas,
-			Map<String, String> versionMap, DataSourceTransactionManager transactionManager,
-			TransactionStatus transactionStatus, String compImg, List<RelEntity>... relsEntities) throws Exception {
-		inputPageLib(conflict, resType, minioStorPath, datas, versionMap, transactionManager, transactionStatus,
-				relsEntities);
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
+		inputPageLib(conflict, resType, minioStorPath, datas, versionMap,relsEntities);
 	}
 
 	@Override
@@ -85,7 +72,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 		return analysisPageConflict(relativePath, info, filePath);
 	}
 
-	private List<Conflict> analysisPageConflictNew(String relativePath, String info, String filePath) throws Exception {
+	private List<Conflict> analysisPageConflict(String relativePath, String info, String filePath) throws Exception {
 		List<Conflict> conflicts = new ArrayList<>();
 		Conflict conflict = new Conflict();
 		conflict.setResFilename(relativePath.substring(relativePath.lastIndexOf("/") + 1));
@@ -100,9 +87,9 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 		String minioStorPath = page.getPageStorePath();
 		conflict.setResFilepath(minioStorPath);
 		// 判断存储的对象是否存在
-		if (minIOUtils.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
+		if (memoryService.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
 			// 获取场景单元的内容比对
-			InputStream is = minIOUtils.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
+			InputStream is = memoryService.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
 			String content = IoUtil.read(is, StandardCharsets.UTF_8);
 			boolean isEq = true;
 			// 如果获取的文件内容不为空
@@ -132,8 +119,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 	}
 
 	private void inputPageLib(Conflict conflict, String resType, String minioStorPath, List<Page> pages,
-			Map<String, String> versionMap, DataSourceTransactionManager transactionManager,
-			TransactionStatus transactionStatus, List<RelEntity>... relsEntities) throws Exception {
+			Map<String, String> versionMap, List<RelEntity>... relsEntities) throws Exception {
 		try {
 			List<RelEntity> rels = relsEntities[0];
 			List<RelEntity> unitAndPageRels = relsEntities[1];
@@ -148,7 +134,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 				// 修改数据库信息
 				pageMapper.updatePageMaxVersion(page);
 				// 删除原来的对象
-				minIOUtils.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				// 创建新版本
 			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
 				String version = pageMapper.getMaxVersionByCode(code);
@@ -195,121 +181,20 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 			}
 			// 去重
 			unitAndPageRels = new ArrayList<>(new LinkedHashSet<>(unitAndPageRels));
-			if (!minIOUtils.bucketExists(BucketLibType.getByContainsValue(resType).toString())) {
-				minIOUtils.createBucket(BucketLibType.getByContainsValue(resType).toString());
-			}
 			// 上传info文件内容
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
 					new ByteArrayInputStream(JSONUtil.toJsonStr(page).getBytes()));
 			// 上传iml文件内容
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
 					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
 			// 上传src文件内容（源文件）
-			minIOUtils.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
 					new ByteArrayInputStream(conflict.getResContent().getBytes()));
 		} catch (Exception e) {
-			e.printStackTrace();
-			transactionManager.rollback(transactionStatus);
-			throw new TransactionalException("页面入库发生异常：" + e.getMessage());
+			throw new TransactionalException("页面入库发生异常：" + e.getMessage(), e);
 		}
-	}
-
-	private List<Conflict> analysisPageConflict(String relativePath, String info, String filePath) throws Exception {
-		List<Conflict> conflicts = new ArrayList<>();
-		Conflict conflict = new Conflict();
-		conflict.setResFilename(relativePath.substring(relativePath.lastIndexOf("/") + 1));
-		conflict.setOrgFilepath(filePath);
-		PageMetadata pageMetadata = BeanUtil.mapToBean(JSON.parseObject(info), PageMetadata.class, true,
-				CopyOptions.create());
-		conflict.setResIml(JSONUtil.toJsonStr(pageMetadata.getReference()));
-		conflict.setResContent(info);
-		conflict.setId(UUID.randomUUID().toString());
-		Page page = ConvertUtil.describeToPage(pageMetadata);
-		String minioStorPath = page.getPageStorePath();
-		conflict.setResFilepath(minioStorPath);
-		// 判断存储的对象是否存在
-		if (minIOUtils.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
-			// 获取场景单元的内容比对
-			InputStream is = minIOUtils.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
-			String content = IoUtil.read(is, Charset.forName("UTF-8"));
-			boolean isEq = true;
-			// 如果获取的文件内容不为空
-			if (StringUtils.isNotEmpty(content)) {
-				Page pageTarget = BeanUtil.mapToBean(
-						(StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)), Page.class,
-						true, CopyOptions.create());
-				isEq = page.equals(pageTarget);
-			} else {
-				isEq = false;
-			}
-			conflict.setConfType(
-					!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-			conflict.setConfCause(
-					!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
-		} else {
-			conflict.setConfType(ConflictType.NOT_FOUND.toString());
-			conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-		}
-		conflict.setConfVersion(page.getVersion());
-		conflict.setCreatedBy("system");
-		conflict.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
-		conflict.setCreationIp(Ipv4Util.LOCAL_IP);
-		conflict.setResType(ResLibType.PAGE.toString());
-		conflict.setResId(page.getPageId());
-		conflicts.add(conflict);
-		/****************************************
-		 * 获取页面组件列表的冲突信息
-		 *****************************************/
-//        List<PageCompMetadata> pageCompMetadatas = pageMetadata.getComponent()!=null?pageMetadata.getComponent():new ArrayList<>();
-//        for (PageCompMetadata compMetadata : pageCompMetadatas) {
-//            CompPage compPage = describeToCompPage(compMetadata);
-//            Conflict compConflict = new Conflict();
-//            compConflict.setResFilename(relativePath.substring(relativePath.lastIndexOf("/") + 1));
-//            compConflict.setOrgFilepath(filePath);
-//            compConflict.setResIml(JSONUtil.toJsonStr(compMetadata.getReference()));
-//            compConflict.setResContent(JSONUtil.toJsonStr(compMetadata));
-//            compConflict.setResFilepath(compPage.getPagePath());
-//            compConflict.setId(UUID.randomUUID().toString());
-//            //判断页面组件的存储桶是否存在
-//            if (minIOUtils.bucketExists(BucketLibType.PAGECOMP_BUCKET.toString())) {
-//                //判断存储的对象是否存在
-//                if (minIOUtils.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioStorPath)) {
-//                    //获取页面组件的内容比对
-//                    InputStream is = minIOUtils.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioStorPath);
-//                    String content = IoUtil.read(is, Charset.forName("UTF-8"));
-//                    boolean isEq = true;
-//                    //如果获取的文件内容不为空
-//                    if (StringUtils.isNotEmpty(content)) {
-//                        PageCompMetadata pageCompTarget = BeanUtil.mapToBean((StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)), PageCompMetadata.class, true, CopyOptions.create());
-//                        isEq = compPage.equals(pageCompTarget);
-//                    } else {
-//                        isEq = false;
-//                    }
-//                    compConflict.setConfType(!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-//                    compConflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
-//                } else {
-//                    compConflict.setConfType(ConflictType.NOT_FOUND.toString());
-//                    compConflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-//                }
-//            } else {
-//                compConflict.setConfType(ConflictType.NOT_FOUND.toString());
-//                compConflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-//            }
-//            compConflict.setConfVersion(compPage.getPageVersion() + "");
-//            compConflict.setCreatedBy("system");
-//            compConflict.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
-//            compConflict.setCreationIp(Ipv4Util.LOCAL_IP);
-//            compConflict.setResType(ResLibType.PAGE_COMP.toString());
-//            compConflict.setResId(compPage.getPageId());
-//            conflicts.add(compConflict);
-//        }
-		// 不需要解析页面组件后只要关联关系
-//        JSONObject resIml=JSONObject.fromObject(pageMetadata.getReference());
-//        resIml.put("components", pageMetadata.getComponent()!=null?pageMetadata.getComponent():new ArrayList<>());
-//        conflict.setResIml(JSONUtil.toJsonStr(resIml));
-		return conflicts;
 	}
 
 }

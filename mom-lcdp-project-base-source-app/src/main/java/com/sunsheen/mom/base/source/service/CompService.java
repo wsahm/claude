@@ -17,7 +17,6 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.CommentMapper;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.LogMapper;
@@ -36,7 +35,6 @@ import com.sunsheen.mom.base.source.pojo.entity.TopologyMap;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -47,7 +45,6 @@ import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.json.JSONUtil;
 import io.micrometer.common.util.StringUtils;
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -63,13 +60,12 @@ public class CompService {
 	private ObjectLibMapper objectLibMapper;
 	@Resource
 	private CompMapper compMapper;
-	@Resource
-	private MinIoClientConfig clientConfig;
 	
 	@Autowired
 	private TmpMapper tmpMapper;
+	@Autowired
+	private MemoryService memoryService;
 	
-	private MinIOUtils minIOUtils;
 	// 数据源事务管理器
 	@Resource
 	private DataSourceTransactionManager transactionManager;
@@ -78,11 +74,6 @@ public class CompService {
 	// 事务的状态设置
 	private TransactionStatus transactionStatus;
 
-	@PostConstruct
-	public void init() {
-		minIOUtils = MinIOUtils.getMinIoUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(),
-				this.clientConfig.getSecretKey());
-	}
 
 	// *******一个匹配并更新树的节点及其子节点的递归方法，用来给每个树节点添加count字段*******
 	private static Long updateNodeAndChildren(Tree<Object> node, List<Map<String, Object>> typeCountMapList) {
@@ -310,7 +301,7 @@ public class CompService {
 		if (objectLibMapper.deleteDownCnt(idList) >= 0 && compMapper.deleteCompPage(idList) > 0) {
 			try {
 				if (CollUtil.isNotEmpty(storePathList)) {
-					minIOUtils.removeFiles(BucketLibType.PAGECOMP_BUCKET.toString(), storePathList);
+					memoryService.removeFiles(BucketLibType.PAGECOMP_BUCKET.toString(), storePathList);
 				}
 				transactionManager.commit(transactionStatus);
 				result.setCode(200);
@@ -394,9 +385,7 @@ public class CompService {
 			// 获取到编辑后的最新版本的信息
 			String pageCode = compMapper.getPageCodeByPageId((String) paramMap.get("pageId"));
 			CompPage compPage1 = compMapper.selectCompPageMaxVersionByCode(pageCode);
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
-			minIOUtils.uploadFile(BucketLibType.PAGECOMP_BUCKET.toString(), compPage1.getPagePath(),
+			memoryService.uploadFile(BucketLibType.PAGECOMP_BUCKET.toString(), compPage1.getPagePath(),
 					new ByteArrayInputStream(JSONUtil.parse(compPage1).toString().getBytes()));
 			transactionManager.commit(transactionStatus);
 			result.setOk(true);
@@ -666,7 +655,7 @@ public class CompService {
 			try {
 				// 删除minio中的文件
 				if (CollUtil.isNotEmpty(storePathList)) {
-					minIOUtils.removeFiles(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), storePathList);
+					memoryService.removeFiles(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), storePathList);
 				}
 				transactionManager.commit(transactionStatus);
 				result.setCode(200);
@@ -756,9 +745,7 @@ public class CompService {
 			// 获取到编辑后的最新版本的信息
 			String pagelogicCode = compMapper.getPagelogicCodeByPagelogicId((String) paramMap.get("pagelogicId"));
 			CompPagelogic compPagelogic1 = compMapper.selectCompPagelogicMaxVersionByCode(pagelogicCode);
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
-			minIOUtils.uploadFile(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), compPagelogic1.getPagelogicPath(),
+			memoryService.uploadFile(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), compPagelogic1.getPagelogicPath(),
 					new ByteArrayInputStream(JSONUtil.parse(compPagelogic1).toString().getBytes()));
 			transactionManager.commit(transactionStatus);
 			result.setOk(true);
@@ -1003,7 +990,7 @@ public class CompService {
 			try {
 				// 删除minio中的文件
 				if (CollUtil.isNotEmpty(storePathList)) {
-					minIOUtils.removeFiles(BucketLibType.BUSILOGICCOMP_BUCKET.toString(), storePathList);
+					memoryService.removeFiles(BucketLibType.BUSILOGICCOMP_BUCKET.toString(), storePathList);
 				}
 				transactionManager.commit(transactionStatus);
 				result.setCode(200);
@@ -1089,7 +1076,7 @@ public class CompService {
 			// 获取到编辑后的最新版本的信息
 			String busilogicCode = compMapper.getBusilogicCodeByBusilogicId((String) paramMap.get("busilogicId"));
 			CompBusilogic compBusilogic1 = compMapper.selectCompBusilogicMaxVersionByCode(busilogicCode);
-			minIOUtils.uploadFile(BucketLibType.BUSILOGICCOMP_BUCKET.toString(), compBusilogic1.getBusilogicPath(),
+			memoryService.uploadFile(BucketLibType.BUSILOGICCOMP_BUCKET.toString(), compBusilogic1.getBusilogicPath(),
 					new ByteArrayInputStream(JSONUtil.parse(compBusilogic1).toString().getBytes()));
 			transactionManager.commit(transactionStatus);
 			result.setOk(true);
@@ -1337,7 +1324,7 @@ public class CompService {
 			try {
 				// 删除minio中的文件
 				if (CollUtil.isEmpty(storePathList)) {
-					minIOUtils.removeFiles(BucketLibType.SERVCOMP_BUCKET.toString(), storePathList);
+					memoryService.removeFiles(BucketLibType.SERVCOMP_BUCKET.toString(), storePathList);
 				}
 				transactionManager.commit(transactionStatus);
 				result.setCode(200);
@@ -1425,9 +1412,7 @@ public class CompService {
 			// 获取到编辑后的最新版本的信息
 			String servCode = compMapper.getServCodeByServId((String) paramMap.get("servId"));
 			CompServ compServ1 = compMapper.selectCompServMaxVersionByCode(servCode);
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
-			minIOUtils.uploadFile(BucketLibType.SERVCOMP_BUCKET.toString(), compServ1.getServPath(),
+			memoryService.uploadFile(BucketLibType.SERVCOMP_BUCKET.toString(), compServ1.getServPath(),
 					new ByteArrayInputStream(JSONUtil.parse(compServ1).toString().getBytes()));
 			transactionManager.commit(transactionStatus);
 			result.setOk(true);

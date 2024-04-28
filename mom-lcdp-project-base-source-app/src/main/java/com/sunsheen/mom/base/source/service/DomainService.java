@@ -10,13 +10,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
@@ -27,7 +27,6 @@ import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -47,8 +46,6 @@ public class DomainService {
 	private DomainMapper domainMapper;
 	@Resource
 	private SceneMapper sceneMapper;
-
-	private final MinIoClientConfig clientConfig;
 	// 数据源事务管理器
 	@Resource
 	private DataSourceTransactionManager transactionManager;
@@ -56,31 +53,22 @@ public class DomainService {
 	private DefaultTransactionDefinition transactionDefinition;
 	// 事务的状态设置
 	private TransactionStatus transactionStatus;
-
-	private MinIOUtils minIOUtils;
-
-	/**
-	 * 构建方法初始化minio桶
-	 */
-	public DomainService(MinIoClientConfig clientConfig) {
-		this.clientConfig = clientConfig;
-		minIOUtils = MinIOUtils.getMinIoUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-				clientConfig.getSecretKey());
-	}
+	@Autowired
+	private MemoryService memoryService;
 
 	public void initMinioFile() throws Exception {
 		List<Domain> domains = domainMapper.getDomainDatas();
 		for (Domain domain : domains) {
 			// 将domain的信息转化为字节输入流上传到minio中（同步手动维护的数据库信息）
-//            minIOUtils.createDir(BucketLibType.DOMAIN_BUCKET.toString(),domain.getDomnCode());
+//            BucketUtil.createDir(BucketLibType.DOMAIN_BUCKET.toString(),domain.getDomnCode());
 			for (FileEndEnum endEnum : FileEndEnum.values()) {
 				if (endEnum.toString().equals(FileEndEnum.INFO.toString())) {
-					minIOUtils.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(),
+					memoryService.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(),
 							domain.getDomnCode() + "/" + domain.getDomnCode() + FileSuffixEnum.DOMAIN
 									+ endEnum.toString(),
 							new ByteArrayInputStream(JSONUtil.parse(domain).toString().getBytes()));
 				} else {
-					minIOUtils.uploadFile(
+					memoryService.uploadFile(
 							BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnCode() + "/" + domain.getDomnCode()
 									+ FileSuffixEnum.DOMAIN + endEnum.toString(),
 							new ByteArrayInputStream("{}".getBytes()));
@@ -247,10 +235,8 @@ public class DomainService {
 		if (domainMapper.addDomain(domain) > 0) {
 			try {
 				InputStream is = new ByteArrayInputStream(JSONUtil.parse(domain).toString().getBytes());
-				minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-						clientConfig.getSecretKey());
 
-				minIOUtils.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnStorPath(), is);
+				memoryService.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnStorPath(), is);
 				transactionManager.commit(transactionStatus);
 				result.setOk(true);
 			} catch (Exception e) {
@@ -297,9 +283,7 @@ public class DomainService {
 			try {
 				// 获取到编辑后的最新版本的信息
 				Domain domain1 = domainMapper.getMaxVersionDomainByCode(domain.getDomnCode());
-				minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-						clientConfig.getSecretKey());
-				minIOUtils.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(), domain1.getDomnStorPath(),
+				memoryService.uploadFile(BucketLibType.DOMAIN_BUCKET.toString(), domain1.getDomnStorPath(),
 						new ByteArrayInputStream(JSONUtil.parse(domain1).toString().getBytes()));
 				transactionManager.commit(transactionStatus);
 				result.setOk(true);
@@ -356,10 +340,8 @@ public class DomainService {
 		if (domainMapper.deleteDomain(idList) > 0) {
 			// 删除下载的资源信息
 			objectLibMapper.deleteDownCnt(idList);
-			minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-					clientConfig.getSecretKey());
 			try {
-				minIOUtils.removeFiles(BucketLibType.DOMAIN_BUCKET.toString(), storePathList);
+				memoryService.removeFiles(BucketLibType.DOMAIN_BUCKET.toString(), storePathList);
 				transactionManager.commit(transactionStatus);
 				result.setOk(true);
 			} catch (Exception e) {

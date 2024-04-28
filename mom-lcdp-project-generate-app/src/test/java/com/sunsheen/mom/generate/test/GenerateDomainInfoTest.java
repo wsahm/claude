@@ -9,10 +9,10 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta;
-import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Reference;
-import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Source;
+import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Meta;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Reference;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Source;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.http.HttpRequest;

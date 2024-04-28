@@ -15,7 +15,7 @@ import com.sunsheen.mom.base.source.pojo.DasResponse;
  * @author zhengfan
  * @date 2024年3月21日
  */
-@FeignClient(name = "iam", url = "${mom.base.source.gateway.url}")
+@FeignClient(name = "iam", url = "${mom.gateway.url}")
 public interface IamApi {
 	@GetMapping(value = "/das-iam/external/get-jwtpayload")
     ResponseEntity<String> getPayload(@RequestHeader("Authorization") String token);

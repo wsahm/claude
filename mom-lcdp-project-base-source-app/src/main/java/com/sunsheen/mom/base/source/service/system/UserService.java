@@ -1,25 +1,5 @@
 package com.sunsheen.mom.base.source.service.system;
 
-import cn.hutool.core.util.IdUtil;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
-import com.sunsheen.mom.base.source.dao.system.UserMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
-import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.utils.MD5;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
-import com.sunsheen.mom.base.source.utils.TokenUtil;
-import io.micrometer.common.util.StringUtils;
-import io.minio.MinioClient;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -28,19 +8,33 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.sunsheen.mom.base.source.dao.system.UserMapper;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.base.source.pojo.Result;
+import com.sunsheen.mom.base.source.pojo.entity.User;
+import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
+import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.utils.MD5;
+import com.sunsheen.mom.base.source.utils.TokenUtil;
+
+import cn.hutool.core.util.IdUtil;
+import io.micrometer.common.util.StringUtils;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
+
 @Service
 public class UserService {
     @Resource
     private UserMapper userMapper;
-    @Resource
-    private MinIoClientConfig clientConfig;
-    private MinIOUtils minIOUtils;
-    private static MinioClient minioClient;
-
-    @PostConstruct
-    public void init() {
-        minIOUtils = new MinIOUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(), this.clientConfig.getSecretKey());
-    }
+    
+    @Autowired
+	private MemoryService memoryService;
 
     private static final Logger log= LoggerFactory.getLogger (UserService.class);
 
@@ -152,7 +146,7 @@ public class UserService {
         String modifiedFilename = fileName.replace(fileExtension, account + fileExtension);
         User iconuser = userMapper.findByUserID(userid);
         try {
-            minIOUtils.uploadFile(BucketLibType.USER_ICON_BUCKET.toString(), iconuser.getAccount() + "/" + modifiedFilename, usericon.getInputStream());
+            memoryService.uploadFile(BucketLibType.USER_ICON_BUCKET.toString(), iconuser.getAccount() + "/" + modifiedFilename, usericon.getInputStream());
             String usericonUrl = BucketLibType.USER_ICON_BUCKET + "/" + iconuser.getAccount() + "/" + modifiedFilename;
             if (userMapper.updateUsericon(userid, usericonUrl) > 0) {
                 result.setCode(200);
@@ -177,7 +171,7 @@ public class UserService {
             String bucketName = usericon.substring(0, splitIndex);
             String objectName = usericon.substring(splitIndex + 1);
             try {
-                InputStream inputStream = minIOUtils.getObject(bucketName, objectName);
+                InputStream inputStream = memoryService.getObject(bucketName, objectName);
                 String contentType = URLConnection.getFileNameMap().getContentTypeFor(objectName); // 获取图片类型
                 if (contentType == null) {
                     contentType = "application/octet-stream"; // 设置默认的内容类型

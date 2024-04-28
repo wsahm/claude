@@ -8,7 +8,6 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.BusiLogicMapper;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
@@ -27,8 +26,8 @@ import com.sunsheen.mom.base.source.pojo.entity.Version;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
@@ -54,10 +53,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	private BusiLogicMapper busiLogicMapper;
 	
 	@Autowired
+	private MemoryService memoryService;
+	
+	@Autowired
 	private TmpMapper tmpMapper;
 
-	private final MinIoClientConfig clientConfig;
-	private MinIOUtils minIOUtils;
 	private Result result;
 	/************* 场景单元 *************/
 	private final static String SCENE_UNIT = "sceneunit";
@@ -81,11 +81,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	/**
 	 * 构造方法初始化桶
 	 */
-	public SceneUnitServiceImpl(MinIoClientConfig clientConfig) {
-		this.clientConfig = clientConfig;
-		minIOUtils = MinIOUtils.getMinIoUtils(this.clientConfig.getEndpoint(), this.clientConfig.getAccessKey(),
-				this.clientConfig.getSecretKey());
-	}
 
 	/**
 	 * @return java.util.List<com.sunsheen.cn.mombr.entity.SceneUnit> || created at
@@ -109,7 +104,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	 * @return boolean || created at 2023/9/1 9:16
 	 * @author LQ
 	 * @Describe 根据物资编码删除场景单元
-	 * @params [codes] TODO 缺少从数据库删除记录
 	 */
 	@Override
 	public Result delSceneUnits(List<String> codes) {
@@ -123,8 +117,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 				try {
 					for (FileEndEnum endEnum : FileEndEnum.values()) {
 						obj = code + "/" + code + FileSuffixEnum.SCENE_UNIT.toString() + endEnum.toString();
-						if (minIOUtils.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), obj)) {
-							minIOUtils.removeFile(BucketLibType.SCENEUNIT_BUCKET.toString(), obj);
+						if (memoryService.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), obj)) {
+							memoryService.removeFile(BucketLibType.SCENEUNIT_BUCKET.toString(), obj);
 						}
 					}
 				} catch (Exception e) {

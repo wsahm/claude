@@ -9,13 +9,10 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 /**
  * @author zhengfan
@@ -24,9 +21,6 @@ import com.sunsheen.mom.base.source.utils.MinIOUtils;
 @Service("device")
 public class ObjDeviceStrategyImpl implements ComponentStrategy {
 
-	private final MinIOUtils minIOUtils;
-	@Autowired
-	private CommonParameterCfg parameterCfg;
 
 	@Autowired
 	private CompMapper compMapper;
@@ -34,10 +28,6 @@ public class ObjDeviceStrategyImpl implements ComponentStrategy {
 	@Autowired
 	private TmpMapper tmpMapper;
 
-	public ObjDeviceStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
-	}
 
 
 	@Override

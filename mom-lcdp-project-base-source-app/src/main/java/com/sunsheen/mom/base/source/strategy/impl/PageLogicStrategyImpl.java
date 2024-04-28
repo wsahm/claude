@@ -3,37 +3,41 @@
  */
 package com.sunsheen.mom.base.source.strategy.impl;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.dao.PageLogicMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
+import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
-import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.utils.ConvertUtil;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import io.micrometer.common.util.StringUtils;
 
@@ -42,17 +46,18 @@ import io.micrometer.common.util.StringUtils;
  * @date 2024年4月11日
  */
 @Service(BaseSourceConstants.PAGE_LOGIC)
-public class PageLogicStrategyImpl implements ComponentStrategy{
-	private final MinIOUtils minIOUtils;
+public class PageLogicStrategyImpl implements ComponentStrategy<PageLogic> {
 	@Autowired
-	private CommonParameterCfg parameterCfg;
+	private PageLogicMapper pageLogicMapper;
 
 	@Autowired
 	private TmpMapper tmpMapper;
-
-	public PageLogicStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
+	@Autowired
+	private MemoryService memoryService;
+	@Override
+	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<PageLogic> datas,
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
+		inputPageLogicLib(conflict, resType, minioStorPath, datas, compImg, versionMap, relsEntities);
 	}
 
 	@Override
@@ -60,7 +65,65 @@ public class PageLogicStrategyImpl implements ComponentStrategy{
 			throws Exception {
 		return analysisPageLogicConflict(relativePath, info, filePath);
 	}
-	
+
+	private void inputPageLogicLib(Conflict conflict, String resType, String minioStorPath, List<PageLogic> pagelogics,
+			String compImg, Map<String, String> versionMap,List<RelEntity>... relsEntities)
+			throws Exception {
+		try {
+			List<RelEntity> unitAndRels = relsEntities[0];
+			List<RelEntity> rels = relsEntities[1];
+			PageFlowMetadata logiMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
+					PageFlowMetadata.class, true, CopyOptions.create());
+			PageLogic pagelogic = ConvertUtil.convertPageFlowMetadataToPageLogic(logiMetadata);
+			// 预览图
+			pagelogic.setLogiView(compImg);
+			String code = pagelogic.getLogiCode();
+			String originVersion = pagelogic.getVersion();
+			// 覆盖
+			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				versionMap.put(code, originVersion);
+				// 修改数据库信息
+				pageLogicMapper.updatePageLogicMaxVersion(pagelogic);
+				// 删除原来的对象
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				// 创建新版本
+			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				String version = pageLogicMapper.getMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+
+				pagelogics.add(pagelogic);
+			}
+			// 增加页面逻辑流与场景单元的关联关系
+			String belong = logiMetadata.getReference().getBelong();
+			RelEntity rel = new RelEntity();
+			rel.setPreId(belong);
+			rel.setAfterId(pagelogic.getLogiId());
+			rel.setIsUpdw("N");
+			rel.setRelStorePath(pagelogic.getLogiStorePath());
+			rel.setCompType(ResLibType.PAGE_LOGIC.toString());
+			unitAndRels.add(rel);
+
+			// 上传info文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+					new ByteArrayInputStream(JSONUtil.toJsonStr(pagelogic).getBytes()));
+			// 上传iml文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
+			// 上传src文件内容（源文件）
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
+					new ByteArrayInputStream(conflict.getResContent().getBytes()));
+		} catch (Exception e) {
+			throw new TransactionalException("页面逻辑流入库发生异常：" + e.getMessage(), e);
+		}
+	}
+
 	/**
 	 * @return com.sunsheen.cn.mombr.entity.Conflict || created at 2023/11/6 16:21
 	 * @author LQ
@@ -78,13 +141,13 @@ public class PageLogicStrategyImpl implements ComponentStrategy{
 		conflict.setResIml(JSONUtil.toJsonStr(flowMetadata.getReference()));
 		conflict.setResContent(info);
 		conflict.setId(UUID.randomUUID().toString());
-		PageLogic pageLogic = describeToPageLogic(flowMetadata);
+		PageLogic pageLogic = ConvertUtil.convertPageFlowMetadataToPageLogic(flowMetadata);
 		String minioStorPath = pageLogic.getLogiStorePath();
 		conflict.setResFilepath(minioStorPath);
 		// 判断存储的对象是否存在
-		if (minIOUtils.isObjectExist(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath)) {
+		if (memoryService.isObjectExist(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath)) {
 			// 获取场景单元的内容比对
-			InputStream is = minIOUtils.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath);
+			InputStream is = memoryService.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath);
 			String content = IoUtil.read(is, Charset.forName("UTF-8"));
 			boolean isEq = true;
 			// 如果获取的文件内容不为空
@@ -111,78 +174,7 @@ public class PageLogicStrategyImpl implements ComponentStrategy{
 		conflict.setResType(ResLibType.PAGE_LOGIC.toString());
 		conflict.setResId(pageLogic.getLogiId());
 		conflicts.add(conflict);
-//        /****************************************获取页面组件列表的冲突信息*****************************************/
-//        List<PageFlowCompMetadata> pageFlowCompMetadatas = flowMetadata.getComponent()!=null?flowMetadata.getComponent():new ArrayList<>();
-//        for (PageFlowCompMetadata compMetadata : pageFlowCompMetadatas) {
-//            CompPagelogic compPagelogic = describeToCompPageLogic(compMetadata);
-//            Conflict compConflict = new Conflict();
-//            compConflict.setResFilename(relativePath.substring(relativePath.lastIndexOf("/") + 1));
-//            compConflict.setOrgFilepath(filePath);
-//            compConflict.setResIml(JSONUtil.toJsonStr(compMetadata.getReference()));
-//            compConflict.setResContent(JSONUtil.toJsonStr(compMetadata));
-//            compConflict.setResFilepath(compPagelogic.getPagelogicPath());
-//            compConflict.setId(UUID.randomUUID().toString());
-//            //判断逻辑流组件的存储桶是否存在
-//            if (minIOUtils.bucketExists(BucketLibType.PAGELOGICCOMP_BUCKET.toString())) {
-//                //判断存储的对象是否存在
-//                if (minIOUtils.isObjectExist(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), minioStorPath)) {
-//                    //获取逻辑流构件的内容比对
-//                    InputStream is = minIOUtils.getObject(BucketLibType.PAGELOGICCOMP_BUCKET.toString(), minioStorPath);
-//                    String content = IoUtil.read(is, Charset.forName("UTF-8"));
-//                    boolean isEq = true;
-//                    //如果获取的文件内容不为空
-//                    if (StringUtils.isNotEmpty(content)) {
-//                        CompPagelogic pageFlowCompTarget = BeanUtil.mapToBean((StringUtils.isEmpty(content) ? JSONUtil.createObj() : JSONUtil.parseObj(content)), CompPagelogic.class, true, CopyOptions.create());
-//                        isEq = compPagelogic.equals(pageFlowCompTarget);
-//                    } else {
-//                        isEq = false;
-//                    }
-//                    compConflict.setConfType(!isEq ? ConflictType.VERSION_INCONSISTENCY.toString() : ConflictType.NORMAL.toString());
-//                    compConflict.setConfCause(!isEq ? ConflictType.VERSION_INCONSISTENCY_TEXT.toString() : ConflictType.NORMAL_TEXT.toString());
-//                } else {
-//                    compConflict.setConfType(ConflictType.NOT_FOUND.toString());
-//                    compConflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-//                }
-//            } else {
-//                compConflict.setConfType(ConflictType.NOT_FOUND.toString());
-//                compConflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
-//            }
-//            compConflict.setConfVersion(compPagelogic.getPagelogicVersion() + "");
-//            compConflict.setCreatedBy("system");
-//            compConflict.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
-//            compConflict.setCreationIp(Ipv4Util.LOCAL_IP);
-//            compConflict.setResType(ResLibType.PAGE_LOGIC_COMP.toString());
-//            compConflict.setResId(compPagelogic.getPagelogicId());
-//            conflicts.add(compConflict);
-//        }
-//        JSONObject resIml=JSONObject.fromObject(flowMetadata.getReference());
-//        resIml.put("components",flowMetadata.getComponent()!=null?flowMetadata.getComponent():new ArrayList<>());
-//        conflict.setResIml(JSONUtil.toJsonStr(resIml));
 		return conflicts;
-	}
-	
-	private PageLogic describeToPageLogic(PageFlowMetadata flowMetadata) {
-		PageLogic pageLogic = new PageLogic();
-		pageLogic.setLogiCode(flowMetadata.getMeta().getCode());
-		pageLogic.setLogiName(flowMetadata.getMeta().getName());
-		pageLogic.setLogiDesc(flowMetadata.getMeta().getDescribe());
-		pageLogic.setLogiInfo(JSONUtil.toJsonStr(flowMetadata));
-		pageLogic.setVersion(
-				StringUtils.isNotEmpty(flowMetadata.getMeta().getVersion()) ? flowMetadata.getMeta().getVersion()
-						: "1.00");
-		pageLogic.setLogiId(flowMetadata.getMeta().getCode() + "_" + pageLogic.getVersion());
-		pageLogic.setLogiStorePath(flowMetadata.getMeta().getCode() + "/" + flowMetadata.getMeta().getCode()
-				+ FileSuffixEnum.PAGE + FileEndEnum.INFO);
-		pageLogic.setCreatedBy(flowMetadata.getMeta().getCreator());
-		if (flowMetadata.getMeta().getCreateTime() != 0) {
-			pageLogic.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(flowMetadata.getMeta().getCreateTime())));
-		}
-		if (flowMetadata.getMeta().getUpdateTime() != 0) {
-			pageLogic.setLastEditDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(flowMetadata.getMeta().getUpdateTime())));
-		}
-		return pageLogic;
 	}
 
 }

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
@@ -29,7 +28,6 @@ import com.sunsheen.mom.base.source.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -53,14 +51,7 @@ public class DownloadController {
 	@Autowired
 	private DomainMapper domainMapper;
 
-	private final MinIOUtils minIOUtils;
-	
 	private static final String ZIP_SUFFIX = ".hpk";
-	
-	public DownloadController(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
-	}
 
 	/**
 	 * @return void || created at 2023/7/4 11:17

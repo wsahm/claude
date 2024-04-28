@@ -27,7 +27,6 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.dao.CommentMapper;
 import com.sunsheen.mom.base.source.dao.DataModelMapper;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
@@ -62,7 +61,6 @@ import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.service.impl.SceneUnitServiceImpl;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 import com.sunsheen.mom.base.source.utils.TreeUtils;
 
@@ -110,18 +108,13 @@ public class SceneService {
 	private RedisTemplate redisTemplate;
 	@Resource
 	private ObjectMapper objectMapper;
-	@Resource
-	private MinIoClientConfig clientConfig;
-	private MinIOUtils minIOUtils;
+	@Autowired
+	private MemoryService memoryService;
 	@Resource
 	private DataSourceTransactionManager transactionManager;
 	private DefaultTransactionDefinition transactionDefinition;
 	private TransactionStatus transactionStatus;
 
-	public SceneService(MinIoClientConfig clientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(clientConfig.getEndpoint(), clientConfig.getAccessKey(),
-				clientConfig.getSecretKey());
-	}
 
 	/**
 	 * @return com.sunsheen.cn.mombr.entity.Scene || created at 2023/7/5 16:11
@@ -143,17 +136,11 @@ public class SceneService {
 	public boolean addScenes(String sceneIds, User user, String bucketName, String targetFilePath) throws Exception {
 		// 默认未用户的账号创建的存储私有桶
 		bucketName = StrUtil.isEmpty(bucketName) ? user.getAccount() : bucketName;
-		MinIOUtils minIOUtils = new MinIOUtils(clientConfig.getEndpoint(), user.getAccount(), user.getOrgpassword());
-		if (!minIOUtils.bucketExists(bucketName)) {
-			minIOUtils.createBucket(bucketName);
-			// 设置存储桶是否开启一个文件有多个版本
-			minIOUtils.setBucketVersioning(bucketName);
-		}
 		List<Scene> scenes = new ArrayList<>();
 		for (String sceneId : sceneIds.split(",")) {
 			String sceneStr = redisTemplate.opsForValue().get(user.getUserid() + sceneId).toString();
 			// 把文件内容存入Minio的工作空间
-			minIOUtils.uploadFile(bucketName, targetFilePath, new ByteArrayInputStream(sceneStr.getBytes()));
+			memoryService.uploadFile(bucketName, targetFilePath, new ByteArrayInputStream(sceneStr.getBytes()));
 			Scene scene = objectMapper.readValue(sceneStr, Scene.class);
 			scenes.add(scene);
 		}
@@ -169,14 +156,14 @@ public class SceneService {
 		List<Scene> scenes = sceneMapper.getSceneDatas(new HashMap());
 		for (Scene scene : scenes) {
 			// 将domain的信息转化为字节输入流上传到minio中（同步手动维护的数据库信息）
-//            minIOUtils.createDir(BucketLibType.DOMAIN_BUCKET.toString(),domain.getDomnCode());
+//            BucketUtil.createDir(BucketLibType.DOMAIN_BUCKET.toString(),domain.getDomnCode());
 			for (FileEndEnum endEnum : FileEndEnum.values()) {
 				if (endEnum.toString().equals(FileEndEnum.INFO.toString())) {
-					minIOUtils.uploadFile(BucketLibType.SCENE_BUCKET.toString(),
+					memoryService.uploadFile(BucketLibType.SCENE_BUCKET.toString(),
 							scene.getScenCode() + "/" + scene.getScenCode() + FileSuffixEnum.SCENE + endEnum.toString(),
 							new ByteArrayInputStream(JSONUtil.parse(scene).toString().getBytes()));
 				} else {
-					minIOUtils.uploadFile(BucketLibType.SCENE_BUCKET.toString(),
+					memoryService.uploadFile(BucketLibType.SCENE_BUCKET.toString(),
 							scene.getScenCode() + "/" + scene.getScenCode() + FileSuffixEnum.SCENE + endEnum.toString(),
 							new ByteArrayInputStream("{}".getBytes()));
 				}
@@ -217,8 +204,8 @@ public class SceneService {
 				try {
 //                    obj = code + "/" + SceneSubFold.SCENE_PAGE_LOGIC_BUSINESS_FILE;
 					// 如果存在则删除
-					if (minIOUtils.isObjectExist(BucketLibType.SCENE_BUCKET.toString(), obj)) {
-						minIOUtils.removeFile(BucketLibType.SCENE_BUCKET.toString(), obj);
+					if (memoryService.isObjectExist(BucketLibType.SCENE_BUCKET.toString(), obj)) {
+						memoryService.removeFile(BucketLibType.SCENE_BUCKET.toString(), obj);
 					}
 				} catch (Exception e) {
 					e.printStackTrace();
@@ -336,14 +323,14 @@ public class SceneService {
 		List<String> storePathList = sceneMapper.selectScenStorPathById(idList);
 		// 删除数据库中场景表、下载次数表、动态表、评论表、场景流程表、场景单元关联表的数据
 		if (logMapper.deleteLogByLibId(idList) >= 0 && commentMapper.deleteCommentByLibId(idList) >= 0
-				&& objectLibMapper.deleteDownCnt(idList) > 0 && sceneMapper.deleteScene(idList) > 0) {
+				&& objectLibMapper.deleteDownCnt(idList) >= 0 && sceneMapper.deleteScene(idList) >= 0) {
 			if (storePathList == null) {
 				result.setMsg("文件路径为空");
 				return result;
 			}
 
 			try {
-				minIOUtils.removeFiles(BucketLibType.SCENE_BUCKET.toString(), storePathList);
+				memoryService.removeFiles(BucketLibType.SCENE_BUCKET.toString(), storePathList);
 				transactionManager.commit(transactionStatus);
 				result.setCode(200);
 				result.setMsg("删除成功");
@@ -378,7 +365,7 @@ public class SceneService {
 			// 循环获取scenStorPathList中的scenStorPath，根据scenStorPath获取场景文件名，根据文件名下载到本地download文件夹
 			for (String scenStorPath : scenStorPathList) {
 				// 获取文件流
-				InputStream inputStream = minIOUtils.getObject(BucketLibType.SCENE_BUCKET.toString(), scenStorPath);
+				InputStream inputStream = memoryService.getObject(BucketLibType.SCENE_BUCKET.toString(), scenStorPath);
 				BufferedInputStream bis = new BufferedInputStream(inputStream);
 				// 创建Zip实体并添加到Zip输出流中
 				ZipEntry zipEntry = new ZipEntry(scenStorPath);
@@ -539,7 +526,7 @@ public class SceneService {
 			// 获取到编辑后的最新版本的信息
 			String scenCode = sceneMapper.getSceneCodeBySceneId((String) paramMap.get("id"));
 			Scene scene1 = sceneMapper.getMaxVersionSceneByCode(scenCode);
-			minIOUtils.uploadFile(BucketLibType.SCENE_BUCKET.toString(), scene1.getScenStorPath(),
+			memoryService.uploadFile(BucketLibType.SCENE_BUCKET.toString(), scene1.getScenStorPath(),
 					new ByteArrayInputStream(JSONUtil.parse(scene1).toString().getBytes()));
 			transactionManager.commit(transactionStatus);
 			result.setOk(true);

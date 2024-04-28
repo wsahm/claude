@@ -3,32 +3,34 @@
  */
 package com.sunsheen.mom.base.source.strategy.impl;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.config.MinIoClientConfig;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
+import com.sunsheen.mom.base.source.dao.DataModelMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
+import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.DataModelMain;
+import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
-import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.ImlFileMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.InfoFileMetadata;
+import com.sunsheen.mom.base.source.service.MemoryService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -44,28 +46,67 @@ import io.micrometer.common.util.StringUtils;
  * @date 2024年4月11日
  */
 @Service(BaseSourceConstants.DATA_MODEL)
-public class DataModelStrategyImpl implements ComponentStrategy {
+public class DataModelStrategyImpl implements ComponentStrategy<DataModelMain> {
 
-	private final MinIOUtils minIOUtils;
 	@Autowired
-	private CommonParameterCfg parameterCfg;
+	private DataModelMapper dataModelMapper;
 
 	@Autowired
 	private CompMapper compMapper;
 
 	@Autowired
 	private TmpMapper tmpMapper;
-
-	public DataModelStrategyImpl(MinIoClientConfig minIoClientConfig) {
-		minIOUtils = MinIOUtils.getMinIoUtils(minIoClientConfig.getEndpoint(), minIoClientConfig.getAccessKey(),
-				minIoClientConfig.getSecretKey());
-	}
-
+	
+	@Autowired
+	private MemoryService memoryService;
 
 	@Override
-	public List<Conflict> analysisConflict(String relativePath, String info, String replace, String filePath)  throws Exception {
-		
+	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<DataModelMain> datas,
+			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
+		inputDataModelLib(conflict, resType, minioStorPath, datas);
+	}
+
+	@Override
+	public List<Conflict> analysisConflict(String relativePath, String info, String replace, String filePath)
+			throws Exception {
+
 		return CollUtil.toList(analysisDataModelConflict(relativePath, info, replace, filePath));
+	}
+
+	private void inputDataModelLib(Conflict conflict, String resType, String minioStorPath,
+			List<DataModelMain> dataModels) throws Exception {
+		try {
+			// 根据文件内容获取Info中的Describe信息
+			InfoFileMetadata.Describe infoDescribe = BeanUtil.mapToBean(JSONUtil.parseObj(conflict.getResContent()),
+					InfoFileMetadata.class, true, CopyOptions.create()).getDescribe();
+			// 根据文件内容获取Iml中的Describe信息
+			ImlFileMetadata.Describe imlDescribe = BeanUtil.mapToBean(JSONUtil.parseObj(conflict.getResIml()),
+					ImlFileMetadata.class, true, CopyOptions.create()).getDescribe();
+			DataModelMain dataModel = ConvertUtil.describeToDataModel(infoDescribe, imlDescribe);
+			// 覆盖
+			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+				// 修改数据库信息
+				dataModelMapper.updateDataModelMaxVersion(dataModel);
+				// 删除原来的对象
+				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				// 创建新版本
+			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				dataModels.add(dataModel);
+			}
+			// 上传info文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+					new ByteArrayInputStream(JSONUtil.toJsonStr(dataModel).getBytes()));
+			// 上传iml文件内容
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+					new ByteArrayInputStream(conflict.getResIml().getBytes()));
+			// 上传src文件内容（源文件）
+			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
+					new ByteArrayInputStream(conflict.getResContent().getBytes()));
+		} catch (Exception e) {
+			throw new TransactionalException("数据模型入库异常：" + e.getMessage());
+		}
 	}
 
 	private Conflict analysisDataModelConflict(String relativePath, String info, String iml, String filePath)
@@ -87,9 +128,9 @@ public class DataModelStrategyImpl implements ComponentStrategy {
 		String minioStorPath = dataModelMain.getDtmdStorPath();
 		conflict.setResFilepath(minioStorPath);
 		// 判断存储的对象是否存在
-		if (minIOUtils.isObjectExist(BucketLibType.DATA_MODEL.toString(), minioStorPath)) {
+		if (memoryService.isObjectExist(BucketLibType.DATA_MODEL.toString(), minioStorPath)) {
 			// 获取场景单元的内容比对
-			InputStream is = minIOUtils.getObject(BucketLibType.DATA_MODEL.toString(), minioStorPath);
+			InputStream is = memoryService.getObject(BucketLibType.DATA_MODEL.toString(), minioStorPath);
 			String content = IoUtil.read(is, Charset.forName("UTF-8"));
 			boolean isEq = true;
 			// 如果获取的文件内容不为空
@@ -117,7 +158,5 @@ public class DataModelStrategyImpl implements ComponentStrategy {
 		conflict.setResId(dataModelMain.getDtmdCode());
 		return conflict;
 	}
-	
-	
 
 }

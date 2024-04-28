@@ -1,16 +1,20 @@
 package com.sunsheen.mom.base.source.config;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.utils.MinIOUtils;
+import com.sunsheen.mom.base.source.service.impl.memory.MinioMemoryServiceImpl;
 
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
 
 @Data
 @Component
+@ConditionalOnProperty(prefix = "mom", name = "memory", havingValue = BaseSourceConstants.MINIO)
 public class MinIoClientConfig {
     @Value("${minio.url}")
     private String endpoint;
@@ -20,6 +24,9 @@ public class MinIoClientConfig {
     private String secretKey;
     @Value("${minio.bucketName}")
     private String bucketName;
+    
+    @Autowired
+    private MinioMemoryServiceImpl minIOUtils;
 //    @Value("${minio.deviceBucket}")
 //    private String deviceBucket;
 //    @Value("${minio.roleBucket}")
@@ -34,7 +41,6 @@ public class MinIoClientConfig {
     
     @PostConstruct
     public void init() {
-    	MinIOUtils minIOUtils = MinIOUtils.getMinIoUtils(endpoint, accessKey, secretKey);
     	try {
     		minIOUtils.createBucket(BucketLibType.DOMAIN_BUCKET.toString());
     		minIOUtils.createBucket(BucketLibType.SCENE_BUCKET.toString());
