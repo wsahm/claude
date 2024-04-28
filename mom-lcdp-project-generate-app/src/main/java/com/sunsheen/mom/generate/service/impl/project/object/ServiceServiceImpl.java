@@ -49,7 +49,6 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful getAll(String projectName, String parentCode) {
-        List<ObjectDataMetadata.Service> codes = new ArrayList<>();
         List<ObjectDataMetadata.Service> services = new ArrayList<>();
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
@@ -71,10 +70,8 @@ public class ServiceServiceImpl implements ServiceService {
                         return stringFlowDataMap.getService();
                     }).orElse(new ArrayList<>());
         }
-        codes.addAll(services);
         List<ServiceDto.ServiceContent> serviceContents = new ArrayList<>();
-
-        for (ObjectDataMetadata.Service service : codes) {
+        for (ObjectDataMetadata.Service service : services) {
             String code = service.getCode();
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
                     ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
@@ -84,6 +81,7 @@ public class ServiceServiceImpl implements ServiceService {
             ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(meta, ServiceDto.ServiceContent.class);
             ServiceMetadata.Source source = serviceMetadata.getSource();
             serviceContent.setBind(source.getBind());
+            serviceContent.setType(service.getType());
             serviceContent.setAppCode(source.getAppCode());
             List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(source.getAttribute(),
                     ServiceDto.Attribute.class);
