@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.pojo.metadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 import lombok.Data;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
         /**
          * 对象数据
          */
-        private FlowDataMetadata objectData;
+        private ObjectDataMetadata objectData;
     }
 
     @Data

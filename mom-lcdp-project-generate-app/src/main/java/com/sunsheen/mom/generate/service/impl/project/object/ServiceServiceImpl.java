@@ -15,7 +15,7 @@ import com.sunsheen.mom.generate.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -49,8 +49,8 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful getAll(String projectName, String parentCode) {
-        List<FlowDataMetadata.Service> codes = new ArrayList<>();
-        List<FlowDataMetadata.Service> services = new ArrayList<>();
+        List<ObjectDataMetadata.Service> codes = new ArrayList<>();
+        List<ObjectDataMetadata.Service> services = new ArrayList<>();
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
@@ -59,7 +59,7 @@ public class ServiceServiceImpl implements ServiceService {
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             services = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource)
                     .map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
-                        return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getService();
+                        return stringFlowDataMap.getOrDefault(parentCode, new ObjectDataMetadata()).getService();
                     }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode,
@@ -74,7 +74,7 @@ public class ServiceServiceImpl implements ServiceService {
         codes.addAll(services);
         List<ServiceDto.ServiceContent> serviceContents = new ArrayList<>();
 
-        for (FlowDataMetadata.Service service : codes) {
+        for (ObjectDataMetadata.Service service : codes) {
             String code = service.getCode();
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
                     ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
@@ -135,9 +135,7 @@ public class ServiceServiceImpl implements ServiceService {
         String projectName = serviceSaveDto.getProjectName();
         String oldCode = serviceSaveDto.getCode();
         String fileName = oldCode + ProjectConstants.SUFFIX_SERVICE_INFO;
-        File oldFile = Paths
-                .get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName)
-                .toFile();
+        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("服务接口不存在[根据物质编码检测],无法修改").build();
         }
@@ -146,8 +144,7 @@ public class ServiceServiceImpl implements ServiceService {
         serviceMetadata.getMeta().setName(serviceSaveDto.getService().getName());
         serviceMetadata.getMeta().setDescribe(serviceSaveDto.getService().getDescribe());
         serviceMetadata.getMeta().setUpdateTime(DateUtil.current());
-        serviceMetadata.getSource().setAttribute(
-                BeanUtil.copyToList(serviceSaveDto.getService().getAttributes(), ServiceMetadata.Attribute.class));
+        serviceMetadata.getSource().setAttribute(BeanUtil.copyToList(serviceSaveDto.getService().getAttributes(), ServiceMetadata.Attribute.class));
         String bind = serviceSaveDto.getService().getBind();
         String appCode = serviceSaveDto.getService().getAppCode();
         if (StrUtil.isNotEmpty(bind)) {

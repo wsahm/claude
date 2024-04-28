@@ -18,10 +18,11 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.*;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
@@ -159,7 +160,7 @@ public class SceneServiceImpl implements SceneService {
             SceneFlowMetadata sceneFlowMetadata = sceneContent.getBizFlow();
             source.setBizFlow(sceneFlowMetadata);
             source.setFlow(new HashMap<>());
-            source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneContent.getFlowData()));
+            source.setFlowData(ObjectDataUtil.transformFlowDataDtoToMetadata(sceneContent.getFlowData()));
             source.setPreScene(sceneContent.getPreScene());
             source.setAssociateDomain(sceneContent.getAssociateDomain());
             source.setMainBizDomain(sceneContent.getMainBizDomain());
@@ -206,7 +207,7 @@ public class SceneServiceImpl implements SceneService {
             FileUtil.writeUtf8String(JSON.toJSONString(sceneMetadata), path);
 
             //从基础资源库加载场景
-            Map<String, FlowDataMetadata> flowDataMetadataMap = flowSource(sceneFlowMetadata, projectName, newCode);
+            Map<String, ObjectDataMetadata> flowDataMetadataMap = flowSource(sceneFlowMetadata, projectName, newCode);
 
             //检查业务活动图里面的子集是否修改了名字
             bizFlowChildRename(projectName, newCode, sceneFlowMetadata);
@@ -240,8 +241,7 @@ public class SceneServiceImpl implements SceneService {
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             // 处理域信息
             SceneMetadata.Reference reference = sceneMetadata.getReference();
-            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(),
-                    reference.getMainBizDomain(), reference.getAssociateDomain());
+            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(), reference.getMainBizDomain(), reference.getAssociateDomain());
             domainResult.putAll(domainMetadataMap);
             // 处理对象信息
             SceneMetadata.Source source = sceneMetadata.getSource();
@@ -294,15 +294,15 @@ public class SceneServiceImpl implements SceneService {
      * @param flowDataMetadataMap
      * @param newCode
      */
-    private void addSceneObject(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap, String newCode) {
+    private void addSceneObject(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap, String newCode) {
         //加载从基础资源库下载的对象数据  注意:执行这里之前,需要将场景的数据进行保存
-        List<FlowDataMetadata.Service> notificationService = new ArrayList<>();
+        List<ObjectDataMetadata.Service> notificationService = new ArrayList<>();
         for (String str : flowDataMetadataMap.keySet()) {
             //将数据对象加入父级场景
             ObjectDataUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getData(), null, newCode, str);
             ObjectDataUtil.addSceneObject(rootPath, projectName, flowDataMetadataMap.get(str).getRole(), null, newCode, str);
-            List<FlowDataMetadata.Service> services = flowDataMetadataMap.get(str).getService();
-            for (FlowDataMetadata.Service service : services) {
+            List<ObjectDataMetadata.Service> services = flowDataMetadataMap.get(str).getService();
+            for (ObjectDataMetadata.Service service : services) {
                 ObjectDataUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(service.getCode()), service.getType(), newCode, str);
             }
             notificationService.addAll(services);
@@ -312,8 +312,8 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 通知其他服务
      */
-    private void notificationService(String projectName, String newCode, String code, Map<String, FlowDataMetadata> flowDataMetadataMap, SceneMetadata.Source source) {
-        List<FlowDataMetadata.Service> notificationService = new ArrayList<>();
+    private void notificationService(String projectName, String newCode, String code, Map<String, ObjectDataMetadata> flowDataMetadataMap, SceneMetadata.Source source) {
+        List<ObjectDataMetadata.Service> notificationService = new ArrayList<>();
         for (String str : flowDataMetadataMap.keySet()) {
             notificationService.addAll(flowDataMetadataMap.get(str).getService());
         }
@@ -331,7 +331,7 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 从基础资源库下载场景
      */
-    private Map<String, FlowDataMetadata> flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName, String newCode) {
+    private Map<String, ObjectDataMetadata> flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName, String newCode) {
         Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
         List<BaseSourceDownload> baseSourceDownloads = new ArrayList<>();
         for (String key : nodeMap.keySet()) {
@@ -364,9 +364,9 @@ public class SceneServiceImpl implements SceneService {
         //构建场景元数据
         compileStrategy.buildMeta(bsd, projectName);
         //搜索从基础资源库下载的场景中所拥有的数据对象
-        Map<String, FlowDataMetadata> result = new HashMap<>();
+        Map<String, ObjectDataMetadata> result = new HashMap<>();
         for (BaseSourceDownload baseSourceDownload : bsd) {
-            FlowDataMetadata fdm = new FlowDataMetadata();
+            ObjectDataMetadata fdm = new ObjectDataMetadata();
             String code = baseSourceDownload.getSourceCode();
             Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
             SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
@@ -375,7 +375,7 @@ public class SceneServiceImpl implements SceneService {
             //回写场景文件
             FileUtil.writeString(sceneMetadata, path);
             //场景开发导入的场景,需要将场景本身的数据对象同步至上级
-            FlowDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
+            ObjectDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
             CollUtil.addAllIfNotContains(fdm.getRole(), flowDataMetadata.getRole());
             CollUtil.addAllIfNotContains(fdm.getService(), flowDataMetadata.getService());
             CollUtil.addAllIfNotContains(fdm.getData(), flowDataMetadata.getData());
@@ -384,13 +384,13 @@ public class SceneServiceImpl implements SceneService {
         return result;
     }
 
-    private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
+    private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
         if (CollUtil.isEmpty(flowDataMetadataMap)) {
             return;
         }
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : flowDataMetadataMap.keySet()) {
-            FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+            ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
             if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
                 //更改场景
                 Path subScene = Paths.get(biz, key, key + ProjectConstants.SUFFIX_SCEN_INFO);
@@ -411,7 +411,7 @@ public class SceneServiceImpl implements SceneService {
         }
     }
 
-    private void addDasService(String projectName, List<FlowDataMetadata.Service> services) {
+    private void addDasService(String projectName, List<ObjectDataMetadata.Service> services) {
         String gatewayUrl = globalProperties.getGateway().getUrl();
         services.forEach(service -> {
             String code = service.getCode();
@@ -424,9 +424,9 @@ public class SceneServiceImpl implements SceneService {
         });
     }
 
-    private void sendTask(String projectName, List<FlowDataMetadata.Service> services) {
+    private void sendTask(String projectName, List<ObjectDataMetadata.Service> services) {
         List<TaskDto> taskDtos = new ArrayList<>();
-        for (FlowDataMetadata.Service service : services) {
+        for (ObjectDataMetadata.Service service : services) {
             TaskDto taskDto = new TaskDto();
             taskDto.setId(service.getCode());
             taskDto.setTitle(service.getCode());
@@ -506,7 +506,9 @@ public class SceneServiceImpl implements SceneService {
         sceneContent.setMainBizDomain(source.getMainBizDomain());
         sceneContent.setMainBizObject(source.getMainBizObject());
         sceneContent.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
-        sceneContent.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
+        sceneContent.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(rootPath, projectName, source.getFlowData()));
+        ObjectDataDto objectDataDto = ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, source.getObjectData());
+        sceneContent.setObjectData(objectDataDto);
         return Restful.builder().msg("读取场景内容成功").data(sceneContent).build();
     }
 
@@ -548,9 +550,9 @@ public class SceneServiceImpl implements SceneService {
             //如果新建的是子场景,则将选中的节点数据信息带入子场景
             Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO);
             SceneMetadata smd = FileUtil.readJsonToBean(path, SceneMetadata.class);
-            FlowDataMetadata flowDataMetadata = Optional.ofNullable(smd.getSource().getFlowData()).map(stringFlowDataMetadataMap -> {
-                return stringFlowDataMetadataMap.getOrDefault(code, new FlowDataMetadata());
-            }).orElse(new FlowDataMetadata());
+            ObjectDataMetadata flowDataMetadata = Optional.ofNullable(smd.getSource().getFlowData()).map(stringFlowDataMetadataMap -> {
+                return stringFlowDataMetadataMap.getOrDefault(code, new ObjectDataMetadata());
+            }).orElse(new ObjectDataMetadata());
             source.setObjectData(flowDataMetadata);
             source.setMainBizDomain(smd.getSource().getMainBizDomain());
         }

@@ -10,7 +10,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -18,7 +18,6 @@ import com.sunsheen.mom.generate.service.RoleService;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -51,7 +50,7 @@ public class RoleServiceImpl implements RoleService {
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
-                return stringFlowDataMap.getOrDefault(parentCode, new FlowDataMetadata()).getRole();
+                return stringFlowDataMap.getOrDefault(parentCode, new ObjectDataMetadata()).getRole();
             }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();

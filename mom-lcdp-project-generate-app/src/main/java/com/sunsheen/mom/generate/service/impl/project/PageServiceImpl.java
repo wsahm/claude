@@ -68,7 +68,7 @@ public class PageServiceImpl implements PageService {
         //页面逻辑流内容转换到页面上
         List<PageComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
         List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
-        TransformUtil.pageFlowJsMethodTransform(file.getParent(), sourceTree, pageCompMetadata);
+        TransformUtil.transformPageFlowJsMethod(file.getParent(), sourceTree, pageCompMetadata);
         PageDto.PageContentDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.PageContentDto.class);
         page.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
         return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();

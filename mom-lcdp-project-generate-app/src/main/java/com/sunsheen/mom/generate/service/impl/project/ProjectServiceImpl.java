@@ -328,7 +328,7 @@ public class ProjectServiceImpl implements ProjectService {
             // 页面逻辑流内容转换到页面文件上
             List<PageComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
             List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
-            TransformUtil.pageFlowJsMethodTransform(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
+            TransformUtil.transformPageFlowJsMethod(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
             List<Map<String, Object>> componetTree = convertedComponentsTree(sourceTree);
             //List<PageComponentsTreeMetadata> componetTree = sourceTree;
             if (CollUtil.isNotEmpty(componetTree)) {

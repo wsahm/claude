@@ -15,11 +15,6 @@ public class ServiceMetadata extends BaseMetadata<ServiceMetadata.Meta, BaseMeta
 
     @Data
     public static class Meta extends BaseMetadata.Meta {
-
-        /**
-         * 接口类型,(in/out)
-         */
-        private String type;
     }
 
     @Data

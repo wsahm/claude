@@ -5,17 +5,16 @@ import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Data
-public class FlowDataMetadata {
+public class ObjectDataMetadata {
     private List<String> role;
 
     private List<String> data;
 
     private List<Service> service;
 
-    public FlowDataMetadata() {
+    public ObjectDataMetadata() {
         role = new ArrayList<>();
         data = new ArrayList<>();
         service = new ArrayList<>();

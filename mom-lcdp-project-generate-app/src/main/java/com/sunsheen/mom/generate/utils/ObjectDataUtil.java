@@ -1,23 +1,31 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.DataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.RoleMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class ObjectDataUtil {
-
 
     /**
      * 根据数据对象的物质编码,查找引用此数据对象的场景和场景单元
@@ -36,7 +44,7 @@ public class ObjectDataUtil {
             } else {
                 if (fileName.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && fileName.endsWith(ProjectConstants.SUFFIX_SCEN_INFO)) {
                     SceneMetadata sceneMetadata = FileUtil.readJsonToBean(file, SceneMetadata.class);
-                    FlowDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
+                    ObjectDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
                     ObjectReferenceVo vo = findReference(flowDataMetadata, code, sceneMetadata.getReference().getMainBizObject(), sceneMetadata.getMeta().getCode(), sceneMetadata.getMeta().getName());
                     if (ObjectUtil.isNotEmpty(vo)) {
                         vo.setType(ProjectConstants.SCENE);
@@ -44,7 +52,7 @@ public class ObjectDataUtil {
                     }
                 } else if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && fileName.endsWith(ProjectConstants.SUFFIX_UNIT_INFO)) {
                     SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
-                    FlowDataMetadata flowDataMetadata = sceneUnitMetadata.getReference().getObjectData();
+                    ObjectDataMetadata flowDataMetadata = sceneUnitMetadata.getReference().getObjectData();
                     ObjectReferenceVo vo = findReference(flowDataMetadata, code, sceneUnitMetadata.getReference().getMainBizObject(), sceneUnitMetadata.getMeta().getCode(), sceneUnitMetadata.getMeta().getName());
                     if (ObjectUtil.isNotEmpty(vo)) {
                         vo.setType(ProjectConstants.SCENE_UNIT);
@@ -55,7 +63,6 @@ public class ObjectDataUtil {
         }
         return objectReferenceVos;
     }
-
 
     /**
      * 删除场景和场景单元内对于此数据对象的引用
@@ -70,21 +77,21 @@ public class ObjectDataUtil {
             if (ref.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
                 Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ref, ref + ProjectConstants.SUFFIX_SCEN_INFO);
                 SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
-                FlowDataMetadata objectData = sceneMetadata.getSource().getObjectData();
-                FlowDataMetadata newFlowData = delObjectData(objectData, code);
+                ObjectDataMetadata objectData = sceneMetadata.getSource().getObjectData();
+                ObjectDataMetadata newFlowData = delObjectData(objectData, code);
                 sceneMetadata.getSource().setObjectData(newFlowData);
                 sceneMetadata.getReference().setObjectData(newFlowData);
-                Map<String, FlowDataMetadata> flowDataMetadataMap = sceneMetadata.getSource().getFlowData();
+                Map<String, ObjectDataMetadata> flowDataMetadataMap = sceneMetadata.getSource().getFlowData();
                 sceneMetadata.getSource().setFlowData(delObjectData(flowDataMetadataMap, code));
                 FileUtil.writeString(sceneMetadata, scene);
             } else if (ref.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
                 String scene = OmlUtil.findBelong(rootPath, projectName, ref);
                 Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, scene, ref, ref + ProjectConstants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(unit, SceneUnitMetadata.class);
-                FlowDataMetadata objectData = sceneUnitMetadata.getReference().getObjectData();
-                FlowDataMetadata newFlowData = delObjectData(objectData, code);
+                ObjectDataMetadata objectData = sceneUnitMetadata.getReference().getObjectData();
+                ObjectDataMetadata newFlowData = delObjectData(objectData, code);
                 sceneUnitMetadata.getReference().setObjectData(newFlowData);
-                Map<String, FlowDataMetadata> flowDataMetadataMap = sceneUnitMetadata.getSource().getFlowData();
+                Map<String, ObjectDataMetadata> flowDataMetadataMap = sceneUnitMetadata.getSource().getFlowData();
                 sceneUnitMetadata.getSource().setFlowData(delObjectData(flowDataMetadataMap, code));
                 FileUtil.writeString(sceneUnitMetadata, unit);
             }
@@ -122,11 +129,11 @@ public class ObjectDataUtil {
             SceneMetadata.Source se = sceneMetadata.getSource();
 
             if (ObjectUtil.isEmpty(se.getObjectData())) {
-                se.setObjectData(new FlowDataMetadata());
+                se.setObjectData(new ObjectDataMetadata());
             }
             for (String objectCode : objectCodes) {
                 if (objectCode.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                    FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(objectCode, serviceType);
+                    ObjectDataMetadata.Service s1 = new ObjectDataMetadata.Service(objectCode, serviceType);
                     CollUtil.addIfAbsent(se.getObjectData().getService(), s1);
                 } else if (objectCode.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
                     CollUtil.addIfAbsent(se.getObjectData().getData(), objectCode);
@@ -134,7 +141,7 @@ public class ObjectDataUtil {
                     CollUtil.addIfAbsent(se.getObjectData().getRole(), objectCode);
                 }
             }
-            sceneMetadata.getReference().setObjectData(JSON.parseObject(JSON.toJSONString(se.getObjectData()), FlowDataMetadata.class));
+            sceneMetadata.getReference().setObjectData(JSON.parseObject(JSON.toJSONString(se.getObjectData()), ObjectDataMetadata.class));
             //场景里面FlowData
             if (StrUtil.isNotEmpty(childCode)) {
                 //修改flowData数据
@@ -142,9 +149,9 @@ public class ObjectDataUtil {
                     se.setFlowData(new HashMap<>());
                 }
                 for (String objectCode : objectCodes) {
-                    se.getFlowData().computeIfAbsent(childCode, k -> new FlowDataMetadata());
+                    se.getFlowData().computeIfAbsent(childCode, k -> new ObjectDataMetadata());
                     if (objectCode.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                        CollUtil.addIfAbsent(se.getFlowData().get(childCode).getService(), new FlowDataMetadata.Service(objectCode, serviceType));
+                        CollUtil.addIfAbsent(se.getFlowData().get(childCode).getService(), new ObjectDataMetadata.Service(objectCode, serviceType));
                     } else if (objectCode.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
                         CollUtil.addIfAbsent(se.getFlowData().get(childCode).getData(), objectCode);
                     } else if (objectCode.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
@@ -158,16 +165,111 @@ public class ObjectDataUtil {
         addSceneObject(rootPath, projectName, objectCodes, serviceType, belong, parentCode);
     }
 
+    /**
+     * 将FlowDataMetadata转换成前端可读的ObjectDataDto
+     *
+     * @param rootPath         根目录
+     * @param projectName      项目名
+     * @param flowDataMetadata flowDataMetadata数据集
+     * @return
+     */
+    public static ObjectDataDto transformObjectDataMetadataToDto(String rootPath, String projectName, ObjectDataMetadata flowDataMetadata) {
+        ObjectDataDto objectDataDto = new ObjectDataDto();
+        List<ServiceDto.ServiceContent> serviceContents = Optional.ofNullable(flowDataMetadata)
+                .flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getService())).orElse(Collections.emptyList())
+                .stream()
+                .map(service -> {
+                    File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, service.getCode() + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+                    ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(file1, ServiceMetadata.class);
+                    ServiceMetadata.Meta meta = serviceMetadata.getMeta();
+                    ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(meta, ServiceDto.ServiceContent.class);
+                    serviceContent.setType(service.getType());
+                    serviceContent.setBind(serviceMetadata.getSource().getBind());
+                    serviceContent.setAppCode(serviceMetadata.getSource().getAppCode());
+                    List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(serviceMetadata.getSource().getAttribute(), ServiceDto.Attribute.class);
+                    serviceContent.setAttributes(attributes);
+                    return serviceContent;
+                }).collect(Collectors.toList());
 
-    private static Map<String, FlowDataMetadata> delObjectData(Map<String, FlowDataMetadata> flowDataMetadataMap, String code) {
+        List<RoleDto.RoleContent> roleContentList = Optional.ofNullable(flowDataMetadata)
+                .flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getRole())).orElse(Collections.emptyList())
+                .stream()
+                .map(role -> {
+                    File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, role + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
+                    RoleMetadata roleMetadata = FileUtil.readJsonToBean(file1, RoleMetadata.class);
+                    RoleMetadata.Meta meta = roleMetadata.getMeta();
+                    RoleDto.RoleContent roleContent = BeanUtil.copyProperties(meta, RoleDto.RoleContent.class);
+                    return roleContent;
+                }).collect(Collectors.toList());
+
+        List<DataDto.DataContent> dataContents = Optional.ofNullable(flowDataMetadata)
+                .flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getData())).orElse(Collections.emptyList())
+                .stream()
+                .map(data -> {
+                    File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, data + ProjectConstants.SUFFIX_DATA_INFO).toFile();
+                    DataMetadata dataMetadata = FileUtil.readJsonToBean(file1, DataMetadata.class);
+                    DataMetadata.Meta meta = dataMetadata.getMeta();
+                    DataDto.DataContent dataContent = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
+                    return dataContent;
+                }).collect(Collectors.toList());
+
+        objectDataDto.setService(serviceContents);
+        objectDataDto.setRole(roleContentList);
+        objectDataDto.setData(dataContents);
+        return objectDataDto;
+    }
+
+    /**
+     * 数据转换,将FlowDataMetadata转成FlowDataDto
+     *
+     * @return
+     */
+    public static Map<String, ObjectDataDto> transformFlowDataMetadataToDto(String rootPath, String projectName, Map<String, ObjectDataMetadata> maps) {
+        Map<String, ObjectDataDto> results = new HashMap<>();
+        for (String key : maps.keySet()) {
+            ObjectDataMetadata flowDataMetadata = maps.get(key);
+            results.put(key, transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
+        }
+        return results;
+    }
+
+
+    /**
+     * 数据转换,将FlowDataDto转成FlowDataMetadata
+     *
+     * @return
+     */
+    public static Map<String, ObjectDataMetadata> transformFlowDataDtoToMetadata(Map<String, ObjectDataDto> map) {
+        Map<String, ObjectDataMetadata> saveMap = new HashMap<>();
+        for (String key : map.keySet()) {
+            ObjectDataDto objectDataDto = map.get(key);
+            saveMap.put(key, transformFlowDataDtoToMetadata(objectDataDto));
+        }
+        return saveMap;
+    }
+
+    private static ObjectDataMetadata transformFlowDataDtoToMetadata(ObjectDataDto objectDataDto) {
+        List<ObjectDataMetadata.Service> code1 = objectDataDto.getService().stream().map(serviceContent -> {
+            return BeanUtil.copyProperties(serviceContent, ObjectDataMetadata.Service.class);
+        }).collect(Collectors.toList());
+        List<String> code2 = objectDataDto.getData().stream().map(DataDto.DataContent::getCode).collect(Collectors.toList());
+        List<String> code3 = objectDataDto.getRole().stream().map(RoleDto.RoleContent::getCode).collect(Collectors.toList());
+        ObjectDataMetadata save = new ObjectDataMetadata();
+        save.setService(code1);
+        save.setData(code2);
+        save.setRole(code3);
+        return save;
+    }
+
+    private static Map<String, ObjectDataMetadata> delObjectData(Map<String, ObjectDataMetadata> flowDataMetadataMap, String code) {
         for (String key : flowDataMetadataMap.keySet()) {
-            FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+            ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
             delObjectData(flowDataMetadata, code);
         }
         return flowDataMetadataMap;
     }
 
-    private static FlowDataMetadata delObjectData(FlowDataMetadata flowDataMetadata, String code) {
+    private static ObjectDataMetadata delObjectData(ObjectDataMetadata flowDataMetadata, String code) {
         if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
             List<String> newData = flowDataMetadata.getData().stream().filter(data -> !code.equals(data)).toList();
             flowDataMetadata.setData(newData);
@@ -175,14 +277,13 @@ public class ObjectDataUtil {
             List<String> newRole = flowDataMetadata.getRole().stream().filter(role -> !code.equals(role)).toList();
             flowDataMetadata.setRole(newRole);
         } else if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-            List<FlowDataMetadata.Service> newService = flowDataMetadata.getService().stream().filter(service -> !code.equals(service.getCode())).toList();
+            List<ObjectDataMetadata.Service> newService = flowDataMetadata.getService().stream().filter(service -> !code.equals(service.getCode())).toList();
             flowDataMetadata.setService(newService);
         }
         return flowDataMetadata;
     }
 
-
-    private static ObjectReferenceVo findReference(FlowDataMetadata flowDataMetadata, String objectCode, String mainBizObject, String code, String name) {
+    private static ObjectReferenceVo findReference(ObjectDataMetadata flowDataMetadata, String objectCode, String mainBizObject, String code, String name) {
         if (ObjectUtil.isEmpty(flowDataMetadata)) {
             return null;
         }
@@ -209,14 +310,14 @@ public class ObjectDataUtil {
         String text = FileUtil.readString(unit, CharsetUtil.CHARSET_UTF_8);
         SceneUnitMetadata unitMetadata = JSON.parseObject(text, SceneUnitMetadata.class);
         SceneUnitMetadata.Reference reference = unitMetadata.getReference();
-        FlowDataMetadata objectData = reference.getObjectData();
+        ObjectDataMetadata objectData = reference.getObjectData();
         if (ObjectUtil.isEmpty(objectData)) {
-            objectData = new FlowDataMetadata();
+            objectData = new ObjectDataMetadata();
             reference.setObjectData(objectData);
         }
         for (String code : objectCodes) {
             if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
-                FlowDataMetadata.Service s1 = new FlowDataMetadata.Service(code, serviceType);
+                ObjectDataMetadata.Service s1 = new ObjectDataMetadata.Service(code, serviceType);
                 reference.getObjectData().getService().add(s1);
             } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
                 reference.getObjectData().getData().add(code);

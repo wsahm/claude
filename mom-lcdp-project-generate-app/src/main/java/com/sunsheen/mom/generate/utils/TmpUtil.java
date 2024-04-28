@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.utils;
 
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -27,7 +27,7 @@ public class TmpUtil {
     }
 
 
-    public static void copyObjectToTmp(String rootPath, String projectName, FlowDataMetadata flowDataMetadata) {
+    public static void copyObjectToTmp(String rootPath, String projectName, ObjectDataMetadata flowDataMetadata) {
         String objectDir = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR).toString();
         Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName, ProjectConstants.OBJECT_DIR);
         FileUtil.mkdir(tmpObjectDir);

@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
-import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
 import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -55,7 +55,7 @@ public class SceneDto {
         private Map<String, Object> preScene;
 
         @Schema(title = "数据对象", description = "key为具体的节点的物质编码")
-        private Map<String, FlowDataDto> flowData;
+        private Map<String, ObjectDataDto> flowData;
 
         @Schema(title = "主业务域")
         private Map<String, Object> mainBizDomain;
@@ -68,6 +68,9 @@ public class SceneDto {
 
         @Schema(title = "主业务对象")
         private Map<String, Object> mainBizObject;
+
+        @Schema(title = "对象数据")
+        private ObjectDataDto objectData;
     }
 
 }

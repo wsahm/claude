@@ -16,7 +16,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.*;
 import com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.object.FlowDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -104,8 +104,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
             // 组装source
             SceneUnitMetadata.Source source = unit.getSource();
-            source.setFlow(TransformUtil.transformDtoFlowToMetadataFlow(sceneUnit.getFlow()));
-            source.setFlowData(TransformUtil.flowDataTransformDtoToMetadata(sceneUnit.getFlowData()));
+            source.setFlow(TransformUtil.transformFlowDtoToMetadata(sceneUnit.getFlow()));
+            source.setFlowData(ObjectDataUtil.transformFlowDataDtoToMetadata(sceneUnit.getFlowData()));
             source.setMainBizObject(sceneUnit.getMainBizObject());
             // 修改子集数据
             updSubObjectData(projectName, source.getFlowData());
@@ -139,10 +139,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         SceneUnitMetadata unitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
         SceneUnitDto.SceneUnitContent unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.SceneUnitContent.class);
         SceneUnitMetadata.Source source = unitMetadata.getSource();
-        unitDto.setFlow(TransformUtil.transformMetadataFlowToDtoFlow(source.getFlow()));
+        unitDto.setFlow(TransformUtil.transformFlowMetadataToDto(source.getFlow()));
         unitDto.setMainBizObject(source.getMainBizObject());
         unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
-        unitDto.setFlowData(TransformUtil.flowDataTransformMetadataToDto(rootPath, projectName, source.getFlowData()));
+        unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(rootPath, projectName, source.getFlowData()));
+
+        Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + ProjectConstants.SUFFIX_SCEN_INFO);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
+        ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code)).orElse(new ObjectDataMetadata());
+        unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
         return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
     }
 
@@ -225,13 +230,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     }
 
-    private void updSubObjectData(String projectName, Map<String, FlowDataMetadata> flowDataMetadataMap) {
+    private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
         if (CollUtil.isEmpty(flowDataMetadataMap)) {
             return;
         }
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : flowDataMetadataMap.keySet()) {
-            FlowDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+            ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
             if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
                 // 更改场景单元
                 String unit = OmlUtil.findBelong(rootPath, projectName, key);
@@ -262,16 +267,16 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     }
 
     private void sendTask(String projectName, SceneUnitMetadata.Source source) {
-        List<FlowDataMetadata.Service> services = Optional.ofNullable(source.getFlowData()).map(stringFlowDataMetadataMap -> {
-            List<FlowDataMetadata.Service> s1 = new ArrayList<>();
-            for (FlowDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
+        List<ObjectDataMetadata.Service> services = Optional.ofNullable(source.getFlowData()).map(stringFlowDataMetadataMap -> {
+            List<ObjectDataMetadata.Service> s1 = new ArrayList<>();
+            for (ObjectDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
                 s1.addAll(flowDataMetadata.getService());
             }
             return s1;
         }).orElse(new ArrayList<>());
 
         List<TaskDto> taskDtos = new ArrayList<>();
-        for (FlowDataMetadata.Service service : services) {
+        for (ObjectDataMetadata.Service service : services) {
             TaskDto taskDto = new TaskDto();
             taskDto.setId(service.getCode());
             taskDto.setTitle(service.getCode());
