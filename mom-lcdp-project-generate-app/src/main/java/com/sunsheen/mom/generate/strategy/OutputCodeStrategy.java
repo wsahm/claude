@@ -3,17 +3,15 @@
  */
 package com.sunsheen.mom.generate.strategy;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
+import org.springframework.util.MultiValueMap;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import org.springframework.util.MultiValueMap;
-
-import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
-
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 
 /**
  * @author zhengfan

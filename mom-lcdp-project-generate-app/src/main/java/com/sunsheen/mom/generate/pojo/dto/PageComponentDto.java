@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto;
 
-import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

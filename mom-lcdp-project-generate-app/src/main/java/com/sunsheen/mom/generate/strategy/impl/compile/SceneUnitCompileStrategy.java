@@ -1,10 +1,10 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.springframework.stereotype.Service;
 

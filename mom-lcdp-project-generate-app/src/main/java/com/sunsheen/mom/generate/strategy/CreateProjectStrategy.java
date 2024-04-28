@@ -9,13 +9,13 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.utils.FileUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
@@ -124,14 +124,14 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
     default void buildSystemJson(String rootPath, String projectName) {
         String systemPath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER).toString();
         List<String> systemFiles = FileUtil.listFileNames(systemPath);
-        List<com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta> result = new ArrayList<>();
+        List<com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Meta> result = new ArrayList<>();
         for (String code : systemFiles) {
             if (ProjectConstants.SYSTEM_JSON.equals(code)) {
                 continue;
             }
             PageMetadata pageMetadata = FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
             String name = pageMetadata.getMeta().getName();
-            com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta meta = new com.sunsheen.mom.generate.pojo.metadata.base.BaseMetadata.Meta();
+            com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Meta meta = new com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Meta();
             meta.setCode(code);
             meta.setName(name);
             result.add(meta);

@@ -4,11 +4,11 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.metadata.*;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -62,7 +62,6 @@ public class ProjectUtil {
         }
         return newFlowCode;
     }
-
 
 
     /**

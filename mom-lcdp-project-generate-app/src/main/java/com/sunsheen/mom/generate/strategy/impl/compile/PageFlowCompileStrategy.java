@@ -4,11 +4,11 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.springframework.stereotype.Service;
 

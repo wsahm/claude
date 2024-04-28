@@ -4,13 +4,13 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.pojo.metadata.JsMethodMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
-import com.sunsheen.mom.generate.pojo.metadata.JsMethodMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 
 import java.io.File;
 import java.nio.file.Paths;

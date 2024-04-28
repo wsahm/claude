@@ -1,10 +1,9 @@
 package com.sunsheen.mom.common.pojo.metadata.object;
 
-import java.util.List;
-
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * 对象->服务实体
@@ -16,11 +15,6 @@ public class ServiceMetadata extends BaseMetadata<ServiceMetadata.Meta, BaseMeta
 
     @Data
     public static class Meta extends BaseMetadata.Meta {
-
-        /**
-         * 接口类型,(in/out)
-         */
-        private String type;
     }
 
     @Data

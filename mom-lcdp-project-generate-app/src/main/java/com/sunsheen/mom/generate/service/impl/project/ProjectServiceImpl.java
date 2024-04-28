@@ -15,6 +15,9 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.IamApi;
@@ -28,10 +31,6 @@ import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.PageMetadata.Source;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -303,7 +302,7 @@ public class ProjectServiceImpl implements ProjectService {
             pageMetadata = JSON.parseObject(content, PageMetadata.class);// JSONUtil.toBean(content,
             // PageMetadata.class);
             // 页面本身数据
-            Source pageSource = pageMetadata.getSource();
+            PageMetadata.Source pageSource = pageMetadata.getSource();
             if (pageSource == null) {
                 continue;
             }

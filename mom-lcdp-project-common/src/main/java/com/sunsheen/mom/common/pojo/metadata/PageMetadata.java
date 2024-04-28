@@ -1,14 +1,13 @@
 package com.sunsheen.mom.common.pojo.metadata;
 
-import java.util.List;
-import java.util.Map;
-
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.FlowDataMetadata;
-
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import lombok.Data;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 页面文件格式定义
@@ -23,7 +22,7 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
         /**
          * 对象数据
          */
-        private FlowDataMetadata objectData;
+        private ObjectDataMetadata objectData;
     }
 
     @Data

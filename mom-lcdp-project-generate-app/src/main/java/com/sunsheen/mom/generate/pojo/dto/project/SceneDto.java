@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
+import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
-import com.sunsheen.mom.generate.pojo.metadata.SceneFlowMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;

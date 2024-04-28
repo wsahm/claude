@@ -4,9 +4,9 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
-import com.sunsheen.mom.generate.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
@@ -22,7 +22,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 
     @Override
-    public TreeViewDto view(String rootPath,String projectName, String nodeCode) {
+    public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
         OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> ref = oml.getReference();
         File file = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();

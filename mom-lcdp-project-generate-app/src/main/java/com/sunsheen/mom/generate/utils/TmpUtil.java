@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.utils;
 
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.metadata.object.ObjectDataMetadata;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -32,7 +32,7 @@ public class TmpUtil {
         Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName, ProjectConstants.OBJECT_DIR);
         FileUtil.mkdir(tmpObjectDir);
         if (flowDataMetadata == null) {
-        	return ;
+            return;
         }
         flowDataMetadata.getData().forEach(s -> {
             String fileName = s + ProjectConstants.SUFFIX_DATA_INFO;

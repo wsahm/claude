@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.metadata.object;
+package com.sunsheen.mom.common.pojo.metadata.object;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
