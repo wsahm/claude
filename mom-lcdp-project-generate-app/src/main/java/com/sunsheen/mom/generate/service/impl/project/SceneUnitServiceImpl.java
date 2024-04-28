@@ -136,8 +136,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful get(String projectName, String code) {
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
-        String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        SceneUnitMetadata unitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
+        SceneUnitMetadata unitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
         SceneUnitDto.SceneUnitContent unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.SceneUnitContent.class);
         SceneUnitMetadata.Source source = unitMetadata.getSource();
         unitDto.setFlow(TransformUtil.transformMetadataFlowToDtoFlow(source.getFlow()));

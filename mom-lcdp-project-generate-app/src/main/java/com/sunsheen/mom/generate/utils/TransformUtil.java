@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.utils;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
-import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.FlowDataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
@@ -107,7 +107,7 @@ public class TransformUtil {
             File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, s + ProjectConstants.SUFFIX_DATA_INFO).toFile();
             return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
         }).map(s -> {
-            DataMetadata dataMetadata = com.alibaba.fastjson2.JSON.parseObject(s, DataMetadata.class);
+            DataMetadata dataMetadata = JSON.parseObject(s, DataMetadata.class);
             DataDto.DataContent dataDto = BeanUtil.copyProperties(dataMetadata.getMeta(), DataDto.DataContent.class);
             List<DataDto.Attribute> attributes = BeanUtil.copyToList(dataMetadata.getSource().getAttribute(), DataDto.Attribute.class);
             dataDto.setAttributes(attributes);
@@ -118,7 +118,7 @@ public class TransformUtil {
             File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, s + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
             return FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
         }).map(s -> {
-            RoleMetadata roleMetadata = com.alibaba.fastjson2.JSON.parseObject(s, RoleMetadata.class);
+            RoleMetadata roleMetadata = JSON.parseObject(s, RoleMetadata.class);
             RoleDto.RoleContent dataDto = BeanUtil.copyProperties(roleMetadata.getMeta(), RoleDto.RoleContent.class);
             return dataDto;
         }).collect(Collectors.toList()));
@@ -126,8 +126,7 @@ public class TransformUtil {
         flowDataDto.setService(flowDataMetadata.getService().stream().map(service -> {
             String c = service.getCode();
             File f = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, c + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
-            String text = FileUtil.readString(f, CharsetUtil.CHARSET_UTF_8);
-            ServiceMetadata serviceMetadata = JSON.parseObject(text, ServiceMetadata.class);
+            ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(f, ServiceMetadata.class);
             ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(serviceMetadata.getMeta(), ServiceDto.ServiceContent.class);
             List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(serviceMetadata.getSource().getAttribute(), ServiceDto.Attribute.class);
             serviceContent.setType(service.getType());
