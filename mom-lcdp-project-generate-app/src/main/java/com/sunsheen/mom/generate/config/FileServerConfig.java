@@ -86,6 +86,12 @@ public class FileServerConfig implements WebMvcConfigurer {
         String endpointHost = globalProperties.getFileServer().getEndpointHost();
         if (StrUtil.isEmpty(endpointHost)) {
             StringBuffer url = new StringBuffer();
+            String gatewayUrl = globalProperties.getGateway().getUrl();
+            if (CharSequenceUtil.isNotEmpty(gatewayUrl)) {
+            	String result = gatewayUrl + serverProperties.getServlet().getContextPath() + "/" + ProjectConstants.FILE_SERVER_CONTEXT + "/";
+            	globalProperties.getFileServer().setEndpointHost(result);
+            	return ;
+            }
             url.append("http").append("://").append(NetUtil.getLocalhostStr()).append(":").append(serverProperties.getPort())
                     .append(serverProperties.getServlet().getContextPath()).append("/")
                     .append(ProjectConstants.FILE_SERVER_CONTEXT).append("/");
