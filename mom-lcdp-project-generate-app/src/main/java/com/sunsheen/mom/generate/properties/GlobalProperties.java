@@ -64,28 +64,6 @@ public class GlobalProperties {
 
     @Data
     public static class FileServerProperties {
-
-        /**
-         * 文件服务器,上下问路径地址
-         */
-        public final static String FILE_SERVER_CONTEXT = "file";
-
-        /**
-         * 文件桶
-         */
-        public final static String BUCKET = "bucket";
-        /**
-         * 文件桶下文件夹名
-         */
-        public static final String BUCKET_DEFAULT = "default";
-        /**
-         * 默认图标库所在位置
-         */
-        public static final String ICON_DEFAULT = BUCKET + File.separator + BUCKET_DEFAULT;
-        /**
-         * 默认图标名
-         */
-        public static final String DEFAULT_ICON_NAME = "default";
         /**
          * 端点主机
          */
@@ -113,6 +91,17 @@ public class GlobalProperties {
             if (StrUtil.isEmpty(storePath)) {
                 throw new NullPointerException("StorePath is null");
             }
+            String path = getStorePath();
+            File file = Paths.get(path, storePath).toFile();
+            if (!file.exists() || !file.isDirectory()) {
+                if (file.mkdirs()) {
+                    logger.info(storePath + " folder created successfully");
+                }
+            }
+            return file.getPath().concat(File.separator);
+        }
+
+        public String getStorePath() {
             String path;
             if (SystemUtil.getOsInfo().isMac()) {
                 path = macPath;
@@ -123,12 +112,10 @@ public class GlobalProperties {
             } else {
                 throw new AssertionError("Platform not found !");
             }
-
             if (StrUtil.isEmpty(path)) {
                 throw new NullPointerException("Path is null");
             }
-            File file = Paths.get(path, storePath).toFile();
-
+            File file = Paths.get(path).toFile();
             if (!file.exists() || !file.isDirectory()) {
                 if (file.mkdirs()) {
                     logger.info("Temporary folder created successfully");

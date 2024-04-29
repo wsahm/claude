@@ -5,59 +5,86 @@ import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.service.FileServerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Map;
+import java.io.*;
 
 @Tag(name = "文件管理服务")
 @RestController
 @RequestMapping("file")
 @CheckHealth
 public class FileController {
-	private final Logger logger = LoggerFactory.getLogger(FileController.class);
 
-	private FileServerService fileServerService;
+    private FileServerService fileServerService;
 
-	public FileController(FileServerService fileServerService) {
-		this.fileServerService = fileServerService;
-	}
+    private HttpServletResponse httpServletResponse;
 
-	@Operation(summary = "图片上传接口,传入一个文件得到一个“filekey”用于下载")
-	@PostMapping("/upload")
-	public Restful upload(@RequestParam("file") MultipartFile file) {
-		try {
-			Map<String, Object> map = fileServerService.upload(file);
-			if (map == null) {
-				return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件为空").build();
-			}
-			return Restful.builder().msg("上传文件成功").data(map).build();
-		} catch (Exception ex) {
-			logger.error("上传文件出错", ex);
-			return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件出错").build();
-		}
-	}
+    public FileController(FileServerService fileServerService, HttpServletResponse httpServletResponse) {
+        this.fileServerService = fileServerService;
+        this.httpServletResponse = httpServletResponse;
+    }
 
-	@Operation(summary = "根据fileKey获取文件url,通过上面的方法得到的filekey访问得到一个filerl，通过这个url下载(访问)文件")
-	@GetMapping("/url/{fileKey}")
-	public Restful getFileByFileKey(@PathVariable("fileKey") String fileKey,
-			@RequestParam(value = "context", required = false) String context) {
-		Map<String, Object> map = fileServerService.getFileByFileKey(fileKey, context);
-		if (map == null) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey为空").build();
-		}
-		if (!map.containsKey("timestamp")) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey不存在").build();
-		}
-		return Restful.builder().msg("获取文件Url成功").data(map).build();
-	}
+    @Operation(summary = "图片上传接口,传入一个文件得到一个“filekey”用于下载")
+    @PostMapping("/upload/{bucket}")
+    public Restful upload(@PathVariable("bucket") String bucket, @RequestParam("file") MultipartFile file) {
+        return fileServerService.upload(bucket, file);
+    }
 
-	@Operation(summary = "获取默认图标库")
-	@GetMapping("/url/default")
-	public Restful getDefaultFile(@RequestParam(value = "context", required = false) String context) {
+    @Operation(summary = "根据fileKey获取文件url,通过上面的方法得到的filekey访问得到一个fileUrl，通过这个url下载(访问)文件")
+    @GetMapping("/url/{bucket}/{fileKey}")
+    public Restful getFileByFileKey(@PathVariable("bucket") String bucket, @PathVariable("fileKey") String fileKey) {
+        return fileServerService.getFileByFileKey(bucket, fileKey);
+    }
 
-		return fileServerService.getDefaultFiles(context);
-	}
+    @Operation(summary = "项目内的图片上传接口,传入一个文件得到一个“filekey”用于下载")
+    @PostMapping("/upload/{projectName}/{bucket}")
+    public Restful upload(@PathVariable("projectName") String projectName, @PathVariable("bucket") String bucket,
+                          @RequestParam("file") MultipartFile file) {
+        return fileServerService.upload(projectName, bucket, file);
+    }
+
+    @Operation(summary = "项目内的图片管理根据fileKey获取文件url,通过上面的方法得到的filekey访问得到一个filerl，通过这个url下载(访问)文件")
+    @GetMapping("/url/{projectName}/{bucket}/{fileKey}")
+    public Restful getFileByFileKey(@PathVariable("projectName") String projectName, @PathVariable("bucket") String bucket,
+                                    @PathVariable("fileKey") String fileKey) {
+        return fileServerService.getFileByFileKey(projectName, bucket, fileKey);
+    }
+
+    @Operation(summary = "获取项目内文件内容")
+    @GetMapping("/{projectName}/{bucket}/{fileKey}")
+    public void getProjectFileContent(@PathVariable("projectName") String projectName, @PathVariable("bucket") String bucket,
+                                      @PathVariable("fileKey") String fileKey) {
+        Restful<File> file = fileServerService.getProjectFileContent(projectName, bucket, fileKey);
+        // 创建文件资源
+        Resource resource = new FileSystemResource(file.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileKey);
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+
+        try {
+            InputStream inputStream = new FileInputStream(file.getData());
+            OutputStream outputStream = httpServletResponse.getOutputStream();
+            byte[] bytes = new byte[inputStream.available()];
+            inputStream.read(bytes);
+            outputStream.write(bytes);
+            outputStream.flush();
+            outputStream.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Operation(summary = "获取默认图标库")
+    @GetMapping("/url/default")
+    public Restful getDefaultFile(@RequestParam(value = "context", required = false) String context) {
+
+        return fileServerService.getDefaultFiles(context);
+    }
 }

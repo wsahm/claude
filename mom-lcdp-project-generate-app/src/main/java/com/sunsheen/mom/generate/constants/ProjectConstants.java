@@ -258,6 +258,11 @@ public class ProjectConstants {
     public static final String DOMAIN_FILENAME = "domain.domn.info";
 
     /**
+     * 存放项目中所需要的图片文件目录
+     */
+    public static final String IMAGE = "image";
+
+    /**
      * 域文件在项目中的相对地址
      */
     public static final String DOMAIN_BIZ_PARENT_FOLDER_PATH = Paths.get(BIZ_PARENT_FOLDER, DOMAIN_FILENAME).toString();
@@ -335,7 +340,7 @@ public class ProjectConstants {
      * 前端存储信息，如：登录页面、主页面、展示方式等等
      */
     public static final String DOT_WEB = ".web";
-    
+
     public static final String DOT_LOG = ".log";
 
     /**
@@ -437,5 +442,26 @@ public class ProjectConstants {
      * 任务面板-系统的系统名字
      */
     public static final String APP_NAME_TASK_PANEL = "TASK-PANEL";
+
+    /**
+     * 文件桶
+     */
+    public final static String BUCKET = "bucket";
+    /**
+     * 文件服务器,上下问路径地址
+     */
+    public final static String FILE_SERVER_CONTEXT = "file";
+    /**
+     * 文件桶下文件夹名
+     */
+    public static final String BUCKET_DEFAULT = "default";
+    /**
+     * 默认图标库所在位置
+     */
+    public static final String ICON_DEFAULT = ProjectConstants.BUCKET + File.separator + BUCKET_DEFAULT;
+    /**
+     * 默认图标名
+     */
+    public static final String DEFAULT_ICON_NAME = "default";
 
 }

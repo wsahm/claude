@@ -27,7 +27,7 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
     @Override
     public String getCode(String... params) {
         if (params.length != 2) {
-            throw new IllegalArgumentException("参数数量为2个,第一次参数是父节点的fullPath,第二个参数是主业务对象的物质编码.");
+            throw new IllegalArgumentException("参数数量为2个,第一次参数是父级物质编码,第二个参数是主业务对象的物质编码.");
         }
         String fullPath = params[0];
         String bizCode = params[1];
@@ -35,6 +35,24 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
         sb.append(twoCode(fullPath)).append(".");
         sb.append(threeCode(bizCode)).append(".");
         sb.append(fourCode());
+        return sb.toString();
+    }
+
+
+    /**
+     * 更新场景单元的物质编码
+     *
+     * @param oldCode 原始的物质编码
+     * @param params  params[0] 主业务域,params[1]主业务对象
+     * @return
+     */
+    @Override
+    public String update(String oldCode, String... params) {
+        StringBuilder sb = new StringBuilder(oneCode()).append(".");
+        sb.append(twoCode(params[0])).append(".");
+        sb.append(threeCode(ProjectConstants.OBJECT_CODE_PREFIX_DX +
+                "." + params[0].substring(32, 38))).append(".");
+        sb.append(oldCode.substring(oldCode.lastIndexOf(".") + 1));
         return sb.toString();
     }
 

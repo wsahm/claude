@@ -82,6 +82,20 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         return writeString(text, path.toFile(), CharsetUtil.CHARSET_UTF_8);
     }
 
+    /**
+     * 将实体以json序列化成String后写入文件，覆盖模式
+     *
+     * @param t    实体内容
+     * @param path 文件地址
+     * @param <T>
+     * @return
+     * @throws IORuntimeException
+     */
+    public static <T> File writeString(T t, String path) throws IORuntimeException {
+        String text = JSONUtil.toJsonStr(t);
+        return writeString(text, new File(path), CharsetUtil.CHARSET_UTF_8);
+    }
+
     public static File[] ls(Path path) {
         return ls(path.toString());
     }

@@ -14,7 +14,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 
@@ -34,11 +36,12 @@ public class FileServerConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/" + globalProperties.getFileServer().FILE_SERVER_CONTEXT + "/**").addResourceLocations("file:" + globalProperties.getFileServer().getStorePath(globalProperties.getFileServer().BUCKET));
+        registry.addResourceHandler("/" + ProjectConstants.FILE_SERVER_CONTEXT + "/**")
+                .addResourceLocations("file:" + globalProperties.getFileServer().getStorePath());
     }
 
     @PostConstruct
-    public void initDefaultIconLibarary() throws IOException {
+    public void initDefaultIconLibrary() throws IOException {
         // 类路径下图标库说明文件，存储图标文件名列表
         InputStream in = ResourceUtil.getStream(ProjectConstants.ICON_LIBRARY_DESCRIPTION_PATH);
         // 读取后自动关闭
@@ -59,7 +62,7 @@ public class FileServerConfig implements WebMvcConfigurer {
             // 去除空格等
             iconName = iconName.trim();
             // 图标在磁盘上的实际地址
-            File iconFile = Paths.get(iconLibraryPath, globalProperties.getFileServer().ICON_DEFAULT, iconName).toFile();
+            File iconFile = Paths.get(iconLibraryPath, ProjectConstants.ICON_DEFAULT, iconName).toFile();
             if (iconFile.exists()) {
                 // 存在跳过，不覆盖，节省性能
                 continue;
@@ -69,16 +72,13 @@ public class FileServerConfig implements WebMvcConfigurer {
             }
         }
 
-
         //添加文件系统端点
         String endpointHost = globalProperties.getFileServer().getEndpointHost();
         if (StrUtil.isEmpty(endpointHost)) {
             StringBuffer url = new StringBuffer();
-            if (StrUtil.isEmpty(endpointHost)) {
-                url.append("http").append("://").append(NetUtil.getLocalhostStr()).append(":").append(serverProperties.getPort()).append(serverProperties.getServlet().getContextPath()).append("/").append(globalProperties.getFileServer().FILE_SERVER_CONTEXT).append("/");
-            } else {
-                url.append(endpointHost);
-            }
+            url.append("http").append("://").append(NetUtil.getLocalhostStr()).append(":").append(serverProperties.getPort())
+                    .append(serverProperties.getServlet().getContextPath()).append("/")
+                    .append(ProjectConstants.FILE_SERVER_CONTEXT).append("/");
             String endpointHostUrl = url.toString();
             if (!endpointHostUrl.endsWith("/")) {
                 endpointHostUrl.concat("/");

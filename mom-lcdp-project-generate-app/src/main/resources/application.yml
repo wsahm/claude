@@ -54,8 +54,8 @@ mom:
   project:
     root-path: ${mom.base-path}/mom_project_workspace
   file-server:
-    mac-path: ${mom.base-path}/mom_project_workspace/icon
-    linux-path: ${mom.base-path}/file_workspace/icon
+    mac-path: ${mom.base-path}/mom_project_workspace/mom_file
+    linux-path: ${mom.base-path}/file_workspace/mom_file
     windows-path: ${mom.base-path}\\work\\icon\\
     ##获取文件地址信息配置,如果不配置,会自动获取,但是自动获取有可能不正确
     #endpoint-host: http://127.0.0.1:8081/mom-generate/file/

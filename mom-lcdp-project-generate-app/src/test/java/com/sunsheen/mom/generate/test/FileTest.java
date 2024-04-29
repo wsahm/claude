@@ -1,22 +1,20 @@
 package com.sunsheen.mom.generate.test;
 
+import cn.hutool.core.io.FileUtil;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
-
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-
-import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.strategy.CompileStrategy;
-
-import cn.hutool.core.io.FileUtil;
 
 /**
  * @author wutengda
