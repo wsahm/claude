@@ -21,10 +21,10 @@ import jakarta.annotation.PostConstruct;
  */
 @Configuration
 @ConditionalOnProperty(prefix = "mom", name = "memory", havingValue = BaseSourceConstants.DISK, matchIfMissing = true)
-public class FileConfig {
+public class DiskStorageConfig {
 	private final String uploadPath;
 	
-	public FileConfig(MomBaseSourceProperties momBaseSourceProperties) {
+	public DiskStorageConfig(MomBaseSourceProperties momBaseSourceProperties) {
 		this.uploadPath = momBaseSourceProperties.getUploadPath();
 	}
 

@@ -10,7 +10,7 @@ import java.util.List;
  * @author zhengfan
  * @date 2024年4月28日
  */
-public interface MemoryService {
+public interface StorageService {
 	void uploadFile(String bucketName, String objectName, InputStream inputStream);
 	
 	InputStream getObject(String bucketName, String objectName);

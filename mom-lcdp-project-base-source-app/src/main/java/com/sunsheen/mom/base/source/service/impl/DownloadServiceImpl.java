@@ -51,7 +51,7 @@ import com.sunsheen.mom.base.source.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceMetadata;
 import com.sunsheen.mom.base.source.service.DownLoadService;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -81,7 +81,7 @@ public class DownloadServiceImpl implements DownLoadService {
 	@Autowired
 	private CompMapper compMapper;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 
 	/**

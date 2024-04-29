@@ -22,10 +22,6 @@ public class CommonParameterCfg {
     private String account;
     @Value ("${gitAdmin.passwd}")
     private String passwd;
-    @Value ("${space.temp.downpath}")
-    private String downTmpPath;
-    @Value ("${space.temp.analysispath}")
-    private String analysisTmpPath;
     /**********************websocket**************************/
     @Value ("${websocket.prefix}")
     private String websocketPrefix;

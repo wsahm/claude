@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.service.impl.memory.MinioMemoryServiceImpl;
+import com.sunsheen.mom.base.source.service.impl.storage.MinioStorageServiceImpl;
 
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
@@ -14,10 +14,10 @@ import lombok.Data;
 @Data
 @Component
 @ConditionalOnProperty(prefix = "mom", name = "memory", havingValue = BaseSourceConstants.MINIO)
-public class MinIoClientConfig {
+public class MinIoStorageConfig {
 
 	@Autowired
-	private MinioMemoryServiceImpl minIOUtils;
+	private MinioStorageServiceImpl minIOUtils;
 
 	@PostConstruct
 	public void init() {

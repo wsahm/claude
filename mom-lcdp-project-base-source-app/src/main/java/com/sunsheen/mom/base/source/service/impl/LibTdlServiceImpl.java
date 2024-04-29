@@ -20,7 +20,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
 import com.sunsheen.mom.base.source.service.LibTdlService;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.text.CharSequenceUtil;
@@ -38,7 +38,7 @@ public class LibTdlServiceImpl implements LibTdlService {
 	private LibTdlMapper libTdlMapper;
 	
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	private final MomBaseSourceProperties momBaseSourceProperties;
 

@@ -24,7 +24,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
@@ -50,7 +50,7 @@ public class ObjRoleStrategyImpl implements ComponentStrategy<ObjRole> {
 	private ObjectLibMapper objectLibMapper;
 
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 
 	@Override

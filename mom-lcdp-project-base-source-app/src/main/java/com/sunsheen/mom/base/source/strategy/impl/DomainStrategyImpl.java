@@ -27,7 +27,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -53,7 +53,7 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
 	@Autowired
 	private TmpMapper tmpMapper;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<Domain> datas,

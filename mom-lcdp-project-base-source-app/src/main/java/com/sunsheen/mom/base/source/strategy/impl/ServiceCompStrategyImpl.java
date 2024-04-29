@@ -11,10 +11,8 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionStatus;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
@@ -26,7 +24,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.ServiceCompMetadata;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 
@@ -42,16 +40,13 @@ import cn.hutool.json.JSONUtil;
 public class ServiceCompStrategyImpl implements ComponentStrategy<CompServ> {
 
 	@Autowired
-	private CommonParameterCfg parameterCfg;
-
-	@Autowired
 	private CompMapper compMapper;
 
 	@Autowired
 	private TmpMapper tmpMapper;
 
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<CompServ> datas,
@@ -68,8 +63,7 @@ public class ServiceCompStrategyImpl implements ComponentStrategy<CompServ> {
 	}
 
 	private void inputServCompLib(Conflict conflict, String resType, String minioStorPath, List<CompServ> compServs,
-			List<RelEntity>... relsEntities)
-			throws Exception {
+			List<RelEntity>... relsEntities) throws Exception {
 		try {
 			List<RelEntity> busiBaseCompRels = relsEntities[0];
 			List<RelEntity> compServAndFlowRels = relsEntities[1];

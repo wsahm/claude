@@ -19,7 +19,7 @@ import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.utils.MD5;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
@@ -34,7 +34,7 @@ public class UserService {
     private UserMapper userMapper;
     
     @Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
     private static final Logger log= LoggerFactory.getLogger (UserService.class);
 

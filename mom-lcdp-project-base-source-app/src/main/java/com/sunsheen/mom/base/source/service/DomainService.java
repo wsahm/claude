@@ -54,7 +54,7 @@ public class DomainService {
 	// 事务的状态设置
 	private TransactionStatus transactionStatus;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	public void initMinioFile() throws Exception {
 		List<Domain> domains = domainMapper.getDomainDatas();

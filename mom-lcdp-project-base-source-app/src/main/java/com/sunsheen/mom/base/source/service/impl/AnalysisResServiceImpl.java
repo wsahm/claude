@@ -69,7 +69,7 @@ import com.sunsheen.mom.base.source.pojo.metadata.PageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.PageFlowCompMetadata;
 import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.service.AnalysisResService;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
@@ -126,7 +126,7 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 	private DefaultTransactionDefinition transactionDefinition;
 	private TransactionStatus transactionStatus;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	/**
 	 * 存储场景、场景单元、页面与其对应版本

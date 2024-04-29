@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.base.source.service.impl.memory;
+package com.sunsheen.mom.base.source.service.impl.storage;
 
 import java.io.File;
 import java.io.InputStream;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
@@ -24,10 +24,10 @@ import cn.hutool.core.io.IoUtil;
  */
 @Service
 @ConditionalOnProperty(prefix = "mom", name = "memory", havingValue = BaseSourceConstants.DISK, matchIfMissing = true)
-public class DiskMemoryServiceImpl implements MemoryService {
+public class DiskStorageServiceImpl implements StorageService {
 	private String uploadPath;
 
-	public DiskMemoryServiceImpl(MomBaseSourceProperties momBaseSourceProperties) {
+	public DiskStorageServiceImpl(MomBaseSourceProperties momBaseSourceProperties) {
 		uploadPath = momBaseSourceProperties.getUploadPath();
 	}
 

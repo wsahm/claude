@@ -30,7 +30,7 @@ import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompViewTool;
 import com.sunsheen.mom.base.source.pojo.metadata.PageFlowCompMetadata;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 
@@ -57,7 +57,7 @@ public class PageLogicCompStrategyImpl implements ComponentStrategy<CompPagelogi
 	private TmpMapper tmpMapper;
 
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<CompPagelogic> datas,

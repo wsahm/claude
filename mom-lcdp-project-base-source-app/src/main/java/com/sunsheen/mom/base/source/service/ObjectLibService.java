@@ -63,7 +63,7 @@ public class ObjectLibService {
 	// 事务的状态设置
 	private TransactionStatus transactionStatus;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	// 查询每个库的数量
 	public Result selectObjectLibCount() {

@@ -19,7 +19,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 
 import cn.hutool.core.io.FileUtil;
 
@@ -38,7 +38,7 @@ public interface ComponentStrategy<T> {
 	default File downLoad(String id, String fileName) {
 		TmpMapper tmpMapper = SpringContextUtil.getBean(TmpMapper.class);
 		MomBaseSourceProperties momBaseSourceProperties = SpringContextUtil.getBean(MomBaseSourceProperties.class);
-		MemoryService memoryService = SpringContextUtil.getBean(MemoryService.class);
+		StorageService memoryService = SpringContextUtil.getBean(StorageService.class);
 		try {
 			fileName = fileName.substring(0, fileName.indexOf("/"));
 			MomBrTbTmp momBrTbTmp = tmpMapper.selecTbTmpById(id);

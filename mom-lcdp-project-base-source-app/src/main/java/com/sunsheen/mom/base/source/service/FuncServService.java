@@ -64,7 +64,7 @@ public class FuncServService {
 	// 事务的状态设置
 	private TransactionStatus transactionStatus;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 
 	// 全部数量
 	public Result selectFuncServCount() {

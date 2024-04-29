@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.service.impl.memory;
+package com.sunsheen.mom.base.source.service.impl.storage;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -26,7 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.google.common.collect.Lists;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
-import com.sunsheen.mom.base.source.service.MemoryService;
+import com.sunsheen.mom.base.source.service.StorageService;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -102,7 +102,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @ConditionalOnProperty(prefix = "mom", name = "memory", havingValue = BaseSourceConstants.MINIO)
 @Slf4j
-public class MinioMemoryServiceImpl implements MemoryService {
+public class MinioStorageServiceImpl implements StorageService {
 	private static MinioClient minioClient;
 	private static MinioAdminClient minioAdminClient;
 	private String endpoint;
@@ -111,7 +111,7 @@ public class MinioMemoryServiceImpl implements MemoryService {
 
 	private static final String SEPARATOR = "/";
 
-	public MinioMemoryServiceImpl(MomBaseSourceProperties momBaseSourceProperties) {
+	public MinioStorageServiceImpl(MomBaseSourceProperties momBaseSourceProperties) {
 		this.endpoint = momBaseSourceProperties.getMinio().getUrl();
 		this.accessKey = momBaseSourceProperties.getMinio().getAccessKey();
 		this.secretKey = momBaseSourceProperties.getMinio().getSecretKey();

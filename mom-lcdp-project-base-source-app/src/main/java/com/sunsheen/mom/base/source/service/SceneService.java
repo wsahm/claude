@@ -109,7 +109,7 @@ public class SceneService {
 	@Resource
 	private ObjectMapper objectMapper;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 	@Resource
 	private DataSourceTransactionManager transactionManager;
 	private DefaultTransactionDefinition transactionDefinition;

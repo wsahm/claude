@@ -64,7 +64,7 @@ public class CompService {
 	@Autowired
 	private TmpMapper tmpMapper;
 	@Autowired
-	private MemoryService memoryService;
+	private StorageService memoryService;
 	
 	// 数据源事务管理器
 	@Resource
