@@ -4,6 +4,7 @@
 package com.sunsheen.mom.base.source.utils;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -21,6 +22,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
 import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
 import com.sunsheen.mom.base.source.pojo.entity.PrimaryObj;
+import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
@@ -38,6 +40,8 @@ import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.json.JSONUtil;
 import io.micrometer.common.util.StringUtils;
 
@@ -92,6 +96,36 @@ public class ConvertUtil {
 		return null;
 	}
 
+	public static RelEntity convertDataToRelEntity(String preId, String afterId, String type, String path) {
+		RelEntity preRel = new RelEntity();
+		preRel.setPreId(preId);
+		preRel.setAfterId(afterId);
+		preRel.setIsUpdw("N");
+		preRel.setCompType(type);
+		preRel.setRelStorePath(path);
+		preRel.setCreationDate(DateUtil.formatLocalDateTime(LocalDateTime.now()));
+		return preRel;
+	}
+
+	public static List<RelEntity> convertDataToRelEntities(List<String> values, String unitId, String type,
+			String path) {
+		List<RelEntity> result = new ArrayList<>();
+		if (CollUtil.isEmpty(values)) {
+			return result;
+		}
+		for (String data : values) {
+			RelEntity preRel = new RelEntity();
+			preRel.setPreId(unitId);
+			preRel.setAfterId(data);
+			preRel.setIsUpdw("N");
+			preRel.setCompType(type);
+			preRel.setRelStorePath(path);
+			preRel.setCreationDate(DateUtil.formatLocalDateTime(LocalDateTime.now()));
+			result.add(preRel);
+		}
+		return result;
+	}
+
 	public static Domain convertDomainMetadataToDomain(BaseMetadata baseMetadata) {
 		Domain domain = new Domain();
 		domain.setDomnName(baseMetadata.getMeta().getName());
@@ -132,7 +166,7 @@ public class ConvertUtil {
 		page.setPageStorePath(pageMetadata.getMeta().getCode() + "/" + pageMetadata.getMeta().getCode()
 				+ FileSuffixEnum.PAGE + FileEndEnum.INFO);
 		page.setCreatedBy(pageMetadata.getMeta().getCreator());
-		page.setCompPages1(pageMetadata.getComponent());
+		page.setCompPages(pageMetadata.getComponent());
 		if (pageMetadata.getMeta().getCreateTime() != 0) {
 			page.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
 					.format(new Date(pageMetadata.getMeta().getCreateTime())));
@@ -143,7 +177,7 @@ public class ConvertUtil {
 		}
 		return page;
 	}
-	
+
 	public static PageLogic convertPageFlowMetadataToPageLogic(
 			com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata flowMetadata) {
 		PageLogic pageLogic = new PageLogic();
@@ -269,7 +303,7 @@ public class ConvertUtil {
 		funcServ.setArgs(JSONUtil.toJsonStr(serviceMetadata.getSource().getAttribute()));
 		// funcServ.setRet(serviceMetadata.getMeta().getRet());
 		// 内部或者外部接口
-		//funcServ.setLibType(serviceMetadata.getMeta().getType());
+		// funcServ.setLibType(serviceMetadata.getMeta().getType());
 		funcServ.setHkdasInfo(JSONUtil.toJsonStr(serviceMetadata));
 		funcServ.setCreatedBy(serviceMetadata.getMeta().getCreator());
 		// funcServ.setCompServices(serviceMetadata.getComponent());
@@ -439,7 +473,7 @@ public class ConvertUtil {
 		page.setPageStorePath(pageMetadata.getMeta().getCode() + "/" + pageMetadata.getMeta().getCode()
 				+ FileSuffixEnum.PAGE + FileEndEnum.INFO);
 		page.setCreatedBy(pageMetadata.getMeta().getCreator());
-		page.setCompPages(pageMetadata.getComponent());
+//		page.setCompPages(pageMetadata.getComponent());
 		if (pageMetadata.getMeta().getCreateTime() != 0) {
 			page.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
 					.format(new Date(pageMetadata.getMeta().getCreateTime())));
@@ -617,7 +651,7 @@ public class ConvertUtil {
 		}
 		return busiDocument;
 	}
-	
+
 	public static CompServ describeToCompSerivce(ServiceCompMetadata compMetadata) {
 		CompServ compServ = new CompServ();
 		compServ.setServCode(compMetadata.getMeta().getCode());
@@ -645,8 +679,8 @@ public class ConvertUtil {
 		return compServ;
 	}
 
-	
-	public static  PageLogic describeToPageLogic(com.sunsheen.mom.base.source.pojo.metadata.PageFlowMetadata flowMetadata) {
+	public static PageLogic describeToPageLogic(
+			com.sunsheen.mom.base.source.pojo.metadata.PageFlowMetadata flowMetadata) {
 		PageLogic pageLogic = new PageLogic();
 		pageLogic.setLogiCode(flowMetadata.getMeta().getCode());
 		pageLogic.setLogiName(flowMetadata.getMeta().getName());
@@ -696,8 +730,5 @@ public class ConvertUtil {
 		}
 		return items;
 	}
-
-	
-	
 
 }

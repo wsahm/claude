@@ -30,11 +30,11 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.pojo.metadata.PageCompMetadata;
-import com.sunsheen.mom.base.source.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -63,7 +63,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<Page> datas,
 			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
-		inputPageLib(conflict, resType, minioStorPath, datas, versionMap,relsEntities);
+		inputPageLib(conflict, resType, minioStorPath, datas, versionMap, relsEntities);
 	}
 
 	@Override
@@ -77,8 +77,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 		Conflict conflict = new Conflict();
 		conflict.setResFilename(relativePath.substring(relativePath.lastIndexOf("/") + 1));
 		conflict.setOrgFilepath(filePath);
-		com.sunsheen.mom.common.pojo.metadata.PageMetadata pageMetadata = JSONUtil.toBean(info,
-				com.sunsheen.mom.common.pojo.metadata.PageMetadata.class);
+		PageMetadata pageMetadata = JSONUtil.toBean(info, PageMetadata.class);
 
 		conflict.setResIml(JSONUtil.toJsonStr(pageMetadata.getReference()));
 		conflict.setResContent(info);
@@ -125,18 +124,19 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 			List<RelEntity> unitAndPageRels = relsEntities[1];
 			PageMetadata pageMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					PageMetadata.class, true, CopyOptions.create());
-			Page page = ConvertUtil.describeToPage(pageMetadata);
+			Page page = ConvertUtil.convertPageMetadataToPage(pageMetadata);
 			String code = page.getPageCode();
 			String originVersion = page.getVersion();
-			// 覆盖
-			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+			switch (conflict.getHandleType()) {
+			case HANDLE_TYPE_COVER: {
 				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				pageMapper.updatePageMaxVersion(page);
 				// 删除原来的对象
 				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
-				// 创建新版本
-			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				break;
+			}
+			case HANDLE_TYPE_CREATE: {
 				String version = pageMapper.getMaxVersionByCode(code);
 				if (CharSequenceUtil.isEmpty(version)) {
 					versionMap.put(code, originVersion);
@@ -146,48 +146,49 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
 				}
 
 				pages.add(page);
+				break;
+			}
+			case HANDLE_TYPE_NORMAL: {
+				String version = conflict.getConfVersion();
+				versionMap.put(code, version);
+				return;
+			}
+			default:
+				return;
 			}
 
 			/************* 页面中组装关联关系 ***************/
 			RelEntity rel = null;
-			List<PageCompMetadata> compMetadataList = page.getCompPages() != null ? page.getCompPages()
-					: new ArrayList<>();
-			for (PageCompMetadata compMetadata : compMetadataList) {
-				rel = new RelEntity();
-				CompPage compPage = ConvertUtil.describeToCompPage(compMetadata);
-				// 如果是页面和组件的关系
-				if ((StringUtils.isNotEmpty(compMetadata.getReference().getBelong())
-						&& compMetadata.getReference().getBelong().startsWith(page.getPageCode()))
-						|| StringUtils.isEmpty(compMetadata.getReference().getBelong())) {
-					rel.setPreId(page.getPageId());
-					rel.setAfterId(compPage.getPageId());
-					rel.setRelStorePath(page.getPageStorePath());
-					rels.add(rel);
-				}
-			}
+//			List<PageCompMetadata> compMetadataList = page.getCompPages() != null ? page.getCompPages()
+//					: new ArrayList<>();
+//			for (PageCompMetadata compMetadata : compMetadataList) {
+//				rel = new RelEntity();
+//				CompPage compPage = ConvertUtil.convertPageCompMetadataToPageComp(compMetadata);
+//				// 如果是页面和组件的关系
+//				if ((StringUtils.isNotEmpty(compMetadata.getReference().getBelong())
+//						&& compMetadata.getReference().getBelong().startsWith(page.getPageCode()))
+//						|| StringUtils.isEmpty(compMetadata.getReference().getBelong())) {
+//					rel.setPreId(page.getPageId());
+//					rel.setAfterId(compPage.getPageId());
+//					rel.setRelStorePath(page.getPageStorePath());
+//					rels.add(rel);
+//				}
+//			}
 			// 去重
 			rels = new ArrayList<>(new LinkedList<>(rels));
 			/************* 页面和场景单元的关联关系 ***************/
-			if (pageMetadata.getReference().getBelong() != null
-					&& StringUtils.isNotEmpty(pageMetadata.getReference().getBelong())) {
-				rel = new RelEntity();
-				// 此处未指定场景单元版本
-				rel.setPreId(pageMetadata.getReference().getBelong());
-				rel.setIsUpdw("N");
-				rel.setAfterId(page.getPageId());
-				rel.setRelStorePath(page.getPageStorePath());
-				rel.setCompType(ResLibType.PAGE.toString());
+			if (CharSequenceUtil.isNotEmpty(pageMetadata.getReference().getBelong())) {
+				rel = ConvertUtil.convertDataToRelEntity(pageMetadata.getReference().getBelong(), page.getPageId(),
+						ResLibType.PAGE.toString(), page.getPageStorePath());
 				unitAndPageRels.add(rel);
 			}
-			// 去重
-			unitAndPageRels = new ArrayList<>(new LinkedHashSet<>(unitAndPageRels));
 			// 上传info文件内容
 			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
 					new ByteArrayInputStream(JSONUtil.toJsonStr(page).getBytes()));
 			// 上传iml文件内容
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
-					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
-					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
+//			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+//					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+//					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
 			// 上传src文件内容（源文件）
 			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),

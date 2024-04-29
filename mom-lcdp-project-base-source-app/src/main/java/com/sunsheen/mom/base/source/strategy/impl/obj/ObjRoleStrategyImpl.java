@@ -35,6 +35,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
 import io.micrometer.common.util.StringUtils;
@@ -52,32 +53,54 @@ public class ObjRoleStrategyImpl implements ComponentStrategy<ObjRole> {
 	@Autowired
 	private StorageService memoryService;
 
-
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<ObjRole> datas,
 			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
-		inputObjRoleLib(conflict, resType, minioStorPath, datas);
+		inputObjRoleLib(conflict, resType, minioStorPath, datas, versionMap);
 	}
 
 	@Override
-	public List<Conflict> analysisConflict(String relativePath, String info, String replace, String filePath)  throws Exception {
-		
+	public List<Conflict> analysisConflict(String relativePath, String info, String replace, String filePath)
+			throws Exception {
+
 		return CollUtil.toList(analysisObjRoleConflict(relativePath, info, filePath));
 	}
 
-	private void inputObjRoleLib(Conflict conflict, String resType, String minioStorPath, List<ObjRole> roles) throws Exception {
+	private void inputObjRoleLib(Conflict conflict, String resType, String minioStorPath, List<ObjRole> roles,
+			Map<String, String> versionMap) throws Exception {
 		try {
 			RoleMetadata roleMetadata = JSON.parseObject(conflict.getResContent(), RoleMetadata.class);
 			ObjRole role = ConvertUtil.convertRoleMetadataToRole(roleMetadata);
-			// 覆盖
-			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+			String code = role.getCode();
+			String originVersion = role.getVersion() + "";
+			switch (conflict.getHandleType()) {
+			case HANDLE_TYPE_COVER: {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				objectLibMapper.updateObjRoleMaxVersion(role);
 				// 删除原来的对象
 				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
-				// 创建新版本
-			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
+				break;
+			}
+			case HANDLE_TYPE_CREATE: {
+				String version = objectLibMapper.getObjRoleMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+
 				roles.add(role);
+				break;
+			}
+			case HANDLE_TYPE_NORMAL: {
+				String version = conflict.getConfVersion();
+				versionMap.put(code, version);
+				return;
+			}
+			default:
+				return;
 			}
 			// 上传info文件内容
 			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
@@ -94,14 +117,14 @@ public class ObjRoleStrategyImpl implements ComponentStrategy<ObjRole> {
 			throw new TransactionalException("对象角色入库异常：" + e.getMessage());
 		}
 	}
-	
+
 	private Conflict analysisObjRoleConflict(String relativePath, String info, String filePath) throws Exception {
 		Conflict conflict = new Conflict();
 		conflict.setResFilename(relativePath.substring(relativePath.lastIndexOf("/") + 1));
 		conflict.setOrgFilepath(filePath);
 		RoleMetadata roleMetadata = JSON.parseObject(info, RoleMetadata.class);
 		// 采用hutool转将会报错，jsonObject不能转BaseMeta.source
-		//RoleMetadata roleMetadata = JSONUtil.toBean(info, RoleMetadata.class);
+		// RoleMetadata roleMetadata = JSONUtil.toBean(info, RoleMetadata.class);
 		conflict.setResIml(JSONUtil.toJsonStr(roleMetadata.getReference()));
 		conflict.setResContent(info);
 		ObjRole role = ConvertUtil.convertRoleMetadataToRole(roleMetadata);
@@ -140,5 +163,4 @@ public class ObjRoleStrategyImpl implements ComponentStrategy<ObjRole> {
 		return conflict;
 	}
 
-	
 }

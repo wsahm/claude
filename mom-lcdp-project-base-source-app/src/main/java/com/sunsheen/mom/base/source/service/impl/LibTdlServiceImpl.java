@@ -19,6 +19,7 @@ import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResMgrStatus;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
+import com.sunsheen.mom.base.source.service.AnalysisResService;
 import com.sunsheen.mom.base.source.service.LibTdlService;
 import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
@@ -32,17 +33,17 @@ import jakarta.servlet.http.HttpServletRequest;
 public class LibTdlServiceImpl implements LibTdlService {
 	@Resource
 	private ConflictMapper conflictMapper;
-	@Resource
-	private AnalysisResServiceImpl analysisResService;
+	private final AnalysisResService analysisResService;
 	@Resource
 	private LibTdlMapper libTdlMapper;
-	
+
 	@Autowired
 	private StorageService memoryService;
 
 	private final MomBaseSourceProperties momBaseSourceProperties;
 
-	public LibTdlServiceImpl(MomBaseSourceProperties momBaseSourceProperties) {
+	public LibTdlServiceImpl(AnalysisResService analysisResService, MomBaseSourceProperties momBaseSourceProperties) {
+		this.analysisResService = analysisResService;
 		this.momBaseSourceProperties = momBaseSourceProperties;
 	}
 
@@ -72,7 +73,7 @@ public class LibTdlServiceImpl implements LibTdlService {
 			// 修改文件名，在文件名后面加上上传者的账号
 			String account = user != null ? user.getAccount() : "developer";
 			String fileExtension = fileName.substring(fileName.lastIndexOf("."));
-			String modifiedFilename = fileName.replace(fileExtension, account + fileExtension);
+			String modifiedFilename = fileName.replace(fileExtension, "_" + account + fileExtension);
 			try {
 				LibTdl libTdl = new LibTdl();
 				// 判断上传到哪个库
@@ -104,8 +105,8 @@ public class LibTdlServiceImpl implements LibTdlService {
 						libTdl.setStorePath(BucketLibType.TEMP_BUCKET + "/method/" + modifiedFilename);
 						break;
 					case ENVIRONMENT_BUCKET:
-						memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(), "environment/" + modifiedFilename,
-								file.getInputStream());
+						memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(),
+								"environment/" + modifiedFilename, file.getInputStream());
 						libTdl.setLibCode(BucketLibType.ENVIRONMENT_BUCKET.toString());
 						libTdl.setStorePath(BucketLibType.TEMP_BUCKET + "/environment/" + modifiedFilename);
 						break;
@@ -140,14 +141,14 @@ public class LibTdlServiceImpl implements LibTdlService {
 						libTdl.setStorePath(BucketLibType.TEMP_BUCKET + "/pagecomp/" + modifiedFilename);
 						break;
 					case PAGELOGICCOMP_BUCKET:
-						memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(), "pagelogiccomp/" + modifiedFilename,
-								file.getInputStream());
+						memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(),
+								"pagelogiccomp/" + modifiedFilename, file.getInputStream());
 						libTdl.setLibCode(BucketLibType.PAGELOGICCOMP_BUCKET.toString());
 						libTdl.setStorePath(BucketLibType.TEMP_BUCKET + "/pagelogiccomp/" + modifiedFilename);
 						break;
 					case BUSILOGICCOMP_BUCKET:
-						memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(), "busilogiccomp/" + modifiedFilename,
-								file.getInputStream());
+						memoryService.uploadFile(BucketLibType.TEMP_BUCKET.toString(),
+								"busilogiccomp/" + modifiedFilename, file.getInputStream());
 						libTdl.setLibCode(BucketLibType.BUSILOGICCOMP_BUCKET.toString());
 						libTdl.setStorePath(BucketLibType.TEMP_BUCKET + "/busilogiccomp/" + modifiedFilename);
 						break;

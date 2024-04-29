@@ -36,6 +36,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import io.micrometer.common.util.StringUtils;
 
@@ -65,21 +66,43 @@ public class ObjDataStrategyImpl implements ComponentStrategy<BusiDocument> {
 	}
 
 	private void inputObjDataLib(Conflict conflict, String resType, String minioStorPath, List<BusiDocument> datas,
-			Map<String, String> versionMap,  String compImg) throws Exception {
+			Map<String, String> versionMap, String compImg) throws Exception {
 		try {
 			DataMetadata dataMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
 					DataMetadata.class, true, CopyOptions.create());
 			BusiDocument busiDocument = ConvertUtil.ConvertDataMetadataToBusiDocument(dataMetadata);
-			// 覆盖
-			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
+			String code = busiDocument.getDocuCode();
+			String originVersion = busiDocument.getVersion();
+			switch (conflict.getHandleType()) {
+			case HANDLE_TYPE_COVER: {
+				versionMap.put(code, originVersion);
 				// 修改数据库信息
 				objectLibMapper.updateBusiDocuMaxVersion(busiDocument);
 				// 删除原来的对象
 				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
-				// 创建新版本
-			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
-				datas.add(busiDocument);
+				break;
 			}
+			case HANDLE_TYPE_CREATE: {
+				String version = objectLibMapper.getObjDataMaxVersionByCode(code);
+				if (CharSequenceUtil.isEmpty(version)) {
+					versionMap.put(code, originVersion);
+				} else {
+					double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
+					versionMap.put(code, actualVersion + "");
+				}
+
+				datas.add(busiDocument);
+				break;
+			}
+			case HANDLE_TYPE_NORMAL: {
+				String version = conflict.getConfVersion();
+				versionMap.put(code, version);
+				return;
+			}
+			default:
+				return;
+			}
+
 			// 上传info文件内容
 			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
 					new ByteArrayInputStream(JSONUtil.toJsonStr(busiDocument).getBytes()));

@@ -64,7 +64,8 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
 	@Override
 	public List<Conflict> analysisConflict(String relativePath, String info, String replace, String filePath)
 			throws Exception {
-		return analysisDomainConflict(relativePath, info, filePath);
+		return new ArrayList<>();
+		// return analysisDomainConflict(relativePath, info, filePath);
 	}
 
 	private void inputDomainLib(Conflict conflict, String resType, String minioStorPath, List<Domain> domains,
@@ -105,7 +106,7 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
 					new ByteArrayInputStream(conflict.getResContent().getBytes()));
 		} catch (Exception e) {
-			throw new TransactionalException("业务域入库发生异常：" + e.getMessage());
+			throw new TransactionalException("业务域入库发生异常：" + e.getMessage(), e);
 		}
 
 	}
@@ -139,8 +140,6 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
 				conflict.setId(UUID.randomUUID().toString());
 				String minioStorPath = domain.getDomnStorPath();
 				conflict.setResFilepath(minioStorPath);
-				// 判断值设置冲突类型，判断是域
-//        if (null == domain.getParDomnId() || "".equals(domain.getParDomnId())) {
 				// 如果域已经存在
 				if (memoryService.isObjectExist(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnCode())) {
 					// 获取域的内容比对
@@ -165,7 +164,6 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
 					conflict.setConfCause(ConflictType.NOT_FOUND_TEXT.toString());
 				}
 				conflict.setResType(ResLibType.DOAMIN.toString());
-//        }
 				conflict.setConfVersion(domain.getVersion());
 				conflict.setCreatedBy("system");
 				conflict.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));

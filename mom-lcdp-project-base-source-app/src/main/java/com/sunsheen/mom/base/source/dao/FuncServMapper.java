@@ -7,6 +7,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Node;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 import java.util.Map;
@@ -67,4 +68,7 @@ public interface FuncServMapper {
     int updateFuncServMaxVersion(FuncServ service);
 
     int addFuncServs(@Param("servs") List<FuncServ> servs);
+
+	@Select("select version from funcservmaxversion where code=#{code}")
+	String getMaxVersionByCode(@Param("code") String code);
 }

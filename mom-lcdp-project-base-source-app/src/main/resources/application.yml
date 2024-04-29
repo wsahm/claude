@@ -75,7 +75,7 @@ mom:
   tmp:
     down-path: ${mom.base-path}/temp/downfile
     analysis-path: ${mom.base-path}/temp/analysis
-  memory: minio #可选disk、minio
+  memory: disk #可选disk、minio
   minio:
    url: http://172.18.195.101:9000
    access-key: minioadmin
@@ -99,12 +99,12 @@ pagehelper:
   params: count=countSql
 
 #配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
-space:
-  temp:
-    downpath: E:/data/temp/downfile
-    analysispath: E:/data/temp/analysis
+#space:
+#  temp:
+#    downpath: E:/data/temp/downfile
+#    analysispath: E:/data/temp/analysis
 
-
+#下面配置之后有时间进行删除
 token:
   loginTokenTime: 3600000
 project:

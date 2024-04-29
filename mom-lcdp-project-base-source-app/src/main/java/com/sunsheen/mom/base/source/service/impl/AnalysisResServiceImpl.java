@@ -4,12 +4,11 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,6 +43,7 @@ import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.factory.ComponentStrategyFactory;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
+import com.sunsheen.mom.base.source.pojo.dto.RelEntityDto;
 import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
 import com.sunsheen.mom.base.source.pojo.entity.BusiDocumentItem;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
@@ -65,8 +65,6 @@ import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.NpmPageCompMetadata;
-import com.sunsheen.mom.base.source.pojo.metadata.PageCompMetadata;
-import com.sunsheen.mom.base.source.pojo.metadata.PageFlowCompMetadata;
 import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.service.AnalysisResService;
 import com.sunsheen.mom.base.source.service.StorageService;
@@ -83,11 +81,10 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
-import io.micrometer.common.util.StringUtils;
 import jakarta.annotation.Resource;
 
 @Service
-public class AnalysisResServiceImpl implements AnalysisResService{
+public class AnalysisResServiceImpl implements AnalysisResService {
 	private static final Logger logger = LoggerFactory.getLogger(AnalysisResServiceImpl.class);
 	private final static String ZIP_SUFFIX = ".hpk";
 	private final static String HANDLE_TYPE_COVER = "cover";
@@ -132,7 +129,6 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 	 * 存储场景、场景单元、页面与其对应版本
 	 */
 	private Map<String, String> versionMap = new HashMap<>();
-
 
 	/**
 	 * @return java.util.Map || created at 2023/8/18 9:25 //返回文件名对应文件内容的Map
@@ -212,28 +208,12 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 				conflicts.addAll(coflictItemList);
 				// 如果是npm的源码压缩包则直接上传导源码库中
 			} else if (key.endsWith(NPM_CODE_SUFFIX)) {
-				memoryService.uploadFile(BucketLibType.NPM_CODE_BUCKET.toString(), key, (FileInputStream) fileMap.get(key));
+				memoryService.uploadFile(BucketLibType.NPM_CODE_BUCKET.toString(), key,
+						(FileInputStream) fileMap.get(key));
 			}
 		}
 		FileUtil.del(targetPath);
 		return conflicts;
-	}
-
-	/**
-	 * @return int || created at 2023/8/25 11:24
-	 * @author LQ
-	 * @Describe 保存冲突信息到数据库
-	 * @params [conflicts]
-	 */
-	@Transactional(rollbackFor = TransactionalException.class)
-	public int addConflicts(List<Conflict> conflicts, String templibId) throws TransactionalException {
-		int n = 0;
-		try {
-			n = conflictMapper.addConflicts(conflicts, templibId);
-		} catch (Exception e) {
-			throw new TransactionalException("保存冲突信息异常");
-		}
-		return n;
 	}
 
 	/********************************************************************************
@@ -300,7 +280,7 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 		String compImg = libTdl != null ? libTdl.getCompImg() : "";
 
 		// 只当有需要处理的文件，才能继续
-		if (conflicts.size() == 0) {
+		if (CollUtil.isEmpty(conflicts)) {
 			return;
 		}
 		try {
@@ -326,14 +306,25 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 				}
 			}
 			updateVersionMap(templibId);
-			updateRelEntity(unitAndLibRels, pageAndCompRels, flowAndCompRels, pageCompInnerRels, flowCompInnerRels,
-					servCompInnerRels);
+			RelEntityDto relEntityDto = new RelEntityDto();
+			relEntityDto.setUnitAndLibRels(unitAndLibRels);
+			relEntityDto.setFlowCompInnerRels(flowCompInnerRels);
+			relEntityDto.setPageAndCompRels(pageAndCompRels);
+			relEntityDto.setPageCompInnerRels(pageCompInnerRels);
+			relEntityDto.setFlowCompInnerRels(flowCompInnerRels);
+			relEntityDto.setServCompInnerRels(servCompInnerRels);
+			updateRelEntity(relEntityDto);
+			
+			pageAndCompRels = relEntityDto.getPageAndCompRels();
+			pageCompInnerRels = relEntityDto.getPageCompInnerRels();
+			flowCompInnerRels = relEntityDto.getFlowCompInnerRels();
+			servCompInnerRels = relEntityDto.getServCompInnerRels();
 			// 批量执行新增域
 			saveDamian(domains);
 			// 批量执行新增场景
 			saveScene(scenes);
 			// 批量执行新增场景单元
-			saveSceneUnit(sceneunits, unitAndLibRels);
+			saveSceneUnit(sceneunits, relEntityDto.getUnitAndLibRels());
 			// 批量保存页面信息
 			savePages(pages, pageAndCompRels);
 			// 批量保存页面逻辑流信息
@@ -382,6 +373,23 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 //            }
 //        });
 
+	}
+
+	/**
+	 * @return int || created at 2023/8/25 11:24
+	 * @author LQ
+	 * @Describe 保存冲突信息到数据库
+	 * @params [conflicts]
+	 */
+	@Transactional(rollbackFor = TransactionalException.class)
+	private int addConflicts(List<Conflict> conflicts, String templibId) throws TransactionalException {
+		int n = 0;
+		try {
+			n = conflictMapper.addConflicts(conflicts, templibId);
+		} catch (Exception e) {
+			throw new TransactionalException("保存冲突信息异常");
+		}
+		return n;
 	}
 
 	/**
@@ -470,27 +478,38 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 
 	}
 
-	private void updateRelEntity(List<RelEntity>... relEntityList) {
-		if (relEntityList == null || relEntityList.length == 0) {
-			return;
+	private void updateRelEntity(RelEntityDto relEntityDto) {
+		List<RelEntity> unitAndLibRels = relEntityDto.getUnitAndLibRels();
+		List<RelEntity> pageAndCompRels = relEntityDto.getPageAndCompRels();
+		List<RelEntity> pageCompInnerRels = relEntityDto.getPageCompInnerRels();
+		List<RelEntity> flowCompInnerRels = relEntityDto.getFlowCompInnerRels();
+		List<RelEntity> servCompInnerRels = relEntityDto.getServCompInnerRels();
+		relEntityDto.setUnitAndLibRels(deduplicate(unitAndLibRels));
+		relEntityDto.setPageAndCompRels(deduplicate(pageAndCompRels));
+		relEntityDto.setPageCompInnerRels(deduplicate(pageCompInnerRels));
+		relEntityDto.setFlowCompInnerRels(deduplicate(flowCompInnerRels));
+		relEntityDto.setServCompInnerRels(deduplicate(servCompInnerRels));
+		
+	}
+	
+	private List<RelEntity> deduplicate(List<RelEntity> relEntitys) {
+		if (CollUtil.isEmpty(relEntitys)) {
+			return new ArrayList<>();
 		}
-		for (List<RelEntity> relEntitys : relEntityList) {
-			if (CollUtil.isEmpty(relEntitys)) {
-				continue;
-			}
-			for (RelEntity relEntity : relEntitys) {
-				String code = relEntity.getPreId();
-				if (!code.contains("_")) {
-					String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION);
-					relEntity.setPreId(code + "_" + version);
-				}
-				code = relEntity.getAfterId();
-				code = code.replaceAll("_.*", "");
+		for (RelEntity relEntity : relEntitys) {
+			String code = relEntity.getPreId();
+			if (!code.contains("_")) {
 				String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION);
-				relEntity.setAfterId(code + "_" + version);
+				relEntity.setPreId(code + "_" + version);
 			}
-
+			code = relEntity.getAfterId();
+			code = code.replaceAll("_.*", "");
+			String version = versionMap.getOrDefault(code, BaseSourceConstants.INIT_VERSION);
+			relEntity.setAfterId(code + "_" + version);
 		}
+		// 去重
+		relEntitys = new ArrayList<>(new LinkedHashSet<>(relEntitys));
+		return relEntitys;
 	}
 
 	/**
@@ -535,184 +554,6 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 	}
 
 	/**
-	 * @return void || created at 2023/10/20 9:47
-	 * @author LQ
-	 * @Describe 数据模型入库
-	 * @params [conflict, resType, minioStorPath, dataModels]
-	 */
-
-	/**
-	 * @return void || created at 2023/10/11 15:29
-	 * @author LQ
-	 * @Describe 页面组件入库
-	 * @params [conflict, dataMap, resType, minioStorPath, pagelogics, compImg]
-	 */
-	private void inputPageCompLib(Conflict conflict, String resType, String minioStorPath, List<CompPage> compPages,
-			List<RelEntity> busiBaseCompRels, List<RelEntity> compPageAndFlowRels, TransactionStatus transactionStatus)
-			throws Exception {
-		try {
-			// 将文件内容转化为可视化工具的的实例
-			PageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
-					PageCompMetadata.class, true, CopyOptions.create());
-			CompPage compPage = describeToCompPage(compMetadata);
-//			String code = compPage.getPageCode();
-//			String originVersion = compPage.getPageVersion();
-			// 覆盖
-			if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
-				// 修改数据库信息()
-				compMapper.updateCompPageMaxVersion(compPage);
-				// 删除原来的对象
-				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
-				// 创建新版本
-			} else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
-				compPages.add(compPage);
-			}
-			List<RelEntity> rels = new ArrayList<>();
-			RelEntity rel = new RelEntity();
-			if (compPage != null && StringUtils.isNotEmpty(compPage.getParentId())) {
-				// 添加构件间的关联关系
-				rel.setPreId(compPage.getParentId());
-				rel.setAfterId(compPage.getPageId());
-				rel.setCompType(ResLibType.PAGE_COMP.toString());
-				rel.setIsUpdw("Y");
-				rel.setRelStorePath(compPage.getPagePath());
-				busiBaseCompRels.add(rel);
-				rels.add(rel);
-			}
-			// 添加页面组件与逻辑流关联关系
-			List<PageCompMetadata.PageFlow> flows = compMetadata.getReference().getPageFlows() != null
-					? compMetadata.getReference().getPageFlows()
-					: new ArrayList<>();
-			for (PageCompMetadata.PageFlow pageFlow : flows) {
-				rel = new RelEntity();
-				rel.setPreId(compPage.getPageId());
-				rel.setAfterId(pageFlow.getPageFlowCode());
-				rel.setCompType(ResLibType.PAGE_COMP.toString());
-				rel.setIsUpdw("N");
-				rel.setRelStorePath(compPage.getPagePath());
-				rels.add(rel);
-				compPageAndFlowRels.add(rel);
-			}
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
-					new ByteArrayInputStream(JSONUtil.toJsonStr(compPage).getBytes()));
-			// 上传iml文件内容
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
-					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
-					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
-			// 上传src文件内容（源文件）
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
-					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
-					new ByteArrayInputStream(conflict.getResContent().getBytes()));
-
-		} catch (Exception e) {
-			e.printStackTrace();
-			// 回滚事务
-			transactionManager.rollback(transactionStatus);
-			throw new TransactionalException("页面构件入库异常：" + e.getMessage());
-		}
-	}
-
-	/**
-	 * @return void || created at 2023/10/11 15:29
-	 * @author LQ
-	 * @Describe 服务组件入库
-	 * @params [conflict, dataMap, resType, minioStorPath, pagelogics, compImg]
-	 */
-	
-
-	/**
-	 * @return void || created at 2023/10/11 15:29
-	 * @author LQ
-	 * @Describe 页面逻辑流组件入库
-	 * @params [conflict, dataMap, resType, minioStorPath, pagelogics, compImg]
-	 */
-	
-	/**
-	 * @return void || created at 2023/10/11 15:29
-	 * @author LQ
-	 * @Describe 页面逻辑流组件入库
-	 * @params [conflict, dataMap, resType, minioStorPath, pagelogics, compImg]
-	 */
-	
-
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.FuncServ || created at 2023/10/23 15:42
-	 * @author LQ
-	 * @Describe 将info和iml文件中的信息转化为FuncServ服务对象
-	 * @params [infoDescribe, imlDescribe]
-	 */
-	
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.DataModelMain || created at 2023/10/20
-	 *         10:36
-	 * @author LQ
-	 * @Describe 根据info和iml文件内容将其组装成CompPageLogic逻辑流构件对象
-	 * @params [infoDescribe, imlDescribe]
-	 */
-	private CompPagelogic describeToCompPageLogic(PageFlowCompMetadata compMetadata) {
-		CompPagelogic compPagelogic = new CompPagelogic();
-		compPagelogic.setParentId(compMetadata.getReference().getBelong());
-		compPagelogic.setPagelogicName(compMetadata.getMeta().getName());
-		compPagelogic.setPagelogicCode(compMetadata.getMeta().getCode());
-		compPagelogic.setPagelogicDesc(compMetadata.getMeta().getDescribe());
-		compPagelogic.setPagelogicVersion(Double.parseDouble(
-				StringUtils.isNotEmpty(compMetadata.getMeta().getVersion()) ? compMetadata.getMeta().getVersion()
-						: "1.00"));
-		compPagelogic.setPagelogicId(compMetadata.getMeta().getCode() + "_" + compPagelogic.getPagelogicVersion());
-		compPagelogic.setPagelogicPath(compMetadata.getMeta().getCode() + "/" + compMetadata.getMeta().getCode()
-				+ FileSuffixEnum.COMPONENT_PAGELOGIC + FileEndEnum.INFO);
-		compPagelogic.setPagelogicInfo(JSONUtil.toJsonStr(compMetadata));
-		compPagelogic.setCreatedBy(compMetadata.getMeta().getCreator());
-		if (compMetadata.getMeta().getCreateTime() != 0) {
-			compPagelogic.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(compMetadata.getMeta().getCreateTime())));
-		}
-		if (compMetadata.getMeta().getUpdateTime() != 0) {
-			compPagelogic.setLastEditDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(compMetadata.getMeta().getUpdateTime())));
-		}
-		return compPagelogic;
-	}
-
-	/**
-	 * @return com.sunsheen.cn.mombr.entity.DataModelMain || created at 2023/10/20
-	 *         10:36
-	 * @author LQ
-	 * @Describe 根据info和iml文件内容将其组装成CompPage页面对象
-	 * @params [compMetadata]
-	 */
-	private CompPage describeToCompPage(PageCompMetadata compMetadata) {
-		CompPage compPage = new CompPage();
-		compPage.setPageType(compMetadata.getReference().getBelong());
-		compPage.setPageCode(compMetadata.getMeta().getCode());
-		compPage.setPageName(compMetadata.getMeta().getName());
-		compPage.setPageDesc(compMetadata.getMeta().getDescribe());
-		compPage.setPageInfo(JSONUtil.toJsonStr(compMetadata));
-		compPage.setPageVersion(Double.parseDouble(
-				StringUtils.isNotEmpty(compMetadata.getMeta().getVersion()) ? compMetadata.getMeta().getVersion()
-						: "1.00"));
-		compPage.setPageId(compMetadata.getMeta().getCode() + "_" + compPage.getPageVersion());
-		compPage.setPagePath(compMetadata.getMeta().getCode() + "/" + compMetadata.getMeta().getCode()
-				+ FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
-		compPage.setCreatedBy(compMetadata.getMeta().getCreator());
-		compPage.setPageView(compMetadata.getMeta().getCompView());
-		compPage.setPageDemo(compMetadata.getMeta().getCompDemo());
-		if (compMetadata.getMeta().getNpmAddr() != null
-				&& StringUtils.isNotEmpty(compMetadata.getMeta().getNpmAddr())) {
-			compPage.setNpmAddr(compMetadata.getMeta().getNpmAddr());
-		}
-		if (compMetadata.getMeta().getCreateTime() != 0) {
-			compPage.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(compMetadata.getMeta().getCreateTime())));
-		}
-		if (compMetadata.getMeta().getUpdateTime() != 0) {
-			compPage.setLastEditDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-					.format(new Date(compMetadata.getMeta().getUpdateTime())));
-		}
-		return compPage;
-	}
-
-	/**
 	 * @return com.sunsheen.cn.mombr.entity.DataModelMain || created at 2023/10/20
 	 *         10:36
 	 * @author LQ
@@ -733,20 +574,6 @@ public class AnalysisResServiceImpl implements AnalysisResService{
 	/********************************************************************************
 	 * 各库入库的方法
 	 *******************************************************************************/
-
-	/**
-	 * @return double || created at 2023/8/29 9:43
-	 * @author LQ
-	 * @Describe 根据传入的最大版本字符串转化为下一个版本（默认+0.01）
-	 * @params [maxVersion]
-	 */
-	private double getDoubleVersion(String maxVersion, double addValue) {
-		// 设置默认值
-		if (Double.isNaN(addValue)) {
-			addValue = 0.01d;
-		}
-		return Double.parseDouble(maxVersion != null ? maxVersion : "0.99") + addValue;
-	}
 
 	/**
 	 * @return int || created at 2023/8/25 17:37

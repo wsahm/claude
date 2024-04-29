@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
 import com.sunsheen.mom.base.source.pojo.entity.BusiDocumentItem;
@@ -140,5 +141,11 @@ public interface ObjectLibMapper {
     int addBusiDocus(@Param("docus") List<BusiDocument> docus);
 
     int addBusiDocuItems(@Param("items") List<BusiDocumentItem> items);
+
+	@Select("select version from objrolemaxversion where role_code=#{code}")
+	String getObjRoleMaxVersionByCode(@Param("code") String code);
+	
+	@Select("select version from objdatamaxversion where docu_code=#{code}")
+	String getObjDataMaxVersionByCode(@Param("code") String code);
 
 }

@@ -13,7 +13,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
@@ -52,11 +51,13 @@ import io.micrometer.common.util.StringUtils;
  */
 @Service(BaseSourceConstants.SCENE_UNIT)
 public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
+	private final SceneUnitMapper sceneUnitMapper;
+	private final StorageService storageService;
 
-	@Autowired
-	private SceneUnitMapper sceneUnitMapper;
-	@Autowired
-	private StorageService memoryService;
+	public SceneUnitStrategyImpl(StorageService storageService, SceneUnitMapper sceneUnitMapper) {
+		this.storageService = storageService;
+		this.sceneUnitMapper = sceneUnitMapper;
+	}
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<SceneUnit> datas,
@@ -71,7 +72,7 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
 	}
 
 	private void inputSceneUnitLib(Conflict conflict, String resType, String minioStorPath, List<SceneUnit> sceneunits,
-			Map<String, String> versionMap,  List<RelEntity>... relsEntities) throws Exception {
+			Map<String, String> versionMap, List<RelEntity>... relsEntities) throws Exception {
 		try {
 			SceneUnitMetadata unitMetadata = JSONUtil.toBean(conflict.getResContent(), SceneUnitMetadata.class);
 			SceneUnit sceneUnit = ConvertUtil.convertSceneUnitMetadataToSceneUnit(unitMetadata);
@@ -84,7 +85,7 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
 				// 修改数据库信息
 				sceneUnitMapper.updateSceneUnitMaxVersion(sceneUnit);
 				// 删除原来的对象
-				memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+				storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
 				break;
 			}
 			case HANDLE_TYPE_CREATE: {
@@ -100,77 +101,65 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
 				break;
 			}
 			case HANDLE_TYPE_NORMAL: {
-				String version = sceneUnitMapper.getMaxVersionByCode(code);
-				if (CharSequenceUtil.isEmpty(version)) {
-					versionMap.put(code, BaseSourceConstants.INIT_VERSION);
-				} else {
-					versionMap.put(code, originVersion);
-				}
-				break;
+				String version = conflict.getConfVersion();
+				versionMap.put(code, version);
+				return;
 			}
 			default:
 				return;
 			}
 
 			String unitId = sceneUnit.getUnitId();
+			String path = sceneUnit.getUnitStorPath().replaceAll(FileEndEnum.INFO.toString(),
+					FileEndEnum.RELATIONSHIP.toString());
 			List<RelEntity> rels = new ArrayList<>();
-			RelEntity preRel = new RelEntity();
 			if (sceneUnit.getPrimaryObj() != null && StrUtil.isNotEmpty(sceneUnit.getPrimaryObj().getPrimObjId())) {
 				// 主对象
-				preRel.setPreId(unitId);
-				preRel.setAfterId(sceneUnit.getPrimaryObj().getPrimObjId());
-				preRel.setIsUpdw("N");
-				preRel.setCompType(ResLibType.OBEJCT_DATA.toString());
-				preRel.setRelStorePath(sceneUnit.getUnitStorPath().replaceAll(FileEndEnum.INFO.toString(),
-						FileEndEnum.RELATIONSHIP.toString()));
-				preRel.setCreationDate(DateUtil.formatLocalDateTime(LocalDateTime.now()));
-				unitAndLibRels.add(preRel);
-				rels.add(preRel);
+				List<RelEntity> mainObjEntities = getRelEntities(
+						CollUtil.toList(sceneUnit.getPrimaryObj().getPrimObjId()), unitId,
+						ResLibType.OBEJCT_DATA.toString(), path);
+				unitAndLibRels.addAll(mainObjEntities);
+				// rels.addAll(mainObjEntities);
 			}
 			ObjectDataMetadata objectData = unitMetadata.getReference().getObjectData();
 			getObjectDataRel(sceneUnit, objectData, unitAndLibRels, rels);
 			// 平级置关系 页面
 			if (sceneUnit.getPrimaryPageId() != null && StringUtils.isNotEmpty(sceneUnit.getPrimaryPageId())) {
 				// 主页面
-				preRel = new RelEntity();
-				preRel.setPreId(sceneUnit.getUnitId());
-				preRel.setAfterId(sceneUnit.getPrimaryPageId());
-				preRel.setIsUpdw("N");
-				preRel.setCompType(ResLibType.PAGE.toString());
-				preRel.setRelStorePath(sceneUnit.getUnitStorPath().replaceAll(FileEndEnum.INFO.toString(),
-						FileEndEnum.RELATIONSHIP.toString()));
-				preRel.setCreationDate(DateUtil.formatLocalDateTime(LocalDateTime.now()));
-				unitAndLibRels.add(preRel);
-				rels.add(preRel);
+				List<RelEntity> mainPageEntities = getRelEntities(CollUtil.toList(sceneUnit.getPrimaryPageId()), unitId,
+						ResLibType.PAGE.toString(), path);
+				unitAndLibRels.addAll(mainPageEntities);
+				// rels.addAll(mainPageEntities);
 			}
 			// 关联的页面与页面逻辑流
 			List<FlowChildren> childrens = unitMetadata.getSource().getFlow().getChildren();
 			if (CollUtil.isNotEmpty(childrens)) {
+				List<String> pages = new ArrayList<>();
+				List<String> pageLogics = new ArrayList<>();
 				for (FlowChildren child : childrens) {
-					if (child.getId().startsWith(PrefixConstants.PAGE_CODE_PREFIX_PG)) {
-						preRel = new RelEntity();
-						preRel.setPreId(sceneUnit.getUnitId());
-						preRel.setAfterId(child.getId());
-						preRel.setIsUpdw("N");
-						preRel.setCompType(ResLibType.PAGE.toString());
-						preRel.setRelStorePath(sceneUnit.getUnitStorPath().replaceAll(FileEndEnum.INFO.toString(),
-								FileEndEnum.RELATIONSHIP.toString()));
-						preRel.setCreationDate(DateUtil.formatLocalDateTime(LocalDateTime.now()));
-						unitAndLibRels.add(preRel);
-						rels.add(preRel);
+					String childId = child.getId();
+					if (childId.startsWith(PrefixConstants.PAGE_CODE_PREFIX_PG)) {
+						pages.add(childId);
+					} else if (childId.startsWith(PrefixConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+						pageLogics.add(childId);
 					}
 				}
+				List<RelEntity> pageEntities = getRelEntities(pages, unitId, ResLibType.PAGE.toString(), path);
+				List<RelEntity> pageLogicEntities = getRelEntities(pageLogics, unitId, ResLibType.PAGE_LOGIC.toString(),
+						path);
+				unitAndLibRels.addAll(pageLogicEntities);
+				unitAndLibRels.addAll(pageEntities);
 			}
 
 			// 上传info文件内容
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+			storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
 					new ByteArrayInputStream(JSONUtil.toJsonStr(sceneUnit).getBytes()));
 			// 上传iml文件内容
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
-					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
-					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
+//			storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+//					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+//					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
 			// 上传src文件内容（源文件）
-			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+			storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
 					new ByteArrayInputStream(conflict.getResContent().getBytes()));
 		} catch (Exception e) {
@@ -206,8 +195,8 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
 		}
 		for (ObjectDataMetadata.Service service : services) {
 			String code = service.getCode();
-			String serviceType = service.getType();
-			serviceType = "service_" + serviceType;
+			String serviceType = ResLibType.SERVICE.toString(); //service.getType();
+			
 			RelEntity relEntity = new RelEntity();
 			relEntity.setPreId(unitId);
 			relEntity.setAfterId(code);
@@ -251,9 +240,9 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
 		conflict.setResFilepath(minioStorPath);
 
 		// 判断存储的对象是否存在
-		if (memoryService.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
+		if (storageService.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
 			// 获取场景单元的内容比对
-			InputStream is = memoryService.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
+			InputStream is = storageService.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
 			String content = IoUtil.read(is, StandardCharsets.UTF_8);
 			boolean isEq = true;
 			// 如果获取的文件内容不为空
