@@ -83,8 +83,7 @@ public class FileController {
 
     @Operation(summary = "获取默认图标库")
     @GetMapping("/url/default")
-    public Restful getDefaultFile(@RequestParam(value = "context", required = false) String context) {
-
-        return fileServerService.getDefaultFiles(context);
+    public Restful getDefaultFile() {
+        return fileServerService.getDefaultFiles();
     }
 }

@@ -1,10 +1,13 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.IconDto;
+
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 public interface FileServerService {
@@ -41,7 +44,7 @@ public interface FileServerService {
      *
      * @return
      */
-    Restful<Map<String, Object>> getDefaultFiles(String context);
+    Restful<List<IconDto>> getDefaultFiles();
 
     /**
      * 获取项目内文件内容

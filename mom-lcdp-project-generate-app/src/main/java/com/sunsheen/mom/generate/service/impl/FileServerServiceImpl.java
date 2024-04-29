@@ -4,6 +4,7 @@ package com.sunsheen.mom.generate.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.project.IconDto;
 import com.sunsheen.mom.generate.pojo.vo.FindFileKeyVo;
 import com.sunsheen.mom.generate.pojo.vo.UploadFileVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -65,7 +66,9 @@ public class FileServerServiceImpl implements FileServerService {
         if (!file.isFile() || !file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[fileKey]没有此文件").build();
         }
-        String fileUrl = Paths.get(globalProperties.getFileServer().getEndpointHostUrl(), bucket, fileKey).toString();
+        // 不能这样写，这样会造成windows下地址错误，如：http://192.168.5.31:8081/project-manager2/file/\default-project-icon\default.png
+        // String fileUrl = Paths.get(globalProperties.getFileServer().getEndpointHostUrl(), bucket, fileKey).toString();
+        String fileUrl = globalProperties.getFileServer().getEndpointHostUrl() + bucket + "/" + fileKey;
         FindFileKeyVo findFileKeyVo = new FindFileKeyVo();
         findFileKeyVo.setTimestamp(System.currentTimeMillis());
         findFileKeyVo.setFileUrl(fileUrl);
@@ -122,29 +125,28 @@ public class FileServerServiceImpl implements FileServerService {
     }
 
     @Override
-    public Restful<Map<String, Object>> getDefaultFiles(String context) {
+    public Restful<List<IconDto>> getDefaultFiles() {
         String baseUrl = globalProperties.getFileServer().getEndpointHostUrl();
-        if ("true".equals(context)) {
-            baseUrl = baseUrl.substring(baseUrl.indexOf(serverProperties.getServlet().getContextPath()));
-        }
         String iconLibraryPath = globalProperties.getFileServer().getStorePath(ProjectConstants.ICON_DEFAULT);
         File folder = new File(iconLibraryPath);
         String[] iconNames = folder.list();
         if (iconNames == null || iconNames.length == 0) {
-            return Restful.<Map<String, Object>>builder().code(Restful.CODE_ERROR).msg("不存在默认图标库").build();
+            return Restful.<List<IconDto>>builder().code(Restful.CODE_ERROR).msg("不存在默认图标库").build();
         }
-        Map<String, Object> result = new HashMap<>();
+        List<IconDto> result = new ArrayList<>();
+        //Map<String, Object> result = new HashMap<>();
         List<String> urlList = new ArrayList<>();
         for (String iconName : iconNames) {
-            String url = baseUrl.concat(ProjectConstants.BUCKET_DEFAULT).concat("/").concat(iconName);
-            urlList.add(url);
+        	
+            String url = baseUrl.concat(ProjectConstants.ICON_DEFAULT).concat("/").concat(iconName);
+            IconDto iconDto = new IconDto(ProjectConstants.ICON_DEFAULT + "/" + iconName, url);
             // 默认图标名
             if (iconName.contains(ProjectConstants.DEFAULT_ICON_NAME)) {
-                result.put("defaultIcon", url);
+            	iconDto.setDefaultIcon(true);
             }
+            result.add(iconDto);
         }
-        result.put("defaultIconList", urlList);
-        return Restful.<Map<String, Object>>builder().code(Restful.CODE_OK).data(result).msg("获取默认图标库成功").build();
+        return Restful.<List<IconDto>>builder().code(Restful.CODE_OK).data(result).msg("获取默认图标库成功").build();
     }
 
     /**

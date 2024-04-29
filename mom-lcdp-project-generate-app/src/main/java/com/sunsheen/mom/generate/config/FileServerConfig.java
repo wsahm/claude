@@ -41,7 +41,12 @@ public class FileServerConfig implements WebMvcConfigurer {
     }
 
     @PostConstruct
-    public void initDefaultIconLibrary() throws IOException {
+    public void init() throws IOException {
+    	initDefaultIconLibrary();
+    	initEndPoint();
+    }
+    
+    private void initDefaultIconLibrary() throws IOException {
         // 类路径下图标库说明文件，存储图标文件名列表
         InputStream in = ResourceUtil.getStream(ProjectConstants.ICON_LIBRARY_DESCRIPTION_PATH);
         // 读取后自动关闭
@@ -49,6 +54,7 @@ public class FileServerConfig implements WebMvcConfigurer {
         String[] iconNames = data.split("\n");
         // 配置的文件服务器地址
         String iconLibraryPath = globalProperties.getFileServer().getIconPath();
+        iconLibraryPath = Paths.get(iconLibraryPath, ProjectConstants.ICON_DEFAULT).toString();
 
         if (CharSequenceUtil.isEmpty(iconLibraryPath)) {
             throw new NullPointerException("Path is null");
@@ -62,7 +68,7 @@ public class FileServerConfig implements WebMvcConfigurer {
             // 去除空格等
             iconName = iconName.trim();
             // 图标在磁盘上的实际地址
-            File iconFile = Paths.get(iconLibraryPath, ProjectConstants.ICON_DEFAULT, iconName).toFile();
+            File iconFile = Paths.get(iconLibraryPath, iconName).toFile();
             if (iconFile.exists()) {
                 // 存在跳过，不覆盖，节省性能
                 continue;
@@ -72,7 +78,11 @@ public class FileServerConfig implements WebMvcConfigurer {
             }
         }
 
-        //添加文件系统端点
+        
+    }
+    
+    private void initEndPoint() {
+    	//添加文件系统端点
         String endpointHost = globalProperties.getFileServer().getEndpointHost();
         if (StrUtil.isEmpty(endpointHost)) {
             StringBuffer url = new StringBuffer();
