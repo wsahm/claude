@@ -63,6 +63,9 @@ public class PageServiceImpl implements PageService {
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        if (!file.exists()) {
+            return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
+        }
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
         //页面逻辑流内容转换到页面上

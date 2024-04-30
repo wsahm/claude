@@ -140,6 +140,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful get(String projectName, String code) {
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        if (!file.exists()) {
+            return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();
+        }
         SceneUnitMetadata unitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
         SceneUnitDto.SceneUnitContent unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(), SceneUnitDto.SceneUnitContent.class);
         SceneUnitMetadata.Source source = unitMetadata.getSource();
