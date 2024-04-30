@@ -1,5 +1,9 @@
 package com.sunsheen.mom.generate.constants;
 
+/**
+ * 出码相关常量
+ * @author zhengfan
+ */
 public class WebConstants {
 	
 	public static final String TODO_PATH = "todo";
@@ -52,6 +56,7 @@ public class WebConstants {
      * 首字母大写的Login字符串，默认登录页
      */
     public static final String LOGIN_UPPER_FIRST = "Login";
+    
 }
 
 

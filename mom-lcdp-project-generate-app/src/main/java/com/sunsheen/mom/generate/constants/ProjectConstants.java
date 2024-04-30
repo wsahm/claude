@@ -134,6 +134,8 @@ public class ProjectConstants {
 	public static final String MENU_CONFIG_JS = "menuConfig.js";
 
 	public static final String TS_CONFIG_JSON = "tsconfig.json";
+	
+	public static final String BLANK_PAGE_INFO = "blank.page.info";
 
 	/**
 	 * biz/system目录下描述文件
