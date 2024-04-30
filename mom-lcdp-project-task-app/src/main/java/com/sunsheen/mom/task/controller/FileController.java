@@ -6,11 +6,14 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.Enumeration;
+import java.util.Map;
 
+import com.sunsheen.mom.task.service.FileService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.mom.task.utils.Result;
@@ -24,8 +27,15 @@ import cn.hutool.http.HttpStatus;
  * @Type FileController
  */
 @RestController
+@CrossOrigin
 @RequestMapping("/file")
 public class FileController {
+    private final FileService fileService;
+
+    public FileController(FileService fileService) {
+        this.fileService = fileService;
+    }
+
 	private static final String WINDOWS="windows";
     /**
      * 项目端口
@@ -113,5 +123,44 @@ public class FileController {
             isWindows = true;
         }
         return isWindows;
+    }
+
+    @PostMapping("/addFile")
+    public Result addFile(@RequestParam("file") MultipartFile file, @RequestParam("fileDesc") String fileDesc,
+                          @RequestParam("fileType") String fileType, @RequestParam("uploadAccount") String uploadAccount,
+                          @RequestParam("relateTableName") String relateTableName, @RequestParam("relateId") String relateId,
+                          @RequestParam("projectId") String projectId) throws Exception {
+        return fileService.addFile(file, fileDesc, fileType, uploadAccount, relateTableName, relateId, projectId);
+    }
+
+    @PostMapping("/updateFile")
+    public Result updateFile(@RequestParam("uploadAccount") String uploadAccount, @RequestParam("fileId") String fileId,
+                            @RequestParam("file") MultipartFile file, @RequestParam("fileDesc") String fileDesc) throws IOException {
+        return fileService.updateFile(uploadAccount, fileId, file, fileDesc);
+    }
+
+    @PostMapping("/getFileByRelateId")
+    public Result getFileByRelateId(@RequestBody Map<String, Object> param) {
+        return fileService.getFileByRelateId(param);
+    }
+
+    @PostMapping("/getFileByCondition")
+    public Result getFileByCondition(@RequestBody Map<String, Object> param) {
+        return fileService.getFileByCondition(param);
+    }
+
+    @GetMapping("/getFileByFileCode")
+    public Result getFileByFileCode(@RequestParam("fileCode") String fileCode) {
+        return fileService.getFileByFileCode(fileCode);
+    }
+
+    @DeleteMapping("/deleteFileById")
+    public Result deleteFileById(@RequestParam("fileId") String fileId) {
+        return fileService.deleteFileById(fileId);
+    }
+
+    @GetMapping("/download")
+    public ResponseEntity<Resource> downloadFile(@RequestParam("fileId") String fileId, HttpServletRequest request) {
+        return fileService.downloadFile(fileId, request);
     }
 }

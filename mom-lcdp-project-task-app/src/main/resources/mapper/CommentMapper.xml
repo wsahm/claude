@@ -3,10 +3,10 @@
 <mapper namespace="com.sunsheen.mom.task.dao.CommentMapper">
     <insert id="addComment" parameterType="com.sunsheen.mom.task.pojo.entity.CommentInfo">
         insert into portal_comment_info
-        (comment_id, comment_content, comment_account, comment_time, comment_edit_time, comment_parent_id,
-         relate_table_name, relate_id)
-        values (#{commentId}, #{commentContent}, #{commentAccount}, #{commentTime}, #{commentEditTime},
-                #{commentParentId}, #{relateTableName}, #{relateId})
+        (comment_id, comment_content, comment_account, comment_name, comment_time, comment_edit_time, comment_parent_id,
+         comment_parent_account, comment_parent_name, relate_table_name, relate_id)
+        values (#{commentId}, #{commentContent}, #{commentAccount}, #{commentName}, #{commentTime}, #{commentEditTime},
+                #{commentParentId}, #{commentParentAccount}, #{commentParentName}, #{relateTableName}, #{relateId})
     </insert>
     <update id="updateComment" parameterType="com.sunsheen.mom.task.pojo.entity.CommentInfo">
         update portal_comment_info
@@ -17,6 +17,9 @@
     <delete id="deleteComment" parameterType="java.lang.String">
         delete from portal_comment_info where comment_id = #{commentId}
     </delete>
+    <select id="getCommentById" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.CommentInfo">
+        select * from portal_comment_info where comment_id = #{commentId}
+    </select>
     <select id="getCommentId" parameterType="java.util.Map" resultType="java.lang.String">
         select group_concat(comment_id) as id from portal_comment_info where relate_table_name = #{relateTableName} and relate_id = #{relateId}
     </select>

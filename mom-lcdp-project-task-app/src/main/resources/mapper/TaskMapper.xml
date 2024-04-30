@@ -91,6 +91,9 @@
     <select id="getTaskByTitle" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.TaskInfo">
         select * from portal_task_info where project_id = #{projectId} and task_title like CONCAT('%',#{taskTitle},'%')
     </select>
+    <select id="getTaskById" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.TaskInfo">
+        select * from portal_task_info where task_id = #{taskId}
+    </select>
     <update id="setPreNodeError" parameterType="java.util.Map">
         update portal_relate_info
         set is_error = 1, error_desc = #{errorDesc}
@@ -119,8 +122,10 @@
         INNER JOIN portal_task_code c
         ON i.task_type_id =
         c.CODE
-        WHERE
-        i.task_exec_id=#{taskExecId}
+        WHERE 1 = 1
+        <if test="taskExecId != null and taskExecId != ''">
+            and i.task_exec_id=#{taskExecId}
+        </if>
         <if test="projectId != null and projectId != ''">
             AND i.project_id=#{projectId}
         </if>
@@ -152,7 +157,9 @@
         <if test="projectId != null and projectId != ''">
             and i.project_id=#{projectId}
         </if>
-        and (i.task_exec_id=#{taskExecId} or i.task_assigner_id=#{taskExecId})
+        <if test="taskExecId != null and taskExecId != ''">
+            and (i.task_exec_id=#{taskExecId} or i.task_assigner_id=#{taskExecId})
+        </if>
         <if test="children!=null and children.size()>0">
             and i.task_type_id in
             <foreach item="item" collection="children" separator=","
@@ -199,8 +206,9 @@
         <if test="projectId != null and projectId != ''">
             AND project_id = #{projectId}
         </if>
-        AND ( task_assigner_id = #{taskExecId} OR task_exec_id = #{taskExecId}
-        )
+        <if test="taskExecId != null and taskExecId != ''">
+            AND (task_assigner_id = #{taskExecId} OR task_exec_id = #{taskExecId})
+        </if>
         <if test="children!=null and children.size()>0">
             and task_type_id in
             <foreach item="item" collection="children" separator=","

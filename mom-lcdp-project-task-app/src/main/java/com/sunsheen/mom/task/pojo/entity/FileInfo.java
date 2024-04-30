@@ -11,7 +11,7 @@ public class FileInfo {
     private String fileType;
     private String fileAddr;
     private Double fileVersion;
-    private Double fileSize;
+    private String fileSize;
     private String uploadAccount;
     private String uploadTime;
     private String relateTableName;

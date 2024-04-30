@@ -14,6 +14,8 @@ public interface CommentMapper {
     int updateComment(CommentInfo commentInfo);
     // 删除评论
     int deleteComment(String commentId);
+    // 根据评论ID查询评论
+    CommentInfo getCommentById(String commentId);
     // 获取评论ID
     String getCommentId(Map<String, Object> param);
     // 获取评论树

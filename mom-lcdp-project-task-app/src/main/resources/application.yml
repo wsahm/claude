@@ -1,6 +1,6 @@
 #端口
 server:
-  port: 8080
+  port: 8999
   servlet:
     context-path: /task-manager
 # 应用名称
@@ -41,12 +41,6 @@ mom:
       url: http://iam.das.sunsheen.cn/
       #url: 127.0.0.1:8686
       enabled: true
-
-minio:
-  url: http://172.16.14.84:9000
-  accessKey: minioadmin
-  secretKey: minioadmin
-  bucketName: ggw
 
 application:
   registry:

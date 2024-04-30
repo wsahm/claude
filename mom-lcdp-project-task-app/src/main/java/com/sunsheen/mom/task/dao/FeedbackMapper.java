@@ -9,4 +9,5 @@ import java.util.Map;
 @Mapper
 public interface FeedbackMapper {
     List<FeedbackInfo> getFeedbackByCondition(Map<String, Object> param);
+    int insertFeedback(FeedbackInfo feedbackInfo);
 }
