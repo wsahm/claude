@@ -175,43 +175,34 @@ public class ObjectDataUtil {
      */
     public static ObjectDataDto transformObjectDataMetadataToDto(String rootPath, String projectName, ObjectDataMetadata flowDataMetadata) {
         ObjectDataDto objectDataDto = new ObjectDataDto();
-        List<ServiceDto.ServiceContent> serviceContents = Optional.ofNullable(flowDataMetadata)
-                .flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getService())).orElse(Collections.emptyList())
-                .stream()
-                .map(service -> {
-                    File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, service.getCode() + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
-                    ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(file1, ServiceMetadata.class);
-                    ServiceMetadata.Meta meta = serviceMetadata.getMeta();
-                    ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(meta, ServiceDto.ServiceContent.class);
-                    serviceContent.setType(service.getType());
-                    serviceContent.setBind(serviceMetadata.getSource().getBind());
-                    serviceContent.setAppCode(serviceMetadata.getSource().getAppCode());
-                    List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(serviceMetadata.getSource().getAttribute(), ServiceDto.Attribute.class);
-                    serviceContent.setAttributes(attributes);
-                    return serviceContent;
-                }).collect(Collectors.toList());
+        List<ServiceDto.ServiceContent> serviceContents = Optional.ofNullable(flowDataMetadata).flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getService())).orElse(new ArrayList<>()).stream().map(service -> {
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, service.getCode() + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+            ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(file1, ServiceMetadata.class);
+            ServiceMetadata.Meta meta = serviceMetadata.getMeta();
+            ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(meta, ServiceDto.ServiceContent.class);
+            serviceContent.setType(service.getType());
+            serviceContent.setBind(serviceMetadata.getSource().getBind());
+            serviceContent.setAppCode(serviceMetadata.getSource().getAppCode());
+            List<ServiceDto.Attribute> attributes = BeanUtil.copyToList(serviceMetadata.getSource().getAttribute(), ServiceDto.Attribute.class);
+            serviceContent.setAttributes(attributes);
+            return serviceContent;
+        }).collect(Collectors.toList());
 
-        List<RoleDto.RoleContent> roleContentList = Optional.ofNullable(flowDataMetadata)
-                .flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getRole())).orElse(Collections.emptyList())
-                .stream()
-                .map(role -> {
-                    File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, role + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
-                    RoleMetadata roleMetadata = FileUtil.readJsonToBean(file1, RoleMetadata.class);
-                    RoleMetadata.Meta meta = roleMetadata.getMeta();
-                    RoleDto.RoleContent roleContent = BeanUtil.copyProperties(meta, RoleDto.RoleContent.class);
-                    return roleContent;
-                }).collect(Collectors.toList());
+        List<RoleDto.RoleContent> roleContentList = Optional.ofNullable(flowDataMetadata).flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getRole())).orElse(Collections.emptyList()).stream().map(role -> {
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, role + ProjectConstants.SUFFIX_ROLE_INFO).toFile();
+            RoleMetadata roleMetadata = FileUtil.readJsonToBean(file1, RoleMetadata.class);
+            RoleMetadata.Meta meta = roleMetadata.getMeta();
+            RoleDto.RoleContent roleContent = BeanUtil.copyProperties(meta, RoleDto.RoleContent.class);
+            return roleContent;
+        }).collect(Collectors.toList());
 
-        List<DataDto.DataContent> dataContents = Optional.ofNullable(flowDataMetadata)
-                .flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getData())).orElse(Collections.emptyList())
-                .stream()
-                .map(data -> {
-                    File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, data + ProjectConstants.SUFFIX_DATA_INFO).toFile();
-                    DataMetadata dataMetadata = FileUtil.readJsonToBean(file1, DataMetadata.class);
-                    DataMetadata.Meta meta = dataMetadata.getMeta();
-                    DataDto.DataContent dataContent = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
-                    return dataContent;
-                }).collect(Collectors.toList());
+        List<DataDto.DataContent> dataContents = Optional.ofNullable(flowDataMetadata).flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getData())).orElse(Collections.emptyList()).stream().map(data -> {
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, data + ProjectConstants.SUFFIX_DATA_INFO).toFile();
+            DataMetadata dataMetadata = FileUtil.readJsonToBean(file1, DataMetadata.class);
+            DataMetadata.Meta meta = dataMetadata.getMeta();
+            DataDto.DataContent dataContent = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
+            return dataContent;
+        }).collect(Collectors.toList());
 
         objectDataDto.setService(serviceContents);
         objectDataDto.setRole(roleContentList);
@@ -249,11 +240,12 @@ public class ObjectDataUtil {
     }
 
     private static ObjectDataMetadata transformFlowDataDtoToMetadata(ObjectDataDto objectDataDto) {
-        List<ObjectDataMetadata.Service> code1 = objectDataDto.getService().stream().map(serviceContent -> {
-            return BeanUtil.copyProperties(serviceContent, ObjectDataMetadata.Service.class);
-        }).collect(Collectors.toList());
-        List<String> code2 = objectDataDto.getData().stream().map(DataDto.DataContent::getCode).collect(Collectors.toList());
-        List<String> code3 = objectDataDto.getRole().stream().map(RoleDto.RoleContent::getCode).collect(Collectors.toList());
+        List<ObjectDataMetadata.Service> code1 = Optional.ofNullable(objectDataDto.getService())
+                .orElse(new ArrayList<>()).stream().map(serviceContent -> {
+                    return BeanUtil.copyProperties(serviceContent, ObjectDataMetadata.Service.class);
+                }).collect(Collectors.toList());
+        List<String> code2 = Optional.ofNullable(objectDataDto.getData()).orElse(new ArrayList<>()).stream().map(DataDto.DataContent::getCode).collect(Collectors.toList());
+        List<String> code3 = Optional.ofNullable(objectDataDto.getRole()).orElse(new ArrayList<>()).stream().map(RoleDto.RoleContent::getCode).collect(Collectors.toList());
         ObjectDataMetadata save = new ObjectDataMetadata();
         save.setService(code1);
         save.setData(code2);

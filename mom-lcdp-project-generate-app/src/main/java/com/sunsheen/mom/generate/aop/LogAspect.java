@@ -125,7 +125,7 @@ public class LogAspect {
 		pattern = pattern.replace("${date}", DateUtil.format(LocalDateTime.now(), DatePattern.ISO8601_PATTERN))
 				.replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName"))
 				.replace("${main}", classStr.substring(0, classStr.indexOf("@")) + "." + method.getName())
-				.replace("${account}", getAccount(request)).replace("${msg}", msg)
+//				.replace("${account}", getAccount(request)).replace("${msg}", msg)
 				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), "code"));
 		return pattern;
 	}

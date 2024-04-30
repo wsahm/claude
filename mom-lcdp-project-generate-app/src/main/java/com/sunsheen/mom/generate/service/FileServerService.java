@@ -13,31 +13,35 @@ import java.util.Map;
 public interface FileServerService {
     /**
      * 上传
-     *
-     * @return
      */
     Restful upload(String bucket, MultipartFile file);
 
     /**
      * 获取路径
-     *
-     * @return
      */
     Restful getFileByFileKey(String bucket, String fileKey);
 
     /**
      * 项目内的文件-上传
-     *
-     * @return
      */
     Restful upload(String projectName, String bucket, MultipartFile file);
 
     /**
      * 项目内的文件-获取路径
+     */
+    Restful getFileByFileKey(String projectName, String bucket, String fileKey);
+
+    /**
+     * 删除文件
      *
      * @return
      */
-    Restful getFileByFileKey(String projectName, String bucket, String fileKey);
+    Restful delProjectFileContent(String projectName, String bucket, String fileKey);
+
+    /**
+     * 查询项目内指定文件桶内的数据列表
+     */
+    Restful findBucketFileInfo(String projectName, String bucket);
 
     /**
      * 默认图标库地址
@@ -48,8 +52,6 @@ public interface FileServerService {
 
     /**
      * 获取项目内文件内容
-     *
-     * @return
      */
     Restful<File> getProjectFileContent(String projectName, String bucket, String fileKey);
 }

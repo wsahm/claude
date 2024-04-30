@@ -11,7 +11,10 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.exception.SceneException;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
@@ -169,16 +172,12 @@ public class SceneServiceImpl implements SceneService {
             String newCode = sceneCodeStrategy.update(code, reference.getMainBizDomain(), reference.getMainBizObject().substring(3));
             SceneMetadata.Meta meta = setSceneMeta(newCode, sceneMetadata.getMeta(), sceneContent);
             sceneMetadata.setMeta(meta);
-            if (!newCode.equals(code)) {
-                //物质编剑麻变更后,需要重新为path文件地址赋值
-                path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode, newCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
-            }
+            //回写场景文件内容
+            FileUtil.writeString(sceneMetadata, path);
             //处理子集flowData
             updSubObjectData(projectName, source.getFlowData());
             //物质编码更改后,同步更新oml文件和其关联文件
             updRelevance(projectName, code, newCode, reference.getBelong());
-            //回写场景文件内容
-            FileUtil.writeString(sceneMetadata, path);
             //从基础资源库加载场景
             Map<String, ObjectDataMetadata> flowDataMetadataMap = flowSource(source.getBizFlow(), projectName, newCode);
             //检查业务活动图里面的子集是否修改了名字
@@ -405,29 +404,90 @@ public class SceneServiceImpl implements SceneService {
         taskService.addTask(taskDtos);
     }
 
+
     /**
      * 物质编码更改后,同步更新oml文件和其关联文件
      */
     public void updRelevance(String projectName, String oldCode, String newCode, String belong) {
         if (!newCode.equals(oldCode)) {
-            String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + ProjectConstants.SUFFIX_SCEN_INFO).toString();
-            //修改场景的文件名字和文件夹名字
-            File file = new File(path);
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_SCEN_INFO, false);
             FileUtil.rename(file.getParentFile(), newCode, false);
-            //更新oml文件和其关联文件
-            updReference(projectName, oldCode, newCode, belong);
+            List<String> children = OmlUtil.updCode(rootPath, projectName, oldCode, newCode, belong);
             //物质编码更改后,修改父级source里面的flow和flowData的里面的物质编码引用关系
-            updParentScene(projectName, oldCode, newCode);
-            //更新场景单元子集
-            updSceneUnitCode(projectName, newCode);
+            updParentSceneFlowAndFlowData(projectName, oldCode, newCode);
+            //修改子集的引用关系
+            updChildrenReference(children, projectName, newCode);
         }
     }
 
     /**
+     * 更新oml文件和其关联文件
+     *
+     * @return
+     */
+    private void updChildrenReference(List<String> codes, String projectName, String belong) {
+        String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+        for (String code : codes) {
+            if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                Path f1 = Paths.get(biz, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+                SceneMetadata sm = FileUtil.readJsonToBean(f1, SceneMetadata.class);
+                String mainBizObject = sm.getReference().getMainBizObject();
+                if (StrUtil.isNotEmpty(mainBizObject)) {
+                    mainBizObject = mainBizObject.substring(3);
+                } else {
+                    mainBizObject = "0.0000";
+                }
+                //场景编码更新
+                String sceneNewCode = sceneCodeStrategy.update(code, belong, mainBizObject);
+                sm.getReference().setBelong(belong);
+                sm.getMeta().setCode(sceneNewCode);
+                FileUtil.writeString(sm, f1);
+                //修改场景的文件名字和文件夹名字
+                fileRename(projectName, code, sceneNewCode);
+                List<String> children = OmlUtil.updCode(rootPath, projectName, code, sceneNewCode, belong);
+                updChildrenReference(children, projectName, sceneNewCode);
+                //修改父级别的flow和flowData里面的数据
+                updParentSceneFlowAndFlowData(projectName, code, sceneNewCode);
+            } else if (code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                String sceneCode = OmlUtil.findBelong(rootPath, projectName, code);
+                Path f1 = Paths.get(biz, sceneCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO);
+                SceneUnitMetadata sum = FileUtil.readJsonToBean(f1, SceneUnitMetadata.class);
+                //场景单元更新
+                String newSceneUnitCode = sceneUnitCodeStrategy.update(code, sceneCode);
+                sum.getReference().setBelong(sceneCode);
+                sum.getMeta().setCode(newSceneUnitCode);
+                FileUtil.writeString(sum, f1);
+                //场景单元更新
+                //修改场景的文件名字和文件夹名字
+                fileRename(projectName, code, newSceneUnitCode);
+                OmlUtil.updCode(rootPath, projectName, code, newSceneUnitCode, sceneCode);
+                //修改父级别的flow和flowData里面的数据
+                updParentSceneFlowAndFlowData(projectName, code, newSceneUnitCode);
+            }
+        }
+    }
+
+    private void fileRename(String projectName, String oldCode, String newCode) {
+        if (oldCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && newCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            //修改场景的文件名字和文件夹名字
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+            FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_SCEN_INFO, false);
+            FileUtil.rename(file.getParentFile(), newCode, false);
+        } else if (oldCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && newCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            String sceneCode = OmlUtil.findBelong(rootPath, projectName, oldCode);
+            //修改场景的文件名字和文件夹名字
+            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, oldCode, oldCode + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+            FileUtil.rename(file, newCode + ProjectConstants.SUFFIX_UNIT_INFO, false);
+            FileUtil.rename(file.getParentFile(), newCode, false);
+        }
+    }
+
+
+    /**
      * 物质编码更改后,修改父级source里面的flow和flowData的里面的物质编码引用关系
      */
-    private void updParentScene(String projectName, String oldCode, String newCode) {
+    private void updParentSceneFlowAndFlowData(String projectName, String oldCode, String newCode) {
         String belong = OmlUtil.findBelong(rootPath, projectName, newCode);
         if (belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File parentScene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
@@ -479,54 +539,6 @@ public class SceneServiceImpl implements SceneService {
         ObjectDataDto objectDataDto = ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, source.getObjectData());
         sceneContent.setObjectData(objectDataDto);
         return Restful.builder().msg("读取场景内容成功").data(sceneContent).build();
-    }
-
-    /**
-     * 更新oml文件和其关联文件
-     *
-     * @return
-     */
-    private void updReference(String projectName, String oldCode, String newCode, String belong) {
-        List<String> keys = OmlUtil.updCode(rootPath, projectName, oldCode, newCode, belong);
-        String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-        for (String key : keys) {
-            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
-                Path f1 = Paths.get(biz, key, key + ProjectConstants.SUFFIX_SCEN_INFO);
-                SceneMetadata sm = FileUtil.readJsonToBean(f1, SceneMetadata.class);
-                sm.getReference().setBelong(newCode);
-                FileUtil.writeString(sm, f1);
-            } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
-                Path f1 = Paths.get(biz, newCode, key, key + ProjectConstants.SUFFIX_UNIT_INFO);
-                SceneUnitMetadata sum = FileUtil.readJsonToBean(f1, SceneUnitMetadata.class);
-                sum.getReference().setBelong(newCode);
-                FileUtil.writeString(sum, f1);
-            } else if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
-                String sceneUnit = OmlUtil.findBelong(rootPath, projectName, key);
-                Path f1 = Paths.get(biz, newCode, sceneUnit, key, key + ProjectConstants.SUFFIX_PAGE_INFO);
-                PageMetadata pm = FileUtil.readJsonToBean(f1, PageMetadata.class);
-                pm.getReference().setBelong(newCode);
-                FileUtil.writeString(pm, f1);
-            } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
-                String sceneUnit = OmlUtil.findBelong(rootPath, projectName, key);
-                Path f1 = Paths.get(biz, newCode, sceneUnit, key, key + ProjectConstants.SUFFIX_PFLO_INFO);
-                PageFlowMetadata pfm = FileUtil.readJsonToBean(f1, PageFlowMetadata.class);
-                pfm.getReference().setBelong(newCode);
-                FileUtil.writeString(pfm, f1);
-            }
-        }
-    }
-
-    private void updSceneUnitCode(String projectName, String sceneCode) {
-        Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode);
-        File[] files = FileUtil.ls(scene);
-        for (File file : files) {
-            String name = file.getName();
-            if (name.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
-                String newSceneUnitCode = sceneUnitCodeStrategy.update(name, sceneCode);
-                updReference(projectName, name, newSceneUnitCode, sceneCode);
-                updParentScene(projectName, name, newSceneUnitCode);
-            }
-        }
     }
 
     /**

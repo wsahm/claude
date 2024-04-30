@@ -9,6 +9,7 @@ import com.sunsheen.mom.generate.pojo.vo.FindFileKeyVo;
 import com.sunsheen.mom.generate.pojo.vo.UploadFileVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.FileServerService;
+import com.sunsheen.mom.generate.utils.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
@@ -72,6 +73,7 @@ public class FileServerServiceImpl implements FileServerService {
         FindFileKeyVo findFileKeyVo = new FindFileKeyVo();
         findFileKeyVo.setTimestamp(System.currentTimeMillis());
         findFileKeyVo.setFileUrl(fileUrl);
+        findFileKeyVo.setFileKey(fileKey);
         return Restful.builder().data(findFileKeyVo).msg("获取文件Url成功").build();
     }
 
@@ -114,7 +116,54 @@ public class FileServerServiceImpl implements FileServerService {
         FindFileKeyVo findFileKeyVo = new FindFileKeyVo();
         findFileKeyVo.setTimestamp(System.currentTimeMillis());
         findFileKeyVo.setFileUrl(fileUrl);
+        findFileKeyVo.setFileKey(fileKey);
         return Restful.builder().data(findFileKeyVo).msg("获取文件Url成功").build();
+    }
+
+    @Override
+    public Restful delProjectFileContent(String projectName, String bucket, String fileKey) {
+        if (StrUtil.isEmpty(projectName)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("projectName为空").build();
+        }
+        if (StrUtil.isEmpty(bucket)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("bucket为空").build();
+        }
+        if (StrUtil.isEmpty(fileKey)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey为空").build();
+        }
+        String local = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
+        File file = new File(local, fileKey);
+        if (!file.isFile() || !file.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("没有[" + fileKey + "]此文件").build();
+        }
+        FileUtil.del(file);
+        return Restful.builder().msg("文件[" + fileKey + "]删除成功").build();
+    }
+
+    @Override
+    public Restful findBucketFileInfo(String projectName, String bucket) {
+        if (StrUtil.isEmpty(projectName)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("projectName为空").build();
+        }
+        if (StrUtil.isEmpty(bucket)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("bucket为空").build();
+        }
+        File localBucket = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toFile();
+        if (!localBucket.isDirectory() || !localBucket.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("没有[" + bucket + "]此文件桶").build();
+        }
+        List<FindFileKeyVo> findFileKeyVos = new ArrayList<>();
+        File[] files = FileUtil.ls(localBucket.toPath());
+        for (File file : files) {
+            String name = file.getName();
+            String fileUrl = globalProperties.getFileServer().getEndpointHostUrl() + projectName + "/" + bucket + "/" + name;
+            FindFileKeyVo findFileKeyVo = new FindFileKeyVo();
+            findFileKeyVo.setTimestamp(System.currentTimeMillis());
+            findFileKeyVo.setFileUrl(fileUrl);
+            findFileKeyVos.add(findFileKeyVo);
+            findFileKeyVo.setFileKey(name);
+        }
+        return Restful.builder().count(findFileKeyVos.size()).data(findFileKeyVos).build();
     }
 
     @Override
@@ -137,12 +186,12 @@ public class FileServerServiceImpl implements FileServerService {
         //Map<String, Object> result = new HashMap<>();
         List<String> urlList = new ArrayList<>();
         for (String iconName : iconNames) {
-        	
+
             String url = baseUrl.concat(ProjectConstants.ICON_DEFAULT).concat("/").concat(iconName);
             IconDto iconDto = new IconDto(ProjectConstants.ICON_DEFAULT + "/" + iconName, url);
             // 默认图标名
             if (iconName.contains(ProjectConstants.DEFAULT_ICON_NAME)) {
-            	iconDto.setDefaultIcon(true);
+                iconDto.setDefaultIcon(true);
             }
             result.add(iconDto);
         }

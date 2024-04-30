@@ -81,7 +81,7 @@ public class OmlUtil {
     public static List<String> delete(String rootPath, String projectName, String code) {
         OmlMetadata metadata = readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> referenceMap = metadata.getReference();
-        List<String> keys = findChild(referenceMap, code);
+        List<String> keys = findChildren(referenceMap, code);
         keys.add(code);
         for (String key : keys) {
             metadata.getReference().remove(key);
@@ -90,14 +90,52 @@ public class OmlUtil {
         return keys;
     }
 
+
     /**
-     * 查找需要其所有的子集
+     * 查询子节点
+     *
+     * @param rootPath    根目录
+     * @param projectName 项目名
+     * @param code        物质编码
+     * @return
+     */
+    public static List<String> findChild(String rootPath, String projectName, String code) {
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        List<String> keys = new ArrayList<>();
+        for (String key : referenceMap.keySet()) {
+            if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+                continue;
+            }
+            String bl = referenceMap.get(key).getBelong();
+            if (code.equals(bl)) {
+                keys.add(key);
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * 查找指定编码的其所有的子集
+     *
+     * @param rootPath    根目录
+     * @param projectName 项目名
+     * @param code        物质编码
+     * @return
+     */
+    public static List<String> findChildren(String rootPath, String projectName, String code) {
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        return findChildren(omlMetadata.getReference(), code);
+    }
+
+    /**
+     * 查找指定编码的其所有的子集
      *
      * @param map  oml的map对象
      * @param code 物质编码
      * @return
      */
-    public static List<String> findChild(Map<String, OmlMetadata.Reference> map, String code) {
+    public static List<String> findChildren(Map<String, OmlMetadata.Reference> map, String code) {
         List<String> keys = new ArrayList<>();
         for (String key : map.keySet()) {
             if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
@@ -106,7 +144,7 @@ public class OmlUtil {
             String bl = map.get(key).getBelong();
             if (code.equals(bl)) {
                 keys.add(key);
-                keys.addAll(findChild(map, key));
+                keys.addAll(findChildren(map, key));
             }
         }
         return keys;
@@ -142,13 +180,36 @@ public class OmlUtil {
     /**
      * 根据code查找belong
      *
-     * @param rootPath    根据带你
+     * @param rootPath    根目录
      * @param projectName 工程名字
      * @param code        物质编码
      * @return
      */
     public static String findBelong(String rootPath, String projectName, String code) {
         return Optional.ofNullable(get(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong).orElse("");
+    }
+
+    /**
+     * 根据code查找belong
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @param code        物质编码
+     * @return
+     */
+    public static OmlMetadata.Reference findParent(String rootPath, String projectName, String code) {
+        return get(rootPath, projectName, code);
+    }
+
+    /**
+     * 根据code查找belong
+     *
+     * @param referenceMap Oml对象数据
+     * @param code         物质编码
+     * @return
+     */
+    public static String findBelong(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+        return referenceMap.get(code).getBelong();
     }
 
     /**

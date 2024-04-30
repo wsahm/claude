@@ -9,4 +9,6 @@ public class FindFileKeyVo {
 
     private String fileUrl;
 
+    private String fileKey;
+
 }

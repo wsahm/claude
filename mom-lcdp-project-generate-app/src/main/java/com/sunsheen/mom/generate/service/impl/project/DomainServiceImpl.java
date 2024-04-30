@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
@@ -89,6 +90,9 @@ public class DomainServiceImpl implements DomainService {
             return code;
         }
         String belong = omlMetadata.getReference().get(code).getBelong();
+        if (StrUtil.isEmpty(belong)) {
+            return belong;
+        }
         return findBelongSubDomain(omlMetadata, belong);
     }
 
@@ -102,6 +106,9 @@ public class DomainServiceImpl implements DomainService {
             return domainMetadata.getReference().getBelong();
         }
         String belong = reference.get(code).getBelong();
+        if (StrUtil.isEmpty(belong)) {
+            return belong;
+        }
         return findBelongDomain(domainMap, reference, belong);
     }
 

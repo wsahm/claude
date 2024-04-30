@@ -47,11 +47,18 @@ public class FileTest {
         System.out.println(files.size());
     }
 
+    public static void main(String[] args) {
+
+        File file = new File("/Users/wu_tengda/Desktop/bbbb/test222.txt");
+        FileUtil.rename(file, "1111.txt", true);
+        FileUtil.rename(file.getParentFile(), "cccc", true);
+
+    }
 
     @Test
     public void rename() {
-        File file = new File("/Users/wu_tengda/work/mom_project_workspace/ceshigongcheng/src/main/biz/YW.S.0000.SCYX_1697386328599/ZY.S.0000.SCYX.DYGL_1697386328578/CJ.S.0000.SCYX.DYGL.X.XXXX.XXXX.X.XXXX.PHQI_1697386338590/object/role/aaaa.info");
-        FileUtil.rename(file, "bbbb.info", true);
+        File file = new File("/Users/wu_tengda/Desktop/test");
+        FileUtil.rename(file, "bbbb", true);
     }
 
     @Test
