@@ -56,15 +56,15 @@ public class SystemHealthAspect {
                 break;
             }
         }
-//        if (flag) {
-//            //返回500状态,并告知"服务启动失败"
-//            response.setCharacterEncoding("UTF-8");
-//            response.setContentType("application/json;charset=UTF-8");
-//            String restful = JSON.toJSONString(Restful.builder().code(Restful.CODE_ERROR).msg("第三方服务未启动").data(healthVector).build());
-//            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-//            response.getWriter().write(restful);
-//            return null;
-//        }
+        if (flag) {
+            //返回500状态,并告知"服务启动失败"
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("application/json;charset=UTF-8");
+            String restful = JSON.toJSONString(Restful.builder().code(Restful.CODE_ERROR).msg("第三方服务未启动").data(healthVector).build());
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            response.getWriter().write(restful);
+            return null;
+        }
         // 放行
         return joinpoint.proceed(joinpoint.getArgs());
     }
