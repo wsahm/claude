@@ -29,7 +29,7 @@ public class PmServiceImpl implements PmService {
 
     @Override
     public Restful createDefinition(DefinitionDto definitionDto) {
-        String uniqueKey = "newProcess" + new Date().getTime();
+        String uniqueKey = "newProcess_" + new Date().getTime();
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.DEFAULT_CREATE_DEFINITION_JSON);
         template = templateStrategy.replace(template, null, definitionDto.getName());
         DefinitionDto.DefinitionContentDto definitionContentDto = JSON.parseObject(template, DefinitionDto.DefinitionContentDto.class);
