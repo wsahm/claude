@@ -117,16 +117,15 @@ public class TaskServiceImpl implements TaskService {
         return result;
     }
 
-    // 根据名称搜索任务
+    // 根据任务ID查询任务
     @Override
-    public Result getTaskByTitle(String projectId, String taskTitle) {
+    public Result getTaskByTaskId(String taskId) {
         Result result = new Result(500, "查询失败", null);
-        List<TaskInfo> taskInfos = taskMapper.getTaskByTitle(projectId, taskTitle);
-        result.setData(taskInfos);
+        TaskInfo taskInfo = taskMapper.getTaskById(taskId);
+        result.setData(taskInfo);
         result.setCode(200);
         result.setMsg("查询成功");
         return result;
-
     }
 
     // 给前置节点标记错误
@@ -345,7 +344,9 @@ public class TaskServiceImpl implements TaskService {
             if (CharSequenceUtil.isNotEmpty(projectId)) {
                 queryWrapper.eq("project_id", projectId);
             }
-            queryWrapper.eq("task_exec_id", taskExecId);
+            if (!taskExecId.equals("all")) {
+                queryWrapper.eq("task_exec_id", taskExecId);
+            }
             // 增加in条件
             if (childList != null && !childList.isEmpty()) {
                 queryWrapper.in("task_type_id", childList);
@@ -355,7 +356,7 @@ public class TaskServiceImpl implements TaskService {
         } else { // 查看所有
             Map<String, Object> hashMap = new HashMap<>(4);
             hashMap.put("taskState", taskState);
-            hashMap.put("taskExecId", taskExecId);
+            hashMap.put("taskExecId", taskExecId.equals("all") ? "" : taskExecId);
             // 类型下所有子类型
             hashMap.put("children", childList);
             hashMap.put("projectId", projectId);
@@ -410,10 +411,10 @@ public class TaskServiceImpl implements TaskService {
         List<String> childList = getChildrenId(taskTypeId);
         // 我的待办
         if (tag == TaskTagEnum.MYSELF.getCode()) {
-            countInfo = taskMapper.countTaskByAssignerIdAndTaskTypeId(taskExecId, projectId, childList);
+            countInfo = taskMapper.countTaskByAssignerIdAndTaskTypeId(taskExecId.equals("all") ? "" : taskExecId, projectId, childList);
         } else {
             // 查看所有
-            countInfo = taskMapper.countTaskAllByIdAndTypeList(taskExecId, projectId, childList);
+            countInfo = taskMapper.countTaskAllByIdAndTypeList(taskExecId.equals("all") ? "" : taskExecId, projectId, childList);
         }
         // 统计任务 查出任务大类
         List<PortalTaskCode> codes = taskMapper.getTaskTypeList();
@@ -481,7 +482,8 @@ public class TaskServiceImpl implements TaskService {
         }
         String data = res.getBody();
         Map<String, Object> resData = JSONUtil.toBean(data, Map.class);
-        List<Role> roleList = JSONUtil.toList(resData.getOrDefault("data", new ArrayList<>()).toString(), Role.class);
+        Map<String, Object> resData1 = (Map<String, Object>) resData.get("data");
+        List<Role> roleList = JSONUtil.toList(resData1.getOrDefault("data", new ArrayList<>()).toString(), Role.class);
         Optional<Role> optionRoleList = roleList.stream().filter((role) -> {
             return Constants.PM.equals(role.getCode());
         }).findFirst();
@@ -495,7 +497,8 @@ public class TaskServiceImpl implements TaskService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("获取可分配用户列表失败").build();
         }
         String userResData = userListResponseEntity.getBody();
-        List<User> userList = JSONUtil.toList(userResData, User.class);
+        Map<String, Object> userResDataMap = JSONUtil.toBean(userResData, Map.class);
+        List<User> userList = JSONUtil.toList(userResDataMap.getOrDefault("data", new ArrayList<>()).toString(), User.class);
         if (CollUtil.isEmpty(userList) || userList.size() > 1) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("项目经理数量不正确").build();
         }

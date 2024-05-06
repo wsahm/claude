@@ -8,10 +8,10 @@
                        LEFT JOIN portal_file_info t2
                                  ON (t1.file_code = t2.file_code AND t2.file_version > t1.file_version)
               WHERE t2.file_version IS NULL) AS subquery
-        where project_id = #{projectId}
-          and file_name = #{fileName}
-          and relate_table_name = #{relateTableName}
-          and relate_id = #{relateId}
+        where subquery.project_id = #{projectId}
+          and subquery.file_name = #{fileName}
+          and subquery.relate_table_name = #{relateTableName}
+          and subquery.relate_id = #{relateId}
     </select>
     <select id="getFileByEpicId" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
         select a.*
@@ -31,4 +31,49 @@
         values (#{fileId}, #{fileName}, #{fileCode}, #{fileDesc}, #{fileType}, #{fileAddr}, #{fileVersion}, #{fileSize},
                 #{uploadAccount}, #{uploadTime}, #{relateTableName}, #{relateId}, #{projectId})
     </insert>
+    <select id="getFileByFileId" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
+        select * from portal_file_info where file_id = #{fileId}
+    </select>
+    <select id="getFileMaxVersionByFileCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
+        select *
+        from (SELECT t1.*
+              FROM portal_file_info t1
+                       LEFT JOIN portal_file_info t2
+                                 ON (t1.file_code = t2.file_code AND t2.file_version > t1.file_version)
+              WHERE t2.file_version IS NULL) as a
+        where a.file_code = #{fileCode}
+    </select>
+    <select id="getFileByRelateId" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
+        select *
+        from (SELECT t1.*
+              FROM portal_file_info t1
+                       LEFT JOIN portal_file_info t2
+                                 ON (t1.file_code = t2.file_code AND t2.file_version > t1.file_version)
+              WHERE t2.file_version IS NULL) as a
+        where a.relate_table_name = #{relateTableName}
+          and a.relate_id = #{relateId}
+          and a.project_id = #{projectId}
+    </select>
+    <select id="getFileByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
+        select *
+        from (SELECT t1.*
+        FROM portal_file_info t1
+        LEFT JOIN portal_file_info t2
+        ON (t1.file_code = t2.file_code AND t2.file_version > t1.file_version)
+        WHERE t2.file_version IS NULL) as a
+        where a.project_id = #{projectId}
+        <if test="fileName != null and fileName != ''">
+            and a.file_name like concat('%', #{fileName}, '%')
+        </if>
+        <if test="fileType != null and fileType != ''">
+            and a.file_type like concat('%', #{fileType}, '%')
+        </if>
+        limit #{offset}, #{pageSize}
+    </select>
+    <select id="getFileByFileCode" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
+        select * from portal_file_info where file_code = #{fileCode}
+    </select>
+    <delete id="deleteFileById" parameterType="java.lang.String">
+        delete from portal_file_info where file_id = #{fileId}
+    </delete>
 </mapper>

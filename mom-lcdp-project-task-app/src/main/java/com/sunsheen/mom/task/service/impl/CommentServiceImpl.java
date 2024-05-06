@@ -5,12 +5,17 @@ import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.lang.tree.TreeNodeConfig;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.json.JSONUtil;
+import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.task.dao.CommentMapper;
+import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.CommentInfo;
 import com.sunsheen.mom.task.pojo.enums.TableNameEnum;
 import com.sunsheen.mom.task.service.CommentService;
 import com.sunsheen.mom.task.utils.Result;
 import jakarta.annotation.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -24,16 +29,34 @@ import java.util.Map;
 public class CommentServiceImpl implements CommentService {
     @Resource
     private CommentMapper commentMapper;
+    @Resource
+    private DasIamApi dasIamApi;
 
     @Override
     public Result addComment(CommentInfo commentInfo) {
         Result result = new Result(500, "新增失败", null);
         try {
             TableNameEnum relateTableName = TableNameEnum.valueOf(commentInfo.getRelateTableName());
+            String commentAccount = commentInfo.getCommentAccount();
+            ResponseEntity<String> userEntity = dasIamApi.getUser(commentAccount, "");
+            if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+                throw new RuntimeException("获取用户信息失败");
+            }
+            String body = userEntity.getBody();
+            User commentUser = JSONUtil.toBean(body, User.class);
+            String commentName = commentUser.getName();
+            commentInfo.setCommentName(commentName);
             commentInfo.setRelateTableName(relateTableName.getValue());
             commentInfo.setCommentId(IdUtil.getSnowflakeNextIdStr());
             commentInfo.setCommentTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-            commentInfo.setCommentParentId(commentInfo.getCommentParentId().isEmpty() ? null : commentInfo.getCommentParentId());
+            if (commentInfo.getCommentParentId() == null || commentInfo.getCommentParentId().isEmpty()) {
+                commentInfo.setCommentParentId(null);
+            } else {
+                CommentInfo parentComment = commentMapper.getCommentById(commentInfo.getCommentParentId());
+                commentInfo.setCommentParentId(parentComment.getCommentId());
+                commentInfo.setCommentParentAccount(parentComment.getCommentAccount());
+                commentInfo.setCommentParentName(parentComment.getCommentName());
+            }
             if (commentMapper.addComment(commentInfo) > 0) {
                 result.setCode(200);
                 result.setMsg("新增成功");

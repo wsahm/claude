@@ -40,9 +40,9 @@ public class TaskController {
         return taskService.getProjectProgress(projectId);
     }
 
-    @GetMapping("/getTaskByTitle")
-    public Result getTaskByTitle(@RequestParam("projectId") String projectId, @RequestParam("taskTitle") String taskTitle) {
-        return taskService.getTaskByTitle(projectId, taskTitle);
+    @GetMapping("/getTaskByTaskId")
+    public Result getTaskByTaskId(@RequestParam("taskId") String taskId) {
+        return taskService.getTaskByTaskId(taskId);
     }
 
     @PostMapping("/setPreNodeError")

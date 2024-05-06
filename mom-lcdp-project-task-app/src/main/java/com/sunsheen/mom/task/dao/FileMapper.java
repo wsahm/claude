@@ -11,4 +11,10 @@ public interface FileMapper {
     FileInfo getFileByNameAndTable(Map<String, Object> param);
     List<FileInfo> getFileByEpicId(String epicId);
     int addFile(FileInfo fileInfo);
+    FileInfo getFileByFileId(String fileId);
+    FileInfo getFileMaxVersionByFileCode(String fileCode);
+    List<FileInfo> getFileByRelateId(Map<String, Object> param);
+    List<FileInfo> getFileByCondition(Map<String, Object> param);
+    List<FileInfo> getFileByFileCode(String fileCode);
+    int deleteFileById(String fileId);
 }

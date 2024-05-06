@@ -23,7 +23,7 @@ public interface TaskService {
     Result getProjectProgress(String projectId);
 
     // 根据名称搜索任务
-    Result getTaskByTitle(String taskTitle, String projectId);
+    Result getTaskByTaskId(String taskId);
 
     // 给前置节点标记错误
     Result setPreNodeError(Map<String, Object> param);

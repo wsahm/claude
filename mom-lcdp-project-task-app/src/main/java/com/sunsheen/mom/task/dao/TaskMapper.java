@@ -23,6 +23,7 @@ public interface TaskMapper extends EasyBaseMapper<PortalTaskInfo> {
     List<Map<String, Object>> getTaskStateCount(String projectId);
     ProjectInfo getProjectInfoByProjectId(String projectId);
     List<TaskInfo> getTaskByTitle(@Param("projectId") String projectId, @Param("taskTitle") String taskTitle);
+    TaskInfo getTaskById(String taskId);
     int setPreNodeError(Map<String, Object> param);
     int setPreNodeNormal(Map<String, Object> param);
 

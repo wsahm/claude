@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import cn.hutool.json.JSONArray;
 import com.sunsheen.mom.common.pojo.Restful;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Description;
@@ -54,8 +55,9 @@ public class UserServiceImpl implements Userservice {
 		List<String> roleCodeList = CollUtil.toList(roleCodes);
 		String data = res.getBody();
 		Map<String, Object> resData = JSONUtil.toBean(data, Map.class);
+		Map<String, Object> resData1 = (Map<String, Object>) resData.get("data");
 		// resData内部为hutool的jsonObject，不能直接强转为实体
-		List<Role> roleList = JSONUtil.toList(resData.getOrDefault("data", new ArrayList<>()).toString(), Role.class);
+		List<Role> roleList = JSONUtil.toList(resData1.getOrDefault("data", new ArrayList<>()).toString(), Role.class);
 		List<Role> optionRoleList = roleList.stream().filter((role) -> {
 			return roleCodeList.contains(role.getCode());
 		}).collect(Collectors.toList());
@@ -69,7 +71,8 @@ public class UserServiceImpl implements Userservice {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("获取可分配用户列表失败").build();
 			}
 			String userResData = userListResponseEntity.getBody();
-			List<User> userList = JSONUtil.toList(userResData, User.class);
+			Map<String, Object> userResDataMap = JSONUtil.toBean(userResData, Map.class);
+			List<User> userList = JSONUtil.toList(userResDataMap.getOrDefault("data", new ArrayList<>()).toString(), User.class);
 			result.addAll(userList);
 		}
 
@@ -83,7 +86,8 @@ public class UserServiceImpl implements Userservice {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("获取角色信息失败").build();
 		}
 		String resData = responseEntity.getBody();
-		List<Role> roleList = JSONUtil.toList(resData, Role.class);
+		Map<String, Object> resDataMap = JSONUtil.toBean(resData, Map.class);
+		List<Role> roleList = JSONUtil.toList(resDataMap.getOrDefault("data", new ArrayList<>()).toString(), Role.class);
 		return Restful.builder().code(Restful.CODE_OK).data(roleList).build();
 	}
 
