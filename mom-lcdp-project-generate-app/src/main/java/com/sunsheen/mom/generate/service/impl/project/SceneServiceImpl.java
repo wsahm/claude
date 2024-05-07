@@ -203,13 +203,23 @@ public class SceneServiceImpl implements SceneService {
         String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
         Map<String, DomainMetadata> domainResult = new HashMap<>();
+        //查询所有子场景
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        Set<String> sceneCodes = new HashSet<>();
         for (String code : codes) {
+            List<String> subScene = OmlUtil.findSubScene(referenceMap, code);
+            sceneCodes.addAll(subScene);
+        }
+        sceneCodes.addAll(codes);
+        for (String code : sceneCodes) {
             File scene = Paths.get(path, code, code + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             // 处理域信息
             SceneMetadata.Reference reference = sceneMetadata.getReference();
-            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(), reference.getMainBizDomain(), reference.getAssociateDomain());
+            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName,
+                    reference.getBelong(), reference.getMainBizDomain(), reference.getAssociateDomain());
             domainResult.putAll(domainMetadataMap);
             // 处理对象信息
             SceneMetadata.Source source = sceneMetadata.getSource();

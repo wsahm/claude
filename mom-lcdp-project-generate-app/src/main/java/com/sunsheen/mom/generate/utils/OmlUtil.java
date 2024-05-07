@@ -116,6 +116,44 @@ public class OmlUtil {
     }
 
     /**
+     * 查询子场景
+     *
+     * @param rootPath    根目录
+     * @param projectName 项目名
+     * @param code        场景物质编码
+     * @return
+     */
+    public static List<String> findSubScene(String rootPath, String projectName, String code) {
+        OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        List<String> keys = findSubScene(referenceMap, code);
+        return keys;
+    }
+
+    /**
+     * 查询子场景
+     *
+     * @param referenceMap oml文件内容
+     * @param code         场景物质编码
+     * @return
+     */
+    public static List<String> findSubScene(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+        List<String> keys = new ArrayList<>();
+        for (String key : referenceMap.keySet()) {
+            if (!key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                continue;
+            }
+            String bl = referenceMap.get(key).getBelong();
+            if (code.equals(bl)) {
+                keys.add(key);
+                keys.addAll(findSubScene(referenceMap, key));
+            }
+        }
+        return keys;
+    }
+
+
+    /**
      * 查找指定编码的其所有的子集
      *
      * @param rootPath    根目录
