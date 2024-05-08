@@ -637,4 +637,19 @@
 		#{scenId}, #{libId}, #{libType});
 	</insert>
 
+	<select id="getAllSubScene" resultType="com.sunsheen.mom.base.source.pojo.entity.Scene"
+			parameterType="String">
+		WITH RECURSIVE cte (scen_id, scen_name, par_scen_id) AS (
+			SELECT scen_id, scen_name, par_scen_id
+			FROM mom_br_tb_scen
+			WHERE scen_id = #{sceneId}
+			UNION ALL
+			SELECT o.scen_id, o.scen_name, o.par_scen_id
+			FROM mom_br_tb_scen o
+					 INNER JOIN cte ON o.par_scen_id = cte.scen_id
+		)
+		SELECT *
+		FROM mom_br_tb_scen
+		WHERE scen_id in (select scen_id from cte);
+	</select>
 </mapper>

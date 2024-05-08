@@ -3,14 +3,18 @@ package com.sunsheen.mom.base.source.dao;
 import com.sunsheen.mom.base.source.pojo.DomnType;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.pojo.entity.TreeData;
+import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+@Mapper
 public interface DomainMapper {
-	
-	List<TreeData> selectListByType(@Param("type") String type);
+
+    List<TreeData> selectListByType(@Param("type") String type);
 
     /**
      * @return java.util.List<com.sunsheen.cn.mombr.entity.Domain> || created at 2023/8/21 9:37
@@ -142,5 +146,12 @@ public interface DomainMapper {
      */
     Domain getRootDomainInfoById(@Param("domainId") String domainId);
 
+    /**
+     * 根据业务域Id列表查询业务域列表
+     *
+     * @param domainIds 业务域Id列表
+     * @return 业务域列表
+     */
+    List<Domain> findAllByIdIn(@Param("ids") Collection<String> domainIds);
 
 }

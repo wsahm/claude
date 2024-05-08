@@ -926,4 +926,9 @@
 		values(#{id},
 		#{unitId}, #{libId}, #{libType});
 	</insert>
+
+	<select id="findAllBySceneId"
+			resultType="com.sunsheen.mom.base.source.pojo.entity.SceneU">
+		select * from mom_br_tb_unit where scen_id = #{scenId}
+	</select>
 </mapper>
