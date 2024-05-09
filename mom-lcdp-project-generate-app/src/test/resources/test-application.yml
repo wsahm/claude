@@ -1,0 +1,18 @@
+spring:
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  application:
+    name: 工程管理服务
+  rabbitmq:
+    host: 172.18.130.106
+    port: 5672
+    username: das
+    password: 123456
+    virtualHost: /
+
+logging:
+  #  config: classpath:logback-das.xml
+  level:
+    root: info

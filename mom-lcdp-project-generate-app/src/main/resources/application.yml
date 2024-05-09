@@ -11,16 +11,20 @@ spring:
       max-request-size: 100MB
   application:
     name: 工程管理服务
-
+  rabbitmq:
+    host: 172.18.130.106
+    port: 5672
+    username: das
+    password: 123456
+    virtualHost: /
 application:
   registry:
     address: 172.18.130.105:9998
     web-address: 172.18.130.105:8999
-    #    address: ${das.application.registry.address:127.0.0.1:9998}
-    #    web-address: ${das.application.registry.web-address:127.0.0.1:9999}
+    #    address: 127.0.0.1:9998
+    #    web-address: 127.0.0.1:9999
     client:
       enabled: true
-
 dubbo:
   application:
     name: ${application.profile.code}
@@ -39,7 +43,6 @@ dubbo:
     address: "N/A"
   use-as-config-center: false
   use-as-metadata-report: false
-
 
 mom:
   base-path: /Users/wu_tengda/work
