@@ -1,17 +1,14 @@
 package com.sunsheen.mom.base.source.dao;
 
+import com.sunsheen.mom.base.source.pojo.entity.*;
+import org.apache.ibatis.annotations.MapKey;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import java.util.Map;
 
-import org.apache.ibatis.annotations.MapKey;
-import org.apache.ibatis.annotations.Param;
-
-import com.sunsheen.mom.base.source.pojo.entity.DomainType;
-import com.sunsheen.mom.base.source.pojo.entity.Scene;
-import com.sunsheen.mom.base.source.pojo.entity.SceneFlow;
-import com.sunsheen.mom.base.source.pojo.entity.SceneLib;
-import com.sunsheen.mom.base.source.pojo.entity.TreeData;
-
+@Mapper
 public interface SceneMapper {
 	List<TreeData> selectListByDomain(@Param("domnId")String id);
     /**
@@ -127,6 +124,13 @@ public interface SceneMapper {
     List<TreeData> getSceneTreeByType(@Param("nodeId") String nodeId);
 
     Scene getMaxVersionSceneByCode(@Param("scenCode") String scenCode);
-    
+
     int addSceneLib(SceneLib sceneLib);
+
+    /**
+     * 根据Id，级联获取场景和它的所有子场景
+     *
+     * @return 所有子场景的列表
+     */
+    List<Scene> getAllSubScene(@Param("sceneId") String sceneId);
 }

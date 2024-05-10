@@ -1,28 +1,19 @@
 package com.sunsheen.mom.base.source.dao;
 
-import java.util.List;
-import java.util.Map;
-
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.dto.SceneUnitListVo;
-import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
-import com.sunsheen.mom.base.source.pojo.entity.Edge;
-import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
-import com.sunsheen.mom.base.source.pojo.entity.Node;
-import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
-import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
-import com.sunsheen.mom.base.source.pojo.entity.SceneUnitLib;
-import com.sunsheen.mom.base.source.pojo.entity.TreeData;
-import com.sunsheen.mom.base.source.pojo.entity.Version;
+import com.sunsheen.mom.base.source.pojo.entity.*;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.List;
+import java.util.Map;
 
 public interface SceneUnitMapper {
-	@Select("select * from mom_br_tb_unit where unit_code = #{code}")
-	List<SceneUnit> getSceneUnitsByCode(@Param("code") String code);
-	
+    @Select("select * from mom_br_tb_unit where unit_code = #{code}")
+    List<SceneUnit> getSceneUnitsByCode(@Param("code") String code);
+
     List<ObjRole> getObjRoleByUnit(@Param("unitId") String unitId);
 
     List<BusiDocument> getObjDataByUnit(@Param("unitId") String unitId);
@@ -30,11 +21,11 @@ public interface SceneUnitMapper {
     List<FuncServ> getObjServByUnit(@Param("unitId") String unitId);
 
     List<Page> getPageByUnit(@Param("unitId") String unitId);
-    
+
     List<Page> getMaxPageByUnit(@Param("unitId") String unitId);
 
     List<PageLogic> getPageLogicByUnit(@Param("unitId") String unitId);
-    
+
     List<PageLogic> getMaxPageLogicByUnit(@Param("unitId") String unitId);
 
     /**
@@ -127,8 +118,14 @@ public interface SceneUnitMapper {
     String getStorePathById(@Param("id") String id);
 
     List<TreeData> getUnitTreeDataBySceneId(@Param("sceneId") String sceneId);
-    
+
     int addUnitLib(SceneUnitLib sceneUnitLib);
 
-
+    /**
+     * 根据场景Id查询场景单元
+     *
+     * @param sceneId 场景Id
+     * @return 该场景下的所有场景单元
+     */
+    List<SceneUnit> findAllBySceneId(@Param("sceneId") String sceneId);
 }

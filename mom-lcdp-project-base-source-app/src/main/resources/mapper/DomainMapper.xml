@@ -542,4 +542,13 @@
 		mom_br_tb_domn_type where pcode=#{pcode}
 	</select>
 
+	<select id="findAllByIdIn"
+            parameterType="java.util.List"
+            resultType="com.sunsheen.mom.base.source.pojo.entity.Domain">
+      select * from mom_br_tb_domn where domn_id in
+      <foreach collection="ids" item="id" open="(" separator=","
+               close=")">
+        #{id}
+      </foreach>
+	</select>
 </mapper>

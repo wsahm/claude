@@ -27,12 +27,22 @@ import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 
 import cn.hutool.core.util.StrUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /**
  * @author zhengfan
  * @date 2024年4月26日
  */
+@Component
+@RequiredArgsConstructor
 public class ComponentStrategyFactory {
+	private final Map<String,ComponentStrategy<?>> strategyMap;
+
+	public ComponentStrategy<?> getStrategy(String strategy){
+		return strategyMap.get(strategy);
+	}
+
 	public static void inputLib(Conflict conflict, List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits,
 			List<CompType> compTypes, List<CompPagelogic> pagelogiccomps, List<PageLogic> pagelogics,
 			List<DataModelMain> dataModels, List<ObjRole> roles, List<BusiDocument> datas, List<FuncServ> servs,
@@ -41,6 +51,7 @@ public class ComponentStrategyFactory {
 			List<RelEntity> servAndCompRels, List<RelEntity> servCompInnerRels, List<RelEntity> pageAndCompRels,
 			List<RelEntity> pageCompInnerRels, List<RelEntity> compPageAndFlowRels, String compImg,
 			Map<String, String> versionMap) throws Exception {
+
 		// 以字节流的方式保存到正式库中去
 		String resType = conflict.getResType().contains("_")
 				? conflict.getResType().substring(conflict.getResType().lastIndexOf("_"))
@@ -100,11 +111,11 @@ public class ComponentStrategyFactory {
 			componentStrategy.inputLib(conflict, resType, minioStorPath, compServs, versionMap, compImg,
 					servCompInnerRels, compServAndFlowRels);
 			break;
-		case PAGE_LOGIC_COMP:
-			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.PAGE_LOGIC_COMP, ComponentStrategy.class);
-			componentStrategy.inputLib(conflict, resType, minioStorPath, compServs, versionMap, compImg,
-					pagelogiccomps, flowCompInnerRels);
-			break;
+//		case PAGE_LOGIC_COMP:
+//			componentStrategy = SpringContextUtil.getBean(BaseSourceConstants.PAGE_LOGIC_COMP, ComponentStrategy.class);
+//			componentStrategy.inputLib(conflict, resType, minioStorPath, compServs, versionMap, compImg,
+//					pagelogiccomps, flowCompInnerRels);
+//			break;
 //		case COMP_TYPE:
 //			inputCompTypeLib(conflict, resType, minioStorPath, compTypes, transactionStatus);
 //			break;
