@@ -10,7 +10,6 @@ import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
@@ -29,10 +28,11 @@ import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import io.micrometer.common.util.StringUtils;
-import jakarta.annotation.Resource;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -46,21 +46,24 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author zhengfan
- * @date 2024年4月8日
+ * 场景策略实现
+ *
+ * @author zhengfan 2024年4月8日
  */
 @Service(BaseSourceConstants.SCENE)
+@RequiredArgsConstructor
 public class SceneStrategyImpl implements ComponentStrategy<Scene> {
     private static final Logger logger = LoggerFactory.getLogger(SceneStrategyImpl.class);
+    private static final String BUCKET = BucketLibType.SCENE_BUCKET.toString();
 
-    @Autowired
+    @NonNull
     private SceneMapper sceneMapper;
-    @Autowired
+    @NonNull
     private DomainMapper domainMapper;
-    @Autowired
+    @NonNull
     private StorageService memoryService;
-
-    @Resource(name = "sceneCombineService")
+    @NonNull
+    @Qualifier("sceneCombineService")
     private CombineService sceneCombineService;
 
     @Override
@@ -73,6 +76,53 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
     public List<Conflict> analysisConflict(String relativePath, String info, String replace, String filePath)
             throws Exception {
         return CollUtil.toList(analysisSceneConflict(relativePath, info, filePath));
+    }
+
+    @Override
+    public Scene storageWith(Conflict conflict) {
+        SceneMetadata sceneMetaData = JSONUtil.toBean(conflict.getResContent(), SceneMetadata.class);
+        Scene scene = new Scene(sceneMetaData);
+
+        if (HANDLE_TYPE_NORMAL.equals(conflict.getHandleType())) {
+            return scene;
+        } else if (HANDLE_TYPE_COVER.equals(conflict.getHandleType()) ||
+                HANDLE_TYPE_CREATE.equals(conflict.getHandleType())) {
+            memoryService.removeFile(BUCKET, scene.getScenStorPath());
+        }
+        List<RelEntity> rels = new ArrayList<>();
+        if (StringUtils.isNotEmpty(scene.getPreScenId())) {
+            // 前后置关系
+            RelEntity preRel = new RelEntity();
+            preRel.setPreId(scene.getPreScenId());
+            preRel.setAfterId(scene.getScenId());
+            preRel.setIsUpdw("N");
+            preRel.setCompType(ResLibType.SCENE.toString());
+            preRel.setRelStorePath(scene.getScenStorPath().replaceAll(FileEndEnum.INFO.toString(),
+                    FileEndEnum.RELATIONSHIP.toString()));
+            rels.add(preRel);
+        }
+        if (StringUtils.isNotEmpty(scene.getParScenId())) {
+            // 父子关系
+            RelEntity parentRel = new RelEntity();
+            parentRel.setPreId(scene.getParScenId());
+            parentRel.setAfterId(scene.getScenId());
+            parentRel.setIsUpdw("Y");
+            parentRel.setCompType(ResLibType.SCENE.toString());
+            parentRel.setRelStorePath(scene.getScenStorPath().replaceAll(FileEndEnum.INFO.toString(),
+                    FileEndEnum.RELATIONSHIP.toString()));
+            rels.add(parentRel);
+        }
+        memoryService.uploadFile(BUCKET, scene.getScenStorPath(),
+                new ByteArrayInputStream(JSONUtil.toJsonStr(scene).getBytes()));
+        // 上传iml文件内容
+        memoryService.uploadFile(BUCKET,
+                scene.getScenStorPath().replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
+                new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
+        // 上传src文件内容（源文件）
+        memoryService.uploadFile(BUCKET,
+                scene.getScenStorPath().replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
+                new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        return scene;
     }
 
     private void inputSceneLib(Conflict conflict, String resType, String minioStorPath, List<Scene> scenes,
@@ -124,14 +174,14 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
                 rels.add(parentRel);
             }
             // 上传info文件内容
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+            memoryService.uploadFile(BUCKET, minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(scene).getBytes()));
             // 上传iml文件内容
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            memoryService.uploadFile(BUCKET,
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
             // 上传src文件内容（源文件）
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            memoryService.uploadFile(BUCKET,
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
@@ -154,9 +204,9 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
         String minioStorPath = scene.getScenStorPath();
         conflict.setResFilepath(minioStorPath);
         // 判断场景的存储对象是否存在
-        if (memoryService.isObjectExist(BucketLibType.SCENE_BUCKET.toString(), minioStorPath)) {
+        if (memoryService.isObjectExist(BUCKET, minioStorPath)) {
             // 获取库中已存在的场景的内容进行比对
-            InputStream is = memoryService.getObject(BucketLibType.SCENE_BUCKET.toString(), minioStorPath);
+            InputStream is = memoryService.getObject(BUCKET, minioStorPath);
             String content = IoUtil.read(is, Charset.forName("UTF-8"));
             boolean isEq = true;
             // 如果获取的文件内容不为空
@@ -189,4 +239,5 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
     public File downLoad(String id, String fileName) {
         return sceneCombineService.combine(id);
     }
+
 }

@@ -5,15 +5,18 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
+import com.sunsheen.mom.base.source.dao.RelMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
 import com.sunsheen.mom.base.source.exception.BusinessException;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
+import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
+import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.service.CombineService;
 import com.sunsheen.mom.base.source.service.StorageService;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -39,17 +42,16 @@ import static com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum.SCENE;
  */
 @Slf4j
 @Component("sceneCombineService")
+@RequiredArgsConstructor
 public class SceneCombineService implements CombineService {
     @Value("${mom.tmp.down-path}")
     private String tempDir;
-    @Resource
-    private SceneMapper sceneMapper;
-    @Resource
-    private DomainMapper domainMapper;
-    @Resource
-    private SceneUnitMapper sceneUnitMapper;
-    @Resource
-    StorageService storageService;
+    private final SceneMapper sceneMapper;
+    private final DomainMapper domainMapper;
+    private final SceneUnitMapper sceneUnitMapper;
+    private final StorageService storageService;
+    private final SceneUnitCombineService sceneCombineService;
+
 
     @Override
     public File combine(String id) {
@@ -60,6 +62,11 @@ public class SceneCombineService implements CombineService {
         for (Scene scene : scenes) {
             Path sceneDirectory = createSceneDirectoryIfNotExists(rootDirectory, scene);
             writeSceneInfoFile(sceneDirectory, scene);
+            List<SceneUnit> sceneUnits = sceneUnitMapper.findAllBySceneId(scene.getScenId());
+            for (SceneUnit sceneUnit : sceneUnits) {
+                Path unitDirectory = sceneDirectory.resolve(sceneUnit.getUnitCode());
+                sceneCombineService.combineToDirectory(sceneUnit, unitDirectory);
+            }
             domainIds.add(scene.getDomnId());
         }
 
@@ -73,12 +80,10 @@ public class SceneCombineService implements CombineService {
             }
         }
 
-
         // 处理业务域文件
         Path domainFile = rootDirectory.resolve("domain" + DOMAIN + INFO);
         String domainContent = getDomainContent(domainIds);
         FileUtil.writeString(domainContent, domainFile.toFile(), StandardCharsets.UTF_8);
-
 
         return ZipUtil.zip(rootDirectory.toFile());
     }
@@ -126,6 +131,12 @@ public class SceneCombineService implements CombineService {
         }
     }
 
+    /**
+     * 生成业务域文件内容
+     *
+     * @param domainIds 业务域Id列表
+     * @return 文件内容
+     */
     private String getDomainContent(Collection<String> domainIds) {
         List<Domain> domains = domainMapper.findAllByIdIn(domainIds);
         Map<String, JSONObject> domainContent = new LinkedHashMap<>();
