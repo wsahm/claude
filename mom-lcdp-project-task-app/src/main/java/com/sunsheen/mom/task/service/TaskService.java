@@ -31,6 +31,9 @@ public interface TaskService {
     // 给前置节点标记正常
     Result setPreNodeNormal(Map<String, Object> param);
 
+    // 获取任务关联关系
+    Result getRelateByTaskId(String taskId);
+
     /**
      * 获取菜单
      *

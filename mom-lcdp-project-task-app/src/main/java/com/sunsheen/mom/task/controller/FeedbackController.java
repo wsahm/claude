@@ -26,4 +26,19 @@ public class FeedbackController {
     public Result insertFeedback(@RequestBody Map<String, Object> param) {
         return feedbackService.insertFeedback(param);
     }
+
+    @PutMapping("/update")
+    public Result updateFeedback(@RequestBody FeedbackInfo feedbackInfo) {
+        return feedbackService.updateFeedback(feedbackInfo);
+    }
+
+    @DeleteMapping("/delete")
+    public Result deleteFeedback(@RequestParam("feedbackId") String feedbackId) {
+        return feedbackService.deleteFeedback(feedbackId);
+    }
+
+    @GetMapping("/getRelateByFeedbackId")
+    public Result getRelateByFeedbackId(@RequestParam("feedbackId") String feedbackId) {
+        return feedbackService.getRelateByFeedbackId(feedbackId);
+    }
 }

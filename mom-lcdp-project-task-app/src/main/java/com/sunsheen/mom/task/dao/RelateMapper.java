@@ -10,4 +10,5 @@ import java.util.Map;
 public interface RelateMapper {
     int addRelate(RelateInfo relateInfo);
     List<RelateInfo> getRelate(Map<String, Object> param);
+    List<RelateInfo> getRelated(Map<String, Object> param);
 }

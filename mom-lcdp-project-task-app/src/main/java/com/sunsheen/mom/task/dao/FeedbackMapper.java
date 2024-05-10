@@ -10,4 +10,6 @@ import java.util.Map;
 public interface FeedbackMapper {
     List<FeedbackInfo> getFeedbackByCondition(Map<String, Object> param);
     int insertFeedback(FeedbackInfo feedbackInfo);
+    int updateFeedback(FeedbackInfo feedbackInfo);
+    int deleteFeedbackById(String feedbackId);
 }

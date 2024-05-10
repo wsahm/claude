@@ -11,4 +11,7 @@
     <select id="getRelate" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.RelateInfo">
         select * from portal_relate_info where relate_table_name = #{relateTableName} and relate_data_id = #{relateDataId}
     </select>
+    <select id="getRelated" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.RelateInfo">
+        select * from portal_relate_info where related_table_name = #{relatedTableName} and related_data_id = #{relatedDataId}
+    </select>
 </mapper>

@@ -55,6 +55,11 @@ public class TaskController {
         return taskService.setPreNodeNormal(param);
     }
 
+    @GetMapping("/getRelateByTaskId")
+    public Result getRelateByTaskId(@RequestParam("taskId") String taskId) {
+        return taskService.getRelateByTaskId(taskId);
+    }
+
     @GetMapping("/type")
     public Result getTaskType() {
         return new Result(HttpStatus.HTTP_OK, "查询成功", taskService.getTaskType());

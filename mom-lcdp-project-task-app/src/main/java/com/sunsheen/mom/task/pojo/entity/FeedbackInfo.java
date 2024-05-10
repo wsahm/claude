@@ -9,7 +9,7 @@ public class FeedbackInfo {
     private String feedbackCode;
     private String feedbackDesc;
     private String feedbackType;
-    private String feedbackSeverity;
+    private Integer feedbackSeverity;
     private Integer feedbackLevel;
     private Integer feedbackState;
     private String chargeAccount;
@@ -18,4 +18,5 @@ public class FeedbackInfo {
     private String createAccount;
     private String createTime;
     private String projectId;
+    private String updateAccount;
 }

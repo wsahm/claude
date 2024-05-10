@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunsheen.mom.task.dao.FeedbackMapper">
-    <select id="getFeedbackByCondition" parameterType="com.sunsheen.mom.task.pojo.entity.FeedbackInfo" resultType="com.sunsheen.mom.task.pojo.entity.FeedbackInfo">
+    <select id="getFeedbackByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.FeedbackInfo">
         select * from portal_feedback_info
         <where>
             <if test="feedbackId != null and feedbackId != ''">
@@ -28,7 +28,7 @@
             <if test="chargeAccount != null and chargeAccount != ''">
                 and charge_account = #{chargeAccount}
             </if>
-            <if test="offset != null and offset != '' and pageSize != null and pageSize != ''">
+            <if test="pageSize != null and pageSize != ''">
                 limit #{offset}, #{pageSize}
             </if>
         </where>
@@ -41,4 +41,40 @@
                 #{feedbackSeverity}, #{feedbackLevel}, #{feedbackState}, #{chargeAccount}, #{startTime}, #{endTime},
                 #{createAccount}, #{createTime})
     </insert>
+    <update id="updateFeedback" parameterType="com.sunsheen.mom.task.pojo.entity.FeedbackInfo">
+        update portal_feedback_info
+        <set>
+            <if test="feedbackDesc != null">
+                feedback_desc = #{feedbackDesc},
+            </if>
+            <if test="feedbackName != null">
+                feedback_name = #{feedbackName},
+            </if>
+            <if test="feedbackType != null">
+                feedback_type = #{feedbackType},
+            </if>
+            <if test="feedbackSeverity != null">
+                feedback_severity = #{feedbackSeverity},
+            </if>
+            <if test="feedbackLevel != null">
+                feedback_level = #{feedbackLevel},
+            </if>
+            <if test="feedbackState != null">
+                feedback_state = #{feedbackState},
+            </if>
+            <if test="chargeAccount != null">
+                charge_account = #{chargeAccount},
+            </if>
+            <if test="startTime != null">
+                start_time = #{startTime},
+            </if>
+            <if test="endTime != null">
+                end_time = #{endTime},
+            </if>
+        </set>
+        where feedback_id = #{feedbackId}
+    </update>
+    <delete id="deleteFeedbackById" parameterType="java.lang.String">
+        delete from portal_feedback_info where feedback_id = #{feedbackId}
+    </delete>
 </mapper>

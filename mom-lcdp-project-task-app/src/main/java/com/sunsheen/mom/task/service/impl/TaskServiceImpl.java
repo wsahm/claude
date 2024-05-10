@@ -12,12 +12,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.task.constants.Constants;
-import com.sunsheen.mom.task.dao.TaskActivityMapper;
+import com.sunsheen.mom.task.dao.*;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.*;
 import com.sunsheen.mom.task.pojo.entity.*;
+import com.sunsheen.mom.task.pojo.enums.TableNameEnum;
 import com.sunsheen.mom.task.pojo.enums.TaskStateEnum;
 import com.sunsheen.mom.task.pojo.enums.TaskTagEnum;
 import com.sunsheen.mom.task.pojo.vo.TaskActivityVO;
@@ -27,7 +29,6 @@ import com.sunsheen.mom.task.utils.Result;
 import com.sunsheen.mom.task.utils.TaskBoardUtil;
 import com.sunsheen.mom.task.utils.TreeUtils;
 import jakarta.annotation.Resource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -36,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.sunsheen.jfids.das.spring.iam.client.model.Role;
 import com.sunsheen.jfids.das.spring.iam.client.model.User;
-import com.sunsheen.mom.task.dao.TaskMapper;
 import com.sunsheen.mom.task.service.TaskService;
 
 import cn.hutool.core.collection.CollUtil;
@@ -49,6 +49,15 @@ import cn.hutool.json.JSONUtil;
 public class TaskServiceImpl implements TaskService {
     @Resource
     private TaskMapper taskMapper;
+
+    @Resource
+    private StoryMapper storyMapper;
+
+    @Resource
+    private RelateMapper relateMapper;
+
+    @Resource
+    private FeedbackMapper feedbackMapper;
 
     @Resource
     private TaskActivityMapper taskActivityMapper;
@@ -167,6 +176,39 @@ public class TaskServiceImpl implements TaskService {
             result.setCode(200);
             result.setMsg("标记成功");
         }
+        return result;
+    }
+
+    // 获取任务关联关系
+    @Override
+    public Result getRelateByTaskId(String taskId) {
+        Result result = new Result(500, "查询失败", null);
+        TaskInfo taskInfo = taskMapper.getTaskById(taskId);
+        List<StoryInfo> storyInfos = new ArrayList<>();
+        List<TaskInfo> taskInfos = new ArrayList<>();
+        List<FeedbackInfo> feedbackInfos = new ArrayList<>();
+        String storyId = taskInfo.getStoryId();
+        if (storyId != null) {
+            Map<String, Object> storyIdMap = Map.of("storyId", storyId);
+            storyInfos.addAll(storyMapper.getStoryByCondition(storyIdMap));
+        } else {
+            String taskParentId = taskInfo.getTaskParentId();
+            taskInfos.add(taskMapper.getTaskById(taskParentId));
+        }
+        Map<String, Object> relateParam = Map.of("relateTableName", TableNameEnum.TASK.getValue(), "relateDataId", taskId);
+        List<RelateInfo> relateInfos = relateMapper.getRelate(relateParam);
+        for (RelateInfo relateInfo : relateInfos) {
+            if (relateInfo.getRelatedTableName().equals(TableNameEnum.TASK.getValue())) {
+                taskInfos.add(taskMapper.getTaskById(relateInfo.getRelatedDataId()));
+            } else if (relateInfo.getRelatedTableName().equals(TableNameEnum.FEEDBACK.getValue())) {
+                Map<String, Object> relatedParam = Map.of("feedbackId", relateInfo.getRelatedDataId());
+                feedbackInfos.addAll(feedbackMapper.getFeedbackByCondition(relatedParam));
+            }
+        }
+        Map<String, Object> resultMap = Map.of("storyInfos", storyInfos, "taskInfos", taskInfos, "feedbackInfos", feedbackInfos);
+        result.setData(resultMap);
+        result.setCode(200);
+        result.setMsg("查询成功");
         return result;
     }
 
@@ -373,7 +415,9 @@ public class TaskServiceImpl implements TaskService {
                     continue;
                 }
                 String body = responseEntity.getBody();
-                User user = JSONUtil.toBean(body, User.class);
+                JSONObject jsonObject = JSONObject.parseObject(body);
+                JSONObject dataObject = jsonObject.getJSONObject("data");
+                User user = JSONObject.toJavaObject(dataObject, User.class);
                 portalTaskInfo.setNickname(user.getName());
                 String avatarUrl = user.getAvatar();
                 if (CharSequenceUtil.isNotEmpty(avatarUrl)) {
@@ -685,7 +729,9 @@ public class TaskServiceImpl implements TaskService {
                 throw new RuntimeException("获取用户信息失败");
             }
             String body = execEntity.getBody();
-            User execer = JSONUtil.toBean(body, User.class);
+            JSONObject jsonObject = JSONObject.parseObject(body);
+            JSONObject dataObject = jsonObject.getJSONObject("data");
+            User execer = JSONObject.toJavaObject(dataObject, User.class);
             String avatarUrl = execer.getAvatar();
             if (CharSequenceUtil.isNotEmpty(avatarUrl)) {
                 activity.setAvatar(avatarUrl);
@@ -724,7 +770,9 @@ public class TaskServiceImpl implements TaskService {
                 throw new RuntimeException("获取用户信息失败");
             }
             String exexerBody = execerEntity.getBody();
-            User execer = JSONUtil.toBean(exexerBody, User.class);
+            JSONObject jsonObject = JSONObject.parseObject(exexerBody);
+            JSONObject dataObject = jsonObject.getJSONObject("data");
+            User execer = JSONObject.toJavaObject(dataObject, User.class);
             portalActivity.setTaskTitle(
                     activityVO.getOperatorName() + "下发" + activityVO.getTaskTitle() + "到" + execer.getName());
             taskActivityMapper.insert(portalActivity);

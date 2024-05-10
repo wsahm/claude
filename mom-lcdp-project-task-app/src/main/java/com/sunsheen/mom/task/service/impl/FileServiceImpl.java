@@ -201,7 +201,7 @@ public class FileServiceImpl implements FileService {
     @Override
     public Result getFileByCondition(Map<String, Object> param) {
         Result result = new Result(500, "查询失败", null);
-        int offset  = ((int) param.get("pageNum") - 1) * (int) param.get("pageSize");
+        int offset = ((int) param.get("pageNum") - 1) * (int) param.get("pageSize");
         param.put("offset", offset);
         List<FileInfo> fileInfos = fileMapper.getFileByCondition(param);
         result.setCode(200);

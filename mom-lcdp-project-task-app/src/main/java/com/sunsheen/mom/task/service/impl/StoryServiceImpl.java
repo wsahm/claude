@@ -1,11 +1,13 @@
 package com.sunsheen.mom.task.service.impl;
 
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.task.dao.*;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.*;
+import com.sunsheen.mom.task.pojo.enums.StoryLevelEnum;
+import com.sunsheen.mom.task.pojo.enums.StoryStateEnum;
 import com.sunsheen.mom.task.pojo.enums.TableNameEnum;
 import com.sunsheen.mom.task.service.EpicService;
 import com.sunsheen.mom.task.service.StoryService;
@@ -14,6 +16,7 @@ import jakarta.annotation.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
@@ -110,7 +113,9 @@ public class StoryServiceImpl implements StoryService {
             throw new RuntimeException("获取用户信息失败");
         }
         String body = userEntity.getBody();
-        User manageUser = JSONUtil.toBean(body, User.class);
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        User manageUser = JSONObject.toJavaObject(dataObject, User.class);
         epicMap.put("managerName", manageUser.getName());
         epicMap.put("managerPic", manageUser.getAvatar());
         epicMap.remove("manageAccount");
@@ -171,6 +176,7 @@ public class StoryServiceImpl implements StoryService {
         return result;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Result addStory(StoryInfo storyInfo) {
         Result result = new Result(500, "新增失败", null);
@@ -188,7 +194,9 @@ public class StoryServiceImpl implements StoryService {
                 throw new RuntimeException("获取用户信息失败");
             }
             String body = userEntity.getBody();
-            User createUser = JSONUtil.toBean(body, User.class);
+            JSONObject jsonObject = JSONObject.parseObject(body);
+            JSONObject dataObject = jsonObject.getJSONObject("data");
+            User createUser = JSONObject.toJavaObject(dataObject, User.class);
             EventInfo eventInfo = new EventInfo();
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             eventInfo.setEventType("新增");
@@ -204,6 +212,7 @@ public class StoryServiceImpl implements StoryService {
         return result;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Result updateStory(StoryInfo storyInfo) {
         Result result = new Result(500, "更新失败", null);
@@ -214,7 +223,9 @@ public class StoryServiceImpl implements StoryService {
             throw new RuntimeException("获取用户信息失败");
         }
         String body = userEntity.getBody();
-        User updateUser = JSONUtil.toBean(body, User.class);
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        User updateUser = JSONObject.toJavaObject(dataObject, User.class);
         String updateName = updateUser.getName();
         List<StoryInfo> storyList = storyMapper.getStoryByCondition(Map.of("storyId", storyInfo.getStoryId()));
         StoryInfo story = storyList.get(0);
@@ -226,52 +237,60 @@ public class StoryServiceImpl implements StoryService {
         eventInfo.setRelateId(storyInfo.getStoryId());
         if (!story.getStoryName().equals(storyInfo.getStoryName())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的名称为" + storyInfo.getStoryName());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的名称为：" + storyInfo.getStoryName());
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStoryDesc().equals(storyInfo.getStoryDesc())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的描述为" + storyInfo.getStoryDesc());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的描述为：" + storyInfo.getStoryDesc());
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStoryType().equals(storyInfo.getStoryType())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的类型为" + storyInfo.getStoryType());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的类型为：" + storyInfo.getStoryType());
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStoryLevel().equals(storyInfo.getStoryLevel())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的优先级为" + storyInfo.getStoryLevel());
+            String storyLevel = StoryLevelEnum.getDescriptionByValue(storyInfo.getStoryLevel());
+            if (storyLevel == null) {
+                throw new RuntimeException("优先级值不存在，修改失败");
+            }
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的优先级为：" + storyLevel);
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStoryPoint().equals(storyInfo.getStoryPoint())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的工作量为" + storyInfo.getStoryPoint());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的故事点为：" + storyInfo.getStoryPoint());
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStoryState().equals(storyInfo.getStoryState())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "更新了" + story.getStoryName() + "的状态为" + storyInfo.getStoryState());
+            String storyState = StoryStateEnum.getDescriptionByValue(storyInfo.getStoryState());
+            if (storyState == null) {
+                throw new RuntimeException("状态值不存在，修改失败");
+            }
+            eventInfo.setEventContent(updateName + "更新了故事：" + story.getStoryName() + " 的状态为：" + storyState);
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStoryProgress().equals(storyInfo.getStoryProgress())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "更新了" + story.getStoryName() + "的进度为" + storyInfo.getStoryProgress() * 100 + "%");
+            eventInfo.setEventContent(updateName + "更新了故事：" + story.getStoryName() + " 的进度为：" + storyInfo.getStoryProgress() * 100 + "%");
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getChargeAccount().equals(storyInfo.getChargeAccount())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的负责人为" + storyInfo.getChargeAccount());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的负责人为：" + storyInfo.getChargeAccount());
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStartTime().equals(storyInfo.getStartTime())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的开始时间为" + storyInfo.getStartTime());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的开始时间为：" + storyInfo.getStartTime());
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getEndTime().equals(storyInfo.getEndTime())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了" + story.getStoryName() + "的结束时间为" + storyInfo.getEndTime());
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的结束时间为：" + storyInfo.getEndTime());
             eventMapper.addEvent(eventInfo);
         }
         // 更新故事
@@ -282,6 +301,7 @@ public class StoryServiceImpl implements StoryService {
         return result;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Result deleteStory(String storyId) {
         Result result = new Result(500, "删除失败", null);
