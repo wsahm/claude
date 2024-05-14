@@ -1,11 +1,16 @@
 package com.sunsheen.mom.task.service.impl;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.task.pojo.entity.ProjectInfo;
+import com.sunsheen.mom.task.utils.Result;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -39,6 +44,58 @@ public class ProjectServiceImpl implements ProjectService {
 		this.projectMapper = projectMapper;
 		this.iamApi = iamApi;
 		this.taskService = taskService;
+	}
+
+	@Override
+	public Result getProjectByCondition(Map<String, Object> param) {
+		Result result = new Result(500, "查询失败", null);
+		if (param.containsKey("pageNum") && param.containsKey("pageSize") && param.get("pageNum") != null && param.get("pageSize") != null) {
+			int offset = ((int) param.get("pageNum") - 1) * (int) param.get("pageSize");
+			param.put("offset", offset);
+		}
+		List<ProjectInfo> projectList = projectMapper.getProjectByCondition(param);
+		result.setCode(200);
+		result.setMsg("查询成功");
+		result.setData(projectList);
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public Result insertProject(ProjectInfo projectInfo) {
+		Result result = new Result(500, "新增失败", null);
+		String projectId = IdUtil.getSnowflakeNextIdStr();
+		projectInfo.setProjectId(projectId);
+		projectInfo.setProjectState(0);
+		projectInfo.setProjectProgress(0.00);
+		projectInfo.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+		if (projectMapper.insertProject(projectInfo) > 0) {
+			result.setCode(200);
+			result.setMsg("新增成功");
+		}
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public Result updateProject(ProjectInfo projectInfo) {
+		Result result = new Result(500, "更新失败", null);
+		if (projectMapper.updateProject(projectInfo) > 0) {
+			result.setCode(200);
+			result.setMsg("更新成功");
+		}
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public Result deleteProjectById(String projectId) {
+		Result result = new Result(500, "删除失败", null);
+		if (projectMapper.deleteProjectById(projectId) > 0) {
+			result.setCode(200);
+			result.setMsg("删除成功");
+		}
+		return result;
 	}
 
 	@Override

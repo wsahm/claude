@@ -280,7 +280,17 @@ public class StoryServiceImpl implements StoryService {
         }
         if (!story.getChargeAccount().equals(storyInfo.getChargeAccount())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
-            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的负责人为：" + storyInfo.getChargeAccount());
+            String chargeAccount = storyInfo.getChargeAccount();
+            ResponseEntity<String> userEntity2 = dasIamApi.getUser(chargeAccount, "");
+            if (userEntity2.getStatusCode().value() != HttpStatus.OK.value()) {
+                throw new RuntimeException("获取用户信息失败");
+            }
+            String body2 = userEntity2.getBody();
+            JSONObject jsonObject2 = JSONObject.parseObject(body2);
+            JSONObject dataObject2 = jsonObject2.getJSONObject("data");
+            User chargeUser = JSONObject.toJavaObject(dataObject2, User.class);
+            String chargeName = chargeUser.getName();
+            eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的负责人为：" + chargeName);
             eventMapper.addEvent(eventInfo);
         }
         if (!story.getStartTime().equals(storyInfo.getStartTime())) {

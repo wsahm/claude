@@ -1,11 +1,22 @@
 package com.sunsheen.mom.task.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.task.pojo.dto.PortalProject;
+import com.sunsheen.mom.task.pojo.entity.ProjectInfo;
+import com.sunsheen.mom.task.utils.Result;
 
 public interface ProjectService {
+	// 根据条件查询项目
+	Result getProjectByCondition(Map<String, Object> param);
+	// 新增项目
+	Result insertProject(ProjectInfo projectInfo);
+	// 更新项目
+	Result updateProject(ProjectInfo projectInfo);
+	// 删除项目
+	Result deleteProjectById(String projectId);
 
 	Restful all(String mode);
 

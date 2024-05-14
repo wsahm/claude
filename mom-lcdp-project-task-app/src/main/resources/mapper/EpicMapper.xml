@@ -2,15 +2,57 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunsheen.mom.task.dao.EpicMapper">
     <select id="getEpicByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.EpicInfo">
-        select * from portal_epic_info where 1 = 1
-        <if test="projectId != null and projectId != ''">
-            and project_id = #{projectId}
-        </if>
-        <if test="epicId != null and epicId != ''">
-            and epic_id = #{epicId}
-        </if>
-        <if test="epicName != null and epicName != ''">
-            and epic_name like concat('%', #{epicName}, '%')
-        </if>
+        select * from portal_epic_info
+        <where>
+            <if test="projectId != null and projectId != ''">
+                and project_id = #{projectId}
+            </if>
+            <if test="epicId != null and epicId != ''">
+                and epic_id = #{epicId}
+            </if>
+            <if test="epicName != null and epicName != ''">
+                and epic_name like concat('%', #{epicName}, '%')
+            </if>
+            <if test="pageSize != null and pageSize != ''">
+                limit #{offset}, #{pageSize}
+            </if>
+        </where>
     </select>
+    <insert id="addEpic" parameterType="com.sunsheen.mom.task.pojo.entity.EpicInfo">
+        insert into portal_epic_info
+        (epic_id, epic_name, epic_code, epic_desc, epic_state, epic_progress, project_id, manage_account,
+         create_account, create_time, start_time, end_time)
+        values (#{epicId}, #{epicName}, #{epicCode}, #{epicDesc}, #{epicState}, #{epicProgress}, #{projectId},
+                #{manageAccount}, #{createAccount}, #{createTime}, #{startTime}, #{endTime})
+    </insert>
+    <delete id="deleteEpicById" parameterType="java.lang.String">
+        delete from portal_epic_info where epic_id = #{epicId}
+    </delete>
+    <update id="updateEpic" parameterType="com.sunsheen.mom.task.pojo.entity.EpicInfo">
+        update portal_epic_info
+        <set>
+            <if test="epicName != null">
+                epic_name = #{epicName},
+            </if>
+            <if test="epicDesc != null">
+                epic_desc = #{epicDesc},
+            </if>
+            <if test="epicState != null">
+                epic_state = #{epicState},
+            </if>
+            <if test="epicProgress != null">
+                epic_progress = #{epicProgress},
+            </if>
+            <if test="manageAccount != null">
+                manage_account = #{manageAccount},
+            </if>
+            <if test="startTime != null">
+                start_time = #{startTime},
+            </if>
+            <if test="endTime != null">
+                end_time = #{endTime},
+            </if>
+        </set>
+        where epic_id = #{epicId}
+    </update>
 </mapper>
