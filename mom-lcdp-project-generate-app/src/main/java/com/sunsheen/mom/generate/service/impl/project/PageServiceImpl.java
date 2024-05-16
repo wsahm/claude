@@ -154,21 +154,26 @@ public class PageServiceImpl implements PageService {
         CopyTargetDto copyTarget = pageDto.getCopyTarget();
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
-        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
         String targetCode = pageCodeStrategy.getCode();
-        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
+        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.
+                BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
         FileUtil.copy(sourcePage, targetPage);
         //复制完成后,修改元数据
         PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
         pageMetadata.getMeta().setCode(targetCode);
         pageMetadata.getMeta().setName(pageMetadata.getMeta().getName() + "_副本");
+        //修改父级引用关系
+        pageMetadata.getReference().setBelong(unitCode);
         //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
         if (!sourcePageUnitCode.equals(unitCode) || !sourcePageSceneCode.equals(sceneCode)) {
             //复制页面关联的页面逻辑流
             List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
             for (PageCompMetadata pcm : pageCompMetadata) {
                 List<String> pageFlows = pcm.getReference().getPageFlow();
-                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName,
+                        sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
                 pcm.getReference().setPageFlow(newPageFlows);
             }
         }

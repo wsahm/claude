@@ -17,7 +17,7 @@ public class PageDto {
     @Schema(title = "页面code")
     private String code;
 
-    @Schema(title = "复制的时候使用的属性")
+    @Schema(title = "复制的时候使用的属性,复制到的地方")
     private CopyTargetDto copyTarget;
 
     @Schema(title = "项目名")

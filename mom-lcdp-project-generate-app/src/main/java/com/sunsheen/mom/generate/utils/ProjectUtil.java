@@ -44,8 +44,11 @@ public class ProjectUtil {
             Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + ProjectConstants.SUFFIX_PFLO_INFO);
             FileUtil.copy(sourcePageFlow, targetPageFlow);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
+            //修改元数据
             pageFlowMetadata.getMeta().setCode(newPageFlowCode);
             pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
+            //修改引用管理
+            pageFlowMetadata.getReference().setBelong(Paths.get(targetParentPath).toFile().getName());
             List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
             pageFlowMetadata.getSource().setPageFlows(copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
             //更新数据,并写入文件
