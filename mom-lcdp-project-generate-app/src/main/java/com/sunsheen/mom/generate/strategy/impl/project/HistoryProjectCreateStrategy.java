@@ -11,6 +11,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectHistoryMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.strategy.impl.template.ApplicationYmlTemplateStrategy;
@@ -41,11 +42,11 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private static final Logger logger = LoggerFactory.getLogger(BaseSourceProjectCreateStrategy.class);
 
-    private final GlobalProperties globalProperties;
-
     private final RepositoryCodeService repositoryCodeService;
 
     private final RepositoryService repositoryService;
+
+    private final NotificationService notificationService;
 
     private final JenkinsService jenkinsService;
 
@@ -55,13 +56,15 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final String rootPath;
 
-    public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, ApplicationContext applicationContext, RepositoryService repositoryService, JenkinsService jenkinsService, IamApi iamApi) {
-        this.globalProperties = globalProperties;
+    public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
+                                        ApplicationContext applicationContext, RepositoryService repositoryService,
+                                        JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService) {
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
         this.iamApi = iamApi;
+        this.notificationService = notificationService;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -103,6 +106,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
         addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        //消息通知
+        notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
     }
 

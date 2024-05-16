@@ -8,6 +8,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -25,7 +26,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final ApplicationContext applicationContext;
 
-    private final GlobalProperties globalProperties;
+    private final NotificationService notificationService;
 
     private final RepositoryCodeService repositoryCodeService;
 
@@ -37,9 +38,11 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final String rootPath;
 
-    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, RepositoryService repositoryService, JenkinsService jenkinsService, IamApi iamApi) {
+    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
+                                     RepositoryCodeService repositoryCodeService, RepositoryService repositoryService,
+                                     JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService) {
         this.applicationContext = applicationContext;
-        this.globalProperties = globalProperties;
+        this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
@@ -65,6 +68,8 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
         addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        //通知消息中心
+        notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
 
     }

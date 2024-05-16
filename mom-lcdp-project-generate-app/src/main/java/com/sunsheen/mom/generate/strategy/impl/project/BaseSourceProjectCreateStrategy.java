@@ -10,6 +10,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -37,8 +38,6 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final ApplicationContext applicationContext;
 
-    private final GlobalProperties globalProperties;
-
     private final RepositoryCodeService repositoryCodeService;
 
     private final RepositoryService repositoryService;
@@ -49,19 +48,21 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final IamApi iamApi;
 
-    private final BaseSourceApi baseSourceApi;
+    private final NotificationService notificationService;
 
-    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, RepositoryService repositoryService, RepositoryCodeService repositoryCodeService, JenkinsService jenkinsService, BaseSourceApi baseSourceApi, IamApi iamApi, @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
+    public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
+                                           RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
+                                           JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService,
+                                           @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
 
         this.applicationContext = applicationContext;
-        this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.repositoryService = repositoryService;
         this.repositoryCodeService = repositoryCodeService;
         this.jenkinsService = jenkinsService;
-        this.baseSourceApi = baseSourceApi;
         this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -88,6 +89,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
         addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        //消息通知
+        notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
     }
 

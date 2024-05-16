@@ -13,86 +13,86 @@ import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
  */
 public interface ProjectService {
 
-	/**
-	 * 读取历史工程列表
-	 *
-	 * @return
-	 */
-	Restful list(PageProjectDto pageProjectDto);
+    /**
+     * 读取历史工程列表
+     *
+     * @return
+     */
+    Restful list(PageProjectDto pageProjectDto);
 
-	/**
-	 * 根据工程名查询工程信息
-	 *
-	 * @param projectName
-	 * @return
-	 */
-	Restful findProjectByCode(String projectName);
+    /**
+     * 根据工程名查询工程信息
+     *
+     * @param projectName
+     * @return
+     */
+    Restful findProjectByCode(String projectName);
 
-	/**
-	 * 创建工程
-	 *
-	 * @param projectCreateDto
-	 * @return
-	 */
-	Restful create(ProjectCreateDto projectCreateDto);
+    /**
+     * 创建工程
+     *
+     * @param projectCreateDto
+     * @return
+     */
+    Restful create(ProjectCreateDto projectCreateDto);
 
-	/**
-	 * 删除操作
-	 *
-	 * @param projectName
-	 * @return
-	 */
-	Restful delete(String projectName);
+    /**
+     * 删除操作
+     *
+     * @param projectName
+     * @return
+     */
+    Restful delete(String projectName, String creator);
 
-	/**
-	 * 工程视图
-	 *
-	 * @param projectName
-	 * @param type
-	 * @return
-	 */
-	Restful view(String projectName, String type, String nodeCode);
+    /**
+     * 工程视图
+     *
+     * @param projectName
+     * @param type
+     * @return
+     */
+    Restful view(String projectName, String type, String nodeCode);
 
-	/**
-	 * 修改项目
-	 */
-	Restful update(BaseProjectMetadata baseProjectMetadata);
+    /**
+     * 修改项目
+     */
+    Restful update(BaseProjectMetadata baseProjectMetadata);
 
-	/**
-	 * 工程出码
-	 *
-	 * @param projectName
-	 * @return
-	 */
-	Restful compile(String projectName);
+    /**
+     * 工程出码
+     *
+     * @param projectName
+     * @return
+     */
+    Restful compile(String projectName);
 
-	/**
-	 * 编译oml
-	 *
-	 * @param projectName
-	 * @return
-	 */
-	Restful build(String projectName);
+    /**
+     * 编译oml
+     *
+     * @param projectName
+     * @return
+     */
+    Restful build(String projectName);
 
-	/**
-	 * 获取所有历史工程
-	 *
-	 * @return
-	 */
-	Restful history();
+    /**
+     * 获取所有历史工程
+     *
+     * @return
+     */
+    Restful history();
 
-	/**
-	 * 读取工程前端配置信息
-	 */
-	Restful web(String projectName);
+    /**
+     * 读取工程前端配置信息
+     */
+    Restful web(String projectName);
 
-	/**
-	 * 配置工程前端信息
-	 */
-	Restful web(WebConfigDto webConfigDto);
+    /**
+     * 配置工程前端信息
+     */
+    Restful web(WebConfigDto webConfigDto);
 
-	/**
-	 * 获取设置工程前端信息，需要的数据
-	 */
-	Restful web(String projectName, String mode);
+    /**
+     * 获取设置工程前端信息，需要的数据
+     */
+    Restful web(String projectName, String mode);
 }

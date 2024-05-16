@@ -50,34 +50,34 @@ public class ProjectController {
         return projectService.history();
     }
 
-	@Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
-	@CheckProjectExist(validated = false)
-	@Operation(summary = "创建项目")
-	@PostMapping("create")
-	public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
-		return projectService.create(projectCreateDto);
-	}
+    @Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
+    @CheckProjectExist(validated = false)
+    @Operation(summary = "创建项目")
+    @PostMapping("create")
+    public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
+        return projectService.create(projectCreateDto);
+    }
 
-	@Log(msg = "修改项目")
-	@Operation(summary = "修改项目")
-	@PutMapping("update")
-	public Restful update(@RequestBody BaseProjectMetadata baseProjectMetadata) {
-		return projectService.update(baseProjectMetadata);
-	}
+    @Log(msg = "修改项目")
+    @Operation(summary = "修改项目")
+    @PutMapping("update")
+    public Restful update(@RequestBody BaseProjectMetadata baseProjectMetadata) {
+        return projectService.update(baseProjectMetadata);
+    }
 
-	@Log(msg = "删除项目", validated = false)
-	@Operation(summary = "删除项目")
-	@DeleteMapping("delete/{projectName}")
-	public Restful delete(@PathVariable("projectName") String projectName) {
-		return projectService.delete(projectName);
-	}
+    @Log(msg = "删除项目", validated = false)
+    @Operation(summary = "删除项目")
+    @DeleteMapping("delete/{projectName}")
+    public Restful delete(@PathVariable("projectName") String projectName) {
+        return projectService.delete(projectName, "");
+    }
 
-	@Operation(summary = "查看工程")
-	@GetMapping("view")
-	public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
-			@RequestParam(name = "nodeCode", required = false) String nodeCode) {
-		return projectService.view(projectName, type, nodeCode);
-	}
+    @Operation(summary = "查看工程")
+    @GetMapping("view")
+    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
+                        @RequestParam(name = "nodeCode", required = false) String nodeCode) {
+        return projectService.view(projectName, type, nodeCode);
+    }
 
     @Operation(summary = "构建OMl")
     @PostMapping("build/{projectName}")
@@ -85,22 +85,22 @@ public class ProjectController {
         return projectService.build(prjectName);
     }
 
-	@Operation(summary = "查看前端配置")
-	@GetMapping("web/{projectName}")
-	public Restful web(@PathVariable("projectName") String projectName) {
-		return projectService.web(projectName);
-	}
+    @Operation(summary = "查看前端配置")
+    @GetMapping("web/{projectName}")
+    public Restful web(@PathVariable("projectName") String projectName) {
+        return projectService.web(projectName);
+    }
 
-	@Log(msg = "修改前端配置")
-	@Operation(summary = "修改前端配置")
-	@PostMapping("web")
-	public Restful web(@RequestBody WebConfigDto webConfigDto) {
-		return projectService.web(webConfigDto);
-	}
+    @Log(msg = "修改前端配置")
+    @Operation(summary = "修改前端配置")
+    @PostMapping("web")
+    public Restful web(@RequestBody WebConfigDto webConfigDto) {
+        return projectService.web(webConfigDto);
+    }
 
-	@Operation(summary = "获取前端配置中需要的一些数据")
-	@GetMapping("web/{projectName}/{mode}")
-	public Restful web(@PathVariable("projectName") String projectName, @PathVariable("mode") String mode) {
-		return projectService.web(projectName, mode);
-	}
+    @Operation(summary = "获取前端配置中需要的一些数据")
+    @GetMapping("web/{projectName}/{mode}")
+    public Restful web(@PathVariable("projectName") String projectName, @PathVariable("mode") String mode) {
+        return projectService.web(projectName, mode);
+    }
 }
