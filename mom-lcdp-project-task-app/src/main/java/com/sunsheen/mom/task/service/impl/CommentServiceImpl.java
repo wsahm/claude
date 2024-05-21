@@ -20,10 +20,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class CommentServiceImpl implements CommentService {
@@ -49,6 +46,8 @@ public class CommentServiceImpl implements CommentService {
             String commentName = commentUser.getName();
             commentInfo.setCommentName(commentName);
             commentInfo.setRelateTableName(relateTableName.getValue());
+            String commentContent = Base64.getEncoder().encodeToString(commentInfo.getCommentContent().getBytes());
+            commentInfo.setCommentContent(commentContent);
             commentInfo.setCommentId(IdUtil.getSnowflakeNextIdStr());
             commentInfo.setCommentTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             if (commentInfo.getCommentParentId() == null || commentInfo.getCommentParentId().isEmpty()) {
@@ -73,6 +72,8 @@ public class CommentServiceImpl implements CommentService {
     @Override
     public Result updateComment(CommentInfo commentInfo) {
         Result result = new Result(500, "更新失败", null);
+        String commentContent = Base64.getEncoder().encodeToString(commentInfo.getCommentContent().getBytes());
+        commentInfo.setCommentContent(commentContent);
         if (commentMapper.updateComment(commentInfo) > 0) {
             result.setCode(200);
             result.setMsg("更新成功");
@@ -107,13 +108,25 @@ public class CommentServiceImpl implements CommentService {
                     commentList = new ArrayList<>(new LinkedHashSet<>(commentList));
                 }
             }
+            // 对评论内容进行Base64解码
+            List<CommentInfo> commentInfoList = new ArrayList<>();
+            for (CommentInfo commentInfo : commentList) {
+                String commentContent = commentInfo.getCommentContent();
+                try {
+                    commentInfo.setCommentContent(new String(Base64.getDecoder().decode(commentContent)));
+                } catch (IllegalArgumentException e) {
+                    result.setMsg("评论内容解码失败");
+                    return result;
+                }
+                commentInfoList.add(commentInfo);
+            }
             // config配置属性字段名和排序等
             TreeNodeConfig config = new TreeNodeConfig();
             config.setIdKey("commentId");
             config.setParentIdKey("commentParentId");
             config.setWeightKey("commentTime");
             config.setNameKey("commentContent");
-            List<Tree<Object>> treeNodes = TreeUtil.build(commentList, null, config, ((object, tree) -> {
+            List<Tree<Object>> treeNodes = TreeUtil.build(commentInfoList, null, config, ((object, tree) -> {
                 tree.putAll(BeanUtil.beanToMap(object));
             }));
             result.setData(treeNodes);
