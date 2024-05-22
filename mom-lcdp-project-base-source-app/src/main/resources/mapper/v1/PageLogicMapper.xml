@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.v1.PageLogicAggregateMapper">
+  <resultMap id="pageLogicAggregate" type="com.sunsheen.mom.base.source.ddd.pagelogic.PageLogic">
+    <id property="id" column="id"
+        typeHandler="com.sunsheen.mom.base.source.ddd.pagelogic.infrastructure.PageLogicIdHandler"/>
+    <result property="code" column="code"/>
+    <result property="name" column="name"/>
+    <result property="description" column="description"/>
+    <result property="storagePath" column="storage_path"/>
+    <result property="version" column="version"/>
+    <result property="createdAt" column="create_time"/>
+    <result property="createdBy" column="create_id"/>
+    <result property="createdIP" column="create_ip"/>
+    <result property="updatedAt" column="update_time"/>
+    <result property="updatedBy" column="update_id"/>
+    <result property="updatedIP" column="update_ip"/>
+  </resultMap>
+  <insert id="save" parameterType="com.sunsheen.mom.base.source.ddd.pagelogic.PageLogic">
+    insert into page_logics(id, code, name, description, storage_path, version, create_time, create_id, create_ip,
+                            update_time, update_id, update_ip)
+    values (#{logic.id.id}, #{logic.code}, #{logic.name}, #{logic.description}, #{logic.storagePath}, #{logic.version},
+            #{logic.createdAt}, #{logic.createdBy}, #{logic.createdIP}, #{logic.updatedAt}, #{logic.updatedBy},
+            #{logic.updatedIP})
+    ON DUPLICATE KEY update name         = values(name),
+                            description  = values(description),
+                            storage_path = values(storage_path),
+                            version      = values(version),
+                            update_time  = values(update_time),
+                            update_id    = values(update_id),
+                            update_ip    = values(update_ip)
+  </insert>
+  <select id="findById" parameterType="com.sunsheen.mom.base.source.ddd.pagelogic.PageLogicId"
+          resultMap="pageLogicAggregate">
+    select id,
+           code,
+           name,
+           description,
+           storage_path,
+           version,
+           create_time,
+           create_id,
+           create_ip,
+           update_time,
+           update_id,
+           update_ip
+    from page_logics
+    where id = #{id.id}
+  </select>
+
+  <select id="findAllByCode" resultMap="pageLogicAggregate">
+    select id,
+           code,
+           name,
+           description,
+           storage_path,
+           version,
+           create_time,
+           create_id,
+           create_ip,
+           update_time,
+           update_id,
+           update_ip
+    from page_logics
+    where code = #{code}
+  </select>
+</mapper>

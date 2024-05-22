@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunsheen.mom.base.source.dao.v1.SceneUnitAggregateMapper">
+    <resultMap id="sceneUnitAggregate" type="com.sunsheen.mom.base.source.ddd.sceneunit.SceneUnit">
+        <id property="id" column="id"
+            typeHandler="com.sunsheen.mom.base.source.ddd.sceneunit.infrastructure.SceneUnitIdHandler"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="storagePath" column="storage_path"/>
+        <result property="version" column="version"/>
+        <result property="createdAt" column="create_time"/>
+        <result property="createdBy" column="create_id"/>
+        <result property="createdIP" column="create_ip"/>
+        <result property="updatedAt" column="update_time"/>
+        <result property="updatedBy" column="update_id"/>
+        <result property="updatedIP" column="update_ip"/>
+    </resultMap>
+
+    <insert id="save" parameterType="com.sunsheen.mom.base.source.ddd.sceneunit.SceneUnit">
+        insert into scene_units(id, code, name, description, storage_path, version, create_time, create_id, create_ip,
+        update_time, update_id, update_ip)
+        values (#{item.id.id}, #{item.code}, #{item.name}, #{item.description}, #{item.storagePath}, #{item.version},
+        #{item.createdAt}, #{item.createdBy}, #{item.createdIP}, #{item.updatedAt}, #{item.updatedBy},
+        #{item.updatedIP})
+        ON DUPLICATE KEY update name         = values(name),
+        description  = values(description),
+        storage_path = values(storage_path),
+        version      = values(version),
+        update_time  = values(update_time),
+        update_id    = values(update_id),
+        update_ip    = values(update_ip)
+    </insert>
+    <select id="findById" parameterType="com.sunsheen.mom.base.source.ddd.sceneunit.SceneUnitId"
+            resultMap="sceneUnitAggregate">
+        select id,
+        code,
+        name,
+        description,
+        storage_path,
+        version,
+        create_time,
+        create_id,
+        create_ip,
+        update_time,
+        update_id,
+        update_ip
+        from scene_units
+        where id = #{id.id}
+    </select>
+
+    <select id="findAllByCode" resultMap="sceneUnitAggregate">
+        select id,
+        code,
+        name,
+        description,
+        storage_path,
+        version,
+        create_time,
+        create_id,
+        create_ip,
+        update_time,
+        update_id,
+        update_ip
+        from scene_units
+        where code = #{code}
+    </select>
+</mapper>
