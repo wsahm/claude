@@ -25,12 +25,14 @@ import com.sunsheen.mom.task.pojo.enums.TaskTagEnum;
 import com.sunsheen.mom.task.pojo.vo.TaskActivityVO;
 import com.sunsheen.mom.task.pojo.vo.TaskUpdateVO;
 import com.sunsheen.mom.task.pojo.vo.TaskVO;
+import com.sunsheen.mom.task.service.MessageService;
 import com.sunsheen.mom.task.utils.Result;
 import com.sunsheen.mom.task.utils.TaskBoardUtil;
 import com.sunsheen.mom.task.utils.TreeUtils;
 import jakarta.annotation.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,21 +51,20 @@ import cn.hutool.json.JSONUtil;
 public class TaskServiceImpl implements TaskService {
     @Resource
     private TaskMapper taskMapper;
-
     @Resource
     private StoryMapper storyMapper;
-
+    @Resource
+    private EpicMapper epicMapper;
     @Resource
     private RelateMapper relateMapper;
-
     @Resource
     private FeedbackMapper feedbackMapper;
-
     @Resource
     private TaskActivityMapper taskActivityMapper;
-
     @Resource
     private DasIamApi dasIamApi;
+    @Resource
+    private MessageService messageService;
 
     // 查询任务流程图
     @Override
@@ -141,17 +142,31 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public Result setPreNodeError(Map<String, Object> param) {
         Result result = new Result(500, "标记失败", null);
+        String type;
+        String name;
+        String manager;
         if (param.get("type").equals("task")) {
+            type = "任务";
+            name = taskMapper.getTaskById(param.get("preNodeId").toString()).getTaskTitle();
+            manager = taskMapper.getTaskById(param.get("preNodeId").toString()).getTaskAssignerId();
             param.put("type", "portal_task_info");
         } else if (param.get("type").equals("story")) {
+            type = "故事";
+            name = storyMapper.getStoryByCondition(Map.of("storyId", param.get("preNodeId").toString())).getFirst().getStoryName();
+            manager = storyMapper.getStoryByCondition(Map.of("storyId", param.get("preNodeId").toString())).getFirst().getChargeAccount();
             param.put("type", "portal_story_info");
         } else if (param.get("type").equals("epic")) {
+            type = "史诗";
+            name = epicMapper.getEpicByCondition(Map.of("epicId", param.get("preNodeId").toString())).getFirst().getEpicName();
+            manager = epicMapper.getEpicByCondition(Map.of("epicId", param.get("preNodeId").toString())).getFirst().getManageAccount();
             param.put("type", "portal_epic_info");
         } else {
             result.setMsg("节点类型错误");
             return result;
         }
         if (taskMapper.setPreNodeError(param) > 0) {
+            String message = "您的" + type + "：" + name + " 已被标记为错误，请及时处理。";
+            messageService.sendMessage(manager, message);
             result.setCode(200);
             result.setMsg("标记成功");
         }
