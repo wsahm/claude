@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.config;
 
 import com.sunsheen.mom.base.source.interceptor.AuthenticationInterceptor;
+import com.sunsheen.mom.base.source.interceptor.UserContextInterceptor;
 import org.springframework.boot.web.embedded.tomcat.TomcatConnectorCustomizer;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory;
@@ -17,52 +18,52 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class InterceptorConfig implements WebMvcConfigurer {
     /**
-    * 
-    * @author LQ
-    * @Describe 拦截器路径配置
-    * @params [registry]
-    * @return void || created at 2023/7/5 14:05 
-    *
-    */
+     * @return void || created at 2023/7/5 14:05
+     * @author LQ
+     * @Describe 拦截器路径配置
+     * @params [registry]
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authenticationInterceptor())
-                .addPathPatterns("/**");   
+                .addPathPatterns("/**");
+        registry.addInterceptor(userContextInterceptor()).addPathPatterns("/**");
     }
+
     /**
-    * 
-    * @author LQ
-    * @Describe 添加自定义拦截器类
-    * @params []
-    * @return org.springframework.web.servlet.HandlerInterceptor || created at 2023/7/5 14:05 
-    *
-    */
+     * @return org.springframework.web.servlet.HandlerInterceptor || created at 2023/7/5 14:05
+     * @author LQ
+     * @Describe 添加自定义拦截器类
+     * @params []
+     */
     @Bean
     public HandlerInterceptor authenticationInterceptor() {
         return new AuthenticationInterceptor();
     }
+
+    public HandlerInterceptor userContextInterceptor() {
+        return new UserContextInterceptor();
+    }
+
     /**
-    * 
-    * @author LQ
-    * @Describe 配置参数特殊符号处理
-    * @params []
-    * @return org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory || created at 2023/7/5 14:06 
-    *
-    */
+     * @return org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory || created at 2023/7/5 14:06
+     * @author LQ
+     * @Describe 配置参数特殊符号处理
+     * @params []
+     */
     @Bean
     public ConfigurableServletWebServerFactory webServerFactory() {
         TomcatServletWebServerFactory factory = new TomcatServletWebServerFactory();
         factory.addConnectorCustomizers((TomcatConnectorCustomizer) connector -> connector.setProperty("relaxedQueryChars", "|{}[]\\"));
         return factory;
     }
+
     /**
-    *
-    * @author LQ
-    * @Describe 跨域配置
-    * @params [registry]
-    * @return void || created at 2023/7/5 14:06
-    *
-    */
+     * @return void || created at 2023/7/5 14:06
+     * @author LQ
+     * @Describe 跨域配置
+     * @params [registry]
+     */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         //设置允许跨域的路径
