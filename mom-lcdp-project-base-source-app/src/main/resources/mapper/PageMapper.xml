@@ -18,16 +18,34 @@
         last_edit_date,
         last_edit_ip
     </sql>
-   <select id="selectPageInfoById" resultType="com.sunsheen.mom.base.source.pojo.Page">
-       select
-            <include refid="page"/>
+    <resultMap id="pageMap" type="com.sunsheen.mom.base.source.pojo.Page">
+        <id column="page_id" property="pageId"/>
+        <result column="page_name" property="pageName"/>
+        <result column="page_code" property="pageCode"/>
+        <result column="page_desc" property="pageDesc"/>
+        <result column="page_stor_path" property="pageStorePath"/>
+        <result column="page_info" property="pageInfo"/>
+        <result column="version" property="version"/>
+        <result column="version_desc" property="versionDesc"/>
+        <result column="is_pub" property="isPub"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="creation_date" property="creationDate"/>
+        <result column="creation_ip" property="creationIp"/>
+        <result column="last_edit_by" property="lastEditBy"/>
+        <result column="last_edit_date" property="lastEditDate"/>
+        <result column="last_edit_ip" property="lastEditIp"/>
+    </resultMap>
+    <select id="selectPageInfoById" resultMap="pageMap">
+        select
+        <include refid="page"/>
         from
-            mom_br_tb_page
-       where
-            page_id=#{id}
-   </select>
+        mom_br_tb_page
+        where
+        page_id=#{id}
+    </select>
 
-    <select id="getPageTopologyNodes" parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Node">
+    <select id="getPageTopologyNodes" parameterType="java.util.List"
+            resultType="com.sunsheen.mom.base.source.pojo.entity.Node">
         select page_id as id,
         page_name as label,
         'component_page' as `type`
@@ -38,7 +56,8 @@
         </foreach>
     </select>
 
-    <select id="getPageTopologyEdges"  parameterType="java.util.List" resultType="com.sunsheen.mom.base.source.pojo.entity.Edge">
+    <select id="getPageTopologyEdges" parameterType="java.util.List"
+            resultType="com.sunsheen.mom.base.source.pojo.entity.Edge">
         select page_id as source,
         pgcp_id as target,
         '' as `type`
@@ -57,19 +76,19 @@
     </select>
     <update id="updatePageMaxVersion" parameterType="com.sunsheen.mom.base.source.pojo.Page">
         update
-            mom_br_tb_page a,(select max(version) as version from mom_br_tb_page where page_code=#{pageCode}) b
+        mom_br_tb_page a,(select max(version) as version from mom_br_tb_page where page_code=#{pageCode}) b
         set
-            last_edit_by=#{lastEditBy},
-            last_edit_date=#{lastEditDate},
-            last_edit_ip=#{lastEditId},
-            page_name=#{pageName},
-            page_desc=#{pageDesc},
-            version=#{version},
-            version_desc=#{versionDesc},
-            page_info=#{pageInfo}
+        last_edit_by=#{lastEditBy},
+        last_edit_date=#{lastEditDate},
+        last_edit_ip=#{lastEditId},
+        page_name=#{pageName},
+        page_desc=#{pageDesc},
+        version=#{version},
+        version_desc=#{versionDesc},
+        page_info=#{pageInfo}
         where
-            a.version=b.version
-            and a.page_code=#{pageCode}
+        a.version=b.version
+        and a.page_code=#{pageCode}
     </update>
     <insert id="addPages" parameterType="com.sunsheen.mom.base.source.pojo.Page">
         insert into mom_br_tb_page(
@@ -90,10 +109,13 @@
         values
         <foreach collection="pages" separator="," item="p">
             (
-            if((select page_id from (select * from pagemaxversion) tmp where page_code=#{p.pageCode}) is not null,concat(#{p.pageCode},'_',(select round(version,2)+0.01 from (select * from pagemaxversion) tmp where page_code=#{p.pageCode})),concat(#{p.pageCode},'_',#{p.version})),
+            if((select page_id from (select * from pagemaxversion) tmp where page_code=#{p.pageCode}) is not
+            null,concat(#{p.pageCode},'_',(select round(version,2)+0.01 from (select * from pagemaxversion) tmp where
+            page_code=#{p.pageCode})),concat(#{p.pageCode},'_',#{p.version})),
             #{p.pageName}, #{p.pageCode},
             #{p.pageDesc},#{p.pageInfo},
-            #{p.pageStorePath},ifnull((select round(version,2)+0.01 from (select * from pagemaxversion) tmp where page_code=#{p.pageCode}),#{p.version}), #{p.createdBy},
+            #{p.pageStorePath},ifnull((select round(version,2)+0.01 from (select * from pagemaxversion) tmp where
+            page_code=#{p.pageCode}),#{p.version}), #{p.createdBy},
             if(#{p.creationDate}='',null,#{p.creationDate}) ,
             #{p.creationIp},
             #{p.lastEditBy},if(#{p.lastEditDate}='',null,#{p.lastEditDate}),

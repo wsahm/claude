@@ -3,12 +3,10 @@
 <mapper namespace="com.sunsheen.mom.base.source.dao.RelMapper">
     <insert id="addPageAndCompRels" parameterType="com.sunsheen.mom.base.source.pojo.entity.RelEntity">
         insert into
-            mom_br_tb_page_pgcp_rel(rel_id,page_id,pgcp_id,rel_store_path)
+        mom_br_tb_page_pgcp_rel(rel_id,page_id,pgcp_id,rel_store_path)
         values
         <foreach collection="rels" item="rel" separator=",">
-            (
-                UUID_SHORT(),#{rel.preId},#{rel.afterId},#{rel.relStorePath}
-            )
+            (UUID_SHORT(),#{rel.preId},#{rel.afterId},#{rel.relStorePath} )
         </foreach>
     </insert>
     <insert id="addFlowAndCompRels" parameterType="com.sunsheen.mom.base.source.pojo.entity.RelEntity">
@@ -53,17 +51,25 @@
     </insert>
     <insert id="addCompInnerRels" parameterType="com.sunsheen.mom.base.source.pojo.entity.RelEntity">
         insert into
-            mom_br_tb_busi_base_comp_rel(rel_id,source_id,target_id,comp_type,is_updw,rel_store_path)
+        mom_br_tb_busi_base_comp_rel(rel_id,source_id,target_id,comp_type,is_updw,rel_store_path)
         values
         <foreach collection="rels" item="rel" separator=",">
             (
-                UUID_SHORT(),#{rel.preId},#{rel.afterId},#{rel.compType},#{rel.isUpdw},#{rel.relStorePath}
+            UUID_SHORT(),#{rel.preId},#{rel.afterId},#{rel.compType},#{rel.isUpdw},#{rel.relStorePath}
             )
         </foreach>
     </insert>
-    <select id="findUnitAndLibRelByUnitId">
+    <select id="findUnitAndLibRelByUnitId" resultMap="relEntity">
         select *
         from mom_br_tb_unit_lib
         where unit_id = #{unitId}
     </select>
+
+    <resultMap id="relEntity" type="com.sunsheen.mom.base.source.pojo.entity.RelEntity">
+        <id column="id" property="relId"/>
+        <result property="preId" column="unit_id"/>
+        <result property="afterId" column="lib_id"/>
+        <result property="compType" column="lib_type"/>
+        <result property="creationDate" column="creation_date"/>
+    </resultMap>
 </mapper>

@@ -18,7 +18,24 @@
         last_edit_date,
         last_edit_ip
     </sql>
-   <select id="selectPageLogicInfoById" resultType="com.sunsheen.mom.base.source.pojo.PageLogic">
+    <resultMap id="logicMap" type="com.sunsheen.mom.base.source.pojo.PageLogic">
+        <id property="logiId" column="logi_id"/>
+        <result property="logiCode" column="logi_code"/>
+        <result property="logiDesc" column="logi_desc"/>
+        <result property="logiName" column="logi_name"/>
+        <result property="logiStorePath" column="logi_stor_path"/>
+        <result property="logiInfo" column="logi_info"/>
+        <result property="version" column="version"/>
+        <result property="versionDesc" column="version_desc"/>
+        <result property="isPub" column="is_pub"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="creationDate" column="creation_date"/>
+        <result property="creationIp" column="creation_ip"/>
+        <result property="lastEditBy" column="last_edit_by"/>
+        <result property="lastEditDate" column="last_edit_date"/>
+        <result property="lastEditIp" column="last_edit_ip"/>
+    </resultMap>
+   <select id="selectPageLogicInfoById" resultMap="logicMap">
        select
             <include refid="logic"/>
         from
