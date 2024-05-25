@@ -201,8 +201,13 @@
         *
         FROM
         portal_task_info
-        WHERE
-        task_state = #{taskState}
+        WHERE 1=1
+        <if test="taskState != null and taskState != '' and taskState != -1">
+            and task_state = #{taskState}
+        </if>
+        <if test="taskState == -1">
+            and task_state = 0 or task_state = 3
+        </if>
         <if test="projectId != null and projectId != ''">
             AND project_id = #{projectId}
         </if>
@@ -218,6 +223,9 @@
         </if>
         <if test="taskTitle != null and taskTitle != ''">
             and task_title like '%${taskTitle}%'
+        </if>
+        <if test="offset != null and offset != ''">
+            limit #{offset}, #{pageSize}
         </if>
     </select>
 

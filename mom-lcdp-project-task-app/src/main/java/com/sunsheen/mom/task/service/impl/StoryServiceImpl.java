@@ -259,7 +259,8 @@ public class StoryServiceImpl implements StoryService {
             eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的优先级为：" + storyLevel);
             eventMapper.addEvent(eventInfo);
         }
-        if (!story.getStoryPoint().equals(storyInfo.getStoryPoint())) {
+        if ((story.getStoryPoint() == null && storyInfo.getStoryPoint() != null)
+                || (story.getStoryPoint() != null && !story.getStoryPoint().equals(storyInfo.getStoryPoint()))) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的故事点为：" + storyInfo.getStoryPoint());
             eventMapper.addEvent(eventInfo);

@@ -263,7 +263,7 @@ public class TaskServiceImpl implements TaskService {
         if (CharSequenceUtil.isBlank(taskExecId)) {
             return new HashMap<>(16);
         }
-
+        Integer offset = (pageNum - 1) * pageSize;
         List<Map<String, Object>> countInfo = new ArrayList<>();
         List<PortalTaskInfo> taskList = new ArrayList<>();
         Map<String, Object> result = new HashMap<>(TaskBoardUtil.getMapInitCapacity(2));
@@ -278,21 +278,19 @@ public class TaskServiceImpl implements TaskService {
             for (int i = 0; i < stateList.length; i++) {
                 // 遍历任务类型
                 for (String taskType : taskTypeList) {
-                    List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskType, taskExecId, tag,
-                            projectId, taskTitle);
-                    taskList.addAll(data);
+//                    List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskType, taskExecId, tag,
+//                            projectId, taskTitle);
+//                    taskList.addAll(data);
                     if (state == stateList[i]) {
                         Map<String, Object> item = getTaskCount(taskState, taskType, taskExecId, tag, projectId);
                         countInfo.add(item);
                     }
                 }
             }
-            int startIndex = (pageNum - 1) * pageSize;
-            int endIndex = Math.min(startIndex + pageSize, taskList.size());
-            List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
-            Integer total = taskList.size();
+            taskList = getTaskListByCondition(null, null, taskExecId, tag, projectId, taskTitle, offset, pageSize);
+            int total = getTaskListByCondition(null, null, taskExecId, tag, projectId, taskTitle, null, null).size();
             Map<String, Object> taskMap = new HashMap<>();
-            taskMap.put("taskList", taskList1);
+            taskMap.put("taskList", taskList);
             taskMap.put("total", total);
             result.put("countInfo", countInfo);
             result.put("taskInfo", taskMap);
@@ -310,21 +308,19 @@ public class TaskServiceImpl implements TaskService {
             }
         }
         // 获取任务类型、状态等对应的数据
-        List<PortalTaskInfo> data = getTaskListByCondition(taskState, taskTypeId, taskExecId, tag, projectId, taskTitle);
-        taskList.addAll(data);
         // @SS为满足3/22所提需求(异常状态数据也显示在未开始状态下)，将异常与未开始放一起
+        int total;
         if (taskState.intValue() == TaskStateEnum.recevied.getCode()) {
-            data = getTaskListByCondition(TaskStateEnum.error.getCode(), taskTypeId, taskExecId, tag, projectId, taskTitle);
-            taskList.addAll(data);
+            taskList = getTaskListByCondition(-1, taskTypeId, taskExecId, tag, projectId, taskTitle, offset, pageSize);
+            total = getTaskListByCondition(-1, taskTypeId, taskExecId, tag, projectId, taskTitle, null, null).size();
+        } else {
+            taskList = getTaskListByCondition(taskState, taskTypeId, taskExecId, tag, projectId, taskTitle, offset, pageSize);
+            total = getTaskListByCondition(taskState, taskTypeId, taskExecId, tag, projectId, taskTitle, null, null).size();
         }
         // end
 
-        int startIndex = (pageNum - 1) * pageSize;
-        int endIndex = Math.min(startIndex + pageSize, taskList.size());
-        List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
-        Integer total = taskList.size();
         Map<String, Object> taskMap = new HashMap<>();
-        taskMap.put("taskList", taskList1);
+        taskMap.put("taskList", taskList);
         taskMap.put("total", total);
         result.put("countInfo", countInfo);
         result.put("taskInfo", taskMap);
@@ -352,19 +348,18 @@ public class TaskServiceImpl implements TaskService {
                     projectId);
             countInfo.add(item);
         }
-        Integer[] stateList = TaskBoardUtil.getTaskStateArray();
+//        Integer[] stateList = TaskBoardUtil.getTaskStateArray();
         // 遍历任务状态
-        for (int i = 0; i < stateList.length; i++) {
-            // 数据
-            List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskTypeId, taskExecId, tag, projectId, taskTitle);
-            taskList.addAll(data);
-        }
-        int startIndex = (pageNum - 1) * pageSize;
-        int endIndex = Math.min(startIndex + pageSize, taskList.size());
-        List<PortalTaskInfo> taskList1 = taskList.subList(startIndex, endIndex);
-        Integer total = taskList.size();
+//        for (int i = 0; i < stateList.length; i++) {
+//            // 数据
+//            List<PortalTaskInfo> data = getTaskListByCondition(stateList[i], taskTypeId, taskExecId, tag, projectId, taskTitle);
+//            taskList.addAll(data);
+//        }
+        int offset = (pageNum - 1) * pageSize;
+        taskList = getTaskListByCondition(null, taskTypeId, taskExecId, tag, projectId, taskTitle, offset, pageSize);
+        int total = getTaskListByCondition(null, taskTypeId, taskExecId, tag, projectId, taskTitle, null, null).size();
         Map<String, Object> taskMap = new HashMap<>();
-        taskMap.put("taskList", taskList1);
+        taskMap.put("taskList", taskList);
         taskMap.put("total", total);
         result.put("countInfo", countInfo);
         result.put("taskInfo", taskMap);
@@ -384,7 +379,7 @@ public class TaskServiceImpl implements TaskService {
      * @return
      */
     private List<PortalTaskInfo> getTaskListByCondition(Integer taskState, String taskTypeId, String taskExecId,
-                                                        Integer tag, String projectId, String taskTitle) {
+                                                        Integer tag, String projectId, String taskTitle, Integer offset, Integer pageSize) {
         List<PortalTaskInfo> taskList = new ArrayList<>();
         if (CharSequenceUtil.isBlank(taskExecId)) {
             return taskList;
@@ -397,7 +392,13 @@ public class TaskServiceImpl implements TaskService {
         // 我的待办
         if (tag == TaskTagEnum.MYSELF.getCode()) {
             QueryWrapper<PortalTaskInfo> queryWrapper = new QueryWrapper<>();
-            queryWrapper.eq("task_state", taskState);
+            if (taskState != null) {
+                if (taskState != -1) {
+                    queryWrapper.eq("task_state", taskState);
+                } else {
+                    queryWrapper.eq("task_state", TaskStateEnum.recevied.getCode()).or().eq("task_state", TaskStateEnum.error.getCode());
+                }
+            }
             if (CharSequenceUtil.isNotEmpty(projectId)) {
                 queryWrapper.eq("project_id", projectId);
             }
@@ -409,15 +410,20 @@ public class TaskServiceImpl implements TaskService {
                 queryWrapper.in("task_type_id", childList);
             }
             queryWrapper.like("task_title", taskTitle);
+            if (offset != null && pageSize != null) {
+                queryWrapper.last("limit " + offset + "," + pageSize);
+            }
             taskList = taskMapper.selectList(queryWrapper);
         } else { // 查看所有
-            Map<String, Object> hashMap = new HashMap<>(4);
-            hashMap.put("taskState", taskState);
+            Map<String, Object> hashMap = new HashMap<>();
+            hashMap.put("taskState", taskState == null ? "" : taskState);
             hashMap.put("taskExecId", taskExecId.equals("all") ? "" : taskExecId);
             // 类型下所有子类型
             hashMap.put("children", childList);
             hashMap.put("projectId", projectId);
             hashMap.put("taskTitle", taskTitle);
+            hashMap.put("offset", offset);
+            hashMap.put("pageSize", pageSize);
             taskList = taskMapper.selectTask(hashMap);
         }
         // 设置用户信息
@@ -519,6 +525,9 @@ public class TaskServiceImpl implements TaskService {
      * @return
      */
     List<String> getChildrenId(String id) {
+        if (id == null) {
+            return null;
+        }
         List<String> res = new ArrayList<>();
         res.add(id);
         List<String> children = taskMapper.getChildrenTaskIdById(id);
