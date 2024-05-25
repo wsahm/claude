@@ -1,11 +1,15 @@
 package com.sunsheen.mom.base.source.interceptor;
 
-import com.sunsheen.mom.base.source.utils.TokenUtil;
+import com.sunsheen.mom.base.source.pojo.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.lang.Nullable;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -15,19 +19,24 @@ import java.util.Optional;
  * @author wangning
  * @see UserContext
  */
+@Slf4j
 public class UserContextInterceptor implements HandlerInterceptor {
+    private static final String TOKEN = "token";
+    private static final String DAS_ACCESS_TOKEN = "das-access-token";
+    private static final String DAS_ACCESS_REFRESH_TOKEN = "das-access-refresh-token";
+
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        UserContext.setCurrentUser(TokenUtil.getTokenUser());
-        getIpAddress(request).ifPresent(UserContext::setCurrentIp);
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        getUserForm(request).ifPresent(UserContext::setCurrent);
+        getIpAddressForm(request).ifPresent(UserContext::setCurrent);
         return true;
     }
 
-    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, @Nullable Exception ex) throws Exception {
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, @Nullable Exception ex) {
         UserContext.clear();
     }
 
-    private static Optional<String> getIpAddress(HttpServletRequest request) {
+    private static Optional<InetAddress> getIpAddressForm(HttpServletRequest request) {
         if (request == null) {
             return Optional.empty();
         }
@@ -48,6 +57,20 @@ public class UserContextInterceptor implements HandlerInterceptor {
             ip = request.getRemoteAddr();
         }
 
-        return Optional.of("0:0:0:0:0:0:0:1".equals(ip) ? "127.0.0.1" : ip);
+        try {
+            return Optional.of(InetAddress.getByName(ip));
+        } catch (UnknownHostException e) {
+            log.error("unknown host exception", e);
+            return Optional.empty();
+        }
+    }
+
+    private Optional<User> getUserForm(HttpServletRequest request) {
+        if (Objects.isNull(request)) {
+            return Optional.empty();
+        }
+        //TODO 从request中获取登录用户
+        request.getHeader(DAS_ACCESS_TOKEN);
+        return Optional.empty();
     }
 }

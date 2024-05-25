@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import com.sunsheen.mom.base.source.pojo.entity.User;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.Optional;
 
 /**
@@ -38,9 +40,18 @@ import java.util.Optional;
  * @see ThreadLocal
  */
 public class UserContext {
+    public static final InetAddress UNKNOWN_IP;
 
-    private static final ThreadLocal<User> context = new ThreadLocal<>();
-    private static final ThreadLocal<String> ipContext = ThreadLocal.withInitial(() -> "0.0.0.0");
+    static {
+        try {
+            UNKNOWN_IP = InetAddress.getByName("0.0.0.0");
+        } catch (UnknownHostException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static final ThreadLocal<User> USER = new ThreadLocal<>();
+    private static final ThreadLocal<InetAddress> IP = ThreadLocal.withInitial(() -> UNKNOWN_IP);
 
     /**
      * 设置当前登录用户
@@ -49,8 +60,8 @@ public class UserContext {
      *
      * @see UserContextInterceptor#preHandle(HttpServletRequest, HttpServletResponse, Object)
      */
-    static void setCurrentUser(User user) {
-        context.set(user);
+    static void setCurrent(User user) {
+        USER.set(user);
     }
 
     /**
@@ -60,27 +71,27 @@ public class UserContext {
      *
      * @see UserContextInterceptor#preHandle(HttpServletRequest, HttpServletResponse, Object)
      */
-    static void setCurrentIp(String ip) {
-        ipContext.set(ip);
+    static void setCurrent(InetAddress ip) {
+        IP.set(ip);
     }
 
     /**
      * 获取当前登录的用户
      *
-     * @return 当前登录的用户，如果未登录，返回{@link Optional#empty()}
+     * @return 当前登录的用户
      * @see Optional
      */
     public static Optional<User> currentUser() {
-        return Optional.ofNullable(context.get());
+        return Optional.ofNullable(USER.get());
     }
 
     /**
-     * 获取当前客户端Ip
+     * 获取当前客户端IP
      *
-     * @return 客户端IP，默认返回0.0.0.0
+     * @return 客户端IP，默认值{@link #UNKNOWN_IP 0.0.0.0}
      */
-    public static String currentIp() {
-        return ipContext.get();
+    public static InetAddress currentIP() {
+        return IP.get();
     }
 
     /**
@@ -91,7 +102,7 @@ public class UserContext {
      * @see UserContextInterceptor#afterCompletion(HttpServletRequest, HttpServletResponse, Object, Exception)
      */
     static void clear() {
-        context.remove();
-        ipContext.remove();
+        USER.remove();
+        IP.remove();
     }
 }
