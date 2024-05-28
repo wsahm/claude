@@ -14,4 +14,5 @@ public interface StoryMapper {
     int insertStory(StoryInfo storyInfo);
     int updateStory(StoryInfo storyInfo);
     int deleteStory(String storyId);
+    List<String> getPreStoryId(String storyId);
 }

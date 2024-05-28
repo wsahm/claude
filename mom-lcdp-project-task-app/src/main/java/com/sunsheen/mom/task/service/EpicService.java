@@ -16,4 +16,6 @@ public interface EpicService {
     Result deleteEpicById(String epicId);
     // 更新史诗
     Result updateEpic(EpicInfo epicInfo);
+    // 获取前置史诗信息
+    Result getPreEpicInfo(String epicId);
 }

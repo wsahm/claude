@@ -2,50 +2,54 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunsheen.mom.task.dao.TaskMapper">
     <select id="getTaskNodesByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.TaskNode">
-        select task_id                                        as id,
-               task_title                                     as text,
-               if(story_id is null, task_parent_id, story_id) as parent,
-               task_start_time                                as startDate,
-               task_end_time                                  as endDate,
-               completion_per / 100                           as progress,
-               true                                           as open,
-               if(is_error is null, 0, is_error)              as isError,
-               error_desc                                     as errorDesc,
-               'task'                                         as type
+        select a.task_id                                            as id,
+               a.task_title                                         as text,
+               if(a.story_id is null, a.task_parent_id, a.story_id) as parent,
+               a.task_start_time                                    as startDate,
+               a.task_end_time                                      as endDate,
+               a.completion_per / 100                               as progress,
+               true                                                 as open,
+               (CASE WHEN MAX(b.is_error) = 1 THEN 1 ELSE 0 END)    AS isError,
+               GROUP_CONCAT(DISTINCT b.error_desc SEPARATOR ';')    AS errorDesc,
+               'task'                                               as type
         from portal_task_info a
                  left join portal_relate_info b
                            on b.relate_table_name = 'portal_task_info' and b.relate_data_id = a.task_id
-        where project_id = #{projectId}
+        where a.project_id = #{projectId}
+        GROUP BY a.task_id, a.task_title, a.story_id, a.task_parent_id, a.task_start_time, a.task_end_time,
+                 a.completion_per
         union all
-        select story_id                          as id,
-               story_name                        as text,
-               epic_id                           as parent,
-               start_time                        as startDate,
-               end_time                          as endDate,
-               story_progress                    as progress,
-               true                              as open,
-               if(is_error is null, 0, is_error) as isError,
-               error_desc                        as errorDesc,
-               'story'                           as type
+        select a.story_id                                        as id,
+               a.story_name                                      as text,
+               a.epic_id                                         as parent,
+               a.start_time                                      as startDate,
+               a.end_time                                        as endDate,
+               a.story_progress                                  as progress,
+               true                                              as open,
+               (CASE WHEN MAX(b.is_error) = 1 THEN 1 ELSE 0 END) AS isError,
+               GROUP_CONCAT(DISTINCT b.error_desc SEPARATOR ';') AS errorDesc,
+               'story'                                           as type
         from portal_story_info a
                  left join portal_relate_info b
                            on b.relate_table_name = 'portal_story_info' and b.relate_data_id = a.story_id
-        where project_id = #{projectId}
+        where a.project_id = #{projectId}
+        GROUP BY a.story_id, a.story_name, a.epic_id, a.start_time, a.end_time, a.story_progress
         union all
-        select epic_id                           as id,
-               epic_name                         as text,
-               project_id                        as parent,
-               start_time                        as startDate,
-               end_time                          as endDate,
-               epic_progress                     as progress,
-               true                              as open,
-               if(is_error is null, 0, is_error) as isError,
-               error_desc                        as errorDesc,
-               'epic'                            as type
+        select a.epic_id                                         as id,
+               a.epic_name                                       as text,
+               a.project_id                                      as parent,
+               a.start_time                                      as startDate,
+               a.end_time                                        as endDate,
+               a.epic_progress                                   as progress,
+               true                                              as open,
+               (CASE WHEN MAX(b.is_error) = 1 THEN 1 ELSE 0 END) AS isError,
+               GROUP_CONCAT(DISTINCT b.error_desc SEPARATOR ';') AS errorDesc,
+               'epic'                                            as type
         from portal_epic_info a
                  left join portal_relate_info b
                            on b.relate_table_name = 'portal_epic_info' and b.relate_data_id = a.epic_id
-        where project_id = #{projectId}
+        where a.project_id = #{projectId}
+        GROUP BY a.epic_id, a.epic_name, a.project_id, a.start_time, a.end_time, a.epic_progress
         union all
         select project_id       as id,
                project_name     as text,
@@ -61,19 +65,40 @@
         where project_id = #{projectId}
     </select>
     <select id="getTaskEdgesByCondition" parameterType="java.util.Map" resultType="com.sunsheen.mom.task.pojo.entity.TaskEdge">
-        select relate_id as id, relate_data_id as source, related_data_id as target, 'task_task' as type
-        from portal_task_info a, portal_relate_info b
-        where b.relate_table_name = 'portal_task_info' and a.task_id = b.relate_data_id
+        select relate_id       as id,
+               relate_data_id  as source,
+               related_data_id as target,
+               'task_task'     as type,
+               is_error        as isError,
+               error_desc      as errorDesc
+        from portal_task_info a,
+             portal_relate_info b
+        where b.relate_table_name = 'portal_task_info'
+          and a.task_id = b.relate_data_id
           and a.project_id = #{projectId}
         union all
-        select relate_id as id, relate_data_id as source, related_data_id as target, 'story_story' as type
-        from portal_story_info a, portal_relate_info b
-        where b.relate_table_name = 'portal_story_info' and a.story_id = b.relate_data_id
+        select relate_id       as id,
+               relate_data_id  as source,
+               related_data_id as target,
+               'story_story'   as type,
+               is_error        as isError,
+               error_desc      as errorDesc
+        from portal_story_info a,
+             portal_relate_info b
+        where b.relate_table_name = 'portal_story_info'
+          and a.story_id = b.relate_data_id
           and a.project_id = #{projectId}
         union all
-        select relate_id as id, relate_data_id as source, related_data_id as target, 'epic_epic' as type
-        from portal_epic_info a, portal_relate_info b
-        where b.relate_table_name = 'portal_epic_info' and a.epic_id = b.relate_data_id
+        select relate_id       as id,
+               relate_data_id  as source,
+               related_data_id as target,
+               'epic_epic'     as type,
+               is_error        as isError,
+               error_desc      as errorDesc
+        from portal_epic_info a,
+             portal_relate_info b
+        where b.relate_table_name = 'portal_epic_info'
+          and a.epic_id = b.relate_data_id
           and a.project_id = #{projectId}
     </select>
     <select id="getTaskStateCount" parameterType="java.util.Map" resultType="java.util.Map">
@@ -104,6 +129,9 @@
         set is_error = 0, error_desc = null
         where relate_table_name = #{type} and related_table_name = #{type} and relate_data_id = #{preNodeId} and related_data_id = #{nodeId}
     </update>
+    <select id="getPreTaskId" parameterType="java.lang.String" resultType="java.lang.String">
+        select relate_data_id from portal_relate_info where related_table_name = 'portal_task_info' and related_data_id = #{taskId}
+    </select>
 
     <select id="selectPortalMenu"
             resultType="com.sunsheen.mom.task.pojo.TreeData">

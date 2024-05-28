@@ -49,4 +49,7 @@
     <delete id="deleteStory" parameterType="java.lang.String">
         delete from portal_story_info where story_id = #{storyId}
     </delete>
+    <select id="getPreStoryId" parameterType="java.lang.String" resultType="java.lang.String">
+        select relate_data_id from portal_relate_info where related_table_name = 'portal_story_info' and related_data_id = #{storyId}
+    </select>
 </mapper>

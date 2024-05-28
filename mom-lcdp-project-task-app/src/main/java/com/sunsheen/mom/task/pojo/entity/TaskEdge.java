@@ -8,4 +8,6 @@ public class TaskEdge {
     private String source;
     private String target;
     private String type;
+    private Integer isError;
+    private String errorDesc;
 }

@@ -21,4 +21,10 @@ public interface DasIamApi {
 	@GetMapping("/das-iam/external/user")
 	ResponseEntity<String> getUser(@RequestParam("account") String account,
 			@RequestParam(value = "authentication", required = false) String authentication);
+
+	@GetMapping("/das-iam/users/all")
+	ResponseEntity<String> getUserList(@RequestParam("page") int page, @RequestParam("limit") int limit);
+
+	@GetMapping("/das-iam/permissions/group/all")
+	ResponseEntity<String> getPermissionGroupList(@RequestParam("page") int page, @RequestParam("limit") int limit);
 }

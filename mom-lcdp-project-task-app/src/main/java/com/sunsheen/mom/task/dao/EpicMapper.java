@@ -12,4 +12,5 @@ public interface EpicMapper {
     int addEpic(EpicInfo epicInfo);
     int deleteEpicById(String epicId);
     int updateEpic(EpicInfo epicInfo);
+    List<String> getPreEpicId(String epicId);
 }

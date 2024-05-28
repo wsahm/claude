@@ -32,7 +32,6 @@ import com.sunsheen.mom.task.utils.TreeUtils;
 import jakarta.annotation.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -191,6 +190,21 @@ public class TaskServiceImpl implements TaskService {
             result.setCode(200);
             result.setMsg("标记成功");
         }
+        return result;
+    }
+
+    // 获取前置任务信息
+    @Override
+    public Result getPreTaskInfo(String taskId) {
+        Result result = new Result(500, "查询失败", null);
+        List<String> preTaskIdList = taskMapper.getPreTaskId(taskId);
+        List<TaskInfo> taskInfos = new ArrayList<>();
+        for (String preTaskId : preTaskIdList) {
+            taskInfos.add(taskMapper.getTaskById(preTaskId));
+        }
+        result.setData(taskInfos);
+        result.setCode(200);
+        result.setMsg("查询成功");
         return result;
     }
 
@@ -396,13 +410,15 @@ public class TaskServiceImpl implements TaskService {
                 if (taskState != -1) {
                     queryWrapper.eq("task_state", taskState);
                 } else {
-                    queryWrapper.eq("task_state", TaskStateEnum.recevied.getCode()).or().eq("task_state", TaskStateEnum.error.getCode());
+                    queryWrapper.nested(wrapper -> wrapper.eq("task_state", TaskStateEnum.recevied.getCode())
+                            .or()
+                            .eq("task_state", TaskStateEnum.error.getCode()));
                 }
             }
             if (CharSequenceUtil.isNotEmpty(projectId)) {
                 queryWrapper.eq("project_id", projectId);
             }
-            if (!taskExecId.equals("all")) {
+            if (!"all".equals(taskExecId)) {
                 queryWrapper.eq("task_exec_id", taskExecId);
             }
             // 增加in条件

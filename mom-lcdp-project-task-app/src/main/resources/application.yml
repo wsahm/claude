@@ -12,9 +12,9 @@ spring:
   application:
     name: 任务协同平台
   datasource:
-    username: edusypt
-    password: edusypt
-    url: jdbc:mysql://www.sunsheen.cn:13405/mom_task_panel?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
+    username: root
+    password: aicenter2021
+    url: jdbc:mysql://172.16.14.201:3306/momtc?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.zaxxer.hikari.HikariDataSource
     hikari:

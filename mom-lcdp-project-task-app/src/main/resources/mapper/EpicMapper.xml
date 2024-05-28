@@ -55,4 +55,7 @@
         </set>
         where epic_id = #{epicId}
     </update>
+    <select id="getPreEpicId" parameterType="java.lang.String" resultType="java.lang.String">
+        select relate_data_id from portal_relate_info where related_table_name = 'portal_epic_info' and related_data_id = #{epicId}
+    </select>
 </mapper>

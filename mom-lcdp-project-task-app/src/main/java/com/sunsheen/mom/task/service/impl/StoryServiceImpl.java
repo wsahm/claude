@@ -322,4 +322,18 @@ public class StoryServiceImpl implements StoryService {
         }
         return result;
     }
+
+    @Override
+    public Result getPreStoryInfo(String storyId) {
+        Result result = new Result(500, "查询失败", null);
+        List<String> preStoryIdList = storyMapper.getPreStoryId(storyId);
+        List<StoryInfo> storyInfos = new ArrayList<>();
+        for (String preStoryId : preStoryIdList) {
+            storyInfos.addAll(storyMapper.getStoryByCondition(Map.of("storyId", preStoryId)));
+        }
+        result.setData(storyInfos);
+        result.setCode(200);
+        result.setMsg("查询成功");
+        return result;
+    }
 }
