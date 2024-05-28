@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,12 +20,16 @@ public class BusiDocument {
 	private String docuStorePath;
 	private String version;
 	private String createdBy;
+	@Deprecated
 	private String creationDate;
 	private String creationIp;
 	private String lastEditBy;
+	@Deprecated
 	private String lastEditDate;
 	private String lastEditIp;
 	private String libType;
+	protected Instant createdAt;
+	protected Instant updatedAt;
 	private List<BusiDocumentItem> items;
 
 	@Override

@@ -51,6 +51,7 @@ public class SceneUnitCombineService implements CombineService {
         Path unitFile = unitDirectory.resolve(sceneUnit.getUnitCode() + SCENE_UNIT + INFO);
         InputStream in = storageService.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(),
                 sceneUnit.getUnitStorPath().replace(INFO.toString(), SOURCE.toString()));
+        log.info("场景单元[{}]写入文件：{}", sceneUnit.getUnitId(), unitFile);
         FileUtil.writeFromStream(in, unitFile.toFile());
         List<RelEntity> entities = relMapper.findUnitAndLibRelByUnitId(sceneUnit.getUnitId());
         for (RelEntity entity : entities) {
@@ -60,6 +61,7 @@ public class SceneUnitCombineService implements CombineService {
                     InputStream pageIn = storageService.getObject(BucketLibType.PAGE_BUCKET.toString(), page.getPageStorePath()
                             .replace(INFO.toString(), SOURCE.toString()));
                     Path pageFile = unitDirectory.resolve(page.getPageCode() + PAGE + INFO);
+                    log.info("页面[{}]写入文件：{}", page.getPageId(), pageFile);
                     FileUtil.writeFromStream(pageIn, pageFile.toFile());
                 }
                 case PAGE_LOGIC -> {
@@ -67,6 +69,7 @@ public class SceneUnitCombineService implements CombineService {
                     InputStream pageLogicIn = storageService.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), pageLogic.getLogiStorePath()
                             .replace(INFO.toString(), SOURCE.toString()));
                     Path logicFile = unitDirectory.resolve(pageLogic.getLogiCode() + PAGELOGIC + INFO);
+                    log.info("页面逻辑流[{}]写入文件：{}", pageLogic.getLogiId(), logicFile);
                     FileUtil.writeFromStream(pageLogicIn, logicFile.toFile());
                 }
             }

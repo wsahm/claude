@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.interceptor;
 
 import com.sunsheen.mom.base.source.pojo.entity.User;
+import com.sunsheen.mom.base.source.utils.TokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -69,8 +70,10 @@ public class UserContextInterceptor implements HandlerInterceptor {
         if (Objects.isNull(request)) {
             return Optional.empty();
         }
-        //TODO 从request中获取登录用户
-        request.getHeader(DAS_ACCESS_TOKEN);
+        User user = TokenUtil.getTokenUser();
+        if (user != null && user.getUserid() != null) {
+            return Optional.of(user);
+        }
         return Optional.empty();
     }
 }

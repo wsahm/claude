@@ -10,7 +10,8 @@ import java.util.Map;
 
 @Mapper
 public interface SceneMapper {
-	List<TreeData> selectListByDomain(@Param("domnId")String id);
+    List<TreeData> selectListByDomain(@Param("domnId") String id);
+
     /**
      * @return void || created at 2023/7/5 15:50
      * @author LQ
@@ -133,4 +134,6 @@ public interface SceneMapper {
      * @return 所有子场景的列表
      */
     List<Scene> getAllSubScene(@Param("sceneId") String sceneId);
+
+    void save(@Param("scene") Scene scene);
 }

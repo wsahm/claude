@@ -13,7 +13,7 @@ import java.util.List;
 @Mapper
 public interface PageLogicMapper {
     /**
-    * 
+    *
     * @author LQ
     * @Describe 根据ID获取页面逻辑流信息
     * @params [id]
@@ -22,7 +22,7 @@ public interface PageLogicMapper {
     */
     PageLogic selectPageLogicInfoById(@Param("id") String id);
     /**
-    * 
+    *
     * @author LQ
     * @Describe 根据场景单元信息获取页面逻辑流
     * @params [unitId]
@@ -40,7 +40,9 @@ public interface PageLogicMapper {
     int updatePageLogicMaxVersion(PageLogic pagelogic);
 
     int addPageLogics(@Param("logics") List<PageLogic> logics);
-	
+
     @Select("select version from logimaxversion where logi_code = #{code}")
 	String getMaxVersionByCode(@Param("code") String code);
+
+    void save(@Param("l") PageLogic logic);
 }

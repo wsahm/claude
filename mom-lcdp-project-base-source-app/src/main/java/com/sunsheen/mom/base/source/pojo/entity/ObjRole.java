@@ -2,6 +2,8 @@ package com.sunsheen.mom.base.source.pojo.entity;
 
 import lombok.Data;
 
+import java.time.Instant;
+
 @Data
 public class ObjRole {
     private String id;
@@ -21,4 +23,6 @@ public class ObjRole {
     private String lastEditDate;
     private String lastEditIp;
     private String libType;
+    protected Instant createdAt;
+    protected Instant updatedAt;
 }

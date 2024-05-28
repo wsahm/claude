@@ -17,7 +17,7 @@ spring:
   datasource:
     username: root
     password: 123456
-    url: jdbc:mysql://172.18.130.106:3316/base_source?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://172.18.130.106:3316/base_source?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.zaxxer.hikari.HikariDataSource
     hikari:
@@ -61,9 +61,8 @@ logging:
       sunsheen:
         mom:
           base:
-            source:
-              dao: debug
-#              dao: info 
+            source: debug
+#              dao: info
 
 mom:
   base-path: E:/data
@@ -90,8 +89,7 @@ mybatis:
     map-underscore-to-camel-case: true
     jdbc-type-for-null:
     call-setters-on-nulls: true
-
-# PageHelper 分页插件配置
+  typeHandlersPackage: com.sunsheen.mom.base.source.dao.handler
 pagehelper:
   helper-dialect: mysql
   #reasonable: true

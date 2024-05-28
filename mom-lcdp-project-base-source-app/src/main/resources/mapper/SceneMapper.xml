@@ -652,4 +652,47 @@
 		FROM mom_br_tb_scen
 		WHERE scen_id in (select scen_id from cte);
 	</select>
+	<insert id="save" parameterType="com.sunsheen.mom.base.source.pojo.entity.Scene">
+        insert into mom_br_tb_scen(scen_id,
+                                   domn_id,
+                                   scen_name,
+                                   scen_code,
+                                   scen_desc,
+                                   scen_mobj,
+                                   pre_scen_id,
+                                   par_scen_id,
+                                   scen_stor_path,
+                                   scen_seq,
+                                   version,
+                                   created_by,
+                                   creation_date,
+                                   creation_ip,
+                                   last_edit_by,
+                                   last_edit_date,
+                                   last_edit_ip,
+                                   object_data,
+                                   object_role,
+                                   object_service)
+            value (#{scene.scenId}, #{scene.domnId}, #{scene.scenName}, #{scene.scenCode}, #{scene.scenDesc},
+                   #{scene.scenMobj}, #{scene.preScenId}, #{scene.parScenId}, #{scene.scenStorPath}, #{scene.scenSeq},
+                   #{scene.version}, #{scene.createdBy}, #{scene.updatedAt}, #{scene.creationIp},
+                   #{scene.lastEditBy}, #{scene.updatedAt}, #{scene.lastEditIp},
+                   #{scene.objectData,javaType=java.util.List,jdbcType=VARCHAR,typeHandler=com.sunsheen.mom.base.source.dao.handler.ListStringTypeHandler},
+                   #{scene.objectRoles,javaType=java.util.List,jdbcType=VARCHAR,typeHandler=com.sunsheen.mom.base.source.dao.handler.ListStringTypeHandler},
+                   #{scene.objectServices,javaType=java.util.List,jdbcType=VARCHAR,typeHandler=com.sunsheen.mom.base.source.dao.handler.ListStringTypeHandler})
+        on duplicate key update domn_id=values(domn_id),
+                                scen_name=values(scen_name),
+                                scen_code=values(scen_code),
+                                scen_desc=values(scen_desc),
+                                scen_mobj=values(scen_mobj),
+                                pre_scen_id=values(pre_scen_id),
+                                scen_stor_path=values(scen_stor_path),
+                                version=values(version),
+                                last_edit_by=values(last_edit_by),
+                                last_edit_date=values(last_edit_date),
+                                last_edit_ip=values(last_edit_ip),
+                                object_data=values(object_data),
+                                object_role=values(object_role),
+                                object_service=values(object_service)
+    </insert>
 </mapper>

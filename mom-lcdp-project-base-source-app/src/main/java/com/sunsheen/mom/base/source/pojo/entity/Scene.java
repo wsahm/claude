@@ -11,7 +11,9 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 @Data
@@ -31,12 +33,28 @@ public class Scene implements Serializable {
     private String isPub;
     private String version;
     private String createdBy;
+    /**
+     * 用{@code createdAt}替代
+     */
+    @Deprecated(forRemoval = true)
     private String creationDate;
     private String creationIp;
     private String lastEditBy;
+    /**
+     * 用{@code updatedAt}替代
+     */
+    @Deprecated(forRemoval = true)
     private String lastEditDate;
     private String lastEditIp;
     private String libType;
+    private Instant createdAt;
+    private Instant updatedAt;
+    // 角色
+    private List<String> objectRoles;
+    // 数据对象
+    private List<String> objectData;
+    // 服务
+    private List<String> objectServices;
 
     @Override
     public boolean equals(Object obj) {
@@ -76,4 +94,28 @@ public class Scene implements Serializable {
                     .format(new Date(baseMetadata.getMeta().getUpdateTime())));
         }
     }
+
+//    public void setObjectData(List<String> objectData) {
+//        this.objectData = JSONUtil.toJsonStr(objectData);
+//    }
+//
+//    public List<String> getObjectData() {
+//        return JSONUtil.toList(objectData, String.class);
+//    }
+//
+//    public void setObjectServices(List<String> objectServices) {
+//        this.objectServices = JSONUtil.toJsonStr(objectServices);
+//    }
+//
+//    public List<String> getObjectServices() {
+//        return JSONUtil.toList(objectServices, String.class);
+//    }
+//
+//    public void setObjectRoles(List<String> objectRoles) {
+//        this.objectRoles = JSONUtil.toJsonStr(objectRoles);
+//    }
+//
+//    public List<String> getObjectRoles() {
+//        return JSONUtil.toList(objectRoles, String.class);
+//    }
 }

@@ -16,6 +16,7 @@ import com.sunsheen.mom.base.source.dao.*;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.exception.TransactionalException;
 import com.sunsheen.mom.base.source.factory.ComponentStrategyFactory;
+import com.sunsheen.mom.base.source.interceptor.UserContext;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.dto.RelEntityDto;
@@ -29,7 +30,7 @@ import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 import jakarta.annotation.Resource;
-import lombok.Setter;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,52 +48,54 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+@RequiredArgsConstructor
 @Service
 public class AnalysisResServiceImpl implements AnalysisResService {
-	private static final Logger logger = LoggerFactory.getLogger(AnalysisResServiceImpl.class);
-	private final static String ZIP_SUFFIX = ".hpk";
-	private final static String HANDLE_TYPE_COVER = "cover";
-	private final static String HANDLE_TYPE_CREATE = "create";
-	private final static String NPM_CODE_SUFFIX = ".npmcode.zip";
-	@Resource
-	private ConflictMapper conflictMapper;
-	@Resource
-	private DomainMapper domainMapper;
-	@Resource
-	private SceneMapper sceneMapper;
-	@Resource
-	private CompMapper compMapper;
-	@Resource
-	private SceneUnitMapper sceneUnitMapper;
-	@Resource
-	private PageLogicMapper pageLogicMapper;
-	@Resource
-	private LibTdlMapper libTdlMapper;
-	@Resource
-	private DataModelMapper dataModelMapper;
-	@Resource
-	private ObjectLibMapper objectLibMapper;
-	@Resource
-	private FuncServMapper funcServMapper;
-	@Resource
-	private PageMapper pageMapper;
-	@Resource
-	private RelMapper relMapper;
+    private static final Logger logger = LoggerFactory.getLogger(AnalysisResServiceImpl.class);
+    private final static String ZIP_SUFFIX = ".hpk";
+    private final static String HANDLE_TYPE_COVER = "cover";
+    private final static String HANDLE_TYPE_CREATE = "create";
+    private final static String NPM_CODE_SUFFIX = ".npmcode.zip";
+    @Resource
+    private ConflictMapper conflictMapper;
+    @Resource
+    private DomainMapper domainMapper;
+    @Resource
+    private SceneMapper sceneMapper;
+    @Resource
+    private CompMapper compMapper;
+    @Resource
+    private SceneUnitMapper sceneUnitMapper;
+    @Resource
+    private PageLogicMapper pageLogicMapper;
+    @Resource
+    private LibTdlMapper libTdlMapper;
+    @Resource
+    private DataModelMapper dataModelMapper;
+    @Resource
+    private ObjectLibMapper objectLibMapper;
+    @Resource
+    private FuncServMapper funcServMapper;
+    @Resource
+    private PageMapper pageMapper;
+    @Resource
+    private RelMapper relMapper;
 
-	@Autowired
-	private TmpMapper tmpMapper;
-	@Resource
-	private DataSourceTransactionManager transactionManager;
+    @Autowired
+    private TmpMapper tmpMapper;
+    @Resource
+    private DataSourceTransactionManager transactionManager;
 
-	private DefaultTransactionDefinition transactionDefinition;
-	private TransactionStatus transactionStatus;
-	@Autowired
-	private StorageService memoryService;
+    private DefaultTransactionDefinition transactionDefinition;
+    private TransactionStatus transactionStatus;
+    @Autowired
+    private StorageService memoryService;
+    private final ComponentStrategyFactory componentStrategyFactory;
 
-	/**
-	 * 存储场景、场景单元、页面与其对应版本
-	 */
-	private Map<String, String> versionMap = new HashMap<>();
+    /**
+     * 存储场景、场景单元、页面与其对应版本
+     */
+    private Map<String, String> versionMap = new HashMap<>();
 
     /**
      * @return java.util.Map || created at 2023/8/18 9:25 //返回文件名对应文件内容的Map
@@ -190,135 +193,149 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @params [ids]
      */
     @Override
-//    @Transactional(rollbackFor = TransactionalException.class)
+    @Transactional(rollbackFor = TransactionalException.class)
     public void inputLibByTempFileId(List<Conflict> conflicts, String templibId) throws TransactionalException {
-
-        List<Domain> domains = new ArrayList<>();
-        List<Scene> scenes = new ArrayList<>();
-        List<SceneUnit> sceneunits = new ArrayList<>();
-        // 组件类型
-        List<CompType> compTypes = new ArrayList<>();
-
-        // 场景单元和数据对象、角色、页面的关联关系
-        List<RelEntity> unitAndLibRels = new ArrayList<>();
-        List<CompPagelogic> pagelogiccomps = new ArrayList<>();
-        List<PageLogic> pagelogics = new ArrayList<>();
-        // 页面逻辑流与页面逻辑流构件
-        List<RelEntity> flowAndCompRels = new ArrayList<>();
-        // 逻辑流构件内部关联关系
-        List<RelEntity> flowCompInnerRels = new ArrayList<>();
-
-        List<DataModelMain> dataModels = new ArrayList<>();
-        List<ObjRole> roles = new ArrayList<>();
-        List<BusiDocument> datas = new ArrayList<>();
-
-        List<FuncServ> servs = new ArrayList<>();
-        List<CompServ> compServs = new ArrayList<>();
-        // 服务构件和业务逻辑流的关联关系
-        List<RelEntity> compServAndFlowRels = new ArrayList<>();
-        // 服务与服务构件
-        List<RelEntity> servAndCompRels = new ArrayList<>();
-        // 服务与服务构件
-        List<RelEntity> servCompInnerRels = new ArrayList<>();
-
-        // 页面、页面组件、页面和组件关系、
-        List<Page> pages = new ArrayList<>();
-        List<CompPage> compPages = new ArrayList<>();
-        // 页面和组件的关联关系
-        List<RelEntity> pageAndCompRels = new ArrayList<>();
-        // 页面组件内部关联关系
-        List<RelEntity> pageCompInnerRels = new ArrayList<>();
-        // 页面组件和逻辑流的关联关系
-        List<RelEntity> compPageAndFlowRels = new ArrayList<>();
-
-        // 获取冲突的信息
         List<Conflict> norMalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, "normal");
         conflicts.addAll(norMalConflicts);
-        // 手动事务管理
-        transactionDefinition = new DefaultTransactionDefinition();
-        // 创建新的事务
-        transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
-        transactionStatus = transactionManager.getTransaction(transactionDefinition);
-        // 获取临时库中构件的预览图
-        LibTdl libTdl = libTdlMapper.selectLibTdlById(templibId);
-        String compImg = libTdl != null ? libTdl.getCompImg() : "";
-
-        // 只当有需要处理的文件，才能继续
-        if (CollUtil.isEmpty(conflicts)) {
-            return;
+        Map<String, String> codeVersionMapping = new HashMap<>();
+        // 获取物质编码->版本的映射关系
+        for (Conflict conflict : conflicts) {
+            ComponentStrategy<?> strategy = componentStrategyFactory.getStrategy(conflict.getResType());
+            codeVersionMapping.putAll(strategy.getCodeVersionMapping(conflict));
         }
-        try {
-            for (Conflict conflict : conflicts) {
-                ComponentStrategyFactory.inputLib(conflict, domains, scenes, sceneunits, compTypes, pagelogiccomps,
-                        pagelogics, dataModels, roles, datas, servs, compServs, pages, compPages, unitAndLibRels,
-                        flowAndCompRels, flowCompInnerRels, compServAndFlowRels, servAndCompRels, servCompInnerRels,
-                        pageAndCompRels, pageCompInnerRels, compPageAndFlowRels, compImg, versionMap);
-                // 以字节流的方式保存到正式库中去
-                String resType = conflict.getResType().contains("_")
-                        ? conflict.getResType().substring(conflict.getResType().lastIndexOf("_"))
-                        : conflict.getResType();
-                ResLibType resLibType = ResLibType.getByValue(conflict.getResType());
-                // 比对的文件则是一级目录/文件
-                String minioStorPath = conflict.getResFilepath()
-                        .substring(StrUtil.lastIndexOf(conflict.getResFilepath(), "/", 2, false) + 1);
-                switch (resLibType) {
-                    case COMP_TYPE:
-                        inputCompTypeLib(conflict, resType, minioStorPath, compTypes, transactionStatus);
-                        break;
-                    default:
-                        break;
-                }
-            }
-            updateVersionMap(templibId);
-            RelEntityDto relEntityDto = new RelEntityDto();
-            relEntityDto.setUnitAndLibRels(unitAndLibRels);
-            relEntityDto.setFlowCompInnerRels(flowCompInnerRels);
-            relEntityDto.setPageAndCompRels(pageAndCompRels);
-            relEntityDto.setPageCompInnerRels(pageCompInnerRels);
-            relEntityDto.setFlowCompInnerRels(flowCompInnerRels);
-            relEntityDto.setServCompInnerRels(servCompInnerRels);
-            updateRelEntity(relEntityDto);
-
-            pageAndCompRels = relEntityDto.getPageAndCompRels();
-            pageCompInnerRels = relEntityDto.getPageCompInnerRels();
-            flowCompInnerRels = relEntityDto.getFlowCompInnerRels();
-            servCompInnerRels = relEntityDto.getServCompInnerRels();
-            // 批量执行新增域
-            saveDamian(domains);
-            // 批量执行新增场景
-            saveScene(scenes);
-            // 批量执行新增场景单元
-            saveSceneUnit(sceneunits, relEntityDto.getUnitAndLibRels());
-            // 批量保存页面信息
-            savePages(pages, pageAndCompRels);
-            // 批量保存页面逻辑流信息
-            savePageLogics(pagelogics, flowAndCompRels);
-            // 批量保存服务信息
-            saveFuncServs(servs, servAndCompRels);
-            // 保存构件类型
-            saveCompTypes(compTypes);
-            // 批量执行新增页面组件
-            savePageComp(compPages, pageCompInnerRels);
-            // 批量执行新增页面逻辑流构件
-            savePageLogicComp(pagelogiccomps, flowCompInnerRels);
-            // 批量保存服务构件
-            saveServComp(compServs, servCompInnerRels);
-            // 批量保存数据模型信息 TODO 发现mapper中没有add对应sql
-             saveDataModel(dataModels);
-            // 批量保存角色信息
-            saveObjRole(roles);
-            // 批量保存数据对象信息
-            saveObjData(datas);
-            String path = libTdl.getStorePath();
-            saveTmp(domains, scenes, sceneunits, pages, pagelogics, compPages, path);
-            // 提交事务
-            transactionManager.commit(transactionStatus);
-        } catch (Exception e) {
-            // 回滚事务
-            transactionManager.rollback(transactionStatus);
-            logger.error(e.getMessage(), e);
-            throw new TransactionalException("资源入库异常：" + e.getMessage());
+        logger.info("codeVersionMapping:{}", codeVersionMapping);
+        for (Conflict conflict : conflicts) {
+            ComponentStrategy<?> strategy = componentStrategyFactory.getStrategy(conflict.getResType());
+            strategy.storageWith(conflict, Collections.unmodifiableMap(codeVersionMapping));
         }
+        logger.info("UserContext:{}", UserContext.currentUser());
+
+//        List<Domain> domains = new ArrayList<>();
+//        List<Scene> scenes = new ArrayList<>();
+//        List<SceneUnit> sceneunits = new ArrayList<>();
+//        // 组件类型
+//        List<CompType> compTypes = new ArrayList<>();
+//
+//        // 场景单元和数据对象、角色、页面的关联关系
+//        List<RelEntity> unitAndLibRels = new ArrayList<>();
+//        List<CompPagelogic> pagelogiccomps = new ArrayList<>();
+//        List<PageLogic> pagelogics = new ArrayList<>();
+//        // 页面逻辑流与页面逻辑流构件
+//        List<RelEntity> flowAndCompRels = new ArrayList<>();
+//        // 逻辑流构件内部关联关系
+//        List<RelEntity> flowCompInnerRels = new ArrayList<>();
+//
+//        List<DataModelMain> dataModels = new ArrayList<>();
+//        List<ObjRole> roles = new ArrayList<>();
+//        List<BusiDocument> datas = new ArrayList<>();
+//
+//        List<FuncServ> servs = new ArrayList<>();
+//        List<CompServ> compServs = new ArrayList<>();
+//        // 服务构件和业务逻辑流的关联关系
+//        List<RelEntity> compServAndFlowRels = new ArrayList<>();
+//        // 服务与服务构件
+//        List<RelEntity> servAndCompRels = new ArrayList<>();
+//        // 服务与服务构件
+//        List<RelEntity> servCompInnerRels = new ArrayList<>();
+//
+//        // 页面、页面组件、页面和组件关系、
+//        List<Page> pages = new ArrayList<>();
+//        List<CompPage> compPages = new ArrayList<>();
+//        // 页面和组件的关联关系
+//        List<RelEntity> pageAndCompRels = new ArrayList<>();
+//        // 页面组件内部关联关系
+//        List<RelEntity> pageCompInnerRels = new ArrayList<>();
+//        // 页面组件和逻辑流的关联关系
+//        List<RelEntity> compPageAndFlowRels = new ArrayList<>();
+//
+//        // 获取冲突的信息
+//        List<Conflict> norMalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, "normal");
+//        conflicts.addAll(norMalConflicts);
+//        // 手动事务管理
+//        transactionDefinition = new DefaultTransactionDefinition();
+//        // 创建新的事务
+//        transactionDefinition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
+//        transactionStatus = transactionManager.getTransaction(transactionDefinition);
+//        // 获取临时库中构件的预览图
+//        LibTdl libTdl = libTdlMapper.selectLibTdlById(templibId);
+//        String compImg = libTdl != null ? libTdl.getCompImg() : "";
+//
+//        // 只当有需要处理的文件，才能继续
+//        if (CollUtil.isEmpty(conflicts)) {
+//            return;
+//        }
+//        try {
+//            for (Conflict conflict : conflicts) {
+//                componentStrategyFactory.inputLib(conflict, domains, scenes, sceneunits, compTypes, pagelogiccomps,
+//                        pagelogics, dataModels, roles, datas, servs, compServs, pages, compPages, unitAndLibRels,
+//                        flowAndCompRels, flowCompInnerRels, compServAndFlowRels, servAndCompRels, servCompInnerRels,
+//                        pageAndCompRels, pageCompInnerRels, compPageAndFlowRels, compImg, versionMap);
+//                // 以字节流的方式保存到正式库中去
+//                String resType = conflict.getResType().contains("_")
+//                        ? conflict.getResType().substring(conflict.getResType().lastIndexOf("_"))
+//                        : conflict.getResType();
+//                ResLibType resLibType = ResLibType.getByValue(conflict.getResType());
+//                // 比对的文件则是一级目录/文件
+//                String minioStorPath = conflict.getResFilepath()
+//                        .substring(StrUtil.lastIndexOf(conflict.getResFilepath(), "/", 2, false) + 1);
+//                switch (resLibType) {
+//                    case COMP_TYPE:
+//                        inputCompTypeLib(conflict, resType, minioStorPath, compTypes, transactionStatus);
+//                        break;
+//                    default:
+//                        break;
+//                }
+//            }
+//            updateVersionMap(templibId);
+//            RelEntityDto relEntityDto = new RelEntityDto();
+//            relEntityDto.setUnitAndLibRels(unitAndLibRels);
+//            relEntityDto.setFlowCompInnerRels(flowCompInnerRels);
+//            relEntityDto.setPageAndCompRels(pageAndCompRels);
+//            relEntityDto.setPageCompInnerRels(pageCompInnerRels);
+//            relEntityDto.setFlowCompInnerRels(flowCompInnerRels);
+//            relEntityDto.setServCompInnerRels(servCompInnerRels);
+//            updateRelEntity(relEntityDto);
+//
+//            pageAndCompRels = relEntityDto.getPageAndCompRels();
+//            pageCompInnerRels = relEntityDto.getPageCompInnerRels();
+//            flowCompInnerRels = relEntityDto.getFlowCompInnerRels();
+//            servCompInnerRels = relEntityDto.getServCompInnerRels();
+//            // 批量执行新增域
+//            saveDamian(domains);
+//            // 批量执行新增场景
+//            saveScene(scenes);
+//            // 批量执行新增场景单元
+//            saveSceneUnit(sceneunits, relEntityDto.getUnitAndLibRels());
+//            // 批量保存页面信息
+//            savePages(pages, pageAndCompRels);
+//            // 批量保存页面逻辑流信息
+//            savePageLogics(pagelogics, flowAndCompRels);
+//            // 批量保存服务信息
+//            saveFuncServs(servs, servAndCompRels);
+//            // 保存构件类型
+//            saveCompTypes(compTypes);
+//            // 批量执行新增页面组件
+//            savePageComp(compPages, pageCompInnerRels);
+//            // 批量执行新增页面逻辑流构件
+//            savePageLogicComp(pagelogiccomps, flowCompInnerRels);
+//            // 批量保存服务构件
+//            saveServComp(compServs, servCompInnerRels);
+//            // 批量保存数据模型信息 TODO 发现mapper中没有add对应sql
+//            saveDataModel(dataModels);
+//            // 批量保存角色信息
+//            saveObjRole(roles);
+//            // 批量保存数据对象信息
+//            saveObjData(datas);
+//            String path = libTdl.getStorePath();
+//            saveTmp(domains, scenes, sceneunits, pages, pagelogics, compPages, path);
+//            // 提交事务
+//            transactionManager.commit(transactionStatus);
+//        } catch (Exception e) {
+//            // 回滚事务
+//            transactionManager.rollback(transactionStatus);
+//            logger.error(e.getMessage(), e);
+//            throw new TransactionalException("资源入库异常：" + e.getMessage());
+//        }
         // 临时库中的压缩包是按照 打包的文件夹存储的
 //        sceneConflicts.forEach(conflict -> {
 //            String minioStorPath = conflict.getResFilepath().substring(StringUtils.lastOrdinalIndexOf(conflict.getResFilepath(), "/", 2) + 1);

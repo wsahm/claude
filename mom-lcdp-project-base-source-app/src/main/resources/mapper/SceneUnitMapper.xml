@@ -931,4 +931,39 @@
 			resultType="com.sunsheen.mom.base.source.pojo.entity.SceneUnit">
 		select * from mom_br_tb_unit where scen_id = #{sceneId}
 	</select>
+	<insert id="save" parameterType="com.sunsheen.mom.base.source.pojo.entity.SceneUnit">
+		insert into mom_br_tb_unit(unit_id,
+								   scen_id,
+								   unit_name,
+								   unit_code,
+								   unit_desc,
+								   unit_content,
+								   unit_tree,
+								   i18n,
+								   unit_stor_path,
+								   version,
+								   created_by,
+								   creation_date,
+								   creation_ip,
+								   last_edit_by,
+								   last_edit_date,
+								   last_edit_ip)
+		values (#{unit.unitId}, #{unit.scenId}, #{unit.unitName}, #{unit.unitCode},
+				#{unit.unitDesc}, #{unit.unitContent}, #{unit.unitTree}, #{unit.i18n},
+				#{unit.unitStorPath}, #{unit.version},
+				#{unit.createdBy}, #{unit.createdAt}, #{unit.creationIp},
+				#{unit.lastEditBy}, #{unit.updatedAt}, #{unit.lastEditIp})
+		on duplicate key update scen_id=values(scen_id),
+								unit_name=values(unit_name),
+								unit_code=values(unit_code),
+								unit_desc=values(unit_desc),
+								unit_content=values(unit_content),
+								unit_tree=values(unit_tree),
+								i18n=values(i18n),
+								unit_stor_path=values(unit_stor_path),
+								version=values(version),
+								last_edit_by=values(last_edit_by),
+								last_edit_date=values(last_edit_date),
+								last_edit_ip=values(last_edit_ip)
+	</insert>
 </mapper>

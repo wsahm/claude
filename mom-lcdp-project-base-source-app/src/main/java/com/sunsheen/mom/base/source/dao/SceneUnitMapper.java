@@ -128,4 +128,6 @@ public interface SceneUnitMapper {
      * @return 该场景下的所有场景单元
      */
     List<SceneUnit> findAllBySceneId(@Param("sceneId") String sceneId);
+
+    void save(@Param("unit") SceneUnit sceneUnit);
 }

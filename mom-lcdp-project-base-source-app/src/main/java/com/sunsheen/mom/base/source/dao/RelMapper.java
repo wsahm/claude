@@ -23,4 +23,6 @@ public interface RelMapper {
     int addUnitAndLibRels(@Param("rels") List<RelEntity> rels);
 
     List<RelEntity> findUnitAndLibRelByUnitId(@Param("unitId") String unitId);
+
+    int saveAllUnitAndLibRel(@Param("entities") List<RelEntity> relEntities);
 }

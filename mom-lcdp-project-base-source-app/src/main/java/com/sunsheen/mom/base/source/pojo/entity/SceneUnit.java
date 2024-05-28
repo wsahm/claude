@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import java.time.Instant;
 import java.util.Objects;
 
 import lombok.Data;
@@ -32,11 +33,15 @@ public class SceneUnit {
 	private String unitStorPath;
 	private String version;
 	private String createdBy;
+	@Deprecated
 	private String creationDate;
 	private String creationIp;
 	private String lastEditBy;
+	@Deprecated
 	private String lastEditDate;
 	private String lastEditIp;
+	protected Instant createdAt;
+	protected Instant updatedAt;
 	/***** 列表统计的个数，非数据库中字段 *****/
 	// 关联对象个数
 	private int objCnt;

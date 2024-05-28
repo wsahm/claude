@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.pojo;
 import com.sunsheen.mom.base.source.pojo.metadata.PageFlowCompMetadata;
 import lombok.Data;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,11 +20,16 @@ public class PageLogic {
     private String versionDesc;
     private String isPub;
     private String createdBy;
+    @Deprecated
     private String creationDate;
     private String creationIp;
     private String lastEditBy;
+    @Deprecated
     private String lastEditDate;
     private String lastEditIp;
+
+    protected Instant createdAt;
+    protected Instant updatedAt;
     /*******上传字段*******/
     private String methodName;
     private String graphData;
@@ -33,6 +39,7 @@ public class PageLogic {
     private String judgeIndex;
 
     private List<PageFlowCompMetadata> compPageFlows;
+
     @Override
     public boolean equals(Object obj) {
         //比对类型是否一致
@@ -41,7 +48,7 @@ public class PageLogic {
         }
         //比对必要的属性值是否一致
         PageLogic pagelogic = (PageLogic) obj;
-        return  Objects.equals(logiCode, pagelogic.logiCode)
+        return Objects.equals(logiCode, pagelogic.logiCode)
                 && Objects.equals(logiName, pagelogic.logiName)
                 && Objects.equals(logiDesc, pagelogic.logiDesc)
                 && Objects.equals(version, pagelogic.version);

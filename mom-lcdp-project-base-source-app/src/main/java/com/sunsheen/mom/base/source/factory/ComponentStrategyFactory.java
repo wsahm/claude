@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.base.source.factory;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -43,7 +44,8 @@ public class ComponentStrategyFactory {
 		return strategyMap.get(strategy);
 	}
 
-	public static void inputLib(Conflict conflict, List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits,
+
+	public void inputLib(Conflict conflict, List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits,
 			List<CompType> compTypes, List<CompPagelogic> pagelogiccomps, List<PageLogic> pagelogics,
 			List<DataModelMain> dataModels, List<ObjRole> roles, List<BusiDocument> datas, List<FuncServ> servs,
 			List<CompServ> compServs, List<Page> pages, List<CompPage> compPages, List<RelEntity> unitAndLibRels,

@@ -10,13 +10,11 @@ import java.util.List;
 
 public interface PageMapper {
     /**
-    * 
-    * @author LQ
-    * @Describe 根据ID获取页面信息
-    * @params [id]
-    * @return com.sunsheen.cn.mombr.entity.pojo.Page || created at 2023/10/8 14:24
-    *
-    */
+     * @return com.sunsheen.cn.mombr.entity.pojo.Page || created at 2023/10/8 14:24
+     * @author LQ
+     * @Describe 根据ID获取页面信息
+     * @params [id]
+     */
     Page selectPageInfoById(@Param("id") String id);
 
     List<Node> getPageTopologyNodes(@Param("list") List<String> idList);
@@ -29,6 +27,8 @@ public interface PageMapper {
 
     int addPages(@Param("pages") List<Page> pages);
 
-	@Select("select version from pagemaxversion where page_code = #{code}")
-	String getMaxVersionByCode(String code);
+    @Select("select version from pagemaxversion where page_code = #{code}")
+    String getMaxVersionByCode(String code);
+
+    void save(@Param("page") Page page);
 }

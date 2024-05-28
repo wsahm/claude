@@ -141,4 +141,33 @@
             #{l.lastEditIp})
         </foreach>
     </insert>
+    <insert id="save" parameterType="com.sunsheen.mom.base.source.pojo.PageLogic">
+        insert into mom_br_tb_logi(logi_id,
+                                   logi_name,
+                                   logi_code,
+                                   logi_desc,
+                                   logi_info,
+                                   logi_stor_path,
+                                   version,
+                                   created_by,
+                                   creation_date,
+                                   creation_ip,
+                                   last_edit_by,
+                                   last_edit_date,
+                                   last_edit_ip)
+        values (concat(#{l.logiCode}, '_', #{l.version}),
+                #{l.logiName}, #{l.logiCode},
+                #{l.logiDesc}, #{l.logiInfo},
+                #{l.logiStorePath}, #{l.version},
+                #{l.createdBy}, #{l.createdAt}, #{l.creationIp},
+                #{l.lastEditBy}, #{l.updatedAt}, #{l.lastEditIp})
+        on duplicate key update logi_name=values(logi_name),
+                                logi_code=values(logi_code),
+                                logi_desc=values(logi_desc),
+                                logi_stor_path=values(logi_stor_path),
+                                version=values(version),
+                                last_edit_by=values(last_edit_by),
+                                last_edit_date=values(last_edit_date),
+                                last_edit_ip=values(last_edit_ip)
+    </insert>
 </mapper>

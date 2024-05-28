@@ -9,6 +9,7 @@ import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
+import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
 import com.sunsheen.mom.base.source.service.StorageService;
@@ -32,6 +33,7 @@ public interface ComponentStrategy<T> {
     String HANDLE_TYPE_NORMAL = "normal";
     static String NPM_CODE_SUFFIX = ".npmcode.zip";
     static Logger logger = LoggerFactory.getLogger(ComponentStrategy.class);
+    String DOMAIN = ResLibType.DOAMIN.toString() + "1233";
 
     default File downLoad(String id, String fileName) {
         TmpMapper tmpMapper = SpringContextUtil.getBean(TmpMapper.class);
@@ -69,7 +71,16 @@ public interface ComponentStrategy<T> {
      * @param conflict 冲突
      * @return 组件
      */
-    default T storageWith(Conflict conflict) {
+    default T storageWith(Conflict conflict, Map<String, String> codeIdMapping) {
+        throw new UnsupportedOperationException("this class %s not support operation".formatted(this.getClass()));
+    }
+
+    /**
+     * 获取物质编码到版本号的映射
+     *
+     * @return key是物质编码，value是版本号
+     */
+    default Map<String, String> getCodeVersionMapping(Conflict conflict) {
         throw new UnsupportedOperationException("this class %s not support operation".formatted(this.getClass()));
     }
 

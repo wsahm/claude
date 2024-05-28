@@ -30,7 +30,7 @@ import java.util.Optional;
  * 2. 获取当前客户端的IP地址
  * <pre>
  *     public void anyMethod(){
- *         String ip = UserContext.currentIp();
+ *         InetAddress ip = UserContext.currentIp();
  *         System.out.println("当前客户端Ip:"+ip);
  *     }
  * </pre>
@@ -40,18 +40,20 @@ import java.util.Optional;
  * @see ThreadLocal
  */
 public class UserContext {
-    public static final InetAddress UNKNOWN_IP;
+    public static final InetAddress ANY_IP;
+    public static final User UNKNOWN_USER;
 
     static {
         try {
-            UNKNOWN_IP = InetAddress.getByName("0.0.0.0");
+            ANY_IP = InetAddress.getByName("0.0.0.0");
         } catch (UnknownHostException e) {
             throw new RuntimeException(e);
         }
+        UNKNOWN_USER = new UnmodifilableUser();
     }
 
     private static final ThreadLocal<User> USER = new ThreadLocal<>();
-    private static final ThreadLocal<InetAddress> IP = ThreadLocal.withInitial(() -> UNKNOWN_IP);
+    private static final ThreadLocal<InetAddress> IP = ThreadLocal.withInitial(() -> ANY_IP);
 
     /**
      * 设置当前登录用户
@@ -88,7 +90,7 @@ public class UserContext {
     /**
      * 获取当前客户端IP
      *
-     * @return 客户端IP，默认值{@link #UNKNOWN_IP 0.0.0.0}
+     * @return 客户端IP，默认值{@link #ANY_IP 0.0.0.0}
      */
     public static InetAddress currentIP() {
         return IP.get();
@@ -104,5 +106,32 @@ public class UserContext {
     static void clear() {
         USER.remove();
         IP.remove();
+    }
+}
+
+/**
+ * 不可改的User
+ */
+class UnmodifilableUser extends User {
+    public UnmodifilableUser() {
+        super();
+        super.setUserid("UNKNOWN");
+        super.setUsername("未知用户");
+        super.setAccount("unknown");
+    }
+
+    @Override
+    public void setUserid(String userid) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void setUsername(String username) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void setAccount(String account) {
+        throw new UnsupportedOperationException();
     }
 }

@@ -104,7 +104,7 @@ public interface ObjectLibMapper {
 
     int updateMethPub(Map<String, Object> paramMap);
 
-	List<String> selectMethStorPathById(@Param("list") List<String> idList);
+    List<String> selectMethStorPathById(@Param("list") List<String> idList);
 
     // 环境库
     Integer selectEnvrCount(Map<String, Object> param);
@@ -142,10 +142,17 @@ public interface ObjectLibMapper {
 
     int addBusiDocuItems(@Param("items") List<BusiDocumentItem> items);
 
-	@Select("select version from objrolemaxversion where role_code=#{code}")
-	String getObjRoleMaxVersionByCode(@Param("code") String code);
-	
-	@Select("select version from objdatamaxversion where docu_code=#{code}")
-	String getObjDataMaxVersionByCode(@Param("code") String code);
+    @Select("select version from objrolemaxversion where role_code=#{code}")
+    String getObjRoleMaxVersionByCode(@Param("code") String code);
 
+    @Select("select version from objdatamaxversion where docu_code=#{code}")
+    String getObjDataMaxVersionByCode(@Param("code") String code);
+
+    void saveObjRole(@Param("r") ObjRole role);
+
+    void saveObjData(@Param("d") BusiDocument busiDocument);
+
+    List<BusiDocument> findObjDataById(@Param("ids") List<String> id);
+
+    List<ObjRole> findObjRoleByIds(@Param("ids") List<String> id);
 }

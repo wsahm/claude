@@ -5,13 +5,15 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
+import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
 import com.sunsheen.mom.base.source.exception.BusinessException;
-import com.sunsheen.mom.base.source.pojo.entity.Domain;
-import com.sunsheen.mom.base.source.pojo.entity.Scene;
-import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
+import com.sunsheen.mom.base.source.interceptor.UserContext;
+import com.sunsheen.mom.base.source.pojo.entity.*;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
+import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
+import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.service.CombineService;
 import com.sunsheen.mom.base.source.service.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +32,7 @@ import java.util.*;
 
 import static com.sunsheen.mom.base.source.pojo.enums.FileEndEnum.INFO;
 import static com.sunsheen.mom.base.source.pojo.enums.FileEndEnum.SOURCE;
-import static com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum.DOMAIN;
-import static com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum.SCENE;
+import static com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum.*;
 
 /**
  * 场景 压缩包组合服务
@@ -49,7 +50,7 @@ public class SceneCombineService implements CombineService {
     private final SceneUnitMapper sceneUnitMapper;
     private final StorageService storageService;
     private final SceneUnitCombineService sceneCombineService;
-
+    private final ObjectLibMapper objectLibMapper;
 
     @Override
     public File combine(String id) {
@@ -68,6 +69,7 @@ public class SceneCombineService implements CombineService {
             domainIds.add(scene.getDomnId());
         }
 
+
         //TODO 处理object文件夹
         Path objectDirectory = rootDirectory.resolve("object");
         if (Files.notExists(objectDirectory) || !Files.isDirectory(objectDirectory)) {
@@ -77,10 +79,28 @@ public class SceneCombineService implements CombineService {
                 throw new BusinessException("对象文件夹创建失败", e);
             }
         }
+        for (Scene scene : scenes) {
+            if (scene.getObjectData() != null && !scene.getObjectData().isEmpty()) {
+                for (BusiDocument document : objectLibMapper.findObjDataById(scene.getObjectData())) {
+                    Path file = objectDirectory.resolve(document.getDocuCode() + OBJ_DATA + INFO);
+                    FileUtil.writeFromStream(storageService.getObject(BucketLibType.DATA_BUCKET.toString(), document.getDocuStorePath()), file.toFile());
+                    log.info("数据对象[{}]写入文件：{}", document.getDocuId(), file);
+                }
+            }
+
+            if (scene.getObjectRoles() != null && !scene.getObjectRoles().isEmpty()) {
+                for (ObjRole role : objectLibMapper.findObjRoleByIds(scene.getObjectRoles())) {
+                    Path file = objectDirectory.resolve(role.getCode() + OBJ_ROLE + INFO);
+                    FileUtil.writeFromStream(storageService.getObject(BucketLibType.ROLE_BUCKET.toString(), role.getStorPath()), file.toFile());
+                    log.info("角色[{}]写入文件：{}", role.getId(), file);
+                }
+            }
+        }
 
         // 处理业务域文件
         Path domainFile = rootDirectory.resolve("domain" + DOMAIN + INFO);
         String domainContent = getDomainContent(domainIds);
+        log.info("业务域写入文件：{}", domainFile);
         FileUtil.writeString(domainContent, domainFile.toFile(), StandardCharsets.UTF_8);
 
         return ZipUtil.zip(rootDirectory.toFile());
@@ -116,12 +136,15 @@ public class SceneCombineService implements CombineService {
 
     private void writeSceneInfoFile(Path sceneDirectory, Scene scene) {
         if (!Files.isDirectory(sceneDirectory)) {
-            throw new IllegalArgumentException("场景文件夹错误" + sceneDirectory);
+            throw new IllegalArgumentException("路径不是文件夹：" + sceneDirectory);
         }
         Path sceneFile = sceneDirectory.resolve(scene.getScenCode() + SCENE + INFO);
         try {
+            storageService.getObject(BucketLibType.SCENE_BUCKET.toString(),
+                    scene.getScenStorPath().replace(INFO.toString(), SOURCE.toString()));
             InputStream in = storageService.getObject(BucketLibType.SCENE_BUCKET.toString(),
                     scene.getScenStorPath().replace(INFO.toString(), SOURCE.toString()));
+            log.info("场景[{}]写入文件：{}", scene.getScenId(), sceneFile);
             FileUtil.writeFromStream(in, sceneFile.toFile());
         } catch (Exception e) {
             log.error("场景[{}]文件组合失败:{}", scene.getScenCode(), sceneFile);

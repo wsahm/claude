@@ -72,4 +72,14 @@
         <result property="compType" column="lib_type"/>
         <result property="creationDate" column="creation_date"/>
     </resultMap>
+
+    <insert id="saveAllUnitAndLibRel" parameterType="com.sunsheen.mom.base.source.pojo.entity.RelEntity">
+        insert into
+        mom_br_tb_unit_lib(id,unit_id,lib_id,lib_type,creation_date)
+        values
+        <foreach collection="entities" item="rel" separator=",">
+            (UUID_SHORT(),#{rel.preId},#{rel.afterId},#{rel.compType},#{rel.creationDate})
+        </foreach>
+        on duplicate key update last_edit_date=now()
+    </insert>
 </mapper>

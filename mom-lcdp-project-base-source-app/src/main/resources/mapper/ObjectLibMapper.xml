@@ -1108,4 +1108,69 @@
             )
         </foreach>
     </insert>
+    <insert id="saveObjData" parameterType="com.sunsheen.mom.base.source.pojo.entity.BusiDocument">
+        insert into mom_br_tb_busi_docu_main(docu_id,
+                                             obj_id,
+                                             docu_code,
+                                             docu_name,
+                                             docu_desc,
+                                             docu_store_path,
+                                             version,
+                                             created_by,
+                                             creation_date,
+                                             creation_ip,
+                                             last_edit_by,
+                                             last_edit_date,
+                                             last_edit_ip)
+        values (concat(#{d.docuCode}, '_', #{d.version}),
+                #{d.objId}, #{d.docuCode}, #{d.docuName}, #{d.docuDesc}, #{d.docuStorePath}, #{d.version},
+                #{d.createdBy}, #{d.createdAt}, #{d.creationIp}, #{d.lastEditBy}, #{d.updatedAt}, #{d.lastEditIp})
+        on duplicate key update docu_code=values(docu_code),
+                                docu_name=values(docu_name),
+                                docu_desc=values(docu_desc),
+                                docu_store_path=values(docu_store_path),
+                                version=values(version),
+                                last_edit_by=values(last_edit_by),
+                                last_edit_date=values(last_edit_date),
+                                last_edit_ip=values(last_edit_ip)
+    </insert>
+    <insert id="saveObjRole" parameterType="com.sunsheen.mom.base.source.pojo.entity.ObjRole">
+        insert into mom_br_tb_role
+        (role_id, role_name, role_code, role_desc, role_stor_path, is_pub, version,
+         created_by, creation_date, creation_ip, last_edit_by, last_edit_date, last_edit_ip)
+        values (concat(#{r.code}, '_', #{r.version}),
+                #{r.name}, #{r.code}, #{r.desc}, #{r.storPath}, #{r.isPub}, #{r.version},
+                #{r.createdBy}, #{r.createdAt}, #{r.creationIp}, #{r.lastEditBy}, #{r.updatedAt}, #{r.lastEditIp})
+        on duplicate key update role_code=values(role_code),
+                                role_name=values(role_name),
+                                role_desc=values(role_desc),
+                                role_stor_path=values(role_stor_path),
+                                version=values(version),
+                                last_edit_by=values(last_edit_by),
+                                last_edit_date=values(last_edit_date),
+                                last_edit_ip=values(last_edit_ip)
+    </insert>
+
+    <select id="findObjDataById" resultType="com.sunsheen.mom.base.source.pojo.entity.BusiDocument">
+        select * from mom_br_tb_busi_docu_main where docu_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="findObjRoleByIds" resultType="com.sunsheen.mom.base.source.pojo.entity.ObjRole">
+        select role_id as id,
+        role_name as name,
+        role_code code,
+        role_desc as `desc`,
+        role_stor_path as storPath,
+        is_pub as isPub,
+        version,
+        created_by,creation_date, creation_date as createdAt, creation_ip, last_edit_by,last_edit_date, last_edit_date
+        as updatedAt, last_edit_ip
+        from mom_br_tb_role where role_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
 </mapper>
