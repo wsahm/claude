@@ -20,4 +20,6 @@ public interface StoryService {
     Result updateStory(StoryInfo storyInfo);
     // 删除故事
     Result deleteStory(String storyId);
+    // 获取前置故事信息
+    Result getPreStoryInfo(String storyId);
 }

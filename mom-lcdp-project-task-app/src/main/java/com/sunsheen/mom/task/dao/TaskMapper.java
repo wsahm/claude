@@ -26,6 +26,7 @@ public interface TaskMapper extends EasyBaseMapper<PortalTaskInfo> {
     TaskInfo getTaskById(String taskId);
     int setPreNodeError(Map<String, Object> param);
     int setPreNodeNormal(Map<String, Object> param);
+    List<String> getPreTaskId(String taskId);
 
     /**
      * 查询菜单信息

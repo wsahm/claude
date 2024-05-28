@@ -201,4 +201,17 @@ public class EpicServiceImpl implements EpicService {
         return result;
     }
 
+    @Override
+    public Result getPreEpicInfo(String epicId) {
+        Result result = new Result(500, "查询失败", null);
+        List<String> preEpicIdList = epicMapper.getPreEpicId(epicId);
+        List<EpicInfo> epicInfos = new ArrayList<>();
+        for (String preEpicId : preEpicIdList) {
+            epicInfos.addAll(epicMapper.getEpicByCondition(Map.of("epicId", preEpicId)));
+        }
+        result.setData(epicInfos);
+        result.setCode(200);
+        result.setMsg("查询成功");
+        return result;
+    }
 }

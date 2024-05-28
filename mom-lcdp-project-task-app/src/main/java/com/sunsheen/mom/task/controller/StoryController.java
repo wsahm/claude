@@ -51,4 +51,9 @@ public class StoryController {
     public Result deleteStory(@RequestParam("storyId") String storyId) {
         return storyService.deleteStory(storyId);
     }
+
+    @GetMapping("/getPreStoryInfo")
+    public Result getPreStoryInfo(@RequestParam("storyId") String storyId) {
+        return storyService.getPreStoryInfo(storyId);
+    }
 }

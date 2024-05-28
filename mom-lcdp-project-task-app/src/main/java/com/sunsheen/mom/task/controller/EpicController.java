@@ -36,4 +36,9 @@ public class EpicController {
     public Result updateEpic(@RequestBody EpicInfo epicInfo) {
         return epicService.updateEpic(epicInfo);
     }
+
+    @GetMapping("/getPreEpicInfo")
+    public Result getPreEpicInfo(@RequestParam("epicId") String epicId) {
+        return epicService.getPreEpicInfo(epicId);
+    }
 }

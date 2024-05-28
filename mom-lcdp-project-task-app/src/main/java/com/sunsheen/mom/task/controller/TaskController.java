@@ -50,6 +50,11 @@ public class TaskController {
         return taskService.setPreNodeError(param);
     }
 
+    @GetMapping("/getPreTaskInfo")
+    public Result getPreTaskInfo(@RequestParam("taskId") String taskId) {
+        return taskService.getPreTaskInfo(taskId);
+    }
+
     @PostMapping("/setPreNodeNormal")
     public Result setPreNodeNormal(@RequestBody Map<String, Object> param) {
         return taskService.setPreNodeNormal(param);
