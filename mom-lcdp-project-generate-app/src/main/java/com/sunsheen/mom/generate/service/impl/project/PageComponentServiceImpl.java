@@ -74,7 +74,7 @@ public class PageComponentServiceImpl implements PageComponentService {
                 }
             }
             //处理实现上传的组件图片
-            String storePath = globalProperties.getFileServer().getStorePath(ProjectConstants.BUCKET);
+            String storePath = globalProperties.getFileServer().getStorePath(ProjectConstants.ICON_UPLOAD);
             Path img = Paths.get(storePath, pageComponentDto.getImg());
             FileUtil.move(img, temp.toPath(), true);
             //压缩
