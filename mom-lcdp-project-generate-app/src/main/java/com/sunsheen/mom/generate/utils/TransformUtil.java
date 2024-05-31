@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
@@ -58,6 +59,9 @@ public class TransformUtil {
 
     private static void transformPageFlow(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<String> flow) {
         for (String s : flow) {
+            if (StrUtil.isEmpty(s)) {
+                continue;
+            }
             String key = s.replace(".", "_");
             File flowFile = Paths.get(parentPath, s + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
             for (PageComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
