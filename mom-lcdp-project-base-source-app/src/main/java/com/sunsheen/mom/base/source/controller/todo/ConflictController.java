@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -63,6 +64,7 @@ public class ConflictController {
 	 */
 	@RequestMapping(value = "/inlib", method = RequestMethod.POST)
 	@SneakyThrows(Exception.class)
+	@Transactional(rollbackFor = Exception.class)
 	public Result getConflictList(@RequestBody List<Conflict> conflicts, @RequestParam("templibId") String templibId) {
 		result = new Result();
 		try {

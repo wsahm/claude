@@ -193,8 +193,8 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @params [ids]
      */
     @Override
-    @Transactional(rollbackFor = TransactionalException.class)
-    public void inputLibByTempFileId(List<Conflict> conflicts, String templibId) throws TransactionalException {
+    @Transactional(rollbackFor = Exception.class)
+    public void inputLibByTempFileId(List<Conflict> conflicts, String templibId) {
         List<Conflict> norMalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, "normal");
         conflicts.addAll(norMalConflicts);
         Map<String, String> codeVersionMapping = new HashMap<>();
