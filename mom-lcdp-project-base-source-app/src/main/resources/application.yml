@@ -119,9 +119,9 @@ gitAdmin:
   passwd: 100200
 verifyArgs: "{project: 'project_id,projectId', domain: 'domain_id,domainId',scene:'scene_id,scence_id,scenceId,sceneId'}"
 
-websocket:
-  prefix: websocket-openId-
-  backmessage: websocket-backMessage-
+#websocket:
+#  prefix: websocket-openId-
+#  backmessage: websocket-backMessage-
 
 suffix:
   config: .config
