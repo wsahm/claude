@@ -215,4 +215,6 @@ public interface CompMapper {
 
 	// 批量添加构件类型
 	int addCompTypes(@Param("compTypes") List<CompType> compTypes);
+
+	void saveCompPage(@Param("d") CompPage compPage);
 }

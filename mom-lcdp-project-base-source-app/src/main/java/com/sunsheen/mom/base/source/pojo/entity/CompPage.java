@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.pojo.entity;
 
 import lombok.Data;
 
+import java.time.Instant;
 import java.util.Objects;
 
 @Data
@@ -32,12 +33,17 @@ public class CompPage {
     private String judgeIndex;
 
     private String createdBy;
+    @Deprecated
     private String creationDate;
     private String creationIp;
     private String lastEditBy;
+    @Deprecated
     private String lastEditDate;
     private String lastEditIp;
     private String libType;
+
+    protected Instant createdAt;
+    protected Instant updatedAt;
 
     @Override
     public boolean equals(Object obj) {

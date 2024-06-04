@@ -11,8 +11,11 @@ import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
+import com.sunsheen.mom.base.source.interceptor.UserContext;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
 import com.sunsheen.mom.base.source.pojo.entity.CompType;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
@@ -24,9 +27,11 @@ import com.sunsheen.mom.base.source.pojo.metadata.PageCompViewTool;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
+import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.TransactionalException;
 import io.micrometer.common.util.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -34,46 +39,93 @@ import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import static com.sunsheen.mom.base.source.interceptor.UserContext.UNKNOWN_USER;
+
 /**
  * @author zhengfan
  * @date 2024年4月11日
  */
+@RequiredArgsConstructor
 @Service(BaseSourceConstants.PAGE_COMP)
+@Slf4j
 public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
-
-    @Autowired
-    private CompMapper compMapper;
-
-    @Autowired
-    private StorageStrategy memoryService;
+    private static final String BUCKET = BucketLibType.PAGECOMP_BUCKET.toString();
+    private final CompMapper compMapper;
+    private final StorageStrategy storageStrategy;
+    private final ObjectMapper objectMapper;
 
     @Override
     public Map<String, String> getCodeVersionMapping(Conflict conflict) {
-        PageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
-                PageCompMetadata.class, true, CopyOptions.create());
-        CompPage compPage = ConvertUtil.describeToCompPage(compMetadata);
-        String code = compPage.getPageCode();
-        String newVersion = switch (conflict.getHandleType()) {
-            case HANDLE_TYPE_COVER -> compPage.getPageVersion() + "";
-            case HANDLE_TYPE_CREATE -> {
-                String version = compMapper.getPageLogicMaxVersionByCode(code);
-                if (CharSequenceUtil.isEmpty(version)) {
-                    yield compPage.getPageVersion() + "";
-                } else {
-                    double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
-                    yield actualVersion + "";
-                }
-            }
-            case HANDLE_TYPE_NORMAL -> conflict.getConfVersion();
+        PageCompViewTool compViewTool;
+        try {
+            compViewTool = objectMapper.readValue(conflict.getResContent(), PageCompViewTool.class);
+        } catch (JsonProcessingException e) {
+            log.error("页面构件数据解析错误：", e);
+            throw new BusinessException(e);
+        }
+        String code = compViewTool.getCode();
+        CompPage cp = compMapper.selectCompPageMaxVersionByCode(code);
+        Double version = (cp != null && cp.getPageVersion() != null)
+                ? ConvertUtil.getDoubleVersion(cp.getPageVersion().toString(), Double.NaN)
+                : 1.00;
+        return Map.of(code, version + "");
+    }
 
-            default -> throw new IllegalStateException("Unexpected value: " + conflict.getHandleType());
-        };
-        return Map.of(code, newVersion);
+    public CompPage storageWith(Conflict conflict, Map<String, String> codeVersionMapping) {
+        PageCompViewTool compViewTool;
+        try {
+            compViewTool = objectMapper.readValue(conflict.getResContent(), PageCompViewTool.class);
+        } catch (JsonProcessingException e) {
+            log.error("页面构件数据解析错误：", e);
+            throw new BusinessException(e);
+        }
+        // 创建待存放的页面构件对象
+        CompPage compPage = new CompPage();
+        // 路径为物资编码文件夹/物资编码+文件后缀（二级，如.domn.info）
+        compPage.setPagePath(compViewTool.getCode() + "/" + compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE
+                + FileEndEnum.INFO);
+        CompPage cp = compMapper.selectCompPageMaxVersionByCode(compViewTool.getComponentName());
+        compPage.setPageVersion((cp != null && cp.getPageVersion() != null)
+                ? ConvertUtil.getDoubleVersion(cp.getPageVersion().toString(), Double.NaN)
+                : 1.00);
+        compPage.setPageInfo(JSONUtil.parse(compViewTool).toString());
+        String pageCode = compViewTool.getCode();
+        if (CharSequenceUtil.isEmpty(pageCode)) {
+            throw new RuntimeException("物资编码为空");
+        }
+        String version = compPage.getPageVersion() + "";
+        compPage.setPageId(pageCode + "_" + version);
+        compPage.setParentId(compViewTool.getParentId());
+        // 这个实际传的是物资编码值，不会为空
+        compPage.setPageCode(pageCode);
+        compPage.setPageName(StringUtils.isNotEmpty(compViewTool.getName()) ? compViewTool.getName()
+                : compViewTool.getComponentName());
+        compPage.setPageType(
+                JSONUtil.parseArray(compViewTool.getChildren()).size() > 0 ? "pageCompBusi" : "pageCompBasic");
+        compPage.setCreatedBy(UserContext.currentUser().orElse(UNKNOWN_USER).getUserid());
+        compPage.setPageDesc("解析：【" + conflict.getOrgFilepath() + "】中获得的页面组件【" + compPage.getPageName() + "】");
+        compPage.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
+        compPage.setCreationIp(UserContext.currentIP().getHostAddress());
+
+        // 更新审计信息
+        String ip = UserContext.currentIP().getHostAddress();
+        String userId = UserContext.currentUser().orElse(UNKNOWN_USER).getUserid();
+        Instant now = Instant.now();
+        compPage.setCreatedBy(userId);
+        compPage.setCreatedAt(now);
+        compPage.setCreationIp(ip);
+        compPage.setLastEditBy(userId);
+        compPage.setLastEditIp(ip);
+        compPage.setUpdatedAt(now);
+        storageStrategy.uploadFile(BUCKET, compPage.getPagePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        compMapper.saveCompPage(compPage);
+        return compPage;
     }
 
     @Override
@@ -144,7 +196,7 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
                 // 修改数据库信息()
                 compMapper.updateCompPageMaxVersion(compPage);
                 // 删除原来的对象
-                memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                 // 创建新版本
             } else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
                 compPages.add(compPage);
@@ -164,14 +216,14 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
                 busiBaseCompRels.add(rel);
                 rels.add(rel);
             }
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(compPage).getBytes()));
             // 上传iml文件内容
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(rel).getBytes()));
             // 上传src文件内容（源文件）
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
 
@@ -189,14 +241,12 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
             PageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
                     PageCompMetadata.class, true, CopyOptions.create());
             CompPage compPage = ConvertUtil.describeToCompPage(compMetadata);
-//			String code = compPage.getPageCode();
-//			String originVersion = compPage.getPageVersion();
             // 覆盖
             if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
                 // 修改数据库信息()
                 compMapper.updateCompPageMaxVersion(compPage);
                 // 删除原来的对象
-                memoryService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                 // 创建新版本
             } else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
                 compPages.add(compPage);
@@ -227,14 +277,14 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
                 rels.add(rel);
                 compPageAndFlowRels.add(rel);
             }
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), compPage.getPagePath(),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(compPage).getBytes()));
             // 上传iml文件内容
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
             // 上传src文件内容（源文件）
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
 
@@ -302,9 +352,9 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
                         + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO;
                 conflict.setResFilename(
                         compMetadata.getMeta().getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
-                if (memoryService.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
+                if (storageStrategy.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
                     // 获取页面组件的内容比对
-                    InputStream is = memoryService.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
+                    InputStream is = storageStrategy.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
                     String content = IoUtil.read(is, Charset.forName("UTF-8"));
                     // 获取存储在文件系统中的文件
                     CompPage compPageTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content), CompPage.class, true,
@@ -368,9 +418,9 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
             String minioPath = compViewTool.getCode() + "/" + compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE
                     + FileEndEnum.INFO;
             conflict.setResFilename(compViewTool.getCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
-            if (memoryService.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
+            if (storageStrategy.isObjectExist(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath)) {
                 // 获取页面组件的内容比对
-                InputStream is = memoryService.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
+                InputStream is = storageStrategy.getObject(BucketLibType.PAGECOMP_BUCKET.toString(), minioPath);
                 String content = IoUtil.read(is, Charset.forName("UTF-8"));
                 // 获取存储在文件系统中的文件
                 PageCompViewTool pageCompViewToolTarget = BeanUtil.mapToBean(JSONUtil.parseObj(content),
