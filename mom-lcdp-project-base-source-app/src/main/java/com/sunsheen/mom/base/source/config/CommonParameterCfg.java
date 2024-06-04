@@ -23,10 +23,11 @@ public class CommonParameterCfg {
     @Value ("${gitAdmin.passwd}")
     private String passwd;
     /**********************websocket**************************/
-    @Value ("${websocket.prefix}")
-    private String websocketPrefix;
-    @Value("${websocket.backmessage}")
-    private String websocketBackMessage;
+    //WebSocket 目前没有使用，禁用
+//    @Value ("${websocket.prefix}")
+//    private String websocketPrefix;
+//    @Value("${websocket.backmessage}")
+//    private String websocketBackMessage;
     /**********************rabbitMq**************************/
 
 }

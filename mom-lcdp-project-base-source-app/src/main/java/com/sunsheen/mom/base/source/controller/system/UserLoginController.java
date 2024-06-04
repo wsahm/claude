@@ -5,12 +5,10 @@ import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.util.FastByteArrayOutputStream;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,8 +47,6 @@ public class UserLoginController {
     @Autowired
     private TokenService tokenService;
     @Autowired
-    private StringRedisTemplate redisTemplate;
-    @Autowired
     private CommonParameterCfg commonParameterUtil;
 
     MD5 md5 = new MD5();
@@ -66,36 +62,7 @@ public class UserLoginController {
     @UserLoginToken(required = false)
     @RequestMapping(value = "/login")
     public Object login(@RequestParam("loginFrom") String loginFrom, User user) throws URISyntaxException {
-        JSONObject jsonObject = new JSONObject();
-         if (loginFrom.equals("local")) {
-            User userForLogin = userService.findByAccount(user);
-            if (userForLogin == null) {
-                return new Result(500, "本地登录失败，账号不存在", null);
-            }
-            System.out.println(userForLogin.getPassword() + "========" + md5.getMD5ofStr(user.getPassword()));
-            if (!userForLogin.getPassword().equals(md5.getMD5ofStr(user.getPassword()))) {
-                return new Result(500, "本地登录失败，密码错误", null);
-            } else {
-                String token = tokenService.getToken(userForLogin);
-                //绑定账号和token(单向)
-                redisTemplate.opsForValue().set(user.getAccount(), token);
-                redisTemplate.expire(user.getAccount(), commonParameterUtil.getExpireTime(), TimeUnit.SECONDS);
-                //绑定token和账号（单向）
-                redisTemplate.opsForValue().set(token, user.getAccount());
-                redisTemplate.expire(token, commonParameterUtil.getExpireTime(), TimeUnit.SECONDS);
-                //设置比对时间
-                Long currentTime = System.currentTimeMillis();
-                redisTemplate.opsForValue().set(token + user.getAccount(), currentTime.toString());
-                jsonObject.put("token", token);
-
-
-                jsonObject.put("user", userForLogin);
-
-                return new Result(200, "本地登录成功", jsonObject);
-            }
-        } else {
-            return new Result(500, "登录方式不存在", null);
-        }
+        throw new UnsupportedOperationException("本地登录功能暂停使用，请使用IAM登录");
     }
 
     /**
@@ -107,14 +74,7 @@ public class UserLoginController {
      **/
     @RequestMapping(value = "/loginOut")
     public Object loginOut(HttpServletRequest request) {
-        String token = request.getHeader("token");
-        User user = TokenUtil.getTokenUser();
-        System.out.println(token);
-
-        redisTemplate.opsForValue().getOperations().delete(token);
-//        redisTemplate.opsForValue().getOperations().delete(user.getAccount());
-        redisTemplate.opsForValue().getOperations().delete(token + user.getAccount());
-        return new Result(200, "注销成功", null);
+        throw new UnsupportedOperationException("本地登录功能暂停使用，请使用IAM登录");
     }
 
 

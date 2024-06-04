@@ -1,7 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
+//import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -12,14 +12,15 @@ import com.sunsheen.mom.base.source.config.CommonParameterCfg;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.service.NotificationMsgService;
 
+// 未发现使用场景
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/notification")
 public class NotificationMsgController {
     @Autowired
     private NotificationMsgService notificationMsgService;
-    @Autowired
-    private RedisTemplate redisTemplate;
+//    @Autowired
+//    private RedisTemplate redisTemplate;
     @Autowired
     private CommonParameterCfg commonParameterCfg;
 
@@ -69,7 +70,7 @@ public class NotificationMsgController {
     @UserLoginToken(required = false)
     public Result clearNotificationMsg(@RequestParam("bucketName") String bucketName) {
     	Result result = new Result();
-        result.setOk(redisTemplate.opsForValue().getOperations().delete(commonParameterCfg.getWebsocketBackMessage() + bucketName));
+//        result.setOk(redisTemplate.opsForValue().getOperations().delete(commonParameterCfg.getWebsocketBackMessage() + bucketName));
         return result;
     }
 }

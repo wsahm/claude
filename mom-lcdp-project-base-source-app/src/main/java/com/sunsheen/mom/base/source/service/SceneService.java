@@ -16,7 +16,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
@@ -71,7 +70,6 @@ import cn.hutool.core.lang.tree.TreeNodeConfig;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -105,8 +103,6 @@ public class SceneService {
 	@Resource
 	private SceneMapper sceneMapper;
 	@Resource
-	private RedisTemplate redisTemplate;
-	@Resource
 	private ObjectMapper objectMapper;
 	@Autowired
 	private StorageService memoryService;
@@ -134,22 +130,7 @@ public class SceneService {
 	 *         用逗号隔开的场景ID,当前登录的用户,存储桶的名字,存储到目录的文件全路径（从存储桶下一级到文件）
 	 */
 	public boolean addScenes(String sceneIds, User user, String bucketName, String targetFilePath) throws Exception {
-		// 默认未用户的账号创建的存储私有桶
-		bucketName = StrUtil.isEmpty(bucketName) ? user.getAccount() : bucketName;
-		List<Scene> scenes = new ArrayList<>();
-		for (String sceneId : sceneIds.split(",")) {
-			String sceneStr = redisTemplate.opsForValue().get(user.getUserid() + sceneId).toString();
-			// 把文件内容存入Minio的工作空间
-			memoryService.uploadFile(bucketName, targetFilePath, new ByteArrayInputStream(sceneStr.getBytes()));
-			Scene scene = objectMapper.readValue(sceneStr, Scene.class);
-			scenes.add(scene);
-		}
-		// 将读取出来的所选场景存入数据库中
-		try {
-			return sceneMapper.addScenes(scenes) > 0;
-		} catch (Exception e) {
-			throw new TransactionalException(e.getMessage());
-		}
+		throw new UnsupportedOperationException("不支持此操作");
 	}
 
 	public void initMinioFile() throws Exception {

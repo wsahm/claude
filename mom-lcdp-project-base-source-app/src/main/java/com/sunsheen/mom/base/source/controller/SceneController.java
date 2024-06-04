@@ -13,7 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -26,9 +25,6 @@ import java.util.Map;
 @CrossOrigin
 @RequestMapping(path = "/api/scene")
 public class SceneController {
-
-	@Autowired
-	private RedisTemplate redisTemplate;
 	@Autowired
 	private SceneService sceneService;
 	Result result;
@@ -43,20 +39,7 @@ public class SceneController {
 	 */
 	@RequestMapping(value = "addTempScene", method = RequestMethod.POST)
 	public Result addTempScene(@RequestBody Scene scene, HttpServletResponse response) {
-		result = new Result();
-		User user = TokenUtil.getTokenUser();
-		if (user == null) {
-			result.setErr("用户为空，请检查Token");
-			return result;
-		}
-		try {
-			redisTemplate.opsForValue().set(user.getUserid() + scene.getScenId(), mapper.writeValueAsString(scene));
-			result.setOk(true);
-		} catch (Exception e) {
-			result.setErr(e.getMessage());
-			e.printStackTrace();
-		}
-		return result;
+		throw new UnsupportedOperationException("不支持此操作");
 	}
 
 	/**
@@ -67,21 +50,7 @@ public class SceneController {
 	 */
 	@RequestMapping(value = "getTempScene", method = RequestMethod.GET)
 	public Result getTempScene(@RequestParam String sceneId, HttpServletResponse response) {
-		result = new Result();
-		User user = TokenUtil.getTokenUser();
-		if (user == null) {
-			result.setErr("用户为空，请检查Token");
-			return result;
-		}
-		try {
-			String sceneStr = redisTemplate.opsForValue().get(user.getUserid() + sceneId).toString();
-			Scene scene = mapper.readValue(sceneStr, Scene.class);
-			result.setOk(scene);
-		} catch (Exception e) {
-			result.setErr(e.getMessage());
-			e.printStackTrace();
-		}
-		return result;
+		throw new UnsupportedOperationException("不支持此操作");
 	}
 
 	/**
