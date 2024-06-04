@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.service.TreeDataService;
+import com.sunsheen.mom.base.source.service.impl.TreeDataService;
 
 @RestController
 @CrossOrigin

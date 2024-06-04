@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.FileUser;
-import com.sunsheen.mom.base.source.service.FileUserService;
+import com.sunsheen.mom.base.source.service.impl.FileUserService;
 
 @RestController
 @CrossOrigin

@@ -10,8 +10,6 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
-import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
@@ -20,7 +18,7 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.Domain;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
@@ -28,7 +26,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -52,7 +50,7 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
     private static final String BUCKET = BucketLibType.DOMAIN_BUCKET.toString();
 
     private final DomainMapper domainMapper;
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final ObjectMapper objectMapper;
 
     private final TmpMapper tmpMapper;
@@ -102,7 +100,7 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
         String version = codeIdMapping.get(code);
         domain.setVersion(version);
         domain.setDomnId(domain.getDomnCode() + "_" + version);
-        storageService.uploadFile(BUCKET, domain.getDomnStorPath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        storageStrategy.uploadFile(BUCKET, domain.getDomnStorPath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         // TODO 索引写入
         return domain;
     }
@@ -121,7 +119,7 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
                 // 修改数据库信息
                 domainMapper.updateSceneMaxVersion(domain);
                 // 删除原来的对象
-                storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                 // 创建新版本
             } else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
                 String version = domainMapper.getMaxVersionByCode(code);
@@ -134,14 +132,14 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
                 domains.add(domain);
             }
             // 上传info文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(domain).getBytes()));
             // 上传iml文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(new RelEntity()).getBytes()));
             // 上传src文件内容（源文件）
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
@@ -180,9 +178,9 @@ public class DomainStrategyImpl implements ComponentStrategy<Domain> {
                 String minioStorPath = domain.getDomnStorPath();
                 conflict.setResFilepath(minioStorPath);
                 // 如果域已经存在
-                if (storageService.isObjectExist(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnCode())) {
+                if (storageStrategy.isObjectExist(BucketLibType.DOMAIN_BUCKET.toString(), domain.getDomnCode())) {
                     // 获取域的内容比对
-                    InputStream is = storageService.getObject(BucketLibType.DOMAIN_BUCKET.toString(), minioStorPath);
+                    InputStream is = storageStrategy.getObject(BucketLibType.DOMAIN_BUCKET.toString(), minioStorPath);
                     String content = IoUtil.read(is, Charset.forName("UTF-8"));
                     boolean isEq = true;
                     // 如果获取的文件内容不为空

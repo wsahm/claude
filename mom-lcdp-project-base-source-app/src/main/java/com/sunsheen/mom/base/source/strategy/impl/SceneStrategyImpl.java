@@ -15,18 +15,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.interceptor.UserContext;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.entity.Scene;
-import com.sunsheen.mom.base.source.pojo.entity.User;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.service.CombineService;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
@@ -70,7 +69,7 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
     @NonNull
     private DomainMapper domainMapper;
     @NonNull
-    private StorageService storageService;
+    private StorageStrategy storageStrategy;
     @NonNull
     @Qualifier("sceneCombineService")
     private CombineService sceneCombineService;
@@ -149,7 +148,7 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
         scene.setUpdatedAt(now);
 
         // 文件上传，索引入库
-        storageService.uploadFile(BUCKET, scene.getScenStorPath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        storageStrategy.uploadFile(BUCKET, scene.getScenStorPath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         sceneMapper.save(scene);
 
         return scene;
@@ -169,7 +168,7 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
                 // 修改数据库信息
                 sceneMapper.updateSceneMaxVersion(scene);
                 // 删除原来的对象
-                storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                 // 创建新版本
             } else if (conflict.getHandleType().equals(HANDLE_TYPE_CREATE)) {
                 String version = sceneMapper.getMaxVersionByCode(code);
@@ -205,14 +204,14 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
                 rels.add(parentRel);
             }
             // 上传info文件内容
-            storageService.uploadFile(BUCKET, minioStorPath,
+            storageStrategy.uploadFile(BUCKET, minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(scene).getBytes()));
             // 上传iml文件内容
-            storageService.uploadFile(BUCKET,
+            storageStrategy.uploadFile(BUCKET,
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
             // 上传src文件内容（源文件）
-            storageService.uploadFile(BUCKET,
+            storageStrategy.uploadFile(BUCKET,
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
@@ -235,9 +234,9 @@ public class SceneStrategyImpl implements ComponentStrategy<Scene> {
         String minioStorPath = scene.getScenStorPath();
         conflict.setResFilepath(minioStorPath);
         // 判断场景的存储对象是否存在
-        if (storageService.isObjectExist(BUCKET, minioStorPath)) {
+        if (storageStrategy.isObjectExist(BUCKET, minioStorPath)) {
             // 获取库中已存在的场景的内容进行比对
-            InputStream is = storageService.getObject(BUCKET, minioStorPath);
+            InputStream is = storageStrategy.getObject(BUCKET, minioStorPath);
             String content = IoUtil.read(is, Charset.forName("UTF-8"));
             boolean isEq = true;
             // 如果获取的文件内容不为空

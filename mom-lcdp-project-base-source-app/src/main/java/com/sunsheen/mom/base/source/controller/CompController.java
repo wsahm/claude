@@ -3,7 +3,7 @@ package com.sunsheen.mom.base.source.controller;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.service.CompService;
+import com.sunsheen.mom.base.source.service.impl.CompService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;

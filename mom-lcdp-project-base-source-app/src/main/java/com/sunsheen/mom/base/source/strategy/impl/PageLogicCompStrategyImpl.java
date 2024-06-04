@@ -18,7 +18,7 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
 import com.sunsheen.mom.base.source.pojo.entity.CompPagelogic;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
@@ -30,7 +30,7 @@ import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.PageCompViewTool;
 import com.sunsheen.mom.base.source.pojo.metadata.PageFlowCompMetadata;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 
@@ -57,7 +57,7 @@ public class PageLogicCompStrategyImpl implements ComponentStrategy<CompPagelogi
 	private TmpMapper tmpMapper;
 
 	@Autowired
-	private StorageService memoryService;
+	private StorageStrategy memoryService;
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<CompPagelogic> datas,

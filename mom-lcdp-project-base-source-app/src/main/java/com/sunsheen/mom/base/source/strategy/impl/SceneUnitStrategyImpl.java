@@ -17,17 +17,13 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.base.source.dao.RelMapper;
 import com.sunsheen.mom.base.source.interceptor.UserContext;
-import com.sunsheen.mom.base.source.pojo.Page;
-import com.sunsheen.mom.base.source.pojo.entity.Scene;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
@@ -35,7 +31,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.constants.PrefixConstants;
@@ -66,7 +62,7 @@ import static com.sunsheen.mom.base.source.interceptor.UserContext.UNKNOWN_USER;
 public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
     private static final String BUCKET = BucketLibType.PAGE_BUCKET.toString();
     private final SceneUnitMapper sceneUnitMapper;
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final RelMapper relMapper;
     private final ObjectMapper objectMapper;
 
@@ -117,7 +113,7 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
         unit.setLastEditIp(ip);
         unit.setUpdatedAt(now);
         List<RelEntity> relEntities = calc(unit, metadata);
-        storageService.uploadFile(BUCKET, unit.getUnitStorPath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        storageStrategy.uploadFile(BUCKET, unit.getUnitStorPath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         sceneUnitMapper.save(unit);
         if (!relEntities.isEmpty()) {
             relMapper.saveAllUnitAndLibRel(relEntities);
@@ -151,7 +147,7 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
                     // 修改数据库信息
                     sceneUnitMapper.updateSceneUnitMaxVersion(sceneUnit);
                     // 删除原来的对象
-                    storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                    storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                     break;
                 }
                 case HANDLE_TYPE_CREATE: {
@@ -177,14 +173,14 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
             unitAndLibRels.addAll(calc(sceneUnit, unitMetadata));
 
             // 上传info文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(sceneUnit).getBytes()));
             // 上传iml文件内容
 //			storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 //					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
 //					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
             // 上传src文件内容（源文件）
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
@@ -311,9 +307,9 @@ public class SceneUnitStrategyImpl implements ComponentStrategy<SceneUnit> {
         conflict.setResFilepath(minioStorPath);
 
         // 判断存储的对象是否存在
-        if (storageService.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
+        if (storageStrategy.isObjectExist(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath)) {
             // 获取场景单元的内容比对
-            InputStream is = storageService.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
+            InputStream is = storageStrategy.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(), minioStorPath);
             String content = IoUtil.read(is, StandardCharsets.UTF_8);
             boolean isEq = true;
             // 如果获取的文件内容不为空

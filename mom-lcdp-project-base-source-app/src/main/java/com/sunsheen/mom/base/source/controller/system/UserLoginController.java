@@ -20,13 +20,13 @@ import org.springframework.web.bind.annotation.RestController;
 import com.alibaba.fastjson.JSONObject;
 import com.google.code.kaptcha.impl.DefaultKaptcha;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.base.source.config.CommonParameterConfig;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.User;
-import com.sunsheen.mom.base.source.service.system.TokenService;
-import com.sunsheen.mom.base.source.service.system.UserService;
-import com.sunsheen.mom.base.source.utils.MD5;
+import com.sunsheen.mom.base.source.service.impl.system.TokenService;
+import com.sunsheen.mom.base.source.service.impl.system.UserService;
+import com.sunsheen.mom.base.source.utils.MD5Util;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
 
 import cn.hutool.core.codec.Base64Encoder;
@@ -47,9 +47,9 @@ public class UserLoginController {
     @Autowired
     private TokenService tokenService;
     @Autowired
-    private CommonParameterCfg commonParameterUtil;
+    private CommonParameterConfig commonParameterUtil;
 
-    MD5 md5 = new MD5();
+    MD5Util md5Util = new MD5Util();
 
 
     /**

@@ -18,7 +18,7 @@ import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.DataModelMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.DataModelMain;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
@@ -28,7 +28,7 @@ import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.metadata.ImlFileMetadata;
 import com.sunsheen.mom.base.source.pojo.metadata.InfoFileMetadata;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 
@@ -58,7 +58,7 @@ public class DataModelStrategyImpl implements ComponentStrategy<DataModelMain> {
 	private TmpMapper tmpMapper;
 	
 	@Autowired
-	private StorageService memoryService;
+	private StorageStrategy memoryService;
 
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<DataModelMain> datas,

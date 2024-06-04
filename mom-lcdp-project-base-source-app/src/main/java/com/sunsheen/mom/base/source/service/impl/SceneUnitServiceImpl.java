@@ -26,7 +26,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Version;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -53,7 +53,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	private BusiLogicMapper busiLogicMapper;
 	
 	@Autowired
-	private StorageService memoryService;
+	private StorageStrategy memoryService;
 	
 	@Autowired
 	private TmpMapper tmpMapper;

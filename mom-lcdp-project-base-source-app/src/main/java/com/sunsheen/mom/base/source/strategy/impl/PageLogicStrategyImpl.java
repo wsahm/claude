@@ -15,8 +15,6 @@ import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.base.source.interceptor.UserContext;
-import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
@@ -24,7 +22,7 @@ import org.springframework.stereotype.Service;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.PageLogicMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
@@ -32,7 +30,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
@@ -57,7 +55,7 @@ import static com.sunsheen.mom.base.source.interceptor.UserContext.UNKNOWN_USER;
 public class PageLogicStrategyImpl implements ComponentStrategy<PageLogic> {
     private static final String BUCKET = BucketLibType.PAGELOGIC_BUCKET.toString();
     private final PageLogicMapper pageLogicMapper;
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final ObjectMapper objectMapper;
 
     @SneakyThrows
@@ -105,7 +103,7 @@ public class PageLogicStrategyImpl implements ComponentStrategy<PageLogic> {
         pagelogic.setLastEditIp(ip);
         pagelogic.setUpdatedAt(now);
 
-        storageService.uploadFile(BUCKET, pagelogic.getLogiStorePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        storageStrategy.uploadFile(BUCKET, pagelogic.getLogiStorePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         pageLogicMapper.save(pagelogic);
         return pagelogic;
     }
@@ -141,7 +139,7 @@ public class PageLogicStrategyImpl implements ComponentStrategy<PageLogic> {
                     // 修改数据库信息
                     pageLogicMapper.updatePageLogicMaxVersion(pagelogic);
                     // 删除原来的对象
-                    storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                    storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                     break;
                 }
                 case HANDLE_TYPE_CREATE: {
@@ -172,14 +170,14 @@ public class PageLogicStrategyImpl implements ComponentStrategy<PageLogic> {
             unitAndRels.add(rel);
 
             // 上传info文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(pagelogic).getBytes()));
             // 上传iml文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
                     new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
             // 上传src文件内容（源文件）
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
@@ -208,9 +206,9 @@ public class PageLogicStrategyImpl implements ComponentStrategy<PageLogic> {
         String minioStorPath = pageLogic.getLogiStorePath();
         conflict.setResFilepath(minioStorPath);
         // 判断存储的对象是否存在
-        if (storageService.isObjectExist(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath)) {
+        if (storageStrategy.isObjectExist(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath)) {
             // 获取场景单元的内容比对
-            InputStream is = storageService.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath);
+            InputStream is = storageStrategy.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), minioStorPath);
             String content = IoUtil.read(is, Charset.forName("UTF-8"));
             boolean isEq = true;
             // 如果获取的文件内容不为空

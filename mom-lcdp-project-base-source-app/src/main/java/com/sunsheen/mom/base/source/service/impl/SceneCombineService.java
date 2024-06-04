@@ -8,14 +8,11 @@ import com.sunsheen.mom.base.source.dao.DomainMapper;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
 import com.sunsheen.mom.base.source.dao.SceneMapper;
 import com.sunsheen.mom.base.source.dao.SceneUnitMapper;
-import com.sunsheen.mom.base.source.exception.BusinessException;
-import com.sunsheen.mom.base.source.interceptor.UserContext;
+import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.base.source.pojo.entity.*;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
-import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.service.CombineService;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,7 +45,7 @@ public class SceneCombineService implements CombineService {
     private final SceneMapper sceneMapper;
     private final DomainMapper domainMapper;
     private final SceneUnitMapper sceneUnitMapper;
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final SceneUnitCombineService sceneCombineService;
     private final ObjectLibMapper objectLibMapper;
 
@@ -83,7 +80,7 @@ public class SceneCombineService implements CombineService {
             if (scene.getObjectData() != null && !scene.getObjectData().isEmpty()) {
                 for (BusiDocument document : objectLibMapper.findObjDataById(scene.getObjectData())) {
                     Path file = objectDirectory.resolve(document.getDocuCode() + OBJ_DATA + INFO);
-                    FileUtil.writeFromStream(storageService.getObject(BucketLibType.DATA_BUCKET.toString(), document.getDocuStorePath()), file.toFile());
+                    FileUtil.writeFromStream(storageStrategy.getObject(BucketLibType.DATA_BUCKET.toString(), document.getDocuStorePath()), file.toFile());
                     log.info("数据对象[{}]写入文件：{}", document.getDocuId(), file);
                 }
             }
@@ -91,7 +88,7 @@ public class SceneCombineService implements CombineService {
             if (scene.getObjectRoles() != null && !scene.getObjectRoles().isEmpty()) {
                 for (ObjRole role : objectLibMapper.findObjRoleByIds(scene.getObjectRoles())) {
                     Path file = objectDirectory.resolve(role.getCode() + OBJ_ROLE + INFO);
-                    FileUtil.writeFromStream(storageService.getObject(BucketLibType.ROLE_BUCKET.toString(), role.getStorPath()), file.toFile());
+                    FileUtil.writeFromStream(storageStrategy.getObject(BucketLibType.ROLE_BUCKET.toString(), role.getStorPath()), file.toFile());
                     log.info("角色[{}]写入文件：{}", role.getId(), file);
                 }
             }
@@ -140,9 +137,9 @@ public class SceneCombineService implements CombineService {
         }
         Path sceneFile = sceneDirectory.resolve(scene.getScenCode() + SCENE + INFO);
         try {
-            storageService.getObject(BucketLibType.SCENE_BUCKET.toString(),
+            storageStrategy.getObject(BucketLibType.SCENE_BUCKET.toString(),
                     scene.getScenStorPath().replace(INFO.toString(), SOURCE.toString()));
-            InputStream in = storageService.getObject(BucketLibType.SCENE_BUCKET.toString(),
+            InputStream in = storageStrategy.getObject(BucketLibType.SCENE_BUCKET.toString(),
                     scene.getScenStorPath().replace(INFO.toString(), SOURCE.toString()));
             log.info("场景[{}]写入文件：{}", scene.getScenId(), sceneFile);
             FileUtil.writeFromStream(in, sceneFile.toFile());
@@ -162,7 +159,7 @@ public class SceneCombineService implements CombineService {
         List<Domain> domains = domainMapper.findAllByIdIn(domainIds);
         Map<String, JSONObject> domainContent = new LinkedHashMap<>();
         for (Domain domain : domains) {
-            try (InputStream in = storageService.getObject(BucketLibType.DOMAIN_BUCKET.toString(),
+            try (InputStream in = storageStrategy.getObject(BucketLibType.DOMAIN_BUCKET.toString(),
                     domain.getDomnStorPath().replace(INFO.toString(), SOURCE.toString()))) {
                 domainContent.put(domain.getDomnCode(), JSON.parseObject(in));
             } catch (Exception e) {

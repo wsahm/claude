@@ -24,7 +24,7 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.PageMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
@@ -32,7 +32,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
@@ -58,7 +58,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
     private static final String BUCKET = BucketLibType.PAGE_BUCKET.toString();
     private final PageMapper pageMapper;
     private final TmpMapper tmpMapper;
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final ObjectMapper objectMapper;
 
     @SneakyThrows
@@ -104,7 +104,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
         page.setLastEditBy(userId);
         page.setLastEditIp(ip);
         page.setUpdatedAt(now);
-        storageService.uploadFile(BUCKET, page.getPageStorePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        storageStrategy.uploadFile(BUCKET, page.getPageStorePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         pageMapper.save(page);
         return page;
     }
@@ -135,9 +135,9 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
         String minioStorPath = page.getPageStorePath();
         conflict.setResFilepath(minioStorPath);
         // 判断存储的对象是否存在
-        if (storageService.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
+        if (storageStrategy.isObjectExist(BucketLibType.PAGE_BUCKET.toString(), minioStorPath)) {
             // 获取场景单元的内容比对
-            InputStream is = storageService.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
+            InputStream is = storageStrategy.getObject(BucketLibType.PAGE_BUCKET.toString(), minioStorPath);
             String content = IoUtil.read(is, StandardCharsets.UTF_8);
             boolean isEq = true;
             // 如果获取的文件内容不为空
@@ -182,7 +182,7 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
                     // 修改数据库信息
                     pageMapper.updatePageMaxVersion(page);
                     // 删除原来的对象
-                    storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                    storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                     break;
                 }
                 case HANDLE_TYPE_CREATE: {
@@ -232,14 +232,14 @@ public class PageStrategyImpl implements ComponentStrategy<Page> {
                 unitAndPageRels.add(rel);
             }
             // 上传info文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(page).getBytes()));
             // 上传iml文件内容
 //			memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
 //					minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
 //					new ByteArrayInputStream(JSONUtil.toJsonStr(rels).getBytes()));
             // 上传src文件内容（源文件）
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {

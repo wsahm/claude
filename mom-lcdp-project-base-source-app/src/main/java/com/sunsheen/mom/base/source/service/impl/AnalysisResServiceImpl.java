@@ -14,32 +14,33 @@ import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.*;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
-import com.sunsheen.mom.base.source.factory.ComponentStrategyFactory;
 import com.sunsheen.mom.base.source.interceptor.UserContext;
 import com.sunsheen.mom.base.source.pojo.Page;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.dto.RelEntityDto;
 import com.sunsheen.mom.base.source.pojo.entity.*;
-import com.sunsheen.mom.base.source.pojo.enums.*;
+import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
+import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
+import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
+import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 import com.sunsheen.mom.base.source.pojo.metadata.NpmPageCompMetadata;
 import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.service.AnalysisResService;
-import com.sunsheen.mom.base.source.service.StorageService;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.base.source.utils.TokenUtil;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -69,8 +70,6 @@ public class AnalysisResServiceImpl implements AnalysisResService {
     @Resource
     private PageLogicMapper pageLogicMapper;
     @Resource
-    private LibTdlMapper libTdlMapper;
-    @Resource
     private DataModelMapper dataModelMapper;
     @Resource
     private ObjectLibMapper objectLibMapper;
@@ -80,17 +79,17 @@ public class AnalysisResServiceImpl implements AnalysisResService {
     private PageMapper pageMapper;
     @Resource
     private RelMapper relMapper;
-
-    @Autowired
+    @Resource
     private TmpMapper tmpMapper;
+
     @Resource
     private DataSourceTransactionManager transactionManager;
 
-    private DefaultTransactionDefinition transactionDefinition;
-    private TransactionStatus transactionStatus;
     @Autowired
-    private StorageService memoryService;
-    private final ComponentStrategyFactory componentStrategyFactory;
+    private StorageStrategy memoryService;
+
+    @Autowired
+    private ApplicationContext applicationContext;
 
     /**
      * 存储场景、场景单元、页面与其对应版本
@@ -104,8 +103,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @params [bucketName, filePath]
      */
     @Override
-    public Map<String, Object> decompressZipRes(String bucketName, String filePath, String targetFold)
-            throws Exception {
+    public Map<String, Object> decompressZipRes(String bucketName, String filePath, String targetFold) throws Exception {
         Map<String, Object> retMap = new ConcurrentHashMap<String, Object>();
         InputStream is = memoryService.getObject(bucketName, filePath);
         FileUtil.mkdir(targetFold);
@@ -115,12 +113,9 @@ public class AnalysisResServiceImpl implements AnalysisResService {
             logger.error(e.getMessage(), e);
         }
 
-        String unzipFoldName = (filePath.contains("/") ? filePath.substring(filePath.lastIndexOf("/") + 1) : filePath)
-                .replace(ZIP_SUFFIX, "");
+        String unzipFoldName = (filePath.contains("/") ? filePath.substring(filePath.lastIndexOf("/") + 1) : filePath).replace(ZIP_SUFFIX, "");
 
-        String unzipFold = targetFold + File.separator
-                + (unzipFoldName.contains(".") ? unzipFoldName.substring(0, unzipFoldName.indexOf("."))
-                : unzipFoldName);
+        String unzipFold = targetFold + File.separator + (unzipFoldName.contains(".") ? unzipFoldName.substring(0, unzipFoldName.indexOf(".")) : unzipFoldName);
         if (!FileUtil.exist(unzipFold)) {
             unzipFold = targetFold;
         }
@@ -130,11 +125,9 @@ public class AnalysisResServiceImpl implements AnalysisResService {
         }
         for (File file : files) {
             if (file.getName().endsWith(".zip") || file.getName().endsWith(".hpk")) {
-                retMap.put(file.getPath().replaceAll("\\\\", "/").split(targetFold)[1].substring(1),
-                        new FileInputStream(file));
+                retMap.put(file.getPath().replaceAll("\\\\", "/").split(targetFold)[1].substring(1), new FileInputStream(file));
             } else {
-                retMap.put(file.getPath().replaceAll("\\\\", "/").split(targetFold)[1].substring(1),
-                        FileUtil.readUtf8String(file));
+                retMap.put(file.getPath().replaceAll("\\\\", "/").split(targetFold)[1].substring(1), FileUtil.readUtf8String(file));
             }
         }
         FileUtil.del(targetFold);
@@ -153,8 +146,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @params [fileMap]
      */
     @Override
-    public List<Conflict> analysisConflict(Map<String, Object> fileMap, String filePath, String targetPath)
-            throws Exception {
+    public List<Conflict> analysisConflict(Map<String, Object> fileMap, String filePath, String targetPath) throws Exception {
         List<Conflict> conflicts = new ArrayList<>();
         for (String key : fileMap.keySet()) {
             if (!key.endsWith(BaseSourceConstants.INFO_SUFFIX)) {
@@ -170,13 +162,11 @@ public class AnalysisResServiceImpl implements AnalysisResService {
                 String replace = key.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString());
                 String type = ConvertUtil.convertFileSuffixToType(suffixEnum);
                 ComponentStrategy<?> componentStrategy = SpringContextUtil.getBean(type, ComponentStrategy.class);
-                List<Conflict> coflictItemList = componentStrategy.analysisConflict(key, fileMap.get(key).toString(),
-                        replace, filePath);
+                List<Conflict> coflictItemList = componentStrategy.analysisConflict(key, fileMap.get(key).toString(), replace, filePath);
                 conflicts.addAll(coflictItemList);
                 // 如果是npm的源码压缩包则直接上传导源码库中
             } else if (key.endsWith(NPM_CODE_SUFFIX)) {
-                memoryService.uploadFile(BucketLibType.NPM_CODE_BUCKET.toString(), key,
-                        (FileInputStream) fileMap.get(key));
+                memoryService.uploadFile(BucketLibType.NPM_CODE_BUCKET.toString(), key, (FileInputStream) fileMap.get(key));
             }
         }
         FileUtil.del(targetPath);
@@ -194,19 +184,19 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void inputLibByTempFileId(List<Conflict> conflictList, String templibId) {
-        List<Conflict> conflicts = new ArrayList<>(conflictList);
+    public void inputLibByTempFileId(List<Conflict> conflicts, String templibId) {
         List<Conflict> norMalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, "normal");
         conflicts.addAll(norMalConflicts);
         Map<String, String> codeVersionMapping = new HashMap<>();
         // 获取物质编码->版本的映射关系
         for (Conflict conflict : conflicts) {
-            ComponentStrategy<?> strategy = componentStrategyFactory.getStrategy(conflict.getResType());
-            codeVersionMapping.putAll(strategy.getCodeVersionMapping(conflict));
+            ComponentStrategy<?> strategy = applicationContext.getBean(conflict.getResType(), ComponentStrategy.class);
+            Map<String, String> result = strategy.getCodeVersionMapping(conflict);
+            codeVersionMapping.putAll(result);
         }
         logger.info("codeVersionMapping:{}", codeVersionMapping);
         for (Conflict conflict : conflicts) {
-            ComponentStrategy<?> strategy = componentStrategyFactory.getStrategy(conflict.getResType());
+            ComponentStrategy<?> strategy = applicationContext.getBean(conflict.getResType(), ComponentStrategy.class);
             strategy.storageWith(conflict, Collections.unmodifiableMap(codeVersionMapping));
         }
         logger.info("UserContext:{}", UserContext.currentUser());
@@ -383,8 +373,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @param pagelogics
      * @param path
      */
-    private void saveTmp(List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits, List<Page> pages,
-                         List<PageLogic> pagelogics, List<CompPage> compPages, String path) {
+    private void saveTmp(List<Domain> domains, List<Scene> scenes, List<SceneUnit> sceneunits, List<Page> pages, List<PageLogic> pagelogics, List<CompPage> compPages, String path) {
         List<MomBrTbTmp> tmps = new ArrayList<>();
         tmps.addAll(geTmpsByScenes(scenes, path));
         tmps.addAll(getTmpsByPageComps(compPages, path));
@@ -447,8 +436,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * 从冲突表中读取正常的配置用以指定某些内容版本
      */
     private void updateVersionMap(String templibId) {
-        List<Conflict> normalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId,
-                ConflictType.NORMAL.toString());
+        List<Conflict> normalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, ConflictType.NORMAL.toString());
         if (CollUtil.isEmpty(normalConflicts)) {
             return;
         }
@@ -501,11 +489,9 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @Describe 服务数据入库
      * @params [conflict, resType, minioStorPath, datas]
      */
-    private void inputCompTypeLib(Conflict conflict, String resType, String minioStorPath, List<CompType> compTypes,
-                                  TransactionStatus transactionStatus) throws Exception {
+    private void inputCompTypeLib(Conflict conflict, String resType, String minioStorPath, List<CompType> compTypes, TransactionStatus transactionStatus) throws Exception {
         try {
-            NpmPageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
-                    NpmPageCompMetadata.class, true, CopyOptions.create());
+            NpmPageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()), NpmPageCompMetadata.class, true, CopyOptions.create());
             CompType compType = describeToCompType(compMetadata);
             // 覆盖
             if (conflict.getHandleType().equals(HANDLE_TYPE_COVER)) {
@@ -518,16 +504,11 @@ public class AnalysisResServiceImpl implements AnalysisResService {
                 compTypes.add(compType);
             }
             // 上传info文件内容
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
-                    new ByteArrayInputStream(JSONUtil.toJsonStr(compType).getBytes()));
+            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath, new ByteArrayInputStream(JSONUtil.toJsonStr(compType).getBytes()));
             // 上传iml文件内容
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
-                    minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()),
-                    new ByteArrayInputStream(conflict.getResIml().getBytes()));
+            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.RELATIONSHIP.toString()), new ByteArrayInputStream(conflict.getResIml().getBytes()));
             // 上传src文件内容（源文件）
-            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
-                    minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
-                    new ByteArrayInputStream(conflict.getResContent().getBytes()));
+            memoryService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
             // 回滚事务
             transactionManager.rollback(transactionStatus);
@@ -566,8 +547,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      */
     private int saveDamian(List<Domain> domains) throws Exception {
         try {
-            if (domains.size() > 0)
-                return domainMapper.addDomains(domains);
+            if (domains.size() > 0) return domainMapper.addDomains(domains);
         } catch (Exception e) {
             if (e.getMessage().contains("Duplicate entry")) {
                 throw new Exception("其中有数据已存在，请考虑切换操作方式");
@@ -636,8 +616,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      * @Describe 页面逻辑流批量入数据库
      * @params [compPagelogics]
      */
-    private int savePageLogicComp(List<CompPagelogic> compPagelogics, List<RelEntity> flowCompInnerRels)
-            throws Exception {
+    private int savePageLogicComp(List<CompPagelogic> compPagelogics, List<RelEntity> flowCompInnerRels) throws Exception {
         try {
             if (compPagelogics.size() > 0) {
                 int n = 0;

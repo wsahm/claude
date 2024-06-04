@@ -13,17 +13,14 @@ import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.base.source.interceptor.UserContext;
-import com.sunsheen.mom.base.source.pojo.entity.BusiDocument;
-import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.ObjectLibMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.ObjRole;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
@@ -31,7 +28,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
@@ -58,7 +55,7 @@ import static com.sunsheen.mom.base.source.interceptor.UserContext.UNKNOWN_USER;
 public class ObjRoleStrategyImpl implements ComponentStrategy<ObjRole> {
     private final static String BUCKET = BucketLibType.ROLE_BUCKET.toString();
     private final ObjectLibMapper objectLibMapper;
-    private final StorageService memoryService;
+    private final StorageStrategy memoryService;
     private final ObjectMapper objectMapper;
 
     @SneakyThrows

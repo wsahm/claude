@@ -8,9 +8,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
-import com.sunsheen.mom.base.source.config.CommonParameterCfg;
+import com.sunsheen.mom.base.source.config.CommonParameterConfig;
 import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.service.NotificationMsgService;
+import com.sunsheen.mom.base.source.service.impl.NotificationMsgService;
 
 // 未发现使用场景
 @RestController
@@ -22,7 +22,7 @@ public class NotificationMsgController {
 //    @Autowired
 //    private RedisTemplate redisTemplate;
     @Autowired
-    private CommonParameterCfg commonParameterCfg;
+    private CommonParameterConfig commonParameterConfig;
 
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/7/13 17:28

@@ -12,7 +12,7 @@ import com.sunsheen.mom.base.source.pojo.entity.SceneUnit;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.service.CombineService;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -36,7 +36,7 @@ import static com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum.*;
 @RequiredArgsConstructor
 @Slf4j
 public class SceneUnitCombineService implements CombineService {
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final SceneUnitMapper sceneUnitMapper;
     private final RelMapper relMapper;
     private final PageMapper pageMapper;
@@ -49,7 +49,7 @@ public class SceneUnitCombineService implements CombineService {
 
     void combineToDirectory(SceneUnit sceneUnit, Path unitDirectory) {
         Path unitFile = unitDirectory.resolve(sceneUnit.getUnitCode() + SCENE_UNIT + INFO);
-        InputStream in = storageService.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(),
+        InputStream in = storageStrategy.getObject(BucketLibType.SCENEUNIT_BUCKET.toString(),
                 sceneUnit.getUnitStorPath().replace(INFO.toString(), SOURCE.toString()));
         log.info("场景单元[{}]写入文件：{}", sceneUnit.getUnitId(), unitFile);
         FileUtil.writeFromStream(in, unitFile.toFile());
@@ -58,7 +58,7 @@ public class SceneUnitCombineService implements CombineService {
             switch (Objects.requireNonNull(ResLibType.getByValue(entity.getCompType()))) {
                 case PAGE -> {
                     Page page = pageMapper.selectPageInfoById(entity.getAfterId());
-                    InputStream pageIn = storageService.getObject(BucketLibType.PAGE_BUCKET.toString(), page.getPageStorePath()
+                    InputStream pageIn = storageStrategy.getObject(BucketLibType.PAGE_BUCKET.toString(), page.getPageStorePath()
                             .replace(INFO.toString(), SOURCE.toString()));
                     Path pageFile = unitDirectory.resolve(page.getPageCode() + PAGE + INFO);
                     log.info("页面[{}]写入文件：{}", page.getPageId(), pageFile);
@@ -66,7 +66,7 @@ public class SceneUnitCombineService implements CombineService {
                 }
                 case PAGE_LOGIC -> {
                     PageLogic pageLogic = pageLogicMapper.selectPageLogicInfoById(entity.getAfterId());
-                    InputStream pageLogicIn = storageService.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), pageLogic.getLogiStorePath()
+                    InputStream pageLogicIn = storageStrategy.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), pageLogic.getLogiStorePath()
                             .replace(INFO.toString(), SOURCE.toString()));
                     Path logicFile = unitDirectory.resolve(pageLogic.getLogiCode() + PAGELOGIC + INFO);
                     log.info("页面逻辑流[{}]写入文件：{}", pageLogic.getLogiId(), logicFile);

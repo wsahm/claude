@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Comment;
-import com.sunsheen.mom.base.source.service.CommentService;
+import com.sunsheen.mom.base.source.service.impl.CommentService;
 
 import jakarta.servlet.http.HttpServletRequest;
 

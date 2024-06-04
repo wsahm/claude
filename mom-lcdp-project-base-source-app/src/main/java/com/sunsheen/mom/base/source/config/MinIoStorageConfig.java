@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
-import com.sunsheen.mom.base.source.service.impl.storage.MinioStorageServiceImpl;
+import com.sunsheen.mom.base.source.strategy.impl.storage.MinioStorageStrategyImpl;
 
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
@@ -17,7 +17,7 @@ import lombok.Data;
 public class MinIoStorageConfig {
 
 	@Autowired
-	private MinioStorageServiceImpl minIOUtils;
+	private MinioStorageStrategyImpl minIOUtils;
 
 	@PostConstruct
 	public void init() {

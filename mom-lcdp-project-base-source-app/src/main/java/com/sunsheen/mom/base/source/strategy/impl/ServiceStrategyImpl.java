@@ -15,7 +15,6 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
@@ -23,7 +22,7 @@ import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.FuncServMapper;
 import com.sunsheen.mom.base.source.dao.tmp.TmpMapper;
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 import com.sunsheen.mom.base.source.pojo.entity.FuncServ;
 import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
@@ -31,7 +30,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketLibType;
 import com.sunsheen.mom.base.source.pojo.enums.ConflictType;
 import com.sunsheen.mom.base.source.pojo.enums.FileEndEnum;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
-import com.sunsheen.mom.base.source.service.StorageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
@@ -57,7 +56,7 @@ public class ServiceStrategyImpl implements ComponentStrategy<FuncServ> {
     private final FuncServMapper funcServMapper;
     private final CompMapper compMapper;
     private final TmpMapper tmpMapper;
-    private final StorageService storageService;
+    private final StorageStrategy storageStrategy;
     private final ObjectMapper objectMapper;
 
     @SneakyThrows
@@ -92,7 +91,7 @@ public class ServiceStrategyImpl implements ComponentStrategy<FuncServ> {
         String version = codeIdMapping.get(code);
         service.setVersion(Double.parseDouble(version));
         service.setId(service.getCode() + "_" + version);
-        storageService.uploadFile(BUCKET, service.getStorePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
+        storageStrategy.uploadFile(BUCKET, service.getStorePath(), new ByteArrayInputStream(conflict.getResContent().getBytes()));
         // TODO 索引写入
         return service;
     }
@@ -122,7 +121,7 @@ public class ServiceStrategyImpl implements ComponentStrategy<FuncServ> {
                     // 修改数据库信息
                     funcServMapper.updateFuncServMaxVersion(service);
                     // 删除原来的对象
-                    storageService.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
+                    storageStrategy.removeFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath);
                     break;
                 }
                 case HANDLE_TYPE_CREATE: {
@@ -146,11 +145,11 @@ public class ServiceStrategyImpl implements ComponentStrategy<FuncServ> {
                     return;
             }
             // 上传info文件内容
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(), minioStorPath,
                     new ByteArrayInputStream(JSONUtil.toJsonStr(service).getBytes()));
             // 上传iml文件内容
             // 上传src文件内容（源文件）
-            storageService.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
+            storageStrategy.uploadFile(BucketLibType.getByContainsValue(resType).toString(),
                     minioStorPath.replace(FileEndEnum.INFO.toString(), FileEndEnum.SOURCE.toString()),
                     new ByteArrayInputStream(conflict.getResContent().getBytes()));
         } catch (Exception e) {
@@ -173,9 +172,9 @@ public class ServiceStrategyImpl implements ComponentStrategy<FuncServ> {
         String minioStorPath = funcServ.getStorePath();
         conflict.setResFilepath(minioStorPath);
         // 判断存储的对象是否存在
-        if (storageService.isObjectExist(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath)) {
+        if (storageStrategy.isObjectExist(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath)) {
             // 获取场景单元的内容比对
-            InputStream is = storageService.getObject(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath);
+            InputStream is = storageStrategy.getObject(BucketLibType.SERVICE_BUCKET.toString(), minioStorPath);
             String content = IoUtil.read(is, Charset.forName("UTF-8"));
             boolean isEq = true;
             // 如果获取的文件内容不为空

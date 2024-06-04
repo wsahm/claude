@@ -6,7 +6,7 @@ package com.sunsheen.mom.base.source.service;
 import java.util.List;
 import java.util.Map;
 
-import com.sunsheen.mom.base.source.exception.TransactionalException;
+import com.sunsheen.mom.common.exception.TransactionalException;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
 
 /**

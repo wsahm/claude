@@ -11,7 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.pojo.entity.Email;
-import com.sunsheen.mom.base.source.utils.MailUtils;
+import com.sunsheen.mom.base.source.component.MailComponent;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -21,7 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @RequestMapping(path = "/mail")
 public class MailController {
     @Autowired
-    private MailUtils mailUtils;
+    private MailComponent mailComponent;
 
 
     @RequestMapping("/send")
@@ -33,7 +33,7 @@ public class MailController {
         email.setSubject("测试一下邮件的主题");
         email.setContent("测试一下邮件的内容");
         System.out.println(email);
-        return mailUtils.sendCommonEmail(email);
+        return mailComponent.sendCommonEmail(email);
     }
 
     @UserLoginToken(required = false)
@@ -45,6 +45,6 @@ public class MailController {
         email.setSubject("测试一下邮件的主题");
         email.setContent("测试一下邮件的内容");
         System.out.println(email);
-        return mailUtils.enclosureEmail(email, file);
+        return mailComponent.enclosureEmail(email, file);
     }
 }

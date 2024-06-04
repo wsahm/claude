@@ -12,7 +12,6 @@ import com.sunsheen.mom.base.source.pojo.entity.RelEntity;
 import com.sunsheen.mom.base.source.pojo.enums.ResLibType;
 import com.sunsheen.mom.base.source.pojo.tmp.MomBrTbTmp;
 import com.sunsheen.mom.base.source.properties.MomBaseSourceProperties;
-import com.sunsheen.mom.base.source.service.StorageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,7 +37,7 @@ public interface ComponentStrategy<T> {
     default File downLoad(String id, String fileName) {
         TmpMapper tmpMapper = SpringContextUtil.getBean(TmpMapper.class);
         MomBaseSourceProperties momBaseSourceProperties = SpringContextUtil.getBean(MomBaseSourceProperties.class);
-        StorageService memoryService = SpringContextUtil.getBean(StorageService.class);
+        StorageStrategy memoryService = SpringContextUtil.getBean(StorageStrategy.class);
         try {
             fileName = fileName.substring(0, fileName.indexOf("/"));
             MomBrTbTmp momBrTbTmp = tmpMapper.selecTbTmpById(id);
