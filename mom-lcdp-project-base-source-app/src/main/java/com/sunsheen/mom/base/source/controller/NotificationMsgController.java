@@ -1,16 +1,14 @@
 package com.sunsheen.mom.base.source.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
 import com.sunsheen.mom.base.source.config.CommonParameterConfig;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.service.impl.NotificationMsgService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 // 未发现使用场景
 @RestController
@@ -19,8 +17,6 @@ import com.sunsheen.mom.base.source.service.impl.NotificationMsgService;
 public class NotificationMsgController {
     @Autowired
     private NotificationMsgService notificationMsgService;
-//    @Autowired
-//    private RedisTemplate redisTemplate;
     @Autowired
     private CommonParameterConfig commonParameterConfig;
 
@@ -33,7 +29,7 @@ public class NotificationMsgController {
     @RequestMapping("/getMsgs")
     @UserLoginToken(required = false)
     public Result getMsgsByIsRead(@RequestParam("isRead") String isRead) {
-    	Result result = new Result();
+        Result result = new Result();
         try {
             result.setOk(notificationMsgService.getNotificationMsgsByIsRead(isRead));
         } catch (Exception e) {
@@ -51,7 +47,7 @@ public class NotificationMsgController {
     @RequestMapping("/editRead")
     @UserLoginToken(required = false)
     public Result setIsRead(@RequestParam("isRead") String isRead, String id) {
-    	Result result = new Result();
+        Result result = new Result();
         try {
             result.setOk(notificationMsgService.editNotificationRead(id, isRead));
         } catch (Exception e) {
@@ -69,7 +65,7 @@ public class NotificationMsgController {
     @RequestMapping("/clearKey")
     @UserLoginToken(required = false)
     public Result clearNotificationMsg(@RequestParam("bucketName") String bucketName) {
-    	Result result = new Result();
+        Result result = new Result();
 //        result.setOk(redisTemplate.opsForValue().getOperations().delete(commonParameterCfg.getWebsocketBackMessage() + bucketName));
         return result;
     }
