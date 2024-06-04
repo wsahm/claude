@@ -57,11 +57,14 @@ public class UserContextInterceptor implements HandlerInterceptor {
         if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
             ip = request.getRemoteAddr();
         }
+        if (ip.contains(",")) {
+            ip = ip.split(",")[0];
+        }
 
         try {
             return Optional.of(InetAddress.getByName(ip));
         } catch (UnknownHostException e) {
-            log.error("unknown host exception", e);
+            log.error("IP解析出错：{}", e.getMessage());
             return Optional.empty();
         }
     }

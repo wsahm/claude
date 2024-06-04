@@ -3,14 +3,25 @@ package com.sunsheen.mom.base.source.service;
 import com.sunsheen.mom.base.source.dao.ResCntMapper;
 import com.sunsheen.mom.base.source.pojo.entity.ResCnt;
 import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadPoolExecutor;
 
+
+@Slf4j
+@RequiredArgsConstructor
 @Service
 public class ResCntService {
     @Resource
     private ResCntMapper resCntMapper;
-    private ResCnt resCnt;
+    //    private ResCnt resCnt;
+    private final ThreadPoolTaskExecutor executor;
+//    final  executor;
 
     /**
      * @return java.util.List<com.sunsheen.cn.mombr.entity.HotRes> || created at 2023/8/3 11:19
@@ -18,33 +29,40 @@ public class ResCntService {
      * @Describe 获取热门资源
      * @params []
      */
-    public ResCnt getResCnt() {
-
-        try {
-            resCnt=new ResCnt();
-            //域
-            resCnt.setDomainCnt(resCntMapper.getDomainCnt());
-            //场景
-            resCnt.setSceneCnt(resCntMapper.getSceneCnt());
-            //场景单元
-            resCnt.setSceneUnitCnt(resCntMapper.getSceneUnitCnt());
-            //对象
-            resCnt.setObjectCnt(resCntMapper.getObjectCnt());
-            //服务
-            resCnt.setServiceCnt(resCntMapper.getServiceCnt());
-            //页面构件
-            resCnt.setPageCompCnt(resCntMapper.getPageCompCnt());
-            //逻辑流构件
-            resCnt.setLogicCompCnt(resCntMapper.getLogicCompCnt());
-            //业务逻辑流构件
-            resCnt.setBusLogicCompCnt(resCntMapper.getBusLogicCompCnt());
-            //服务构件
-            resCnt.setServCompCnt(resCntMapper.getServCompCnt());
-            //代码库
-            resCnt.setDevCodeCnt(resCntMapper.getDevCodeCnt());
-            return resCnt;
-        } catch (Exception e) {
-            throw e;
-        }
+    public ResCnt getResCnt() throws ExecutionException, InterruptedException {
+        long start = System.currentTimeMillis();
+        Future<Integer> domainCnt = executor.submit(() -> resCntMapper.getDomainCnt());
+        Future<Integer> sceneCnt = executor.submit(() -> resCntMapper.getSceneCnt());
+        Future<Integer> sceneUnitCnt = executor.submit(() -> resCntMapper.getSceneUnitCnt());
+        Future<Integer> objectCnt = executor.submit(() -> resCntMapper.getObjectCnt());
+        Future<Integer> serviceCnt = executor.submit(() -> resCntMapper.getServiceCnt());
+        Future<Integer> pageCompCnt = executor.submit(() -> resCntMapper.getPageCompCnt());
+        Future<Integer> logicCompCnt = executor.submit(() -> resCntMapper.getLogicCompCnt());
+        Future<Integer> busLogicCnt = executor.submit(() -> resCntMapper.getBusLogicCompCnt());
+        Future<Integer> servCompCnt = executor.submit(() -> resCntMapper.getServCompCnt());
+        Future<Integer> devCodeCnt = executor.submit(() -> resCntMapper.getDevCodeCnt());
+        ResCnt resCnt = new ResCnt();
+        //域
+        resCnt.setDomainCnt(domainCnt.get());
+        //场景
+        resCnt.setSceneCnt(sceneCnt.get());
+        //场景单元
+        resCnt.setSceneUnitCnt(sceneUnitCnt.get());
+        //对象
+        resCnt.setObjectCnt(objectCnt.get());
+        //服务
+        resCnt.setServiceCnt(serviceCnt.get());
+        //页面构件
+        resCnt.setPageCompCnt(pageCompCnt.get());
+        //逻辑流构件
+        resCnt.setLogicCompCnt(logicCompCnt.get());
+        //业务逻辑流构件
+        resCnt.setBusLogicCompCnt(busLogicCnt.get());
+        //服务构件
+        resCnt.setServCompCnt(servCompCnt.get());
+        //代码库
+        resCnt.setDevCodeCnt(devCodeCnt.get());
+        log.info("首页查询耗时：{}ms", System.currentTimeMillis() - start);
+        return resCnt;
     }
 }

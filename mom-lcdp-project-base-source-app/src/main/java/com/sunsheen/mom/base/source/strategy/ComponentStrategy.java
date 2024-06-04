@@ -72,6 +72,7 @@ public interface ComponentStrategy<T> {
      * @return 组件
      */
     default T storageWith(Conflict conflict, Map<String, String> codeIdMapping) {
+        logger.error("类{}不支持storageWith(Conflict conflict, Map<String, String> codeIdMapping)", this.getClass().getName());
         throw new UnsupportedOperationException("this class %s not support operation".formatted(this.getClass()));
     }
 
@@ -81,6 +82,7 @@ public interface ComponentStrategy<T> {
      * @return key是物质编码，value是版本号
      */
     default Map<String, String> getCodeVersionMapping(Conflict conflict) {
+        logger.error("类{}不支持getCodeVersionMapping(Conflict conflict)", this.getClass().getName());
         throw new UnsupportedOperationException("this class %s not support operation".formatted(this.getClass()));
     }
 

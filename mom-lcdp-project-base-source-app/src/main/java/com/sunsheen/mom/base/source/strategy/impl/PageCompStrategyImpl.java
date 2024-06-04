@@ -57,7 +57,31 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 
 	@Autowired
 	private StorageService memoryService;
-	
+
+	@Override
+	public Map<String,String> getCodeVersionMapping(Conflict conflict){
+        PageCompMetadata compMetadata = BeanUtil.mapToBean(JSON.parseObject(conflict.getResContent()),
+                PageCompMetadata.class, true, CopyOptions.create());
+        CompPage compPage = ConvertUtil.describeToCompPage(compMetadata);
+        String code = compPage.getPageCode();
+        String newVersion = switch (conflict.getHandleType()) {
+            case HANDLE_TYPE_COVER -> compPage.getPageVersion()+"";
+            case HANDLE_TYPE_CREATE -> {
+                String version = compMapper.getPageLogicMaxVersionByCode(code);
+                if (CharSequenceUtil.isEmpty(version)) {
+                    yield compPage.getPageVersion() + "";
+                } else {
+                    double actualVersion = Double.parseDouble(version) + BaseSourceConstants.ADD_VERSION;
+                    yield actualVersion + "";
+                }
+            }
+            case HANDLE_TYPE_NORMAL -> conflict.getConfVersion();
+
+            default -> throw new IllegalStateException("Unexpected value: " + conflict.getHandleType());
+        };
+        return Map.of(code, newVersion);
+	}
+
 	@Override
 	public void inputLib(Conflict conflict, String resType, String minioStorPath, List<CompPage> datas,
 			Map<String, String> versionMap, String compImg, List<RelEntity>... relsEntities) throws Exception {
@@ -65,7 +89,7 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap,
 					compImg, relsEntities);
 		} else {
-			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap, 
+			inputPageCompLib(conflict, resType, minioStorPath, datas, versionMap,
 					relsEntities);
 		}
 	}

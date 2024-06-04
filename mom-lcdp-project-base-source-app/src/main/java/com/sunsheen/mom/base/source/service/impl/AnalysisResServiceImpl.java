@@ -194,7 +194,8 @@ public class AnalysisResServiceImpl implements AnalysisResService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void inputLibByTempFileId(List<Conflict> conflicts, String templibId) {
+    public void inputLibByTempFileId(List<Conflict> conflictList, String templibId) {
+        List<Conflict> conflicts = new ArrayList<>(conflictList);
         List<Conflict> norMalConflicts = conflictMapper.getConflictsListByTemplibIdAndConfType(templibId, "normal");
         conflicts.addAll(norMalConflicts);
         Map<String, String> codeVersionMapping = new HashMap<>();
@@ -368,6 +369,7 @@ public class AnalysisResServiceImpl implements AnalysisResService {
         try {
             n = conflictMapper.addConflicts(conflicts, templibId);
         } catch (Exception e) {
+            logger.error("保存冲突信息出错！", e);
             throw new TransactionalException("保存冲突信息异常");
         }
         return n;
