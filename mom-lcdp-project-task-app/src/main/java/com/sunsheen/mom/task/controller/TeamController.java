@@ -4,6 +4,8 @@ import com.sunsheen.mom.task.service.TeamService;
 import com.sunsheen.mom.task.utils.Result;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @CrossOrigin
 @RequestMapping(path = "/team")
@@ -38,5 +40,15 @@ public class TeamController {
     @GetMapping("/getPermissionGroupList")
     public Result getPermissionGroupList(@RequestParam("page") Integer page, @RequestParam("limit") Integer limit) {
         return teamService.getPermissionGroupList(page, limit);
+    }
+
+    @PostMapping("/addProjectMembers")
+    public Result addProjectMembers(@RequestBody Map<String, Object> paramMap) {
+        return teamService.addProjectMembers(paramMap);
+    }
+
+    @DeleteMapping("/deleteProjectMemberById")
+    public Result deleteProjectMemberById(@RequestParam("id") String id) {
+        return teamService.deleteProjectMemberById(id);
     }
 }

@@ -57,6 +57,11 @@ public class ProjectController {
 		return projectService.updateProject(projectInfo);
 	}
 
+	@PutMapping("/archive")
+	public Result archiveProject(@RequestParam("projectId") String projectId) {
+		return projectService.archiveProject(projectId);
+	}
+
 	@DeleteMapping("/delete")
 	public Result deleteProjectById(@RequestParam("projectId") String projectId) {
 		return projectService.deleteProjectById(projectId);

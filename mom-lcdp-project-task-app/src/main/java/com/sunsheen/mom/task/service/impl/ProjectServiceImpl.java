@@ -68,6 +68,7 @@ public class ProjectServiceImpl implements ProjectService {
 		projectInfo.setProjectId(projectId);
 		projectInfo.setProjectState(0);
 		projectInfo.setProjectProgress(0.00);
+		projectInfo.setIsArchived(0);
 		projectInfo.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
 		if (projectMapper.insertProject(projectInfo) > 0) {
 			result.setCode(200);
@@ -80,9 +81,33 @@ public class ProjectServiceImpl implements ProjectService {
 	@Transactional(rollbackFor = Exception.class)
 	public Result updateProject(ProjectInfo projectInfo) {
 		Result result = new Result(500, "更新失败", null);
+		String projectId = projectInfo.getProjectId();
+		Integer isArchived = projectMapper.getProjectByCondition(Map.of("projectId", projectId)).get(0).getIsArchived();
+		if (isArchived == 1) {
+			result.setCode(200);
+			result.setMsg("不能修改已归档项目");
+			return result;
+		}
 		if (projectMapper.updateProject(projectInfo) > 0) {
 			result.setCode(200);
 			result.setMsg("更新成功");
+		}
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public Result archiveProject(String projectId) {
+		Result result = new Result(500, "归档失败", null);
+		Integer isArchived = projectMapper.getProjectByCondition(Map.of("projectId", projectId)).get(0).getIsArchived();
+		if (isArchived == 1) {
+			result.setCode(200);
+			result.setMsg("不能删除已归档项目");
+			return result;
+		}
+		if (projectMapper.archiveProject(projectId) > 0) {
+			result.setCode(200);
+			result.setMsg("归档成功");
 		}
 		return result;
 	}

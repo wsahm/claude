@@ -17,6 +17,8 @@ public interface ProjectMapper extends BaseMapper<PortalProject> {
     int insertProject(ProjectInfo projectInfo);
     // 更新项目
     int updateProject(ProjectInfo projectInfo);
+    // 归档项目
+    int archiveProject(String projectId);
     // 删除项目
     int deleteProjectById(String projectId);
 }
