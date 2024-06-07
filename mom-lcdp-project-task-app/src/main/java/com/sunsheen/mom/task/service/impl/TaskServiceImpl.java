@@ -657,8 +657,22 @@ public class TaskServiceImpl implements TaskService {
         taskInfo.setTaskExecId(taskExecId);
         taskInfo.setTeamId("efg");
         taskInfo.setProjectId(projectName);
+        taskInfo.setTaskAssignerName(getUserInfo(userAccount).getName());
+        taskInfo.setCreateName(getUserInfo(userAccount).getName());
+        taskInfo.setTaskExecName(getUserInfo(taskExecId).getName());
 
         return taskInfo;
+    }
+
+    public User getUserInfo(String userAccount) {
+        ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
+        if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+            throw new RuntimeException("获取用户信息失败");
+        }
+        String body = responseEntity.getBody();
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        return JSONObject.toJavaObject(dataObject, User.class);
     }
 
     private PortalTaskActivity getTaskActivityByTaskInfo(PortalTaskInfo taskInfo, User user, boolean isAdd) {
@@ -764,14 +778,7 @@ public class TaskServiceImpl implements TaskService {
             }
 
             String userId = activity.getOperatorAccount();
-            ResponseEntity<String> execEntity = dasIamApi.getUser(userId, "");
-            if (execEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-                throw new RuntimeException("获取用户信息失败");
-            }
-            String body = execEntity.getBody();
-            JSONObject jsonObject = JSONObject.parseObject(body);
-            JSONObject dataObject = jsonObject.getJSONObject("data");
-            User execer = JSONObject.toJavaObject(dataObject, User.class);
+            User execer = getUserInfo(userId);
             String avatarUrl = execer.getAvatar();
             if (CharSequenceUtil.isNotEmpty(avatarUrl)) {
                 activity.setAvatar(avatarUrl);
@@ -805,14 +812,7 @@ public class TaskServiceImpl implements TaskService {
             taskActivityMapper.insert(portalActivity);
         }
         if (!info.getTaskExecId().equals(activityVO.getTaskExecId())) {
-            ResponseEntity<String> execerEntity = dasIamApi.getUser(activityVO.getTaskExecId(), "");
-            if (execerEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-                throw new RuntimeException("获取用户信息失败");
-            }
-            String exexerBody = execerEntity.getBody();
-            JSONObject jsonObject = JSONObject.parseObject(exexerBody);
-            JSONObject dataObject = jsonObject.getJSONObject("data");
-            User execer = JSONObject.toJavaObject(dataObject, User.class);
+            User execer = getUserInfo(activityVO.getTaskExecId());
             portalActivity.setTaskTitle(
                     activityVO.getOperatorName() + "下发" + activityVO.getTaskTitle() + "到" + execer.getName());
             taskActivityMapper.insert(portalActivity);

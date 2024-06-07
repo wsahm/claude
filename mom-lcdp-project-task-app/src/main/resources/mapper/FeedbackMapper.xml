@@ -36,10 +36,11 @@
     <insert id="insertFeedback" parameterType="com.sunsheen.mom.task.pojo.entity.FeedbackInfo">
         insert into portal_feedback_info
         (feedback_id, feedback_code, feedback_desc, project_id, feedback_name, feedback_type, feedback_severity,
-         feedback_level, feedback_state, charge_account, start_time, end_time, create_account, create_time)
+         feedback_level, feedback_state, charge_account, start_time, end_time, create_account, create_time, charge_name,
+         create_name)
         values (#{feedbackId}, #{feedbackCode}, #{feedbackDesc}, #{projectId}, #{feedbackName}, #{feedbackType},
                 #{feedbackSeverity}, #{feedbackLevel}, #{feedbackState}, #{chargeAccount}, #{startTime}, #{endTime},
-                #{createAccount}, #{createTime})
+                #{createAccount}, #{createTime}, #{chargeName}, #{createName})
     </insert>
     <update id="updateFeedback" parameterType="com.sunsheen.mom.task.pojo.entity.FeedbackInfo">
         update portal_feedback_info
@@ -64,6 +65,9 @@
             </if>
             <if test="chargeAccount != null">
                 charge_account = #{chargeAccount},
+            </if>
+            <if test="chargeName != null">
+                charge_name = #{chargeName},
             </if>
             <if test="startTime != null">
                 start_time = #{startTime},

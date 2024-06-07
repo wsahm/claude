@@ -17,4 +17,6 @@ public class EpicInfo {
     private String startTime;
     private String endTime;
     private String updateAccount;
+    private String manageName;
+    private String createName;
 }

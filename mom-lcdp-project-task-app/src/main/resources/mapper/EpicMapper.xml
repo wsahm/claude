@@ -21,9 +21,10 @@
     <insert id="addEpic" parameterType="com.sunsheen.mom.task.pojo.entity.EpicInfo">
         insert into portal_epic_info
         (epic_id, epic_name, epic_code, epic_desc, epic_state, epic_progress, project_id, manage_account,
-         create_account, create_time, start_time, end_time)
+         create_account, create_time, start_time, end_time, manage_name, create_name)
         values (#{epicId}, #{epicName}, #{epicCode}, #{epicDesc}, #{epicState}, #{epicProgress}, #{projectId},
-                #{manageAccount}, #{createAccount}, #{createTime}, #{startTime}, #{endTime})
+                #{manageAccount}, #{createAccount}, #{createTime}, #{startTime}, #{endTime}, #{manageName},
+                #{createName})
     </insert>
     <delete id="deleteEpicById" parameterType="java.lang.String">
         delete from portal_epic_info where epic_id = #{epicId}
@@ -45,6 +46,9 @@
             </if>
             <if test="manageAccount != null">
                 manage_account = #{manageAccount},
+            </if>
+            <if test="manageName != null">
+                manage_name = #{manageName},
             </if>
             <if test="startTime != null">
                 start_time = #{startTime},

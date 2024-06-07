@@ -13,6 +13,8 @@ import java.util.Map;
 public interface ProjectMapper extends BaseMapper<PortalProject> {
     // 根据条件查询项目
     List<ProjectInfo> getProjectByCondition(Map<String, Object> param);
+    // 根据条件统计项目
+    Integer getProjectCountByCondition(Map<String, Object> param);
     // 新增项目
     int insertProject(ProjectInfo projectInfo);
     // 更新项目

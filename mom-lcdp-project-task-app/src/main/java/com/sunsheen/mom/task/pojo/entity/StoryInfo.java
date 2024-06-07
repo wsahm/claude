@@ -21,4 +21,6 @@ public class StoryInfo {
     private String createAccount;
     private String createTime;
     private String updateAccount;
+    private String chargeName;
+    private String createName;
 }

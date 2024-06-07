@@ -1,7 +1,10 @@
 package com.sunsheen.mom.task.service.impl;
 
 import cn.hutool.core.util.IdUtil;
+import com.alibaba.fastjson.JSONObject;
+import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.task.dao.FileMapper;
+import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.FileInfo;
 import com.sunsheen.mom.task.pojo.enums.TableNameEnum;
 import com.sunsheen.mom.task.service.FileService;
@@ -10,6 +13,7 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -34,6 +38,8 @@ import java.util.Map;
 public class FileServiceImpl implements FileService {
     @Resource
     private FileMapper fileMapper;
+    @Resource
+    private DasIamApi dasIamApi;
 
     @Override
     public Result addFile(MultipartFile file, String fileDesc, String fileType, String uploadAccount,
@@ -124,11 +130,23 @@ public class FileServiceImpl implements FileService {
         fileInfo.setRelateTableName(relateTableName1);
         fileInfo.setRelateId(relateId);
         fileInfo.setProjectId(projectId);
+        fileInfo.setUploadName(getUserInfo(account).getName());
         if (fileMapper.addFile(fileInfo) > 0) {
             result.setCode(200);
             result.setMsg("上传成功");
         }
         return result;
+    }
+
+    public User getUserInfo(String userAccount) {
+        ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
+        if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+            throw new RuntimeException("获取用户信息失败");
+        }
+        String body = responseEntity.getBody();
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        return JSONObject.toJavaObject(dataObject, User.class);
     }
 
     @Override
@@ -174,6 +192,7 @@ public class FileServiceImpl implements FileService {
         }
         fileInfo.setUploadAccount(uploadAccount != null ? uploadAccount : "developer");
         fileInfo.setUploadTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        fileInfo.setUploadName(getUserInfo(uploadAccount).getName());
         if (fileMapper.addFile(fileInfo) > 0) {
             result.setCode(200);
             result.setMsg("上传成功");

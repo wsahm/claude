@@ -27,9 +27,9 @@
     <insert id="addFile" parameterType="com.sunsheen.mom.task.pojo.entity.FileInfo">
         insert into portal_file_info
         (file_id, file_name, file_code, file_desc, file_type, file_addr, file_version, file_size, upload_account,
-         upload_time, relate_table_name, relate_id, project_id)
+         upload_time, relate_table_name, relate_id, project_id, upload_name)
         values (#{fileId}, #{fileName}, #{fileCode}, #{fileDesc}, #{fileType}, #{fileAddr}, #{fileVersion}, #{fileSize},
-                #{uploadAccount}, #{uploadTime}, #{relateTableName}, #{relateId}, #{projectId})
+                #{uploadAccount}, #{uploadTime}, #{relateTableName}, #{relateId}, #{projectId}, #{uploadName})
     </insert>
     <select id="getFileByFileId" parameterType="java.lang.String" resultType="com.sunsheen.mom.task.pojo.entity.FileInfo">
         select * from portal_file_info where file_id = #{fileId}

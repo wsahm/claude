@@ -85,17 +85,12 @@ public class EpicServiceImpl implements EpicService {
         epicInfo.setEpicState(0);
         epicInfo.setEpicProgress(0.00);
         epicInfo.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        epicInfo.setManageName(getUserInfo(epicInfo.getManageAccount()).getName());
+        epicInfo.setCreateName(getUserInfo(epicInfo.getCreateAccount()).getName());
         if (epicMapper.addEpic(epicInfo) > 0) {
             // 新增活动信息
             String createAccount = epicInfo.getCreateAccount();
-            ResponseEntity<String> userEntity = dasIamApi.getUser(createAccount, "");
-            if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-                throw new RuntimeException("获取用户信息失败");
-            }
-            String body = userEntity.getBody();
-            JSONObject jsonObject = JSONObject.parseObject(body);
-            JSONObject dataObject = jsonObject.getJSONObject("data");
-            User createUser = JSONObject.toJavaObject(dataObject, User.class);
+            User createUser = getUserInfo(createAccount);
             EventInfo eventInfo = new EventInfo();
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             eventInfo.setEventType("新增");
@@ -109,6 +104,17 @@ public class EpicServiceImpl implements EpicService {
             result.setMsg("新增成功");
         }
         return result;
+    }
+
+    public User getUserInfo(String userAccount) {
+        ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
+        if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+            throw new RuntimeException("获取用户信息失败");
+        }
+        String body = responseEntity.getBody();
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        return JSONObject.toJavaObject(dataObject, User.class);
     }
 
     @Override
@@ -128,14 +134,7 @@ public class EpicServiceImpl implements EpicService {
         Result result = new Result(500, "更新失败", null);
         // 新增活动信息
         String updateAccount = epicInfo.getUpdateAccount();
-        ResponseEntity<String> userEntity = dasIamApi.getUser(updateAccount, "");
-        if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-            throw new RuntimeException("获取用户信息失败");
-        }
-        String body = userEntity.getBody();
-        JSONObject jsonObject = JSONObject.parseObject(body);
-        JSONObject dataObject = jsonObject.getJSONObject("data");
-        User updateUser = JSONObject.toJavaObject(dataObject, User.class);
+        User updateUser = getUserInfo(updateAccount);
         String updateName = updateUser.getName();
         List<EpicInfo> epicList = epicMapper.getEpicByCondition(Map.of("epicId", epicInfo.getEpicId()));
         EpicInfo epic = epicList.get(0);
@@ -172,14 +171,7 @@ public class EpicServiceImpl implements EpicService {
         if (!epic.getManageAccount().equals(epicInfo.getManageAccount())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             String manageAccount = epicInfo.getManageAccount();
-            ResponseEntity<String> userEntity2 = dasIamApi.getUser(manageAccount, "");
-            if (userEntity2.getStatusCode().value() != HttpStatus.OK.value()) {
-                throw new RuntimeException("获取用户信息失败");
-            }
-            String body2 = userEntity2.getBody();
-            JSONObject jsonObject2 = JSONObject.parseObject(body2);
-            JSONObject dataObject2 = jsonObject2.getJSONObject("data");
-            User manageUser = JSONObject.toJavaObject(dataObject2, User.class);
+            User manageUser = getUserInfo(manageAccount);
             String manageName = manageUser.getName();
             eventInfo.setEventContent(updateName + "更新了史诗：" + epic.getEpicName() + " 的负责人为：" + manageName);
         }
@@ -194,6 +186,7 @@ public class EpicServiceImpl implements EpicService {
             eventMapper.addEvent(eventInfo);
         }
         // 更新史诗
+        epicInfo.setManageName(getUserInfo(epicInfo.getManageAccount()).getName());
         if (epicMapper.updateEpic(epicInfo) > 0) {
             result.setMsg("更新成功");
             result.setCode(200);

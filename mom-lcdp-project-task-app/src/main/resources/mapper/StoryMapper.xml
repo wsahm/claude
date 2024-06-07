@@ -26,10 +26,11 @@
     <insert id="insertStory" parameterType="com.sunsheen.mom.task.pojo.entity.StoryInfo">
         insert into portal_story_info
         (story_id, story_name, story_code, story_desc, story_type, story_level, story_point, story_state,
-         story_progress, epic_id, charge_account, start_time, end_time, create_account, create_time, project_id)
-        values
-        (#{storyId}, #{storyName}, #{storyCode}, #{storyDesc}, #{storyType}, #{storyLevel}, #{storyPoint}, #{storyState},
-         #{storyProgress}, #{epicId}, #{chargeAccount}, #{startTime}, #{endTime}, #{createAccount}, #{createTime}, #{projectId})
+         story_progress, epic_id, charge_account, start_time, end_time, create_account, create_time, project_id,
+         charge_name, create_name)
+        values (#{storyId}, #{storyName}, #{storyCode}, #{storyDesc}, #{storyType}, #{storyLevel}, #{storyPoint},
+                #{storyState}, #{storyProgress}, #{epicId}, #{chargeAccount}, #{startTime}, #{endTime},
+                #{createAccount}, #{createTime}, #{projectId}, #{chargeName}, #{createName})
     </insert>
     <update id="updateStory" parameterType="com.sunsheen.mom.task.pojo.entity.StoryInfo">
         update portal_story_info
@@ -43,7 +44,8 @@
             epic_id        = #{epicId},
             charge_account = #{chargeAccount},
             start_time     = #{startTime},
-            end_time       = #{endTime}
+            end_time       = #{endTime},
+            charge_name    = #{chargeName}
         where story_id = #{storyId}
     </update>
     <delete id="deleteStory" parameterType="java.lang.String">

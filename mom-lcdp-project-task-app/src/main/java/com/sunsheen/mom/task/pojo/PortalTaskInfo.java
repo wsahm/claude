@@ -102,6 +102,9 @@ public class PortalTaskInfo {
      * 父任务ID
      */
     private String taskParentId;
+    private String createName;
+    private String taskAssignerName;
+    private String taskExecName;
     /**
      * 头像
      */
