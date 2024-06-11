@@ -39,7 +39,7 @@
         <version.hearken-das-spring-registry-client-starter>3.0.0</version.hearken-das-spring-registry-client-starter>
         <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
         <version.jenkins-client>0.3.8</version.jenkins-client>
-        <version.mybatis-spring-boot-starter>3.0.3</version.mybatis-spring-boot-starter>
+        <version.mybatis-spring-boot>3.0.3</version.mybatis-spring-boot>
         <version.msgpack>0.6.10</version.msgpack>
         <version.kaptcha>2.3.2</version.kaptcha>
         <version.annotations>3.0.1</version.annotations>
@@ -47,15 +47,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-dependencies -->
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-dependencies</artifactId>
-                <version>${version.spring-boot}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
             <dependency>
                 <groupId>com.sunsheen.jfids.das.spring</groupId>
                 <artifactId>hearken-das-spring-registry-client-starter</artifactId>
@@ -128,12 +119,6 @@
             </dependency>
 
             <dependency>
-                <groupId>org.mybatis.spring.boot</groupId>
-                <artifactId>mybatis-spring-boot-starter</artifactId>
-                <version>${version.mybatis-spring-boot-starter}</version>
-            </dependency>
-
-            <dependency>
                 <groupId>com.auth0</groupId>
                 <artifactId>java-jwt</artifactId>
                 <version>${version.java-jwt}</version>
@@ -151,6 +136,21 @@
                 <version>${version.annotations}</version>
             </dependency>
 
+            <!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-dependencies -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${version.spring-boot}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.mybatis.spring.boot</groupId>
+                <artifactId>mybatis-spring-boot</artifactId>
+                <version>${version.mybatis-spring-boot}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
