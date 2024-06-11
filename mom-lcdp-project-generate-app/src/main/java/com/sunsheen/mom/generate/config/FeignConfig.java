@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.config;
 
+import com.sunsheen.mom.common.utils.TokenUtil;
 import feign.RequestInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,8 +11,7 @@ public class FeignConfig {
     @Bean
     public RequestInterceptor headerInterceptor() {
         return requestTemplate -> {
-//            requestTemplate.header("Content-Type", MediaType.APPLICATION_JSON_VALUE);
-            // Add any other headers you need
+            requestTemplate.header("das-access-token", TokenUtil.getToken());
         };
     }
 }

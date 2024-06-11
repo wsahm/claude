@@ -17,4 +17,5 @@ public class FileInfo {
     private String relateTableName;
     private String relateId;
     private String projectId;
+    private String uploadName;
 }

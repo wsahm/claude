@@ -6,9 +6,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.alibaba.fastjson.JSONObject;
+import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.task.pojo.entity.ProjectInfo;
 import com.sunsheen.mom.task.utils.Result;
+import jakarta.annotation.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +44,8 @@ public class ProjectServiceImpl implements ProjectService {
 	private final TaskService taskService;
 
 	private final DasIamApi iamApi;
+	@Resource
+	private DasIamApi dasIamApi;
 
 	public ProjectServiceImpl(ProjectMapper projectMapper, DasIamApi iamApi, TaskService taskService) {
 		this.projectMapper = projectMapper;
@@ -54,9 +61,11 @@ public class ProjectServiceImpl implements ProjectService {
 			param.put("offset", offset);
 		}
 		List<ProjectInfo> projectList = projectMapper.getProjectByCondition(param);
+		Integer count = projectMapper.getProjectCountByCondition(param);
+		Map<String, Object> resultMap = Map.of("projectList", projectList, "count", count);
 		result.setCode(200);
 		result.setMsg("查询成功");
-		result.setData(projectList);
+		result.setData(resultMap);
 		return result;
 	}
 
@@ -68,7 +77,9 @@ public class ProjectServiceImpl implements ProjectService {
 		projectInfo.setProjectId(projectId);
 		projectInfo.setProjectState(0);
 		projectInfo.setProjectProgress(0.00);
+		projectInfo.setIsArchived(0);
 		projectInfo.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+		projectInfo.setCreateName(getUserInfo(projectInfo.getCreateAccount()).getName());
 		if (projectMapper.insertProject(projectInfo) > 0) {
 			result.setCode(200);
 			result.setMsg("新增成功");
@@ -76,13 +87,48 @@ public class ProjectServiceImpl implements ProjectService {
 		return result;
 	}
 
+	public User getUserInfo(String userAccount) {
+		ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
+		if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+			throw new RuntimeException("获取用户信息失败");
+		}
+		String body = responseEntity.getBody();
+		JSONObject jsonObject = JSONObject.parseObject(body);
+		JSONObject dataObject = jsonObject.getJSONObject("data");
+		return JSONObject.toJavaObject(dataObject, User.class);
+	}
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public Result updateProject(ProjectInfo projectInfo) {
 		Result result = new Result(500, "更新失败", null);
+		String projectId = projectInfo.getProjectId();
+		Integer isArchived = projectMapper.getProjectByCondition(Map.of("projectId", projectId)).get(0).getIsArchived();
+		if (isArchived == 1) {
+			result.setCode(200);
+			result.setMsg("不能修改已归档项目");
+			return result;
+		}
 		if (projectMapper.updateProject(projectInfo) > 0) {
 			result.setCode(200);
 			result.setMsg("更新成功");
+		}
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public Result archiveProject(String projectId) {
+		Result result = new Result(500, "归档失败", null);
+		Integer isArchived = projectMapper.getProjectByCondition(Map.of("projectId", projectId)).get(0).getIsArchived();
+		if (isArchived == 1) {
+			result.setCode(200);
+			result.setMsg("不能删除已归档项目");
+			return result;
+		}
+		if (projectMapper.archiveProject(projectId) > 0) {
+			result.setCode(200);
+			result.setMsg("归档成功");
 		}
 		return result;
 	}

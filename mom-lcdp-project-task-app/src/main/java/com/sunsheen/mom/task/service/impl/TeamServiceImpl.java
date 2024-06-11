@@ -1,7 +1,9 @@
 package com.sunsheen.mom.task.service.impl;
 
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.sunsheen.jfids.das.spring.iam.client.model.PermissionGroup;
 import com.sunsheen.jfids.das.spring.iam.client.model.Role;
 import com.sunsheen.jfids.das.spring.iam.client.model.User;
@@ -13,6 +15,7 @@ import jakarta.annotation.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -117,6 +120,40 @@ public class TeamServiceImpl implements TeamService {
         List<PermissionGroup> permissionGroupList = JSONUtil.toList(resData1.getOrDefault("data", new ArrayList<>()).toString(), PermissionGroup.class);
         result.setData(permissionGroupList);
         result.setMsg("查询成功");
+        result.setCode(200);
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result addProjectMembers(Map<String, Object> paramMap) {
+        Result result = new Result(500, "添加成员失败", null);
+        String projectId = (String) paramMap.get("projectId");
+        List<String> userAccountList = (List<String>) paramMap.get("userAccountList");
+        if (CollectionUtils.isEmpty(userAccountList)) {
+            throw new RuntimeException("请选择成员");
+        }
+        for (String userAccount : userAccountList) {
+            String id = IdUtil.getSnowflakeNextIdStr();
+            int i = teamMapper.addProjectMember(id, projectId, userAccount);
+            if (i <= 0) {
+                throw new RuntimeException("添加成员失败");
+            }
+        }
+        result.setMsg("添加成员成功");
+        result.setCode(200);
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result deleteProjectMemberById(String id) {
+        Result result = new Result(500, "删除成员失败", null);
+        int i = teamMapper.deleteProjectMemberById(id);
+        if (i <= 0) {
+            throw new RuntimeException("删除成员失败");
+        }
+        result.setMsg("删除成员成功");
         result.setCode(200);
         return result;
     }

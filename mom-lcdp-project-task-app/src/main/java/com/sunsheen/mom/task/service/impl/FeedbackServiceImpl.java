@@ -73,6 +73,8 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedbackInfo.setFeedbackId(id);
         feedbackInfo.setFeedbackState(0);
         feedbackInfo.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        feedbackInfo.setChargeName(getUserInfo(feedbackInfo.getChargeAccount()).getName());
+        feedbackInfo.setCreateName(getUserInfo(feedbackInfo.getCreateAccount()).getName());
         if (relatedTableName != null && relatedId != null) {
             if (feedbackMapper.insertFeedback(feedbackInfo) > 0) {
                 Map<String, Object> paramRelate = new HashMap<>();
@@ -87,14 +89,7 @@ public class FeedbackServiceImpl implements FeedbackService {
                 }
                 // 新增活动信息
                 String createAccount = feedbackInfo.getCreateAccount();
-                ResponseEntity<String> userEntity = dasIamApi.getUser(createAccount, "");
-                if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-                    throw new RuntimeException("获取用户信息失败");
-                }
-                String body = userEntity.getBody();
-                JSONObject jsonObject = JSONObject.parseObject(body);
-                JSONObject dataObject = jsonObject.getJSONObject("data");
-                User createUser = JSONObject.toJavaObject(dataObject, User.class);
+                User createUser = getUserInfo(createAccount);
                 EventInfo eventInfo = new EventInfo();
                 eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
                 eventInfo.setEventType("新增");
@@ -113,20 +108,24 @@ public class FeedbackServiceImpl implements FeedbackService {
         return result;
     }
 
+    public User getUserInfo(String userAccount) {
+        ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
+        if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+            throw new RuntimeException("获取用户信息失败");
+        }
+        String body = responseEntity.getBody();
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        return JSONObject.toJavaObject(dataObject, User.class);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result updateFeedback(FeedbackInfo feedbackInfo) {
         Result result = new Result(500, "更新失败", null);
         // 新增活动信息
         String updateAccount = feedbackInfo.getUpdateAccount();
-        ResponseEntity<String> userEntity = dasIamApi.getUser(updateAccount, "");
-        if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-            throw new RuntimeException("获取用户信息失败");
-        }
-        String body = userEntity.getBody();
-        JSONObject jsonObject = JSONObject.parseObject(body);
-        JSONObject dataObject = jsonObject.getJSONObject("data");
-        User updateUser = JSONObject.toJavaObject(dataObject, User.class);
+        User updateUser = getUserInfo(updateAccount);
         String updateName = updateUser.getName();
         List<FeedbackInfo> feedbackList = feedbackMapper.getFeedbackByCondition(Map.of("feedbackId", feedbackInfo.getFeedbackId()));
         FeedbackInfo feedback = feedbackList.get(0);
@@ -194,6 +193,7 @@ public class FeedbackServiceImpl implements FeedbackService {
             eventMapper.addEvent(eventInfo);
         }
         // 更新反馈
+        feedbackInfo.setChargeName(getUserInfo(feedbackInfo.getChargeAccount()).getName());
         if (feedbackMapper.updateFeedback(feedbackInfo) > 0) {
             result.setCode(200);
             result.setMsg("更新成功");

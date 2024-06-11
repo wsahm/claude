@@ -25,5 +25,8 @@ public class TaskInfo {
     private String taskStartTime;
     private String createAccount;
     private String taskParentId;
+    private String createName;
+    private String taskAssignerName;
+    private String taskExecName;
     private final TableNameEnum tableName = TableNameEnum.TASK;
 }

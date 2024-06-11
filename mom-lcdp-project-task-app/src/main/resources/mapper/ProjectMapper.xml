@@ -7,7 +7,7 @@
             <if test="projectId != null and projectId != ''">
                 and project_id = #{projectId}
             </if>
-            <if test="projectName != null and projectName != ''">
+            <if test="projectName != null">
                 and project_name like concat('%', #{projectName}, '%')
             </if>
             <if test="pageSize != null and pageSize != ''">
@@ -15,12 +15,24 @@
             </if>
         </where>
     </select>
+    <select id="getProjectCountByCondition" parameterType="java.util.Map" resultType="java.lang.Integer">
+        select count(*) from portal_project_mgr
+        <where>
+            <if test="projectId != null and projectId != ''">
+                and project_id = #{projectId}
+            </if>
+            <if test="projectName != null">
+                and project_name like concat('%', #{projectName}, '%')
+            </if>
+        </where>
+    </select>
     <insert id="insertProject" parameterType="com.sunsheen.mom.task.pojo.entity.ProjectInfo">
         insert into portal_project_mgr
         (project_id, project_name, project_code, project_desc, project_img, project_state, project_progress, is_public,
-         plan_starttime, plan_endtime, create_account, create_time)
+         is_archived, plan_starttime, plan_endtime, create_account, create_time, create_name)
         values (#{projectId}, #{projectName}, #{projectCode}, #{projectDesc}, #{projectImg}, #{projectState},
-                #{projectProgress}, #{isPublic}, #{planStarttime}, #{planEndtime}, #{createAccount}, #{createTime})
+                #{projectProgress}, #{isPublic}, #{isArchived}, #{planStarttime}, #{planEndtime}, #{createAccount},
+                #{createTime}, #{createName})
     </insert>
     <update id="updateProject" parameterType="com.sunsheen.mom.task.pojo.entity.ProjectInfo">
         update portal_project_mgr
@@ -32,6 +44,11 @@
             is_public        = #{isPublic},
             plan_starttime   = #{planStarttime},
             plan_endtime     = #{planEndtime}
+        where project_id = #{projectId}
+    </update>
+    <update id="archiveProject" parameterType="java.lang.String">
+        update portal_project_mgr
+        set is_archived = 1
         where project_id = #{projectId}
     </update>
     <delete id="deleteProjectById" parameterType="java.lang.String">
