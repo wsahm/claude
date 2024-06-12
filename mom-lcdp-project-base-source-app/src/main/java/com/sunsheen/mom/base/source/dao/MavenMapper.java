@@ -11,4 +11,8 @@ public interface MavenMapper {
     int add(Maven maven);
 
     List<Maven> findAll();
+
+    int modify(Maven maven);
+
+    int deleteById(String id);
 }

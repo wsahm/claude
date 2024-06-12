@@ -15,4 +15,6 @@ public class MavenDto {
     private String artifactId;
 
     private String version;
+
+    private String description;
 }

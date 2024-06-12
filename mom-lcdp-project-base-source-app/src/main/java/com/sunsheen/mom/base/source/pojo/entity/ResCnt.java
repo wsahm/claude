@@ -14,4 +14,6 @@ public class ResCnt {
     private int busLogicCompCnt;
     private int servCompCnt;
     private int devCodeCnt;
+    private int npmCnt;
+    private int mavenCnt;
 }

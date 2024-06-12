@@ -40,4 +40,31 @@ public class MavenService {
         Result result = new Result();
         return result.setOk(mavens);
     }
+    public Result modify(Maven maven) {
+//        Maven maven = BeanUtil.copyProperties(mavenDto, Maven.class);
+        System.out.println(maven);
+        long dateTime = new Date().getTime();
+        maven.setUpdateTime(dateTime);
+        int i = mavenMapper.modify(maven);
+        Result result = new Result();
+        if (i > 0) {
+            return result.setOk(null);
+        }
+        return result.setErr(null);
+    }
+
+    public Result deleteById(String[] ids) {
+
+
+        Result result = new Result();
+        if(ids.length<=0){
+            return result.setErr(null);
+        }
+        for (String id : ids) {
+            int i = mavenMapper.deleteById(id);
+            if(i<0)return result.setErr(null);
+        }
+        return result.setOk(null);
+
+    }
 }

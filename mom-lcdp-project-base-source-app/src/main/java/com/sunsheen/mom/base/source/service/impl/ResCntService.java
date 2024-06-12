@@ -41,6 +41,8 @@ public class ResCntService {
         Future<Integer> busLogicCnt = executor.submit(() -> resCntMapper.getBusLogicCompCnt());
         Future<Integer> servCompCnt = executor.submit(() -> resCntMapper.getServCompCnt());
         Future<Integer> devCodeCnt = executor.submit(() -> resCntMapper.getDevCodeCnt());
+        Future<Integer> npmCnt = executor.submit(() -> resCntMapper.getNpmCnt());
+        Future<Integer> mavenCnt = executor.submit(() -> resCntMapper.getMavenCnt());
         ResCnt resCnt = new ResCnt();
         //域
         resCnt.setDomainCnt(domainCnt.get());
@@ -62,6 +64,10 @@ public class ResCntService {
         resCnt.setServCompCnt(servCompCnt.get());
         //代码库
         resCnt.setDevCodeCnt(devCodeCnt.get());
+        //npm仓库
+        resCnt.setNpmCnt(npmCnt.get());
+        //maven仓库
+        resCnt.setMavenCnt(mavenCnt.get());
         log.info("首页查询耗时：{}ms", System.currentTimeMillis() - start);
         return resCnt;
     }

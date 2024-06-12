@@ -93,4 +93,16 @@
         from
              mom_br_tb_dev_code
     </select>
+    <select id="getNpmCnt"  parameterType="java.lang.String" resultType="java.lang.Integer">
+        select
+            count(1)
+        from
+            npm
+    </select>
+    <select id="getMavenCnt"  parameterType="java.lang.String" resultType="java.lang.Integer">
+        select
+            count(1)
+        from
+            maven
+    </select>
 </mapper>

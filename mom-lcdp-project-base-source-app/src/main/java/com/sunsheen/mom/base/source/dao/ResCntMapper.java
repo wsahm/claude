@@ -81,4 +81,7 @@ public interface ResCntMapper {
      */
     int getDevCodeCnt();
 
+    int getNpmCnt();
+
+    int getMavenCnt();
 }
