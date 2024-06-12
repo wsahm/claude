@@ -150,7 +150,7 @@ public class ConvertUtil {
                         : "1.00");
         pageLogic.setLogiId(flowMetadata.getMeta().getCode() + "_" + pageLogic.getVersion());
         pageLogic.setLogiStorePath(flowMetadata.getMeta().getCode() + "/" + flowMetadata.getMeta().getCode()
-                + FileSuffixEnum.PAGE + FileEndEnum.INFO);
+                + FileSuffixEnum.PAGELOGIC + FileEndEnum.INFO);
         pageLogic.setCreatedBy(flowMetadata.getMeta().getCreator());
         if (flowMetadata.getMeta().getCreateTime() != 0) {
             pageLogic.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
