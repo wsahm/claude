@@ -47,5 +47,5 @@ public interface PageLogicMapper {
 
     void save(@Param("l") PageLogic logic);
 
-    List<PageLogic> getAllByIdIn(Collection<String> ids);
+    List<PageLogic> getAllByIdIn(@Param("ids") Collection<String> ids);
 }

@@ -466,7 +466,8 @@
 		a.creation_ip,
 		a.last_edit_by,
 		a.last_edit_date,
-		a.last_edit_ip
+		a.last_edit_ip,
+		a.flow_ids
 		from
 		mom_br_tb_comp_page a
 		where

@@ -176,7 +176,7 @@
         a.logi_name,
         a.logi_code,
         a.logi_desc,
-        a.logi_stor_path,
+        a.logi_stor_path logiStorePath,
         a.logi_info,
         a.version,
         a.version_desc,

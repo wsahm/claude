@@ -498,7 +498,7 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
      * @return 生成的压缩文件
      */
     public File downLoad(String id, String fileName) {
-        Path rootDirectory = createCacheDirectory();
+        Path rootDirectory = createCacheDirectory(fileName);
         CompPage page = compMapper.selectPageCompInfoById(id);
         Path pageFile = rootDirectory.resolve(page.getPageCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
         try (InputStream in = storageStrategy.getObject(BUCKET, page.getPagePath())) {
@@ -520,12 +520,12 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
                 }
             }
         }
-
-        return ZipUtil.zip(rootDirectory.toFile());
+        File file = ZipUtil.zip(rootDirectory.toFile());
+        return FileUtil.rename(file, "%s_v%s.zip".formatted(page.getPageCode(), page.getPageVersion()), true);
     }
 
-    private Path createCacheDirectory() {
-        Path cacheDirectory = Paths.get(tempDir, "场景下载压缩包" + System.currentTimeMillis());
+    private Path createCacheDirectory(String fileName) {
+        Path cacheDirectory = Paths.get(tempDir, "页面组件" + System.currentTimeMillis(), fileName);
         try {
             Files.createDirectories(cacheDirectory);
             return cacheDirectory;
