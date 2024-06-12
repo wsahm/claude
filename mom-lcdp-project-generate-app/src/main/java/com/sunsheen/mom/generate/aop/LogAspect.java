@@ -3,10 +3,19 @@
  */
 package com.sunsheen.mom.generate.aop;
 
-import java.lang.reflect.Method;
-import java.nio.file.Paths;
-import java.time.LocalDateTime;
-
+import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.json.JSONUtil;
+import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.generate.annotation.Log;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -19,20 +28,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
-import com.sunsheen.jfids.das.spring.registry.client.util.JWTHelper;
-import com.sunsheen.mom.generate.annotation.Log;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-
-import cn.hutool.core.date.DatePattern;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.json.JSONUtil;
-import jakarta.servlet.http.HttpServletRequest;
+import java.lang.reflect.Method;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
 
 /**
  * @author zhengfan
@@ -140,7 +138,7 @@ public class LogAspect {
             if (CharSequenceUtil.isNotEmpty(account)) {
                 return account;
             }
-            User user = JWTHelper.parse(request);
+            User user = JWTUtil.parse(request);
             if (user == null) {
                 return "未登录用户";
             }
