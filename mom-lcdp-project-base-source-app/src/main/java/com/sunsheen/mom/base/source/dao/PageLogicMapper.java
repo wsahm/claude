@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.util.Collection;
 import java.util.List;
 
 @Mapper
@@ -45,4 +46,6 @@ public interface PageLogicMapper {
 	String getMaxVersionByCode(@Param("code") String code);
 
     void save(@Param("l") PageLogic logic);
+
+    List<PageLogic> getAllByIdIn(Collection<String> ids);
 }

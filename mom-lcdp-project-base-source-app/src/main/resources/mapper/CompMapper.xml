@@ -2311,44 +2311,43 @@
 		</foreach>
 	</select>
 	<insert id="saveCompPage" parameterType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
-		insert into mom_br_tb_comp_page(
-		page_id,
-		page_name,
-		page_code,
-		page_view,
-		page_grid,
-		page_desc,
-		page_use,
-		page_demo,
-		page_path,
-		page_info,
-		page_version,
-		version_desc,
-		page_type,
-		created_by,
-		creation_date,
-		creation_ip,
-		last_edit_by,
-		last_edit_date,
-		last_edit_ip
-		)
-		values
-			(#{d.pageId},#{d.pageName},#{d.pageCode},#{d.pageView},#{d.pageGrid},#{d.pageDesc},#{d.pageUse},#{d.pageDemo}
-			,#{d.pagePath},#{d.pageInfo}, #{d.pageVersion},#{d.versionDesc},#{d.pageType},#{d.createdBy}
-			,#{d.createdAt},#{d.creationIp},#{d.updatedAt},#{d.lastEditDate},#{d.lastEditIp}
-			)
-		on duplicate key update page_name=values(page_name),
-								page_view=values(page_view),
-								page_grid=values(page_grid),
-								page_desc=values(page_desc),
-								page_use=values(page_use),
-								page_demo=values(page_demo),
-								page_info=values(page_info),
-								version_desc=values(version_desc),
-								page_type=values(page_type),
-								last_edit_by=values(last_edit_by),
-								last_edit_date=values(last_edit_date),
-								last_edit_ip=values(last_edit_ip)
+        insert into mom_br_tb_comp_page(page_id,
+                                        page_name,
+                                        page_code,
+                                        page_view,
+                                        page_grid,
+                                        page_desc,
+                                        page_use,
+                                        page_demo,
+                                        page_path,
+                                        page_info,
+                                        page_version,
+                                        version_desc,
+                                        page_type,
+                                        created_by,
+                                        creation_date,
+                                        creation_ip,
+                                        last_edit_by,
+                                        last_edit_date,
+                                        last_edit_ip,
+                                        flow_ids)
+        values (#{d.pageId}, #{d.pageName}, #{d.pageCode}, #{d.pageView},
+                #{d.pageGrid}, #{d.pageDesc}, #{d.pageUse}, #{d.pageDemo},
+                #{d.pagePath}, #{d.pageInfo}, #{d.pageVersion}, #{d.versionDesc}, #{d.pageType}, #{d.createdBy},
+                #{d.createdAt}, #{d.creationIp}, #{d.lastEditBy}, #{d.updatedAt}, #{d.lastEditIp}, #{d.flowIds})
+        on duplicate key update page_name=values(page_name),
+                                page_view=values(page_view),
+                                page_grid=values(page_grid),
+                                page_desc=values(page_desc),
+                                page_use=values(page_use),
+                                page_demo=values(page_demo),
+                                page_info=values(page_info),
+                                version_desc=values(version_desc),
+                                page_type=values(page_type),
+                                last_edit_by=values(last_edit_by),
+                                last_edit_date=values(last_edit_date),
+                                last_edit_ip=values(last_edit_ip),
+                                flow_ids=values(flow_ids)
     </insert>
 
 </mapper>
