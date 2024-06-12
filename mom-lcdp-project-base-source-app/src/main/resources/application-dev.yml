@@ -1,0 +1,113 @@
+server:
+  port: 18080
+  servlet:
+    context-path: /base-source
+application:
+  registry:
+    address: 172.18.130.105:9998
+    web-address: 172.18.130.105:8999
+    client:
+      enabled: false
+spring:
+  datasource:
+    username: root
+    password: 123456
+    url: jdbc:mysql://172.18.130.106:3316/base_source_dev?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 25
+      auto-commit: false
+      idle-timeout: 30000
+      pool-name: testHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+  servlet:
+    multipart:
+      max-file-size: 50000000
+      max-request-size: 50000000
+  rabbitmq:
+    host: 172.16.14.79
+    port: 5672
+    username: rabbitmq
+    password: Jufeng2010
+    virtual-host: /minioHost
+  mail:
+    host: smtp.qq.com
+    username: 2670650695@qq.com
+    password: fexwyvvmosmndjeh
+    protocol: smtp
+    port: 587
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+  data:
+    redis:
+      host: 172.18.130.106
+      port: 6379
+      password: redis@hearken
+
+logging:
+  level:
+    root: info
+    com:
+      sunsheen:
+        mom:
+          base:
+            source: debug
+
+mom:
+  base-path: E:/data
+  upload-path: ${mom.base-path}/workspace
+  gateway:
+    url: http://gateway.das.sunsheen.cn
+  iam:
+    url: http://iam.das.sunsheen.cn
+  #配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
+  tmp:
+    down-path: ${mom.base-path}/temp/downfile
+    analysis-path: ${mom.base-path}/temp/analysis
+  memory: disk #可选disk、minio
+  minio:
+    url: http://172.18.195.101:9000
+    access-key: minioadmin
+    secret-key: minioadmin
+    #bucketName: ggw
+
+mybatis:
+  #mapper配置文件
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null:
+    call-setters-on-nulls: true
+  typeHandlersPackage: com.sunsheen.mom.base.source.dao.handler
+
+#下面配置之后有时间进行删除
+token:
+  loginTokenTime: 3600000
+project:
+  workspace: D:/workspace/
+  imgtype: jpg,jpeg,png,gif
+  importTmp: D:/tmp/
+redis:
+  expireTime: 3600000
+page:
+  defaultPageIndex: 1
+  defaultPageSize: 9
+gitAdmin:
+  account: liuqiao
+  passwd: 100200
+verifyArgs: "{project: 'project_id,projectId', domain: 'domain_id,domainId',scene:'scene_id,scence_id,scenceId,sceneId'}"
+
+#websocket:
+#  prefix: websocket-openId-
+#  backmessage: websocket-backMessage-
+
+suffix:
+  config: .config
+  page: .json
+  logic: .json
+  flow: .json
