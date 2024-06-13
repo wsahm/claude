@@ -12,8 +12,10 @@ public class ProjectInfo {
     private Integer projectState;
     private Double projectProgress;
     private Integer isPublic;
+    private Integer isArchived;
     private String planStarttime;
     private String planEndtime;
     private String createAccount;
     private String createTime;
+    private String createName;
 }

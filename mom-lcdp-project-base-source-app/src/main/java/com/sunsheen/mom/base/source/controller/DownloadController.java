@@ -79,7 +79,7 @@ public class DownloadController {
 			}
 			if (ResLibType.SCENE.toString().equals(resType) || ResLibType.PAGE_COMP.toString().equals(resType)
 					|| ResLibType.SCENE_UNIT.toString().equals(resType)) {
-				ComponentStrategy downloadStrategy = SpringContextUtil.getBean(resType, ComponentStrategy.class);
+				ComponentStrategy<?> downloadStrategy = SpringContextUtil.getBean(resType, ComponentStrategy.class);
 				File file = downloadStrategy.downLoad(id, fileName);
 				fileName = file.getName().replace(".zip", ".hpk");
 				FileInputStream fis = new FileInputStream(file);

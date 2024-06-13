@@ -6,4 +6,14 @@
         from portal_project_user
         where project_id = #{projectId}
     </select>
+    <insert id="addProjectMember" parameterType="java.lang.String">
+        insert into portal_project_user
+        (id, project_id, user_account)
+        values
+        (#{id}, #{projectId}, #{userAccount})
+    </insert>
+    <delete id="deleteProjectMemberById" parameterType="java.lang.String">
+        delete from portal_project_user
+        where id = #{id}
+    </delete>
 </mapper>

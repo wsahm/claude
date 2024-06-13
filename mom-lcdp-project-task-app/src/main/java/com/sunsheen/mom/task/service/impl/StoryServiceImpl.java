@@ -108,14 +108,7 @@ public class StoryServiceImpl implements StoryService {
         }
         // 根据account获取name、avatar
         String manageAccount = epicMap.get("manageAccount").toString();
-        ResponseEntity<String> userEntity = dasIamApi.getUser(manageAccount, "");
-        if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-            throw new RuntimeException("获取用户信息失败");
-        }
-        String body = userEntity.getBody();
-        JSONObject jsonObject = JSONObject.parseObject(body);
-        JSONObject dataObject = jsonObject.getJSONObject("data");
-        User manageUser = JSONObject.toJavaObject(dataObject, User.class);
+        User manageUser = getUserInfo(manageAccount);
         epicMap.put("managerName", manageUser.getName());
         epicMap.put("managerPic", manageUser.getAvatar());
         epicMap.remove("manageAccount");
@@ -186,17 +179,12 @@ public class StoryServiceImpl implements StoryService {
         storyInfo.setStoryState(0);
         storyInfo.setStoryProgress(0.00);
         storyInfo.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        storyInfo.setChargeName(getUserInfo(storyInfo.getChargeAccount()).getName());
+        storyInfo.setCreateName(getUserInfo(storyInfo.getCreateAccount()).getName());
         if (storyMapper.insertStory(storyInfo) > 0) {
             // 新增活动信息
             String createAccount = storyInfo.getCreateAccount();
-            ResponseEntity<String> userEntity = dasIamApi.getUser(createAccount, "");
-            if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-                throw new RuntimeException("获取用户信息失败");
-            }
-            String body = userEntity.getBody();
-            JSONObject jsonObject = JSONObject.parseObject(body);
-            JSONObject dataObject = jsonObject.getJSONObject("data");
-            User createUser = JSONObject.toJavaObject(dataObject, User.class);
+            User createUser = getUserInfo(createAccount);
             EventInfo eventInfo = new EventInfo();
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             eventInfo.setEventType("新增");
@@ -212,20 +200,24 @@ public class StoryServiceImpl implements StoryService {
         return result;
     }
 
+    public User getUserInfo(String userAccount) {
+        ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
+        if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
+            throw new RuntimeException("获取用户信息失败");
+        }
+        String body = responseEntity.getBody();
+        JSONObject jsonObject = JSONObject.parseObject(body);
+        JSONObject dataObject = jsonObject.getJSONObject("data");
+        return JSONObject.toJavaObject(dataObject, User.class);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result updateStory(StoryInfo storyInfo) {
         Result result = new Result(500, "更新失败", null);
         // 新增活动信息
         String updateAccount = storyInfo.getUpdateAccount();
-        ResponseEntity<String> userEntity = dasIamApi.getUser(updateAccount, "");
-        if (userEntity.getStatusCode().value() != HttpStatus.OK.value()) {
-            throw new RuntimeException("获取用户信息失败");
-        }
-        String body = userEntity.getBody();
-        JSONObject jsonObject = JSONObject.parseObject(body);
-        JSONObject dataObject = jsonObject.getJSONObject("data");
-        User updateUser = JSONObject.toJavaObject(dataObject, User.class);
+        User updateUser = getUserInfo(updateAccount);
         String updateName = updateUser.getName();
         List<StoryInfo> storyList = storyMapper.getStoryByCondition(Map.of("storyId", storyInfo.getStoryId()));
         StoryInfo story = storyList.get(0);
@@ -282,14 +274,7 @@ public class StoryServiceImpl implements StoryService {
         if (!story.getChargeAccount().equals(storyInfo.getChargeAccount())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             String chargeAccount = storyInfo.getChargeAccount();
-            ResponseEntity<String> userEntity2 = dasIamApi.getUser(chargeAccount, "");
-            if (userEntity2.getStatusCode().value() != HttpStatus.OK.value()) {
-                throw new RuntimeException("获取用户信息失败");
-            }
-            String body2 = userEntity2.getBody();
-            JSONObject jsonObject2 = JSONObject.parseObject(body2);
-            JSONObject dataObject2 = jsonObject2.getJSONObject("data");
-            User chargeUser = JSONObject.toJavaObject(dataObject2, User.class);
+            User chargeUser = getUserInfo(chargeAccount);
             String chargeName = chargeUser.getName();
             eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的负责人为：" + chargeName);
             eventMapper.addEvent(eventInfo);
@@ -305,6 +290,7 @@ public class StoryServiceImpl implements StoryService {
             eventMapper.addEvent(eventInfo);
         }
         // 更新故事
+        storyInfo.setChargeName(getUserInfo(storyInfo.getChargeAccount()).getName());
         if (storyMapper.updateStory(storyInfo) > 0) {
             result.setCode(200);
             result.setMsg("更新成功");

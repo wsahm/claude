@@ -19,4 +19,6 @@ public class FeedbackInfo {
     private String createTime;
     private String projectId;
     private String updateAccount;
+    private String chargeName;
+    private String createName;
 }

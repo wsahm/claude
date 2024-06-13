@@ -5,17 +5,21 @@ package com.sunsheen.mom.base.source.strategy.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
+import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.dao.CompMapper;
+import com.sunsheen.mom.base.source.dao.PageLogicMapper;
 import com.sunsheen.mom.base.source.interceptor.UserContext;
+import com.sunsheen.mom.base.source.pojo.PageLogic;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
 import com.sunsheen.mom.base.source.pojo.entity.CompType;
 import com.sunsheen.mom.base.source.pojo.entity.Conflict;
@@ -27,16 +31,23 @@ import com.sunsheen.mom.base.source.pojo.metadata.PageCompViewTool;
 import com.sunsheen.mom.base.source.strategy.ComponentStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ConvertUtil;
+import com.sunsheen.mom.common.constants.PrefixConstants;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.TransactionalException;
 import io.micrometer.common.util.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
@@ -56,8 +67,11 @@ import static com.sunsheen.mom.base.source.interceptor.UserContext.UNKNOWN_USER;
 @Slf4j
 public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
     private static final String BUCKET = BucketLibType.PAGECOMP_BUCKET.toString();
+    @Value("${mom.tmp.down-path}")
+    private String tempDir;
     private final CompMapper compMapper;
     private final StorageStrategy storageStrategy;
+    private final PageLogicMapper pageLogicMapper;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -113,6 +127,16 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
         compPage.setCreationDate(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
         compPage.setCreationIp(UserContext.currentIP().getHostAddress());
 
+        List<String> flows = new ArrayList<>();
+        // 页面组件的依赖关系，和当前压缩包内所有页面逻辑流存在依赖关系
+        for (String code : codeVersionMapping.keySet()) {
+            if (code.startsWith(PrefixConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                String flowVersion = codeVersionMapping.get(code);
+                String flowId = code + "_" + flowVersion;
+                flows.add(flowId);
+            }
+        }
+        compPage.setFlowIds(flows);
         // 更新审计信息
         String ip = UserContext.currentIP().getHostAddress();
         String userId = UserContext.currentUser().orElse(UNKNOWN_USER).getUserid();
@@ -466,4 +490,49 @@ public class PageCompStrategyImpl implements ComponentStrategy<CompPage> {
 //        }
     }
 
+    /**
+     * 下载页面组件
+     *
+     * @param id       页面组件Id
+     * @param fileName 文件名
+     * @return 生成的压缩文件
+     */
+    public File downLoad(String id, String fileName) {
+        Path rootDirectory = createCacheDirectory(fileName);
+        CompPage page = compMapper.selectPageCompInfoById(id);
+        Path pageFile = rootDirectory.resolve(page.getPageCode() + FileSuffixEnum.COMPONENT_PAGE + FileEndEnum.INFO);
+        try (InputStream in = storageStrategy.getObject(BUCKET, page.getPagePath())) {
+            FileUtil.writeFromStream(in, pageFile.toFile());
+        } catch (IOException e) {
+            log.error("页面组件[{}] 写入错误！", page.getPageId(), e);
+            throw new BusinessException(e);
+        }
+        List<String> flowIds = page.getFlowIds();
+        if (flowIds != null && !flowIds.isEmpty()) {
+            List<PageLogic> flows = pageLogicMapper.getAllByIdIn(flowIds);
+            for (PageLogic flow : flows) {
+                Path flowFile = rootDirectory.resolve(flow.getLogiCode() + FileSuffixEnum.PAGELOGIC + FileEndEnum.INFO);
+                try (InputStream in = storageStrategy.getObject(BucketLibType.PAGELOGIC_BUCKET.toString(), flow.getLogiStorePath())) {
+                    FileUtil.writeFromStream(in, flowFile.toFile());
+                } catch (IOException e) {
+                    log.error("页面逻辑流[{}] 写入错误！", flow.getLogiId(), e);
+                    throw new BusinessException(e);
+                }
+            }
+        }
+        File file = ZipUtil.zip(rootDirectory.toFile());
+        return FileUtil.rename(file, "%s_v%s.zip".formatted(page.getPageCode(), page.getPageVersion()), true);
+    }
+
+    private Path createCacheDirectory(String fileName) {
+        Path cacheDirectory = Paths.get(tempDir, "页面组件" + System.currentTimeMillis(), fileName);
+        try {
+            Files.createDirectories(cacheDirectory);
+            return cacheDirectory;
+        } catch (IOException e) {
+            log.error("临时文件夹创建失败:", e);
+            throw new IllegalStateException("临时文件夹创建失败:", e);
+        }
+
+    }
 }

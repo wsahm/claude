@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.TypeFactory;
-import com.sunsheen.mom.base.source.ddd.page.PageId;
 import org.apache.ibatis.type.JdbcType;
 import org.apache.ibatis.type.MappedJdbcTypes;
 import org.apache.ibatis.type.MappedTypes;
@@ -33,27 +32,25 @@ public class ListStringTypeHandler implements TypeHandler<List<String>> {
 
     @Override
     public List<String> getResult(ResultSet rs, String columnName) throws SQLException {
-        try {
-            String str = rs.getString(columnName);
-            return mapper.readValue(str, LIST_STRING);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
+        return convert(rs.getString(columnName));
     }
 
     @Override
     public List<String> getResult(ResultSet rs, int columnIndex) throws SQLException {
-        try {
-            return mapper.readValue(rs.getString(columnIndex), LIST_STRING);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
+        return convert(rs.getString(columnIndex));
     }
 
     @Override
     public List<String> getResult(CallableStatement cs, int columnIndex) throws SQLException {
+        return convert(cs.getString(columnIndex));
+    }
+
+    protected List<String> convert(String string) {
+        if (string == null) {
+            return null;
+        }
         try {
-            return mapper.readValue(cs.getString(columnIndex), LIST_STRING);
+            return mapper.readValue(string, LIST_STRING);
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }

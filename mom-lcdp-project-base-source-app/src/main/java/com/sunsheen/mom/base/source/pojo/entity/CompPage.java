@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.pojo.entity;
 import lombok.Data;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 @Data
@@ -44,6 +45,8 @@ public class CompPage {
 
     protected Instant createdAt;
     protected Instant updatedAt;
+
+    protected List<String> flowIds;
 
     @Override
     public boolean equals(Object obj) {

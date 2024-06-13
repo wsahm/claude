@@ -15,6 +15,8 @@ public interface ProjectService {
 	Result insertProject(ProjectInfo projectInfo);
 	// 更新项目
 	Result updateProject(ProjectInfo projectInfo);
+	// 归档项目
+	Result archiveProject(String projectId);
 	// 删除项目
 	Result deleteProjectById(String projectId);
 
