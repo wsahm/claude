@@ -3,7 +3,7 @@ package com.sunsheen.mom.base.source.controller;
 import com.sunsheen.mom.base.source.dao.CompMapper;
 import com.sunsheen.mom.base.source.dao.PageLogicMapper;
 import com.sunsheen.mom.base.source.pojo.PageLogic;
-import com.sunsheen.mom.base.source.pojo.dto.PageFlowComponentDTO;
+import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
 import com.sunsheen.mom.base.source.pojo.entity.CompPage;
 import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
