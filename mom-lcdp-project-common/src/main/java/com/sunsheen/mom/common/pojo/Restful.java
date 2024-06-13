@@ -45,9 +45,32 @@ public class Restful<T> {
      * 数据
      */
     private T data;
-    
+
     public boolean isSuccess() {
-    	return code == CODE_OK;
+        return code == CODE_OK;
+    }
+
+    public static <T> Restful<T> ok(String message) {
+        return ok(message, null);
+    }
+
+    public static <T> Restful<T> ok(String message, T data) {
+        Restful<T> restful = new Restful<>();
+        restful.setMsg(message);
+        restful.setData(data);
+        return restful;
+    }
+
+    public static <T> Restful<T> okWithData(T data) {
+        return ok("操作成功", data);
+    }
+
+    public static <T> Restful<T> error(String msg, T data) {
+        Restful<T> restful = new Restful<>();
+        restful.setCode(CODE_ERROR);
+        restful.setMsg(msg);
+        restful.setData(data);
+        return restful;
     }
 
 }

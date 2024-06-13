@@ -2351,5 +2351,30 @@
 								last_edit_ip=values(last_edit_ip),
 								flow_ids=values(flow_ids)
 	</insert>
+	<select id="getAllCompPage" resultType="com.sunsheen.mom.base.source.pojo.entity.CompPage">
+		select
+			a.page_id,
+			a.page_type,
+			a.page_name,
+			a.page_code,
+			a.page_view,
+			a.page_grid,
+			a.page_desc,
+			a.page_use,
+			a.page_demo,
+			a.page_path,
+			a.page_info,
+			a.page_version,
+			a.version_desc,
+			a.created_by,
+			a.creation_date,
+			a.creation_ip,
+			a.last_edit_by,
+			a.last_edit_date,
+			a.last_edit_ip,
+			a.flow_ids
+		from
+			mom_br_tb_comp_page a
+	</select>
 
 </mapper>
