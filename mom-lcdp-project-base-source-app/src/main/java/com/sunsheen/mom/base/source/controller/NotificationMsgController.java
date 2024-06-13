@@ -1,7 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.annotation.UserLoginToken;
-import com.sunsheen.mom.base.source.config.CommonParameterConfig;
 import com.sunsheen.mom.base.source.pojo.Result;
 import com.sunsheen.mom.base.source.service.impl.NotificationMsgService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,8 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotificationMsgController {
     @Autowired
     private NotificationMsgService notificationMsgService;
-    @Autowired
-    private CommonParameterConfig commonParameterConfig;
 
     /**
      * @return com.sunsheen.cn.mombr.common.util.Result || created at 2023/7/13 17:28

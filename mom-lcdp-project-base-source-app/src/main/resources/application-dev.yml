@@ -5,7 +5,6 @@ server:
 application:
   registry:
     address: 172.18.130.105:9998
-    web-address: 172.18.130.105:8999
     client:
       enabled: false
 spring:
@@ -88,26 +87,5 @@ mybatis:
 #下面配置之后有时间进行删除
 token:
   loginTokenTime: 3600000
-project:
-  workspace: D:/workspace/
-  imgtype: jpg,jpeg,png,gif
-  importTmp: D:/tmp/
 redis:
   expireTime: 3600000
-page:
-  defaultPageIndex: 1
-  defaultPageSize: 9
-gitAdmin:
-  account: liuqiao
-  passwd: 100200
-verifyArgs: "{project: 'project_id,projectId', domain: 'domain_id,domainId',scene:'scene_id,scence_id,scenceId,sceneId'}"
-
-#websocket:
-#  prefix: websocket-openId-
-#  backmessage: websocket-backMessage-
-
-suffix:
-  config: .config
-  page: .json
-  logic: .json
-  flow: .json
