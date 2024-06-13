@@ -19,11 +19,7 @@ public interface BaseSourceService {
 
     Restful getMaven();
 
-	/**
-	 * @param condition
-	 * @param typeCode
-	 * @param isAll
-	 * @return
-	 */
-	Restful treeFromScene(String condition, String typeCode, boolean isAll);
+    Restful treeFromScene(String condition, String typeCode, boolean isAll);
+
+    Restful pageFlowList();
 }

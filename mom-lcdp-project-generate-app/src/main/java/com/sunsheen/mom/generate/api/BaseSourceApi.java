@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.api;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
 import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
@@ -53,4 +55,6 @@ public interface BaseSourceApi {
     @PostMapping(value = "/api/libTdl/uploadLibTdl", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<BaseSourceResponse> uploadLibTdl(LibTdlUploadDto libTdlUploadDto);
 
+    @GetMapping(value = "/page-flow/flow-list", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Restful<List<PageFlowComponentDTO>>> flowList();
 }

@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
 import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
@@ -31,7 +32,7 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful treeFromDomain(String condition, String fromScene, String domainType) {
-        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> response = baseSourceApi.treeFromDomain(condition, fromScene, domainType,"true");
+        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> response = baseSourceApi.treeFromDomain(condition, fromScene, domainType, "true");
         BaseSourceResponse<List<DomainTreeDto>> domainTreeDto = response.getBody();
         return Restful.builder().msg(domainTreeDto.getMsg()).data(domainTreeDto.getData()).build();
     }
@@ -105,13 +106,19 @@ public class BaseSourceServiceImpl implements BaseSourceService {
         return Restful.builder().msg("获取坐标信息成功!").data(list).build();
     }
 
-	@Override
-	public Restful treeFromScene(String condition, String typeCode, boolean isAll) {
-		SceneTreeConditionDto sceneTreeConditionDto = new SceneTreeConditionDto();
-		sceneTreeConditionDto.setCondition(condition);
-		sceneTreeConditionDto.setTypeCode(typeCode);
-		sceneTreeConditionDto.setFromScene(isAll);
-		ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> result = baseSourceApi.treeFromScene(sceneTreeConditionDto);
-		return Restful.builder().msg("获取场景信息成功!").data(Optional.ofNullable(result.getBody().getData()).orElse(new ArrayList<>())).build();
-	}
+    @Override
+    public Restful treeFromScene(String condition, String typeCode, boolean isAll) {
+        SceneTreeConditionDto sceneTreeConditionDto = new SceneTreeConditionDto();
+        sceneTreeConditionDto.setCondition(condition);
+        sceneTreeConditionDto.setTypeCode(typeCode);
+        sceneTreeConditionDto.setFromScene(isAll);
+        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> result = baseSourceApi.treeFromScene(sceneTreeConditionDto);
+        return Restful.builder().msg("获取场景信息成功!").data(Optional.ofNullable(result.getBody().getData()).orElse(new ArrayList<>())).build();
+    }
+
+    @Override
+    public Restful pageFlowList() {
+        ResponseEntity<Restful<List<PageFlowComponentDTO>>> response = baseSourceApi.flowList();
+        return response.getBody();
+    }
 }

@@ -24,21 +24,16 @@ public class BaseSourceController {
 
     @Operation(summary = "获取基础资源信息")
     @GetMapping("domain/tree")
-    public Restful treeFromDomain(@RequestParam(value = "condition", required = false) String condition,
-                                  @RequestParam(value = "fromScene", required = false) String fromScene,
-                                  @RequestParam(value = "domainType", required = false) String domainType,
-                                  @RequestParam(value = "isAll", required = false) boolean isAll) {
+    public Restful treeFromDomain(@RequestParam(value = "condition", required = false) String condition, @RequestParam(value = "fromScene", required = false) String fromScene, @RequestParam(value = "domainType", required = false) String domainType, @RequestParam(value = "isAll", required = false) boolean isAll) {
         return baseSourceService.treeFromDomain(condition, fromScene, domainType);
     }
-    
+
     @Operation(summary = "获取场景信息")
     @GetMapping("scene/tree")
-    public Restful treeFromScene(@RequestParam(value = "condition", required = false) String condition,
-                                  @RequestParam(value = "typeCode", required = false) String typeCode,
-                                  @RequestParam(value = "fromScene", required = false) boolean fromScene) {
+    public Restful treeFromScene(@RequestParam(value = "condition", required = false) String condition, @RequestParam(value = "typeCode", required = false) String typeCode, @RequestParam(value = "fromScene", required = false) boolean fromScene) {
         return baseSourceService.treeFromScene(condition, typeCode, fromScene);
     }
-    
+
 
     @Operation(summary = "获取对象库数据")
     @GetMapping("object")
@@ -68,5 +63,11 @@ public class BaseSourceController {
     @GetMapping("maven")
     public Restful getMaven() {
         return baseSourceService.getMaven();
+    }
+
+    @Operation(summary = "获取业务构件中的页面逻辑流")
+    @GetMapping("page-flow-list")
+    public Restful pageFlowList() {
+        return baseSourceService.pageFlowList();
     }
 }
