@@ -1,0 +1,87 @@
+[
+  {
+    "id": "8d599cc6a4754ad18f19ef2aa4a5707e",
+    "permission_group_id": "6307bfc6e2124443bd3a670b55bc7637",
+    "role_id": "1"
+  },
+  {
+    "id": "e5c2e0b60b884acca7dbd87eb40da1bd",
+    "permission_group_id": "3a54b2a4ffc94dd6943487e662e7c69d",
+    "role_id": "1"
+  },
+  {
+    "id": "9b5dd0e2cbbc45be82e840bf947cf1bc",
+    "permission_group_id": "b44a721766654abaac00f6457eb2a493",
+    "role_id": "1"
+  },
+  {
+    "id": "ad946b0bd9ed496c8d0810eecb869aaf",
+    "permission_group_id": "be9a807ece9d4eeb8aab358a70a1e009",
+    "role_id": "1"
+  },
+  {
+    "id": "9a997900d75444eb900a56e803de96f9",
+    "permission_group_id": "43e5f6c7a5914c8f9d1b45da239e5d14",
+    "role_id": "1"
+  },
+  {
+    "id": "f5371b50ea1741c7a31baf40ca8d8a86",
+    "permission_group_id": "435f9f564bad4855a5e50b380668a7a8",
+    "role_id": "1"
+  },
+  {
+    "id": "6ce6336781b8455d961bb099a8344fde",
+    "permission_group_id": "0ed5ec39352b4f9b9acb077ba8f0ca56",
+    "role_id": "1"
+  },
+  {
+    "id": "797998ff4e804c06952bff74b2381b9a",
+    "permission_group_id": "16d0652be778458b854ad2d269ba6680",
+    "role_id": "1"
+  },
+  {
+    "id": "f0d78143abb04d638bc8e82f486673bb",
+    "permission_group_id": "21d5afdd32114ea09fb677751ce884b0",
+    "role_id": "1"
+  },
+  {
+    "id": "33dda201e3494b0cb2916c2b2c5e5474",
+    "permission_group_id": "e6af8f18907e48a78d75e7b16caed4e4",
+    "role_id": "1"
+  },
+  {
+    "id": "8e0186adbb844548a68f1194abdf5268",
+    "permission_group_id": "e6992d37df6b4a2c9af9c53486debedc",
+    "role_id": "1"
+  },
+  {
+    "id": "2446126c1408486c941695743f2f75b7",
+    "permission_group_id": "8f747009f5664d459c8563ebd31b2394",
+    "role_id": "1"
+  },
+  {
+    "id": "82e1ab3614f546a1a9d686cfde775bfd",
+    "permission_group_id": "a5f8e348e7ad4b85bd95fcc3bb583646",
+    "role_id": "1"
+  },
+  {
+    "id": "4042ed51c7b3455a895023705641908a",
+    "permission_group_id": "2392a4584e3d47f1bceec26e2c363c5b",
+    "role_id": "1"
+  },
+  {
+    "id": "b32f2c41e1f14c36b71d7702c6e97c7a",
+    "permission_group_id": "d3f278cb59c54c0aa3b69d7b8cc9e524",
+    "role_id": "1"
+  },
+  {
+    "id": "a98598498fe5419d87c3787ce613b155",
+    "permission_group_id": "6b5c6f43423a461587c71ae4d2f5361d",
+    "role_id": "1"
+  },
+  {
+    "id": "92a898fd88534fc3924e6fcfb43cca5d",
+    "permission_group_id": "8d4ad228d968449a871a281de69a77a4",
+    "role_id": "1"
+  }
+]
