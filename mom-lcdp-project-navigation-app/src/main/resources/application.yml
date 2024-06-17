@@ -8,7 +8,7 @@ application:
     code: DAS-PORTAL-APP
     name: 统一门户应用
   registry:
-    address: 172.18.194.121:9999
+    address: 172.18.130.105:8999
     client:
       enabled: true
 #fegin客户端配置
@@ -16,6 +16,6 @@ mom:
   navigation:
     menu-list: registry-menu
   das-iam:
-    url: http://172.18.194.121:10000/das-iam
+    url: http://172.18.130.105:10000/das-iam
   project-manager:
-    url: http://172.18.194.121:10000/project-manager
+    url: http://172.18.130.105:10000/project-manager

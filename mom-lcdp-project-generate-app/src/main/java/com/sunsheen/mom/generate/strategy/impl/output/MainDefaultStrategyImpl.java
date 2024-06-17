@@ -71,7 +71,7 @@ public class MainDefaultStrategyImpl implements OutputCodeStrategy {
     }
 
     @Override
-    public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+    public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
         String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
 
         content = content.replace("iamIp=\"${gateway.das.sunsheen.cn}\"", "iamIp={`${window.gateway_ip}`}")

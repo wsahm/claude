@@ -24,7 +24,7 @@ import cn.hutool.json.JSONUtil;
 public class PackageJsonStrategyImpl implements OutputCodeStrategy {
 
 	@Override
-	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+	public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		String content = FileUtil.readUtf8String(file);
 		Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
 		Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies",

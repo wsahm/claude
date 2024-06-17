@@ -23,7 +23,7 @@ import cn.hutool.json.JSONUtil;
 public class BuildJsonConfigStrategyImpl implements OutputCodeStrategy {
 
 	@Override
-	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+	public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		String content = FileUtil.readUtf8String(file);
 		Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
 		contentMap.put("outputDir", "../../../target/classes/static");

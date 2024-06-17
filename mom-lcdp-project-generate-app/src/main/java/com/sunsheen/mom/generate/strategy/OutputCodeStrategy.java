@@ -30,7 +30,7 @@ public interface OutputCodeStrategy {
 			String projectName) {
 	}
 
-	void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap);
+	void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap);
 	
 	default List<Map<String, Object>> convertedComponentsTree(List<PageComponentsTreeMetadata> sourceTree) {
 		if (CollUtil.isEmpty(sourceTree)) {

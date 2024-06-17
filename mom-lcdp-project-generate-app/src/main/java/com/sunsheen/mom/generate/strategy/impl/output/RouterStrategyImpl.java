@@ -43,7 +43,7 @@ public class RouterStrategyImpl implements OutputCodeStrategy {
 	}
 
 	@Override
-	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+	public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		dealRouterConfigFile(file, projectName);
 	}
 

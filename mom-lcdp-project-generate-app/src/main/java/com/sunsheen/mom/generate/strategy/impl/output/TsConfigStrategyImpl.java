@@ -24,7 +24,7 @@ import cn.hutool.core.io.resource.ResourceUtil;
 public class TsConfigStrategyImpl implements OutputCodeStrategy {
 
 	@Override
-	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+	public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_CLASSPATH + ProjectConstants.TS_CONFIG_JSON);
 		FileUtil.writeFromStream(in, file);
 	}

@@ -30,7 +30,7 @@ import cn.hutool.json.JSONUtil;
 public class MenuConfigStrategyImpl implements OutputCodeStrategy {
 
 	@Override
-	public void rebuid(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+	public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
 		FileUtil.writeUtf8String(assembleMenuConfigJson(projectName, pagePathMap), file);
 	}
 	

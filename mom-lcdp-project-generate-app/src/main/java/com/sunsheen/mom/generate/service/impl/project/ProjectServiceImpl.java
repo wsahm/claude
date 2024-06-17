@@ -413,7 +413,7 @@ public class ProjectServiceImpl implements ProjectService {
             if (outputCodeStrategy == null) {
                 continue;
             }
-            outputCodeStrategy.rebuid(projectName, file, pagePathMap);
+            outputCodeStrategy.recompile(projectName, file, pagePathMap);
         }
     }
 
@@ -441,7 +441,7 @@ public class ProjectServiceImpl implements ProjectService {
             } else if (value.equals("ip.js")) {
                 String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
                 WebConfigDto webConfigDto = web(projectName).getData();
-                content = content.replace("${gateway.das.sunsheen.cn}", webConfigDto.getUrl()).replace("${gateway.prefix}", webConfigDto.getPrefix());
+                content = content.replace("${gateway.das.sunsheen.cn}", webConfigDto.getServiceUrl());
                 FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
                 continue;
             }
@@ -556,19 +556,12 @@ public class ProjectServiceImpl implements ProjectService {
         WebConfigDto webConfigDto = FileUtil.readJsonToBean(file, WebConfigDto.class);
         if (webConfigDto == null) {
             webConfigDto = new WebConfigDto();
-            webConfigDto.setUrl(gatewayUrl);
+            webConfigDto.setGatewayUrl(gatewayUrl);
+            webConfigDto.setIamUrl(gatewayUrl);
+            webConfigDto.setServiceUrl(gatewayUrl);
             webConfigDto.setDisplay(DisplayEnums.SINGLE.getValue());
             webConfigDto.setLogin(ProjectConstants.LOGIN_JSON);
-            webConfigDto.setPrefix("");
             FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);
-        }
-        String url = webConfigDto.getUrl();
-        if (CharSequenceUtil.isEmpty(url)) {
-            webConfigDto.setUrl(gatewayUrl);
-        }
-        String prefix = webConfigDto.getPrefix();
-        if (prefix == null) {
-            webConfigDto.setPrefix("");
         }
         return Restful.<WebConfigDto>builder().msg("获取工程前端配置成功").data(webConfigDto).build();
     }
