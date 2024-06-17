@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
@@ -86,9 +87,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final NotificationService notificationService;
 
-    public ProjectServiceImpl(RepositoryService repositoryService, GlobalProperties globalProperties, IamApi iamApi,
-                              JenkinsService jenkinsService, ApplicationContext applicationContext, GogsProperties gogsProperties,
-                              NotificationService notificationService) {
+    public ProjectServiceImpl(RepositoryService repositoryService, GlobalProperties globalProperties, IamApi iamApi, JenkinsService jenkinsService, ApplicationContext applicationContext, GogsProperties gogsProperties, NotificationService notificationService) {
         this.globalProperties = globalProperties;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
@@ -112,9 +111,7 @@ public class ProjectServiceImpl implements ProjectService {
             String projectAsName = projectBaseSource.getProjectAsName();
             String parent = projectBaseSource.getParent();
             String projectCreator = projectBaseSource.getCreator();
-            if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName))
-                    && (CollUtil.isEmpty(parents) || parents.contains(parent)) && (StrUtil.isEmpty(creator)
-                    || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
+            if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) && (CollUtil.isEmpty(parents) || parents.contains(parent)) && (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
                 result.add(projectListVo);
             }
@@ -128,8 +125,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful findProjectByCode(String projectName) {
-        File dotProjectFile = Paths
-                .get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
+        File dotProjectFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
         if (dotProjectFile.exists()) {
             BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile, BaseProjectMetadata.class);
             ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
@@ -145,8 +141,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
-        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(),
-                CreateProjectStrategy.class);
+        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(), CreateProjectStrategy.class);
         try {
             restful = createProjectStrategy.createProject(projectCreateDto);
         } catch (RuntimeException e) {
@@ -179,13 +174,10 @@ public class ProjectServiceImpl implements ProjectService {
         if (!projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
         }
-        File dotProjectFile = Paths
-                .get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
-                .toFile();
+        File dotProjectFile = Paths.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
         if (dotProjectFile.exists()) {
             String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
-            ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents,
-                    ProjectBaseSourceMetadata.class);
+            ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents, ProjectBaseSourceMetadata.class);
             originProjectBaseSourceMetadata.setUpdateTime(baseProjectMetadata.getUpdateTime());
             originProjectBaseSourceMetadata.setDescription(baseProjectMetadata.getDescription());
             originProjectBaseSourceMetadata.setProjectAsName(baseProjectMetadata.getProjectAsName());
@@ -231,8 +223,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful compile(String projectName) {
         deleteOldResource(projectName);
-        File dotProjectFile = Paths
-                .get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
+        File dotProjectFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
         if (!dotProjectFile.exists()) {
             return Restful.builder().msg("工程不存在").build();
         }
@@ -257,8 +248,7 @@ public class ProjectServiceImpl implements ProjectService {
      * @param projectName
      */
     private void deleteOldResource(String projectName) {
-        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-                .toString();
+        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
         File[] files = FileUtil.ls(webPath);
         for (File file : files) {
             FileUtil.del(file);
@@ -297,11 +287,9 @@ public class ProjectServiceImpl implements ProjectService {
             OmlMetadata.Reference sceneUnitReference = OmlUtil.readOmlReferenceByCode(omlMeta, pageBelong);
             String sceneUnitCode = sceneUnitReference.getCode();
             // 子场景也无所谓
-            OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta,
-                    sceneUnitReference.getBelong());
+            OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitReference.getBelong());
             String sceneCode = sceneReference.getCode();
-            File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-                    sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+            File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
             PageMetadata pageMetadata;
             if (!pageInfoFile.exists()) {
                 continue;
@@ -333,10 +321,8 @@ public class ProjectServiceImpl implements ProjectService {
             }
 
             // 页面逻辑流内容转换到页面文件上
-            List<PageComponentsTreeMetadata> sourceTree = Optional.ofNullable(pageSource.getComponentsTree())
-                    .orElse(new ArrayList<>());
-            List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent())
-                    .orElse(new ArrayList<>());
+            List<PageComponentsTreeMetadata> sourceTree = Optional.ofNullable(pageSource.getComponentsTree()).orElse(new ArrayList<>());
+            List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
             TransformUtil.transformPageFlowJsMethod(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
             List<Map<String, Object>> componetTree = convertedComponentsTree(sourceTree);
             if (CollUtil.isNotEmpty(componetTree)) {
@@ -363,8 +349,7 @@ public class ProjectServiceImpl implements ProjectService {
         result.put("version", result.getOrDefault("version", WebConstants.PAGE_VERSION_DEFAULT));
         result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
         // 用于兼容以前代码
-        OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO,
-                OutputCodeStrategy.class);
+        OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO, OutputCodeStrategy.class);
         outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
         // 有单独设置主页面方才出码
         WebConfigDto webConfigDto = web(projectName).getData();
@@ -397,16 +382,12 @@ public class ProjectServiceImpl implements ProjectService {
      */
     private Restful<String> executeComplie(String projectName, String json) {
         // tmp文件路径
-        String tmpFilePath = Paths
-                .get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
-                .toString();
+        String tmpFilePath = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON).toString();
         File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
         // 生成目标地址
-        String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-                .toString();
+        String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
         // 采用icejs3时不需要进行后置处理，但无法指定编译目录等
-        String[] commands = {SystemUtil.getOsInfo().isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator",
-                "-i", file.getName(), "-o", dstPath, "-s", "icejs"};
+        String[] commands = {SystemUtil.getOsInfo().isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator", "-i", file.getName(), "-o", dstPath, "-s", "icejs"};
         // 执行命令
         String consoleResult = CmdUtil.cmdByFolder(commands, file.getParent());
         if (CharSequenceUtil.isNotEmpty(consoleResult)) {
@@ -445,8 +426,7 @@ public class ProjectServiceImpl implements ProjectService {
         InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
         String[] values = IoUtil.readUtf8(in).split(",");
 
-        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-                .toString();
+        String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB).toString();
         if (CharSequenceUtil.isEmpty(projectAsName)) {
             projectAsName = projectName;
         }
@@ -456,16 +436,13 @@ public class ProjectServiceImpl implements ProjectService {
             if (value.equals("index.html")) {
                 String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
                 content = content.replace("${projectName}", projectAsName);
-                FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(),
-                        CharsetUtil.CHARSET_UTF_8);
+                FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
                 continue;
             } else if (value.equals("ip.js")) {
                 String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
                 WebConfigDto webConfigDto = web(projectName).getData();
-                content = content.replace("${gateway.das.sunsheen.cn}", webConfigDto.getUrl())
-                        .replace("${gateway.prefix}", webConfigDto.getPrefix());
-                FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(),
-                        CharsetUtil.CHARSET_UTF_8);
+                content = content.replace("${gateway.das.sunsheen.cn}", webConfigDto.getUrl()).replace("${gateway.prefix}", webConfigDto.getPrefix());
+                FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
                 continue;
             }
 
@@ -481,8 +458,7 @@ public class ProjectServiceImpl implements ProjectService {
     private void addSrc(String projectName) {
         InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_SRC_DESCRIPTION__CLASSPATH);
         String[] values = IoUtil.readUtf8(in).split(",");
-        String webSrcPath = Paths
-                .get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB_SRC).toString();
+        String webSrcPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB_SRC).toString();
         for (String value : values) {
             value = value.trim();
             InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_SRC_CLASSPATH + value);
@@ -502,17 +478,14 @@ public class ProjectServiceImpl implements ProjectService {
         InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PM_DESCRIPTION__CLASSPATH);
         String[] values = IoUtil.readUtf8(in).split(",");
 
-        File file = FileUtil.mkdir(
-                Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER, ProjectConstants.TODO)
-                        .toFile());
+        File file = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER, ProjectConstants.TODO).toFile());
         for (String value : values) {
             value = value.trim();
             InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PM_CLASSPATH + value);
             if (value.equals(ProjectConstants.TODO_JS)) {
                 String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
                 content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
-                FileUtil.writeString(content, Paths.get(file.getAbsolutePath(), value).toFile(),
-                        CharsetUtil.CHARSET_UTF_8);
+                FileUtil.writeString(content, Paths.get(file.getAbsolutePath(), value).toFile(), CharsetUtil.CHARSET_UTF_8);
                 continue;
             }
 
@@ -541,11 +514,6 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful delete(String projectName, String creator) {
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
-        if (project.exists()) {
-            FileUtil.del(project);
-            logger.info("工作空间[" + projectName + "]删除成功!");
-        }
         Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
         if (restful.getData()) {
             jenkinsService.delJob(projectName);
@@ -561,6 +529,14 @@ public class ProjectServiceImpl implements ProjectService {
         if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
             iamApi.delType(projectName);
             logger.info("权限类型[" + projectName + "]删除成功!");
+        }
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        String nowDateProjectName = projectName + "_" + DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
+        File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
+        if (project.exists()) {
+            //做逻辑删除,执行挪移操作.
+            FileUtil.move(project, recycleBin, true);
+            logger.info("工作空间[" + projectName + "]删除成功!");
         }
         notificationService.deleteProject(projectName, creator);
         return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();

@@ -42,7 +42,12 @@ public class GlobalProperties {
 
     @Data
     public static class ProjectProperties {
+
         private String rootPath;
+        /**
+         * 项目回收站
+         */
+        private String recycleBin;
     }
 
     @Data
