@@ -18,8 +18,8 @@ spring:
     virtualHost: /
 application:
   registry:
-    #    address: 172.18.130.105:9998
-    address: 127.0.0.1:9999
+    address: 172.18.130.105:8999
+    #    address: 127.0.0.1:9999
     client:
       enabled: true
 mom:
@@ -29,6 +29,7 @@ mom:
     project-name: jenkins0000
   project:
     root-path: ${mom.base-path}/mom_project_workspace
+    recycle-bin: ${mom.base-path}/recycle_bin
   file-server:
     mac-path: ${mom.base-path}/mom_project_workspace/mom_file
     linux-path: ${mom.base-path}/file_workspace/mom_file
