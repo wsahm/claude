@@ -19,10 +19,11 @@ public class LibTdlController {
         this.libTdlService = libTdlService;
     }
 
-    // @UserLoginToken
+    /**
+     * 上传基础资源
+     */
     @PostMapping("/uploadLibTdl")
-    public Result uploadLibTdl(@RequestParam("libCode") String libCode, @RequestParam("file") MultipartFile file,
-                               @RequestParam(value = "compImg", required = false) MultipartFile compImg, HttpServletRequest request) {
+    public Result uploadLibTdl(@RequestParam("libCode") String libCode, @RequestParam("file") MultipartFile file, @RequestParam(value = "compImg", required = false) MultipartFile compImg, HttpServletRequest request) {
         return libTdlService.uploadLibTdl(libCode, file, compImg, request);
     }
 

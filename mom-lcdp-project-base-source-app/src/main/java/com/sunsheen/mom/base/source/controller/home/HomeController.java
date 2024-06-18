@@ -35,7 +35,6 @@ public class HomeController {
     private SceneService sceneService;
     @Autowired
     private SceneUnitServiceImpl sceneUnitService;
-    private Result result;
 
     private static final String PAGE_NUM = "1";
     private static final String PAGE_SIZE = "5";
@@ -49,10 +48,8 @@ public class HomeController {
     @GetMapping("/rescnt")
     @UserLoginToken
     public Result getResCnt() {
-        String userId = TokenUtil.getTokenUserId();
-        result = new Result();
+        Result result = new Result();
         try {
-            result = new Result();
             ResCnt resCnt = resCntService.getResCnt();
             return result.setOk(resCnt);
         } catch (Exception e) {
@@ -88,7 +85,7 @@ public class HomeController {
     public Result getDoneList(@RequestParam(value = "pageNum", defaultValue = PAGE_NUM) int pageNum,
                               @RequestParam(value = "pageSize", defaultValue = PAGE_SIZE) int pageSize) {
         String userId = TokenUtil.getTokenUserId();
-        result = new Result();
+        Result result = new Result();
         try {
             return result.setOk(toDoListService.getDoneList(userId, pageNum, pageSize));
         } catch (Exception e) {
@@ -108,7 +105,7 @@ public class HomeController {
     @UserLoginToken
     public Result getHotResList(@RequestParam(value = "pageNum", defaultValue = PAGE_NUM) Integer pageNum,
                                 @RequestParam(value = "pageSize", defaultValue = PAGE_SIZE) Integer pageSize) {
-        result = new Result();
+        Result result = new Result();
         try {
             return result.setOk(hotResService.getHotResList(pageNum, pageSize));
         } catch (Exception e) {
@@ -118,40 +115,10 @@ public class HomeController {
         }
     }
 
-    @GetMapping("/test")
-    @UserLoginToken
-    public Result test() {
-        result = new Result();
-        try {
-//            User user=new User();
-//            user.setUserid(UUID.randomUUID().toString());
-//            user.setUsername("测试");
-//            user.setAccount("test");
-//            user.setPassword("100200");
-//            user.setOrgpassword("100200");
-//            user.setCreateTime(new SimpleDateFormat("YYYY-MM-DD HH:mm:ss").format(new Date()));
-//            MinIOUtils minIOUtils=new MinIOUtils("http://172.16.14.79:9000","sunsheen","Jufeng2010");
-//            MessagePackUtil<User> messagePackUtil=new MessagePackUtil<>();
-//            byte[] bytes=messagePackUtil.convertPojoToBytesAsMsp(user);
-//            minIOUtils.uploadFile("tempbucket",user.getUserid(),new ByteArrayInputStream(bytes));
-//            Map<String, String> fileMap=analysisResService.decompressZipRes("tempbucket","20101.02.Scenexxx061.hpk");
-            return result.setOk(true);
-        } catch (Exception e) {
-            e.printStackTrace();
-            if (e.getMessage().contentEquals("bucket name does not")) {
-                return result.setErr("存储桶有误，请检查");
-            } else if (e.getMessage().contains("The specified key does not exist.")) {
-                return result.setErr("必要的文件确实请检查或路径有误");
-            } else {
-                return result.setErr(e.getMessage());
-            }
-        }
-    }
-
     @DeleteMapping("/lib/clear")
     @UserLoginToken
     public Result clearLibByTemplibId(@RequestBody Conflict param) {
-        result = new Result();
+        Result result = new Result();
         try {
             List<Conflict> conflicts = conflictService.getConflictsList(param.getTemplibId());
             List<String> sceneCodes = new ArrayList<>(), sceneUnitCodes = new ArrayList<>(),

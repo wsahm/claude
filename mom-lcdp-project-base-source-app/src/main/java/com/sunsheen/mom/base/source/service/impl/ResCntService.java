@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
-import java.util.concurrent.ThreadPoolExecutor;
 
 
 @Slf4j
@@ -19,9 +18,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 public class ResCntService {
     @Resource
     private ResCntMapper resCntMapper;
-    //    private ResCnt resCnt;
+
     private final ThreadPoolTaskExecutor executor;
-//    final  executor;
 
     /**
      * @return java.util.List<com.sunsheen.cn.mombr.entity.HotRes> || created at 2023/8/3 11:19

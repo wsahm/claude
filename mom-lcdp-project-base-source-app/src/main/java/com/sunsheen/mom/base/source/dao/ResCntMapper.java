@@ -81,7 +81,17 @@ public interface ResCntMapper {
      */
     int getDevCodeCnt();
 
+    /**
+     * 统计NPM构件总数
+     *
+     * @return
+     */
     int getNpmCnt();
 
+    /**
+     * 统计MAVEN构件总数
+     *
+     * @return
+     */
     int getMavenCnt();
 }

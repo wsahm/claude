@@ -19,11 +19,11 @@ public enum BucketLibType {
     METHOD_BUCKET("methodbucket"),
     ENVIRONMENT_BUCKET("environmentbucket"),
     SERVICE_BUCKET("servicebucket"),
-    DATA_MODEL("datamodelbucket"),
     PAGE_BUCKET("pagebucket"),
     NPM_CODE_BUCKET("npmcodebucket"),
     COMP_TYPE_BUCKET("comptypebucket"),
-    USER_ICON_BUCKET("usericonbucket");
+    USER_ICON_BUCKET("usericonbucket"),
+    DATA_MODEL("datamodelbucket");
     private final String value;
 
     private BucketLibType(String value) {
