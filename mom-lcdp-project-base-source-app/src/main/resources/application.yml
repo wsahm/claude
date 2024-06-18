@@ -65,7 +65,7 @@ logging:
 #              dao: info
 
 mom:
-  base-path: E:/data
+  base-path: /Users/wu_tengda/work/mom_base_source
   upload-path: ${mom.base-path}/workspace
   gateway:
     url: http://gateway.das.sunsheen.cn
@@ -75,12 +75,6 @@ mom:
   tmp:
     down-path: ${mom.base-path}/temp/downfile
     analysis-path: ${mom.base-path}/temp/analysis
-  memory: disk #可选disk、minio
-  minio:
-    url: http://172.18.195.101:9000
-    access-key: minioadmin
-    secret-key: minioadmin
-    #bucketName: ggw
 
 mybatis:
   #mapper配置文件

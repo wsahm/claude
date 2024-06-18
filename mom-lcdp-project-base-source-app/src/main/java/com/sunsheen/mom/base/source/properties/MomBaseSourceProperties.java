@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.base.source.properties;
 
+import com.sun.jna.Memory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -46,11 +47,6 @@ public class MomBaseSourceProperties {
         private String url;
         private String accessKey;
         private String secretKey;
-    }
-
-    enum Memory {
-        DISK,
-        MINIO
     }
 
 }

@@ -25,7 +25,6 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <version.spring-boot>3.2.1</version.spring-boot>
-        <version.minio>8.5.4</version.minio>
         <version.mybatis-plus-boot-starter>3.5.5</version.mybatis-plus-boot-starter>
         <version.java-jwt>3.4.0</version.java-jwt>
         <version.spring-cloud>4.1.0</version.spring-cloud>
@@ -111,12 +110,6 @@
                 <groupId>org.apache.maven.shared</groupId>
                 <artifactId>maven-invoker</artifactId>
                 <version>${version.maven}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>io.minio</groupId>
-                <artifactId>minio</artifactId>
-                <version>${version.minio}</version>
             </dependency>
 
             <dependency>
