@@ -38,10 +38,7 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.service.ProjectService;
-import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
-import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.generate.strategy.ViewStrategy;
-import com.sunsheen.mom.generate.strategy.WebStrtegy;
+import com.sunsheen.mom.generate.strategy.*;
 import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -101,26 +98,13 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful list(PageProjectDto pageProjectDto) {
-        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
-        List<String> parents = pageProjectDto.getParent();
-        String paramName = pageProjectDto.getProjectName();
-        String creator = pageProjectDto.getCreator();
-        // 筛选
-        List<ProjectListVo> result = new ArrayList<>();
-        for (BaseProjectMetadata projectBaseSource : projects) {
-            String projectAsName = projectBaseSource.getProjectAsName();
-            String parent = projectBaseSource.getParent();
-            String projectCreator = projectBaseSource.getCreator();
-            if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) && (CollUtil.isEmpty(parents) || parents.contains(parent)) && (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
-                ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
-                result.add(projectListVo);
-            }
+        String viewType = "description";
+        String view = pageProjectDto.getView();
+        if (StrUtil.isNotEmpty(view)) {
+            viewType = pageProjectDto.getView();
         }
-        ProjectUtil.sort(result, pageProjectDto.getOrder(), pageProjectDto.getSort());
-        // 分页
-        int page = Math.max((pageProjectDto.getPage() - 1), 0);
-        List<ProjectListVo> pageItems = CollUtil.page(page, pageProjectDto.getLimit(), result);
-        return Restful.builder().count(result.size()).data(pageItems).msg("查询工程").build();
+        ProjectListStrategy projectListStrategy = applicationContext.getBean(viewType, ProjectListStrategy.class);
+        return projectListStrategy.list(pageProjectDto);
     }
 
     @Override
