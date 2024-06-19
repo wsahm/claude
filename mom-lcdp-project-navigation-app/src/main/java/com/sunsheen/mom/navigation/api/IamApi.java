@@ -3,12 +3,13 @@ package com.sunsheen.mom.navigation.api;
 
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @FeignClient(name = "iamApi", url = "${mom.das-iam.url}")
 public interface IamApi {
 
-    @PostMapping("/sso/login")
+    @PostMapping(value = "/sso/login", consumes = MediaType.APPLICATION_JSON_VALUE)
     Entity login(@RequestParam("account") String account, @RequestParam("password") String password, @RequestParam("authentication") String authentication);
 
     @GetMapping("/sso/default-source-id")

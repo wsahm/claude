@@ -3,9 +3,9 @@
  */
 package com.sunsheen.mom.navigation.controller;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.jfids.das.spring.common.Const;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
-import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.iam.client.IAM;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.navigation.api.IamApi;
@@ -44,8 +44,8 @@ public class SystemController {
     /**
      * 登录方法
      */
-    @PostMapping(value = "login", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Entity login(@RequestPart("account") String account, @RequestPart("password") String password) {
+    @PostMapping(value = "login", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public Entity login(@RequestParam("account") String account, @RequestParam("password") String password) {
         try {
             if (!IAM.enabled()) {
                 // IAM未启用时,直接返回
@@ -57,7 +57,7 @@ public class SystemController {
             if (!entity.getStatus()) {
                 return entity;
             }
-            IamLoginDto iamLoginDto = JSONUtil.toBean(entity.getData().toString(), IamLoginDto.class);
+            IamLoginDto iamLoginDto = BeanUtil.toBean(entity.getData(), IamLoginDto.class);
             httpServletResponse.setHeader("das-access-token", iamLoginDto.getToken());
             httpServletResponse.setHeader("das-access-refresh-token", iamLoginDto.getRefreshToken());
             return entity;
@@ -97,7 +97,7 @@ public class SystemController {
         if (!entity.getStatus()) {
             return entity;
         }
-        IamLoginDto iamLoginDto = JSONUtil.toBean(entity.getData().toString(), IamLoginDto.class);
+        IamLoginDto iamLoginDto = (IamLoginDto) entity.getData();
         httpServletResponse.setHeader("das-access-token", iamLoginDto.getToken());
         httpServletResponse.setHeader("das-access-refresh-token", iamLoginDto.getRefreshToken());
         return Entity.ok("token校验成功");
