@@ -19,12 +19,12 @@ public interface IamApi {
     Entity getIamRsaPublicKey();
 
     @PutMapping("/token/renew")
-    Entity renew(@RequestHeader("token") String token, @RequestHeader("refreshToken") String refreshToken);
+    Entity renew(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
 
     @GetMapping("/external/get-group-tree/{account}/{typeCodes}/{sourceId}")
     Entity getNavigationData(@PathVariable("account") String account, @PathVariable("typeCodes") String typeCodes, @PathVariable("sourceId") String sourceId);
 
     @PutMapping("/token/disabled")
-    Entity disabled(@RequestHeader("token") String token, @RequestHeader("refreshToken") String refreshToken);
+    Entity disabled(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
 
 }

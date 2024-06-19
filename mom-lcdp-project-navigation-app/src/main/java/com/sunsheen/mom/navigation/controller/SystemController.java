@@ -97,7 +97,7 @@ public class SystemController {
         if (!entity.getStatus()) {
             return entity;
         }
-        IamLoginDto iamLoginDto = (IamLoginDto) entity.getData();
+        IamLoginDto iamLoginDto = BeanUtil.toBean(entity.getData(), IamLoginDto.class);
         httpServletResponse.setHeader("das-access-token", iamLoginDto.getToken());
         httpServletResponse.setHeader("das-access-refresh-token", iamLoginDto.getRefreshToken());
         return Entity.ok("token校验成功");
