@@ -164,8 +164,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
         if (!sourceUnitCode.equals(unitCode) || !sourceSceneCode.equals(sceneCode)) {
             List<String> pageFlows = Optional.ofNullable(pageFlowMetadata.getSource().getPageFlows()).orElse(new ArrayList<>());
-            List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName,
-                    sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+            List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
             pageFlowMetadata.getSource().setPageFlows(newPageFlows);
         }
         //写入文件
@@ -197,7 +196,7 @@ public class PageFlowServiceImpl implements PageFlowService {
             String fileName = f.getName();
             if (fileName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(Constants.SUFFIX_PAGE_INFO)) {
                 PageMetadata pageMetadata = FileUtil.readJsonToBean(f, PageMetadata.class);
-                List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
+                List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
                 for (PageCompMetadata comp : pageCompMetadata) {
                     PageCompMetadata.Reference pcr = comp.getReference();
                     List<String> flow = Optional.ofNullable(pcr.getPageFlow()).orElse(new ArrayList<>());
