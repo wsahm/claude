@@ -3,10 +3,10 @@ package com.sunsheen.mom.generate.strategy.impl.compile;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
@@ -20,7 +20,7 @@ import java.util.Optional;
 /**
  * 页面解析
  */
-@Service(ProjectConstants.SUFFIX_PAGE_INFO)
+@Service(Constants.SUFFIX_PAGE_INFO)
 public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
 
     private static final String COMPONENT_NAME = "componentName";

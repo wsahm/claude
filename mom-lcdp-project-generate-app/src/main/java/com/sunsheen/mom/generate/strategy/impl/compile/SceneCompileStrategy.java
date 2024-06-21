@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.strategy.impl.compile;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -27,7 +28,7 @@ import java.util.Optional;
 /**
  * 场景编译成oml的解析类
  */
-@Service(ProjectConstants.SUFFIX_SCEN_INFO)
+@Service(Constants.SUFFIX_SCEN_INFO)
 public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 
     private final GlobalProperties globalProperties;
@@ -90,7 +91,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
             if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
                 String code = baseSourceDownload.getSourceCode();
-                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
                 if (path.toFile().exists()) {
                     continue;
                 }
@@ -116,7 +117,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
     }
 
     private void buildMeta(String projectName, String code) {
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + ProjectConstants.SUFFIX_SCEN_INFO);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
         //表示来源是基础资源库
         sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source()));
@@ -126,7 +127,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         for (File file : files) {
             String fileName = file.getName();
             if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && file.isDirectory()) {
-                Path dyPath = Paths.get(file.getPath(), fileName + ProjectConstants.SUFFIX_UNIT_INFO);
+                Path dyPath = Paths.get(file.getPath(), fileName + Constants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(dyPath, SceneUnitMetadata.class);
                 sceneUnitMetadata.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
                 sceneUnitMetadata.getSource().setOriginal(OriginalEnums.base_source.name());

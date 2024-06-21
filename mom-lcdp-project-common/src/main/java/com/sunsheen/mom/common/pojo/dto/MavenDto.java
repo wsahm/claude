@@ -5,16 +5,19 @@ import lombok.Data;
 @Data
 public class MavenDto {
 
-    /**
-     * 来源
-     */
+    private String id;
+
     private String original;
 
     private String groupId;
 
     private String artifactId;
 
+    private String description;
+
     private String version;
 
-    private String description;
+    private Long createTime;
+
+    private Long updateTime;
 }

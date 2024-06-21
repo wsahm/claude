@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.utils;
 
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 
@@ -35,21 +36,21 @@ public class TmpUtil {
             return;
         }
         flowDataMetadata.getData().forEach(s -> {
-            String fileName = s + ProjectConstants.SUFFIX_DATA_INFO;
+            String fileName = s + Constants.SUFFIX_DATA_INFO;
             Path src = Paths.get(objectDir, fileName);
             if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
                 FileUtil.copy(src, tmpObjectDir);
             }
         });
         flowDataMetadata.getRole().forEach(s -> {
-            String fileName = s + ProjectConstants.SUFFIX_ROLE_INFO;
+            String fileName = s + Constants.SUFFIX_ROLE_INFO;
             Path src = Paths.get(objectDir, fileName);
             if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
                 FileUtil.copy(src, tmpObjectDir);
             }
         });
         flowDataMetadata.getService().forEach(s -> {
-            String fileName = s.getCode() + ProjectConstants.SUFFIX_SERVICE_INFO;
+            String fileName = s.getCode() + Constants.SUFFIX_SERVICE_INFO;
             Path src = Paths.get(objectDir, fileName);
             if (!Paths.get(tmpObjectDir.toString(), fileName).toFile().exists()) {
                 FileUtil.copy(src, tmpObjectDir);

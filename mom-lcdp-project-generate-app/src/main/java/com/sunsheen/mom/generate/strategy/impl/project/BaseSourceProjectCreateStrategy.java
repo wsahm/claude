@@ -1,9 +1,9 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
-import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
@@ -53,7 +53,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
                                            RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
                                            JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService,
-                                           @Qualifier(ProjectConstants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
+                                           @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
 
         this.applicationContext = applicationContext;
         this.rootPath = globalProperties.getProject().getRootPath();

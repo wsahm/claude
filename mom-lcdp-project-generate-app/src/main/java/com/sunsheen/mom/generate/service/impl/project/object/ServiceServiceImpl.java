@@ -7,6 +7,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -53,7 +54,7 @@ public class ServiceServiceImpl implements ServiceService {
         if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-                    sceneCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+                    sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             services = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource)
@@ -62,7 +63,7 @@ public class ServiceServiceImpl implements ServiceService {
                     }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode,
-                    parentCode + ProjectConstants.SUFFIX_SCEN_INFO).toFile();
+                    parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             services = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource)
@@ -74,7 +75,7 @@ public class ServiceServiceImpl implements ServiceService {
         for (ObjectDataMetadata.Service service : services) {
             String code = service.getCode();
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+                    ProjectConstants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             ServiceMetadata serviceMetadata = JSON.parseObject(text1, ServiceMetadata.class);
             ServiceMetadata.Meta meta = serviceMetadata.getMeta();
@@ -98,7 +99,7 @@ public class ServiceServiceImpl implements ServiceService {
         ServiceDto.ServiceContent serviceContent = serviceSaveDto.getService();
         String code = serviceContent.getCode();
         String parentCode = serviceSaveDto.getParentCode();
-        String fileName = code + ProjectConstants.SUFFIX_SERVICE_INFO;
+        String fileName = code + Constants.SUFFIX_SERVICE_INFO;
         File file = Paths
                 .get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName)
                 .toFile();
@@ -132,7 +133,7 @@ public class ServiceServiceImpl implements ServiceService {
     public Restful update(ServiceDto serviceSaveDto) {
         String projectName = serviceSaveDto.getProjectName();
         String oldCode = serviceSaveDto.getCode();
-        String fileName = oldCode + ProjectConstants.SUFFIX_SERVICE_INFO;
+        String fileName = oldCode + Constants.SUFFIX_SERVICE_INFO;
         File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("服务接口不存在[根据物质编码检测],无法修改").build();
@@ -189,7 +190,7 @@ public class ServiceServiceImpl implements ServiceService {
     @Override
     public Restful delete(String projectName, String code, List<String> reference) {
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR,
-                code + ProjectConstants.SUFFIX_SERVICE_INFO).toFile();
+                code + Constants.SUFFIX_SERVICE_INFO).toFile();
         if (file.exists()) {
             // 删除文件
             FileUtil.del(file);

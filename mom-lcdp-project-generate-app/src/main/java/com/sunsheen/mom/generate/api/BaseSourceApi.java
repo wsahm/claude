@@ -3,7 +3,6 @@ package com.sunsheen.mom.generate.api;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
-import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.LibTdlUploadDto;
@@ -50,7 +49,7 @@ public interface BaseSourceApi {
     ResponseEntity<BaseSourceResponse<Object>> uploadMaven(@RequestBody MavenDto mavenDto);
 
     @GetMapping("/maven/all")
-    ResponseEntity<BaseSourceResponse<List<Maven>>> getMaven();
+    ResponseEntity<BaseSourceResponse<List<MavenDto>>> getMaven();
 
     @PostMapping(value = "/api/libTdl/uploadLibTdl", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<BaseSourceResponse> uploadLibTdl(LibTdlUploadDto libTdlUploadDto);

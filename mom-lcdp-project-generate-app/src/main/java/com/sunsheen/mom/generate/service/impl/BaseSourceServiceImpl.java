@@ -5,7 +5,6 @@ import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
-import com.sunsheen.mom.common.pojo.entity.Maven;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
@@ -101,8 +100,8 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful getMaven() {
-        ResponseEntity<BaseSourceResponse<List<Maven>>> result = baseSourceApi.getMaven();
-        List<Maven> list = result.getBody().getData();
+        ResponseEntity<BaseSourceResponse<List<MavenDto>>> result = baseSourceApi.getMaven();
+        List<MavenDto> list = result.getBody().getData();
         return Restful.builder().msg("获取坐标信息成功!").data(list).build();
     }
 

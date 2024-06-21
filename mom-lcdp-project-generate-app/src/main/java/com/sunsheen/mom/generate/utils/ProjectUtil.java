@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -39,9 +40,9 @@ public class ProjectUtil {
         }
         List<String> newFlowCode = new ArrayList<>();
         for (String s : flow) {
-            Path sourcePageFlow = Paths.get(sourceParentPath, s + ProjectConstants.SUFFIX_PFLO_INFO);
+            Path sourcePageFlow = Paths.get(sourceParentPath, s + Constants.SUFFIX_PFLO_INFO);
             String newPageFlowCode = pageFlowCodeStrategy.getCode();
-            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + ProjectConstants.SUFFIX_PFLO_INFO);
+            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + Constants.SUFFIX_PFLO_INFO);
             FileUtil.copy(sourcePageFlow, targetPageFlow);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
             //修改元数据
@@ -159,7 +160,7 @@ public class ProjectUtil {
      * @param name          修改后的名字
      */
     public static void updUnitSourceFlow(String rootPath, String projectName, String sceneCode, String sceneUnitCode, String code, String name) {
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, sceneUnitCode + ProjectConstants.SUFFIX_UNIT_INFO);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, sceneUnitCode + Constants.SUFFIX_UNIT_INFO);
         SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
         Optional.ofNullable(sceneUnitMetadata.getSource().getFlow().getChildren()).orElse(new ArrayList<>()).stream().filter(flowChildren -> flowChildren.getId().equals(code)).forEach(flowChildren -> {
             flowChildren.setAsName(name);
@@ -178,7 +179,7 @@ public class ProjectUtil {
      * @param name        修改后的名字
      */
     public static void updSceneBizFlow(String rootPath, String projectName, String sceneCode, String code, String name) {
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
         Optional.ofNullable(sceneMetadata.getSource().getBizFlow().getNodes()).ifPresent(nodes -> {
             nodes.entrySet().stream().filter(entry -> entry.getKey().equals(code)).forEach(entry -> {

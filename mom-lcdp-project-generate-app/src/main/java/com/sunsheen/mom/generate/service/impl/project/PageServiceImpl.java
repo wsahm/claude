@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -49,7 +50,7 @@ public class PageServiceImpl implements PageService {
 
     private final String rootPath;
 
-    public PageServiceImpl(String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy, @Qualifier(ProjectConstants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
+    public PageServiceImpl(String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy, @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
         this.rootPath = rootPath;
         this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
@@ -62,7 +63,7 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
         if (!file.exists()) {
             return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
         }
@@ -90,7 +91,7 @@ public class PageServiceImpl implements PageService {
         String name = addDto.getName();
         // 创建场景文件夹和文件
         OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + ProjectConstants.SUFFIX_PAGE_INFO);
+        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + Constants.SUFFIX_PAGE_INFO);
         // 将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -122,7 +123,7 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
         PageMetadata.Source source = BeanUtil.copyProperties(pageContentDto, PageMetadata.Source.class);
@@ -155,10 +156,10 @@ public class PageServiceImpl implements PageService {
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
         Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sourcePageSceneCode, sourcePageUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+                sourcePageSceneCode, sourcePageUnitCode, code + Constants.SUFFIX_PAGE_INFO);
         String targetCode = pageCodeStrategy.getCode();
         Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.
-                BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PAGE_INFO);
+                BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PAGE_INFO);
         FileUtil.copy(sourcePage, targetPage);
         //复制完成后,修改元数据
         PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
@@ -204,7 +205,7 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
         // 删文件
         FileUtil.del(file);
         // 删除.oml文件内容
@@ -219,7 +220,7 @@ public class PageServiceImpl implements PageService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO);
         //更改名字
         ProjectUtil.rename(rootPath, projectName, code, path, name);
         //修改父级:场景单元内的flow数据

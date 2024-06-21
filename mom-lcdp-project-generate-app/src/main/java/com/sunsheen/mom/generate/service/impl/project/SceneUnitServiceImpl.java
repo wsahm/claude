@@ -6,6 +6,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.SceneUnitException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
@@ -62,7 +63,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String name = addDto.getName();
         String code = addDto.getCode();
         // 新建场景单元的文件和文件夹
-        File file = ProjectUtil.createFile(rootPath, projectName, addDto.getParentCode(), code, code + ProjectConstants.SUFFIX_UNIT_INFO);
+        File file = ProjectUtil.createFile(rootPath, projectName, addDto.getParentCode(), code, code + Constants.SUFFIX_UNIT_INFO);
         // 将信息写入场景单元文件
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -102,7 +103,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String code = sceneUnitDto.getCode();
         SceneUnitDto.SceneUnitContent sceneUnit = sceneUnitDto.getSceneUnit();
         String parentCode = OmlUtil.findBelong(rootPath, projectName, code);
-        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toString();
+        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code, code + Constants.SUFFIX_UNIT_INFO).toString();
         String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
         try {
             SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
@@ -139,7 +140,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     @Override
     public Restful get(String projectName, String code) {
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + Constants.SUFFIX_UNIT_INFO).toFile();
         if (!file.exists()) {
             return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();
         }
@@ -151,7 +152,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
         unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(rootPath, projectName, source.getFlowData()));
 
-        Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + ProjectConstants.SUFFIX_SCEN_INFO);
+        Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + Constants.SUFFIX_SCEN_INFO);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
         ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code)).orElse(new ObjectDataMetadata());
         unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
@@ -184,7 +185,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     @Override
     public Restful rename(String projectName, String code, String name) {
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + ProjectConstants.SUFFIX_UNIT_INFO);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code, code + Constants.SUFFIX_UNIT_INFO);
         //更改名字
         ProjectUtil.rename(rootPath, projectName, code, path, name);
         //修改父级:场景内的bizFlow数据
@@ -206,7 +207,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, domainCode, null, null);
             domainResult.putAll(domainMetadataMap);
             // 处理对象信息
-            Path scene = Paths.get(path, sceneCode, sceneCode + ProjectConstants.SUFFIX_SCEN_INFO);
+            Path scene = Paths.get(path, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO);
             SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
             SceneMetadata.Source source = sceneMetadata.getSource();
             TmpUtil.copyObjectToTmp(rootPath, projectName, source.getFlowData().get(code));
@@ -248,7 +249,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
                 // 更改场景单元
                 String unit = OmlUtil.findBelong(rootPath, projectName, key);
                 String scene = OmlUtil.findBelong(rootPath, projectName, unit);
-                File page = Paths.get(biz, scene, unit, key + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+                File page = Paths.get(biz, scene, unit, key + Constants.SUFFIX_PAGE_INFO).toFile();
                 String text = FileUtil.readString(page, CharsetUtil.CHARSET_UTF_8);
                 PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
                 PageMetadata.Reference reference = pageMetadata.getReference();
@@ -263,7 +264,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
             flowDataMetadata.getService().forEach(service -> {
                 String code = service.getCode();
-                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + ProjectConstants.SUFFIX_SERVICE_INFO);
+                Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO);
                 ServiceMetadata serviceMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(path, ServiceMetadata.class);
                 String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
                 Map<String, String> params = new HashMap<>();

@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.JsMethodMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
@@ -41,7 +42,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 
     private final MaterialCodeStrategy pageFlowCodeStrategy;
 
-    public PageFlowServiceImpl(String rootPath, @Qualifier(ProjectConstants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
+    public PageFlowServiceImpl(String rootPath, @Qualifier(Constants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
         this.compileStrategy = compileStrategy;
         this.pageFlowCodeStrategy = pageFlowCodeStrategy;
         this.rootPath = rootPath;
@@ -52,7 +53,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PFLO_INFO).toFile();
         if (!file.exists()) {
             return Restful.builder().msg("[" + code + "]此页面逻辑流不存在").data(code).build();
         }
@@ -70,7 +71,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         String name = addDto.getName();
         //创建场景文件夹和文件
         OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + ProjectConstants.SUFFIX_PFLO_INFO);
+        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + Constants.SUFFIX_PFLO_INFO);
         //将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -103,7 +104,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PFLO_INFO).toFile();
         String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
         PageFlowMetadata pageFlowMetadata = JSON.parseObject(text, PageFlowMetadata.class);
         PageFlowMetadata.Source source = BeanUtil.copyProperties(pageFlowContentDto, PageFlowMetadata.Source.class);
@@ -132,7 +133,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PFLO_INFO).toFile();
         //删文件
         FileUtil.del(file);
         //删除.oml文件内容
@@ -151,9 +152,9 @@ public class PageFlowServiceImpl implements PageFlowService {
         CopyTargetDto copyTarget = pageFlowDto.getCopyTarget();
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
-        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourceSceneCode, sourceUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO);
+        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourceSceneCode, sourceUnitCode, code + Constants.SUFFIX_PFLO_INFO);
         String targetCode = pageFlowCodeStrategy.getCode();
-        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + ProjectConstants.SUFFIX_PFLO_INFO);
+        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PFLO_INFO);
         //复制页面逻辑流
         FileUtil.copy(sourcePage, targetPage);
         PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPage, PageFlowMetadata.class);
@@ -179,7 +180,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(code).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PFLO_INFO);
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PFLO_INFO);
         //更改名字
         ProjectUtil.rename(rootPath, projectName, code, path, name);
         //修改父级:场景单元内的flow数据
@@ -194,7 +195,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         File[] files = FileUtil.ls(file.getParent());
         for (File f : files) {
             String fileName = f.getName();
-            if (fileName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(ProjectConstants.SUFFIX_PAGE_INFO)) {
+            if (fileName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(Constants.SUFFIX_PAGE_INFO)) {
                 PageMetadata pageMetadata = FileUtil.readJsonToBean(f, PageMetadata.class);
                 List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
                 for (PageCompMetadata comp : pageCompMetadata) {

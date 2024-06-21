@@ -14,6 +14,7 @@ import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
@@ -273,7 +274,7 @@ public class ProjectServiceImpl implements ProjectService {
             // 子场景也无所谓
             OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitReference.getBelong());
             String sceneCode = sceneReference.getCode();
-            File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + ProjectConstants.SUFFIX_PAGE_INFO).toFile();
+            File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
             PageMetadata pageMetadata;
             if (!pageInfoFile.exists()) {
                 continue;

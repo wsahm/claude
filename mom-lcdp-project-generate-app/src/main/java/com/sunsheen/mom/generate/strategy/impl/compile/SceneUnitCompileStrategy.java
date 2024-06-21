@@ -1,8 +1,8 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * 场景单元编译成oml的解析类
  */
-@Service(ProjectConstants.SUFFIX_UNIT_INFO)
+@Service(Constants.SUFFIX_UNIT_INFO)
 public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetadata> {
 
     @Override

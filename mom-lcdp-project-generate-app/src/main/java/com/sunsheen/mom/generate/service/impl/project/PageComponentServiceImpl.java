@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DownloadException;
 import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -63,12 +64,12 @@ public class PageComponentServiceImpl implements PageComponentService {
         try {
             //创建临时目录
             temp.mkdir();
-            Path component = Paths.get(temp.getAbsolutePath(), code + ProjectConstants.SUFFIX_PCOM_INFO);
+            Path component = Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PCOM_INFO);
             //将构件内容写入文件
             FileUtil.writeString(pageComponentDto.getComponent(), component);
             //复制页面逻辑流文件
             for (String pageFlow : pageFlows) {
-                File file = Paths.get(sceneUnit, pageFlow + ProjectConstants.SUFFIX_PFLO_INFO).toFile();
+                File file = Paths.get(sceneUnit, pageFlow + Constants.SUFFIX_PFLO_INFO).toFile();
                 if (file.exists()) {
                     FileUtil.copy(file.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
@@ -130,7 +131,7 @@ public class PageComponentServiceImpl implements PageComponentService {
             List<String> pageFlows = new ArrayList<>();
             for (File file : files) {
                 String fileName = file.getName();
-                if (fileName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(ProjectConstants.SUFFIX_PFLO_INFO)) {
+                if (fileName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
                     //获取文件内的物质编码
                     PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
                     String plCode = pageFlowMetadata.getMeta().getCode();
@@ -143,10 +144,10 @@ public class PageComponentServiceImpl implements PageComponentService {
                     OmlUtil.add(rootPath, projectName, plCode, plName, sceneUnitCode);
                     //移动文件,覆盖操作
                     FileUtil.move(file.toPath(), unit, true);
-                    pageFlows.add(fileName.replace(ProjectConstants.SUFFIX_PFLO_INFO, ""));
+                    pageFlows.add(fileName.replace(Constants.SUFFIX_PFLO_INFO, ""));
                 }
             }
-            Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + ProjectConstants.SUFFIX_PAGE_INFO);
+            Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + Constants.SUFFIX_PAGE_INFO);
             //组装页面文件中的构建信息
             buildPageComponent(page, pageComponentTemp, pageComponentCode, pageFlows);
             return Restful.builder().msg("下载成功").data(pageFlows).build();
@@ -163,7 +164,7 @@ public class PageComponentServiceImpl implements PageComponentService {
      */
     private void buildPageComponent(Path pagePath, String pageComponentTemp, String pageComponentCode, List<String> pageFlows) {
         pageComponentCode = pageComponentCode.substring(0, pageComponentCode.indexOf("_"));
-        Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + ProjectConstants.SUFFIX_PCOM_INFO);
+        Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + Constants.SUFFIX_PCOM_INFO);
         PageComponentsTreeMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageComponentsTreeMetadata.class);
         String componentName = component.getComponentName();
         //组装构件元数据
