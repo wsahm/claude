@@ -9,7 +9,7 @@ import com.sunsheen.mom.generate.pojo.vo.FindFileKeyVo;
 import com.sunsheen.mom.generate.pojo.vo.UploadFileVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.FileServerService;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.web.ServerProperties;

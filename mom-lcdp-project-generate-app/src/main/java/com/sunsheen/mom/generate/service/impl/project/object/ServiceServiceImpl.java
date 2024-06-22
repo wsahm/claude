@@ -21,7 +21,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
 import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ServiceService;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.stereotype.Service;

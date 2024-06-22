@@ -42,7 +42,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
         // 增加system
         // 不存在添加
         File systemFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON).toFile());
-        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.generate.utils.FileUtil.readJsonToList(systemFile, BaseMetadata.Meta.class);
+        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.common.utils.FileUtil.readJsonToList(systemFile, BaseMetadata.Meta.class);
         for (BaseMetadata.Meta meta : systemList) {
             ViewDto viewDto = new ViewDto();
             viewDto.setCode(meta.getCode());

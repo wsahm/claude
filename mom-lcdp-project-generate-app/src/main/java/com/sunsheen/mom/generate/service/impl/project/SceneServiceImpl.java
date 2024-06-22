@@ -19,6 +19,7 @@ import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
@@ -228,7 +229,7 @@ public class SceneServiceImpl implements SceneService {
             Path path1 = Paths.get(path, code);
             FileUtil.copy(path1, tmpObjectDir);
         }
-        File f1 = Paths.get(tmpObjectDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
+        File f1 = Paths.get(tmpObjectDir.toString(), Constants.DOMAIN_FILENAME).toFile();
         FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
         File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
         // 清空tmp目录

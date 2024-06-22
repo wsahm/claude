@@ -30,4 +30,8 @@ public class Constants {
      */
     public static final String SUFFIX_DATA_INFO = ".data.info";
     public static final String SUFFIX_SERVICE_INFO = ".serv.info";
+    /**
+     * 存放域/子域信息的文件名字
+     */
+    public static final String DOMAIN_FILENAME = "domain.domn.info";
 }

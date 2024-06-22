@@ -19,7 +19,7 @@ import com.sunsheen.mom.generate.pojo.dto.source.request.LibTdlUploadDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageComponentService;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;

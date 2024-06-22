@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.utils;
+package com.sunsheen.mom.common.utils;
 
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.text.CharSequenceUtil;

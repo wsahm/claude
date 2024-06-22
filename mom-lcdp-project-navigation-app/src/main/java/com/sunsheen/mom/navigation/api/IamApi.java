@@ -27,4 +27,6 @@ public interface IamApi {
     @PutMapping("/token/disabled")
     Entity disabled(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
 
+    @GetMapping("/token/user")
+    Entity getUser(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
 }

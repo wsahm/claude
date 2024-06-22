@@ -11,7 +11,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.constants.WebConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 
@@ -40,7 +40,7 @@ public class MainDefaultStrategyImpl implements OutputCodeStrategy {
     public void dealPageInfo(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
                              String projectName) {
         // 从文件获取数据
-        PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(
                 Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.MAIN_JSON),
                 PageMetadata.class);
         if (pageMetadata == null) {

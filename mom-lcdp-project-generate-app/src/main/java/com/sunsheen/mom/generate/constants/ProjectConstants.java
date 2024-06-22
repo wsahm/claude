@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.constants;
 
+import com.sunsheen.mom.common.constants.Constants;
+
 import java.io.File;
 import java.nio.file.Paths;
 
@@ -254,19 +256,9 @@ public class ProjectConstants {
     public static final String BIZ_PARENT_STORY = BIZ_PARENT_FOLDER + File.separator + STORY;
 
     /**
-     * 存放域/子域信息的文件名字
-     */
-    public static final String DOMAIN_FILENAME = "domain.domn.info";
-
-    /**
-     * 存放项目中所需要的图片文件目录
-     */
-    public static final String IMAGE = "image";
-
-    /**
      * 域文件在项目中的相对地址
      */
-    public static final String DOMAIN_BIZ_PARENT_FOLDER_PATH = Paths.get(BIZ_PARENT_FOLDER, DOMAIN_FILENAME).toString();
+    public static final String DOMAIN_BIZ_PARENT_FOLDER_PATH = Paths.get(BIZ_PARENT_FOLDER, Constants.DOMAIN_FILENAME).toString();
 
     /**
      * 工程的tmp文件夹

@@ -17,7 +17,7 @@ import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;

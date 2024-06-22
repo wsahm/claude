@@ -7,6 +7,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.jfids.das.spring.common.Const;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.iam.client.IAM;
+import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.navigation.api.IamApi;
 import com.sunsheen.mom.navigation.pojo.IamLoginDto;
@@ -39,7 +40,6 @@ public class SystemController {
 
     @Autowired
     private HttpServletResponse httpServletResponse;
-    ;
 
     /**
      * 登录方法
@@ -51,7 +51,6 @@ public class SystemController {
                 // IAM未启用时,直接返回
                 return Entity.error();
             }
-
             String sourceId = iamApi.getDefaultSourceId().getData().toString();
             Entity entity = iamApi.login(account, password, sourceId);
             if (!entity.getStatus()) {
@@ -101,5 +100,13 @@ public class SystemController {
         httpServletResponse.setHeader("das-access-token", iamLoginDto.getToken());
         httpServletResponse.setHeader("das-access-refresh-token", iamLoginDto.getRefreshToken());
         return Entity.ok("token校验成功");
+    }
+
+    @GetMapping("user")
+    public Entity getUser() {
+        String token = JWTUtil.getWebToken(servletRequest);
+        String refreshToken = JWTUtil.getRefreshToken(servletRequest);
+        Entity entity = iamApi.getUser(token, refreshToken);
+        return entity;
     }
 }

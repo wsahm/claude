@@ -12,7 +12,7 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -187,7 +187,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
      * 处理域信息
      */
     private void loadDomainInfo(String tmpPath, String sceneName, String projectName) {
-        Path tmpDomain = Paths.get(tmpPath, sceneName, ProjectConstants.DOMAIN_FILENAME);
+        Path tmpDomain = Paths.get(tmpPath, sceneName, Constants.DOMAIN_FILENAME);
         Path bizDomain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH);
         Map<String, DomainMetadata> tmpMap = FileUtil.readJsonToMap(tmpDomain, DomainMetadata.class);
         Map<String, DomainMetadata> bizMap = FileUtil.readJsonToMap(bizDomain, DomainMetadata.class);

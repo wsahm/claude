@@ -16,6 +16,7 @@ import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
@@ -214,7 +215,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             Path path1 = Paths.get(path, sceneCode, code);
             FileUtil.copy(path1, tmpDir);
         }
-        File f1 = Paths.get(tmpDir.toString(), ProjectConstants.DOMAIN_FILENAME).toFile();
+        File f1 = Paths.get(tmpDir.toString(), Constants.DOMAIN_FILENAME).toFile();
         FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
         File zipFile = ZipUtil.zip(tmpDir.toFile());
         // 清空tmp目录
@@ -265,7 +266,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             flowDataMetadata.getService().forEach(service -> {
                 String code = service.getCode();
                 Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO);
-                ServiceMetadata serviceMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(path, ServiceMetadata.class);
+                ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);
                 String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
                 Map<String, String> params = new HashMap<>();
                 params.put(DESCIP, serviceMetadata.getMeta().getName());

@@ -15,7 +15,7 @@ import com.sunsheen.mom.generate.pojo.metadata.project.StoryMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.StoryService;
 import com.sunsheen.mom.generate.service.TaskService;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 
 import cn.hutool.core.collection.CollUtil;
 

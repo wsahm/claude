@@ -11,6 +11,7 @@ import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 
 import java.io.File;

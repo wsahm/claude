@@ -12,7 +12,7 @@ import com.sunsheen.mom.generate.pojo.dto.view.BlockViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.stereotype.Service;
 

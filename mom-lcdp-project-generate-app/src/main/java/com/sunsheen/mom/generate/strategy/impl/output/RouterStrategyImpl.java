@@ -22,7 +22,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.web.WebRouterConfigDto;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;

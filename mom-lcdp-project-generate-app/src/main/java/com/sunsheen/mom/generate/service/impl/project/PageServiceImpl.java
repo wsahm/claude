@@ -24,7 +24,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
@@ -80,7 +80,7 @@ public class PageServiceImpl implements PageService {
 
     @Override
     public Restful getSystem(String projectName, String code) {
-        PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
         return Restful.builder().data(pageMetadata).msg("页面[" + code + "]获取成功").build();
     }
 
@@ -191,7 +191,7 @@ public class PageServiceImpl implements PageService {
         String code = pageSaveDto.getCode();
         PageDto.PageContentDto pageDto = pageSaveDto.getPageDto();
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code).toFile();
-        PageMetadata pageMetadata = com.sunsheen.mom.generate.utils.FileUtil.readJsonToBean(file, PageMetadata.class);
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
         PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
         // 存储源数据
         pageMetadata.setSource(source);

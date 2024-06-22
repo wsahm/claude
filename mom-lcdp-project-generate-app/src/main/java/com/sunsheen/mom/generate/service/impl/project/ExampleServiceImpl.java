@@ -9,7 +9,7 @@ import com.sunsheen.mom.generate.service.ExampleService;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;

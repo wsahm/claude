@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.utils;
 
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 
 import java.io.File;

@@ -12,7 +12,7 @@ import org.springframework.util.MultiValueMap;
 
 import com.sunsheen.mom.generate.constants.WebConstants;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.generate.utils.FileUtil;
+import com.sunsheen.mom.common.utils.FileUtil;
 
 import cn.hutool.json.JSONUtil;
 
