@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
@@ -12,7 +13,6 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
-import com.sunsheen.mom.common.utils.FileUtil;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -69,7 +69,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
             if (!destinationFile.exists()) {
                 // 资源不存在再去下载
                 String id = baseSourceDownload.getId();
-                Resource resource = baseSourceApi.downloadFile(type, id);
+                Resource resource = baseSourceApi.downloadFile(id);
                 if (resource != null && resource.exists()) {
                     try (InputStream inputStream = resource.getInputStream()) {
                         FileUtil.writeFromStream(inputStream, destinationFile);

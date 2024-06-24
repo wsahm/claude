@@ -33,9 +33,9 @@ public class PageComponentController {
     }
 
     @Operation(summary = "下载业务组件")
-    @GetMapping("download")
-    public Restful download(@RequestParam("projectName") String projectName, @RequestParam("pageCode") String pageCode,
-                            @RequestParam("pageComponentCode") String pageComponentCode) {
-        return pageComponentService.download(projectName, pageCode, pageComponentCode);
+    @GetMapping("download/{id}")
+    public Restful download(@PathVariable("id") String id, @RequestParam("projectName") String projectName,
+                            @RequestParam("pageCode") String pageCode) {
+        return pageComponentService.download(projectName, pageCode, id);
     }
 }

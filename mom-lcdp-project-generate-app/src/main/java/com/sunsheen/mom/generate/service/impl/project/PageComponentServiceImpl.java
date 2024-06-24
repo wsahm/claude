@@ -12,7 +12,6 @@ import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
@@ -133,16 +132,18 @@ public class PageComponentServiceImpl implements PageComponentService {
     }
 
     @Override
-    public Restful download(String projectName, String pageCode, String pageComponentCode) {
+    public Restful download(String projectName, String pageCode, String id) {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode);
-        File tmpZip = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, pageComponentCode + ProjectConstants.SUFFIX_HPK).toFile();
+        File tmpZip = null;
         try {
-            Resource resource = baseSourceApi.downloadFile("pagecomp", pageComponentCode);
+            Resource resource = baseSourceApi.downloadFile(id);
             if (resource != null && resource.exists()) {
                 try (InputStream inputStream = resource.getInputStream()) {
+                    String fileName = resource.getFilename();
+                    tmpZip = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, fileName).toFile();
                     FileUtil.writeFromStream(inputStream, tmpZip);
                 } catch (IOException e) {
                     throw new DownloadException("从基础资源库下载业务组件失败", e);
@@ -150,8 +151,8 @@ public class PageComponentServiceImpl implements PageComponentService {
             } else {
                 throw new DownloadException("从基础资源库下载业务组件失败,下载内容为null");
             }
-            ZipUtil.unzip(tmpZip);
-            String pageComponentTemp = Paths.get(tmpZip.getParent(), pageComponentCode).toString();
+            File unzipFile = ZipUtil.unzip(tmpZip);
+            String pageComponentTemp = unzipFile.getAbsolutePath();
             File[] files = FileUtil.ls(pageComponentTemp);
             List<String> pageFlows = new ArrayList<>();
             for (File file : files) {
@@ -174,7 +175,7 @@ public class PageComponentServiceImpl implements PageComponentService {
             }
             Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + Constants.SUFFIX_PAGE_INFO);
             //组装页面文件中的构建信息
-            buildPageComponent(page, pageComponentTemp, pageComponentCode, pageFlows);
+            buildPageComponent(page, pageComponentTemp, unzipFile.getName(), pageFlows);
             return Restful.builder().msg("下载成功").data(pageFlows).build();
         } catch (Exception e) {
             throw new DownloadException("导入页面构件中的页面逻辑流失败", e);
@@ -188,14 +189,12 @@ public class PageComponentServiceImpl implements PageComponentService {
      * 组装页面文件中的构建信息
      */
     private void buildPageComponent(Path pagePath, String pageComponentTemp, String pageComponentCode, List<String> pageFlows) {
-        pageComponentCode = pageComponentCode.substring(0, pageComponentCode.indexOf("_"));
         Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + Constants.SUFFIX_PCOM_INFO);
-        PageComponentsTreeMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageComponentsTreeMetadata.class);
-        String componentName = component.getComponentName();
+        PageCombineComponentMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
         //组装构件元数据
         PageCompMetadata.Meta meta = new PageCompMetadata.Meta();
-        meta.setName(componentName);
-        meta.setCode(pageComponentCode);
+        meta.setCode(component.getMeta().getCode());
+        meta.setName(component.getMeta().getName());
         long dateTime = new Date().getTime();
         meta.setUpdateTime(dateTime);
         meta.setCreateTime(dateTime);

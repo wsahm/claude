@@ -21,9 +21,9 @@ import java.util.List;
 @FeignClient(name = "base-source", url = "${mom.base-source.url}")
 public interface BaseSourceApi {
 
-    @GetMapping("/api/down/file")
+    @GetMapping("/resource/download/{id}")
     @Headers("Accept: application/octet-stream")
-    Resource downloadFile(@RequestParam("resType") String resType, @RequestParam("id") String id);
+    Resource downloadFile(@PathVariable("id") String id);
 
     @GetMapping("/page-component/find")
     ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();

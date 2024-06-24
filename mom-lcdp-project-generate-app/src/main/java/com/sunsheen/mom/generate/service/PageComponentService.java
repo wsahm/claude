@@ -9,5 +9,5 @@ public interface PageComponentService {
 
     Restful find();
 
-    Restful download(String projectName, String pageCode, String pageComponentCode);
+    Restful download(String projectName, String pageCode, String id);
 }
