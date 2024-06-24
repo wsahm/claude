@@ -1,7 +1,6 @@
 package com.sunsheen.mom.common.pojo.metadata.component;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-
 import lombok.Data;
 
 @Data
@@ -18,5 +17,7 @@ public class BaseCompMetadata<T1 extends BaseMetadata.Reference, T2 extends Base
          * 页面构件Demo（演示图base64）
          */
         public String compDemo;
+
+        public String icon;
     }
 }

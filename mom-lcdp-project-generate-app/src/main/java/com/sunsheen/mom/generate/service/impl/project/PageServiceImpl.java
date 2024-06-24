@@ -260,10 +260,10 @@ public class PageServiceImpl implements PageService {
             String pageBelong = pageReference.getBelong();
             // 场景单元肯定在场景下，不用校验
             OmlMetadata.Reference sceneUnitReference = OmlUtil.readOmlReferenceByCode(omlMeta, pageBelong);
-            // OmlUtil.get(rootPath, projectName, pageBelong);
+            // OmlUtil.find(rootPath, projectName, pageBelong);
             // 子场景也无所谓
             OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitReference.getBelong());
-            // OmlUtil.get(rootPath, projectName, sceneUnitReference.getBelong());
+            // OmlUtil.find(rootPath, projectName, sceneUnitReference.getBelong());
 
             // 获取页面的顶级场景
             sceneBelong = sceneReference.getBelong();
@@ -274,7 +274,7 @@ public class PageServiceImpl implements PageService {
             // 直到scenebelong为子域
             while (!sceneBelong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
-                // OmlUtil.get(rootPath, projectName, sceneBelong);
+                // OmlUtil.find(rootPath, projectName, sceneBelong);
                 sceneBelong = sceneReference.getBelong();
             }
             sceneBelong = sceneReference.getCode();

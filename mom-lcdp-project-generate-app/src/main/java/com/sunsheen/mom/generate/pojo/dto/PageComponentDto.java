@@ -18,8 +18,11 @@ public class PageComponentDto {
     @Schema(title = "业务组件的code")
     private String code;
 
+    @Schema(title = "业务组件的name")
+    private String name;
+
     @Schema(title = "文件存储桶的Code")
-    private String libCode;
+    private String type;
 
     @Schema(title = "业务组件的内容")
     private PageComponentsTreeMetadata component;

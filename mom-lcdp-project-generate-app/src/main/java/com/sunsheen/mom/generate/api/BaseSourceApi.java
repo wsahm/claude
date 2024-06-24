@@ -3,11 +3,12 @@ package com.sunsheen.mom.generate.api;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
+import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.LibTdlUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.UploadResourceDto;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
@@ -24,8 +25,8 @@ public interface BaseSourceApi {
     @Headers("Accept: application/octet-stream")
     Resource downloadFile(@RequestParam("resType") String resType, @RequestParam("id") String id);
 
-    @GetMapping("/comp/getCompPageAll")
-    ResponseEntity<BaseSourceResponse<List<ComponentDto>>> compPageAll();
+    @GetMapping("/page-component/find")
+    ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();
 
     @GetMapping("/api/tree/from/domn")
     ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", defaultValue = "") String condition, @RequestParam(value = "fromScene", defaultValue = "") String fromScene, @RequestParam(value = "domainType", defaultValue = "") String domainType, @RequestParam(value = "onlyDomain", defaultValue = "") String onlyDomain);
@@ -51,8 +52,8 @@ public interface BaseSourceApi {
     @GetMapping("/maven/all")
     ResponseEntity<BaseSourceResponse<List<MavenDto>>> getMaven();
 
-    @PostMapping(value = "/api/libTdl/uploadLibTdl", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<BaseSourceResponse> uploadLibTdl(LibTdlUploadDto libTdlUploadDto);
+    @PostMapping(value = "/resource-review/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<Restful> uploadResource(UploadResourceDto uploadResourceDto);
 
     @GetMapping(value = "/page-flow/flow-list", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Restful<List<PageFlowComponentDTO>>> flowList();

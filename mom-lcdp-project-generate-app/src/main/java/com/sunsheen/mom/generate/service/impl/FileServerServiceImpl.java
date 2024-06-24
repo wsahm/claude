@@ -68,7 +68,7 @@ public class FileServerServiceImpl implements FileServerService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[fileKey]没有此文件").build();
         }
         // 不能这样写，这样会造成windows下地址错误，如：http://192.168.5.31:8081/project-manager2/file/\default-project-icon\default.png
-        // String fileUrl = Paths.get(globalProperties.getFileServer().getEndpointHostUrl(), bucket, fileKey).toString();
+        // String fileUrl = Paths.find(globalProperties.getFileServer().getEndpointHostUrl(), bucket, fileKey).toString();
         String fileUrl = globalProperties.getFileServer().getEndpointHostUrl() + bucket + "/" + fileKey;
         FindFileKeyVo findFileKeyVo = new FindFileKeyVo();
         findFileKeyVo.setTimestamp(System.currentTimeMillis());

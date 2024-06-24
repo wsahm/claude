@@ -5,11 +5,9 @@ import lombok.Data;
 import java.io.File;
 
 @Data
-public class LibTdlUploadDto {
+public class UploadResourceDto {
 
-    private String libCode;
+    private String type;
 
     private File file;
-
-    private File compImg;
 }

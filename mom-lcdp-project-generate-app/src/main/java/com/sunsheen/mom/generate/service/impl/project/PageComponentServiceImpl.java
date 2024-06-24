@@ -8,18 +8,20 @@ import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
+import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
-import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
-import com.sunsheen.mom.generate.pojo.dto.source.ComponentDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.LibTdlUploadDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.UploadResourceDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageComponentService;
-import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -55,23 +57,47 @@ public class PageComponentServiceImpl implements PageComponentService {
         String projectName = pageComponentDto.getProjectName();
         String pageCode = pageComponentDto.getPageCode();
         String code = pageComponentDto.getCode();
+        String name = pageComponentDto.getName();
         List<String> pageFlows = pageComponentDto.getPageFlows();
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+        String domainCode = OmlUtil.getDomain(rootPath, projectName, sceneCode);
         String sceneUnit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode).toString();
         File temp = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile();
         try {
             //创建临时目录
             temp.mkdir();
             Path component = Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PCOM_INFO);
+            PageCombineComponentMetadata pageCombineComponentMetadata = new PageCombineComponentMetadata();
+            //组装元数据
+            BaseCompMetadata.Meta meta = new BaseCompMetadata.Meta();
+            meta.setCode(code);
+            meta.setName(name);
+            meta.setIcon(pageComponentDto.getImg());
+            long now = System.currentTimeMillis();
+            meta.setCreateTime(now);
+            meta.setUpdateTime(now);
+            //组装关系
+            BaseMetadata.Reference reference = new BaseMetadata.Reference();
+            reference.setBelong(domainCode);
+            //组装资源
+            PageCombineComponentMetadata.Source source = new PageCombineComponentMetadata.Source();
+            source.setPageComponentsMetadata(pageComponentDto.getComponent());
+            pageCombineComponentMetadata.setMeta(meta);
+            pageCombineComponentMetadata.setReference(reference);
+            pageCombineComponentMetadata.setSource(source);
             //将构件内容写入文件
-            FileUtil.writeString(pageComponentDto.getComponent(), component);
+            FileUtil.writeString(pageCombineComponentMetadata, component);
             //复制页面逻辑流文件
             for (String pageFlow : pageFlows) {
                 File file = Paths.get(sceneUnit, pageFlow + Constants.SUFFIX_PFLO_INFO).toFile();
                 if (file.exists()) {
                     FileUtil.copy(file.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    Path copyFile = Paths.get(temp.getAbsolutePath(), pageFlow + Constants.SUFFIX_PFLO_INFO);
+                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(copyFile, PageFlowMetadata.class);
+                    pageFlowMetadata.getReference().setBelong(code);
+                    FileUtil.writeString(pageFlowMetadata, copyFile);
                 }
             }
             //处理实现上传的组件图片
@@ -80,13 +106,12 @@ public class PageComponentServiceImpl implements PageComponentService {
             FileUtil.move(img, temp.toPath(), true);
             //压缩
             File zip = ZipUtil.zip(temp);
-            LibTdlUploadDto libTdlUploadDto = new LibTdlUploadDto();
-            libTdlUploadDto.setLibCode(pageComponentDto.getLibCode());
-            libTdlUploadDto.setFile(zip);
-            libTdlUploadDto.setCompImg(Paths.get(temp.getAbsolutePath(), pageComponentDto.getImg()).toFile());
-            ResponseEntity<BaseSourceResponse> baseSourceResponseResponse = baseSourceApi.uploadLibTdl(libTdlUploadDto);
-            BaseSourceResponse baseSourceResponse = baseSourceResponseResponse.getBody();
-            if (baseSourceResponse.getCode() == 200) {
+            UploadResourceDto uploadResourceDto = new UploadResourceDto();
+            uploadResourceDto.setType(pageComponentDto.getType());
+            uploadResourceDto.setFile(zip);
+            ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(uploadResourceDto);
+            Restful baseSourceResponse = baseSourceResponseResponse.getBody();
+            if (baseSourceResponse.getCode() == Restful.CODE_OK) {
                 return Restful.builder().msg("上传成功").build();
             } else {
                 throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSON.toJSONString(baseSourceResponse) + "]");
@@ -101,9 +126,9 @@ public class PageComponentServiceImpl implements PageComponentService {
 
 
     @Override
-    public Restful get() {
-        ResponseEntity<BaseSourceResponse<List<ComponentDto>>> response = baseSourceApi.compPageAll();
-        BaseSourceResponse<List<ComponentDto>> componentDto = response.getBody();
+    public Restful find() {
+        ResponseEntity<Restful<List<PageComponentVo>>> response = baseSourceApi.findPageComponent();
+        Restful<List<PageComponentVo>> componentDto = response.getBody();
         return Restful.builder().msg(componentDto.getMsg()).data(componentDto.getData()).build();
     }
 

@@ -27,9 +27,9 @@ public class PageComponentController {
     }
 
     @Operation(summary = "业务组件清单")
-    @GetMapping("get")
-    public Restful get() {
-        return pageComponentService.get();
+    @GetMapping("find")
+    public Restful find() {
+        return pageComponentService.find();
     }
 
     @Operation(summary = "下载业务组件")

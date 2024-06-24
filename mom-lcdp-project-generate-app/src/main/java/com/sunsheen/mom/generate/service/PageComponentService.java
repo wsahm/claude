@@ -7,7 +7,7 @@ public interface PageComponentService {
 
     Restful upload(PageComponentDto pageComponentDto);
 
-    Restful get();
+    Restful find();
 
     Restful download(String projectName, String pageCode, String pageComponentCode);
 }
