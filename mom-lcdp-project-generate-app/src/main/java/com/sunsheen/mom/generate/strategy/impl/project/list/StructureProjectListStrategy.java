@@ -1,17 +1,19 @@
 package com.sunsheen.mom.generate.strategy.impl.project.list;
 
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
+import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Service("structure")
 public class StructureProjectListStrategy implements ProjectListStrategy<TreeViewDto> {
@@ -20,13 +22,9 @@ public class StructureProjectListStrategy implements ProjectListStrategy<TreeVie
 
     private final String rootPath;
 
-    private final ViewStrategy<TreeViewDto> viewStrategy;
-
     public StructureProjectListStrategy(@Qualifier("description") ProjectListStrategy<ProjectListVo> projectListStrategy,
-                                        @Qualifier(ProjectConstants.TREE_VIEW) ViewStrategy<TreeViewDto> viewStrategy,
                                         @Qualifier("root-path") String rootPath) {
         this.projectListStrategy = projectListStrategy;
-        this.viewStrategy = viewStrategy;
         this.rootPath = rootPath;
     }
 
@@ -36,10 +34,69 @@ public class StructureProjectListStrategy implements ProjectListStrategy<TreeVie
         List<ProjectListVo> projectListVos = restful.getData();
         List<TreeViewDto> treeViews = new ArrayList<>();
         for (ProjectListVo projectListVo : projectListVos) {
-            TreeViewDto treeViewDto = viewStrategy.view(rootPath, projectListVo.getProjectName(), null);
-            treeViewDto.setName(projectListVo.getProjectAsName());
+            TreeViewDto treeViewDto = buildTree(projectListVo.getProjectName(), projectListVo.getProjectAsName());
             treeViews.add(treeViewDto);
         }
         return Restful.<List<TreeViewDto>>builder().count(restful.getCount()).data(treeViews).msg("查询工程").build();
+    }
+
+    private TreeViewDto buildTree(String projectName, String projectAsName) {
+        OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> ref = oml.getReference();
+        TreeViewDto result = new TreeViewDto();
+        result.setCode(projectName);
+        result.setName(projectAsName);
+        Set<TreeViewDto> children = new HashSet<>();
+        result.setChildren(children);
+        for (String key : ref.keySet()) {
+            if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                OmlMetadata.Reference value = ref.get(key);
+                TreeViewDto treeViewDto = new TreeViewDto();
+                treeViewDto.setCode(value.getCode());
+                treeViewDto.setName(value.getName());
+                treeViewDto.setChildren(buildPageAndFlow(key, ref));
+                children.add(treeViewDto);
+            }
+        }
+        result.setChildren(children);
+        return result;
+
+    }
+
+    private Set<TreeViewDto> buildPageAndFlow(String code, Map<String, OmlMetadata.Reference> ref) {
+        Set<TreeViewDto> children = new HashSet<>();
+
+        TreeViewDto page = new TreeViewDto();
+        page.setCode("Page");
+        page.setName("页面");
+
+        TreeViewDto pageFlow = new TreeViewDto();
+        pageFlow.setCode("PageFlow");
+        pageFlow.setName("页面逻辑流");
+        Set<TreeViewDto> pageChildren = new HashSet<>();
+        Set<TreeViewDto> pageFlowChildren = new HashSet<>();
+
+        for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+            String key = entry.getKey();
+            OmlMetadata.Reference value = entry.getValue();
+            String belong = value.getBelong();
+            if (code.equals(belong)) {
+                TreeViewDto treeViewDto = new TreeViewDto();
+                treeViewDto.setCode(key);
+                treeViewDto.setName(value.getName());
+                treeViewDto.setChildren(new HashSet<>());
+                if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                    pageChildren.add(treeViewDto);
+                } else if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                    pageFlowChildren.add(treeViewDto);
+                }
+
+            }
+        }
+        page.setChildren(pageChildren);
+        pageFlow.setChildren(pageFlowChildren);
+        children.add(page);
+        children.add(pageFlow);
+        return children;
     }
 }

@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.strategy.impl.view;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.IdUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.PlanViewDto;
 import com.sunsheen.mom.generate.pojo.dto.view.PlanViewDto.StructureDiagram;
@@ -33,7 +34,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
             return getStructureDiagramOnlyScene(ref);
         }
 
-        if (nodeCode.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+        if (nodeCode.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
             return new PlanViewDto();
         }
 
@@ -76,7 +77,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
      */
     private StructureDiagram getStructureDiagramByParentCode(String nodeCode, Map<String, Reference> ref) {
         // 场景就不判断页面，场景单元就不判断场景
-        if (nodeCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (nodeCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             return getStructureDiagramBySceneCode(nodeCode, ref);
         }
         return getStructureDiagramByUnitCode(nodeCode, ref);
@@ -97,7 +98,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
         result.setNodes(nodes);
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
-            if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 continue;
             }
             Reference reference = entry.getValue();
@@ -127,7 +128,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
         result.setNodes(nodes);
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
-            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 continue;
             }
             Reference reference = entry.getValue();
@@ -156,13 +157,13 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
         StructureNodeDto nodeDto = new StructureNodeDto();
         nodeDto.setId(code);
         nodeDto.setLabel(reference.getName());
-        if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             nodeDto.setType(SCENE);
-        } else if (code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        } else if (code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             nodeDto.setType(SCENE_UNIT);
-        } else if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+        } else if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
             nodeDto.setType(PAGE);
-        } else if (code.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+        } else if (code.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
             nodeDto.setType(PAGE_FLOW);
         }
         return nodeDto;
@@ -185,13 +186,13 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
-            if (CharSequenceUtil.isEmpty(key) || !key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (CharSequenceUtil.isEmpty(key) || !key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 continue;
             }
             OmlMetadata.Reference reference = entry.getValue();
             String belong = reference.getBelong();
             String sceneCode = reference.getCode();
-            if (CharSequenceUtil.isEmpty(belong) || belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (CharSequenceUtil.isEmpty(belong) || belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 continue;
             }
             StructureNodeDto structureNodeDto = new StructureNodeDto();

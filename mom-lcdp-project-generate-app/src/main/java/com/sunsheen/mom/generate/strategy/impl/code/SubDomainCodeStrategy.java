@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.code;
 
 import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.RandomUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.code.SubDomainEnums;
@@ -17,7 +18,7 @@ import java.nio.file.Paths;
 @Service("sub-domain")
 public class SubDomainCodeStrategy implements MaterialCodeStrategy {
 
-    private final static String ONE_CODE = ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY;
+    private final static String ONE_CODE = Constants.SUB_DOMAIN_CODE_PREFIX_ZY;
 
     private final static String PLACEHOLDER = "0000";
 
@@ -52,7 +53,7 @@ public class SubDomainCodeStrategy implements MaterialCodeStrategy {
     private String twoCode(String fullPath) {
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        if (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+        if (code.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
             return code.substring(3);
         } else {
             throw new MaterialCodeException("物质编码参数异常");

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.code;
 
 import cn.hutool.core.util.RandomUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import org.springframework.stereotype.Service;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Service;
 @Service(ProjectConstants.PAGE)
 public class PageCodeStrategy implements MaterialCodeStrategy {
 
-    private final static String ONE_CODE = ProjectConstants.PAGE_CODE_PREFIX_PG;
+    private final static String ONE_CODE = Constants.PAGE_CODE_PREFIX_PG;
 
     /**
      * @param params 获取页面的物质编码不需要参数

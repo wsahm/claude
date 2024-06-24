@@ -51,7 +51,7 @@ public class ServiceServiceImpl implements ServiceService {
     @Override
     public Restful getAll(String projectName, String parentCode) {
         List<ObjectDataMetadata.Service> services = new ArrayList<>();
-        if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        if (parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
                     sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
@@ -61,7 +61,7 @@ public class ServiceServiceImpl implements ServiceService {
                     .map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
                         return stringFlowDataMap.getOrDefault(parentCode, new ObjectDataMetadata()).getService();
                     }).orElse(new ArrayList<>());
-        } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        } else if (parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode,
                     parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);

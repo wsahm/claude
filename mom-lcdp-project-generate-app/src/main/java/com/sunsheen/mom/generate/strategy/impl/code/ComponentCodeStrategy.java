@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.code;
 
 import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.RandomUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.code.ComponentEnums;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Service;
 @Service("component")
 public class ComponentCodeStrategy implements MaterialCodeStrategy {
 
-    private final static String ONE_CODE = ProjectConstants.COMPONENT_CODE_PREFIX_CP;
+    private final static String ONE_CODE = Constants.COMPONENT_CODE_PREFIX_CP;
 
     @Override
     public String getCode(String... params) {

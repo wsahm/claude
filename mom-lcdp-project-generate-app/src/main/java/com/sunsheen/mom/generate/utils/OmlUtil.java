@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -104,7 +105,7 @@ public class OmlUtil {
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         List<String> keys = new ArrayList<>();
         for (String key : referenceMap.keySet()) {
-            if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+            if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
                 continue;
             }
             String bl = referenceMap.get(key).getBelong();
@@ -140,7 +141,7 @@ public class OmlUtil {
     public static List<String> findSubScene(Map<String, OmlMetadata.Reference> referenceMap, String code) {
         List<String> keys = new ArrayList<>();
         for (String key : referenceMap.keySet()) {
-            if (!key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 continue;
             }
             String bl = referenceMap.get(key).getBelong();
@@ -176,7 +177,7 @@ public class OmlUtil {
     public static List<String> findChildren(Map<String, OmlMetadata.Reference> map, String code) {
         List<String> keys = new ArrayList<>();
         for (String key : map.keySet()) {
-            if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+            if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
                 continue;
             }
             String bl = map.get(key).getBelong();
@@ -275,7 +276,7 @@ public class OmlUtil {
     public static String getDomain(String rootPath, String projectName, String code) {
         OmlMetadata omlMetadata = readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        while (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) || code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        while (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ) || code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             code = referenceMap.get(code).getBelong();
         }
         return code;
@@ -318,7 +319,7 @@ public class OmlUtil {
         Map<String, OmlMetadata.Reference> result = new HashMap<>();
         for (File file : FileUtil.ls(path)) {
             String fileName = file.getName();
-            if (fileName.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
             }
         }
@@ -411,7 +412,7 @@ public class OmlUtil {
      * @param service     虚服务
      */
     public static void updReferenceByPageAndPageFlow(String rootPath, String projectName, String code, Set<String> pageFlow, Set<String> service) {
-        if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && !code.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+        if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG) && !code.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
             throw new IllegalArgumentException("此方法为页面和页面逻辑流服务");
         }
         OmlMetadata omlMetadata = readOml(rootPath, projectName);

@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.strategy.impl.view;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.BlockViewDto;
@@ -59,7 +60,7 @@ public class BlockViewStrategy implements ViewStrategy<BlockViewDto> {
         if (CharSequenceUtil.isEmpty(node.getCode())) {
             for (Map.Entry<String, DomainMetadata> entry : domainMap.entrySet()) {
                 String key = entry.getKey();
-                if (key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+                if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
 
                     DomainMetadata metadata = convertDomainMetadataMapToDomainMetadata(entry.getValue());
                     BlockViewDto child = convertDomainMetadataToBlockViewDto(metadata);
@@ -75,7 +76,7 @@ public class BlockViewStrategy implements ViewStrategy<BlockViewDto> {
         boolean isDomain = false;
         for (Map.Entry<String, DomainMetadata> entry : domainMap.entrySet()) {
             String key = entry.getKey();
-            if (key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+            if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
                 continue;
             }
             DomainMetadata metadata = convertDomainMetadataMapToDomainMetadata(entry.getValue());
@@ -114,13 +115,13 @@ public class BlockViewStrategy implements ViewStrategy<BlockViewDto> {
     private void assembleBlockViewDtoWithOml(BlockViewDto node, Map<String, Reference> ref) {
         for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
             String key = entry.getKey();
-            if (!key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 continue;
             }
             OmlMetadata.Reference reference = entry.getValue();
             String belong = reference.getBelong();
             // 对belong增加判断
-            while (CharSequenceUtil.isNotEmpty(belong) && !belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            while (CharSequenceUtil.isNotEmpty(belong) && !belong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 OmlMetadata.Reference parentReference = ref.get(belong);
                 belong = parentReference.getBelong();
             }

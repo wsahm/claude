@@ -263,7 +263,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
             String code = entry.getKey();
-            if (!code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 continue;
             }
             // 页面肯定在场景单元下，不管他了
@@ -291,7 +291,7 @@ public class ProjectServiceImpl implements ProjectService {
             String pageName = pageMetadata.getMeta().getName();
             // 获取页面的顶级场景
             String sceneBelong = sceneReference.getBelong();
-            while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            while (!sceneBelong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
                 sceneBelong = sceneReference.getBelong();
             }

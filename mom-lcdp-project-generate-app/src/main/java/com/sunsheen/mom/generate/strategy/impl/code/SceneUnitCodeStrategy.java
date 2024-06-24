@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.code;
 
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -17,7 +18,7 @@ import java.nio.file.Paths;
 public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
 
 
-    private final static String ONE_CODE = ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY;
+    private final static String ONE_CODE = Constants.SCENE_UNIT_CODE_PREFIX_DY;
 
 
     /**
@@ -50,7 +51,7 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
     public String update(String oldCode, String... params) {
         StringBuilder sb = new StringBuilder(oneCode()).append(".");
         sb.append(twoCode(params[0])).append(".");
-        sb.append(threeCode(ProjectConstants.OBJECT_CODE_PREFIX_DX +
+        sb.append(threeCode(Constants.OBJECT_CODE_PREFIX_DX +
                 "." + params[0].substring(32, 38))).append(".");
         sb.append(oldCode.substring(oldCode.lastIndexOf(".") + 1));
         return sb.toString();
@@ -75,7 +76,7 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
         String resultCode;
         Path filePath = Paths.get(fullPath);
         String code = filePath.getFileName().toString();
-        if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //长度43,获取二级之后的全部编码
             resultCode = code.substring(3);
         } else {

@@ -169,11 +169,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             OmlMetadata.Reference reference = referenceMap.get(key);
             String belong = reference.getBelong();
             if (code.equals(belong)) {
-                if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+                if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                     ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(), reference.getOriginal());
                     view.setPageFlow(reference.getPageFlow());
                     referenceVo.getPage().add(view);
-                } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                } else if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
                     ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(), reference.getOriginal());
                     view.setPageFlow(reference.getPageFlow());
                     referenceVo.getPageFlow().add(view);
@@ -232,7 +232,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             return;
         }
         for (String code : codeList) {
-            if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 iamApi.delPermissions(code);
             }
         }
@@ -246,7 +246,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : flowDataMetadataMap.keySet()) {
             ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
-            if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 // 更改场景单元
                 String unit = OmlUtil.findBelong(rootPath, projectName, key);
                 String scene = OmlUtil.findBelong(rootPath, projectName, unit);

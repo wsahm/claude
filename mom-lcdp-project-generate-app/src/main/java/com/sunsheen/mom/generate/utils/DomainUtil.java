@@ -5,6 +5,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.TypeReference;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -25,7 +26,7 @@ public class DomainUtil {
         });
 
         Map<String, DomainMetadata> domainResult = new HashMap<>();
-        if (StrUtil.isNotEmpty(code) && (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW) || code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY))) {
+        if (StrUtil.isNotEmpty(code) && (code.startsWith(Constants.DOMAIN_CODE_PREFIX_YW) || code.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY))) {
             DomainMetadata domainMetadata = domainMap.get(code);
             domainResult.putIfAbsent(code, domainMetadata);
         }
@@ -40,7 +41,7 @@ public class DomainUtil {
 
         if (CollUtil.isNotEmpty(associateDomain)) {
             for (String ad : associateDomain) {
-                if (ad.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+                if (ad.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY) || ad.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
                     DomainMetadata domainMetadata = domainMap.get(ad);
                     domainResult.putIfAbsent(ad, domainMetadata);
                 }

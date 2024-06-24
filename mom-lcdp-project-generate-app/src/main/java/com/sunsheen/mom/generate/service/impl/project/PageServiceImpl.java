@@ -272,7 +272,7 @@ public class PageServiceImpl implements PageService {
 //                break;
 //            }
             // 直到scenebelong为子域
-            while (!sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            while (!sceneBelong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
                 // OmlUtil.get(rootPath, projectName, sceneBelong);
                 sceneBelong = sceneReference.getBelong();

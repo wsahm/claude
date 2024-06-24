@@ -6,6 +6,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -52,11 +53,11 @@ public class DomainServiceImpl implements DomainService {
             DomainMetadata domainMetadata = JSON.parseObject(map.get(key).toString(), DomainMetadata.class);
             BaseMetadata.Meta meta = domainMetadata.getMeta();
             DomainVo domainVo = BeanUtil.copyProperties(meta, DomainVo.class);
-            if (key.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+            if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
                 if (!domainVos.contains(domainVo)) {
                     domainVos.add(domainVo);
                 }
-            } else if (key.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+            } else if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 String code = domainMetadata.getReference().getBelong();
                 DomainVo dv = CollUtil.findOneByField(domainVos, "code", code);
                 if (dv == null) {
@@ -86,7 +87,7 @@ public class DomainServiceImpl implements DomainService {
     }
 
     private String findBelongSubDomain(OmlMetadata omlMetadata, String code) {
-        if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+        if (code.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
             return code;
         }
         String belong = omlMetadata.getReference().get(code).getBelong();
@@ -98,10 +99,10 @@ public class DomainServiceImpl implements DomainService {
 
 
     private String findBelongDomain(Map<String, Object> domainMap, Map<String, OmlMetadata.Reference> reference, String code) {
-        if (code.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+        if (code.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
             return code;
         }
-        if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+        if (code.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
             DomainMetadata domainMetadata = JSON.parseObject(domainMap.get(code).toString(), DomainMetadata.class);
             return domainMetadata.getReference().getBelong();
         }

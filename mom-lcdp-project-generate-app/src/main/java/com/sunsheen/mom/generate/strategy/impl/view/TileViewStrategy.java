@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
 import cn.hutool.core.io.FileUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.TileViewDto;
@@ -29,13 +30,13 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
             OmlMetadata.Reference omlRef = ref.get(key);
             view.setCode(omlRef.getCode());
             view.setName(omlRef.getName());
-            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 tileViewDto.addScene(view);
-            } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            } else if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
                 tileViewDto.addSceneUnit(view);
-            } else if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            } else if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 tileViewDto.addPage(view);
-            } else if (key.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+            } else if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
                 tileViewDto.addPageFlow(view);
             }
         }

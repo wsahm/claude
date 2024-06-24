@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.code;
 
 import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.RandomUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.code.DomainEnums;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Service;
 public class DomainCodeStrategy implements MaterialCodeStrategy {
 
 
-    private final static String ONE_CODE = ProjectConstants.DOMAIN_CODE_PREFIX_YW;
+    private final static String ONE_CODE = Constants.DOMAIN_CODE_PREFIX_YW;
 
     private final static String PLACEHOLDER = "0000";
 

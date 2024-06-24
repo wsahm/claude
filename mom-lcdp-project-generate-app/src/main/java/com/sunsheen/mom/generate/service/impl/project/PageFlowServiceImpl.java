@@ -194,7 +194,7 @@ public class PageFlowServiceImpl implements PageFlowService {
         File[] files = FileUtil.ls(file.getParent());
         for (File f : files) {
             String fileName = f.getName();
-            if (fileName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(Constants.SUFFIX_PAGE_INFO)) {
+            if (fileName.startsWith(Constants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(Constants.SUFFIX_PAGE_INFO)) {
                 PageMetadata pageMetadata = FileUtil.readJsonToBean(f, PageMetadata.class);
                 List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
                 for (PageCompMetadata comp : pageCompMetadata) {

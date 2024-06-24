@@ -202,25 +202,25 @@ public class ProjectUtil {
      */
     public static void rename(String rootPath, String projectName, String code, Path path, String name) {
         String content = FileUtil.readUtf8String(path.toFile());
-        if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //场景
             SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
             //重命名
             sceneMetadata.getMeta().setName(name);
             content = JSONUtil.toJsonStr(sceneMetadata);
-        } else if (code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        } else if (code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             //场景单元
             SceneUnitMetadata sceneUnitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
             //重命名
             sceneUnitMetadata.getMeta().setName(name);
             content = JSONUtil.toJsonStr(sceneUnitMetadata);
-        } else if (code.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+        } else if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
             //场景单元
             PageMetadata pageMetadata = JSON.parseObject(content, PageMetadata.class);
             //重命名
             pageMetadata.getMeta().setName(name);
             content = JSONUtil.toJsonStr(pageMetadata);
-        } else if (code.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL)) {
+        } else if (code.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
             //场景单元
             PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
             //重命名

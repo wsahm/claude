@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -38,7 +38,7 @@ public class OmlServiceImpl implements OmlService {
         OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
         Map<String, OmlMetadata.Reference> reference = omlMetadata.getReference();
         for (String key : reference.keySet()) {
-            if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 OmlMetadata.Reference ref = reference.get(key);
                 ViewDto viewDto = new ViewDto(ref.getCode(), ref.getName());
                 ViewDto scene = getTopScene(omlMetadata, ref.getCode());
@@ -53,7 +53,7 @@ public class OmlServiceImpl implements OmlService {
         Map<String, OmlMetadata.Reference> reference = omlMetadata.getReference();
         OmlMetadata.Reference ref = reference.get(code);
         String belong = ref.getBelong();
-        if (belong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY) || belong.startsWith(ProjectConstants.DOMAIN_CODE_PREFIX_YW)) {
+        if (belong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY) || belong.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
             return new ViewDto(ref.getCode(), ref.getName());
         } else {
             return getTopScene(omlMetadata, belong);

@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.code;
 
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.MaterialCodeException;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service("scene")
 public class SceneCodeStrategy implements MaterialCodeStrategy {
 
-    private final static String ONE_CODE = ProjectConstants.SCENE_CODE_PREFIX_CJ;
+    private final static String ONE_CODE = Constants.SCENE_CODE_PREFIX_CJ;
 
     private final static String PLACEHOLDER1 = "0.0000";
 
@@ -101,9 +102,9 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
         String resultCode;
         if (StrUtil.isEmpty(code)) {
             resultCode = PLACEHOLDER1 + "." + PLACEHOLDER2 + "." + PLACEHOLDER2;
-        } else if (code.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+        } else if (code.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
             resultCode = code.substring(3);
-        } else if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        } else if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             resultCode = code.substring(3, 19);
         } else {
             throw new MaterialCodeException("物质编码参数异常");
@@ -122,7 +123,7 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
         String resultCode;
         if (StrUtil.isEmpty(code)) {
             resultCode = PLACEHOLDER1;
-        } else if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        } else if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             resultCode = code.substring(32, 38);
         } else {
             resultCode = PLACEHOLDER1;
@@ -141,7 +142,7 @@ public class SceneCodeStrategy implements MaterialCodeStrategy {
         String resultCode;
         if (StrUtil.isEmpty(code)) {
             resultCode = PLACEHOLDER2;
-        } else if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        } else if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             resultCode = getRandomCode();
         } else {
             resultCode = PLACEHOLDER2;

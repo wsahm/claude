@@ -131,7 +131,7 @@ public class PageComponentServiceImpl implements PageComponentService {
             List<String> pageFlows = new ArrayList<>();
             for (File file : files) {
                 String fileName = file.getName();
-                if (fileName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
+                if (fileName.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
                     //获取文件内的物质编码
                     PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
                     String plCode = pageFlowMetadata.getMeta().getCode();

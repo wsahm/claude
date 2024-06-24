@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.strategy;
 
 import cn.hutool.core.io.FileUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -39,7 +40,7 @@ public interface WebStrtegy {
 			OmlMetadata.Reference omlRef = ref.get(key);
 			view.setCode(omlRef.getCode());
 			view.setName(omlRef.getName());
-			if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				result.add(view);
 			}
 		}

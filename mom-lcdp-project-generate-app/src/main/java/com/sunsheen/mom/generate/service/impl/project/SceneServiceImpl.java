@@ -100,7 +100,7 @@ public class SceneServiceImpl implements SceneService {
         Map<String, OmlMetadata.Reference> referenceMap = metadata.getReference();
         List<OmlMetadata.Reference> result = new ArrayList<>();
         for (String key : referenceMap.keySet()) {
-            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 OmlMetadata.Reference r = referenceMap.get(key);
                 result.add(r);
             }
@@ -114,7 +114,7 @@ public class SceneServiceImpl implements SceneService {
         //更改名字
         ProjectUtil.rename(rootPath, projectName, code, path, name);
         String belong = OmlUtil.findBelong(rootPath, projectName, code);
-        if (StrUtil.isNotEmpty(belong) && belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (StrUtil.isNotEmpty(belong) && belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //修改父级:场景内的bizFlow数据
             ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
         }
@@ -252,9 +252,9 @@ public class SceneServiceImpl implements SceneService {
                 }
                 if (!name.equals(reference.getName())) {
                     Path path = null;
-                    if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+                    if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                         path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, key, key + Constants.SUFFIX_UNIT_INFO);
-                    } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                    } else if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
                         path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, key, key + Constants.SUFFIX_UNIT_INFO);
                     }
                     //更改名字
@@ -371,14 +371,14 @@ public class SceneServiceImpl implements SceneService {
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String key : flowDataMetadataMap.keySet()) {
             ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
-            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 //更改场景
                 Path subScene = Paths.get(biz, key, key + Constants.SUFFIX_SCEN_INFO);
                 SceneMetadata subSceneMetadata = FileUtil.readJsonToBean(subScene, SceneMetadata.class);
                 subSceneMetadata.getSource().setObjectData(flowDataMetadata);
                 subSceneMetadata.getReference().setObjectData(flowDataMetadata);
                 FileUtil.writeString(subSceneMetadata, subScene);
-            } else if (key.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            } else if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
                 //更改场景单元
                 String pc = OmlUtil.findBelong(rootPath, projectName, key);
                 Path unit = Paths.get(biz, pc, key, key + Constants.SUFFIX_UNIT_INFO);
@@ -441,7 +441,7 @@ public class SceneServiceImpl implements SceneService {
     private void updChildrenReference(List<String> codes, String projectName, String belong) {
         String biz = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
         for (String code : codes) {
-            if (code.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 Path f1 = Paths.get(biz, code, code + Constants.SUFFIX_SCEN_INFO);
                 SceneMetadata sm = FileUtil.readJsonToBean(f1, SceneMetadata.class);
                 String mainBizObject = sm.getReference().getMainBizObject();
@@ -461,7 +461,7 @@ public class SceneServiceImpl implements SceneService {
                 updChildrenReference(children, projectName, sceneNewCode);
                 //修改父级别的flow和flowData里面的数据
                 updParentSceneFlowAndFlowData(projectName, code, sceneNewCode);
-            } else if (code.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            } else if (code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
                 String sceneCode = OmlUtil.findBelong(rootPath, projectName, code);
                 Path f1 = Paths.get(biz, sceneCode, code, code + Constants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sum = FileUtil.readJsonToBean(f1, SceneUnitMetadata.class);
@@ -481,12 +481,12 @@ public class SceneServiceImpl implements SceneService {
     }
 
     private void fileRename(String projectName, String oldCode, String newCode) {
-        if (oldCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && newCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (oldCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ) && newCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //修改场景的文件名字和文件夹名字
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + Constants.SUFFIX_SCEN_INFO).toFile();
             FileUtil.rename(file, newCode + Constants.SUFFIX_SCEN_INFO, false);
             FileUtil.rename(file.getParentFile(), newCode, false);
-        } else if (oldCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && newCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        } else if (oldCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && newCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(rootPath, projectName, oldCode);
             //修改场景的文件名字和文件夹名字
             File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, oldCode, oldCode + Constants.SUFFIX_UNIT_INFO).toFile();
@@ -501,7 +501,7 @@ public class SceneServiceImpl implements SceneService {
      */
     private void updParentSceneFlowAndFlowData(String projectName, String oldCode, String newCode) {
         String belong = OmlUtil.findBelong(rootPath, projectName, newCode);
-        if (belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             File parentScene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, belong + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(parentScene, CharsetUtil.CHARSET_UTF_8);
             text = text.replace(oldCode, newCode);
@@ -514,13 +514,13 @@ public class SceneServiceImpl implements SceneService {
         //删除.oml文件内容
         List<String> keys = OmlUtil.delete(rootPath, projectName, code);
         for (String key : keys) {
-            if (key.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, key).toFile();
                 //删文件
                 FileUtil.del(file);
                 // 删权限组
                 iamApi.delPermissionGroup(projectName, key);
-            } else if (key.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG)) {
+            } else if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
                 // 删权限
                 iamApi.delPermissions(key);
             }
@@ -560,7 +560,7 @@ public class SceneServiceImpl implements SceneService {
      */
     private SceneMetadata.Source loadSource(String projectName, String code, String parentCode) {
         SceneMetadata.Source source = new SceneMetadata.Source();
-        if (StrUtil.isNotEmpty(parentCode) && parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        if (StrUtil.isNotEmpty(parentCode) && parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //如果新建的是子场景,则将选中的节点数据信息带入子场景
             Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO);
             SceneMetadata smd = FileUtil.readJsonToBean(path, SceneMetadata.class);
@@ -611,7 +611,7 @@ public class SceneServiceImpl implements SceneService {
             reference.setBelong(mainBizDomain);
         } else {
             String belong = reference.getBelong();
-            if (!belong.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (!belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 reference.setBelong(mainBizDomain);
             }
         }

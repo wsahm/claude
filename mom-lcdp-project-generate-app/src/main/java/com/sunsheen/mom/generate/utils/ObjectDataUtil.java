@@ -44,7 +44,7 @@ public class ObjectDataUtil {
             if (file.isDirectory()) {
                 objectReferenceVos.addAll(findReference(file.toPath(), code));
             } else {
-                if (fileName.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && fileName.endsWith(Constants.SUFFIX_SCEN_INFO)) {
+                if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ) && fileName.endsWith(Constants.SUFFIX_SCEN_INFO)) {
                     SceneMetadata sceneMetadata = FileUtil.readJsonToBean(file, SceneMetadata.class);
                     ObjectDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
                     ObjectReferenceVo vo = findReference(flowDataMetadata, code, sceneMetadata.getReference().getMainBizObject(), sceneMetadata.getMeta().getCode(), sceneMetadata.getMeta().getName());
@@ -52,7 +52,7 @@ public class ObjectDataUtil {
                         vo.setType(ProjectConstants.SCENE);
                         objectReferenceVos.add(vo);
                     }
-                } else if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && fileName.endsWith(Constants.SUFFIX_UNIT_INFO)) {
+                } else if (fileName.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && fileName.endsWith(Constants.SUFFIX_UNIT_INFO)) {
                     SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
                     ObjectDataMetadata flowDataMetadata = sceneUnitMetadata.getReference().getObjectData();
                     ObjectReferenceVo vo = findReference(flowDataMetadata, code, sceneUnitMetadata.getReference().getMainBizObject(), sceneUnitMetadata.getMeta().getCode(), sceneUnitMetadata.getMeta().getName());
@@ -76,7 +76,7 @@ public class ObjectDataUtil {
      */
     public static void delObjectDataByReference(String rootPath, String projectName, String code, List<String> reference) {
         for (String ref : reference) {
-            if (ref.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (ref.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ref, ref + Constants.SUFFIX_SCEN_INFO);
                 SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
                 ObjectDataMetadata objectData = sceneMetadata.getSource().getObjectData();
@@ -86,7 +86,7 @@ public class ObjectDataUtil {
                 Map<String, ObjectDataMetadata> flowDataMetadataMap = sceneMetadata.getSource().getFlowData();
                 sceneMetadata.getSource().setFlowData(delObjectData(flowDataMetadataMap, code));
                 FileUtil.writeString(sceneMetadata, scene);
-            } else if (ref.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            } else if (ref.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
                 String scene = OmlUtil.findBelong(rootPath, projectName, ref);
                 Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, scene, ref, ref + Constants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(unit, SceneUnitMetadata.class);
@@ -111,16 +111,16 @@ public class ObjectDataUtil {
      * @param childCode   子集物质编码
      */
     public static void addSceneObject(String rootPath, String projectName, List<String> objectCodes, String serviceType, String parentCode, String childCode) {
-        if (!parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ) && !parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        if (!parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ) && !parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             return;
         }
         if (CollUtil.isEmpty(objectCodes)) {
             return;
         }
-        if (parentCode.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY)) {
+        if (parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             //写入场景单元信息
             writeUnit(objectCodes, serviceType, rootPath, projectName, parentCode);
-        } else if (parentCode.startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+        } else if (parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //场景处理
             File scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
@@ -134,12 +134,12 @@ public class ObjectDataUtil {
                 se.setObjectData(new ObjectDataMetadata());
             }
             for (String objectCode : objectCodes) {
-                if (objectCode.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+                if (objectCode.startsWith(Constants.SERVICE_CODE_PREFIX_DX_V)) {
                     ObjectDataMetadata.Service s1 = new ObjectDataMetadata.Service(objectCode, serviceType);
                     CollUtil.addIfAbsent(se.getObjectData().getService(), s1);
-                } else if (objectCode.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+                } else if (objectCode.startsWith(Constants.DATA_CODE_PREFIX_DX_D)) {
                     CollUtil.addIfAbsent(se.getObjectData().getData(), objectCode);
-                } else if (objectCode.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+                } else if (objectCode.startsWith(Constants.ROLE_CODE_PREFIX_DX_R)) {
                     CollUtil.addIfAbsent(se.getObjectData().getRole(), objectCode);
                 }
             }
@@ -152,11 +152,11 @@ public class ObjectDataUtil {
                 }
                 for (String objectCode : objectCodes) {
                     se.getFlowData().computeIfAbsent(childCode, k -> new ObjectDataMetadata());
-                    if (objectCode.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+                    if (objectCode.startsWith(Constants.SERVICE_CODE_PREFIX_DX_V)) {
                         CollUtil.addIfAbsent(se.getFlowData().get(childCode).getService(), new ObjectDataMetadata.Service(objectCode, serviceType));
-                    } else if (objectCode.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+                    } else if (objectCode.startsWith(Constants.DATA_CODE_PREFIX_DX_D)) {
                         CollUtil.addIfAbsent(se.getFlowData().get(childCode).getData(), objectCode);
-                    } else if (objectCode.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+                    } else if (objectCode.startsWith(Constants.ROLE_CODE_PREFIX_DX_R)) {
                         CollUtil.addIfAbsent(se.getFlowData().get(childCode).getRole(), objectCode);
                     }
                 }
@@ -264,13 +264,13 @@ public class ObjectDataUtil {
     }
 
     private static ObjectDataMetadata delObjectData(ObjectDataMetadata flowDataMetadata, String code) {
-        if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+        if (code.startsWith(Constants.DATA_CODE_PREFIX_DX_D)) {
             List<String> newData = flowDataMetadata.getData().stream().filter(data -> !code.equals(data)).toList();
             flowDataMetadata.setData(newData);
-        } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+        } else if (code.startsWith(Constants.ROLE_CODE_PREFIX_DX_R)) {
             List<String> newRole = flowDataMetadata.getRole().stream().filter(role -> !code.equals(role)).toList();
             flowDataMetadata.setRole(newRole);
-        } else if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+        } else if (code.startsWith(Constants.SERVICE_CODE_PREFIX_DX_V)) {
             List<ObjectDataMetadata.Service> newService = flowDataMetadata.getService().stream().filter(service -> !code.equals(service.getCode())).toList();
             flowDataMetadata.setService(newService);
         }
@@ -310,12 +310,12 @@ public class ObjectDataUtil {
             reference.setObjectData(objectData);
         }
         for (String code : objectCodes) {
-            if (code.startsWith(ProjectConstants.SERVICE_CODE_PREFIX_DX_V)) {
+            if (code.startsWith(Constants.SERVICE_CODE_PREFIX_DX_V)) {
                 ObjectDataMetadata.Service s1 = new ObjectDataMetadata.Service(code, serviceType);
                 reference.getObjectData().getService().add(s1);
-            } else if (code.startsWith(ProjectConstants.DATA_CODE_PREFIX_DX_D)) {
+            } else if (code.startsWith(Constants.DATA_CODE_PREFIX_DX_D)) {
                 reference.getObjectData().getData().add(code);
-            } else if (code.startsWith(ProjectConstants.ROLE_CODE_PREFIX_DX_R)) {
+            } else if (code.startsWith(Constants.ROLE_CODE_PREFIX_DX_R)) {
                 reference.getObjectData().getRole().add(code);
             }
         }

@@ -126,7 +126,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         File[] files = FileUtil.ls(path.getParent());
         for (File file : files) {
             String fileName = file.getName();
-            if (fileName.startsWith(ProjectConstants.SCENE_UNIT_CODE_PREFIX_DY) && file.isDirectory()) {
+            if (fileName.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && file.isDirectory()) {
                 Path dyPath = Paths.get(file.getPath(), fileName + Constants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(dyPath, SceneUnitMetadata.class);
                 sceneUnitMetadata.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
@@ -135,13 +135,13 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
                 File[] dyFiles = FileUtil.ls(dyPath.getParent());
                 for (File dy : dyFiles) {
                     String dyName = dy.getName();
-                    if (dyName.startsWith(ProjectConstants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
+                    if (dyName.startsWith(Constants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
                         Path pagePath = Paths.get(dy.getPath());
                         PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
                         pageMetadata.setSource(Optional.ofNullable(pageMetadata.getSource()).orElse(new PageMetadata.Source()));
                         pageMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
                         FileUtil.writeString(pageMetadata, pagePath);
-                    } else if (dyName.startsWith(ProjectConstants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
+                    } else if (dyName.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
                         Path plPath = Paths.get(dy.getPath());
                         PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(plPath, PageFlowMetadata.class);
                         pageFlowMetadata.setSource(Optional.ofNullable(pageFlowMetadata.getSource()).orElse(new PageFlowMetadata.Source()));
@@ -163,7 +163,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
         Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ);
         File[] files = FileUtil.ls(scenePath);
         for (File file : files) {
-            if (file.isDirectory() && file.getName().startsWith(ProjectConstants.SCENE_CODE_PREFIX_CJ)) {
+            if (file.isDirectory() && file.getName().startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
                 // 移动场景目录
                 FileUtil.move(file.toPath(), target, false);
             }
