@@ -26,7 +26,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <version.spring-boot>3.2.1</version.spring-boot>
         <version.mybatis-plus-boot-starter>3.5.5</version.mybatis-plus-boot-starter>
-        <version.java-jwt>3.4.0</version.java-jwt>
         <version.spring-cloud>4.1.0</version.spring-cloud>
         <version.hutool-all>5.8.27</version.hutool-all>
         <version.fastjson>2.0.26</version.fastjson>
@@ -41,9 +40,6 @@
         <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
         <version.jenkins-client>0.3.8</version.jenkins-client>
         <version.mybatis-spring-boot>3.0.3</version.mybatis-spring-boot>
-        <version.msgpack>0.6.10</version.msgpack>
-        <version.kaptcha>2.3.2</version.kaptcha>
-        <version.annotations>3.0.1</version.annotations>
     </properties>
 
     <dependencyManagement>
@@ -117,24 +113,6 @@
                 <groupId>org.apache.maven.shared</groupId>
                 <artifactId>maven-invoker</artifactId>
                 <version>${version.maven}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.auth0</groupId>
-                <artifactId>java-jwt</artifactId>
-                <version>${version.java-jwt}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.github.penggle</groupId>
-                <artifactId>kaptcha</artifactId>
-                <version>${version.kaptcha}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.google.code.findbugs</groupId>
-                <artifactId>annotations</artifactId>
-                <version>${version.annotations}</version>
             </dependency>
 
             <!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-dependencies -->
