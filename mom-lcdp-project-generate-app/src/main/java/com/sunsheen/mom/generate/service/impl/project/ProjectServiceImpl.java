@@ -93,7 +93,8 @@ public class ProjectServiceImpl implements ProjectService {
     public ProjectServiceImpl(@Nullable RepositoryService repositoryService,
                               @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService,
-                              GlobalProperties globalProperties, IamApi iamApi,
+                              GlobalProperties globalProperties,
+                              IamApi iamApi,
                               ApplicationContext applicationContext,
                               NotificationService notificationService) {
         this.globalProperties = globalProperties;
@@ -140,22 +141,6 @@ public class ProjectServiceImpl implements ProjectService {
         }
     }
 
-    private Restful projectExist(String projectName) {
-        File projectFile = Paths.get(rootPath, projectName).toFile();
-        if (projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("代码仓库[" + projectName + "]工程已存在").build();
-        }
-        Restful<Boolean> r1 = jenkinsService.isJobExist(projectName);
-        if (r1.getData()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("Git[" + projectName + "]工程已存在").build();
-        }
-        Restful<Boolean> r2 = repositoryService.isReposExist(projectName);
-        if (r2.getData()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("Jenkins[" + projectName + "]工程已存在").build();
-        }
-        return Restful.builder().build();
-    }
-
     @Override
     public Restful update(BaseProjectMetadata baseProjectMetadata) {
         String projectName = baseProjectMetadata.getProjectName();
@@ -172,6 +157,7 @@ public class ProjectServiceImpl implements ProjectService {
             originProjectBaseSourceMetadata.setProjectAsName(baseProjectMetadata.getProjectAsName());
             originProjectBaseSourceMetadata.setIcon(baseProjectMetadata.getIcon());
             originProjectBaseSourceMetadata.setParent(baseProjectMetadata.getParent());
+            originProjectBaseSourceMetadata.setUrl(baseProjectMetadata.getUrl());
             ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata);
         }
         return Restful.builder().msg("工程目录修改成功").build();

@@ -24,4 +24,7 @@ public class BaseProjectMetadata extends BaseMetadata {
     @Schema(description = "所属父工程")
     private String parent;
 
+    @Schema(description = "绑定的项目地址")
+    private String url;
+
 }

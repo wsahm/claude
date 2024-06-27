@@ -1,8 +1,11 @@
 package com.sunsheen.mom.generate.pojo.vo;
 
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import lombok.Data;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Data
 public class ProjectListVo {
@@ -55,6 +58,16 @@ public class ProjectListVo {
      * 父工程
      */
     private String parent;
+
+    /**
+     * 项目绑定的地址
+     */
+    private String url;
+
+    /**
+     * 工程内的结构
+     */
+    private Set<TreeViewDto> structure;
 
     @Override
     public boolean equals(Object o) {

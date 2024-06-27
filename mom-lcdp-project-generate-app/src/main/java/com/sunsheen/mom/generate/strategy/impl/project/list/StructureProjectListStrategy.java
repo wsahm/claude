@@ -2,21 +2,22 @@ package com.sunsheen.mom.generate.strategy.impl.project.list;
 
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
-import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service("structure")
-public class StructureProjectListStrategy implements ProjectListStrategy<TreeViewDto> {
+public class StructureProjectListStrategy implements ProjectListStrategy<ProjectListVo> {
 
     private final ProjectListStrategy<ProjectListVo> projectListStrategy;
 
@@ -29,15 +30,14 @@ public class StructureProjectListStrategy implements ProjectListStrategy<TreeVie
     }
 
     @Override
-    public Restful<List<TreeViewDto>> list(PageProjectDto pageProjectDto) {
+    public Restful<List<ProjectListVo>> list(PageProjectDto pageProjectDto) {
         Restful<List<ProjectListVo>> restful = projectListStrategy.list(pageProjectDto);
         List<ProjectListVo> projectListVos = restful.getData();
-        List<TreeViewDto> treeViews = new ArrayList<>();
         for (ProjectListVo projectListVo : projectListVos) {
             TreeViewDto treeViewDto = buildTree(projectListVo.getProjectName(), projectListVo.getProjectAsName());
-            treeViews.add(treeViewDto);
+            projectListVo.setStructure(treeViewDto.getChildren());
         }
-        return Restful.<List<TreeViewDto>>builder().count(restful.getCount()).data(treeViews).msg("查询工程").build();
+        return Restful.<List<ProjectListVo>>builder().count(restful.getCount()).data(projectListVos).msg("查询工程").build();
     }
 
     private TreeViewDto buildTree(String projectName, String projectAsName) {
