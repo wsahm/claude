@@ -9,6 +9,7 @@ import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
 import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -30,7 +31,9 @@ public class DevopsServiceImpl implements DevopsService {
 
     private final String gatewayUrl;
 
-    public DevopsServiceImpl(JenkinsService jenkinsService, RegistryApi dasApi, GlobalProperties globalProperties) {
+    public DevopsServiceImpl(@Nullable JenkinsService jenkinsService,
+                             RegistryApi dasApi,
+                             GlobalProperties globalProperties) {
         this.jenkinsService = jenkinsService;
         this.dasApi = dasApi;
         this.gatewayUrl = globalProperties.getGateway().getUrl();

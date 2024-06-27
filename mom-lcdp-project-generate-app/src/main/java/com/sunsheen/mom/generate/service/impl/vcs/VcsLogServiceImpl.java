@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package com.sunsheen.mom.generate.service.impl.vcs;
 
@@ -7,6 +7,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -26,80 +27,80 @@ import cn.hutool.json.JSONUtil;
  */
 @Service
 public class VcsLogServiceImpl implements VcsLogService {
-	private final GlobalProperties globalProperties;
+    private final GlobalProperties globalProperties;
 
-	private final RepositoryBranchService repositoryBranchService;
+    private final RepositoryBranchService repositoryBranchService;
 
-	private final String rootPath;
+    private final String rootPath;
 
-	public VcsLogServiceImpl(GlobalProperties globalProperties, RepositoryBranchService repositoryBranchService) {
-		this.globalProperties = globalProperties;
-		this.repositoryBranchService = repositoryBranchService;
-		this.rootPath = globalProperties.getProject().getRootPath();
-	}
+    public VcsLogServiceImpl(GlobalProperties globalProperties, @Nullable RepositoryBranchService repositoryBranchService) {
+        this.globalProperties = globalProperties;
+        this.repositoryBranchService = repositoryBranchService;
+        this.rootPath = globalProperties.getProject().getRootPath();
+    }
 
-	@Override
-	public Restful<List<CommitHistoryDto>> getCommitHistory(CommitListDto commitListDto) {
-		String projectName = commitListDto.getProjectName();
-		String branchName = commitListDto.getBranchName();
+    @Override
+    public Restful<List<CommitHistoryDto>> getCommitHistory(CommitListDto commitListDto) {
+        String projectName = commitListDto.getProjectName();
+        String branchName = commitListDto.getBranchName();
 
-		List<CommitHistoryDto> result = new ArrayList<>();
-		List<Commit> commits = repositoryBranchService
-				.getCommitList(Paths.get(rootPath, projectName).toString(), projectName, branchName).getData();
-		for (Commit commit : commits) {
-			CommitHistoryDto commitHistoryDto = convertCommitToCommitHistoryDto(commit);
-			result.add(commitHistoryDto);
-		}
+        List<CommitHistoryDto> result = new ArrayList<>();
+        List<Commit> commits = repositoryBranchService
+                .getCommitList(Paths.get(rootPath, projectName).toString(), projectName, branchName).getData();
+        for (Commit commit : commits) {
+            CommitHistoryDto commitHistoryDto = convertCommitToCommitHistoryDto(commit);
+            result.add(commitHistoryDto);
+        }
 
-		if (commitListDto.getPage() == null || commitListDto.getLimit() == null) {
-			return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(result.size())
-					.build();
-		}
+        if (commitListDto.getPage() == null || commitListDto.getLimit() == null) {
+            return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(result.size())
+                    .build();
+        }
 
-		return filterCommitHistoryWithPanation(commitListDto, result);
-	}
+        return filterCommitHistoryWithPanation(commitListDto, result);
+    }
 
-	/**
-	 * @param commit
-	 * @return
-	 */
-	private CommitHistoryDto convertCommitToCommitHistoryDto(Commit commit) {
-		CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
+    /**
+     * @param commit
+     * @return
+     */
+    private CommitHistoryDto convertCommitToCommitHistoryDto(Commit commit) {
+        CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
 
-		String fullMessage = commit.getMessage();
-		if (JSONUtil.isTypeJSONObject(fullMessage)) {
-			commitHistoryDto = JSONUtil.toBean(fullMessage, CommitHistoryDto.class);
-		} else {
-			// 兼容以前的提交
-			commitHistoryDto.setCommitMsg(fullMessage);
-		}
-		commitHistoryDto.setCommitId(commit.getCommitId());
-		commitHistoryDto.setCommitTime(commit.getDate());
-		return commitHistoryDto;
-	}
+        String fullMessage = commit.getMessage();
+        if (JSONUtil.isTypeJSONObject(fullMessage)) {
+            commitHistoryDto = JSONUtil.toBean(fullMessage, CommitHistoryDto.class);
+        } else {
+            // 兼容以前的提交
+            commitHistoryDto.setCommitMsg(fullMessage);
+        }
+        commitHistoryDto.setCommitId(commit.getCommitId());
+        commitHistoryDto.setCommitTime(commit.getDate());
+        return commitHistoryDto;
+    }
 
-	/**
-	 * 分页
-	 * 
-	 * @param commitListDto
-	 * @param commitList
-	 * @return
-	 */
-	private Restful<List<CommitHistoryDto>> filterCommitHistoryWithPanation(CommitListDto commitListDto,
-			List<CommitHistoryDto> commitList) {
-		List<CommitHistoryDto> result = new ArrayList<>();
-		int page = Math.max(0, commitListDto.getPage() - 1);
-		int limit = commitListDto.getLimit();
-		int startIndex = page * limit;
-		int endIndex = startIndex + limit;
-		int count = 0;
+    /**
+     * 分页
+     *
+     * @param commitListDto
+     * @param commitList
+     * @return
+     */
+    private Restful<List<CommitHistoryDto>> filterCommitHistoryWithPanation(CommitListDto commitListDto,
+                                                                            List<CommitHistoryDto> commitList) {
+        List<CommitHistoryDto> result = new ArrayList<>();
+        int page = Math.max(0, commitListDto.getPage() - 1);
+        int limit = commitListDto.getLimit();
+        int startIndex = page * limit;
+        int endIndex = startIndex + limit;
+        int count = 0;
 
-		for (CommitHistoryDto commitHistoryDto : commitList) {
-			count++;
-			if (startIndex < count && endIndex >= count) {
-				result.add(commitHistoryDto);
-			}
-		}
-		return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(count).build();
-	}
+        for (CommitHistoryDto commitHistoryDto : commitList) {
+            count++;
+            if (startIndex < count && endIndex >= count) {
+                result.add(commitHistoryDto);
+            }
+        }
+        return Restful.<List<CommitHistoryDto>>builder().code(Restful.CODE_OK).data(result).count(count).build();
+    }
 }

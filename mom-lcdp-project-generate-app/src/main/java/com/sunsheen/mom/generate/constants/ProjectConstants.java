@@ -31,6 +31,11 @@ public class ProjectConstants {
     public static final String PROJECT_MODE_PRO = "pro";
 
     /**
+     * 工程模式-本地工程,不关联git和jenkins的工程
+     */
+    public static final String LOCAL_MODE_BASE = "local";
+
+    /**
      * 工程的.business目录
      */
     public static final String DOT_BUSINESS = ".business";

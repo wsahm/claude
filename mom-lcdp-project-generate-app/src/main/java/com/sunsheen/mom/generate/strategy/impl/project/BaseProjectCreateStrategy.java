@@ -16,6 +16,7 @@ import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import org.springframework.context.ApplicationContext;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -38,9 +39,13 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final String rootPath;
 
-    public BaseProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                     RepositoryCodeService repositoryCodeService, RepositoryService repositoryService,
-                                     JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService) {
+    public BaseProjectCreateStrategy(ApplicationContext applicationContext,
+                                     GlobalProperties globalProperties,
+                                     @Nullable RepositoryCodeService repositoryCodeService,
+                                     @Nullable RepositoryService repositoryService,
+                                     @Nullable JenkinsService jenkinsService,
+                                     IamApi iamApi,
+                                     NotificationService notificationService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
@@ -54,6 +59,10 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         BaseProjectMetadata baseProjectMetadata = BeanUtil.copyProperties(projectCreateDto, BaseProjectMetadata.class);
         String projectName = baseProjectMetadata.getProjectName();
+        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        if (restful.getCode() == Restful.CODE_ERROR) {
+            return restful;
+        }
         // 创建工程结构
         createDirectoriesAndFiles(applicationContext, rootPath, baseProjectMetadata);
         // 将创建工程信息写入 ~/.business/.project文件下

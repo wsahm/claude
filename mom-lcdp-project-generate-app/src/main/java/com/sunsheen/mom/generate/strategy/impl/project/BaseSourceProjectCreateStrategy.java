@@ -8,6 +8,7 @@ import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
@@ -22,6 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -51,8 +53,11 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     private final NotificationService notificationService;
 
     public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                           RepositoryService repositoryService, RepositoryCodeService repositoryCodeService,
-                                           JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService,
+                                           @Nullable RepositoryService repositoryService,
+                                           @Nullable RepositoryCodeService repositoryCodeService,
+                                           @Nullable JenkinsService jenkinsService,
+                                           IamApi iamApi,
+                                           NotificationService notificationService,
                                            @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
 
         this.applicationContext = applicationContext;
@@ -69,6 +74,10 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProjectBaseSourceMetadata projectBaseSourceMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSourceMetadata.class);
         String projectName = projectBaseSourceMetadata.getProjectName();
+        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        if (restful.getCode() == Restful.CODE_ERROR) {
+            return restful;
+        }
         // 下载所选择的基础资源
         List<BaseSourceDownload> baseSourceDownloads = compileStrategy.downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
         // 创建工程结构

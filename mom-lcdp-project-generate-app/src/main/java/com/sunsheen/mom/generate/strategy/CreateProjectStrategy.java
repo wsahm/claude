@@ -10,6 +10,7 @@ import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -17,7 +18,6 @@ import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -39,6 +39,31 @@ import java.util.List;
 public interface CreateProjectStrategy<T extends BaseMetadata> {
 
     Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException;
+
+    /**
+     * 检查项目是否存在
+     *
+     * @param repositoryService 代码仓库服务实例
+     * @param jenkinsService    jenkins服务实例
+     * @param rootPath          项目根目录
+     * @param projectName       项目名字
+     * @return
+     */
+    default Restful projectExist(RepositoryService repositoryService, JenkinsService jenkinsService, String rootPath, String projectName) {
+        File projectFile = Paths.get(rootPath, projectName).toFile();
+        if (projectFile.exists()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]工程已存在").build();
+        }
+        Restful<Boolean> r1 = jenkinsService.isJobExist(projectName);
+        if (r1.getData()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("Git[" + projectName + "]工程已存在").build();
+        }
+        Restful<Boolean> r2 = repositoryService.isReposExist(projectName);
+        if (r2.getData()) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("Jenkins[" + projectName + "]工程已存在").build();
+        }
+        return Restful.builder().build();
+    }
 
     default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML);
@@ -138,5 +163,6 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         }
         FileUtil.writeString(JSONUtil.toJsonStr(result), Paths.get(systemPath, ProjectConstants.SYSTEM_JSON).toFile(), CharsetUtil.CHARSET_UTF_8);
     }
+
 
 }

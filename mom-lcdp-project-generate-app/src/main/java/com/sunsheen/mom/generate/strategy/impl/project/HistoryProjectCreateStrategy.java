@@ -25,6 +25,7 @@ import com.sunsheen.mom.version.common.service.RepositoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -56,9 +57,13 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final String rootPath;
 
-    public HistoryProjectCreateStrategy(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-                                        ApplicationContext applicationContext, RepositoryService repositoryService,
-                                        JenkinsService jenkinsService, IamApi iamApi, NotificationService notificationService) {
+    public HistoryProjectCreateStrategy(GlobalProperties globalProperties,
+                                        @Nullable RepositoryCodeService repositoryCodeService,
+                                        ApplicationContext applicationContext,
+                                        @Nullable RepositoryService repositoryService,
+                                        @Nullable JenkinsService jenkinsService,
+                                        IamApi iamApi,
+                                        NotificationService notificationService) {
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
         this.repositoryService = repositoryService;
@@ -72,6 +77,10 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProjectHistoryMetadata projectHistoryMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectHistoryMetadata.class);
         String projectName = projectHistoryMetadata.getProjectName();
+        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        if (restful.getCode() == Restful.CODE_ERROR) {
+            return restful;
+        }
         ProjectListVo projectListVo = projectHistoryMetadata.getProjectListVo();
         String sourceType = projectListVo.getSourceType();
         if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {

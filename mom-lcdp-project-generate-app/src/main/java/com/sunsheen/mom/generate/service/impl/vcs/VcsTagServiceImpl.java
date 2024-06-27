@@ -16,6 +16,7 @@ import com.sunsheen.mom.version.common.constants.CodeConstants;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -45,8 +46,8 @@ public class VcsTagServiceImpl implements VcsTagService {
     private final JenkinsProperties jenkinsProperties;
 
 
-    public VcsTagServiceImpl(RepositoryTagService repositoryTagService, RepositoryBranchService repositoryBranchService,
-                             RegistryApi registryApi, GlobalProperties globalProperties, JenkinsProperties jenkinsProperties) {
+    public VcsTagServiceImpl(@Nullable RepositoryTagService repositoryTagService, @Nullable RepositoryBranchService repositoryBranchService,
+                             RegistryApi registryApi, GlobalProperties globalProperties, @Nullable JenkinsProperties jenkinsProperties) {
         this.repositoryTagService = repositoryTagService;
         this.repositoryBranchService = repositoryBranchService;
         this.registryApi = registryApi;

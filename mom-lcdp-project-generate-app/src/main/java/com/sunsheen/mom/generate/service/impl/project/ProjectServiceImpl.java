@@ -41,7 +41,10 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.strategy.*;
-import com.sunsheen.mom.generate.utils.*;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PageUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -49,6 +52,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -86,7 +90,12 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final NotificationService notificationService;
 
-    public ProjectServiceImpl(RepositoryService repositoryService, GlobalProperties globalProperties, IamApi iamApi, JenkinsService jenkinsService, ApplicationContext applicationContext, GogsProperties gogsProperties, NotificationService notificationService) {
+    public ProjectServiceImpl(@Nullable RepositoryService repositoryService,
+                              @Nullable GogsProperties gogsProperties,
+                              @Nullable JenkinsService jenkinsService,
+                              GlobalProperties globalProperties, IamApi iamApi,
+                              ApplicationContext applicationContext,
+                              NotificationService notificationService) {
         this.globalProperties = globalProperties;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
@@ -122,19 +131,13 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful create(ProjectCreateDto projectCreateDto) {
-        String projectName = projectCreateDto.getProjectName();
-        Restful restful = projectExist(projectName);
-        if (restful.getCode() == Restful.CODE_ERROR) {
-            return restful;
-        }
         CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(), CreateProjectStrategy.class);
         try {
-            restful = createProjectStrategy.createProject(projectCreateDto);
+            return createProjectStrategy.createProject(projectCreateDto);
         } catch (RuntimeException e) {
-            delete(projectName, projectCreateDto.getCreator());
+            delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
             throw new ProjectException(e.getMessage(), e.fillInStackTrace());
         }
-        return restful;
     }
 
     private Restful projectExist(String projectName) {
@@ -500,6 +503,20 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful delete(String projectName, String creator) {
+        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+        String nowDateProjectName = projectName + "_" + DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
+        File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
+        if (project.exists()) {
+            //做逻辑删除,执行挪移操作.
+            FileUtil.move(project, recycleBin, true);
+            logger.info("工作空间[" + projectName + "]删除成功!");
+        }
+        ResponseEntity<DasResponse> dasResponseResponseEntity = iamApi.getTypeByCode(projectName);
+        DasResponse dasResponse = dasResponseResponseEntity.getBody();
+        if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+            iamApi.delType(projectName);
+            logger.info("权限类型[" + projectName + "]删除成功!");
+        }
         Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
         if (restful.getData()) {
             jenkinsService.delJob(projectName);
@@ -509,20 +526,6 @@ public class ProjectServiceImpl implements ProjectService {
         if (result.getData()) {
             repositoryService.delRepos(projectName);
             logger.info("代码仓库[" + projectName + "]删除成功!");
-        }
-        ResponseEntity<DasResponse> dasResponseResponseEntity = iamApi.getTypeByCode(projectName);
-        DasResponse dasResponse = dasResponseResponseEntity.getBody();
-        if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-            iamApi.delType(projectName);
-            logger.info("权限类型[" + projectName + "]删除成功!");
-        }
-        File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
-        String nowDateProjectName = projectName + "_" + DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
-        File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
-        if (project.exists()) {
-            //做逻辑删除,执行挪移操作.
-            FileUtil.move(project, recycleBin, true);
-            logger.info("工作空间[" + projectName + "]删除成功!");
         }
         notificationService.deleteProject(projectName, creator);
         return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();

@@ -7,6 +7,7 @@ import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.springframework.core.env.Environment;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -21,7 +22,9 @@ public class JenkinsDeployXmlTemplateStrategy implements TemplateStrategy {
 
     private final Environment environment;
 
-    public JenkinsDeployXmlTemplateStrategy(GlobalProperties globalProperties, JenkinsProperties jenkinsProperties, Environment environment) {
+    public JenkinsDeployXmlTemplateStrategy(GlobalProperties globalProperties,
+                                            @Nullable JenkinsProperties jenkinsProperties,
+                                            Environment environment) {
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;
         this.environment = environment;

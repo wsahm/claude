@@ -13,7 +13,9 @@ import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -34,17 +36,28 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
 
     private final GogsProperties gogsProperties;
 
-    public ProProjectCreateStrategy(RepositoryService repositoryService, ApplicationContext applicationContext, JenkinsService jenkinsService, GogsProperties gogsProperties) {
+    private final String rootPath;
+
+    public ProProjectCreateStrategy(@Nullable RepositoryService repositoryService,
+                                    ApplicationContext applicationContext,
+                                    @Nullable JenkinsService jenkinsService,
+                                    @Nullable GogsProperties gogsProperties,
+                                    @Qualifier("root-path") String rootPath) {
         this.repositoryService = repositoryService;
         this.applicationContext = applicationContext;
         this.jenkinsService = jenkinsService;
         this.gogsProperties = gogsProperties;
+        this.rootPath = rootPath;
     }
 
     @Override
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProCreateMetadata proCreateMetadata = BeanUtil.copyProperties(projectCreateDto, ProCreateMetadata.class);
         String projectName = proCreateMetadata.getProjectName();
+        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        if (restful.getCode() == Restful.CODE_ERROR) {
+            return restful;
+        }
         //初始化版本管理
         ReposDto reposDto = createRepos(repositoryService, projectName, proCreateMetadata.getDescription());
         //初始化jenkins作业

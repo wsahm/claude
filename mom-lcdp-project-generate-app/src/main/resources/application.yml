@@ -19,7 +19,6 @@ spring:
 application:
   registry:
     address: 172.18.130.105:8999
-    #    address: 127.0.0.1:9999
     client:
       enabled: true
 mom:
@@ -58,7 +57,7 @@ mom:
     url: http://gateway.das.sunsheen.cn
   base-source:
     #远程资源库地址
-    url: ${mom.gateway.url}/base-source
+    url: http://127.0.0.1:18080/base-source2
     #本地仓库地址
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   iam:

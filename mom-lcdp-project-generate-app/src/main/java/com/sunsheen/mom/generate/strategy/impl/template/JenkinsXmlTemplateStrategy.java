@@ -5,6 +5,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,7 +18,8 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
 
     private final JenkinsProperties jenkinsProperties;
 
-    public JenkinsXmlTemplateStrategy(JenkinsProperties jenkinsProperties, ServerProperties serverProperties) {
+    public JenkinsXmlTemplateStrategy(@Nullable JenkinsProperties jenkinsProperties,
+                                      ServerProperties serverProperties) {
         this.jenkinsProperties = jenkinsProperties;
         this.serverProperties = serverProperties;
     }

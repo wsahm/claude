@@ -1,11 +1,12 @@
 /**
- * 
+ *
  */
 package com.sunsheen.mom.generate.service.impl.vcs;
 
 import java.nio.file.Paths;
 import java.util.List;
 
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -21,21 +22,21 @@ import com.sunsheen.mom.version.common.service.RepositoryBranchService;
  */
 @Service
 public class VcsBranchServiceImpl implements VcsBranchService {
-	private final RepositoryBranchService repositoryBranchService;
+    private final RepositoryBranchService repositoryBranchService;
 
-	private final GlobalProperties globalProperties;
+    private final GlobalProperties globalProperties;
 
-	public VcsBranchServiceImpl(RepositoryBranchService repositoryBranchService, GlobalProperties globalProperties) {
-		this.repositoryBranchService = repositoryBranchService;
-		this.globalProperties = globalProperties;
-	}
+    public VcsBranchServiceImpl(@Nullable RepositoryBranchService repositoryBranchService, GlobalProperties globalProperties) {
+        this.repositoryBranchService = repositoryBranchService;
+        this.globalProperties = globalProperties;
+    }
 
-	@Override
-	public Restful<List<BranchListDto>> getBranchList(String projectName) {
-		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-		Restful<List<BranchListDto>> branchListRestful = repositoryBranchService.getBranchList(projectPath,
-				projectName);
+    @Override
+    public Restful<List<BranchListDto>> getBranchList(String projectName) {
+        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+        Restful<List<BranchListDto>> branchListRestful = repositoryBranchService.getBranchList(projectPath,
+                projectName);
 
-		return branchListRestful;
-	}
+        return branchListRestful;
+    }
 }
