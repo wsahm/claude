@@ -1,11 +1,8 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.pojo.Result;
+import com.sunsheen.mom.base.source.pojo.entity.Npm;
 import com.sunsheen.mom.base.source.service.NpmService;
-import com.sunsheen.mom.base.source.service.impl.MavenService;
-import com.sunsheen.mom.common.pojo.dto.MavenDto;
-import com.sunsheen.mom.common.pojo.dto.NpmDto;
-import com.sunsheen.mom.common.pojo.entity.Npm;
+import com.sunsheen.mom.common.pojo.Restful;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +19,7 @@ public class NpmController {
      * @return
      */
     @PostMapping("add")
-    public Result add(@RequestBody NpmDto npmDto) {
+    public Restful add(@RequestBody Npm npmDto) {
         return npmService.add(npmDto);
     }
 
@@ -32,7 +29,7 @@ public class NpmController {
      * @return
      */
     @GetMapping("all")
-    public Result findAll() {
+    public Restful findAll() {
         return npmService.findAll();
     }
 
@@ -43,12 +40,12 @@ public class NpmController {
      * @return
      */
     @PutMapping("modify")
-    public Result modify(@RequestBody Npm npm){
+    public Restful modify(@RequestBody Npm npm) {
         return npmService.modify(npm);
     }
 
     @DeleteMapping("deleteNpm")
-    public  Result deleteById(@RequestBody String[] ids){
+    public Restful deleteById(@RequestBody String[] ids) {
         return npmService.deleteById(ids);
     }
 }

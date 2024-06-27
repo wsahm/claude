@@ -1,68 +1,54 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
-import com.sunsheen.mom.base.source.dao.NpmMapper;
-import com.sunsheen.mom.base.source.pojo.Result;
+import com.sunsheen.mom.base.source.pojo.entity.Npm;
+import com.sunsheen.mom.base.source.repository.NpmRepository;
 import com.sunsheen.mom.base.source.service.NpmService;
-import com.sunsheen.mom.common.pojo.dto.NpmDto;
-import com.sunsheen.mom.common.pojo.entity.Maven;
-import com.sunsheen.mom.common.pojo.entity.Npm;
+import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class NpmServiceImpl implements NpmService {
 
-    private final NpmMapper npmMapper;
+    private final NpmRepository npmRepository;
+
     @Override
-    public Result add(NpmDto npmDto) {
-        Npm npm = BeanUtil.copyProperties(npmDto, Npm.class);
+    public Restful add(Npm npm) {
         npm.setId(StrUtil.uuid().replace("-", ""));
         long dateTime = new Date().getTime();
         npm.setCreateTime(dateTime);
         npm.setUpdateTime(dateTime);
-        int i = npmMapper.add(npm);
-        Result result = new Result();
-        if (i > 0) {
-            return result.setOk(null);
-        }
-        return result.setErr(null);
+        npmRepository.save(npm);
+        return Restful.builder().build();
     }
 
     @Override
-    public Result findAll() {
-        List<Npm> npms = npmMapper.findAll();
-        Result result = new Result();
-        return result.setOk(npms);
+    public Restful findAll() {
+        List<Npm> npm = npmRepository.findAll();
+        return Restful.builder().data(npm).build();
     }
 
     @Override
-    public Result modify(Npm npm) {
+    public Restful modify(Npm npm) {
         long dateTime = new Date().getTime();
         npm.setUpdateTime(dateTime);
-        int i = npmMapper.modify(npm);
-        Result result = new Result();
-        if (i > 0) {
-            return result.setOk(null);
-        }
-        return result.setErr(null);
+        npmRepository.save(npm);
+        return Restful.builder().build();
     }
 
     @Override
-    public Result deleteById(String[] ids) {
-        Result result = new Result();
-        if(ids.length<=0){
-            return result.setErr(null);
+    public Restful deleteById(String[] ids) {
+        if (ids.length <= 0) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("数据为null").build();
         }
         for (String id : ids) {
-            int i = npmMapper.deleteById(id);
-            if(i<0)return result.setErr(null);
+            npmRepository.deleteById(id);
         }
-        return result.setOk(null);
+        return Restful.builder().msg("删除成功").build();
     }
 }

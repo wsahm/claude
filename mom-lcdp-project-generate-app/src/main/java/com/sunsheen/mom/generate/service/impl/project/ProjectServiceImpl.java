@@ -518,7 +518,7 @@ public class ProjectServiceImpl implements ProjectService {
             }
         }
         notificationService.deleteProject(projectName, creator);
-        return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();
+        return Restful.builder().msg("[" + projectName + "]删除成功!").build();
     }
 
     @Override

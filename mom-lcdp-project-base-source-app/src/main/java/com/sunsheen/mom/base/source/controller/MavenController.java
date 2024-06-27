@@ -1,10 +1,8 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.common.pojo.dto.MavenDto;
-import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.base.source.service.impl.MavenService;
-
-import com.sunsheen.mom.common.pojo.entity.Maven;
+import com.sunsheen.mom.base.source.pojo.entity.Maven;
+import com.sunsheen.mom.base.source.service.MavenService;
+import com.sunsheen.mom.common.pojo.Restful;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +19,7 @@ public class MavenController {
      * @return
      */
     @PostMapping("add")
-    public Result add(@RequestBody MavenDto mavenDto) {
+    public Restful add(@RequestBody Maven mavenDto) {
         return mavenService.add(mavenDto);
     }
 
@@ -31,7 +29,7 @@ public class MavenController {
      * @return
      */
     @GetMapping("all")
-    public Result findAll() {
+    public Restful findAll() {
         return mavenService.findAll();
     }
 
@@ -42,15 +40,13 @@ public class MavenController {
      * @return
      */
     @PutMapping("modify")
-    public Result modify(@RequestBody Maven maven){
+    public Restful modify(@RequestBody Maven maven) {
         return mavenService.modify(maven);
     }
+
+
     @DeleteMapping("deleteMaven")
-    public Result deleteMaven(@RequestBody String[] ids){
-//        for (String id : ids) {
-//            System.err.println(id);
-//        }
-//        System.err.println(ids.toString());
+    public Restful deleteMaven(@RequestBody String[] ids) {
         return mavenService.deleteById(ids);
     }
 }

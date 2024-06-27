@@ -48,7 +48,7 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
         String projectName = baseProjectMetadata.getProjectName();
         File projectFile = Paths.get(rootPath, projectName).toFile();
         if (projectFile.exists()) {
-            return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]工程已存在").build();
+            return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]APP已存在").build();
         }
         // 创建工程结构
         createDirectoriesAndFiles(applicationContext, rootPath, baseProjectMetadata);
@@ -58,10 +58,10 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //添加iam权限类型
         addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
-        logger.info("{}[{}]项目创建成功!", projectName, projectCreateDto.getProjectAsName());
+        logger.info("{}[{}]APP创建成功!", projectName, projectCreateDto.getProjectAsName());
         //通知消息中心
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
-        return Restful.builder().msg("工程目录创建成功").build();
+        return Restful.builder().msg("APP创建成功").build();
 
     }
 }

@@ -30,6 +30,8 @@ public class Constants {
      */
     public static final String SUFFIX_DATA_INFO = ".data.info";
     public static final String SUFFIX_SERVICE_INFO = ".serv.info";
+
+    public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
     /**
      * 存放域/子域信息的文件名字
      */
@@ -82,4 +84,8 @@ public class Constants {
      * 角色对象物质编码的前缀
      */
     public static final String SERVICE_CODE_PREFIX_DX_V = "DX.V";
+    /**
+     * 对象目录名字
+     */
+    public static final String OBJECT_DIR = "object";
 }

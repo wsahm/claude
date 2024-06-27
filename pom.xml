@@ -15,9 +15,9 @@
         <module>mom-lcdp-project-vcs-common</module>
         <module>mom-lcdp-project-generate-app</module>
         <module>mom-lcdp-project-devops</module>
-        <module>mom-lcdp-project-base-source-app</module>
         <module>mom-lcdp-project-task-app</module>
         <module>mom-lcdp-project-navigation-app</module>
+        <module>mom-lcdp-project-base-source-app</module>
     </modules>
 
     <properties>
@@ -30,6 +30,7 @@
         <version.spring-cloud>4.1.0</version.spring-cloud>
         <version.hutool-all>5.8.27</version.hutool-all>
         <version.fastjson>2.0.26</version.fastjson>
+        <version.druid>1.2.9</version.druid>
         <version.springdoc-openapi-starter-webmvc-ui>2.2.0</version.springdoc-openapi-starter-webmvc-ui>
         <version.svnkit>1.10.11</version.svnkit>
         <!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
@@ -69,6 +70,12 @@
                 <groupId>com.alibaba</groupId>
                 <artifactId>fastjson</artifactId>
                 <version>${version.fastjson}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>druid</artifactId>
+                <version>${version.druid}</version>
             </dependency>
 
             <dependency>
@@ -167,6 +174,7 @@
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${version.spring-boot}</version>
                     <configuration>
                         <executable>false</executable>
                     </configuration>

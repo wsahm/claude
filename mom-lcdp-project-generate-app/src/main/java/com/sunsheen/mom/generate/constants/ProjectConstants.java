@@ -164,13 +164,6 @@ public class ProjectConstants {
     public static final String LOGIN_UPPER_FIRST = "Login";
 
     /**
-     * web-src下模板
-     */
-    public static final String APP_JS = "app.js";
-    public static final String REQUEST_JS = "request.js";
-    public static final String SERVER_JS = "server.js";
-
-    /**
      * 增加的工作流待办页面文件夹
      */
     public static final String TODO = "Todo";
@@ -276,11 +269,6 @@ public class ProjectConstants {
      * 首次提交的日志记录
      */
     public static final String FIRST_COMMIT_VALUE = "first commit";
-
-    /**
-     * 对象目录名字
-     */
-    public static final String OBJECT_DIR = "object";
 
     /**
      * 导出的包后缀

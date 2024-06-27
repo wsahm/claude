@@ -75,7 +75,7 @@ public class ServiceServiceImpl implements ServiceService {
         for (ObjectDataMetadata.Service service : services) {
             String code = service.getCode();
             File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                    ProjectConstants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO).toFile();
+                    Constants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             ServiceMetadata serviceMetadata = JSON.parseObject(text1, ServiceMetadata.class);
             ServiceMetadata.Meta meta = serviceMetadata.getMeta();
@@ -101,7 +101,7 @@ public class ServiceServiceImpl implements ServiceService {
         String parentCode = serviceSaveDto.getParentCode();
         String fileName = code + Constants.SUFFIX_SERVICE_INFO;
         File file = Paths
-                .get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName)
+                .get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName)
                 .toFile();
         if (file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("服务接口对象已存在[根据物质编码检测],无法新增").build();
@@ -134,7 +134,7 @@ public class ServiceServiceImpl implements ServiceService {
         String projectName = serviceSaveDto.getProjectName();
         String oldCode = serviceSaveDto.getCode();
         String fileName = oldCode + Constants.SUFFIX_SERVICE_INFO;
-        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, fileName).toFile();
+        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("服务接口不存在[根据物质编码检测],无法修改").build();
         }
@@ -189,7 +189,7 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     public Restful delete(String projectName, String code, List<String> reference) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR,
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR,
                 code + Constants.SUFFIX_SERVICE_INFO).toFile();
         if (file.exists()) {
             // 删除文件

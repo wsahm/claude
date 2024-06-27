@@ -30,8 +30,8 @@ public class TmpUtil {
 
 
     public static void copyObjectToTmp(String rootPath, String projectName, ObjectDataMetadata flowDataMetadata) {
-        String objectDir = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR).toString();
-        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName, ProjectConstants.OBJECT_DIR);
+        String objectDir = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR).toString();
+        Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName, Constants.OBJECT_DIR);
         FileUtil.mkdir(tmpObjectDir);
         if (flowDataMetadata == null) {
             return;

@@ -3,39 +3,28 @@
  */
 package com.sunsheen.mom.base.source.constants;
 
-import com.sunsheen.mom.base.source.pojo.enums.FileSuffixEnum;
 
 /**
  * @author zhengfan
  * @date 2024年4月8日
  */
 public class BaseSourceConstants {
-	public static final String DISK = "disk";
-	public static final String MINIO = "minio";
-	
-	public static final String ZIP_SUFFIX = ".hpk";
-	public static final String HPK_SUFFIX = ".hpk";
 
-	public static final Double ADD_VERSION = 0.01d;
+    public static final String HPK_SUFFIX = ".hpk";
 
-	public static final String INIT_VERSION = "1.00";
+    public final static String DEFAULT_USER = "developer";
 
-	public static final String INFO_SUFFIX = ".info";
-
-	public static final String PAGE_COMP_SUFFIX = FileSuffixEnum.COMPONENT_PAGE.toString() + INFO_SUFFIX;
-
-	public static final String DOMAIN = "domain";
-	public static final String SCENE = "scene";
-	public static final String SCENE_UNIT = "sceneunit";
-	public static final String PAGE = "page";
-	public static final String DATA = "data";
-	public static final String ROLE = "role";
-	public static final String PAGE_COMP = "pagecomp";
-	public static final String PAGE_LOGIC = "pagelogic";
-	public static final String PAGE_LOGIC_COMP = "pagelogiccomp";
-	public static final String SERVICE = "service";
-	public static final String SERVICE_COMP = "servcomp";
-	public static final String DATA_MODEL = "datamodel";
-	public static final String BUSINESS_LOGIC = "busilogiccomp";
+    public final static String TEMP_BUCKET = "temp";
+    public final static String DOMAIN_BUCKET = "domain";
+    public final static String SCENE_BUCKET = "scene";
+    public final static String PAGE_BUCKET = "page";
+    public final static String SERVICE_BUCKET = "service";
+    public final static String PAGE_FLOW_BUCKET = "pageFlow";
+    public final static String SCENE_UNIT_BUCKET = "sceneUnit";
+    public final static String ROLE_BUCKET = "role";
+    public final static String DATA_BUCKET = "data";
+    public final static String PAGE_COMPONENT_BUCKET = "pageComponent";
+    public final static String PAGE_FLOW_COMPONENT_BUCKET = "pageFlowComponent";
+    public final static String BUSINESS_FLOW_COMPONENT_BUCKET = "businessFlowComponent";
 
 }

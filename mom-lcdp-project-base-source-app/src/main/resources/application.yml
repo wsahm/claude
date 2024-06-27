@@ -8,117 +8,47 @@ application:
     name: 基础资源库
   registry:
     address: 172.18.130.105:8999
-    #    address: 127.0.0.1:9999
     client:
       enabled: true
 spring:
   application:
     name: ${application.profile.name}
-  datasource:
-    username: root
-    password: 123456
-    url: jdbc:mysql://172.18.130.106:3316/base_source?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    type: com.zaxxer.hikari.HikariDataSource
-    hikari:
-      minimum-idle: 10
-      maximum-pool-size: 25
-      auto-commit: false
-      idle-timeout: 30000
-      pool-name: testHikariCP
-      max-lifetime: 1800000
-      connection-timeout: 30000
-      connection-test-query: SELECT 1
   servlet:
     multipart:
-      max-file-size: 50000000
-      max-request-size: 50000000
-  rabbitmq:
-    host: 172.16.14.79
-    port: 5672
-    username: rabbitmq
-    password: Jufeng2010
-    virtual-host: /minioHost
-  mail:
-    host: smtp.qq.com
-    username: 2670650695@qq.com
-    password: fexwyvvmosmndjeh
-    protocol: smtp
-    port: 587
-    properties:
-      mail.smtp.auth: true
-      mail.smtp.starttls.enable: true
-  data:
-    redis:
-      host: 172.18.130.106
-      port: 6379
-      password: redis@hearken
-
-logging:
-  level:
-    root: info
-    com:
-      sunsheen:
-        mom:
-          base:
-            source: debug
-#              dao: info
+      enabled: true
+      max-file-size: 150MB
+      max-request-size: 150MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://172.18.130.106:3316/base_source_new
+    username: root
+    password: 123456
+    type: com.alibaba.druid.pool.DruidDataSource
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: true
 
 mom:
   base-path: /Users/wu_tengda/work/mom_base_source
-  upload-path: ${mom.base-path}/workspace
+  storage-path: ${mom.base-path}/workspace
+  tmp-path: ${mom.base-path}/temp
   gateway:
     url: http://gateway.das.sunsheen.cn
   iam:
     url: http://iam.das.sunsheen.cn
-  #配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
-  tmp:
-    down-path: ${mom.base-path}/temp/downfile
-    analysis-path: ${mom.base-path}/temp/analysis
 
-mybatis:
-  #mapper配置文件
-  mapper-locations: classpath:mapper/**/*.xml
-  configuration:
-    map-underscore-to-camel-case: true
-    jdbc-type-for-null:
-    call-setters-on-nulls: true
-  typeHandlersPackage: com.sunsheen.mom.base.source.dao.handler
-pagehelper:
-  helper-dialect: mysql
-  #reasonable: true
-  support-methods-arguments: true
-  params: count=countSql
-
-#配置工作空间的下载临时路径和解析文件的临时路径, 直接写/data会有问题
-#space:
-#  temp:
-#    downpath: E:/data/temp/downfile
-#    analysispath: E:/data/temp/analysis
-
-#下面配置之后有时间进行删除
-token:
-  loginTokenTime: 3600000
-project:
-  workspace: D:/workspace/
-  imgtype: jpg,jpeg,png,gif
-  importTmp: D:/tmp/
-redis:
-  expireTime: 3600000
-page:
-  defaultPageIndex: 1
-  defaultPageSize: 9
-gitAdmin:
-  account: liuqiao
-  passwd: 100200
-verifyArgs: "{project: 'project_id,projectId', domain: 'domain_id,domainId',scene:'scene_id,scence_id,scenceId,sceneId'}"
-
-#websocket:
-#  prefix: websocket-openId-
-#  backmessage: websocket-backMessage-
-
-suffix:
-  config: .config
-  page: .json
-  logic: .json
-  flow: .json
+##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
+springdoc:
+  swagger-ui:
+    path: /api-doc
+    #关闭在线文档SwaggerUI
+    enabled: true
+  api-docs:
+    #关闭在线文档JSON格式数据
+    enabled: true
+  #需要扫描的包路径
+  packagesToScan: com.sunsheen.mom.base.source.controller
+  #匹配的url路径
+  pathsToMatch: /**

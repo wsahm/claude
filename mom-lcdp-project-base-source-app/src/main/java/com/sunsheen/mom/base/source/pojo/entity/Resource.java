@@ -1,0 +1,66 @@
+package com.sunsheen.mom.base.source.pojo.entity;
+
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import jakarta.persistence.*;
+import lombok.Data;
+
+@Data
+@Entity
+@Table(name = "resource", uniqueConstraints = {@UniqueConstraint(columnNames = {"code", "version"})})
+public class Resource {
+
+    @Id
+    @Column(name = "id", nullable = false, length = 32)
+    private String id;
+
+    // 物质编码
+    @Column(name = "code", length = 64)
+    private String code;
+
+    // 名称
+    @Column(name = "name", length = 64)
+    private String name;
+
+    // 描述
+    @Column(name = "description", length = 64)
+    private String description;
+
+    // 存储路径
+    @Column(name = "bucket", length = 128)
+    private String bucket;
+
+    // 存储路径
+    @Column(name = "file_name", length = 128)
+    private String fileName;
+
+    //类型
+    @ManyToOne
+    @JoinColumn(name = "resource_type")
+    private ResourceType resourceType;
+
+    // 版本
+    @Column(name = "version", length = 64)
+    private String version;
+
+    // 版本
+    @Column(name = "icon")
+    private String icon;
+
+    //所有者的id
+    @Column(name = "creator", length = 32)
+    private String creator;
+
+    @Column(name = "update_time")
+    private Long updateTime;
+
+    @Column(name = "create_time")
+    private Long createTime;
+
+    //此字段不会加入数据库,此字段算是临时使用
+    //表示父级的物质编码
+    @Transient
+    private String belong;
+
+    @Transient
+    private ObjectDataMetadata objectDataMetadata;
+}

@@ -1,0 +1,52 @@
+package com.sunsheen.mom.base.source.strategy.analyze;
+
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.strategy.AnalyzeStrategy;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.io.File;
+import java.nio.file.Paths;
+
+@Service(Constants.SUFFIX_PCOM_INFO)
+@RequiredArgsConstructor
+public class PageComponentAnalyzeStrategyImpl implements AnalyzeStrategy {
+
+    public final StorageStrategy storageStrategy;
+
+    @Override
+    public Resource putStorage(File file) {
+        String content = FileUtil.readUtf8String(file);
+        String fileName = file.getName();
+        PageCombineComponentMetadata pageCombineComponentMetadata = JSON.parseObject(content, PageCombineComponentMetadata.class);
+        String name = pageCombineComponentMetadata.getMeta().getName();
+        String code = pageCombineComponentMetadata.getMeta().getCode();
+        String belong = pageCombineComponentMetadata.getReference().getBelong();
+        String describe = pageCombineComponentMetadata.getMeta().getDescribe();
+        String icon = pageCombineComponentMetadata.getMeta().getIcon();
+        String version = version(storageStrategy, BucketEnums.PAGE_COMPONENT_BUCKET.toString(), code, file);
+        Resource resource = buildResource(fileName,name, code, describe);
+        resource.setBucket(BucketEnums.PAGE_COMPONENT_BUCKET.toString());
+        resource.setVersion(version);
+        resource.setIcon(icon);
+        ResourceType resourceType = new ResourceType();
+        resourceType.setCode(ResourceTypeEnums.pageComponent.name());
+        resource.setResourceType(resourceType);
+        resource.setBelong(belong);
+        //挪移入库
+        storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PAGE_COMPONENT_BUCKET.toString(), code, version, fileName);
+        //处理icon图标
+        File iconFile = Paths.get(file.getParent(), icon).toFile();
+        storageStrategy.uploadFile(FileUtil.getInputStream(iconFile), BucketEnums.ICON.toString(), iconFile.getName());
+        return resource;
+
+    }
+}

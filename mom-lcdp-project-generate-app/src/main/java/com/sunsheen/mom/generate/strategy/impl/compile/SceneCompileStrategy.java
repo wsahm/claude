@@ -62,7 +62,6 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
     @Override
     public List<BaseSourceDownload> downBaseSource(List<BaseSourceDownload> baseSourceDownloads) {
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
-            String type = baseSourceDownload.getSourceType();
             String version = baseSourceDownload.getSourceVersion();
             String code = baseSourceDownload.getSourceCode();
             File destinationFile = Paths.get(globalProperties.getBaseSource().getLocalPath(), code, version, code + ".hpk").toFile();
@@ -174,11 +173,11 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
      * 移动对象文件
      */
     private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
-        Path src = Paths.get(tmpPath, sceneName, ProjectConstants.OBJECT_DIR);
+        Path src = Paths.get(tmpPath, sceneName, Constants.OBJECT_DIR);
         if (!FileUtil.exist(src.toFile())) {
             return;
         }
-        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ, ProjectConstants.OBJECT_DIR);
+        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ, Constants.OBJECT_DIR);
         // 移动对象目录
         FileUtil.moveContent(src, target, true);
     }

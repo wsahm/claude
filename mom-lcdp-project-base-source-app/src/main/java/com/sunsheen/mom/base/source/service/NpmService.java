@@ -1,18 +1,14 @@
 package com.sunsheen.mom.base.source.service;
 
-import com.sunsheen.mom.base.source.pojo.Result;
-import com.sunsheen.mom.common.pojo.dto.NpmDto;
-import com.sunsheen.mom.common.pojo.entity.Maven;
-import com.sunsheen.mom.common.pojo.entity.Npm;
-
-import java.util.List;
+import com.sunsheen.mom.base.source.pojo.entity.Npm;
+import com.sunsheen.mom.common.pojo.Restful;
 
 public interface NpmService {
-    public Result add(NpmDto npmDto);
+    Restful add(Npm npmDto);
 
-    public Result findAll();
+    Restful findAll();
 
-    public Result modify(Npm Npm);
+    Restful modify(Npm Npm);
 
-    public Result deleteById(String[] ids);
+    Restful deleteById(String[] ids);
 }

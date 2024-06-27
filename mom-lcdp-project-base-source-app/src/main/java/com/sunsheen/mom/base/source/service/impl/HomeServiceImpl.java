@@ -1,0 +1,85 @@
+package com.sunsheen.mom.base.source.service.impl;
+
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.HomeService;
+import com.sunsheen.mom.common.pojo.Restful;
+import jakarta.persistence.criteria.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class HomeServiceImpl implements HomeService {
+
+    private final ResourceRepository resourceRepository;
+
+    private final ReferenceRepository referenceRepository;
+
+    @Override
+    public Restful count() {
+        List<StatisticsVo> statisticsVos = new ArrayList<>();
+        statisticsVos.addAll(Arrays.stream(ResourceTypeEnums.values()).map(resourceTypeEnums -> {
+            int count = resourceRepository.countByResourceType_Code(resourceTypeEnums.name());
+            StatisticsVo statisticsVo = new StatisticsVo();
+            statisticsVo.setCode(resourceTypeEnums.name());
+            statisticsVo.setName(resourceTypeEnums.getValue());
+            statisticsVo.setCount(count);
+            return statisticsVo;
+        }).toList());
+        statisticsVos.addAll(Arrays.stream(ObjectTypeEnums.values()).map(objectTypeEnums -> {
+            int count = resourceRepository.countByResourceType_Code(objectTypeEnums.name());
+            StatisticsVo statisticsVo = new StatisticsVo();
+            statisticsVo.setCode(objectTypeEnums.name());
+            statisticsVo.setName(objectTypeEnums.getValue());
+            statisticsVo.setCount(count);
+            return statisticsVo;
+        }).toList());
+        return Restful.builder().data(statisticsVos).build();
+    }
+
+    @Override
+    public Restful hotResourceCount(int top) {
+        List<String> inType = new ArrayList<>();
+        inType.add(ResourceTypeEnums.scene.name());
+        inType.add(ResourceTypeEnums.sceneUnit.name());
+        Specification<Reference> specification = (Root<Reference> root, CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder) -> {
+            query.groupBy(root.get("id"), root.get("resource"), root.get("parent"));
+            query.orderBy(criteriaBuilder.desc(criteriaBuilder.count(root.get("resource"))));
+            Join<Reference, Resource> join = root.join("resource", JoinType.LEFT);
+            Join<Resource, ResourceType> join1 = join.join("resourceType", JoinType.LEFT);
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(criteriaBuilder.in(join1.get("code")).value(inType));
+            Predicate finalPredicate = criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+            return finalPredicate;
+        };
+        List<StatisticsVo> results = referenceRepository.findAll(specification)
+                .stream()
+                .collect(Collectors.groupingBy(Reference::getResource, Collectors.counting()))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+                    StatisticsVo vo = new StatisticsVo();
+                    vo.setId(entry.getKey().getId());
+                    vo.setCode(entry.getKey().getCode());
+                    vo.setName(entry.getKey().getName());
+                    vo.setType(entry.getKey().getCreator());
+                    vo.setType(entry.getKey().getResourceType().getName());
+                    vo.setCount(entry.getValue().intValue());
+                    return vo;
+                }).sorted((a, b) -> Integer.compare(b.getCount(), a.getCount())).limit(top).collect(Collectors.toList());
+        return Restful.builder().data(results).build();
+    }
+}

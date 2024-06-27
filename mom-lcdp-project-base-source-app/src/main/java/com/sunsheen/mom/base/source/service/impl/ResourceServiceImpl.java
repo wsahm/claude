@@ -1,0 +1,140 @@
+package com.sunsheen.mom.base.source.service.impl;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
+import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.ResourceService;
+import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+@Service
+@RequiredArgsConstructor
+public class ResourceServiceImpl implements ResourceService {
+
+    private final ResourceRepository resourceRepository;
+
+    private final ReferenceRepository referenceRepository;
+
+    private final BaseSourceProperties baseSourceProperties;
+
+    public final StorageStrategy storageStrategy;
+
+    private final ApplicationContext applicationContext;
+
+    @Override
+    public Restful find(String id) {
+        if (!resourceRepository.existsById(id)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("此资源不存在").build();
+        }
+        Resource resource = resourceRepository.findById(id).get();
+        List<String> objectType = Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList();
+        List<Reference> references = referenceRepository.findByResource_resourceType_codeInAndParent(objectType, resource);
+
+        List<String> role = new ArrayList<>();
+        List<String> data = new ArrayList<>();
+        List<ObjectDataMetadata.Service> service = new ArrayList<>();
+        for (Reference reference : references) {
+            String code = reference.getResource().getCode();
+            String typeCode = reference.getResource().getResourceType().getCode();
+            if (ObjectTypeEnums.data.name().equals(typeCode)) {
+                data.add(code);
+            } else if (ObjectTypeEnums.service.name().equals(typeCode)) {
+                ObjectDataMetadata.Service service1 = new ObjectDataMetadata.Service(code, null);
+                service.add(service1);
+            } else if (ObjectTypeEnums.role.name().equals(typeCode)) {
+                role.add(code);
+            }
+        }
+        ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
+        objectDataMetadata.setService(service);
+        objectDataMetadata.setData(data);
+        objectDataMetadata.setRole(role);
+        ResourceInfoVo resourceInfoVo = new ResourceInfoVo();
+        resourceInfoVo.setResource(resource);
+        resourceInfoVo.setObjectDataMetadata(objectDataMetadata);
+        return Restful.builder().data(resourceInfoVo).msg("查询成功").build();
+    }
+
+    @Override
+    public Restful findChildren(String id, List<String> skip) {
+        if (!resourceRepository.existsById(id)) {
+            return Restful.builder().code(Restful.CODE_ERROR).msg("此资源不存在").build();
+        }
+        Resource resource = resourceRepository.findById(id).get();
+
+        List<ResourceInfoVo> sub = treeSubResources(resource, skip);
+        ResourceInfoVo resourceInfoVo = new ResourceInfoVo();
+        resourceInfoVo.setResource(resource);
+        resourceInfoVo.setChildren(sub);
+        return Restful.builder().data(sub).build();
+    }
+
+    @Override
+    public Restful<DownloadVo> zipHpk(String id) {
+        Resource resource = resourceRepository.findById(id).get();
+        String bucket = resource.getBucket();
+        if (StrUtil.isEmpty(bucket) || !applicationContext.containsBean("download" + bucket)) {
+            return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("打包成功").msg("[" + resource.getName() + "]此数据不支持下载").build();
+        }
+        DownloadStrategy downloadStrategy = applicationContext.getBean("download" + bucket, DownloadStrategy.class);
+        DownloadVo downloadVo = downloadStrategy.download(id);
+        return Restful.<DownloadVo>builder().msg("打包成功").data(downloadVo).build();
+    }
+
+    private List<ResourceInfoVo> treeSubResources(Resource resource, List<String> skip) {
+        List<String> role = new ArrayList<>();
+        List<String> data = new ArrayList<>();
+        List<ObjectDataMetadata.Service> service = new ArrayList<>();
+        List<Reference> references = referenceRepository.findByParent(resource);
+        return references.stream().flatMap(reference -> {
+            Resource subResource = reference.getResource();
+            String code = subResource.getCode();
+            String typeCode = subResource.getResourceType().getCode();
+            if (ObjectTypeEnums.data.name().equals(typeCode)) {
+                data.add(code);
+                return null;
+            } else if (ObjectTypeEnums.service.name().equals(typeCode)) {
+                ObjectDataMetadata.Service service1 = new ObjectDataMetadata.Service(code, null);
+                service.add(service1);
+                return null;
+            } else if (ObjectTypeEnums.role.name().equals(typeCode)) {
+                role.add(code);
+                return null;
+            } else {
+                if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {
+                    return treeSubResources(subResource, skip).stream();
+                } else {
+                    ResourceInfoVo resourceInfoVo = new ResourceInfoVo();
+                    resourceInfoVo.setResource(subResource);
+                    List<ResourceInfoVo> subChildren = treeSubResources(subResource, skip);
+                    resourceInfoVo.setChildren(subChildren);
+                    ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
+                    objectDataMetadata.setService(service);
+                    objectDataMetadata.setData(data);
+                    objectDataMetadata.setRole(role);
+                    resourceInfoVo.setObjectDataMetadata(objectDataMetadata);
+                    return Stream.of(resourceInfoVo);
+                }
+            }
+        }).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+}

@@ -394,7 +394,7 @@ public class SceneServiceImpl implements SceneService {
         String gatewayUrl = globalProperties.getGateway().getUrl();
         services.forEach(service -> {
             String code = service.getCode();
-            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO);
+            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO);
             ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);
             String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
             Map<String, String> params = new HashMap<>();
