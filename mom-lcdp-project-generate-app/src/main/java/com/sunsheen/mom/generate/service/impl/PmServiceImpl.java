@@ -11,6 +11,7 @@ import com.sunsheen.mom.generate.service.PmService;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -18,7 +19,7 @@ import java.util.Date;
 @Service
 public class PmServiceImpl implements PmService {
 
-    private final PmApi pmApi;
+    private final @Nullable PmApi pmApi;
 
     private final TemplateStrategy templateStrategy;
 

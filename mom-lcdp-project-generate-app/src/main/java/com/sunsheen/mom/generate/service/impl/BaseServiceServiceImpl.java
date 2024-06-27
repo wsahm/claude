@@ -8,6 +8,7 @@ import com.sunsheen.mom.generate.api.BaseServiceApi;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.service.BaseServiceService;
 import com.sunsheen.mom.generate.service.ProjectService;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -23,7 +24,8 @@ public class BaseServiceServiceImpl implements BaseServiceService {
 
     private final ProjectService projectService;
 
-    public BaseServiceServiceImpl(BaseServiceApi baseServiceApi, ProjectService projectService) {
+    public BaseServiceServiceImpl(@Nullable BaseServiceApi baseServiceApi,
+                                  ProjectService projectService) {
         this.baseServiceApi = baseServiceApi;
         this.projectService = projectService;
     }
