@@ -19,11 +19,11 @@ import java.util.Date;
 @Service
 public class PmServiceImpl implements PmService {
 
-    private final @Nullable PmApi pmApi;
+    private final PmApi pmApi;
 
     private final TemplateStrategy templateStrategy;
 
-    public PmServiceImpl(PmApi pmApi, @Qualifier(ProjectConstants.DEFAULT_CREATE_DEFINITION_JSON) TemplateStrategy templateStrategy) {
+    public PmServiceImpl(@Nullable PmApi pmApi, @Qualifier(ProjectConstants.DEFAULT_CREATE_DEFINITION_JSON) TemplateStrategy templateStrategy) {
         this.pmApi = pmApi;
         this.templateStrategy = templateStrategy;
     }
