@@ -503,15 +503,19 @@ public class ProjectServiceImpl implements ProjectService {
             iamApi.delType(projectName);
             logger.info("权限类型[" + projectName + "]删除成功!");
         }
-        Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
-        if (restful.getData()) {
-            jenkinsService.delJob(projectName);
-            logger.info("Jenkins[" + projectName + "]删除成功!");
+        if (ObjectUtil.isNotEmpty(jenkinsService)) {
+            Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
+            if (restful.getData()) {
+                jenkinsService.delJob(projectName);
+                logger.info("Jenkins[" + projectName + "]删除成功!");
+            }
         }
-        Restful<Boolean> result = repositoryService.isReposExist(projectName);
-        if (result.getData()) {
-            repositoryService.delRepos(projectName);
-            logger.info("代码仓库[" + projectName + "]删除成功!");
+        if (ObjectUtil.isNotEmpty(repositoryService)) {
+            Restful<Boolean> result = repositoryService.isReposExist(projectName);
+            if (result.getData()) {
+                repositoryService.delRepos(projectName);
+                logger.info("代码仓库[" + projectName + "]删除成功!");
+            }
         }
         notificationService.deleteProject(projectName, creator);
         return Restful.builder().msg("工程[" + projectName + "]删除成功!").build();

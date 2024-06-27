@@ -17,12 +17,23 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final RabbitTemplate rabbitTemplate;
 
+    private static boolean CONNECTABLE = true;
+
     public NotificationServiceImpl(RabbitTemplate rabbitTemplate) {
+        try {
+            rabbitTemplate.getConnectionFactory().createConnection().close();
+        } catch (Exception e) {
+            CONNECTABLE = false;
+        }
+
         this.rabbitTemplate = rabbitTemplate;
     }
 
     @Override
     public void createProject(String projectName, String projectAsName, String creator) {
+        if (!CONNECTABLE) {
+            return;
+        }
         ProjectMessage projectMessage = new ProjectMessage();
         projectMessage.setProjectName(projectName);
         projectMessage.setProjectAsName(projectAsName);
@@ -37,12 +48,14 @@ public class NotificationServiceImpl implements NotificationService {
             return message;
         };
 
-        rabbitTemplate.convertAndSend(ProjectConstants.PROJECT_MANAGER_EXCHANGE_TOPICS, ProjectConstants.PROJECT_MANAGER_QUEUE,
-                JSON.toJSONString(projectMessage), messagePostProcessor);
+        rabbitTemplate.convertAndSend(ProjectConstants.PROJECT_MANAGER_EXCHANGE_TOPICS, ProjectConstants.PROJECT_MANAGER_QUEUE, JSON.toJSONString(projectMessage), messagePostProcessor);
     }
 
     @Override
     public void deleteProject(String projectName, String creator) {
+        if (!CONNECTABLE) {
+            return;
+        }
         ProjectMessage projectMessage = new ProjectMessage();
         projectMessage.setProjectName(projectName);
         projectMessage.setCreator(creator);
@@ -56,8 +69,7 @@ public class NotificationServiceImpl implements NotificationService {
             return message;
         };
 
-        rabbitTemplate.convertAndSend(ProjectConstants.PROJECT_MANAGER_EXCHANGE_TOPICS, ProjectConstants.PROJECT_MANAGER_QUEUE,
-                JSON.toJSONString(projectMessage), messagePostProcessor);
+        rabbitTemplate.convertAndSend(ProjectConstants.PROJECT_MANAGER_EXCHANGE_TOPICS, ProjectConstants.PROJECT_MANAGER_QUEUE, JSON.toJSONString(projectMessage), messagePostProcessor);
     }
 
     @Override

@@ -3,7 +3,6 @@
  */
 package com.sunsheen.mom.version.gogs.properties;
 
-import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -30,23 +29,4 @@ public class GogsProperties {
 
     private String token;
 
-
-    @PostConstruct
-    public void validate() {
-//        if (CharSequenceUtil.isEmpty(baseUrl) || CharSequenceUtil.isEmpty(baseLocalPath) || CharSequenceUtil.isEmpty(username)
-//                || CharSequenceUtil.isEmpty(password)) {
-//            throw new IllegalArgumentException("请检查Git必要配置[mom.project.version.git.baseUrl,"
-//                    + "mom.project.version.git.baseLocalPath,mom.project.version.git.username,"
-//                    + "mom.project.version.git.password]");
-//        }
-//        if (!baseUrl.endsWith(END)) {
-//            baseUrl += END;
-//        }
-//        if (!baseLocalPath.endsWith(File.separator)) {
-//            baseLocalPath += File.separator;
-//        }
-//        if (!baseApi.endsWith(END)) {
-//            baseApi += END;
-//        }
-    }
 }
