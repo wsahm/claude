@@ -207,6 +207,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         String fileName = resourceReview.getFileName();
         //删除
         storageStrategy.removeFile(bucket, type, fileName);
+        resourceReviewRepository.delete(resourceReview);
         return Restful.builder().msg("删除成功!").build();
     }
 
