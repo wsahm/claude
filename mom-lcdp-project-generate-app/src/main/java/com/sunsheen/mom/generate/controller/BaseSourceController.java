@@ -66,7 +66,7 @@ public class BaseSourceController {
     }
 
     @Operation(summary = "获取业务构件中的页面逻辑流")
-    @GetMapping("page-flow-list")
+    @GetMapping("page-flow/find")
     public Restful pageFlowList() {
         return baseSourceService.pageFlowList();
     }

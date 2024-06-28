@@ -55,6 +55,6 @@ public interface BaseSourceApi {
     @PostMapping(value = "/resource-review/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<Restful> uploadResource(UploadResourceDto uploadResourceDto);
 
-    @GetMapping(value = "/page-flow/flow-list", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Restful<List<PageFlowComponentDTO>>> flowList();
+    @GetMapping(value = "/page-flow/find", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Restful> flowList();
 }

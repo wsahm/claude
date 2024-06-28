@@ -117,7 +117,7 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful pageFlowList() {
-        ResponseEntity<Restful<List<PageFlowComponentDTO>>> response = baseSourceApi.flowList();
+        ResponseEntity<Restful> response = baseSourceApi.flowList();
         return response.getBody();
     }
 }

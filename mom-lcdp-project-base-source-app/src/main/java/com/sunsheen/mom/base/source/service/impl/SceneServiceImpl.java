@@ -4,7 +4,6 @@ import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.SceneService;
-import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,8 +15,6 @@ import java.util.List;
 public class SceneServiceImpl implements SceneService {
 
     private final ResourceRepository resourceRepository;
-
-    public final StorageStrategy storageStrategy;
 
     @Override
     public Restful findAll() {
