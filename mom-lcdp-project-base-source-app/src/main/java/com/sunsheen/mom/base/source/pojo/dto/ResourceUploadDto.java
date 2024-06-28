@@ -16,4 +16,7 @@ public class ResourceUploadDto {
 
     @NotNull
     private String type;
+
+    @NotNull
+    private String name;
 }

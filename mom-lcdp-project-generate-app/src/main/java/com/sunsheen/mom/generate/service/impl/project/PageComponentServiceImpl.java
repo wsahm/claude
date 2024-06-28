@@ -17,7 +17,7 @@ import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.UploadResourceDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageComponentService;
@@ -105,10 +105,11 @@ public class PageComponentServiceImpl implements PageComponentService {
             FileUtil.move(img, temp.toPath(), true);
             //压缩
             File zip = ZipUtil.zip(temp);
-            UploadResourceDto uploadResourceDto = new UploadResourceDto();
-            uploadResourceDto.setType(pageComponentDto.getType());
-            uploadResourceDto.setFile(zip);
-            ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(uploadResourceDto);
+            ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+            resourceUploadDto.setType(pageComponentDto.getType());
+            resourceUploadDto.setFile(zip);
+            resourceUploadDto.setName(name);
+            ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(resourceUploadDto);
             Restful baseSourceResponse = baseSourceResponseResponse.getBody();
             if (baseSourceResponse.getCode() == Restful.CODE_OK) {
                 return Restful.builder().msg("上传成功").build();

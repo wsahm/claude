@@ -6,6 +6,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.dto.IamUserDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
@@ -15,9 +16,11 @@ import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceReviewVo;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceReviewRepository;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ReferenceService;
 import com.sunsheen.mom.base.source.service.ResourceReviewService;
 import com.sunsheen.mom.base.source.service.ResourceTypeService;
@@ -31,6 +34,7 @@ import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -66,6 +70,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
     public final StorageStrategy storageStrategy;
 
+    public final IamService iamService;
+
     @Override
     public Restful find(ResourceLimitDto resourceLimitDto) {
         List<String> state = resourceLimitDto.getState();
@@ -95,7 +101,32 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         };
         Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(direction, order));
         Page<ResourceReview> resourceReviews = resourceReviewRepository.findAll(specification, pageable);
-        return Restful.builder().count((int) resourceReviews.getTotalElements()).msg("数据查询成功").data(resourceReviews.getContent()).build();
+        List<ResourceReview> result = resourceReviews.getContent();
+        List<ResourceReviewVo> resourceReviewVos = result.stream().map(resourceReview -> {
+            String creator = resourceReview.getCreator();
+            String approver = resourceReview.getApprover();
+
+            ResourceReviewVo resourceReviewVo = new ResourceReviewVo();
+            BeanUtils.copyProperties(resourceReview, resourceReviewVo);
+            resourceReviewVo.setCreator(findUser(creator));
+            resourceReviewVo.setApprover(findUser(approver));
+            return resourceReviewVo;
+        }).toList();
+        return Restful.builder().count((int) resourceReviews.getTotalElements()).msg("数据查询成功").data(resourceReviewVos).build();
+    }
+
+    private IamUserDto findUser(String userId) {
+        IamUserDto iamUserDto = null;
+        if (StrUtil.isNotEmpty(userId)) {
+            if (BaseSourceConstants.DEFAULT_USER.equals(userId)) {
+                iamUserDto = new IamUserDto();
+                iamUserDto.setAccount(BaseSourceConstants.DEFAULT_USER);
+                iamUserDto.setName(BaseSourceConstants.DEFAULT_USER);
+            } else {
+                iamUserDto = iamService.getUserById(userId);
+            }
+        }
+        return iamUserDto;
     }
 
     @Override
@@ -125,6 +156,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         ResourceType resourceType = resourceTypeService.findByCode(type);
         ResourceReview resourceReview = new ResourceReview();
         resourceReview.setId(StrUtil.getPrimaryKey());
+        resourceReview.setName(resourceUploadDto.getName());
         resourceReview.setFileName(newFileName);
         resourceReview.setType(resourceType);
         resourceReview.setBucket(BucketEnums.TEMP_BUCKET.toString());

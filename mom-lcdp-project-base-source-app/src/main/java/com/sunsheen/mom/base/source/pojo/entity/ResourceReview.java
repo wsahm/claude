@@ -26,6 +26,12 @@ public class ResourceReview {
     private String fileName;
 
     /**
+     * 文件名
+     */
+    @Column(name = "name", length = 128)
+    private String name;
+
+    /**
      * 类型
      */
     @ManyToOne

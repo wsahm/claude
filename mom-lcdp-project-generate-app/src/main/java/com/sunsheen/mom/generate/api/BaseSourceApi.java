@@ -2,13 +2,12 @@ package com.sunsheen.mom.generate.api;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
-import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.generate.pojo.dto.source.*;
 import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.UploadResourceDto;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
@@ -53,7 +52,7 @@ public interface BaseSourceApi {
     ResponseEntity<BaseSourceResponse<List<MavenDto>>> getMaven();
 
     @PostMapping(value = "/resource-review/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<Restful> uploadResource(UploadResourceDto uploadResourceDto);
+    ResponseEntity<Restful> uploadResource(ResourceUploadDto resourceUploadDto);
 
     @GetMapping(value = "/page-flow/find", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Restful> flowList();
