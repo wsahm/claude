@@ -125,10 +125,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             meta.setName(sceneUnit.getName());
             meta.setDescribe(sceneUnit.getDescribe());
             FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
-            // 通知任务面板
-            sendTask(projectName, unit.getSource());
-            // 天假HKDAS虚服务
-            addDasService(projectName, unit.getSource());
+            notificationService(projectName, unit.getSource());
             return Restful.builder().msg("场景保存成功").build();
         } catch (RuntimeException e) {
             // 直接将未修改前的数据重新写入文件
@@ -137,6 +134,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             throw new SceneUnitException(e.getMessage(), e.fillInStackTrace());
         }
     }
+
+    //通知服务
+    private void notificationService(String projectName, SceneUnitMetadata.Source source) {
+        // 通知任务面板
+        sendTask(projectName, source);
+        // 天假HKDAS虚服务
+        addDasService(projectName, source);
+    }
+
 
     @Override
     public Restful get(String projectName, String code) {

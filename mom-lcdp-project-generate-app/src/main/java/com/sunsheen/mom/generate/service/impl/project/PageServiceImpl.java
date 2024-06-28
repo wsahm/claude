@@ -11,6 +11,7 @@ import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
@@ -24,7 +25,6 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
@@ -108,11 +108,16 @@ public class PageServiceImpl implements PageService {
         FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
         // 写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+        //通知其他的应用
+        notificationService(projectName, code, name);
+        return Restful.builder().msg("页面新建[" + name + "]成功").build();
+    }
+
+    private void notificationService(String projectName, String code, String name) {
         // 将页面信息地址添加到IAM里面
         addIamPermission(projectName, code, name);
         // 添加页面与场景关联关系
         addIamPermissionPermissionGroup(projectName, code);
-        return Restful.builder().msg("页面新建[" + name + "]成功").build();
     }
 
     @Override
@@ -155,11 +160,9 @@ public class PageServiceImpl implements PageService {
         CopyTargetDto copyTarget = pageDto.getCopyTarget();
         String sceneCode = copyTarget.getSceneCode();
         String unitCode = copyTarget.getUnitCode();
-        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                sourcePageSceneCode, sourcePageUnitCode, code + Constants.SUFFIX_PAGE_INFO);
+        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + Constants.SUFFIX_PAGE_INFO);
         String targetCode = pageCodeStrategy.getCode();
-        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.
-                BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PAGE_INFO);
+        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PAGE_INFO);
         FileUtil.copy(sourcePage, targetPage);
         //复制完成后,修改元数据
         PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
@@ -173,8 +176,7 @@ public class PageServiceImpl implements PageService {
             List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
             for (PageCompMetadata pcm : pageCompMetadata) {
                 List<String> pageFlows = pcm.getReference().getPageFlow();
-                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName,
-                        sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
                 pcm.getReference().setPageFlow(newPageFlows);
             }
         }

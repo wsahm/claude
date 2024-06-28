@@ -79,7 +79,11 @@ public class SceneServiceImpl implements SceneService {
 
     private final ApplicationContext applicationContext;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, SceneCompileStrategy sceneCompileStrategy, ApplicationContext applicationContext) {
+    public SceneServiceImpl(GlobalProperties globalProperties,
+                            TaskService taskService, DomainService domainService,
+                            SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy,
+                            IamApi iamApi, SceneCompileStrategy sceneCompileStrategy,
+                            ApplicationContext applicationContext) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
@@ -292,7 +296,9 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 通知其他服务
      */
-    private void notificationService(String projectName, String newCode, String code, Map<String, ObjectDataMetadata> flowDataMetadataMap, SceneMetadata.Source source) {
+    private void notificationService(String projectName, String newCode, String code,
+                                     Map<String, ObjectDataMetadata> flowDataMetadataMap,
+                                     SceneMetadata.Source source) {
         List<ObjectDataMetadata.Service> notificationService = new ArrayList<>();
         for (String str : flowDataMetadataMap.keySet()) {
             notificationService.addAll(flowDataMetadataMap.get(str).getService());
