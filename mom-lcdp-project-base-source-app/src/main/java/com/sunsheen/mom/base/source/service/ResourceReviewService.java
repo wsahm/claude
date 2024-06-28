@@ -15,4 +15,6 @@ public interface ResourceReviewService {
     Restful approve(String id, String state, User user);
 
     Restful<DownloadVo> zipHpk(String id);
+
+    Restful delete(String id);
 }

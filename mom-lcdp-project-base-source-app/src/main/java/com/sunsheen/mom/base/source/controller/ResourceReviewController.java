@@ -33,6 +33,12 @@ public class ResourceReviewController {
         return resourceReviewService.find(resourceLimitDto);
     }
 
+    @Operation(summary = "删除资源")
+    @DeleteMapping("{id}")
+    public Restful delete(@PathVariable("id") String id) {
+        return resourceReviewService.delete(id);
+    }
+
     @Operation(summary = "资源上传")
     @PostMapping("upload")
     public Restful upload(ResourceUploadDto resourceUploadDto) {

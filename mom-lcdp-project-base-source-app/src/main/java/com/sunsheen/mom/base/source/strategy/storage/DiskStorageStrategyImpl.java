@@ -33,8 +33,9 @@ public class DiskStorageStrategyImpl implements StorageStrategy {
     }
 
     @Override
-    public void removeFile(String bucketName, String objectName) {
-        FileUtil.del(Paths.get(uploadPath, bucketName, objectName).toFile());
+    public void removeFile(String bucketName, String... path) {
+        String target = getPath(bucketName, path);
+        FileUtil.del(target);
     }
 
     @Override

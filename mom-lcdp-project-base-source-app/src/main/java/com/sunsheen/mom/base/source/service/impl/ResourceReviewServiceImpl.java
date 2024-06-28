@@ -199,6 +199,17 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         return Restful.<DownloadVo>builder().msg("打包成功").data(downloadVo).build();
     }
 
+    @Override
+    public Restful delete(String id) {
+        ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
+        String bucket = resourceReview.getBucket();
+        String type = resourceReview.getType().getCode();
+        String fileName = resourceReview.getFileName();
+        //删除
+        storageStrategy.removeFile(bucket, type, fileName);
+        return Restful.builder().msg("删除成功!").build();
+    }
+
     /**
      * 入库操作
      */

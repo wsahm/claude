@@ -10,7 +10,7 @@ public interface StorageStrategy {
 
     File getFile(String bucketName, String... path);
 
-    void removeFile(String bucketName, String objectName);
+    void removeFile(String bucketName, String... path);
 
     void removeFiles(String bucketName, List<String> keys);
 
