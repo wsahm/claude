@@ -17,5 +17,9 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
 
     List<Reference> findByResource_resourceType_codeInAndParent(List<String> objectType, Resource resource);
 
-    Reference findByResource(Resource scene);
+    List<Reference> findByResource(Resource scene);
+
+    List<Reference> findByParentIn(List<Resource> resources);
+
+    boolean existsByResource(Resource res);
 }

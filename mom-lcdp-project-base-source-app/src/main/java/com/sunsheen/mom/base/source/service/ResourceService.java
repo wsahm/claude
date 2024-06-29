@@ -12,4 +12,6 @@ public interface ResourceService {
     Restful findChildren(String id, List<String> skip);
 
     Restful<DownloadVo> zipHpk(String id);
+
+    Restful delete(String id);
 }

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.strategy.download;
 
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
@@ -88,15 +89,17 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 
     private void writeDomain(String tmpPath, Resource sceneResource) {
         //处理场景的父级(域和子域)
-        Reference reference = referenceRepository.findByResource(sceneResource);
-        Resource domain = reference.getParent();
-        Path domainInfo = Paths.get(tmpPath, Constants.DOMAIN_FILENAME);
-        File domainFile = storageStrategy.getFile(domain.getBucket(), domain.getCode(), domain.getVersion(), domain.getFileName());
-        String domainStr = IoUtil.read(FileUtil.getInputStream(domainFile), CharsetUtil.CHARSET_UTF_8);
-        DomainMetadata domainMetadata = JSON.parseObject(domainStr, DomainMetadata.class);
-        Map<String, DomainMetadata> map = new HashMap<>();
-        map.put(domain.getCode(), domainMetadata);
-        FileUtil.writeString(map, domainInfo);
+        List<Reference> reference = referenceRepository.findByResource(sceneResource);
+        if (CollUtil.isNotEmpty(reference)) {
+            Resource domain = reference.getFirst().getParent();
+            Path domainInfo = Paths.get(tmpPath, Constants.DOMAIN_FILENAME);
+            File domainFile = storageStrategy.getFile(domain.getBucket(), domain.getCode(), domain.getVersion(), domain.getFileName());
+            String domainStr = IoUtil.read(FileUtil.getInputStream(domainFile), CharsetUtil.CHARSET_UTF_8);
+            DomainMetadata domainMetadata = JSON.parseObject(domainStr, DomainMetadata.class);
+            Map<String, DomainMetadata> map = new HashMap<>();
+            map.put(domain.getCode(), domainMetadata);
+            FileUtil.writeString(map, domainInfo);
+        }
     }
 
 }

@@ -7,7 +7,6 @@ import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
-import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.ResourceService;
@@ -33,8 +32,6 @@ public class ResourceServiceImpl implements ResourceService {
     private final ResourceRepository resourceRepository;
 
     private final ReferenceRepository referenceRepository;
-
-    private final BaseSourceProperties baseSourceProperties;
 
     public final StorageStrategy storageStrategy;
 
@@ -98,6 +95,46 @@ public class ResourceServiceImpl implements ResourceService {
         DownloadStrategy downloadStrategy = applicationContext.getBean("download" + bucket, DownloadStrategy.class);
         DownloadVo downloadVo = downloadStrategy.download(id);
         return Restful.<DownloadVo>builder().msg("打包成功").data(downloadVo).build();
+    }
+
+    @Override
+    public Restful delete(String id) {
+        Resource resource = resourceRepository.findById(id).get();
+        List<Reference> references = findChildrenByDeletable(List.of(resource));
+        List<Reference> delRef = referenceRepository.findByResource(resource);
+        references.addAll(delRef);
+        //删除关联关系
+        referenceRepository.deleteAll(references);
+        List<Resource> delResources = new ArrayList<>();
+        for (Reference reference : references) {
+            Resource res = reference.getResource();
+            boolean deletable = referenceRepository.existsByResource(res);
+            if (!deletable) {
+                delResources.add(res);
+            }
+        }
+        delResources.add(resource);
+        resourceRepository.deleteAll(delResources);
+        //删除资源
+        for (Resource del : delResources) {
+            storageStrategy.removeFile(del.getBucket(), del.getCode(), del.getVersion(), del.getFileName());
+        }
+        return Restful.builder().msg("删除成功").build();
+    }
+
+    /**
+     * @param resources
+     * @return
+     */
+    private List<Reference> findChildrenByDeletable(List<Resource> resources) {
+        List<Reference> result = new ArrayList<>();
+        if (CollUtil.isEmpty(resources)) {
+            return result;
+        }
+        List<Reference> references = referenceRepository.findByParentIn(resources);
+        result.addAll(references);
+        result.addAll(findChildrenByDeletable(references.stream().map(Reference::getResource).toList()));
+        return result;
     }
 
     private List<ResourceInfoVo> treeSubResources(Resource resource, List<String> skip) {

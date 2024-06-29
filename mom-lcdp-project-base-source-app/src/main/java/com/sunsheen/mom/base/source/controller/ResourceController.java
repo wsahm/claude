@@ -36,6 +36,12 @@ public class ResourceController {
         return resourceService.findChildren(id, skip);
     }
 
+    @Operation(summary = "删除资源")
+    @DeleteMapping("delete/{id}")
+    public Restful delete(@PathVariable("id") String id) {
+        return resourceService.delete(id);
+    }
+
     @Operation(summary = "下载")
     @GetMapping("download/{id}")
     public ResponseEntity download(@PathVariable("id") String id) {
