@@ -21,12 +21,15 @@ public interface IamApi {
     @PutMapping("/token/renew")
     Entity renew(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
 
-    @GetMapping("/external/get-group-tree/{account}/{typeCodes}/{sourceId}")
-    Entity getNavigationData(@PathVariable("account") String account, @PathVariable("typeCodes") String typeCodes, @PathVariable("sourceId") String sourceId);
+    @GetMapping("/navigation/find")
+    Entity getNavigationData(@RequestParam("type") String type, @RequestParam("account") String account);
 
     @PutMapping("/token/disabled")
     Entity disabled(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
 
     @GetMapping("/token/user")
     Entity getUser(@RequestHeader("das-access-token") String dasAccessToken, @RequestHeader("das-access-refresh-token") String dasAccessRefreshToken);
+
+    @GetMapping("/account/find/{id}")
+    Entity getUserById(@PathVariable("id") String id);
 }

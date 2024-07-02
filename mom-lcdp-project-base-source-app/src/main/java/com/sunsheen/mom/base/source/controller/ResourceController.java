@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.jfids.das.spring.registry.client.annotation.Security;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -36,6 +37,7 @@ public class ResourceController {
         return resourceService.findChildren(id, skip);
     }
 
+    @Security
     @Operation(summary = "删除资源")
     @DeleteMapping("delete/{id}")
     public Restful delete(@PathVariable("id") String id) {

@@ -7,7 +7,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.jfids.das.spring.common.Const;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.iam.client.IAM;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.navigation.api.IamApi;
 import com.sunsheen.mom.navigation.pojo.IamLoginDto;
@@ -105,8 +105,9 @@ public class SystemController {
     @GetMapping("user")
     public Entity getUser() {
         String token = JWTUtil.getWebToken(servletRequest);
-        String refreshToken = JWTUtil.getRefreshToken(servletRequest);
-        Entity entity = iamApi.getUser(token, refreshToken);
+        JWTPayload jwtPayload = JWTUtil.parse(token);
+        String id = jwtPayload.getId();
+        Entity entity = iamApi.getUserById(id);
         return entity;
     }
 }

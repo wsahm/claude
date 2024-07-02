@@ -47,6 +47,8 @@ public interface IamApi {
     @DeleteMapping(value = "/permissions/{code}")
     ResponseEntity<DasResponse> delPermissions(@PathVariable("code") String code);
 
+    /***************以下需要修改****************/
+
     /**
      * 根据code添加权限
      */

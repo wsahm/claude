@@ -240,7 +240,7 @@ public class PageServiceImpl implements PageService {
         permission.setResource(pageCode);
         list.add(permission);
         permissionsDto.setPermissions(list);
-        ResponseEntity<DasResponse> entity = iamApi.addPermissions(permissionsDto);
+        iamApi.addPermissions(permissionsDto);
     }
 
     private void addIamPermissionPermissionGroup(String projectName, String pageCode) {

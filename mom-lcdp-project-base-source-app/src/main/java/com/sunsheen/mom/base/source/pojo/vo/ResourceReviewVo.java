@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.vo;
 
-import com.sunsheen.mom.base.source.pojo.dto.IamUserDto;
+import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import lombok.Data;
 
@@ -19,9 +19,9 @@ public class ResourceReviewVo {
 
     private String state;
 
-    private IamUserDto creator;
+    private IamAccountDto creator;
 
-    private IamUserDto approver;
+    private IamAccountDto approver;
 
     private Long approveTime;
 

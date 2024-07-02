@@ -1,0 +1,79 @@
+[
+  {
+    "id": "38e382eb0a6f49c49f440b944606d5da",
+    "code": "index",
+    "description": null,
+    "ext": "http://mobcs.it.sunsheen.cn/project-manager-front/index.html#/mainIndex",
+    "name": "首页",
+    "resource": null,
+    "sequence": 0,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  },
+  {
+    "id": "4c977a16dd414abaad260dedc939b07c",
+    "code": "app_center",
+    "description": null,
+    "ext": "http://mobcs.it.sunsheen.cn/project-manager-front/index.html",
+    "name": "APP中心",
+    "resource": null,
+    "sequence": 4,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  },
+  {
+    "id": "5bf4c9576cf14fbbbbfb97c098ac3a4c",
+    "code": "project_deploy",
+    "description": null,
+    "ext": "http://mobcs.it.sunsheen.cn/project-manager-front/index.html#/repository-deploy?refresh=true",
+    "name": "项目部署",
+    "resource": null,
+    "sequence": 6,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  },
+  {
+    "id": "64d8396d1323423e8f624b8461a9e2c2",
+    "code": "modal_manager",
+    "description": null,
+    "ext": "",
+    "name": "模型管理",
+    "resource": null,
+    "sequence": 1,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  },
+  {
+    "id": "71e86cb0331343e5a921727a867a8cae",
+    "code": "component_manager",
+    "description": null,
+    "ext": "http://mobcs.it.sunsheen.cn/base-source-front/home.html",
+    "name": "组件管理中心",
+    "resource": null,
+    "sequence": 2,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  },
+  {
+    "id": "c2a1dac1e11647c0b3e67849c456bebc",
+    "code": "component_config",
+    "description": null,
+    "ext": "http://mobcs.it.sunsheen.cn/project-manager-front/index.html#/componentMain",
+    "name": "组件编排",
+    "resource": null,
+    "sequence": 3,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  },
+  {
+    "id": "caf6b8ca16b54e889aefa609810ee712",
+    "code": "system_manager",
+    "description": null,
+    "ext": "http://mobcsb.it.sunsheen.cn/das-iam/rbac/index.html",
+    "name": "系统管理",
+    "resource": null,
+    "sequence": 5,
+    "parent": null,
+    "type": "c466d440c26a4958b7852003a4281fc6"
+  }
+]

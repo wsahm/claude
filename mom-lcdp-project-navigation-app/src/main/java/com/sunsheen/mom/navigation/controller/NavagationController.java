@@ -43,7 +43,7 @@ public class NavagationController {
 
 
     @GetMapping(value = "list", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Entity getNavagationData(@RequestParam(value = "type", required = false) String type) {
+    public Entity getNavigationData(@RequestParam(value = "type", required = false) String type) {
         // 此处不用校验，因为已有方法做了校验
         String token = JWTUtil.getWebToken(httpServletRequest);
         JWTPayload payload = JWTUtil.parse(token);
@@ -57,10 +57,10 @@ public class NavagationController {
         }
         List<PermissionGroup> result = new ArrayList<>();
 
-        String sourceId = iamApi.getDefaultSourceId().getData().toString();
+//        String sourceId = iamApi.getDefaultSourceId().getData().toString();
 
         for (String typeCode : menu) {
-            Entity entity = iamApi.getNavigationData(account, typeCode, sourceId);
+            Entity entity = iamApi.getNavigationData(typeCode, account);
             List<PermissionGroup> item = (List<PermissionGroup>) entity.getData();
             if (CollUtil.isNotEmpty(item)) {
                 result.addAll(item);

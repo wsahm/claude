@@ -1,8 +1,8 @@
 package com.sunsheen.mom.base.source.service;
 
-import com.sunsheen.mom.base.source.pojo.dto.IamUserDto;
+import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
 
 public interface IamService {
 
-    IamUserDto getUserById(String id);
+    IamAccountDto getUserById(String id);
 }

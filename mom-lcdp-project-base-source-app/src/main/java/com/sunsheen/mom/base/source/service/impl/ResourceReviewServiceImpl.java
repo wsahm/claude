@@ -6,7 +6,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.base.source.pojo.dto.IamUserDto;
+import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
@@ -115,18 +115,18 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         return Restful.builder().count((int) resourceReviews.getTotalElements()).msg("数据查询成功").data(resourceReviewVos).build();
     }
 
-    private IamUserDto findUser(String userId) {
-        IamUserDto iamUserDto = null;
+    private IamAccountDto findUser(String userId) {
+        IamAccountDto iamAccountDto = null;
         if (StrUtil.isNotEmpty(userId)) {
             if (BaseSourceConstants.DEFAULT_USER.equals(userId)) {
-                iamUserDto = new IamUserDto();
-                iamUserDto.setAccount(BaseSourceConstants.DEFAULT_USER);
-                iamUserDto.setName(BaseSourceConstants.DEFAULT_USER);
+                iamAccountDto = new IamAccountDto();
+                iamAccountDto.setAccount(BaseSourceConstants.DEFAULT_USER);
+                iamAccountDto.setName(BaseSourceConstants.DEFAULT_USER);
             } else {
-                iamUserDto = iamService.getUserById(userId);
+                iamAccountDto = iamService.getUserById(userId);
             }
         }
-        return iamUserDto;
+        return iamAccountDto;
     }
 
     @Override

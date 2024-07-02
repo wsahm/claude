@@ -90,13 +90,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final NotificationService notificationService;
 
-    public ProjectServiceImpl(@Nullable RepositoryService repositoryService,
-                              @Nullable GogsProperties gogsProperties,
-                              @Nullable JenkinsService jenkinsService,
-                              GlobalProperties globalProperties,
-                              IamApi iamApi,
-                              ApplicationContext applicationContext,
-                              NotificationService notificationService) {
+    public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties, @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi, ApplicationContext applicationContext, NotificationService notificationService) {
         this.globalProperties = globalProperties;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
@@ -171,6 +165,9 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Restful history() {
+        if (ObjectUtil.isEmpty(gogsProperties)) {
+            return Restful.builder().data(new ArrayList<>()).msg("未关联GIT仓库,无法获取历史项目").build();
+        }
         String userName = gogsProperties.getUsername();
         List<BaseProjectMetadata> workspaces = ProjectUtil.getWorkspaceProject(rootPath);
         List<ProjectListVo> projectListVos = BeanUtil.copyToList(workspaces, ProjectListVo.class);

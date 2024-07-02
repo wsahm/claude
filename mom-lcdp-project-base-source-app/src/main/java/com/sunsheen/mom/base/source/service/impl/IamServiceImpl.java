@@ -3,7 +3,7 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.base.source.api.IamApi;
-import com.sunsheen.mom.base.source.pojo.dto.IamUserDto;
+import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.service.IamService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,11 +15,11 @@ public class IamServiceImpl implements IamService {
 
     private final IamApi iamApi;
 
-    public IamUserDto getUserById(String id) {
+    public IamAccountDto getUserById(String id) {
         ResponseEntity<Entity> responseEntity = iamApi.findUserById(id);
         Entity entity = responseEntity.getBody();
-        IamUserDto iamUserDto = BeanUtil.copyProperties(entity.getData(), IamUserDto.class);
-        return iamUserDto;
+        IamAccountDto iamAccountDto = BeanUtil.copyProperties(entity.getData(), IamAccountDto.class);
+        return iamAccountDto;
     }
 
 }
