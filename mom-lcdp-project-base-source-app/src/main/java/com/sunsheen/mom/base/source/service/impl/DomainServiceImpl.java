@@ -29,10 +29,10 @@ public class DomainServiceImpl implements DomainService {
     private final ReferenceRepository referenceRepository;
 
     @Override
-    public Restful count() {
+    public Restful count(List<String> skip) {
         List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
         List<StatisticsVo> statisticsVos = resources.stream().map(resource -> {
-            int totalSubResources = countSubResources(resource);
+            int totalSubResources = countSubResources(resource, skip);
             StatisticsVo statisticsVo = new StatisticsVo();
             statisticsVo.setId(resource.getId());
             statisticsVo.setCode(resource.getCode());
@@ -65,9 +65,7 @@ public class DomainServiceImpl implements DomainService {
         return references.stream().flatMap(reference -> {
             Resource subResource = reference.getResource();
             String typeCode = subResource.getResourceType().getCode();
-            if (ObjectTypeEnums.data.name().equals(typeCode)
-                    || ObjectTypeEnums.service.name().equals(typeCode)
-                    || ObjectTypeEnums.role.name().equals(typeCode)) {
+            if (ObjectTypeEnums.data.name().equals(typeCode) || ObjectTypeEnums.service.name().equals(typeCode) || ObjectTypeEnums.role.name().equals(typeCode)) {
                 return null;
             }
             if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {
@@ -86,11 +84,14 @@ public class DomainServiceImpl implements DomainService {
         }).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    private int countSubResources(Resource resource) {
+    private int countSubResources(Resource resource, List<String> skip) {
         List<Reference> references = referenceRepository.findByParent(resource);
-        int count = references.size();
+        int count = (int) references.stream().filter(reference -> {
+            String code = reference.getResource().getResourceType().getCode();
+            return CollUtil.isEmpty(skip) || !skip.contains(code);
+        }).count();
         for (Reference reference : references) {
-            count += countSubResources(reference.getResource());
+            count += countSubResources(reference.getResource(), skip);
         }
         return count;
     }

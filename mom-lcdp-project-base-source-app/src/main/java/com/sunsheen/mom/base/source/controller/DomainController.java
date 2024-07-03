@@ -20,8 +20,8 @@ public class DomainController {
 
     @Operation(summary = "统计各大域下的所有资源总数")
     @GetMapping("count-class")
-    public Restful count() {
-        return domainService.count();
+    public Restful count(@RequestParam(value = "skip", required = false) List<String> skip) {
+        return domainService.count(skip);
     }
 
     @Operation(summary = "以域为根节点,构造其下所有节点的树形结构")

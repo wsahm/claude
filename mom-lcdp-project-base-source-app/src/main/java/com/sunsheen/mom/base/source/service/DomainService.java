@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface DomainService {
 
-    Restful count();
+    Restful count(List<String> skip);
 
     Restful tree(List<String> skip);
 }
