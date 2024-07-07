@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.constants.Constants;
@@ -14,8 +13,7 @@ import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadat
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.CopyTargetDto;
@@ -29,7 +27,6 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -89,9 +86,11 @@ public class PageServiceImpl implements PageService {
         String projectName = addDto.getProjectName();
         String code = addDto.getCode();
         String name = addDto.getName();
+        String sceneUnitCode = addDto.getParentCode();
         // 创建场景文件夹和文件
-        OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
-        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + Constants.SUFFIX_PAGE_INFO);
+        OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, sceneUnitCode);
+        String sceneCode = ref.getBelong();
+        File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO);
         // 将场景信息文件写入到.page.info文件内
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
@@ -109,15 +108,15 @@ public class PageServiceImpl implements PageService {
         // 写入.oml文件
         OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
         //通知其他的应用
-        notificationService(projectName, code, name);
+        notificationService(projectName, sceneCode, code, name);
         return Restful.builder().msg("页面新建[" + name + "]成功").build();
     }
 
-    private void notificationService(String projectName, String code, String name) {
+    private void notificationService(String projectName, String sceneCode, String code, String name) {
         // 将页面信息地址添加到IAM里面
-        addIamPermission(projectName, code, name);
+        addIamPermission(projectName, sceneCode, code, name);
         // 添加页面与场景关联关系
-        addIamPermissionPermissionGroup(projectName, code);
+//        addIamPermissionPermissionGroup(projectName, code);
     }
 
     @Override
@@ -230,67 +229,20 @@ public class PageServiceImpl implements PageService {
         return Restful.builder().msg("页面重命名成功[" + code + "]").build();
     }
 
-    private void addIamPermission(String projectName, String pageCode, String pageName) {
+    private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
+        PermissionsDto parent = iamApi.findPermissionByCode(sceneCode).getBody().getData();
+        IamTypeDto iamTypeDto = iamApi.findTypeByCode(projectName).getBody().getData();
         PermissionsDto permissionsDto = new PermissionsDto();
-        permissionsDto.setCode(projectName);
-        List<PermissionsDto.Permission> list = new ArrayList<>();
-        PermissionsDto.Permission permission = new PermissionsDto.Permission();
-        permission.setCode(pageCode);
-        permission.setName(pageName);
-        permission.setResource(pageCode);
-        list.add(permission);
-        permissionsDto.setPermissions(list);
+        permissionsDto.setParent(parent);
+        permissionsDto.setType(iamTypeDto);
+        permissionsDto.setCode(pageCode);
+        permissionsDto.setName(pageName);
+        permissionsDto.setHref(pageCode);
         iamApi.addPermissions(permissionsDto);
     }
 
-    private void addIamPermissionPermissionGroup(String projectName, String pageCode) {
-        PermissionGroupPermissionDto permissionGroupPermissionDto = new PermissionGroupPermissionDto();
-        permissionGroupPermissionDto.setCode(projectName);
-        permissionGroupPermissionDto.setPermissionCode(pageCode);
-        String sceneBelong = "";
-        // 计算页面顶级场景
-        OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> omlMetadata = omlMeta.getReference();
-
-        for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
-            String code = entry.getKey();
-            if (!code.equals(pageCode)) {
-                continue;
-            }
-            // 页面肯定在场景单元下，不管他了
-            OmlMetadata.Reference pageReference = entry.getValue();
-            String pageBelong = pageReference.getBelong();
-            // 场景单元肯定在场景下，不用校验
-            OmlMetadata.Reference sceneUnitReference = OmlUtil.readOmlReferenceByCode(omlMeta, pageBelong);
-            // OmlUtil.find(rootPath, projectName, pageBelong);
-            // 子场景也无所谓
-            OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitReference.getBelong());
-            // OmlUtil.find(rootPath, projectName, sceneUnitReference.getBelong());
-
-            // 获取页面的顶级场景
-            sceneBelong = sceneReference.getBelong();
-//            if (sceneBelong.startsWith(ProjectConstants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-//                sceneBelong = sceneReference.getCode();
-//                break;
-//            }
-            // 直到scenebelong为子域
-            while (!sceneBelong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-                sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
-                // OmlUtil.find(rootPath, projectName, sceneBelong);
-                sceneBelong = sceneReference.getBelong();
-            }
-            sceneBelong = sceneReference.getCode();
-            break;
-        }
-        if (CharSequenceUtil.isEmpty(sceneBelong)) {
-            return;
-        }
-        permissionGroupPermissionDto.setPermissionGroupCode(sceneBelong);
-        iamApi.addPermissionGroupPermission(permissionGroupPermissionDto);
-    }
-
     private void delIamPermission(String code) {
-        iamApi.delPermissions(code);
+        iamApi.delPermission(code);
     }
 
 }

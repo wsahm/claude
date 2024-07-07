@@ -2,6 +2,8 @@ package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
@@ -9,6 +11,7 @@ import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
@@ -37,6 +40,8 @@ public class ResourceServiceImpl implements ResourceService {
 
     private final ApplicationContext applicationContext;
 
+    public final IamService iamService;
+
     @Override
     public Restful find(String id) {
         if (!resourceRepository.existsById(id)) {
@@ -45,7 +50,7 @@ public class ResourceServiceImpl implements ResourceService {
         Resource resource = resourceRepository.findById(id).get();
         List<String> objectType = Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList();
         List<Reference> references = referenceRepository.findByResource_resourceType_codeInAndParent(objectType, resource);
-
+        List<Reference> parent = referenceRepository.findByResource(resource);
         List<String> role = new ArrayList<>();
         List<String> data = new ArrayList<>();
         List<ObjectDataMetadata.Service> service = new ArrayList<>();
@@ -61,14 +66,32 @@ public class ResourceServiceImpl implements ResourceService {
                 role.add(code);
             }
         }
+        //处理用户
+        IamAccountDto iamAccountDto = findUser(resource.getId());
         ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
         objectDataMetadata.setService(service);
         objectDataMetadata.setData(data);
         objectDataMetadata.setRole(role);
         ResourceInfoVo resourceInfoVo = new ResourceInfoVo();
         resourceInfoVo.setResource(resource);
+        resourceInfoVo.setParent(parent.stream().map(Reference::getParent).toList());
+        resourceInfoVo.setCreator(iamAccountDto);
         resourceInfoVo.setObjectDataMetadata(objectDataMetadata);
         return Restful.builder().data(resourceInfoVo).msg("查询成功").build();
+    }
+
+    private IamAccountDto findUser(String userId) {
+        IamAccountDto iamAccountDto = null;
+        if (StrUtil.isNotEmpty(userId)) {
+            if (BaseSourceConstants.DEFAULT_USER.equals(userId)) {
+                iamAccountDto = new IamAccountDto();
+                iamAccountDto.setAccount(BaseSourceConstants.DEFAULT_USER);
+                iamAccountDto.setName(BaseSourceConstants.DEFAULT_USER);
+            } else {
+                iamAccountDto = iamService.getUserById(userId);
+            }
+        }
+        return iamAccountDto;
     }
 
     @Override

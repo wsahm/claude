@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.pojo.dto.iam;
 import lombok.Data;
 
 @Data
-public class IamDto {
+public class IamTypeDto {
 
     private String id;
 

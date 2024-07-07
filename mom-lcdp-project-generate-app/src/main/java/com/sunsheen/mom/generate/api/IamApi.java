@@ -1,9 +1,7 @@
 package com.sunsheen.mom.generate.api;
 
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupPermissionDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
@@ -16,18 +14,14 @@ import org.springframework.web.bind.annotation.*;
  */
 @FeignClient(name = "das-iam", url = "${mom.iam.url}")
 public interface IamApi {
-
-    @GetMapping(value = "/external/get-jwtpayload")
-    ResponseEntity<String> getPayload(@RequestHeader("Authorization") String token);
-
     /**
      * 权限类型添加
      *
-     * @param iamDto
+     * @param iamTypeDto
      * @return
      */
     @PostMapping(value = "/type/add")
-    ResponseEntity<DasResponse> addType(@RequestBody IamDto iamDto);
+    ResponseEntity<DasResponse> addType(@RequestBody IamTypeDto iamTypeDto);
 
     /**
      * 根据code删除权限类型
@@ -44,30 +38,32 @@ public interface IamApi {
     /**
      * 根据code删除权限
      */
-    @DeleteMapping(value = "/permissions/{code}")
-    ResponseEntity<DasResponse> delPermissions(@PathVariable("code") String code);
+    @DeleteMapping(value = "/permissions/delete-code/{code}")
+    ResponseEntity<DasResponse> delPermission(@PathVariable("code") String code);
 
-    /***************以下需要修改****************/
+
+    /**
+     * 根据code获取权限
+     */
+    @DeleteMapping(value = "/permissions/find-code/{code}")
+    ResponseEntity<DasResponse<PermissionsDto>> findPermissionByCode(@PathVariable("code") String code);
+
+
+    /**
+     * 根据code获取权限
+     */
+    @DeleteMapping(value = "/type/{code}")
+    ResponseEntity<DasResponse<IamTypeDto>> findTypeByCode(@PathVariable("code") String code);
 
     /**
      * 根据code添加权限
      */
-    @PutMapping(value = "/external/permission/add")
+    @PutMapping(value = "/permission/create")
     ResponseEntity<DasResponse> addPermissions(@RequestBody PermissionsDto permissionsDto);
 
     /**
-     * 添加权限组
+     * 根据code添加权限
      */
-    @PostMapping("/external/permission-group/add")
-    ResponseEntity<DasResponse> addPermissionGroups(@RequestBody PermissionGroupDto permissionGroupDto);
-
-    @PutMapping("/external/permission-group/update")
-    ResponseEntity<DasResponse> updPermissionGroupCode(@RequestParam("typeCode") String typeCode, @RequestParam("oldCode") String oldCode, @RequestParam("newCode") String newCode);
-
-    @PostMapping("/external/permission-group-permission/add")
-    ResponseEntity<DasResponse> addPermissionGroupPermission(@RequestBody PermissionGroupPermissionDto permissionGroupPermissionDto);
-
-    @DeleteMapping(value = "/external/permission-group/delete")
-    ResponseEntity<DasResponse> delPermissionGroup(@RequestParam("typeCode") String typeCode, @RequestParam("code") String code);
-
+    @PutMapping(value = "/permission/update")
+    ResponseEntity<DasResponse> updPermission(@RequestBody PermissionsDto permissionsDto);
 }

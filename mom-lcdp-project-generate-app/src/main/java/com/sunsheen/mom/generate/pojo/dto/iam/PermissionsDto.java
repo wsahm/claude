@@ -2,40 +2,40 @@ package com.sunsheen.mom.generate.pojo.dto.iam;
 
 import lombok.Data;
 
-import java.util.List;
-
 @Data
 public class PermissionsDto {
+
+    private String id;
+
+    /**
+     * 页面编码
+     */
     private String code;
-    private List<Permission> permissions;
+    /**
+     * 页面名字
+     */
+    private String name;
 
 
-    @Data
-    public static class Permission {
-        /**
-         * 页面编码
-         */
-        private String code;
+    private IamTypeDto type;
 
-        /**
-         * 页面名字
-         */
-        private String name;
+    private String description;
 
-        /**
-         * 页面地址
-         */
-        private String resource;
+    /**
+     * 页面地址
+     */
+    private String href;
 
-        /**
-         * 图标
-         */
-        private String ext;
+    /**
+     * 图标
+     */
+    private String ext;
 
-        /**
-         * 顺序，以此排序
-         */
-        private int sequence;
+    /**
+     * 顺序，以此排序
+     */
+    private int sequence;
 
-    }
+    private PermissionsDto parent;
+
 }

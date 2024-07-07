@@ -3,7 +3,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -23,7 +22,8 @@ import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionGroupDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
@@ -79,11 +79,7 @@ public class SceneServiceImpl implements SceneService {
 
     private final ApplicationContext applicationContext;
 
-    public SceneServiceImpl(GlobalProperties globalProperties,
-                            TaskService taskService, DomainService domainService,
-                            SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy,
-                            IamApi iamApi, SceneCompileStrategy sceneCompileStrategy,
-                            ApplicationContext applicationContext) {
+    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, SceneCompileStrategy sceneCompileStrategy, ApplicationContext applicationContext) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
@@ -224,8 +220,7 @@ public class SceneServiceImpl implements SceneService {
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             // 处理域信息
             SceneMetadata.Reference reference = sceneMetadata.getReference();
-            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName,
-                    reference.getBelong(), reference.getMainBizDomain(), reference.getAssociateDomain());
+            Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName, reference.getBelong(), reference.getMainBizDomain(), reference.getAssociateDomain());
             domainResult.putAll(domainMetadataMap);
             // 处理对象信息
             SceneMetadata.Source source = sceneMetadata.getSource();
@@ -296,9 +291,7 @@ public class SceneServiceImpl implements SceneService {
     /**
      * 通知其他服务
      */
-    private void notificationService(String projectName, String newCode, String code,
-                                     Map<String, ObjectDataMetadata> flowDataMetadataMap,
-                                     SceneMetadata.Source source) {
+    private void notificationService(String projectName, String newCode, String code, Map<String, ObjectDataMetadata> flowDataMetadataMap, SceneMetadata.Source source) {
         List<ObjectDataMetadata.Service> notificationService = new ArrayList<>();
         for (String str : flowDataMetadataMap.keySet()) {
             notificationService.addAll(flowDataMetadataMap.get(str).getService());
@@ -310,7 +303,7 @@ public class SceneServiceImpl implements SceneService {
         addDasService(projectName, notificationService);
         if (!newCode.equals(code)) {
             // 如果物质编码更新了,那么同步更新iam权限组
-            updIamPermissionGroupCode(projectName, code, newCode);
+            updIamPermissionGroupCode(code, newCode);
         }
     }
 
@@ -524,14 +517,10 @@ public class SceneServiceImpl implements SceneService {
                 File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, key).toFile();
                 //删文件
                 FileUtil.del(file);
-                // 删权限组
-                iamApi.delPermissionGroup(projectName, key);
-            } else if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-                // 删权限
-                iamApi.delPermissions(key);
             }
 
         }
+        iamApi.delPermission(code);
         return Restful.builder().msg("场景[" + code + "]删除成功").build();
     }
 
@@ -580,21 +569,21 @@ public class SceneServiceImpl implements SceneService {
         return source;
     }
 
-    private void updIamPermissionGroupCode(String projectName, String code, String newCode) {
-        iamApi.updPermissionGroupCode(projectName, code, newCode);
+    private void updIamPermissionGroupCode(String code, String newCode) {
+        PermissionsDto permissionsDto = iamApi.findPermissionByCode(code).getBody().getData();
+        permissionsDto.setCode(newCode);
+        iamApi.updPermission(permissionsDto);
     }
 
     private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
-        PermissionGroupDto permissionGroupDto = new PermissionGroupDto();
-        permissionGroupDto.setCode(projectName);
-        PermissionGroupDto.PermissionGroup permissionGroup = new PermissionGroupDto.PermissionGroup();
-        permissionGroup.setCode(sceneCode);
-        if (CharSequenceUtil.isEmpty(sceneName)) {
-            sceneName = sceneCode;
-        }
-        permissionGroup.setName(sceneName);
-        permissionGroupDto.setPermissionGroup(permissionGroup);
-        iamApi.addPermissionGroups(permissionGroupDto);
+        IamTypeDto iamTypeDto = iamApi.findTypeByCode(projectName).getBody().getData();
+        PermissionsDto permissionsDto = new PermissionsDto();
+        permissionsDto.setParent(null);
+        permissionsDto.setType(iamTypeDto);
+        permissionsDto.setCode(sceneCode);
+        permissionsDto.setName(sceneName);
+        permissionsDto.setHref(sceneCode);
+        iamApi.addPermissions(permissionsDto);
     }
 
     private SceneMetadata.Source setSceneSource(SceneMetadata.Source source, SceneDto.SceneContent sceneContent) {
