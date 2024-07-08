@@ -12,6 +12,9 @@ public class PageComponentDto {
     @Schema(title = "项目名称")
     private String projectName;
 
+    @Schema(title = "业务域组件所在域")
+    private String domainCode;
+
     @Schema(title = "页面code")
     private String pageCode;
 

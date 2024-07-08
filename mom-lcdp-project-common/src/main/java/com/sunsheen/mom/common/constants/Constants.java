@@ -88,4 +88,10 @@ public class Constants {
      * 对象目录名字
      */
     public static final String OBJECT_DIR = "object";
+
+    public static final String ZIP = ".zip";
+
+    public static final String LOG = "log";
+
+    public static final String LOGS = "logs";
 }

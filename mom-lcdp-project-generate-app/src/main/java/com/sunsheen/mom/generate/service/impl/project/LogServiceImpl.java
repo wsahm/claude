@@ -3,19 +3,21 @@
  */
 package com.sunsheen.mom.generate.service.impl.project;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.List;
-
-import org.springframework.stereotype.Service;
-
+import cn.hutool.core.collection.CollUtil;
+import com.sunsheen.jfids.das.spring.common.utils.AppUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.LogService;
+import org.springframework.stereotype.Service;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.io.FileUtil;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * @author zhengfan
@@ -24,23 +26,44 @@ import cn.hutool.core.io.FileUtil;
 @Service
 public class LogServiceImpl implements LogService {
 
-	private final String rootPath;
+    private final String rootPath;
 
-	public LogServiceImpl(GlobalProperties globalProperties) {
-		rootPath = globalProperties.getProject().getRootPath();
-	}
+    public LogServiceImpl(GlobalProperties globalProperties) {
+        rootPath = globalProperties.getProject().getRootPath();
+    }
 
-	@Override
-	public Restful list(String projectName, Integer pageNum, Integer pageSize) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile();
-		List<String> data = FileUtil.readUtf8Lines(file);
-		CollUtil.reverse(data);
-		if (pageNum == null && pageSize == null) {
-			return Restful.builder().data(data).build();
-		}
-		pageNum = Math.max((pageNum - 1), 0);
-		List<String> result = CollUtil.page(pageNum, pageSize, data);
-		return Restful.builder().data(result).build();
-	}
+    @Override
+    public Restful list(String projectName, int pageNum, int pageSize) {
+        File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile();
+        List<String> data = FileUtil.readUtf8Lines(file);
+        CollUtil.reverse(data);
+        pageNum = Math.max((pageNum - 1), 0);
+        List<String> result = CollUtil.page(pageNum, pageSize, data);
+        return Restful.builder().data(result).build();
+    }
+
+    @Override
+    public Restful systemLog() {
+        Path log = Paths.get(AppUtil.getHome(), Constants.LOGS);
+        File[] logFile = FileUtil.ls(log);
+        List<File> result = Arrays.stream(logFile).filter(file -> file.getName().endsWith(Constants.LOG) || file.getName().endsWith(Constants.ZIP))
+                .sorted((file1, file2) -> Long.compare(file2.lastModified(), file1.lastModified())).toList();
+        return Restful.builder().count(result.size()).data(result).build();
+    }
+
+    @Override
+    public Restful readLog(String fileName, Integer pageNum, Integer pageSize) {
+        File log = Paths.get(AppUtil.getHome(), Constants.LOGS, fileName).toFile();
+        List<String> logList = FileUtil.readUtf8Lines(log);
+        pageNum = Math.max((pageNum - 1), 0);
+        List<String> result = CollUtil.page(pageNum, pageSize, logList);
+        return Restful.builder().count(logList.size()).data(result).build();
+    }
+
+    @Override
+    public Restful<File> download(String fileName) {
+        File log = Paths.get(AppUtil.getHome(), Constants.LOGS, fileName).toFile();
+        return Restful.<File>builder().data(log).build();
+    }
 
 }

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.constants.Constants;
@@ -61,7 +62,7 @@ public class PageComponentServiceImpl implements PageComponentService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        String domainCode = OmlUtil.getDomain(rootPath, projectName, sceneCode);
+        String domainCode = getDomainCode(pageComponentDto, sceneCode);
         String sceneUnit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode).toString();
         File temp = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile();
         try {
@@ -214,6 +215,14 @@ public class PageComponentServiceImpl implements PageComponentService {
         pageMetadata.setComponent(pageCompMetadataList);
         //回写页面文件内容
         FileUtil.writeString(pageMetadata, pagePath);
+    }
+
+    private String getDomainCode(PageComponentDto pageComponentDto, String sceneCode) {
+        String domainCode = pageComponentDto.getDomainCode();
+        if (StrUtil.isEmpty(domainCode)) {
+            domainCode = OmlUtil.getDomain(rootPath, pageComponentDto.getProjectName(), sceneCode);
+        }
+        return domainCode;
     }
 
 }
