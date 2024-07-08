@@ -1,24 +1,24 @@
 package com.sunsheen.mom.base.source.utils;
 
 import cn.hutool.core.text.CharSequenceUtil;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 
 public class TokenUtil extends com.sunsheen.mom.common.utils.TokenUtil {
 
     public static String getTokenUserId() {
         // 取出token
-        User user = getTokenUser();
+        Account user = getTokenUser();
         return user.getId();
     }
 
-    public static User getTokenUser() {
+    public static Account getTokenUser() {
         // 取出token
         String token = getToken();
         if (CharSequenceUtil.isEmpty(token)) {
-            return new User();
+            return new Account();
         }
-        User user = JWTUtil.parse(getRequest());
+        Account user = JWTUtil.parse(getRequest());
         return user;
     }
 }

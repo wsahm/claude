@@ -4,9 +4,9 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.jfids.das.spring.iam.client.model.PermissionGroup;
 import com.sunsheen.jfids.das.spring.iam.client.model.Role;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
 import com.sunsheen.mom.task.dao.TeamMapper;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.service.TeamService;
@@ -32,7 +32,7 @@ public class TeamServiceImpl implements TeamService {
     public Result getProjectMembers(String projectId, Integer page, Integer limit) {
         Result result = new Result(500, "查询失败", null);
         List<String> userAccountList = teamMapper.getUserAccountByProjectId(projectId);
-        List<User> userList = new ArrayList<>();
+        List<Account> userList = new ArrayList<>();
         for (String userAccount : userAccountList) {
             ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
             if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
@@ -41,17 +41,17 @@ public class TeamServiceImpl implements TeamService {
             String body = responseEntity.getBody();
             JSONObject jsonObject = JSONObject.parseObject(body);
             JSONObject dataObject = jsonObject.getJSONObject("data");
-            User user = JSONObject.toJavaObject(dataObject, User.class);
+            Account user = JSONObject.toJavaObject(dataObject, Account.class);
             userList.add(user);
         }
-        List<User> resultList = new ArrayList<>();
+        List<Account> resultList = new ArrayList<>();
         int startIndex = (page - 1) * limit;
         int endIndex = Math.min(startIndex + limit, userList.size());
         if (startIndex < userList.size()) {
             resultList = userList.subList(startIndex, endIndex);
         }
         result.setData(resultList);
-        result.setMsg( "查询成功");
+        result.setMsg("查询成功");
         result.setCode(200);
         return result;
     }
@@ -66,7 +66,7 @@ public class TeamServiceImpl implements TeamService {
         String data = res.getBody();
         Map<String, Object> resData = JSONUtil.toBean(data, Map.class);
         Map<String, Object> resData1 = (Map<String, Object>) resData.get("data");
-        List<User> userList = JSONUtil.toList(resData1.getOrDefault("data", new ArrayList<>()).toString(), User.class);
+        List<Account> userList = JSONUtil.toList(resData1.getOrDefault("data", new ArrayList<>()).toString(), Account.class);
         result.setData(userList);
         result.setMsg("查询成功");
         result.setCode(200);
@@ -83,9 +83,9 @@ public class TeamServiceImpl implements TeamService {
         String body = responseEntity.getBody();
         JSONObject jsonObject = JSONObject.parseObject(body);
         JSONObject dataObject = jsonObject.getJSONObject("data");
-        User user = JSONObject.toJavaObject(dataObject, User.class);
+        Account user = JSONObject.toJavaObject(dataObject, Account.class);
         result.setData(user);
-        result.setMsg( "查询成功");
+        result.setMsg("查询成功");
         result.setCode(200);
         return result;
     }

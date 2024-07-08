@@ -2,7 +2,7 @@ package com.sunsheen.mom.task.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.task.dao.*;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.*;
@@ -108,7 +108,7 @@ public class StoryServiceImpl implements StoryService {
         }
         // 根据account获取name、avatar
         String manageAccount = epicMap.get("manageAccount").toString();
-        User manageUser = getUserInfo(manageAccount);
+        Account manageUser = getUserInfo(manageAccount);
         epicMap.put("managerName", manageUser.getName());
         epicMap.put("managerPic", manageUser.getAvatar());
         epicMap.remove("manageAccount");
@@ -184,7 +184,7 @@ public class StoryServiceImpl implements StoryService {
         if (storyMapper.insertStory(storyInfo) > 0) {
             // 新增活动信息
             String createAccount = storyInfo.getCreateAccount();
-            User createUser = getUserInfo(createAccount);
+            Account createUser = getUserInfo(createAccount);
             EventInfo eventInfo = new EventInfo();
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             eventInfo.setEventType("新增");
@@ -200,7 +200,7 @@ public class StoryServiceImpl implements StoryService {
         return result;
     }
 
-    public User getUserInfo(String userAccount) {
+    public Account getUserInfo(String userAccount) {
         ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
         if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
             throw new RuntimeException("获取用户信息失败");
@@ -208,7 +208,7 @@ public class StoryServiceImpl implements StoryService {
         String body = responseEntity.getBody();
         JSONObject jsonObject = JSONObject.parseObject(body);
         JSONObject dataObject = jsonObject.getJSONObject("data");
-        return JSONObject.toJavaObject(dataObject, User.class);
+        return JSONObject.toJavaObject(dataObject, Account.class);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -217,7 +217,7 @@ public class StoryServiceImpl implements StoryService {
         Result result = new Result(500, "更新失败", null);
         // 新增活动信息
         String updateAccount = storyInfo.getUpdateAccount();
-        User updateUser = getUserInfo(updateAccount);
+        Account updateUser = getUserInfo(updateAccount);
         String updateName = updateUser.getName();
         List<StoryInfo> storyList = storyMapper.getStoryByCondition(Map.of("storyId", storyInfo.getStoryId()));
         StoryInfo story = storyList.get(0);
@@ -274,7 +274,7 @@ public class StoryServiceImpl implements StoryService {
         if (!story.getChargeAccount().equals(storyInfo.getChargeAccount())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             String chargeAccount = storyInfo.getChargeAccount();
-            User chargeUser = getUserInfo(chargeAccount);
+            Account chargeUser = getUserInfo(chargeAccount);
             String chargeName = chargeUser.getName();
             eventInfo.setEventContent(updateName + "修改了故事：" + story.getStoryName() + " 的负责人为：" + chargeName);
             eventMapper.addEvent(eventInfo);

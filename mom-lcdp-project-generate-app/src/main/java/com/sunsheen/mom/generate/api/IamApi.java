@@ -24,46 +24,40 @@ public interface IamApi {
     ResponseEntity<DasResponse> addType(@RequestBody IamTypeDto iamTypeDto);
 
     /**
-     * 根据code删除权限类型
-     */
-    @DeleteMapping(value = "/type/{code}")
-    ResponseEntity<DasResponse> delType(@PathVariable("code") String code);
-
-    /**
      * 根据code获取权限类型
      */
-    @GetMapping(value = "/type/{code}")
-    ResponseEntity<DasResponse> getTypeByCode(@PathVariable("code") String code);
+    @GetMapping(value = "/type/find-code/{code}")
+    ResponseEntity<DasResponse<IamTypeDto>> findTypeByCode(@PathVariable("code") String code);
 
     /**
      * 根据code删除权限
      */
-    @DeleteMapping(value = "/permissions/delete-code/{code}")
+    @DeleteMapping(value = "/permission/delete-code/{code}")
     ResponseEntity<DasResponse> delPermission(@PathVariable("code") String code);
 
 
     /**
      * 根据code获取权限
      */
-    @DeleteMapping(value = "/permissions/find-code/{code}")
+    @GetMapping(value = "/permission/find-code/{code}")
     ResponseEntity<DasResponse<PermissionsDto>> findPermissionByCode(@PathVariable("code") String code);
 
 
     /**
      * 根据code获取权限
      */
-    @DeleteMapping(value = "/type/{code}")
-    ResponseEntity<DasResponse<IamTypeDto>> findTypeByCode(@PathVariable("code") String code);
+    @DeleteMapping(value = "/type/delete-code/{code}")
+    ResponseEntity<DasResponse> delTypeByCode(@PathVariable("code") String code);
 
     /**
      * 根据code添加权限
      */
-    @PutMapping(value = "/permission/create")
+    @PostMapping(value = "/permission/create")
     ResponseEntity<DasResponse> addPermissions(@RequestBody PermissionsDto permissionsDto);
 
     /**
      * 根据code添加权限
      */
-    @PutMapping(value = "/permission/update")
+    @PostMapping(value = "/permission/update")
     ResponseEntity<DasResponse> updPermission(@RequestBody PermissionsDto permissionsDto);
 }

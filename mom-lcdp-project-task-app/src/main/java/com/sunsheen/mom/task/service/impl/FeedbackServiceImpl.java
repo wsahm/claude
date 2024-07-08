@@ -2,7 +2,7 @@ package com.sunsheen.mom.task.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.task.dao.*;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.*;
@@ -89,7 +89,7 @@ public class FeedbackServiceImpl implements FeedbackService {
                 }
                 // 新增活动信息
                 String createAccount = feedbackInfo.getCreateAccount();
-                User createUser = getUserInfo(createAccount);
+                Account createUser = getUserInfo(createAccount);
                 EventInfo eventInfo = new EventInfo();
                 eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
                 eventInfo.setEventType("新增");
@@ -108,7 +108,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         return result;
     }
 
-    public User getUserInfo(String userAccount) {
+    public Account getUserInfo(String userAccount) {
         ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
         if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
             throw new RuntimeException("获取用户信息失败");
@@ -116,7 +116,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         String body = responseEntity.getBody();
         JSONObject jsonObject = JSONObject.parseObject(body);
         JSONObject dataObject = jsonObject.getJSONObject("data");
-        return JSONObject.toJavaObject(dataObject, User.class);
+        return JSONObject.toJavaObject(dataObject, Account.class);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -125,7 +125,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         Result result = new Result(500, "更新失败", null);
         // 新增活动信息
         String updateAccount = feedbackInfo.getUpdateAccount();
-        User updateUser = getUserInfo(updateAccount);
+        Account updateUser = getUserInfo(updateAccount);
         String updateName = updateUser.getName();
         List<FeedbackInfo> feedbackList = feedbackMapper.getFeedbackByCondition(Map.of("feedbackId", feedbackInfo.getFeedbackId()));
         FeedbackInfo feedback = feedbackList.get(0);

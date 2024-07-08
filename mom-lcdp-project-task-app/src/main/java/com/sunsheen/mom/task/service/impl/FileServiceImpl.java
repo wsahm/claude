@@ -2,7 +2,7 @@ package com.sunsheen.mom.task.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.task.dao.FileMapper;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.FileInfo;
@@ -42,8 +42,7 @@ public class FileServiceImpl implements FileService {
     private DasIamApi dasIamApi;
 
     @Override
-    public Result addFile(MultipartFile file, String fileDesc, String fileType, String uploadAccount,
-                          String relateTableName, String relateId, String projectId) throws Exception {
+    public Result addFile(MultipartFile file, String fileDesc, String fileType, String uploadAccount, String relateTableName, String relateId, String projectId) throws Exception {
         Result result = new Result(500, "上传失败", null);
         TableNameEnum tableNameEnum;
         String relateTableName1;
@@ -84,20 +83,16 @@ public class FileServiceImpl implements FileService {
         String filePath;
         switch (tableNameEnum) {
             case TASK:
-                filePath = rootPath + File.separator + "uploads" + File.separator + "taskbucket"
-                        + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
+                filePath = rootPath + File.separator + "uploads" + File.separator + "taskbucket" + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
                 break;
             case STORY:
-                filePath = rootPath + File.separator + "uploads" + File.separator + "storybucket"
-                        + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
+                filePath = rootPath + File.separator + "uploads" + File.separator + "storybucket" + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
                 break;
             case EPIC:
-                filePath = rootPath + File.separator + "uploads" + File.separator + "epicbucket"
-                        + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
+                filePath = rootPath + File.separator + "uploads" + File.separator + "epicbucket" + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
                 break;
             case FEEDBACK:
-                filePath = rootPath + File.separator + "uploads" + File.separator + "feedbackbucket"
-                        + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
+                filePath = rootPath + File.separator + "uploads" + File.separator + "feedbackbucket" + File.separator + fileCode + File.separator + "v1.00" + File.separator + fileName;
                 break;
             default:
                 result.setMsg("上传失败，存储地址不存在");
@@ -138,7 +133,7 @@ public class FileServiceImpl implements FileService {
         return result;
     }
 
-    public User getUserInfo(String userAccount) {
+    public Account getUserInfo(String userAccount) {
         ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
         if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
             throw new RuntimeException("获取用户信息失败");
@@ -146,7 +141,7 @@ public class FileServiceImpl implements FileService {
         String body = responseEntity.getBody();
         JSONObject jsonObject = JSONObject.parseObject(body);
         JSONObject dataObject = jsonObject.getJSONObject("data");
-        return JSONObject.toJavaObject(dataObject, User.class);
+        return JSONObject.toJavaObject(dataObject, Account.class);
     }
 
     @Override
@@ -292,10 +287,7 @@ public class FileServiceImpl implements FileService {
                 HttpHeaders headers = new HttpHeaders();
                 headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + getEncodedFileName(request, fileName) + "\"");
 
-                return ResponseEntity.ok()
-                        .contentType(MediaType.parseMediaType(MediaType.APPLICATION_OCTET_STREAM_VALUE))
-                        .headers(headers)
-                        .body(resource);
+                return ResponseEntity.ok().contentType(MediaType.parseMediaType(MediaType.APPLICATION_OCTET_STREAM_VALUE)).headers(headers).body(resource);
             } else {
                 // 文件不存在
                 return ResponseEntity.notFound().build();

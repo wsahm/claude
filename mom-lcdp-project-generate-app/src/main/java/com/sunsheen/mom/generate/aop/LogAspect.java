@@ -9,7 +9,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -80,8 +80,7 @@ public class LogAspect {
 
     private Object validate(ProceedingJoinPoint joinpoint, Log log) throws Throwable {
         if (log.interceptor() == LogAopEnums.BEFORE) {
-            ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
-                    .getRequestAttributes();
+            ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
             if (requestAttributes == null || requestAttributes.getResponse() == null) {
                 // 如果不是从前段过来的，没有request，则直接放行
                 return joinpoint.proceed(joinpoint.getArgs());
@@ -90,8 +89,7 @@ public class LogAspect {
             return joinpoint.proceed(joinpoint.getArgs());
         }
         Object result = joinpoint.proceed(joinpoint.getArgs());
-        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
-                .getRequestAttributes();
+        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (requestAttributes == null || requestAttributes.getResponse() == null) {
             // 如果不是从前段过来的，没有request，则直接放行
             return result;
@@ -107,10 +105,7 @@ public class LogAspect {
             throw new RuntimeException("工程名不存在");
         }
         String msg = formatMsg(joinpoint, request, log);
-        FileUtil.appendString(
-                msg, FileUtil.touch(Paths
-                        .get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile()),
-                CharsetUtil.UTF_8);
+        FileUtil.appendString(msg, FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile()), CharsetUtil.UTF_8);
     }
 
     private String formatMsg(ProceedingJoinPoint joinpoint, HttpServletRequest request, Log log) {
@@ -120,11 +115,7 @@ public class LogAspect {
         String pattern = log.pattern();
         String classStr = joinpoint.getTarget().toString();
 
-        pattern = pattern.replace("${date}", DateUtil.format(LocalDateTime.now(), DatePattern.ISO8601_PATTERN))
-                .replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName"))
-                .replace("${main}", classStr.substring(0, classStr.indexOf("@")) + "." + method.getName())
-                .replace("${account}", getAccount(request)).replace("${msg}", msg)
-                .replace("${code}", getValueByKey(request, joinpoint.getArgs(), "code"));
+        pattern = pattern.replace("${date}", DateUtil.format(LocalDateTime.now(), DatePattern.ISO8601_PATTERN)).replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName")).replace("${main}", classStr.substring(0, classStr.indexOf("@")) + "." + method.getName()).replace("${account}", getAccount(request)).replace("${msg}", msg).replace("${code}", getValueByKey(request, joinpoint.getArgs(), "code"));
         return pattern;
     }
 
@@ -138,7 +129,7 @@ public class LogAspect {
             if (CharSequenceUtil.isNotEmpty(account)) {
                 return account;
             }
-            User user = JWTUtil.parse(request);
+            Account user = JWTUtil.parse(request);
             if (user == null) {
                 return "未登录用户";
             }

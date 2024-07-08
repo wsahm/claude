@@ -29,6 +29,7 @@ import com.sunsheen.mom.generate.constants.WebConstants;
 import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -494,10 +495,10 @@ public class ProjectServiceImpl implements ProjectService {
             FileUtil.move(project, recycleBin, true);
             logger.info("工作空间[" + projectName + "]删除成功!");
         }
-        ResponseEntity<DasResponse> dasResponseResponseEntity = iamApi.getTypeByCode(projectName);
+        ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(projectName);
         DasResponse dasResponse = dasResponseResponseEntity.getBody();
         if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-            iamApi.delType(projectName);
+            iamApi.delTypeByCode(projectName);
             logger.info("权限类型[" + projectName + "]删除成功!");
         }
         if (ObjectUtil.isNotEmpty(jenkinsService)) {

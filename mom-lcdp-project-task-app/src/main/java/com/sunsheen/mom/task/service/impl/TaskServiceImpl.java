@@ -1,23 +1,22 @@
 package com.sunsheen.mom.task.service.impl;
 
-import java.text.DecimalFormat;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
+import com.sunsheen.jfids.das.spring.iam.client.model.Role;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.task.constants.Constants;
 import com.sunsheen.mom.task.dao.*;
 import com.sunsheen.mom.task.fegin.DasIamApi;
-import com.sunsheen.mom.task.pojo.*;
+import com.sunsheen.mom.task.pojo.PortalTaskActivity;
+import com.sunsheen.mom.task.pojo.PortalTaskCode;
+import com.sunsheen.mom.task.pojo.PortalTaskInfo;
+import com.sunsheen.mom.task.pojo.TreeData;
 import com.sunsheen.mom.task.pojo.entity.*;
 import com.sunsheen.mom.task.pojo.enums.TableNameEnum;
 import com.sunsheen.mom.task.pojo.enums.TaskStateEnum;
@@ -26,6 +25,7 @@ import com.sunsheen.mom.task.pojo.vo.TaskActivityVO;
 import com.sunsheen.mom.task.pojo.vo.TaskUpdateVO;
 import com.sunsheen.mom.task.pojo.vo.TaskVO;
 import com.sunsheen.mom.task.service.MessageService;
+import com.sunsheen.mom.task.service.TaskService;
 import com.sunsheen.mom.task.utils.Result;
 import com.sunsheen.mom.task.utils.TaskBoardUtil;
 import com.sunsheen.mom.task.utils.TreeUtils;
@@ -35,16 +35,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.sunsheen.jfids.das.spring.iam.client.model.Role;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
-import com.sunsheen.mom.task.service.TaskService;
-
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.json.JSONUtil;
+import java.text.DecimalFormat;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
 
 @Service
 public class TaskServiceImpl implements TaskService {
@@ -454,7 +450,7 @@ public class TaskServiceImpl implements TaskService {
                 String body = responseEntity.getBody();
                 JSONObject jsonObject = JSONObject.parseObject(body);
                 JSONObject dataObject = jsonObject.getJSONObject("data");
-                User user = JSONObject.toJavaObject(dataObject, User.class);
+                Account user = JSONObject.toJavaObject(dataObject, Account.class);
                 portalTaskInfo.setNickname(user.getName());
                 String avatarUrl = user.getAvatar();
                 if (CharSequenceUtil.isNotEmpty(avatarUrl)) {
@@ -537,7 +533,6 @@ public class TaskServiceImpl implements TaskService {
     /**
      * 获取传入类型id列表下所有子类型列表，包括传入列表
      *
-     * @param children
      * @return
      */
     List<String> getChildrenId(String id) {
@@ -582,14 +577,14 @@ public class TaskServiceImpl implements TaskService {
         }
         String userResData = userListResponseEntity.getBody();
         Map<String, Object> userResDataMap = JSONUtil.toBean(userResData, Map.class);
-        List<User> userList = JSONUtil.toList(userResDataMap.getOrDefault("data", new ArrayList<>()).toString(), User.class);
+        List<Account> userList = JSONUtil.toList(userResDataMap.getOrDefault("data", new ArrayList<>()).toString(), Account.class);
         if (CollUtil.isEmpty(userList) || userList.size() > 1) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("项目经理数量不正确").build();
         }
 
         List<PortalTaskInfo> taskInfoList = new ArrayList<>();
         List<PortalTaskActivity> taskActivityList = new ArrayList<>();
-        User user = userList.get(0);
+        Account user = userList.get(0);
 
         for (TaskVO portalTaskVO : portalTaskVoList) {
             String taskId = portalTaskVO.getId();
@@ -618,7 +613,7 @@ public class TaskServiceImpl implements TaskService {
         return Restful.builder().code(Restful.CODE_OK).msg("处理数据成功").build();
     }
 
-    private PortalTaskInfo assembleTaskInfoByPortalTaskVOAndUser(TaskVO taskVO, User user) {
+    private PortalTaskInfo assembleTaskInfoByPortalTaskVOAndUser(TaskVO taskVO, Account user) {
         String taskId = taskVO.getId();
         String projectName = taskVO.getProjectName();
         String taskTitle = taskVO.getTitle();
@@ -664,7 +659,7 @@ public class TaskServiceImpl implements TaskService {
         return taskInfo;
     }
 
-    public User getUserInfo(String userAccount) {
+    public Account getUserInfo(String userAccount) {
         ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
         if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
             throw new RuntimeException("获取用户信息失败");
@@ -672,10 +667,10 @@ public class TaskServiceImpl implements TaskService {
         String body = responseEntity.getBody();
         JSONObject jsonObject = JSONObject.parseObject(body);
         JSONObject dataObject = jsonObject.getJSONObject("data");
-        return JSONObject.toJavaObject(dataObject, User.class);
+        return JSONObject.toJavaObject(dataObject, Account.class);
     }
 
-    private PortalTaskActivity getTaskActivityByTaskInfo(PortalTaskInfo taskInfo, User user, boolean isAdd) {
+    private PortalTaskActivity getTaskActivityByTaskInfo(PortalTaskInfo taskInfo, Account user, boolean isAdd) {
         String userName = user.getName();
         String userAccount = user.getAccount();
 
@@ -778,7 +773,7 @@ public class TaskServiceImpl implements TaskService {
             }
 
             String userId = activity.getOperatorAccount();
-            User execer = getUserInfo(userId);
+            Account execer = getUserInfo(userId);
             String avatarUrl = execer.getAvatar();
             if (CharSequenceUtil.isNotEmpty(avatarUrl)) {
                 activity.setAvatar(avatarUrl);
@@ -812,7 +807,7 @@ public class TaskServiceImpl implements TaskService {
             taskActivityMapper.insert(portalActivity);
         }
         if (!info.getTaskExecId().equals(activityVO.getTaskExecId())) {
-            User execer = getUserInfo(activityVO.getTaskExecId());
+            Account execer = getUserInfo(activityVO.getTaskExecId());
             portalActivity.setTaskTitle(
                     activityVO.getOperatorName() + "下发" + activityVO.getTaskTitle() + "到" + execer.getName());
             taskActivityMapper.insert(portalActivity);
@@ -858,7 +853,7 @@ public class TaskServiceImpl implements TaskService {
         // 获取当前用户参与工程列表
         List<String> projectList = taskMapper.getProjectListByExecId(userId);
         // 每个工程任务数量
-        for (String projectId: projectList) {
+        for (String projectId : projectList) {
             QueryWrapper<PortalTaskInfo> queryWrapper = new QueryWrapper<>();
             queryWrapper.eq("project_id", projectId).select("task_title", "task_state");
         }

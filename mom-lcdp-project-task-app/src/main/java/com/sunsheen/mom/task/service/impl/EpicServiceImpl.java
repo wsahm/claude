@@ -2,7 +2,7 @@ package com.sunsheen.mom.task.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.task.dao.*;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.*;
@@ -90,7 +90,7 @@ public class EpicServiceImpl implements EpicService {
         if (epicMapper.addEpic(epicInfo) > 0) {
             // 新增活动信息
             String createAccount = epicInfo.getCreateAccount();
-            User createUser = getUserInfo(createAccount);
+            Account createUser = getUserInfo(createAccount);
             EventInfo eventInfo = new EventInfo();
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             eventInfo.setEventType("新增");
@@ -106,7 +106,7 @@ public class EpicServiceImpl implements EpicService {
         return result;
     }
 
-    public User getUserInfo(String userAccount) {
+    public Account getUserInfo(String userAccount) {
         ResponseEntity<String> responseEntity = dasIamApi.getUser(userAccount, "");
         if (responseEntity.getStatusCode().value() != HttpStatus.OK.value()) {
             throw new RuntimeException("获取用户信息失败");
@@ -114,7 +114,7 @@ public class EpicServiceImpl implements EpicService {
         String body = responseEntity.getBody();
         JSONObject jsonObject = JSONObject.parseObject(body);
         JSONObject dataObject = jsonObject.getJSONObject("data");
-        return JSONObject.toJavaObject(dataObject, User.class);
+        return JSONObject.toJavaObject(dataObject, Account.class);
     }
 
     @Override
@@ -134,7 +134,7 @@ public class EpicServiceImpl implements EpicService {
         Result result = new Result(500, "更新失败", null);
         // 新增活动信息
         String updateAccount = epicInfo.getUpdateAccount();
-        User updateUser = getUserInfo(updateAccount);
+        Account updateUser = getUserInfo(updateAccount);
         String updateName = updateUser.getName();
         List<EpicInfo> epicList = epicMapper.getEpicByCondition(Map.of("epicId", epicInfo.getEpicId()));
         EpicInfo epic = epicList.get(0);
@@ -171,7 +171,7 @@ public class EpicServiceImpl implements EpicService {
         if (!epic.getManageAccount().equals(epicInfo.getManageAccount())) {
             eventInfo.setEventId(IdUtil.getSnowflakeNextIdStr());
             String manageAccount = epicInfo.getManageAccount();
-            User manageUser = getUserInfo(manageAccount);
+            Account manageUser = getUserInfo(manageAccount);
             String manageName = manageUser.getName();
             eventInfo.setEventContent(updateName + "更新了史诗：" + epic.getEpicName() + " 的负责人为：" + manageName);
         }

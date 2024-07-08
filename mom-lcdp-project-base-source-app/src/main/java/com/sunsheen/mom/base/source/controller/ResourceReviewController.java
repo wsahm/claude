@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
@@ -42,14 +42,14 @@ public class ResourceReviewController {
     @Operation(summary = "资源上传")
     @PostMapping("upload")
     public Restful upload(ResourceUploadDto resourceUploadDto) {
-        User user = TokenUtil.getTokenUser();
+        Account user = TokenUtil.getTokenUser();
         return resourceReviewService.upload(resourceUploadDto, user);
     }
 
     @Operation(summary = "审批")
     @PostMapping("approve/{id}")
     public Restful approve(@PathVariable("id") String id, @RequestParam("state") String state) {
-        User user = TokenUtil.getTokenUser();
+        Account user = TokenUtil.getTokenUser();
         return resourceReviewService.approve(id, state, user);
     }
 

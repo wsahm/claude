@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
@@ -130,7 +130,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
     }
 
     @Override
-    public Restful upload(ResourceUploadDto resourceUploadDto, User user) {
+    public Restful upload(ResourceUploadDto resourceUploadDto, Account user) {
         MultipartFile file = resourceUploadDto.getFile();
         String fileName = file.getOriginalFilename();
         String type = resourceUploadDto.getType();
@@ -170,7 +170,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
     }
 
     @Override
-    public Restful approve(String id, String state, User user) {
+    public Restful approve(String id, String state, Account user) {
         ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
         //入库
         if (ResourceReview.STATE_AGREE.equals(state)) {
@@ -214,7 +214,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
     /**
      * 入库操作
      */
-    private void storage(String bucket, String type, String fileName, User user) {
+    private void storage(String bucket, String type, String fileName, Account user) {
         File storagePath = storageStrategy.getFile(bucket, type, fileName);
         String tmpPath = baseSourceProperties.getTmpPath();
         File tempFile = Paths.get(tmpPath).toFile();
@@ -235,7 +235,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
     /**
      * 元数据入库和关系表存储入库(此时关系表未设置关联表)
      */
-    private void addResource(User user, List<Resource> resources) {
+    private void addResource(Account user, List<Resource> resources) {
         Map<String, ResourceType> resourceTypeMap = resourceTypeService.findAllToMap();
         //查询出所有的资源
         List<Resource> allResource = resourceRepository.findAll();
@@ -339,7 +339,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
      *
      * @return
      */
-    private void domainNotExistOrAdd(String outPah, User user) {
+    private void domainNotExistOrAdd(String outPah, Account user) {
         File domainFile = Paths.get(outPah, Constants.DOMAIN_FILENAME).toFile();
         if (!domainFile.exists()) {
             return;

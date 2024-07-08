@@ -6,7 +6,7 @@ import cn.hutool.core.lang.tree.TreeNodeConfig;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.jfids.das.spring.iam.client.model.User;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.task.dao.CommentMapper;
 import com.sunsheen.mom.task.fegin.DasIamApi;
 import com.sunsheen.mom.task.pojo.entity.CommentInfo;
@@ -42,7 +42,7 @@ public class CommentServiceImpl implements CommentService {
             String body = userEntity.getBody();
             JSONObject jsonObject = JSONObject.parseObject(body);
             JSONObject dataObject = jsonObject.getJSONObject("data");
-            User commentUser = JSONObject.toJavaObject(dataObject, User.class);
+            Account commentUser = JSONObject.toJavaObject(dataObject, Account.class);
             String commentName = commentUser.getName();
             commentInfo.setCommentName(commentName);
             commentInfo.setRelateTableName(relateTableName.getValue());
