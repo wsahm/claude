@@ -32,21 +32,26 @@ public interface AnalyzeStrategy {
      */
     default String version(StorageStrategy storageStrategy, String bucketName, String code, File file) {
         String fileName = file.getName();
-        float version = 1.0F;
+        int version = 100; // 使用整数100表示1.00
         boolean flag = false;
         do {
-            boolean isExist = storageStrategy.isObjectExist(bucketName, code, String.valueOf(version), fileName);
+            // 将整数版本号转换为浮点数格式字符串
+            String versionStr = String.format("%.2f", version / 100.0);
+            boolean isExist = storageStrategy.isObjectExist(bucketName, code, versionStr, fileName);
             if (isExist) {
-                File existFile = storageStrategy.getFile(bucketName, code, String.valueOf(version), fileName);
-                //如果文件不相同,就使用版本升级
+                File existFile = storageStrategy.getFile(bucketName, code, versionStr, fileName);
+                // 如果文件不相同，就使用版本升级
                 if (!FileUtil.contentEquals(existFile, file)) {
                     flag = true;
                 }
+            } else {
+                flag = false;
             }
             if (flag) {
-                version = version + 0.1F;
+                version++;
             }
         } while (flag);
-        return String.valueOf(version);
+        // 最终返回格式化后的版本号字符串
+        return String.format("%.2f", version / 100.0);
     }
 }
