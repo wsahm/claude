@@ -92,9 +92,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         // 删文件
         FileUtil.del(file);
         // 删除.oml文件内容
-        OmlUtil.delete(rootPath, projectName, code);
+        List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
         // 删除IAM中权限
-        deleteIamPermission(code);
+        deleteIamPermission(codeList);
         return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
     }
 
@@ -230,8 +230,19 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     }
 
 
-    private void deleteIamPermission(String code) {
-        iamApi.delPermission(code);
+    /**
+     * @param codeList
+     */
+    private void deleteIamPermission(List<String> codeList) {
+        if (CollUtil.isEmpty(codeList)) {
+            return;
+        }
+        for (String code : codeList) {
+            if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                iamApi.delPermission(code);
+            }
+        }
+
     }
 
     private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
