@@ -17,7 +17,7 @@ public interface LogService {
 
     Restful systemLog();
 
-    Restful readLog(String fileName, Integer pageNum, Integer pageSize);
+    Restful readLog(String fileName, Integer limit);
 
     Restful<File> download(String fileName);
 }

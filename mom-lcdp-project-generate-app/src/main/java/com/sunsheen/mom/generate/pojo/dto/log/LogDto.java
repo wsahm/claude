@@ -11,4 +11,6 @@ public class LogDto {
 
     private String fileName;
 
+    private Integer limit;
+
 }

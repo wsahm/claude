@@ -17,6 +17,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -46,17 +47,17 @@ public class LogServiceImpl implements LogService {
     public Restful systemLog() {
         Path log = Paths.get(AppUtil.getHome(), Constants.LOGS);
         File[] logFile = FileUtil.ls(log);
-        List<File> result = Arrays.stream(logFile).filter(file -> file.getName().endsWith(Constants.LOG) || file.getName().endsWith(Constants.ZIP))
-                .sorted((file1, file2) -> Long.compare(file2.lastModified(), file1.lastModified())).toList();
+        List<File> result = Arrays.stream(logFile).filter(file -> file.getName().endsWith(Constants.LOG) || file.getName().endsWith(Constants.ZIP)).sorted((file1, file2) -> Long.compare(file2.lastModified(), file1.lastModified())).toList();
         return Restful.builder().count(result.size()).data(result).build();
     }
 
     @Override
-    public Restful readLog(String fileName, Integer pageNum, Integer pageSize) {
+    public Restful readLog(String fileName, Integer limit) {
         File log = Paths.get(AppUtil.getHome(), Constants.LOGS, fileName).toFile();
         List<String> logList = FileUtil.readUtf8Lines(log);
-        pageNum = Math.max((pageNum - 1), 0);
-        List<String> result = CollUtil.page(pageNum, pageSize, logList);
+        Collections.reverse(logList);
+        limit = Math.min(limit, logList.size());
+        List<String> result = CollUtil.page(0, limit, logList);
         return Restful.builder().count(logList.size()).data(result).build();
     }
 

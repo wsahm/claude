@@ -51,7 +51,7 @@ public class LogController {
     @Operation(summary = "读取系统日志")
     @GetMapping("/system/read")
     public Restful readLog(LogDto logDto) {
-        return logService.readLog(logDto.getFileName(), logDto.getPageNum(), logDto.getPageSize());
+        return logService.readLog(logDto.getFileName(), logDto.getLimit());
     }
 
     @Operation(summary = "下载系统日志")
