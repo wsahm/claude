@@ -20,9 +20,12 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.vo.UpdCodeVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageComponentService;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -44,11 +47,13 @@ public class PageComponentServiceImpl implements PageComponentService {
     private final BaseSourceApi baseSourceApi;
     private final GlobalProperties globalProperties;
     private final String rootPath;
+    private final MaterialCodeStrategy materialCodeStrategy;
 
-    public PageComponentServiceImpl(String rootPath, BaseSourceApi baseSourceApi, GlobalProperties globalProperties) {
+    public PageComponentServiceImpl(String rootPath, BaseSourceApi baseSourceApi, GlobalProperties globalProperties, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy materialCodeStrategy) {
         this.globalProperties = globalProperties;
         this.baseSourceApi = baseSourceApi;
         this.rootPath = rootPath;
+        this.materialCodeStrategy = materialCodeStrategy;
 
     }
 
@@ -138,7 +143,6 @@ public class PageComponentServiceImpl implements PageComponentService {
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode);
         File tmpZip = null;
         try {
             Resource resource = baseSourceApi.downloadFile(id);
@@ -156,28 +160,28 @@ public class PageComponentServiceImpl implements PageComponentService {
             File unzipFile = ZipUtil.unzip(tmpZip);
             String pageComponentTemp = unzipFile.getAbsolutePath();
             File[] files = FileUtil.ls(pageComponentTemp);
-            List<String> pageFlows = new ArrayList<>();
+            List<UpdCodeVo> pageFlows = new ArrayList<>();
             for (File file : files) {
                 String fileName = file.getName();
-                if (fileName.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
+                if (fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
                     //获取文件内的物质编码
-                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
-                    String plCode = pageFlowMetadata.getMeta().getCode();
-                    String plName = pageFlowMetadata.getMeta().getName();
-                    //修改业务逻辑流的belong
-                    pageFlowMetadata.getReference().setBelong(sceneUnitCode);
-                    //重新写入文件
-                    FileUtil.writeString(pageFlowMetadata, file.toPath());
+                    PageFlowMetadata pageFlowMetadata = updateInfo(file, sceneUnitCode);
+                    String flCode = pageFlowMetadata.getMeta().getCode();
+                    String flName = pageFlowMetadata.getMeta().getName();
                     //将逻辑流加入OML
-                    OmlUtil.add(rootPath, projectName, plCode, plName, sceneUnitCode);
-                    //移动文件,覆盖操作
-                    FileUtil.move(file.toPath(), unit, true);
-                    pageFlows.add(fileName.replace(Constants.SUFFIX_PFLO_INFO, ""));
+                    OmlUtil.add(rootPath, projectName, flCode, flName, sceneUnitCode);
+                    Path flFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, flCode);
+                    FileUtil.writeString(pageFlowMetadata, flFile);
+                    UpdCodeVo updCodeVo = new UpdCodeVo();
+                    updCodeVo.setNewCode(flCode);
+                    updCodeVo.setOldCode(fileName.replace(Constants.SUFFIX_PFLO_INFO, ""));
+                    pageFlows.add(updCodeVo);
                 }
             }
             Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + Constants.SUFFIX_PAGE_INFO);
             //组装页面文件中的构建信息
-            buildPageComponent(page, pageComponentTemp, unzipFile.getName(), pageFlows);
+            List<String> newFlowCode = pageFlows.stream().map(UpdCodeVo::getNewCode).toList();
+            buildPageComponent(page, pageComponentTemp, unzipFile.getName(), newFlowCode);
             return Restful.builder().msg("下载成功").data(pageFlows).build();
         } catch (Exception e) {
             throw new DownloadException("导入页面构件中的页面逻辑流失败", e);
@@ -185,6 +189,16 @@ public class PageComponentServiceImpl implements PageComponentService {
             //清空tmp目录
             FileUtil.clean(tmpZip.getParentFile());
         }
+    }
+
+    private PageFlowMetadata updateInfo(File file, String sceneUnitCode) {
+        PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
+        //获取新的物质编码
+        String newCode = materialCodeStrategy.getCode();
+        pageFlowMetadata.getMeta().setCode(newCode);
+        //修改业务逻辑流的belong
+        pageFlowMetadata.getReference().setBelong(sceneUnitCode);
+        return pageFlowMetadata;
     }
 
     /**

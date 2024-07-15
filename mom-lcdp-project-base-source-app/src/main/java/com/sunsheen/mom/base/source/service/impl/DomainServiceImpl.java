@@ -53,7 +53,7 @@ public class DomainServiceImpl implements DomainService {
             resourceTreeVo.setCode(resource.getCode());
             resourceTreeVo.setName(resource.getName());
             resourceTreeVo.setType(resource.getResourceType());
-            resourceTreeVo.setCount(sub.size() + sub.stream().mapToInt(ResourceTreeVo::getCount).sum());
+            resourceTreeVo.setCount(sub.size());
             resourceTreeVo.setChildren(sub);
             return resourceTreeVo;
         }).toList();
