@@ -170,7 +170,8 @@ public class PageComponentServiceImpl implements PageComponentService {
                     String flName = pageFlowMetadata.getMeta().getName();
                     //将逻辑流加入OML
                     OmlUtil.add(rootPath, projectName, flCode, flName, sceneUnitCode);
-                    Path flFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, flCode);
+                    Path flFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                            sceneCode, sceneUnitCode, flCode + Constants.SUFFIX_PFLO_INFO);
                     FileUtil.writeString(pageFlowMetadata, flFile);
                     UpdCodeVo updCodeVo = new UpdCodeVo();
                     updCodeVo.setNewCode(flCode);
