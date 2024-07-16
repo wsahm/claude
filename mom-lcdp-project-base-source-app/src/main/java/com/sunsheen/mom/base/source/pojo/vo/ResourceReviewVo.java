@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.vo;
 
-import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import lombok.Data;
 

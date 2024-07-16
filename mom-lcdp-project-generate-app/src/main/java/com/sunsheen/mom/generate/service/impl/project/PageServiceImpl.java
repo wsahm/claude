@@ -4,17 +4,22 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
@@ -27,6 +32,7 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -233,12 +239,27 @@ public class PageServiceImpl implements PageService {
         PermissionsDto parent = iamApi.findPermissionByCode(sceneCode).getBody().getData();
         IamTypeDto iamTypeDto = iamApi.findTypeByCode(projectName).getBody().getData();
         PermissionsDto permissionsDto = new PermissionsDto();
+        String permissionId = StrUtil.getPrimaryKey();
+        permissionsDto.setId(permissionId);
         permissionsDto.setParent(parent);
         permissionsDto.setType(iamTypeDto);
         permissionsDto.setCode(pageCode);
         permissionsDto.setName(pageName);
         permissionsDto.setHref(pageCode);
         iamApi.addPermissions(permissionsDto);
+
+        //绑定
+        String token = TokenUtil.getToken();
+        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(token, token);
+        List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+        RolePermissionDto rolePermissionDto = new RolePermissionDto();
+        rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
+        for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+            String roleId = roleEntity.getId();
+            rolePermissionDto.setRoleId(roleId);
+            iamApi.addRolePermission(rolePermissionDto);
+        }
+
     }
 
     private void delIamPermission(String code) {

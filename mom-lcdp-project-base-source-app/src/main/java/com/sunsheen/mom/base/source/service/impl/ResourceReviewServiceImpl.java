@@ -6,7 +6,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.base.source.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;

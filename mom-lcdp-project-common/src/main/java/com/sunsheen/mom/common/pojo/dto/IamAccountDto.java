@@ -1,6 +1,8 @@
-package com.sunsheen.mom.base.source.pojo.dto;
+package com.sunsheen.mom.common.pojo.dto;
 
 import lombok.Data;
+
+import java.util.List;
 
 @Data
 public class IamAccountDto {
@@ -22,6 +24,8 @@ public class IamAccountDto {
     private Long createTime;
 
     private String description;
+
+    private List<RoleEntity> roles;
 
 
     @Data
@@ -49,4 +53,16 @@ public class IamAccountDto {
 
     }
 
+    @Data
+    public static class RoleEntity {
+
+        private String id;
+
+        private String code;
+
+        private String name;
+
+        private RoleEntity parent;
+
+    }
 }

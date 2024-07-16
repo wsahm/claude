@@ -5,12 +5,13 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.SceneException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
@@ -19,11 +20,14 @@ import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
@@ -41,6 +45,7 @@ import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.compile.SceneCompileStrategy;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -578,12 +583,26 @@ public class SceneServiceImpl implements SceneService {
     private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
         IamTypeDto iamTypeDto = iamApi.findTypeByCode(projectName).getBody().getData();
         PermissionsDto permissionsDto = new PermissionsDto();
+        String permissionId = StrUtil.getPrimaryKey();
+        permissionsDto.setId(permissionId);
         permissionsDto.setParent(null);
         permissionsDto.setType(iamTypeDto);
         permissionsDto.setCode(sceneCode);
         permissionsDto.setName(sceneName);
         permissionsDto.setHref(sceneCode);
         iamApi.addPermissions(permissionsDto);
+
+        //绑定
+        String token = TokenUtil.getToken();
+        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(token, token);
+        List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+        RolePermissionDto rolePermissionDto = new RolePermissionDto();
+        rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
+        for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+            String roleId = roleEntity.getId();
+            rolePermissionDto.setRoleId(roleId);
+            iamApi.addRolePermission(rolePermissionDto);
+        }
     }
 
     private SceneMetadata.Source setSceneSource(SceneMetadata.Source source, SceneDto.SceneContent sceneContent) {
