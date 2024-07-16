@@ -77,7 +77,7 @@ public class DomainServiceImpl implements DomainService {
                 subResourceTreeVo.setName(subResource.getName());
                 subResourceTreeVo.setType(subResource.getResourceType());
                 List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip);
-                subResourceTreeVo.setCount(subChildren.size() + subChildren.stream().mapToInt(ResourceTreeVo::getCount).sum());
+                subResourceTreeVo.setCount(subChildren.size());
                 subResourceTreeVo.setChildren(subChildren);
                 return Stream.of(subResourceTreeVo);
             }
