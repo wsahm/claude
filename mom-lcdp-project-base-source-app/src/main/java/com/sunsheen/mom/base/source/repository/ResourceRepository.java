@@ -18,4 +18,6 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
     List<Resource> findAllByResourceTypeIn(List<ResourceType> resourceTypes);
 
     List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name);
+
+    List<Resource> findAllByResourceType_code(String name);
 }

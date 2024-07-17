@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.common.pojo.Restful;
 
 import java.util.List;
@@ -9,4 +10,12 @@ public interface DomainService {
     Restful count(List<String> skip);
 
     Restful tree(List<String> skip);
+
+    Restful create(Resource resource);
+
+    Restful update(Resource resource);
+
+    Restful findReference(String id);
+
+    Restful delete(String id);
 }

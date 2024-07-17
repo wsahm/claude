@@ -1,13 +1,11 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.service.DomainService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -29,5 +27,30 @@ public class DomainController {
     public Restful tree(@RequestParam(value = "skip", required = false) List<String> skip) {
         return domainService.tree(skip);
     }
+
+    @Operation(summary = "创建业务域")
+    @PostMapping("create")
+    public Restful create(@RequestBody Resource resource) {
+        return domainService.create(resource);
+    }
+
+    @Operation(summary = "更新业务域")
+    @PostMapping("update")
+    public Restful update(@RequestBody Resource resource) {
+        return domainService.update(resource);
+    }
+
+    @Operation(summary = "查询此业务域的关联关系")
+    @PostMapping("reference/{id}")
+    public Restful findReference(@PathVariable("id") String id) {
+        return domainService.findReference(id);
+    }
+
+    @Operation(summary = "删除业务域")
+    @PostMapping("delete/{id}")
+    public Restful delete(@PathVariable("id") String id) {
+        return domainService.delete(id);
+    }
+
 
 }

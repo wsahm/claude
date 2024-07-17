@@ -6,7 +6,6 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
@@ -29,6 +28,7 @@ import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
@@ -175,8 +175,6 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         //入库
         if (ResourceReview.STATE_AGREE.equals(state)) {
             storage(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName(), user);
-        } else if (ResourceReview.STATE_REFUSE.equals(state)) {
-            //拒绝后的逻辑操作
         }
         String approver = user.getId();
         if (StrUtil.isEmpty(approver)) {

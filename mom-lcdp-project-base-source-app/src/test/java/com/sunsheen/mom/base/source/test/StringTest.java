@@ -10,4 +10,13 @@ public class StringTest {
         fileName = fileName.substring(0, fileName.length() - 10);
         System.out.println(fileName);
     }
+
+    @Test
+    public void isEmpty() {
+        String aaa = null;
+        String bbb = "1";
+        if (bbb.equals(aaa)) {
+            System.out.println(111);
+        }
+    }
 }
