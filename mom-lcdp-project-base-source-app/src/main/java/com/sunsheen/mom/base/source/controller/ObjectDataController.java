@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.pojo.dto.ObjectDataLimitDto;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.ObjectDataService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,9 +18,9 @@ public class ObjectDataController {
 
     private final ObjectDataService objectDataService;
 
-    @Operation(summary = "查询所有的场景")
+    @Operation(summary = "查询对象数据")
     @GetMapping("find")
-    public Restful find(ObjectDataLimitDto objectDataLimitDto) {
-        return objectDataService.find(objectDataLimitDto);
+    public Restful find(ResourceLimitDto resourceLimitDto) {
+        return objectDataService.find(resourceLimitDto);
     }
 }

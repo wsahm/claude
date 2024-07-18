@@ -13,9 +13,6 @@ public class BaseSourceDownload {
     @Schema(description = "唯一标识,通过这个可以去资源库下载指定的资源")
     private String id;
 
-    @Schema(description = "磁盘存储名字")
-    private String sourceName;
-
     @Schema(description = "物资编码")
     private String sourceCode;
 

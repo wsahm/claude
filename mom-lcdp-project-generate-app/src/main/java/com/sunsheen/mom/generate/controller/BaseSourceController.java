@@ -2,8 +2,8 @@ package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 import com.sunsheen.mom.generate.service.BaseSourceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,33 +24,40 @@ public class BaseSourceController {
 
     @Operation(summary = "获取基础资源信息")
     @GetMapping("domain/tree")
-    public Restful treeFromDomain(@RequestParam(value = "condition", required = false) String condition, @RequestParam(value = "fromScene", required = false) String fromScene, @RequestParam(value = "domainType", required = false) String domainType, @RequestParam(value = "isAll", required = false) boolean isAll) {
-        return baseSourceService.treeFromDomain(condition, fromScene, domainType);
+    public Restful treeFromDomain() {
+        return baseSourceService.treeFromDomain();
     }
 
     @Operation(summary = "获取场景信息")
     @GetMapping("scene/tree")
-    public Restful treeFromScene(@RequestParam(value = "condition", required = false) String condition, @RequestParam(value = "typeCode", required = false) String typeCode, @RequestParam(value = "fromScene", required = false) boolean fromScene) {
-        return baseSourceService.treeFromScene(condition, typeCode, fromScene);
+    public Restful treeFromScene() {
+        return baseSourceService.treeFromScene();
     }
 
 
     @Operation(summary = "获取对象库数据")
     @GetMapping("object")
-    public Restful objectLib(PageObjectLibDto pageObjectLibDto) {
-        return baseSourceService.objectLib(pageObjectLibDto);
+    public Restful findObject(ResourceLimitDto resourceLimitDto) {
+        return baseSourceService.findObject(resourceLimitDto);
     }
 
     @Operation(summary = "获取数据对象")
-    @GetMapping("docu")
-    public Restful docu(@RequestParam("id") String id) {
-        return baseSourceService.docu(id);
+//    @GetMapping("docu")
+    @GetMapping("data-object")
+    public Restful dataObject(ResourceLimitDto resourceLimitDto) {
+        return baseSourceService.dataObject(resourceLimitDto);
     }
 
     @Operation(summary = "获取服务库")
     @GetMapping("service")
-    public Restful service(PageConditionDto pageConditionDto) {
-        return baseSourceService.service(pageConditionDto);
+    public Restful service(ResourceLimitDto resourceLimitDto) {
+        return baseSourceService.service(resourceLimitDto);
+    }
+
+    @Operation(summary = "获取角色")
+    @GetMapping("role")
+    public Restful role(ResourceLimitDto resourceLimitDto) {
+        return baseSourceService.role(resourceLimitDto);
     }
 
     @Operation(summary = "上传MAVEN坐标")

@@ -2,24 +2,28 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
 
 public interface BaseSourceService {
 
-    Restful treeFromDomain(String condition, String fromScene, String domainType);
+    Restful treeFromDomain();
 
-    Restful objectLib(PageObjectLibDto pageObjectLibDto);
+    Restful findObject(ResourceLimitDto resourceLimitDto);
 
-    Restful docu(String id);
+    Restful dataObject(ResourceLimitDto resourceLimitDto);
 
-    Restful service(PageConditionDto pageConditionDto);
+    Restful service(ResourceLimitDto resourceLimitDto);
+    
+
+    Restful role(ResourceLimitDto resourceLimitDto);
 
     Restful maven(MavenDto mavenDto);
 
     Restful getMaven();
 
-    Restful treeFromScene(String condition, String typeCode, boolean isAll);
+    Restful treeFromScene();
 
     Restful pageFlowList();
 }

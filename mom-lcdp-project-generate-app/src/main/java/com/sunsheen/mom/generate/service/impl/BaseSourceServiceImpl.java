@@ -1,22 +1,17 @@
 package com.sunsheen.mom.generate.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
-import com.sunsheen.mom.common.pojo.dto.PageFlowComponentDTO;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.pojo.dto.PageConditionDto;
-import com.sunsheen.mom.generate.pojo.dto.PageObjectLibDto;
-import com.sunsheen.mom.generate.pojo.dto.source.*;
-import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
+import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
 import com.sunsheen.mom.generate.service.BaseSourceService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,62 +25,51 @@ public class BaseSourceServiceImpl implements BaseSourceService {
     }
 
     @Override
-    public Restful treeFromDomain(String condition, String fromScene, String domainType) {
-        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> response = baseSourceApi.treeFromDomain(condition, fromScene, domainType, "true");
-        BaseSourceResponse<List<DomainTreeDto>> domainTreeDto = response.getBody();
-        return Restful.builder().msg(domainTreeDto.getMsg()).data(domainTreeDto.getData()).build();
+    public Restful treeFromDomain() {
+        List<String> skip = Arrays.asList("page", "pageFlow", "sceneUnit", "pageComponent");
+        Restful<List<ResourceTreeVo>> response = baseSourceApi.treeFromDomain(skip).getBody();
+        List<ResourceTreeVo> domainTreeDto = response.getData();
+        return Restful.builder().msg(response.getMsg()).data(domainTreeDto).build();
     }
 
     @Override
-    public Restful objectLib(PageObjectLibDto pageObjectLibDto) {
-        SelectObjectLibRequestDto selectObjectLibRequestDto = new SelectObjectLibRequestDto();
-        selectObjectLibRequestDto.setObjectLibType(pageObjectLibDto.getType());
-        SelectObjectLibRequestDto.Info info = new SelectObjectLibRequestDto.Info();
-        if (pageObjectLibDto.getPage() != null) {
-            info.setPageIndex(pageObjectLibDto.getPage());
-        }
-        if (pageObjectLibDto.getLimit() != null) {
-            info.setPageSize(pageObjectLibDto.getLimit());
-        }
-        if (StrUtil.isNotEmpty(pageObjectLibDto.getSort())) {
-            info.setIsAsc(true);
-        }
-        if (StrUtil.isNotEmpty(pageObjectLibDto.getOrder())) {
-            info.setSortBy(pageObjectLibDto.getOrder());
-        }
-        selectObjectLibRequestDto.setData(info);
-        ResponseEntity<BaseSourceResponse<SelectObjectLibDto>> bsr = baseSourceApi.selectObjectLib(selectObjectLibRequestDto);
-        BaseSourceResponse<SelectObjectLibDto> baseSourceResponse = bsr.getBody();
-        SelectObjectLibDto so = baseSourceResponse.getData();
-        return Restful.builder().msg(baseSourceResponse.getMsg()).count(so.getCount()).data(so.getList()).build();
+    public Restful findObject(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        String name = resourceLimitDto.getName();
+        ResponseEntity<Restful> bsr = baseSourceApi.findObjectData(page, limit, name, null);
+        Restful restful = bsr.getBody();
+        return Restful.builder().msg(restful.getMsg()).count(restful.getCount()).data(restful.getData()).build();
     }
 
     @Override
-    public Restful docu(String id) {
-        ResponseEntity<BaseSourceResponse<List<DocuDto>>> baseSourceResponse = baseSourceApi.docu(id);
-        BaseSourceResponse<List<DocuDto>> response = baseSourceResponse.getBody();
-        return Restful.builder().msg(response.getMsg()).data(response.getData()).build();
+    public Restful dataObject(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        String name = resourceLimitDto.getName();
+        ResponseEntity<Restful> bsr = baseSourceApi.findObjectData(page, limit, name, "data");
+        Restful restful = bsr.getBody();
+        return Restful.builder().msg(restful.getMsg()).count(restful.getCount()).data(restful.getData()).build();
     }
 
     @Override
-    public Restful service(PageConditionDto pageConditionDto) {
-        GetByConditionRequestDto conditionDto = BeanUtil.copyProperties(pageConditionDto, GetByConditionRequestDto.class);
-        if (pageConditionDto.getPage() != null) {
-            conditionDto.setPageIndex(pageConditionDto.getPage());
-        }
-        if (pageConditionDto.getLimit() != null) {
-            conditionDto.setPageSize(pageConditionDto.getLimit());
-        }
-        if (StrUtil.isNotEmpty(pageConditionDto.getSort())) {
-            conditionDto.setIsAsc(true);
-        }
-        if (StrUtil.isNotEmpty(pageConditionDto.getOrder())) {
-            conditionDto.setSortBy(pageConditionDto.getOrder());
-        }
-        ResponseEntity<BaseSourceResponse<GetByConditionDto>> bsr = baseSourceApi.condition(conditionDto);
-        BaseSourceResponse<GetByConditionDto> baseSourceResponse = bsr.getBody();
-        GetByConditionDto gbc = baseSourceResponse.getData();
-        return Restful.builder().msg(baseSourceResponse.getMsg()).count(gbc.getCount()).data(gbc.getFuncServList()).build();
+    public Restful service(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        String name = resourceLimitDto.getName();
+        ResponseEntity<Restful> bsr = baseSourceApi.findObjectData(page, limit, name, "service");
+        Restful restful = bsr.getBody();
+        return Restful.builder().msg(restful.getMsg()).count(restful.getCount()).data(restful.getData()).build();
+    }
+
+    @Override
+    public Restful role(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        String name = resourceLimitDto.getName();
+        ResponseEntity<Restful> bsr = baseSourceApi.findObjectData(page, limit, name, "role");
+        Restful restful = bsr.getBody();
+        return Restful.builder().msg(restful.getMsg()).count(restful.getCount()).data(restful.getData()).build();
     }
 
     @Override
@@ -106,13 +90,10 @@ public class BaseSourceServiceImpl implements BaseSourceService {
     }
 
     @Override
-    public Restful treeFromScene(String condition, String typeCode, boolean isAll) {
-        SceneTreeConditionDto sceneTreeConditionDto = new SceneTreeConditionDto();
-        sceneTreeConditionDto.setCondition(condition);
-        sceneTreeConditionDto.setTypeCode(typeCode);
-        sceneTreeConditionDto.setFromScene(isAll);
-        ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> result = baseSourceApi.treeFromScene(sceneTreeConditionDto);
-        return Restful.builder().msg("获取场景信息成功!").data(Optional.ofNullable(result.getBody().getData()).orElse(new ArrayList<>())).build();
+    public Restful treeFromScene() {
+        List<String> skip = Arrays.asList("page", "pageFlow", "sceneUnit", "pageComponent");
+        Restful<List<ResourceTreeVo>> response = baseSourceApi.treeFromDomain(skip).getBody();
+        return Restful.builder().msg("获取场景信息成功!").data(Optional.ofNullable(response.getData()).orElse(new ArrayList<>())).build();
     }
 
     @Override

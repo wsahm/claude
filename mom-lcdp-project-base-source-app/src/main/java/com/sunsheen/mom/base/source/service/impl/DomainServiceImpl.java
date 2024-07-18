@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -12,7 +13,6 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DomainReferenceVo;
-import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -23,6 +23,7 @@ import com.sunsheen.mom.base.source.utils.TokenUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.common.utils.FileUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -68,11 +69,7 @@ public class DomainServiceImpl implements DomainService {
         List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
         List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
             List<ResourceTreeVo> sub = treeSubResources(resource, skip);
-            ResourceTreeVo resourceTreeVo = new ResourceTreeVo();
-            resourceTreeVo.setId(resource.getId());
-            resourceTreeVo.setCode(resource.getCode());
-            resourceTreeVo.setName(resource.getName());
-            resourceTreeVo.setType(resource.getResourceType());
+            ResourceTreeVo resourceTreeVo = transform(resource);
             resourceTreeVo.setCount(sub.size());
             resourceTreeVo.setChildren(sub);
             return resourceTreeVo;
@@ -251,17 +248,23 @@ public class DomainServiceImpl implements DomainService {
             if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {
                 return treeSubResources(subResource, skip).stream();
             } else {
-                ResourceTreeVo subResourceTreeVo = new ResourceTreeVo();
-                subResourceTreeVo.setId(subResource.getId());
-                subResourceTreeVo.setCode(subResource.getCode());
-                subResourceTreeVo.setName(subResource.getName());
-                subResourceTreeVo.setType(subResource.getResourceType());
+                ResourceTreeVo subResourceTreeVo = transform(subResource);
                 List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip);
                 subResourceTreeVo.setCount(subChildren.size());
                 subResourceTreeVo.setChildren(subChildren);
                 return Stream.of(subResourceTreeVo);
             }
         }).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    private ResourceTreeVo transform(Resource resource) {
+        ResourceTreeVo subResourceTreeVo = new ResourceTreeVo();
+        subResourceTreeVo.setId(resource.getId());
+        subResourceTreeVo.setCode(resource.getCode());
+        subResourceTreeVo.setName(resource.getName());
+        subResourceTreeVo.setVersion(resource.getVersion());
+        subResourceTreeVo.setType(BeanUtil.copyProperties(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
+        return subResourceTreeVo;
     }
 
     private int countSubResources(Resource resource, List<String> skip) {

@@ -1,6 +1,5 @@
-package com.sunsheen.mom.base.source.pojo.dto;
+package com.sunsheen.mom.common.pojo.dto;
 
-import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -8,7 +7,9 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ObjectDataLimitDto extends BaseLimitDto {
+public class ResourceLimitDto extends BaseLimitDto {
+
+    private String code;
 
     private String name;
 

@@ -1,6 +1,5 @@
-package com.sunsheen.mom.base.source.pojo.vo;
+package com.sunsheen.mom.common.pojo.vo;
 
-import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import lombok.Data;
 
 import java.util.List;
@@ -16,8 +15,22 @@ public class ResourceTreeVo {
 
     private ResourceType type;
 
+    private String version;
+
     private int count;
 
     private List<ResourceTreeVo> children;
+
+    @Data
+    public static class ResourceType {
+
+        private String id;
+
+        private String code;
+
+        private String name;
+
+        private ResourceType parent;
+    }
 
 }

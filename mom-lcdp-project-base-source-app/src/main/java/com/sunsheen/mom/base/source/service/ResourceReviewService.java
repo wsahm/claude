@@ -1,14 +1,14 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.jfids.das.spring.iam.client.model.Account;
-import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.common.pojo.Restful;
 
 public interface ResourceReviewService {
 
-    Restful find(ResourceLimitDto resourceLimitDto);
+    Restful find(ResourceReviewLimitDto resourceReviewLimitDto);
 
     Restful upload(ResourceUploadDto resourceUploadDto, Account user);
 

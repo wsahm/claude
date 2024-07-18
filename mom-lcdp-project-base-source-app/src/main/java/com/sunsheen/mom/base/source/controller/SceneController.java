@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,8 +20,8 @@ public class SceneController {
 
     @Operation(summary = "查询所有的场景")
     @GetMapping("find")
-    private Restful findAll() {
-        return sceneService.findAll();
+    private Restful findAll(ResourceLimitDto resourceLimitDto) {
+        return sceneService.findAll(resourceLimitDto);
     }
 
 }

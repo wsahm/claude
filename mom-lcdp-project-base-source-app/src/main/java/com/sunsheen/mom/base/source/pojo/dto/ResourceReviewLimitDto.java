@@ -10,7 +10,7 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class ResourceLimitDto extends BaseLimitDto {
+public class ResourceReviewLimitDto extends BaseLimitDto {
 
     private String fileName;
 

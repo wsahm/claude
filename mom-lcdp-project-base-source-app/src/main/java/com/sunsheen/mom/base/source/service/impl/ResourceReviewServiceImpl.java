@@ -6,7 +6,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -73,16 +73,16 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
     public final IamService iamService;
 
     @Override
-    public Restful find(ResourceLimitDto resourceLimitDto) {
-        List<String> state = resourceLimitDto.getState();
-        String fileName = resourceLimitDto.getFileName();
-        int page = resourceLimitDto.getPage();
-        int limit = resourceLimitDto.getLimit();
-        String order = resourceLimitDto.getOrder();
+    public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
+        List<String> state = resourceReviewLimitDto.getState();
+        String fileName = resourceReviewLimitDto.getFileName();
+        int page = resourceReviewLimitDto.getPage();
+        int limit = resourceReviewLimitDto.getLimit();
+        String order = resourceReviewLimitDto.getOrder();
         if (StrUtil.isEmpty(order)) {
             order = "createTime";
         }
-        String sort = resourceLimitDto.getSort();
+        String sort = resourceReviewLimitDto.getSort();
         if (StrUtil.isEmpty(sort)) {
             sort = "DESC";
         }
@@ -276,7 +276,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         List<Reference> saveRef = new ArrayList<>();
         parentResource.addAll(resources);
         for (Resource resource : resources) {
-            if (ObjectUtil.isNotEmpty(resource.getResourceType().getParent()) && ResourceTypeEnums.object.name().equals(resource.getResourceType().getParent().getCode())) {
+            if (ObjectUtil.isNotEmpty(resource.getResourceType().getParent()) &&
+                    ResourceTypeEnums.object.name().equals(resource.getResourceType().getParent().getCode())) {
                 continue;
             }
             Reference reference = new Reference();

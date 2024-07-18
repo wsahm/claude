@@ -1,7 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.jfids.das.spring.iam.client.model.Account;
-import com.sunsheen.mom.base.source.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.service.ResourceReviewService;
@@ -29,8 +29,8 @@ public class ResourceReviewController {
 
     @Operation(summary = "分页查询上传的资源")
     @GetMapping("find")
-    public Restful findAll(ResourceLimitDto resourceLimitDto) {
-        return resourceReviewService.find(resourceLimitDto);
+    public Restful findAll(ResourceReviewLimitDto resourceReviewLimitDto) {
+        return resourceReviewService.find(resourceReviewLimitDto);
     }
 
     @Operation(summary = "删除资源")

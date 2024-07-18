@@ -3,11 +3,9 @@ package com.sunsheen.mom.generate.api;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
-import com.sunsheen.mom.generate.pojo.dto.source.*;
-import com.sunsheen.mom.generate.pojo.dto.source.request.GetByConditionRequestDto;
+import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
+import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.SceneTreeConditionDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.SelectObjectLibRequestDto;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
@@ -27,22 +25,12 @@ public interface BaseSourceApi {
     @GetMapping("/page-component/find")
     ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();
 
-    @GetMapping("/api/tree/from/domn")
-    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromDomain(@RequestParam(value = "condition", defaultValue = "") String condition, @RequestParam(value = "fromScene", defaultValue = "") String fromScene, @RequestParam(value = "domainType", defaultValue = "") String domainType, @RequestParam(value = "onlyDomain", defaultValue = "") String onlyDomain);
+    @GetMapping("/domain/tree")
+    ResponseEntity<Restful<List<ResourceTreeVo>>> treeFromDomain(@RequestParam(value = "skip") List<String> skip);
 
-    @GetMapping("/api/scene/tree")
-    ResponseEntity<BaseSourceResponse<List<DomainTreeDto>>> treeFromScene(@RequestBody SceneTreeConditionDto sceneTreeConditionDto);
-
-    @PostMapping("/objectLib/selectObjectLib")
-    @Headers("Accept: application/json")
-    ResponseEntity<BaseSourceResponse<SelectObjectLibDto>> selectObjectLib(@RequestBody SelectObjectLibRequestDto selectObjectLibRequestDto);
-
-    @GetMapping("/objectLib/docu")
-    ResponseEntity<BaseSourceResponse<List<DocuDto>>> docu(@RequestParam("id") String id);
-
-    @PostMapping("/funcServ/getByCondition")
-    @Headers("Accept: application/json")
-    ResponseEntity<BaseSourceResponse<GetByConditionDto>> condition(@RequestBody GetByConditionRequestDto getByConditionRequestDto);
+    @GetMapping("/object-data/find")
+    ResponseEntity<Restful> findObjectData(@RequestParam("page") int page, @RequestParam("limit") int limit,
+                                           @RequestParam("name") String name, @RequestParam("type") String type);
 
     @PutMapping("/maven/add")
     @Headers("Accept: application/json")
