@@ -3,8 +3,10 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.util.ObjectUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.base.source.service.ResourceTypeService;
+import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -64,6 +66,13 @@ public class ResourceTypeServiceImpl implements ResourceTypeService {
     @Override
     public List<ResourceType> findByCodeIn(List<String> names) {
         return resourceTypeRepository.findByCodeIn(names);
+    }
+
+    @Override
+    public Restful findAll() {
+        List<ResourceType> resourceTypes = resourceTypeRepository.findAll();
+        resourceTypes = resourceTypes.stream().filter(resourceType -> !resourceType.getCode().equals(ResourceTypeEnums.object.name())).toList();
+        return Restful.builder().msg("查询成功").count(resourceTypes.size()).data(resourceTypes).build();
     }
 
 

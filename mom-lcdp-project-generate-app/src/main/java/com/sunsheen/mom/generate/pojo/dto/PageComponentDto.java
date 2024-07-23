@@ -24,7 +24,7 @@ public class PageComponentDto {
     @Schema(title = "业务组件的name")
     private String name;
 
-    @Schema(title = "文件存储桶的Code")
+    @Schema(title = "上传类型")
     private String type;
 
     @Schema(title = "业务组件的内容")
