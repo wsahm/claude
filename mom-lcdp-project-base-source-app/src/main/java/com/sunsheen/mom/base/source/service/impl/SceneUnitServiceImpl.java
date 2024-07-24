@@ -35,10 +35,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
             if (StrUtil.isNotEmpty(name)) {
-                list.add(criteriaBuilder.like(root.get("name"), name));
+                list.add(criteriaBuilder.like(root.get("name"), "%" + name + "%"));
             }
             if (StrUtil.isNotEmpty(code)) {
-                list.add(criteriaBuilder.like(root.get("code"), code));
+                list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
             }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.sceneUnit.name()));
             // 转数组
