@@ -29,7 +29,7 @@ public class Resource {
     @Column(name = "bucket", length = 128)
     private String bucket;
 
-    // 存储路径
+    // 文件名
     @Column(name = "file_name", length = 128)
     private String fileName;
 
@@ -42,7 +42,7 @@ public class Resource {
     @Column(name = "version", length = 64)
     private String version;
 
-    // 版本
+    // 图标
     @Column(name = "icon")
     private String icon;
 
@@ -55,6 +55,10 @@ public class Resource {
 
     @Column(name = "create_time")
     private Long createTime;
+
+    @ManyToOne
+    @JoinColumn(name = "industry")
+    private Industry industry;
 
     //此字段不会加入数据库,此字段算是临时使用
     //表示父级的物质编码

@@ -9,7 +9,7 @@ public interface DomainService {
 
     Restful count(List<String> skip);
 
-    Restful tree(List<String> skip);
+    Restful tree(List<String> skip, String condition);
 
     Restful create(Resource resource);
 
@@ -18,4 +18,6 @@ public interface DomainService {
     Restful findReference(String id);
 
     Restful delete(String id);
+
+    Restful treeIndustry(List<String> skip, String condition);
 }

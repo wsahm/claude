@@ -19,6 +19,8 @@ public class ResourceTreeVo {
 
     private int count;
 
+    private String industry;
+
     private List<ResourceTreeVo> children;
 
     @Data

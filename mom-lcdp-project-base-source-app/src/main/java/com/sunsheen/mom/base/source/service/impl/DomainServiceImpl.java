@@ -30,10 +30,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -48,6 +45,8 @@ public class DomainServiceImpl implements DomainService {
     private final ReferenceRepository referenceRepository;
 
     public final StorageStrategy storageStrategy;
+
+    private final String DEFAULT_INDUSTRY = "标准化-ISO";
 
     @Override
     public Restful count(List<String> skip) {
@@ -65,8 +64,13 @@ public class DomainServiceImpl implements DomainService {
     }
 
     @Override
-    public Restful tree(List<String> skip) {
-        List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
+    public Restful tree(List<String> skip, String condition) {
+        List<Resource> resources;
+        if (StrUtil.isNotBlank(condition)) {
+            resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWithAndNameLike(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW, "%" + condition + "%");
+        } else {
+            resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
+        }
         List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
             List<ResourceTreeVo> sub = treeSubResources(resource, skip);
             ResourceTreeVo resourceTreeVo = transform(resource);
@@ -128,6 +132,12 @@ public class DomainServiceImpl implements DomainService {
         return null;
     }
 
+	@Override
+	public Restful treeIndustry(List<String> skip, String condition) {
+        List<ResourceTreeVo> resourceTreeVos = (List<ResourceTreeVo>)tree(skip, condition).getData();
+        Map<String, List<ResourceTreeVo>> result = resourceTreeVos.stream().collect(Collectors.groupingBy(ResourceTreeVo::getIndustry));
+        return Restful.builder().data(result).build();
+    }
     private List<DomainReferenceVo> findBelongReference(Resource resource) {
         List<Reference> references = referenceRepository.findByParent(resource);
         return references.stream().map(Reference::getResource).map(child -> {
@@ -264,6 +274,11 @@ public class DomainServiceImpl implements DomainService {
         subResourceTreeVo.setName(resource.getName());
         subResourceTreeVo.setVersion(resource.getVersion());
         subResourceTreeVo.setType(BeanUtil.copyProperties(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
+        if (null == resource.getIndustry()) {
+            subResourceTreeVo.setIndustry(DEFAULT_INDUSTRY);
+        } else {
+            subResourceTreeVo.setIndustry(resource.getIndustry().getIndustryName());
+        }
         return subResourceTreeVo;
     }
 
