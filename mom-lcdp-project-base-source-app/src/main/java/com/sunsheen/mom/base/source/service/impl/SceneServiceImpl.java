@@ -6,6 +6,7 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
@@ -16,9 +17,11 @@ import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.SceneService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -27,13 +30,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SceneServiceImpl implements SceneService {
@@ -92,10 +96,55 @@ public class SceneServiceImpl implements SceneService {
             sceneDetailsVo.setMainBizObject(source.getMainBizObject());
             sceneDetailsVo.setPreScene(source.getPreScene());
             sceneDetailsVo.setBizFlow(source.getBizFlow());
+
+
+            // test
+            BaseMetadata.Meta meta = JSON.parseObject(str, SceneMetadata.class).getMeta();
+            log.info("name: {}, descrip: {}", meta.getName(), meta.getDescribe());
+
+
         } catch (IOException e) {
+            log.error(e.getMessage(), e);
 			throw new RuntimeException(e);
+
 		}
 		return Restful.builder().data(sceneDetailsVo).msg("获取成功！").build();
+    }
+
+    @Override
+    public Restful<?> editScene(String id, String name, String description) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.builder().msg("没有该场景！").build();
+        }
+        Resource resource = optional.get();
+        resource.setName(Optional.ofNullable(name).orElse(resource.getName()));
+        resource.setDescription(Optional.ofNullable(description).orElse(resource.getDescription()));
+        resourceRepository.save(resource);
+
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        try {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            SceneMetadata sceneMetadata = JSON.parseObject(str, SceneMetadata.class);
+            BaseMetadata.Meta meta = sceneMetadata.getMeta();
+            meta.setName(Optional.ofNullable(name).orElse(meta.getName()));
+            meta.setDescribe(Optional.ofNullable(description).orElse(meta.getDescribe()));
+            if (file.exists()) {
+                file.delete();
+            }
+            // 创建文件
+            file.createNewFile();
+            // 写入文件
+            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
+            write.write(JSON.toJSONString(sceneMetadata));
+            write.flush();
+            write.close();
+
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+            throw new RuntimeException(e);
+        }
+        return Restful.builder().msg("修改成功！").build();
     }
 
     private ObjectDataMetadata getObjectDataMetadata(List<Reference> references) {

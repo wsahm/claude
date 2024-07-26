@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
+import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -29,5 +30,11 @@ public class SceneController {
         return sceneService.findById(id);
     }
 
+
+    @Operation(summary = "编辑某一场景信息(场景名字和描述)")
+    @PutMapping("/edit")
+    private Restful<?> editScene(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
+        return sceneService.editScene(id, name, description);
+    }
 
 }
