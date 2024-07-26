@@ -1,14 +1,25 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.SceneService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,14 +27,22 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class SceneServiceImpl implements SceneService {
 
     private final ResourceRepository resourceRepository;
+
+    private final ReferenceRepository referenceRepository;
+
+    private final StorageStrategy storageStrategy;
 
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
@@ -47,5 +66,58 @@ public class SceneServiceImpl implements SceneService {
         Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
         Page<Resource> resources = resourceRepository.findAll(specification, pageable);
         return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
+
+    @Override
+    public Restful<?> findById(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.builder().msg("没有该场景！").build();
+        }
+        Resource resource = optional.get();
+        SceneDetailsVo sceneDetailsVo = BeanUtil.copyProperties(resource, SceneDetailsVo.class);
+
+        List<Reference> parents = referenceRepository.findByResource(resource);
+        if (CollUtil.isNotEmpty(parents)) {
+            sceneDetailsVo.setBelong(parents.get(0).getResource().getName());
+        }
+        sceneDetailsVo.setObjectDataMetadata(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
+                Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
+
+        // 从文件中获取
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        try {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            SceneMetadata.Source source = JSON.parseObject(str, SceneMetadata.class).getSource();
+            sceneDetailsVo.setMainBizObject(source.getMainBizObject());
+            sceneDetailsVo.setPreScene(source.getPreScene());
+            sceneDetailsVo.setBizFlow(source.getBizFlow());
+        } catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+		return Restful.builder().data(sceneDetailsVo).msg("获取成功！").build();
+    }
+
+    private ObjectDataMetadata getObjectDataMetadata(List<Reference> references) {
+        ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
+        List<String> role = new ArrayList<>();
+        List<String> data = new ArrayList<>();
+        List<ObjectDataMetadata.Service> service = new ArrayList<>();
+        for (Reference reference : references) {
+            String code = reference.getResource().getCode();
+            String typeCode = reference.getResource().getResourceType().getCode();
+            if (ObjectTypeEnums.data.name().equals(typeCode)) {
+                data.add(code);
+            } else if (ObjectTypeEnums.service.name().equals(typeCode)) {
+                ObjectDataMetadata.Service service1 = new ObjectDataMetadata.Service(code, null);
+                service.add(service1);
+            } else if (ObjectTypeEnums.role.name().equals(typeCode)) {
+                role.add(code);
+            }
+        }
+        objectDataMetadata.setService(service);
+        objectDataMetadata.setData(data);
+        objectDataMetadata.setRole(role);
+        return objectDataMetadata;
     }
 }

@@ -6,4 +6,6 @@ import com.sunsheen.mom.common.pojo.Restful;
 public interface SceneService {
 
     Restful findAll(ResourceLimitDto resourceLimitDto);
+
+	Restful<?> findById(String id);
 }
