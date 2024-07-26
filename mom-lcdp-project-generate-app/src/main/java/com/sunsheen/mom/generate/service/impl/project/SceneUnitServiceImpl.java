@@ -32,6 +32,7 @@ import com.sunsheen.mom.generate.utils.*;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -94,7 +95,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         // 删除.oml文件内容
         List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
         // 删除IAM中权限
-        deleteIamPermission(codeList);
+        deleteIamPermission(projectName, codeList);
         return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
     }
 
@@ -233,13 +234,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     /**
      * @param codeList
      */
-    private void deleteIamPermission(List<String> codeList) {
+    private void deleteIamPermission(String projectName, List<String> codeList) {
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         if (CollUtil.isEmpty(codeList)) {
             return;
         }
         for (String code : codeList) {
             if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-                iamApi.delPermission(code);
+                iamApi.delPermission(iamUri, code);
             }
         }
 

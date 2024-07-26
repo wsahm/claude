@@ -18,6 +18,8 @@ import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -27,6 +29,7 @@ import org.springframework.context.ApplicationContext;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -135,12 +138,13 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
     /**
      * 调度iam,添加权限类型
      */
-    default void addIam(IamApi iamApi, String projectName, String projectAsName) {
+    default void addIam(GlobalProperties globalProperties, IamApi iamApi, String rootPath, String projectName, String projectAsName) {
         IamTypeDto iamTypeDto = new IamTypeDto();
         iamTypeDto.setCode(projectName);
         iamTypeDto.setName(projectAsName);
         iamTypeDto.setType("1");
-        iamApi.addType(iamTypeDto);
+        URI uri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        iamApi.addType(uri, iamTypeDto);
     }
 
     /**

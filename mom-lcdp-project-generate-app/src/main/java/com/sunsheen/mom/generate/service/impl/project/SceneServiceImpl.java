@@ -49,6 +49,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -308,7 +309,7 @@ public class SceneServiceImpl implements SceneService {
         addDasService(projectName, notificationService);
         if (!newCode.equals(code)) {
             // 如果物质编码更新了,那么同步更新iam权限组
-            updIamPermissionGroupCode(code, newCode);
+            updIamPermission(projectName, code, newCode);
         }
     }
 
@@ -525,7 +526,8 @@ public class SceneServiceImpl implements SceneService {
             }
 
         }
-        iamApi.delPermission(code);
+        URI uri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        iamApi.delPermission(uri, code);
         return Restful.builder().msg("场景[" + code + "]删除成功").build();
     }
 
@@ -574,14 +576,16 @@ public class SceneServiceImpl implements SceneService {
         return source;
     }
 
-    private void updIamPermissionGroupCode(String code, String newCode) {
-        PermissionsDto permissionsDto = iamApi.findPermissionByCode(code).getBody().getData();
+    private void updIamPermission(String projectName, String code, String newCode) {
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        PermissionsDto permissionsDto = iamApi.findPermissionByCode(iamUri, code).getBody().getData();
         permissionsDto.setCode(newCode);
-        iamApi.updPermission(permissionsDto);
+        iamApi.updPermission(iamUri, permissionsDto);
     }
 
     private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
-        IamTypeDto iamTypeDto = iamApi.findTypeByCode(projectName).getBody().getData();
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
         PermissionsDto permissionsDto = new PermissionsDto();
         String permissionId = StrUtil.getPrimaryKey();
         permissionsDto.setId(permissionId);
@@ -590,18 +594,18 @@ public class SceneServiceImpl implements SceneService {
         permissionsDto.setCode(sceneCode);
         permissionsDto.setName(sceneName);
         permissionsDto.setHref(sceneCode);
-        iamApi.addPermissions(permissionsDto);
+        iamApi.addPermissions(iamUri, permissionsDto);
 
         //绑定
         String token = TokenUtil.getToken();
-        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(token, token);
+        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
         List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
         RolePermissionDto rolePermissionDto = new RolePermissionDto();
         rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
         for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
             String roleId = roleEntity.getId();
             rolePermissionDto.setRoleId(roleId);
-            iamApi.addRolePermission(rolePermissionDto);
+            iamApi.addRolePermission(iamUri, rolePermissionDto);
         }
     }
 

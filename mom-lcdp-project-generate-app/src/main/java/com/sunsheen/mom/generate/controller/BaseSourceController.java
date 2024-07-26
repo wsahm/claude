@@ -42,7 +42,6 @@ public class BaseSourceController {
     }
 
     @Operation(summary = "获取数据对象")
-//    @GetMapping("docu")
     @GetMapping("data-object")
     public Restful dataObject(ResourceLimitDto resourceLimitDto) {
         return baseSourceService.dataObject(resourceLimitDto);

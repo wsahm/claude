@@ -25,6 +25,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -36,6 +37,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -51,14 +53,20 @@ public class PageServiceImpl implements PageService {
 
     private final MaterialCodeStrategy pageFlowCodeStrategy;
 
+    private final GlobalProperties globalProperties;
+
     private final String rootPath;
 
-    public PageServiceImpl(String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy, @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
+    public PageServiceImpl(String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
+                           @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
+                           @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
+                           GlobalProperties globalProperties) {
         this.rootPath = rootPath;
         this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
         this.pageCodeStrategy = pageCodeStrategy;
         this.pageFlowCodeStrategy = pageFlowCodeStrategy;
+        this.globalProperties = globalProperties;
     }
 
     @Override
@@ -218,7 +226,7 @@ public class PageServiceImpl implements PageService {
         // 删除.oml文件内容
         OmlUtil.delete(rootPath, projectName, code);
         // 删除iam权限
-        delIamPermission(code);
+        delIamPermission(projectName, code);
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
     }
 
@@ -236,8 +244,9 @@ public class PageServiceImpl implements PageService {
     }
 
     private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
-        PermissionsDto parent = iamApi.findPermissionByCode(sceneCode).getBody().getData();
-        IamTypeDto iamTypeDto = iamApi.findTypeByCode(projectName).getBody().getData();
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode).getBody().getData();
+        IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
         PermissionsDto permissionsDto = new PermissionsDto();
         String permissionId = StrUtil.getPrimaryKey();
         permissionsDto.setId(permissionId);
@@ -246,24 +255,25 @@ public class PageServiceImpl implements PageService {
         permissionsDto.setCode(pageCode);
         permissionsDto.setName(pageName);
         permissionsDto.setHref(pageCode);
-        iamApi.addPermissions(permissionsDto);
+        iamApi.addPermissions(iamUri, permissionsDto);
 
         //绑定
         String token = TokenUtil.getToken();
-        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(token, token);
+        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
         List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
         RolePermissionDto rolePermissionDto = new RolePermissionDto();
         rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
         for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
             String roleId = roleEntity.getId();
             rolePermissionDto.setRoleId(roleId);
-            iamApi.addRolePermission(rolePermissionDto);
+            iamApi.addRolePermission(iamUri, rolePermissionDto);
         }
 
     }
 
-    private void delIamPermission(String code) {
-        iamApi.delPermission(code);
+    private void delIamPermission(String projectName, String code) {
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        iamApi.delPermission(iamUri, code);
     }
 
 }

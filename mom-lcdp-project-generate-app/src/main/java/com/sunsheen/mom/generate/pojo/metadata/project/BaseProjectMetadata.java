@@ -27,4 +27,14 @@ public class BaseProjectMetadata extends BaseMetadata {
     @Schema(description = "绑定的项目地址")
     private String url;
 
+    @Schema(description = "项目所依赖的网关地址,如果此处不单独配置,将会使用系统默认的地址")
+    private String gatewayUrl;
+
+    @Schema(description = "项目所依赖的IAM地址,如果此处不单独配置,将会使用网关地址转发")
+    private String iamUrl;
+
+    @Schema(description = "项目所依赖的后端地址,如果此处不单独配置,将会使用网关地址转发")
+    private String serviceUrl;
+
+
 }

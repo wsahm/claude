@@ -29,15 +29,19 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
 
     private final ApplicationContext applicationContext;
 
+    private final GlobalProperties globalProperties;
+
     private final NotificationService notificationService;
 
     private final IamApi iamApi;
 
     private final String rootPath;
 
-    public LocalProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, IamApi iamApi, NotificationService notificationService) {
+    public LocalProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
+                                      IamApi iamApi, NotificationService notificationService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
+        this.globalProperties = globalProperties;
         this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
@@ -57,7 +61,7 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, rootPath, projectName);
         //添加iam权限类型
-        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         logger.info("{}[{}]APP创建成功!", projectName, projectCreateDto.getProjectAsName());
         //通知消息中心
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());

@@ -25,6 +25,12 @@ public class GlobalProperties {
 
     public Gateway gateway;
 
+    public Iam iam;
+
+    public Pm pm;
+
+    public BaseService baseService;
+
     private ProjectProperties project;
 
     private Example example;
@@ -34,6 +40,21 @@ public class GlobalProperties {
     private BaseSourceRepository baseSource;
 
     private List<String> dasApp;
+
+    @Data
+    public static class Pm {
+        private String url;
+    }
+
+    @Data
+    public static class BaseService {
+        private String url;
+    }
+
+    @Data
+    public static class Iam {
+        private String url;
+    }
 
     @Data
     public static class Gateway {

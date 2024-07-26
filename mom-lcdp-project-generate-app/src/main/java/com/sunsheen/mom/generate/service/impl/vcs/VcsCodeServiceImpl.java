@@ -1,23 +1,19 @@
 package com.sunsheen.mom.generate.service.impl.vcs;
 
-import java.nio.file.Paths;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.lang.Nullable;
-import org.springframework.stereotype.Service;
-
+import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
-import com.sunsheen.mom.generate.service.VcsLogService;
-import com.sunsheen.mom.generate.service.impl.project.ProjectServiceImpl;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Service;
 
-import cn.hutool.json.JSONUtil;
+import java.nio.file.Paths;
 
 @Service
 public class VcsCodeServiceImpl implements VcsCodeService {
@@ -29,7 +25,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
     private final ProjectService projectService;
 
     public VcsCodeServiceImpl(@Nullable RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
-                              VcsLogService vcsLogService, ProjectService projectService) {
+                              ProjectService projectService) {
         this.repositoryCodeService = repositoryCodeService;
         this.globalProperties = globalProperties;
         this.projectService = projectService;

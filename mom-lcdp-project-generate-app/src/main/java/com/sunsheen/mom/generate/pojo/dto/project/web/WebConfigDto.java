@@ -36,19 +36,4 @@ public class WebConfigDto {
      */
     private String display;
 
-    /**
-     * 后端访问地址
-     */
-    private String serviceUrl;
-
-    /**
-     * 网关地址
-     */
-    private String gatewayUrl;
-
-    /**
-     * IAM地址
-     */
-    private String iamUrl;
-
 }

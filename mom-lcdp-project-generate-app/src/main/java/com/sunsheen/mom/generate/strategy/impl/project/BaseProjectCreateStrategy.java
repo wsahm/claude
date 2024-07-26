@@ -27,6 +27,8 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final ApplicationContext applicationContext;
 
+    private final GlobalProperties globalProperties;
+
     private final NotificationService notificationService;
 
     private final RepositoryCodeService repositoryCodeService;
@@ -44,8 +46,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
                                      @Nullable RepositoryCodeService repositoryCodeService,
                                      @Nullable RepositoryService repositoryService,
                                      @Nullable JenkinsService jenkinsService,
-                                     IamApi iamApi,
-                                     NotificationService notificationService) {
+                                     IamApi iamApi, NotificationService notificationService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
@@ -53,6 +54,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         this.jenkinsService = jenkinsService;
         this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.globalProperties = globalProperties;
     }
 
     @Override
@@ -76,7 +78,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
-        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //通知消息中心
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();

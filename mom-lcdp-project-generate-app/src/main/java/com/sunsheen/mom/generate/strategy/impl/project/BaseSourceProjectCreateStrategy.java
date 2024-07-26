@@ -8,7 +8,6 @@ import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
@@ -42,6 +41,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final RepositoryCodeService repositoryCodeService;
 
+    private final GlobalProperties globalProperties;
+
     private final RepositoryService repositoryService;
 
     private final JenkinsService jenkinsService;
@@ -61,6 +62,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
                                            @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
 
         this.applicationContext = applicationContext;
+        this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.repositoryService = repositoryService;
         this.repositoryCodeService = repositoryCodeService;
@@ -97,7 +99,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
-        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
