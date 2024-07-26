@@ -6,9 +6,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "资源管理")
 @RestController
@@ -24,4 +22,15 @@ public class SceneUnitController {
         return sceneUnitService.findAll(resourceLimitDto);
     }
 
+    @Operation(summary = "通过id查询某一场景单元的详细信息")
+    @GetMapping("find-details/{id}")
+    private Restful<?> findById(@PathVariable("id") String id) {
+        return sceneUnitService.findById(id);
+    }
+
+    @Operation(summary = "编辑某一场景单元信息(场景单元名字和描述)")
+    @PutMapping("/edit")
+    private Restful<?> editSceneUnit(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
+        return sceneUnitService.editSceneUnit(id, name, description);
+    }
 }

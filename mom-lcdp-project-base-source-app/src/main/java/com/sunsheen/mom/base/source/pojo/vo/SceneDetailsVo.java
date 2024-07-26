@@ -63,4 +63,6 @@ public class SceneDetailsVo {
 	private Map<String, Object> preScene;
 
 	private SceneFlowMetadata bizFlow;
+
+	private String uploader;
 }

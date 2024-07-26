@@ -4,11 +4,13 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -47,6 +49,8 @@ public class SceneServiceImpl implements SceneService {
     private final ReferenceRepository referenceRepository;
 
     private final StorageStrategy storageStrategy;
+
+    private final IamService iamService;
 
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
@@ -87,6 +91,11 @@ public class SceneServiceImpl implements SceneService {
         }
         sceneDetailsVo.setObjectDataMetadata(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
                 Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
+        if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+            sceneDetailsVo.setUploader(BaseSourceConstants.DEFAULT_USER);
+        } else {
+            sceneDetailsVo.setUploader(iamService.getUserById(resource.getCreator()).getName());
+        }
 
         // 从文件中获取
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
@@ -96,13 +105,6 @@ public class SceneServiceImpl implements SceneService {
             sceneDetailsVo.setMainBizObject(source.getMainBizObject());
             sceneDetailsVo.setPreScene(source.getPreScene());
             sceneDetailsVo.setBizFlow(source.getBizFlow());
-
-
-            // test
-            BaseMetadata.Meta meta = JSON.parseObject(str, SceneMetadata.class).getMeta();
-            log.info("name: {}, descrip: {}", meta.getName(), meta.getDescribe());
-
-
         } catch (IOException e) {
             log.error(e.getMessage(), e);
 			throw new RuntimeException(e);
@@ -147,7 +149,7 @@ public class SceneServiceImpl implements SceneService {
         return Restful.builder().msg("修改成功！").build();
     }
 
-    private ObjectDataMetadata getObjectDataMetadata(List<Reference> references) {
+    protected static ObjectDataMetadata getObjectDataMetadata(List<Reference> references) {
         ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
         List<String> role = new ArrayList<>();
         List<String> data = new ArrayList<>();
