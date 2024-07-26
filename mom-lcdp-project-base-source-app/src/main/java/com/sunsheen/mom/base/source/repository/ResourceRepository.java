@@ -16,8 +16,6 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
     List<Resource> findAllByResourceType_codeAndCodeStartingWith(String typeCode, String domain);
 
-    List<Resource> findAllByResourceType_codeAndCodeStartingWithAndNameLike(String typeCode, String domain, String condition);
-
     List<Resource> findAllByResourceTypeIn(List<ResourceType> resourceTypes);
 
     List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name);

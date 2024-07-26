@@ -65,14 +65,9 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public Restful tree(List<String> skip, String condition) {
-        List<Resource> resources;
-        if (StrUtil.isNotBlank(condition)) {
-            resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWithAndNameLike(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW, "%" + condition + "%");
-        } else {
-            resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
-        }
+        List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
         List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
-            List<ResourceTreeVo> sub = treeSubResources(resource, skip);
+            List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition);
             ResourceTreeVo resourceTreeVo = transform(resource);
             resourceTreeVo.setCount(sub.size());
             resourceTreeVo.setChildren(sub);
@@ -247,7 +242,7 @@ public class DomainServiceImpl implements DomainService {
     }
 
 
-    private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip) {
+    private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip, String condition) {
         List<Reference> references = referenceRepository.findByParent(resource);
         return references.stream().flatMap(reference -> {
             Resource subResource = reference.getResource();
@@ -256,10 +251,13 @@ public class DomainServiceImpl implements DomainService {
                 return null;
             }
             if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {
-                return treeSubResources(subResource, skip).stream();
+                return treeSubResources(subResource, skip, condition).stream();
             } else {
                 ResourceTreeVo subResourceTreeVo = transform(subResource);
-                List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip);
+                List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip, condition);
+                if (CollUtil.isEmpty(subChildren) && !subResource.getName().contains(condition)) {
+                    return null;
+                }
                 subResourceTreeVo.setCount(subChildren.size());
                 subResourceTreeVo.setChildren(subChildren);
                 return Stream.of(subResourceTreeVo);
