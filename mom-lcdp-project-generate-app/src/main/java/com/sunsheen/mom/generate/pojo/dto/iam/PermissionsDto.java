@@ -2,6 +2,8 @@ package com.sunsheen.mom.generate.pojo.dto.iam;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class PermissionsDto {
 
@@ -37,5 +39,7 @@ public class PermissionsDto {
     private int sequence;
 
     private PermissionsDto parent;
+
+    private List<PermissionsDto> children;
 
 }

@@ -65,6 +65,21 @@ public class ProjectListVo {
     private String url;
 
     /**
+     * 项目指定的网关地址
+     */
+    private String gatewayUrl;
+
+    /**
+     * 项目指定的iam地址
+     */
+    private String iamUrl;
+
+    /**
+     * 项目后端地址
+     */
+    private String serviceUrl;
+
+    /**
      * 工程内的结构
      */
     private Set<TreeViewDto> structure;

@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.utils;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.constants.Constants;
@@ -13,10 +14,12 @@ import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -148,6 +151,34 @@ public class ProjectUtil {
     public static <T extends BaseProjectMetadata> void writeDotProject(String rootPath, T baseProject) {
         Path path = Paths.get(rootPath, baseProject.getProjectName(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT);
         FileUtil.writeString(baseProject, path);
+    }
+
+    /**
+     * 读取工程基础信息
+     *
+     * @param rootPath    根目录
+     * @param projectName 项目名
+     * @return
+     */
+    public static BaseProjectMetadata readDotProject(String rootPath, String projectName) {
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT);
+        return FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
+    }
+
+    /**
+     * 获取IAM的URI
+     *
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static URI findIamUri(GlobalProperties globalProperties, String rootPath, String projectName) {
+        BaseProjectMetadata baseProjectMetadata = readDotProject(rootPath, projectName);
+        String iamUl = baseProjectMetadata.getIamUrl();
+        if (StrUtil.isEmpty(iamUl)) {
+            iamUl = globalProperties.getIam().getUrl();
+        }
+        return URI.create(iamUl);
     }
 
     /**

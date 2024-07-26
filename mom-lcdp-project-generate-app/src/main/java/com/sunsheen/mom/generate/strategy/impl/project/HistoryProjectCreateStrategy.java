@@ -53,6 +53,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final ApplicationContext applicationContext;
 
+    private final GlobalProperties globalProperties;
+
     private final IamApi iamApi;
 
     private final String rootPath;
@@ -70,6 +72,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         this.jenkinsService = jenkinsService;
         this.iamApi = iamApi;
         this.notificationService = notificationService;
+        this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
@@ -114,7 +117,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
-        addIam(iamApi, projectName, projectCreateDto.getProjectAsName());
+        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();

@@ -7,6 +7,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -20,8 +21,12 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
 
     private final String rootPath;
 
-    private DescriptionProjectListStrategy(@Qualifier("root-path") String rootPath) {
+    private final GlobalProperties globalProperties;
+
+
+    private DescriptionProjectListStrategy(@Qualifier("root-path") String rootPath, GlobalProperties globalProperties) {
         this.rootPath = rootPath;
+        this.globalProperties = globalProperties;
     }
 
     @Override
@@ -40,6 +45,15 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                     (CollUtil.isEmpty(parents) || parents.contains(parent)) &&
                     (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
+                if (StrUtil.isEmpty(projectListVo.getGatewayUrl())) {
+                    projectListVo.setGatewayUrl(globalProperties.getGateway().getUrl());
+                }
+                if (StrUtil.isEmpty(projectListVo.getIamUrl())) {
+                    projectListVo.setIamUrl(globalProperties.getIam().getUrl());
+                }
+                if (StrUtil.isEmpty(projectListVo.getServiceUrl())) {
+                    projectListVo.setServiceUrl(globalProperties.getGateway().getUrl());
+                }
                 result.add(projectListVo);
             }
         }

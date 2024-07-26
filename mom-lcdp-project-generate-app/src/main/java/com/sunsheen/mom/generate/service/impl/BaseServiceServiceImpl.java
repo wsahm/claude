@@ -3,11 +3,13 @@
  */
 package com.sunsheen.mom.generate.service.impl;
 
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.BaseServiceApi;
-import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.BaseServiceService;
-import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -22,28 +24,23 @@ import java.util.Map;
 public class BaseServiceServiceImpl implements BaseServiceService {
     private final BaseServiceApi baseServiceApi;
 
-    private final ProjectService projectService;
+    private final String rootPath;
 
-    public BaseServiceServiceImpl(@Nullable BaseServiceApi baseServiceApi,
-                                  ProjectService projectService) {
+    public BaseServiceServiceImpl(@Nullable BaseServiceApi baseServiceApi, @Qualifier("root-path") String rootPath) {
         this.baseServiceApi = baseServiceApi;
-        this.projectService = projectService;
+        this.rootPath = rootPath;
     }
 
     @Override
     public Restful dataIds(String projectName, String prefix) {
-        Restful<WebConfigDto> webRestful = projectService.web(projectName);
-        if (!webRestful.isSuccess()) {
-            return webRestful;
-        }
-        WebConfigDto webConfigDto = webRestful.getData();
-        String serviceUrl = webConfigDto.getServiceUrl();
+        BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
+        String serviceUrl = baseProjectMetadata.getServiceUrl();
         if (!serviceUrl.endsWith("/")) {
             serviceUrl = serviceUrl.concat("/");
         }
         URI uri = URI.create(serviceUrl);
         String data = baseServiceApi.getDataIds(uri).getBody();
-        Map<String, Object> map = com.sunsheen.jfids.das.spring.common.utils.JSONUtil.toMap(data);
+        Map<String, Object> map = JSONUtil.toMap(data);
         return Restful.builder().data(map.get("dataIds")).build();
     }
 

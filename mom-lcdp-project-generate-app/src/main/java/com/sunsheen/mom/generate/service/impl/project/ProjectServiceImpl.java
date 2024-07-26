@@ -30,6 +30,7 @@ import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
@@ -60,6 +61,7 @@ import org.springframework.util.MultiValueMap;
 
 import java.io.File;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Paths;
 import java.util.*;
 
@@ -144,16 +146,26 @@ public class ProjectServiceImpl implements ProjectService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
         }
         File dotProjectFile = Paths.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
-        if (dotProjectFile.exists()) {
-            String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
-            ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents, ProjectBaseSourceMetadata.class);
-            originProjectBaseSourceMetadata.setUpdateTime(baseProjectMetadata.getUpdateTime());
-            originProjectBaseSourceMetadata.setDescription(baseProjectMetadata.getDescription());
-            originProjectBaseSourceMetadata.setProjectAsName(baseProjectMetadata.getProjectAsName());
-            originProjectBaseSourceMetadata.setIcon(baseProjectMetadata.getIcon());
-            originProjectBaseSourceMetadata.setParent(baseProjectMetadata.getParent());
-            originProjectBaseSourceMetadata.setUrl(baseProjectMetadata.getUrl());
-            ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata);
+        String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
+        ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents, ProjectBaseSourceMetadata.class);
+        originProjectBaseSourceMetadata.setUpdateTime(baseProjectMetadata.getUpdateTime());
+        originProjectBaseSourceMetadata.setDescription(baseProjectMetadata.getDescription());
+        originProjectBaseSourceMetadata.setProjectAsName(baseProjectMetadata.getProjectAsName());
+        originProjectBaseSourceMetadata.setIcon(baseProjectMetadata.getIcon());
+        originProjectBaseSourceMetadata.setParent(baseProjectMetadata.getParent());
+        originProjectBaseSourceMetadata.setUrl(baseProjectMetadata.getUrl());
+        originProjectBaseSourceMetadata.setGatewayUrl(baseProjectMetadata.getGatewayUrl());
+        originProjectBaseSourceMetadata.setServiceUrl(baseProjectMetadata.getServiceUrl());
+        String oldIamUrl = originProjectBaseSourceMetadata.getIamUrl();
+        String newIamUrl = baseProjectMetadata.getIamUrl();
+        originProjectBaseSourceMetadata.setIamUrl(baseProjectMetadata.getIamUrl());
+        ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata);
+        if (StrUtil.isEmpty(oldIamUrl)) {
+            oldIamUrl = globalProperties.getIam().getUrl();
+        }
+        if (!newIamUrl.equals(oldIamUrl)) {
+            //IAM地址变更后,需要同步历史权限数据
+            syncIam(projectName, oldIamUrl, newIamUrl);
         }
         return Restful.builder().msg("工程目录修改成功").build();
     }
@@ -215,6 +227,38 @@ public class ProjectServiceImpl implements ProjectService {
         addSrc(projectName);
         addPm(projectName);
         return Restful.builder().msg("工程出码成功").build();
+    }
+
+    private void syncIam(String projectName, String oldIamUrl, String newIamUrl) {
+        URI oldlUri = URI.create(oldIamUrl);
+        URI newUri = URI.create(newIamUrl);
+
+        //先判断新的iam中是否有这个权限类型,有的话就删除
+        DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(newUri, projectName).getBody();
+        if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+            iamApi.delTypeByCode(newUri, projectName);
+        }
+
+        IamTypeDto oldIamTypeDto = iamApi.findTypeByCode(oldlUri, projectName).getBody().getData();
+        List<PermissionsDto> permissionsDtos = iamApi.findPermissionByType(oldlUri, oldIamTypeDto.getId()).getBody().getData();
+        //拿到最新的权限类型
+        IamTypeDto newIamType = iamApi.addType(newUri, oldIamTypeDto).getBody().getData();
+        //将全选数据加入到新的数据库中
+        addPermissions(newUri, newIamType, null, permissionsDtos);
+    }
+
+    private void addPermissions(URI newUri, IamTypeDto newIamType, PermissionsDto parent, List<PermissionsDto> permissionsDtos) {
+        if (ObjectUtil.isNotEmpty(parent)) {
+            parent.setChildren(null);
+        }
+        for (PermissionsDto permissionsDto : permissionsDtos) {
+            permissionsDto.setParent(parent);
+            permissionsDto.setType(newIamType);
+            iamApi.addPermissions(newUri, permissionsDto);
+            if (CollUtil.isNotEmpty(permissionsDto.getChildren())) {
+                addPermissions(newUri, newIamType, permissionsDto, permissionsDto.getChildren());
+            }
+        }
     }
 
     /**
@@ -413,8 +457,8 @@ public class ProjectServiceImpl implements ProjectService {
                 continue;
             } else if (value.equals("ip.js")) {
                 String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-                WebConfigDto webConfigDto = web(projectName).getData();
-                content = content.replace("${gateway.das.sunsheen.cn}", webConfigDto.getServiceUrl());
+                BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
+                content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getServiceUrl());
                 FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
                 continue;
             }
@@ -490,15 +534,16 @@ public class ProjectServiceImpl implements ProjectService {
         File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
         String nowDateProjectName = projectName + "_" + DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
         File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         if (project.exists()) {
             //做逻辑删除,执行挪移操作.
             FileUtil.move(project, recycleBin, true);
             logger.info("工作空间[" + projectName + "]删除成功!");
         }
-        ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(projectName);
+        ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
         DasResponse dasResponse = dasResponseResponseEntity.getBody();
         if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-            iamApi.delTypeByCode(projectName);
+            iamApi.delTypeByCode(iamUri, projectName);
             logger.info("权限类型[" + projectName + "]删除成功!");
         }
         if (ObjectUtil.isNotEmpty(jenkinsService)) {
@@ -533,9 +578,6 @@ public class ProjectServiceImpl implements ProjectService {
         WebConfigDto webConfigDto = FileUtil.readJsonToBean(file, WebConfigDto.class);
         if (webConfigDto == null) {
             webConfigDto = new WebConfigDto();
-            webConfigDto.setGatewayUrl(gatewayUrl);
-            webConfigDto.setIamUrl(gatewayUrl);
-            webConfigDto.setServiceUrl(gatewayUrl);
             webConfigDto.setDisplay(DisplayEnums.SINGLE.getValue());
             webConfigDto.setLogin(ProjectConstants.LOGIN_JSON);
             FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);
