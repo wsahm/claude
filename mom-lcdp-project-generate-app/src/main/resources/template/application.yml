@@ -16,25 +16,6 @@ application:
     code: ${project-name}
     name: ${project-as-name}
   registry:
-    address: 172.18.130.105:9998
-    web-address: 172.18.130.105:8999
+    address: 172.18.130.105:8999
     client:
       enabled: true
-dubbo:
-  application:
-    name: ${project-as-name}
-    serialize-check-status: DISABLE
-    check-serializable: false
-    qos-enable: false
-    least-reconnect-duration: 5*1000
-  hessian:
-    allowNonSerializable: true
-  protocol:
-    name: dubbo
-    port: -1
-  provider:
-    dispatcher: custom
-  registry:
-    address: "N/A"
-  use-as-config-center: false
-  use-as-metadata-report: false

@@ -4,19 +4,19 @@ server:
     context-path: /das-portal
 #应用相关配置
 application:
+  server:
+    address: 192.168.5.28
   profile:
     code: DAS-NAVIGATION-APP
     name: 统一门户应用
   registry:
-    address: gateway.das.sunsheen.cn
+    address: 172.18.194.121:9999
     client:
       enabled: true
 #fegin客户端配置
 mom:
   navigation:
-    menu-list: mom_menu
+    menu-list: registry_menu
   das-iam:
-    url: http://172.18.194.121:10000/das-iam
-  #    url: http://gateway.das.sunsheen.cn/das-iam
-  project-manager:
-    url: http://gateway.das.sunsheen.cn/project-manager
+    #    url: http://172.18.194.121:8686/das-iam
+    url: http://127.0.0.1:8686/das-iam
