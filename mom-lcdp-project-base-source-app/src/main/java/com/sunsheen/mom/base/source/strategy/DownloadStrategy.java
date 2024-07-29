@@ -44,10 +44,11 @@ public interface DownloadStrategy {
 
     default void cleanTmp(String tempPath) {
         File tmp = Paths.get(tempPath).toFile();
-        ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
-        scheduledExecutorService.schedule((() -> {
-            FileUtil.clean(tmp);
-        }), 60, TimeUnit.SECONDS);
+        try (ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor()) {
+            scheduledExecutorService.schedule((() -> {
+                FileUtil.clean(tmp);
+            }), 60, TimeUnit.SECONDS);
+        }
     }
 
 

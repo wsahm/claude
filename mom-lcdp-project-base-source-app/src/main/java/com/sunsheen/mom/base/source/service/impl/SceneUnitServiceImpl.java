@@ -1,18 +1,19 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.dto.download.FileTaskDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
-import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
-import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
+import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.TmpUtil;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
@@ -34,10 +35,9 @@ import org.springframework.stereotype.Service;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
 
 import static com.sunsheen.mom.base.source.service.impl.SceneServiceImpl.getObjectDataMetadata;
 
@@ -53,6 +53,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     private final StorageStrategy storageStrategy;
 
     private final IamService iamService;
+
+    private final BaseSourceProperties baseSourceProperties;
 
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
@@ -79,10 +81,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     }
 
 	@Override
-	public Restful<?> findById(String id) {
+	public Restful<SceneUnitDetailsVo> findById(String id) {
         Optional<Resource> optional = resourceRepository.findById(id);
         if (optional.isEmpty()) {
-            return Restful.builder().msg("没有该场景单元！").build();
+            return Restful.<SceneUnitDetailsVo>builder().msg("没有该场景单元！").build();
         }
         Resource resource = optional.get();
         SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
@@ -106,7 +108,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             throw new RuntimeException(e);
         }
 
-        return Restful.builder().data(sceneUnitDetailsVo).msg("获取成功！").build();
+        return Restful.<SceneUnitDetailsVo>builder().data(sceneUnitDetailsVo).msg("获取成功！").build();
 	}
 
     @Override
@@ -121,7 +123,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         resourceRepository.save(resource);
 
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-        try {
+        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
             String str = FileUtils.readFileToString(file, "UTF-8");
             SceneMetadata sceneMetadata = JSON.parseObject(str, SceneMetadata.class);
             BaseMetadata.Meta meta = sceneMetadata.getMeta();
@@ -133,14 +135,39 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             // 创建文件
             file.createNewFile();
             // 写入文件
-            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
             write.write(JSON.toJSONString(sceneMetadata));
             write.flush();
-            write.close();
         } catch (IOException e) {
             log.error(e.getMessage(), e);
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
+    }
+
+    @Override
+    public Restful<FileTaskDto> zipHpk(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.<FileTaskDto>builder().msg("没有该场景单元！").build();
+        }
+        Resource resource = optional.get();
+        Random random = new Random();
+        String randomPath = "tmp" + random.nextInt();
+        String rootPath = baseSourceProperties.getStoragePath();
+
+        String projectName = resource.getCode();
+
+        List<Resource> data = new ArrayList<>(referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList());
+
+        Path tmpDir = Paths.get(rootPath, randomPath, projectName);
+        Resource domainResource = referenceRepository.findByResource(referenceRepository.findByResource(resource).get(0).getParent()).get(0).getParent();
+
+        data.add(domainResource);
+        data.add(resource);
+
+        TmpUtil.copyObjectToTmp(rootPath, projectName, data, randomPath);
+        File zipFile = ZipUtil.zip(tmpDir.toFile());
+
+        return Restful.<FileTaskDto>builder().msg("文件获取成功!").data(new FileTaskDto(zipFile, rootPath + File.separator + randomPath, resource.getCode() + ".hpk")).build();
     }
 }

@@ -1,6 +1,5 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneService;
@@ -26,7 +25,7 @@ public class SceneController {
 
     @Operation(summary = "通过id查询某一场景的详细信息")
     @GetMapping("find-details/{id}")
-    private Restful<?> findById(@PathVariable("id") String id) {
+    private Restful<SceneDetailsVo> findById(@PathVariable("id") String id) {
         return sceneService.findById(id);
     }
 

@@ -7,7 +7,6 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
-import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
@@ -25,6 +24,7 @@ import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -77,10 +77,10 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
-    public Restful<?> findById(String id) {
+    public Restful<SceneDetailsVo> findById(String id) {
         Optional<Resource> optional = resourceRepository.findById(id);
         if (optional.isEmpty()) {
-            return Restful.builder().msg("没有该场景！").build();
+            return Restful.<SceneDetailsVo>builder().msg("没有该场景！").build();
         }
         Resource resource = optional.get();
         SceneDetailsVo sceneDetailsVo = BeanUtil.copyProperties(resource, SceneDetailsVo.class);
@@ -110,7 +110,7 @@ public class SceneServiceImpl implements SceneService {
 			throw new RuntimeException(e);
 
 		}
-		return Restful.builder().data(sceneDetailsVo).msg("获取成功！").build();
+		return Restful.<SceneDetailsVo>builder().data(sceneDetailsVo).msg("获取成功！").build();
     }
 
     @Override
@@ -125,7 +125,7 @@ public class SceneServiceImpl implements SceneService {
         resourceRepository.save(resource);
 
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-        try {
+        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
             String str = FileUtils.readFileToString(file, "UTF-8");
             SceneMetadata sceneMetadata = JSON.parseObject(str, SceneMetadata.class);
             BaseMetadata.Meta meta = sceneMetadata.getMeta();
@@ -137,11 +137,8 @@ public class SceneServiceImpl implements SceneService {
             // 创建文件
             file.createNewFile();
             // 写入文件
-            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
             write.write(JSON.toJSONString(sceneMetadata));
             write.flush();
-            write.close();
-
         } catch (IOException e) {
             log.error(e.getMessage(), e);
             throw new RuntimeException(e);
