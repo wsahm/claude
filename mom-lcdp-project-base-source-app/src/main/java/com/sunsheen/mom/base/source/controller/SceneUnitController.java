@@ -2,7 +2,7 @@ package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.download.FileTaskDto;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
-import com.sunsheen.mom.base.source.utils.TmpUtil;
+import com.sunsheen.mom.base.source.task.FileClearTask;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -64,7 +64,7 @@ public class SceneUnitController {
         } catch (IOException e) {
             log.error(e.getMessage(), e);
         } finally {
-            TmpUtil.cleanTmp(restful.getData().getPath());
+            FileClearTask.path.push(restful.getData().getPath());
         }
         return ResponseEntity.status(500).body(null);
     }
