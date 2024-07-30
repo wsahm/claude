@@ -1,14 +1,25 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ObjectDataService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,14 +27,24 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ObjectDataServiceImpl implements ObjectDataService {
 
     private final ResourceRepository resourceRepository;
+
+    private final ReferenceRepository referenceRepository;
+
+    private final StorageStrategy storageStrategy;
+
+    private final IamService iamService;
 
     @Override
     public Restful find(ResourceLimitDto resourceLimitDto) {
@@ -49,4 +70,108 @@ public class ObjectDataServiceImpl implements ObjectDataService {
         Page<Resource> resources = resourceRepository.findAll(specification, pageable);
         return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
     }
+
+    @Override
+    public Restful<ObjectDataVo> findObjectById(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.<ObjectDataVo>builder().msg("没有该对象！").build();
+        }
+        Resource resource = optional.get();
+        ObjectDataVo objectDataVo = BeanUtil.copyProperties(resource, ObjectDataVo.class);
+
+        if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+            objectDataVo.setUploader(BaseSourceConstants.DEFAULT_USER);
+        } else {
+            objectDataVo.setUploader(iamService.getUserById(resource.getCreator()).getName());
+        }
+
+        return Restful.<ObjectDataVo>builder().data(objectDataVo).msg("获取成功！").build();
+    }
+
+
+    @Override
+    public Restful<ObjectDataVo> findServiceById(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.<ObjectDataVo>builder().msg("没有该服务！").build();
+        }
+        Resource resource = optional.get();
+        ObjectDataVo objectDataVo = BeanUtil.copyProperties(resource, ObjectDataVo.class);
+
+        if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+            objectDataVo.setUploader(BaseSourceConstants.DEFAULT_USER);
+        } else {
+            objectDataVo.setUploader(iamService.getUserById(resource.getCreator()).getName());
+        }
+
+        return Restful.<ObjectDataVo>builder().data(objectDataVo).msg("获取成功！").build();
+    }
+
+    @Override
+    public Restful<?> editObject(String id, String name, String description) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.builder().msg("没有该对象！").build();
+        }
+        Resource resource = optional.get();
+        resource.setName(Optional.ofNullable(name).orElse(resource.getName()));
+        resource.setDescription(Optional.ofNullable(description).orElse(resource.getDescription()));
+        resourceRepository.save(resource);
+
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            DataMetadata dataMetadata = JSON.parseObject(str, DataMetadata.class);
+            BaseMetadata.Meta meta = dataMetadata.getMeta();
+            meta.setName(Optional.ofNullable(name).orElse(meta.getName()));
+            meta.setDescribe(Optional.ofNullable(description).orElse(meta.getDescribe()));
+            if (file.exists()) {
+                file.delete();
+            }
+            // 创建文件
+            file.createNewFile();
+            // 写入文件
+            write.write(JSON.toJSONString(dataMetadata));
+            write.flush();
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+            throw new RuntimeException(e);
+        }
+        return Restful.builder().msg("修改成功！").build();
+    }
+
+    @Override
+    public Restful<?> editService(String id, String name, String description) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.builder().msg("没有该服务！").build();
+        }
+        Resource resource = optional.get();
+        resource.setName(Optional.ofNullable(name).orElse(resource.getName()));
+        resource.setDescription(Optional.ofNullable(description).orElse(resource.getDescription()));
+        resourceRepository.save(resource);
+
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            DataMetadata dataMetadata = JSON.parseObject(str, DataMetadata.class);
+            BaseMetadata.Meta meta = dataMetadata.getMeta();
+            meta.setName(Optional.ofNullable(name).orElse(meta.getName()));
+            meta.setDescribe(Optional.ofNullable(description).orElse(meta.getDescribe()));
+            if (file.exists()) {
+                file.delete();
+            }
+            // 创建文件
+            file.createNewFile();
+            // 写入文件
+            write.write(JSON.toJSONString(dataMetadata));
+            write.flush();
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+            throw new RuntimeException(e);
+        }
+        return Restful.builder().msg("修改成功！").build();
+    }
+
 }

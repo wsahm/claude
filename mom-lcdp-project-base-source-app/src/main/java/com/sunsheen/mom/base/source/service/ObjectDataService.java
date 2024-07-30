@@ -1,9 +1,18 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.Restful;
 
 public interface ObjectDataService {
 
     Restful find(ResourceLimitDto resourceLimitDto);
+
+	Restful<ObjectDataVo> findObjectById(String id);
+
+	Restful<?> editObject(String id, String name, String description);
+
+	Restful<ObjectDataVo> findServiceById(String id);
+
+	Restful<?> editService(String id, String name, String description);
 }

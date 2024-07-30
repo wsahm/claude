@@ -1,16 +1,18 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.ObjectDataService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+
 
 @Tag(name = "对象数据管理")
+@Slf4j
 @RestController
 @RequestMapping("object-data")
 @RequiredArgsConstructor
@@ -23,4 +25,29 @@ public class ObjectDataController {
     public Restful find(ResourceLimitDto resourceLimitDto) {
         return objectDataService.find(resourceLimitDto);
     }
+
+    @Operation(summary = "通过id查询某一对象的详细信息")
+    @GetMapping("find-details/object/{id}")
+    private Restful<ObjectDataVo> findObjectById(@PathVariable("id") String id) {
+        return objectDataService.findObjectById(id);
+    }
+
+    @Operation(summary = "通过id查询某一服务的详细信息")
+    @GetMapping("find-details/service/{id}")
+    private Restful<ObjectDataVo> findServiceById(@PathVariable("id") String id) {
+        return objectDataService.findServiceById(id);
+    }
+
+    @Operation(summary = "编辑某一对象信息")
+    @PutMapping("/edit/object")
+    private Restful<?> editObject(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
+        return objectDataService.editObject(id, name, description);
+    }
+
+    @Operation(summary = "编辑某一对象信息")
+    @PutMapping("/edit/service")
+    private Restful<?> editService(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
+        return objectDataService.editService(id, name, description);
+    }
+
 }

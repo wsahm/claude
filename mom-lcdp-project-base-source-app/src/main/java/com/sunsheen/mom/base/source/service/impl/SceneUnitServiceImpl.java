@@ -1,19 +1,15 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.base.source.pojo.dto.download.FileTaskDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
-import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
-import com.sunsheen.mom.base.source.utils.TmpUtil;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
@@ -35,8 +31,6 @@ import org.springframework.stereotype.Service;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 
 import static com.sunsheen.mom.base.source.service.impl.SceneServiceImpl.getObjectDataMetadata;
@@ -53,8 +47,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     private final StorageStrategy storageStrategy;
 
     private final IamService iamService;
-
-    private final BaseSourceProperties baseSourceProperties;
 
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
@@ -88,7 +80,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         }
         Resource resource = optional.get();
         SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
-        sceneUnitDetailsVo.setPages(referenceRepository.findByParent(resource).stream().map(Reference::getResource).filter(r -> "page".equals(r.getBucket())).toList());
+        sceneUnitDetailsVo.setPages(referenceRepository.findByParent(resource).stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.page.name().equals(r.getBucket())).toList());
 
         sceneUnitDetailsVo.setObjectDataMetadata(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
                 Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
@@ -144,30 +136,4 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         return Restful.builder().msg("修改成功！").build();
     }
 
-    @Override
-    public Restful<FileTaskDto> zipHpk(String id) {
-        Optional<Resource> optional = resourceRepository.findById(id);
-        if (optional.isEmpty()) {
-            return Restful.<FileTaskDto>builder().msg("没有该场景单元！").build();
-        }
-        Resource resource = optional.get();
-        Random random = new Random();
-        String randomPath = "tmp" + random.nextInt();
-        String rootPath = baseSourceProperties.getStoragePath();
-
-        String projectName = resource.getCode();
-
-        List<Resource> data = new ArrayList<>(referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList());
-
-        Path tmpDir = Paths.get(rootPath, randomPath, projectName);
-        Resource domainResource = referenceRepository.findByResource(referenceRepository.findByResource(resource).get(0).getParent()).get(0).getParent();
-
-        data.add(domainResource);
-        data.add(resource);
-
-        TmpUtil.copyObjectToTmp(rootPath, projectName, data, randomPath);
-        File zipFile = ZipUtil.zip(tmpDir.toFile());
-
-        return Restful.<FileTaskDto>builder().msg("文件获取成功!").data(new FileTaskDto(zipFile, rootPath + File.separator + randomPath, resource.getCode() + ".hpk")).build();
-    }
 }
