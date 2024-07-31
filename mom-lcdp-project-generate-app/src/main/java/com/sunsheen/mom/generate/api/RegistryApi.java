@@ -64,7 +64,8 @@ public interface RegistryApi {
      * @return
      */
     @GetMapping(value = "/das-registry/resource/application/all")
-    ResponseEntity<ResultDto> getMomApp(@RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
+    ResponseEntity<ResultDto> getMomApp(@RequestParam(value = "page") Integer page, @RequestParam(value = "limit") Integer limit,
+                                        @RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
 
     /**
      * 删除部署包

@@ -127,7 +127,7 @@ public class VcsTagServiceImpl implements VcsTagService {
     @Override
     public Restful getDeployPackage(String projectName) {
         String typeId = jenkinsProperties.getParams().getAppTypeId();
-        ResultDto result = registryApi.getMomApp(projectName, typeId).getBody();
+        ResultDto result = registryApi.getMomApp(1, 1000, projectName, typeId).getBody();
         List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
         List<Map<String, Object>> resultData = new ArrayList<>();
         for (Map<String, Object> data : dataList) {
