@@ -6,7 +6,7 @@
 
     <groupId>com.sunsheen.mom</groupId>
     <artifactId>mom-lcdp-project-management</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>0.11</version>
     <packaging>pom</packaging>
     <modules>
         <module>mom-lcdp-project-common</module>
@@ -168,4 +168,12 @@
             </plugins>
         </pluginManagement>
     </build>
+
+    <distributionManagement>
+        <repository>
+            <id>hearken-releases</id>
+            <url>http://maven.hearker.com/repository/maven-releases/</url>
+        </repository>
+    </distributionManagement>
+
 </project>
