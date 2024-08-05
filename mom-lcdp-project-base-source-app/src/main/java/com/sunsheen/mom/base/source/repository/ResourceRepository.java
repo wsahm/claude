@@ -14,6 +14,8 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
     int countByResourceType_Code(String name);
 
+    List<Resource> findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(String typeCode, String domain, String id);
+
     List<Resource> findAllByResourceType_codeAndCodeStartingWith(String typeCode, String domain);
 
     List<Resource> findAllByResourceTypeIn(List<ResourceType> resourceTypes);

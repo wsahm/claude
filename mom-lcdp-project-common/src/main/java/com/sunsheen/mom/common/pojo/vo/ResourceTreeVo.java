@@ -19,7 +19,9 @@ public class ResourceTreeVo {
 
     private int count;
 
-    private String industry;
+    private String industryId;
+
+    private String industryName;
 
     private List<ResourceTreeVo> children;
 

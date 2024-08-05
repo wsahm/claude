@@ -17,6 +17,7 @@ import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.task.FileClearTask;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
@@ -74,7 +75,7 @@ public class SceneDownloadStrategy implements DownloadStrategy {
         DownloadVo downloadVo = new DownloadVo();
         downloadVo.setFileName(file.getName());
         downloadVo.setFile(file);
-        cleanTmp(baseSourceProperties.getTmpPath());
+        FileClearTask.path.push(baseSourceProperties.getTmpPath());
         return downloadVo;
     }
 

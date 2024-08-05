@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.common.pojo.Restful;
 
@@ -19,5 +20,7 @@ public interface DomainService {
 
     Restful delete(String id);
 
-    Restful treeIndustry(List<String> skip, String condition);
+    Restful treeIndustry(List<String> skip, String condition, String id);
+
+    Restful<List<Industry>> getType();
 }

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.service.DomainService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -22,18 +23,24 @@ public class DomainController {
         return domainService.count(skip);
     }
 
-    @Operation(summary = "以域为根节点,构造其下所有节点的树形结构")
+    @Operation(summary = "以域为根节点,构造其下所有节点的树形结构，查询标准部分")
     @GetMapping("tree")
     public Restful tree(@RequestParam(value = "skip", required = false) List<String> skip, @RequestParam(value = "condition", required = false) String condition) {
-        if (null == condition) condition = "";
+        if (null == condition) {condition = "";}
         return domainService.tree(skip, condition);
     }
 
     @Operation(summary = "以域为根节点,构造其下所有节点的树形结构，最外层使用行业分类")
     @GetMapping("tree-industry")
-    public Restful treeIndustry(@RequestParam(value = "skip", required = false) List<String> skip, @RequestParam(value = "condition", required = false) String condition) {
+    public Restful treeIndustry(@RequestParam(value = "skip", required = false) List<String> skip, @RequestParam(value = "condition", required = false) String condition, @RequestParam("id") String id) {
         if (null == condition) condition = "";
-        return domainService.treeIndustry(skip, condition);
+        return domainService.treeIndustry(skip, condition, id);
+    }
+
+    @Operation(summary = "获取除了标准的类型")
+    @GetMapping("/domain-type-tree")
+    public Restful<List<Industry>> getType() {
+        return domainService.getType();
     }
 
     @Operation(summary = "创建业务域")

@@ -44,6 +44,14 @@ public class ResourceController {
         return resourceService.delete(id);
     }
 
+    @Security
+    @Operation(summary = "批量删除资源")
+    @DeleteMapping("delete-list")
+    public Restful<?> deleteList(@RequestBody List<String> list) {
+        list.forEach(resourceService::delete);
+        return Restful.builder().msg("删除成功").build();
+    }
+
     @Operation(summary = "下载")
     @GetMapping("download/{id}")
     public ResponseEntity download(@PathVariable("id") String id) {

@@ -2,10 +2,16 @@ package com.sunsheen.mom.base.source.pojo.vo;
 
 import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @author wanfulin
@@ -53,8 +59,10 @@ public class ObjectDataVo {
 
 	private String belong;
 
-	private ObjectDataMetadata objectDataMetadata;
-
 	private String uploader;
+
+	private ObjectData objectData;
+
+	private String bind;
 
 }

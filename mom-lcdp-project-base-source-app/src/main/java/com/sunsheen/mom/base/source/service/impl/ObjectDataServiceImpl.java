@@ -14,8 +14,10 @@ import com.sunsheen.mom.base.source.service.ObjectDataService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -105,6 +107,15 @@ public class ObjectDataServiceImpl implements ObjectDataService {
             objectDataVo.setUploader(iamService.getUserById(resource.getCreator()).getName());
         }
 
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        try {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            ServiceMetadata.Source source = JSON.parseObject(str, ServiceMetadata.class).getSource();
+            objectDataVo.setBind(source.getBind());
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+            throw new RuntimeException(e);
+        }
         return Restful.<ObjectDataVo>builder().data(objectDataVo).msg("获取成功！").build();
     }
 
@@ -120,7 +131,7 @@ public class ObjectDataServiceImpl implements ObjectDataService {
         resourceRepository.save(resource);
 
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+        try {
             String str = FileUtils.readFileToString(file, "UTF-8");
             DataMetadata dataMetadata = JSON.parseObject(str, DataMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
@@ -132,6 +143,7 @@ public class ObjectDataServiceImpl implements ObjectDataService {
             // 创建文件
             file.createNewFile();
             // 写入文件
+            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
             write.write(JSON.toJSONString(dataMetadata));
             write.flush();
         } catch (IOException e) {
@@ -153,7 +165,7 @@ public class ObjectDataServiceImpl implements ObjectDataService {
         resourceRepository.save(resource);
 
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+        try {
             String str = FileUtils.readFileToString(file, "UTF-8");
             DataMetadata dataMetadata = JSON.parseObject(str, DataMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
@@ -165,6 +177,7 @@ public class ObjectDataServiceImpl implements ObjectDataService {
             // 创建文件
             file.createNewFile();
             // 写入文件
+            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
             write.write(JSON.toJSONString(dataMetadata));
             write.flush();
         } catch (IOException e) {
