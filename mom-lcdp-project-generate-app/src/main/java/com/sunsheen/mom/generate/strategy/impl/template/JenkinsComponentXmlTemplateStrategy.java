@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
  * Jenkins.xml模板文件处理
  */
 @Service(ProjectConstants.JENKINS_COMPONENT_XML)
-public class JenkinsDeployXmlTemplateStrategy implements TemplateStrategy {
+public class JenkinsComponentXmlTemplateStrategy implements TemplateStrategy {
 
     private final GlobalProperties globalProperties;
 
@@ -22,7 +22,7 @@ public class JenkinsDeployXmlTemplateStrategy implements TemplateStrategy {
 
     private final Environment environment;
 
-    public JenkinsDeployXmlTemplateStrategy(GlobalProperties globalProperties,
+    public JenkinsComponentXmlTemplateStrategy(GlobalProperties globalProperties,
                                             @Nullable JenkinsProperties jenkinsProperties,
                                             Environment environment) {
         this.globalProperties = globalProperties;

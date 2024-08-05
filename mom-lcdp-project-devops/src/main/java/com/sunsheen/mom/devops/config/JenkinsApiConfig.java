@@ -1,13 +1,18 @@
 package com.sunsheen.mom.devops.config;
 
-import com.sunsheen.mom.devops.properties.JenkinsProperties;
-import feign.*;
-import feign.auth.BasicAuthRequestInterceptor;
-import feign.codec.ErrorDecoder;
+import java.io.IOException;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.io.IOException;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
+
+import feign.Client;
+import feign.Feign;
+import feign.Logger;
+import feign.Request;
+import feign.Response;
+import feign.auth.BasicAuthRequestInterceptor;
 
 @Configuration
 public class JenkinsApiConfig {

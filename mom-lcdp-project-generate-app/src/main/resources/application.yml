@@ -1,7 +1,7 @@
 server:
   port: 8081
   servlet:
-    context-path: /project-manager1
+    context-path: /project-manager
 # 应用名称
 spring:
   servlet:
@@ -11,18 +11,18 @@ spring:
   application:
     name: 工程管理服务
   rabbitmq:
-    host: 172.18.130.106
+    host: 127.0.0.1
     port: 5672
     username: das
     password: 123456
     virtualHost: /
 application:
   registry:
-    address: 172.18.130.105:8999
+    address: 127.0.0.1:9999
     client:
       enabled: true
 mom:
-  base-path: /Users/wu_tengda/work
+  base-path: /home/mom/work
   example:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000
@@ -51,13 +51,13 @@ mom:
       maven-repository-url: http://maven.hearker.com/repository/maven-releases/
       maven-repository-id: deploy
       git-credentials-id: ${mom.vcs.gogs.username}
-      registry-url: ${application.registry.web-address}
+      registry-url: ${application.registry.address}
       jdk: jdk21
   gateway:
     url: http://gateway.das.sunsheen.cn
   base-source:
     #远程资源库地址
-    url: http://127.0.0.1:18080/base-source2
+    url:  ${mom.gateway.url}/base-source
     #本地仓库地址
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   iam:
