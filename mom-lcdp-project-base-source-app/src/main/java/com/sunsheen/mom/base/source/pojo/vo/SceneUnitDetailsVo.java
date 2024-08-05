@@ -57,11 +57,11 @@ public class SceneUnitDetailsVo {
 
 	private String belong;
 
-	private ObjectDataMetadata objectDataMetadata;
-
 	private Map<String, Object> mainBizObject;
 
 	private String uploader;
 
 	private List<Resource> pages;
+
+	private ObjectData objectData;
 }

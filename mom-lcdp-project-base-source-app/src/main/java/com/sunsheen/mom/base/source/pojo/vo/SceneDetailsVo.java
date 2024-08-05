@@ -56,7 +56,7 @@ public class SceneDetailsVo {
 
 	private String belong;
 
-	private ObjectDataMetadata objectDataMetadata;
+	private ObjectData objectData;
 
 	private Map<String, Object> mainBizObject;
 

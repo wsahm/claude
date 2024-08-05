@@ -6,6 +6,7 @@ import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
@@ -13,7 +14,9 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DomainReferenceVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
+import com.sunsheen.mom.base.source.repository.IndustryRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
@@ -23,7 +26,6 @@ import com.sunsheen.mom.base.source.utils.TokenUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.common.utils.FileUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +48,9 @@ public class DomainServiceImpl implements DomainService {
 
     public final StorageStrategy storageStrategy;
 
-    private final String DEFAULT_INDUSTRY = "标准化-ISO";
+    private final IndustryRepository industryRepository;
+
+    private final Industry DEFAULT_INDUSTRY = new Industry("1", "标准化-ISO");
 
     @Override
     public Restful count(List<String> skip) {
@@ -67,12 +71,12 @@ public class DomainServiceImpl implements DomainService {
     public Restful tree(List<String> skip, String condition) {
         List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
         List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
-            List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition);
+            List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition, null);
             ResourceTreeVo resourceTreeVo = transform(resource);
             resourceTreeVo.setCount(sub.size());
             resourceTreeVo.setChildren(sub);
             return resourceTreeVo;
-        }).toList();
+        }).filter(i -> "1".equals(i.getIndustry().getId())).toList();
         return Restful.builder().data(resourceTreeVos).build();
     }
 
@@ -128,11 +132,23 @@ public class DomainServiceImpl implements DomainService {
     }
 
 	@Override
-	public Restful treeIndustry(List<String> skip, String condition) {
-        List<ResourceTreeVo> resourceTreeVos = (List<ResourceTreeVo>)tree(skip, condition).getData();
-        Map<String, List<ResourceTreeVo>> result = resourceTreeVos.stream().collect(Collectors.groupingBy(ResourceTreeVo::getIndustry));
-        return Restful.builder().data(result).build();
+	public Restful treeIndustry(List<String> skip, String condition, String id) {
+        List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW, id);
+        List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
+            List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition, id);
+            ResourceTreeVo resourceTreeVo = transform(resource);
+            resourceTreeVo.setCount(sub.size());
+            resourceTreeVo.setChildren(sub);
+            return resourceTreeVo;
+        }).toList();
+        return Restful.builder().data(resourceTreeVos).build();
     }
+
+    @Override
+    public Restful<List<Industry>> getType() {
+        return Restful.<List<Industry>>builder().data(industryRepository.findAll().stream().filter(i -> !"1".equals(i.getId())).toList()).build();
+    }
+
     private List<DomainReferenceVo> findBelongReference(Resource resource) {
         List<Reference> references = referenceRepository.findByParent(resource);
         return references.stream().map(Reference::getResource).map(child -> {
@@ -242,8 +258,11 @@ public class DomainServiceImpl implements DomainService {
     }
 
 
-    private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip, String condition) {
+    private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip, String condition, String id) {
         List<Reference> references = referenceRepository.findByParent(resource);
+        if (null != id) {
+            references = references.stream().filter(r -> id.equals(r.getResource().getIndustry().getId())).toList();
+        }
         return references.stream().flatMap(reference -> {
             Resource subResource = reference.getResource();
             String typeCode = subResource.getResourceType().getCode();
@@ -251,10 +270,10 @@ public class DomainServiceImpl implements DomainService {
                 return null;
             }
             if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {
-                return treeSubResources(subResource, skip, condition).stream();
+                return treeSubResources(subResource, skip, condition, id).stream();
             } else {
                 ResourceTreeVo subResourceTreeVo = transform(subResource);
-                List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip, condition);
+                List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip, condition, id);
                 if (CollUtil.isEmpty(subChildren) && !subResource.getName().contains(condition)) {
                     return null;
                 }
@@ -272,10 +291,11 @@ public class DomainServiceImpl implements DomainService {
         subResourceTreeVo.setName(resource.getName());
         subResourceTreeVo.setVersion(resource.getVersion());
         subResourceTreeVo.setType(BeanUtil.copyProperties(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
-        if (null == resource.getIndustry()) {
+        Industry industry = resource.getIndustry();
+        if (null == industry) {
             subResourceTreeVo.setIndustry(DEFAULT_INDUSTRY);
         } else {
-            subResourceTreeVo.setIndustry(resource.getIndustry().getIndustryName());
+            subResourceTreeVo.setIndustry(new Industry(industry.getId(), industry.getIndustryName()));
         }
         return subResourceTreeVo;
     }

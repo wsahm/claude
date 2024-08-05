@@ -7,6 +7,8 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ObjectData;
+import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
@@ -19,7 +21,11 @@ import com.sunsheen.mom.base.source.service.SceneService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -89,7 +95,7 @@ public class SceneServiceImpl implements SceneService {
         if (CollUtil.isNotEmpty(parents)) {
             sceneDetailsVo.setBelong(parents.get(0).getResource().getName());
         }
-        sceneDetailsVo.setObjectDataMetadata(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
+        sceneDetailsVo.setObjectData(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
                 Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
         if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
             sceneDetailsVo.setUploader(BaseSourceConstants.DEFAULT_USER);
@@ -125,7 +131,7 @@ public class SceneServiceImpl implements SceneService {
         resourceRepository.save(resource);
 
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+        try {
             String str = FileUtils.readFileToString(file, "UTF-8");
             SceneMetadata sceneMetadata = JSON.parseObject(str, SceneMetadata.class);
             BaseMetadata.Meta meta = sceneMetadata.getMeta();
@@ -137,6 +143,7 @@ public class SceneServiceImpl implements SceneService {
             // 创建文件
             file.createNewFile();
             // 写入文件
+            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
             write.write(JSON.toJSONString(sceneMetadata));
             write.flush();
         } catch (IOException e) {
@@ -146,26 +153,44 @@ public class SceneServiceImpl implements SceneService {
         return Restful.builder().msg("修改成功！").build();
     }
 
-    protected static ObjectDataMetadata getObjectDataMetadata(List<Reference> references) {
-        ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
-        List<String> role = new ArrayList<>();
-        List<String> data = new ArrayList<>();
-        List<ObjectDataMetadata.Service> service = new ArrayList<>();
+    protected static ObjectData getObjectDataMetadata(List<Reference> references) {
+
+        List<RoleMetadata> role = new ArrayList<>();
+        List<DataMetadata> data = new ArrayList<>();
+        List<ServiceMetadata> service = new ArrayList<>();
         for (Reference reference : references) {
-            String code = reference.getResource().getCode();
-            String typeCode = reference.getResource().getResourceType().getCode();
+            Resource resource = reference.getResource();
+            String typeCode = resource.getResourceType().getCode();
             if (ObjectTypeEnums.data.name().equals(typeCode)) {
-                data.add(code);
+                DataMetadata dataMetadata = new DataMetadata();
+                dataMetadata.meta = getMeta(resource);
+                data.add(dataMetadata);
             } else if (ObjectTypeEnums.service.name().equals(typeCode)) {
-                ObjectDataMetadata.Service service1 = new ObjectDataMetadata.Service(code, null);
-                service.add(service1);
+                ServiceMetadata serviceMetadata = new ServiceMetadata();
+                serviceMetadata.meta = getServiceMeta(resource);
+                service.add(serviceMetadata);
             } else if (ObjectTypeEnums.role.name().equals(typeCode)) {
-                role.add(code);
+                RoleMetadata roleMetadata = new RoleMetadata();
+                roleMetadata.meta = getMeta(resource);
+                role.add(roleMetadata);
             }
         }
-        objectDataMetadata.setService(service);
-        objectDataMetadata.setData(data);
-        objectDataMetadata.setRole(role);
-        return objectDataMetadata;
+        return new ObjectData(role, data, service);
+    }
+
+    private static BaseMetadata.Meta getMeta(Resource resource) {
+        BaseCompMetadata.Meta meta = new BaseCompMetadata.Meta();
+        meta.setName(resource.getName());
+        meta.setCode(resource.getCode());
+        meta.setDescribe(meta.getDescribe());
+        return meta;
+    }
+
+    private static ServiceMetadata.Meta getServiceMeta(Resource resource) {
+        ServiceMetadata.Meta meta = new ServiceMetadata.Meta();
+        meta.setName(resource.getName());
+        meta.setCode(resource.getCode());
+        meta.setDescribe(meta.getDescribe());
+        return meta;
     }
 }

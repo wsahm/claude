@@ -17,6 +17,7 @@ import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -82,7 +83,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
         sceneUnitDetailsVo.setPages(referenceRepository.findByParent(resource).stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.page.name().equals(r.getBucket())).toList());
 
-        sceneUnitDetailsVo.setObjectDataMetadata(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
+        sceneUnitDetailsVo.setObjectData(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
                 Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
         if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
             sceneUnitDetailsVo.setUploader(BaseSourceConstants.DEFAULT_USER);
@@ -115,9 +116,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         resourceRepository.save(resource);
 
         File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-        try (Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+        try {
             String str = FileUtils.readFileToString(file, "UTF-8");
-            SceneMetadata sceneMetadata = JSON.parseObject(str, SceneMetadata.class);
+            SceneUnitMetadata sceneMetadata = JSON.parseObject(str, SceneUnitMetadata.class);
             BaseMetadata.Meta meta = sceneMetadata.getMeta();
             meta.setName(Optional.ofNullable(name).orElse(meta.getName()));
             meta.setDescribe(Optional.ofNullable(description).orElse(meta.getDescribe()));
@@ -126,7 +127,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             }
             // 创建文件
             file.createNewFile();
-            // 写入文件
+            // 写入文件 不要使用try with resource，先拿write会导致文件先被清空，进而空指针报错
+            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
             write.write(JSON.toJSONString(sceneMetadata));
             write.flush();
         } catch (IOException e) {
