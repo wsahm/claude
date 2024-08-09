@@ -22,7 +22,7 @@ application:
     client:
       enabled: true
 mom:
-  base-path: /home/mom/work
+  base-path: ${HEARKEN_DAS_HOME}
   example:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000
@@ -54,7 +54,7 @@ mom:
       registry-url: ${application.registry.address}
       jdk: jdk21
   gateway:
-    url: http://gateway.das.sunsheen.cn
+    url: http://127.0.0.1:10000
   base-source:
     #远程资源库地址
     url:  ${mom.gateway.url}/base-source

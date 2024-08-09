@@ -1,13 +1,7 @@
 package com.sunsheen.mom.generate.task;
 
-import cn.hutool.core.util.ObjectUtil;
-import com.sunsheen.mom.generate.api.BaseServiceApi;
-import com.sunsheen.mom.generate.api.MomTaskPanelApi;
-import com.sunsheen.mom.generate.api.PmApi;
-import com.sunsheen.mom.generate.controller.FileController;
-import com.sunsheen.mom.generate.pojo.enums.HealthEnums;
-import com.sunsheen.mom.generate.pojo.metadata.HealthMetadata;
-import feign.FeignException;
+import java.util.Vector;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -15,7 +9,14 @@ import org.springframework.lang.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.Vector;
+import com.sunsheen.mom.generate.api.BaseServiceApi;
+import com.sunsheen.mom.generate.api.MomTaskPanelApi;
+import com.sunsheen.mom.generate.api.PmApi;
+import com.sunsheen.mom.generate.pojo.enums.HealthEnums;
+import com.sunsheen.mom.generate.pojo.metadata.HealthMetadata;
+
+import cn.hutool.core.util.ObjectUtil;
+import feign.FeignException;
 
 @Component
 public class HealthTask {
@@ -26,7 +27,7 @@ public class HealthTask {
     private final MomTaskPanelApi momTaskPanelApi;
 
 
-    private final Logger logger = LoggerFactory.getLogger(FileController.class);
+    private final Logger logger = LoggerFactory.getLogger(HealthTask.class);
 
     public HealthTask(@Nullable PmApi pmApi,
                       @Nullable BaseServiceApi baseServiceApi,
