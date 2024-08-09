@@ -26,4 +26,9 @@ public class BaseLimitDto {
      * 页大小
      */
     private Integer limit;
+
+    /**
+     * 名字
+     */
+    private String name;
 }

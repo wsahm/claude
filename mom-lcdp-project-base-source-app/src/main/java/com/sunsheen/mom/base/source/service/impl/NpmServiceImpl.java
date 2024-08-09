@@ -5,6 +5,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Npm;
 import com.sunsheen.mom.base.source.repository.NpmRepository;
 import com.sunsheen.mom.base.source.service.NpmService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -51,4 +52,10 @@ public class NpmServiceImpl implements NpmService {
         }
         return Restful.builder().msg("删除成功").build();
     }
+
+	@Override
+	public Restful<List<Npm>> findAll(BaseLimitDto limitDto) {
+        List<Npm> npms = npmRepository.findByResolvedLike(limitDto.getName());
+        return Restful.<List<Npm>>builder().data(npms).build();
+	}
 }

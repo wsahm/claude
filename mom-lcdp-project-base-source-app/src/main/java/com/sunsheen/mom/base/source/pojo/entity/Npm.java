@@ -25,13 +25,13 @@ public class Npm {
     @Column(name = "integrity", length = 128)
     private String integrity;
 
-    @Column(name = "description", length = 255)
+    @Column(name = "description")
     private String description;
 
     @Column(name = "version", length = 64)
     private String version;
 
-    @Column(name = "name", length = 32)
+    @Column(name = "creator", length = 32)
     private String creator;
     
     @Column(name = "create_time")

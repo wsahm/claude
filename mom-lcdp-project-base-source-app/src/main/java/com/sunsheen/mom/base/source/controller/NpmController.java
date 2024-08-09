@@ -3,8 +3,11 @@ package com.sunsheen.mom.base.source.controller;
 import com.sunsheen.mom.base.source.pojo.entity.Npm;
 import com.sunsheen.mom.base.source.service.NpmService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("npm")
@@ -31,6 +34,11 @@ public class NpmController {
     @GetMapping("all")
     public Restful findAll() {
         return npmService.findAll();
+    }
+
+    @GetMapping("find")
+    public Restful<List<Npm>> findAll(BaseLimitDto limitDto) {
+        return npmService.findAll(limitDto);
     }
 
     /**

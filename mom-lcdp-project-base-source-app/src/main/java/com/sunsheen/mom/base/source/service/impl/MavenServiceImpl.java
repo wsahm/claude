@@ -5,6 +5,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Maven;
 import com.sunsheen.mom.base.source.repository.MavenRepository;
 import com.sunsheen.mom.base.source.service.MavenService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -44,5 +45,11 @@ public class MavenServiceImpl implements MavenService {
         }
         return Restful.builder().build();
 
+    }
+
+    @Override
+    public Restful<List<Maven>> findAll(BaseLimitDto limitDto) {
+        List<Maven> mavens = mavenRepository.findByArtifactIdLike(limitDto.getName());
+        return Restful.<List<Maven>>builder().data(mavens).build();
     }
 }

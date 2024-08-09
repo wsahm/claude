@@ -10,11 +10,14 @@ import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.PageComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
+import com.sunsheen.mom.common.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.utils.FileUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -49,4 +52,30 @@ public class PageComponentServiceImpl implements PageComponentService {
         }
         return Restful.builder().data(pageComponentVos).build();
     }
+
+	@Override
+	public Restful<List<PageComponentVo>> findAll(BaseLimitDto limitDto) {
+        List<Resource> resources;
+        if (null == limitDto.getName()) {
+            resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name(), PageRequest.of(limitDto.getPage(), limitDto.getLimit()));
+        } else {
+            resources = resourceRepository.findAllByNameAndResourceType_codeOrderByUpdateTimeDesc(limitDto.getName(), ResourceTypeEnums.pageComponent.name(), PageRequest.of(limitDto.getPage(), limitDto.getLimit()));
+        }
+        List<PageComponentVo> pageComponentVos = new ArrayList<>();
+        for (Resource resource : resources) {
+            PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
+            String icon = resource.getIcon();
+            String fileName = resource.getFileName();
+            File file = storageStrategy.getFile(BucketEnums.ICON.toString(), icon);
+            byte[] fileBytes = FileUtil.readBytes(file);
+            pageComponentVo.setIcon(Base64.encode(fileBytes));
+            File pageComponentFile = storageStrategy.getFile(BucketEnums.PAGE_COMPONENT_BUCKET.toString(), resource.getCode(), resource.getVersion(), fileName);
+            PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
+            PageComponentsTreeMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
+            pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
+            pageComponentVo.setResourceType(resource.getResourceType().getCode());
+            pageComponentVos.add(pageComponentVo);
+        }
+        return Restful.<List<PageComponentVo>>builder().data(pageComponentVos).build();
+	}
 }

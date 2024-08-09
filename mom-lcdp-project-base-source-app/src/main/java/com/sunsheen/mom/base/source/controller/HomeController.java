@@ -29,4 +29,10 @@ public class HomeController {
     public Restful hotResourceCount(@RequestParam(value = "top", required = false, defaultValue = "5") int top) {
         return homeService.hotResourceCount(top);
     }
+
+    @Operation(summary = "查询物质编码含义")
+    @GetMapping("code-detail")
+    public Restful<String> getCodeDetail(@RequestParam("code") String code) {
+        return homeService.getCodeDetail(code);
+    }
 }

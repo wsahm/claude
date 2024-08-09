@@ -1,8 +1,10 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.base.source.pojo.enums.MaterialCodeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
@@ -62,8 +64,7 @@ public class HomeServiceImpl implements HomeService {
             Join<Resource, ResourceType> join1 = join.join("resourceType", JoinType.LEFT);
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(criteriaBuilder.in(join1.get("code")).value(inType));
-            Predicate finalPredicate = criteriaBuilder.and(predicates.toArray(new Predicate[0]));
-            return finalPredicate;
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
         List<StatisticsVo> results = referenceRepository.findAll(specification)
                 .stream()
@@ -81,5 +82,20 @@ public class HomeServiceImpl implements HomeService {
                     return vo;
                 }).sorted((a, b) -> Integer.compare(b.getCount(), a.getCount())).limit(top).collect(Collectors.toList());
         return Restful.builder().data(results).build();
+    }
+
+	@Override
+	public Restful<String> getCodeDetail(String code) {
+        List<String> list = Arrays.stream(code.split("\\.")).toList();
+        String tmp = "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); ++i) {
+            String ans = MaterialCodeEnums.getDetails(list.get(i), tmp);
+            if (StrUtil.isEmpty(ans)) {ans = "扩展";}
+            sb.append(ans);
+            if (i + 1 != list.size()) {sb.append('-');}
+            tmp = list.get(i);
+        }
+        return Restful.<String>builder().data(sb.toString()).build();
     }
 }
