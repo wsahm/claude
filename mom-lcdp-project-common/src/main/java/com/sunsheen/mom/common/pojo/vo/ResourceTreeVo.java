@@ -1,10 +1,14 @@
 package com.sunsheen.mom.common.pojo.vo;
 
-import lombok.Data;
-
 import java.util.List;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class ResourceTreeVo {
 
     private String id;
@@ -26,6 +30,8 @@ public class ResourceTreeVo {
     private List<ResourceTreeVo> children;
 
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class ResourceType {
 
         private String id;
