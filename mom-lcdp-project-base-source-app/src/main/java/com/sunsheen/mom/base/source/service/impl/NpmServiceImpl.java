@@ -55,7 +55,12 @@ public class NpmServiceImpl implements NpmService {
 
 	@Override
 	public Restful<List<Npm>> findAll(BaseLimitDto limitDto) {
-        List<Npm> npms = npmRepository.findByResolvedLike(limitDto.getName());
+        List<Npm> npms;
+        if (StrUtil.isEmpty(limitDto.getName())) {
+            npms = npmRepository.findAll();
+        } else {
+            npms = npmRepository.findByResolvedLike('%' + limitDto.getName() + '%');
+        }
         return Restful.<List<Npm>>builder().data(npms).build();
 	}
 }

@@ -24,7 +24,7 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
     List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name, PageRequest page);
 
-    List<Resource> findAllByNameAndResourceType_codeOrderByUpdateTimeDesc (String name, String code, PageRequest page);
+    List<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc (String name, String code, PageRequest page);
 
     List<Resource> findAllByResourceType_code(String name);
 }

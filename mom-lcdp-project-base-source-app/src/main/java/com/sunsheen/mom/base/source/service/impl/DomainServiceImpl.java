@@ -260,8 +260,8 @@ public class DomainServiceImpl implements DomainService {
 
     private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip, String condition, String id) {
         List<Reference> references = referenceRepository.findByParent(resource);
-        if (null != id) {
-            references = references.stream().filter(r -> id.equals(r.getResource().getIndustry().getId())).toList();
+        if (StrUtil.isNotBlank(id)) {
+            references = references.stream().filter(r -> null != r.getResource().getIndustry() && id.equals(r.getResource().getIndustry().getId())).toList();
         }
         return references.stream().flatMap(reference -> {
             Resource subResource = reference.getResource();
