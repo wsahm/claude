@@ -57,11 +57,11 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         if (projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]工程已存在").build();
         }
-        Restful<Boolean> r1 = jenkinsService.isJobExist(projectName);
+        Restful<Boolean> r1 = repositoryService.isReposExist(projectName);
         if (r1.getData()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("Git[" + projectName + "]工程已存在").build();
         }
-        Restful<Boolean> r2 = repositoryService.isReposExist(projectName);
+        Restful<Boolean> r2 = jenkinsService.isJobExist(projectName);
         if (r2.getData()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("Jenkins[" + projectName + "]工程已存在").build();
         }
