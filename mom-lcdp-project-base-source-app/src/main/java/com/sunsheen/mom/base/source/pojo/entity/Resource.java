@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.pojo.entity;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.Comment;
 
 @Data
 @Entity
@@ -59,6 +60,10 @@ public class Resource {
     @ManyToOne
     @JoinColumn(name = "industry")
     private Industry industry;
+
+    @Comment("是否启用，Y启用，N停用")
+    @Column(name = "enabled", columnDefinition = "varchar(8) default 'Y'")
+    private String enabled;
 
     //此字段不会加入数据库,此字段算是临时使用
     //表示父级的物质编码

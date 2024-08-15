@@ -21,10 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -145,7 +142,21 @@ public class ResourceServiceImpl implements ResourceService {
         return Restful.builder().msg("删除成功").build();
     }
 
-    /**
+	@Override
+	public Restful<?> enable(String id, String enable) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {return Restful.builder().msg("没有该资源！").build();}
+        Resource resource = optional.get();
+        if ("Y".equals(enable) || "N".equals(enable)) {
+            resource.setEnabled(enable);
+        } else {
+            return Restful.builder().msg("标识不合法！").build();
+        }
+        resourceRepository.save(resource);
+        return Restful.builder().msg("启用成功").build();
+	}
+
+	/**
      * @param resources
      * @return
      */

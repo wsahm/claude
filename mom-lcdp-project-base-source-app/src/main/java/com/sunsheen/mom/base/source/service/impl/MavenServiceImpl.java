@@ -49,7 +49,12 @@ public class MavenServiceImpl implements MavenService {
 
     @Override
     public Restful<List<Maven>> findAll(BaseLimitDto limitDto) {
-        List<Maven> mavens = mavenRepository.findByArtifactIdLike(limitDto.getName());
+        List<Maven> mavens;
+        if (StrUtil.isEmpty(limitDto.getName())) {
+            mavens = mavenRepository.findAll();
+        } else {
+            mavens = mavenRepository.findByArtifactIdLike('%' + limitDto.getName() + '%');
+        }
         return Restful.<List<Maven>>builder().data(mavens).build();
     }
 }

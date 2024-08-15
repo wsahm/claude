@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.codec.Base64;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
@@ -11,7 +12,6 @@ import com.sunsheen.mom.base.source.service.PageComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
-import com.sunsheen.mom.common.pojo.dto.PageConditionDto;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
@@ -56,10 +56,10 @@ public class PageComponentServiceImpl implements PageComponentService {
 	@Override
 	public Restful<List<PageComponentVo>> findAll(BaseLimitDto limitDto) {
         List<Resource> resources;
-        if (null == limitDto.getName()) {
-            resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name(), PageRequest.of(limitDto.getPage(), limitDto.getLimit()));
+        if (StrUtil.isEmpty(limitDto.getName())) {
+            resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name(), PageRequest.of(limitDto.getPage() - 1, limitDto.getLimit()));
         } else {
-            resources = resourceRepository.findAllByNameAndResourceType_codeOrderByUpdateTimeDesc(limitDto.getName(), ResourceTypeEnums.pageComponent.name(), PageRequest.of(limitDto.getPage(), limitDto.getLimit()));
+            resources = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + limitDto.getName() + '%', ResourceTypeEnums.pageComponent.name(), PageRequest.of(limitDto.getPage() - 1, limitDto.getLimit()));
         }
         List<PageComponentVo> pageComponentVos = new ArrayList<>();
         for (Resource resource : resources) {

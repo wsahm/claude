@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -26,7 +27,12 @@ public class PageFlowServiceImpl implements PageFlowService {
 
 	@Override
 	public Restful<List<Resource>> findAll(BaseLimitDto limitDto) {
-		List<Resource> resources = resourceRepository.findAllByNameAndResourceType_codeOrderByUpdateTimeDesc(limitDto.getName(), ResourceTypeEnums.pageFlow.name(), PageRequest.of(limitDto.getPage(), limitDto.getLimit()));
+		List<Resource> resources;
+		if (StrUtil.isEmpty(limitDto.getName())) {
+			resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlow.name(), PageRequest.of(limitDto.getPage() - 1, limitDto.getLimit()));
+		} else {
+			resources = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + limitDto.getName() + '%', ResourceTypeEnums.pageFlow.name(), PageRequest.of(limitDto.getPage() - 1, limitDto.getLimit()));
+		}
 		return Restful.<List<Resource>>builder().data(resources).build();
 	}
 }

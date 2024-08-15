@@ -73,4 +73,10 @@ public class ResourceController {
         }
         return ResponseEntity.status(500).body("内部错误,下载失败");
     }
+
+    @Operation(summary = "启用/禁用该资源")
+    @PostMapping("/enable")
+    public Restful<?> enable(@RequestParam("id") String id, @RequestParam("enable") String enable) {
+        return resourceService.enable(id, enable);
+    }
 }

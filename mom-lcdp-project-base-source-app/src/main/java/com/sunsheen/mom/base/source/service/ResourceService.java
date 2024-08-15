@@ -14,4 +14,6 @@ public interface ResourceService {
     Restful<DownloadVo> zipHpk(String id);
 
     Restful delete(String id);
+
+	Restful<?> enable(String id, String enable);
 }
