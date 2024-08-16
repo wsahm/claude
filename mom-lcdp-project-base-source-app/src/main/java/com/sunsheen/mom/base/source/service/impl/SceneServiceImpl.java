@@ -83,6 +83,26 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
+    public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        String type = resourceLimitDto.getType();
+        String code = resourceLimitDto.getCode();
+        Optional<Resource> optional = resourceRepository.findById(code);
+        if (optional.isEmpty()) {return Restful.builder().msg("没有该场景！").build(); }
+        Resource resource = optional.get();
+        if (ResourceTypeEnums.domain.name().equals(type) || ResourceTypeEnums.subDomain.name().equals(type)) {
+            Page<Reference> scenes = referenceRepository.findByParent(resource, PageRequest.of(page < 1 ? 0 : page - 1, limit));
+            List<Resource> list = scenes.getContent().stream().map(Reference::getResource).toList();
+            return Restful.builder().count((int) scenes.getTotalElements()).data(list).build();
+        } else if (ResourceTypeEnums.scene.name().equals(type)) {
+            return Restful.builder().count(1).data(List.of(resource)).build();
+        } else {
+            return Restful.builder().msg("类型不合规！").build();
+        }
+    }
+
+    @Override
     public Restful<SceneDetailsVo> findById(String id) {
         Optional<Resource> optional = resourceRepository.findById(id);
         if (optional.isEmpty()) {

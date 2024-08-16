@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 
 @Tag(name = "对象数据管理")
 @Slf4j
@@ -26,6 +28,12 @@ public class ObjectDataController {
         return objectDataService.find(resourceLimitDto);
     }
 
+    @Operation(summary = "查询服务数据")
+    @GetMapping("find-service")
+    public Restful<?> findService(ResourceLimitDto resourceLimitDto) {
+        return objectDataService.findService(resourceLimitDto);
+    }
+
     @Operation(summary = "通过id查询某一对象的详细信息")
     @GetMapping("find-details/object/{id}")
     private Restful<ObjectDataVo> findObjectById(@PathVariable("id") String id) {
@@ -38,13 +46,19 @@ public class ObjectDataController {
         return objectDataService.findServiceById(id);
     }
 
+    @Operation(summary = "查询对象页面左侧树")
+    @GetMapping("find-tree")
+    private Restful<Map<String, Integer>> findTree() {
+        return objectDataService.findTree();
+    }
+
     @Operation(summary = "编辑某一对象信息")
     @PutMapping("/edit/object")
     private Restful<?> editObject(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
         return objectDataService.editObject(id, name, description);
     }
 
-    @Operation(summary = "编辑某一对象信息")
+    @Operation(summary = "编辑某一服务信息")
     @PutMapping("/edit/service")
     private Restful<?> editService(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
         return objectDataService.editService(id, name, description);

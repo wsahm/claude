@@ -71,4 +71,10 @@ public class ResourceReviewController {
         }
         return ResponseEntity.status(500).body(null);
     }
+
+    @Operation(summary = "解析Excel文件")
+    @PostMapping("upload-excel")
+    public Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto) {
+        return resourceReviewService.uploadExcel(resourceUploadDto);
+    }
 }

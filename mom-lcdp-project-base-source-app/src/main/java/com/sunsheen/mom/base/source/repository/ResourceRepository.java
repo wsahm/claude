@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.repository;
 
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -22,9 +23,11 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
     List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name);
 
-    List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name, PageRequest page);
+    Page<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name, PageRequest page);
 
-    List<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc (String name, String code, PageRequest page);
+    Page<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc (String name, String code, PageRequest page);
 
     List<Resource> findAllByResourceType_code(String name);
+
+    Page<Resource> findAllByResourceType_code(String name, PageRequest page);
 }

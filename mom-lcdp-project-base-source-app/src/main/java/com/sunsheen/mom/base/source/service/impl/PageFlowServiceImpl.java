@@ -8,6 +8,7 @@ import com.sunsheen.mom.base.source.service.PageFlowService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -27,12 +28,12 @@ public class PageFlowServiceImpl implements PageFlowService {
 
 	@Override
 	public Restful<List<Resource>> findAll(BaseLimitDto limitDto) {
-		List<Resource> resources;
+		Page<Resource> resources;
 		if (StrUtil.isEmpty(limitDto.getName())) {
 			resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlow.name(), PageRequest.of(limitDto.getPage() - 1, limitDto.getLimit()));
 		} else {
 			resources = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + limitDto.getName() + '%', ResourceTypeEnums.pageFlow.name(), PageRequest.of(limitDto.getPage() - 1, limitDto.getLimit()));
 		}
-		return Restful.<List<Resource>>builder().data(resources).build();
+		return Restful.<List<Resource>>builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
 	}
 }

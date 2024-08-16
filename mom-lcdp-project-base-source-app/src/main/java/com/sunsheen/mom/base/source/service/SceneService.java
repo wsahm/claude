@@ -11,4 +11,6 @@ public interface SceneService {
 	Restful<SceneDetailsVo> findById(String id);
 
 	Restful<?> editScene(String id, String name, String description);
+
+	Restful<?> findByTree(ResourceLimitDto resourceLimitDto);
 }

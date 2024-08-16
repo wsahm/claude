@@ -4,6 +4,8 @@ import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.Restful;
 
+import java.util.Map;
+
 public interface ObjectDataService {
 
     Restful find(ResourceLimitDto resourceLimitDto);
@@ -15,4 +17,8 @@ public interface ObjectDataService {
 	Restful<ObjectDataVo> findServiceById(String id);
 
 	Restful<?> editService(String id, String name, String description);
+
+	Restful<Map<String, Integer>> findTree();
+
+	Restful<?> findService(ResourceLimitDto resourceLimitDto);
 }

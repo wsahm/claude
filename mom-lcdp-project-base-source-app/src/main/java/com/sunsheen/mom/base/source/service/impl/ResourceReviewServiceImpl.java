@@ -25,6 +25,7 @@ import com.sunsheen.mom.base.source.service.ResourceReviewService;
 import com.sunsheen.mom.base.source.service.ResourceTypeService;
 import com.sunsheen.mom.base.source.strategy.AnalyzeStrategy;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
+import com.sunsheen.mom.base.source.strategy.ExcelStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -47,10 +48,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -209,6 +207,17 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         return Restful.builder().msg("删除成功!").build();
     }
 
+    @Override
+    public Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto) {
+        MultipartFile file = resourceUploadDto.getFile();
+        String originalFilename = file.getOriginalFilename();
+        String suffix = Objects.requireNonNull(originalFilename).substring(originalFilename.lastIndexOf(".")+1).toLowerCase();
+        if (!("xls".equals(suffix) || "xlsx".equals(suffix))) {Restful.builder().code(Restful.CODE_ERROR).msg("该文件不是excel文件！").build(); }
+        ExcelStrategy excelStrategy = applicationContext.getBean("Excel_" + suffix.toUpperCase(), ExcelStrategy.class);
+        excelStrategy.analyze(file);
+        return Restful.builder().msg("添加成功!").build();
+    }
+
     /**
      * 入库操作
      */
@@ -256,6 +265,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
                     account = BaseSourceConstants.DEFAULT_USER;
                 }
                 resource.setCreator(account);
+            }
+            if (ResourceTypeEnums.pageComponent.name().equals(resource.getBucket()) && resource.getCode().contains("COCP")) {
+                resource.setTypeComponent("page_combine_component");
             }
             saveResource.add(resource);
 
