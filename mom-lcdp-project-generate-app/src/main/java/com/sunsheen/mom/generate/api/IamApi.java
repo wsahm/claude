@@ -27,6 +27,17 @@ public interface IamApi {
      */
     @PostMapping(value = "/type/add")
     ResponseEntity<DasResponse<IamTypeDto>> addType(URI uri, @RequestBody IamTypeDto iamTypeDto);
+    
+    /**
+     * 复制导航数据。会级联复制“类型、权限、角色权限”三种数据。
+     * @param uri
+     * @param fromType 类型code
+     * @param toType 目标code，应用标识。
+     * @param toName 目标名，应用名名。
+     * @return
+     */
+    @PostMapping(value = "/navigation/copy")
+    ResponseEntity<DasResponse<IamTypeDto>> copyNavigation(URI uri, @RequestParam(value = "fromType") String fromType,@RequestParam(value = "toType") String toType,@RequestParam(value = "toName") String toName);
 
     /**
      * 根据code查询所有权限
