@@ -3,10 +3,14 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
+
+import com.sunsheen.jfids.das.spring.common.exception.DasException;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectHistoryMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -29,6 +33,7 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
@@ -58,6 +63,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
     private final IamApi iamApi;
 
     private final String rootPath;
+    
+    private String oldProjectName;
 
     public HistoryProjectCreateStrategy(GlobalProperties globalProperties,
                                         @Nullable RepositoryCodeService repositoryCodeService,
@@ -85,6 +92,9 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
             return restful;
         }
         ProjectListVo projectListVo = projectHistoryMetadata.getProjectListVo();
+        
+        this.oldProjectName = projectListVo.getProjectName();
+        
         String sourceType = projectListVo.getSourceType();
         if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {
             // 从git上拉取
@@ -121,6 +131,19 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //消息通知
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
+    }
+    /**
+     * 针对基于历史工程创建的工程，在复制工程本身代码时，也需要将工程对应的导航菜单等信息也一同进行复制拷贝。不然拷贝后的系统在进行仿真运行时，可能不会出现菜单。
+     */
+    @Override
+	public void addIam(GlobalProperties globalProperties, IamApi iamApi, String rootPath, String projectName, String projectAsName) {
+       
+    	if(StrUtil.isEmpty( this.oldProjectName)) {
+        	throw new DasException("待复制的历史工程标识为空!");
+        }
+    	URI uri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+       
+        iamApi.copyNavigation(uri,  this.oldProjectName ,projectName,projectAsName);
     }
 
     private void updPomXml(String oldProjectName, String newProjectName) {

@@ -1,11 +1,11 @@
 package com.sunsheen.mom.generate.pojo.vo;
 
-import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
-import lombok.Data;
-
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+
+import lombok.Data;
 
 @Data
 public class ProjectListVo {
