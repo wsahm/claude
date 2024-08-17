@@ -37,7 +37,7 @@ public interface IamApi {
      * @return
      */
     @PostMapping(value = "/navigation/copy")
-    ResponseEntity<DasResponse<IamTypeDto>> copyNavigation(URI uri, @RequestParam(value = "fromType") String fromType,@RequestParam(value = "toType") String toType,@RequestParam(value = "toName") String toName);
+    ResponseEntity<DasResponse<Boolean>> copyNavigation(URI uri, @RequestParam(value = "fromType") String fromType,@RequestParam(value = "toType") String toType,@RequestParam(value = "toName") String toName);
 
     /**
      * 根据code查询所有权限
