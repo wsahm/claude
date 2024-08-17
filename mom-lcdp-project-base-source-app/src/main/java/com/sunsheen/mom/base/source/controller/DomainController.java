@@ -33,7 +33,7 @@ public class DomainController {
     @Operation(summary = "以域为根节点,构造其下所有节点的树形结构，最外层使用行业分类")
     @GetMapping("tree-industry")
     public Restful treeIndustry(@RequestParam(value = "skip", required = false) List<String> skip, @RequestParam(value = "condition", required = false) String condition, @RequestParam("id") String id) {
-        if (null == condition) condition = "";
+        if (null == condition) {condition = "";}
         return domainService.treeIndustry(skip, condition, id);
     }
 

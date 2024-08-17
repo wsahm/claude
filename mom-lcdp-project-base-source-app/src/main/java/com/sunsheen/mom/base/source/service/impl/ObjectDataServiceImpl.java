@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
@@ -31,9 +32,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -54,11 +53,15 @@ public class ObjectDataServiceImpl implements ObjectDataService {
         int limit = resourceLimitDto.getLimit();
         String type = resourceLimitDto.getType();
         String name = resourceLimitDto.getName();
+        String code = resourceLimitDto.getCode();
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
             if (StrUtil.isNotEmpty(name)) {
                 list.add(criteriaBuilder.like(root.get("name"), "%" + name + "%"));
+            }
+            if (StrUtil.isNotEmpty(code)) {
+                list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
             }
             if (StrUtil.isNotEmpty(type)) {
                 list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), type));
@@ -66,7 +69,31 @@ public class ObjectDataServiceImpl implements ObjectDataService {
                 list.add(criteriaBuilder.equal(root.get("resourceType").get("parent").get("code"), ResourceTypeEnums.object.name()));
             }
             // 转数组
-            return criteriaBuilder.and(list.toArray(new Predicate[list.size()]));
+            return criteriaBuilder.and(list.toArray(new Predicate[0]));
+        };
+        Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
+        Page<Resource> resources = resourceRepository.findAll(specification, pageable);
+        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
+
+    @Override
+    public Restful<?> findService(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        String name = resourceLimitDto.getName();
+        String code = resourceLimitDto.getCode();
+        Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
+            // 查询条件的集合
+            List<Predicate> list = new ArrayList<>();
+            if (StrUtil.isNotEmpty(name)) {
+                list.add(criteriaBuilder.like(root.get("name"), "%" + name + "%"));
+            }
+            if (StrUtil.isNotEmpty(code)) {
+                list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
+            }
+            list.add(criteriaBuilder.equal(root.get("resourceType").get("parent").get("code"), BucketEnums.SERVICE_BUCKET.getValue()));
+            // 转数组
+            return criteriaBuilder.and(list.toArray(new Predicate[0]));
         };
         Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
         Page<Resource> resources = resourceRepository.findAll(specification, pageable);
@@ -185,6 +212,16 @@ public class ObjectDataServiceImpl implements ObjectDataService {
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
+    }
+
+	@Override
+	public Restful<Map<String, Integer>> findTree() {
+        List<Resource> all = resourceRepository.findAll();
+        Map<String, Integer> result = new HashMap<>(4);
+        result.put("dataCount", new ArrayList<>(all).stream().filter(r -> BucketEnums.DATA_BUCKET.getValue().equals(r.getResourceType().getCode())).toList().size());
+        result.put("serviceCount", new ArrayList<>(all).stream().filter(r -> BucketEnums.SERVICE_BUCKET.getValue().equals(r.getResourceType().getCode())).toList().size());
+        result.put("roleCount", new ArrayList<>(all).stream().filter(r -> BucketEnums.ROLE_BUCKET.getValue().equals(r.getResourceType().getCode())).toList().size());
+        return Restful.<Map<String, Integer>>builder().data(result).msg("获取成功！").build();
     }
 
 }

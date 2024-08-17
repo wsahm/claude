@@ -17,4 +17,6 @@ public interface ResourceReviewService {
     Restful<DownloadVo> zipHpk(String id);
 
     Restful delete(String id);
+
+    Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto);
 }

@@ -36,4 +36,10 @@ public class SceneController {
         return sceneService.editScene(id, name, description);
     }
 
+    // TODO 待修复
+//    @Operation(summary = "点击左侧树时，只展示当前节点下的数据")
+//    @GetMapping("find-by-tree")
+//    private Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
+//        return sceneService.findByTree(resourceLimitDto);
+//    }
 }

@@ -1,5 +1,8 @@
 package com.sunsheen.mom.base.source.pojo.enums;
 
+import lombok.Getter;
+
+@Getter
 public enum BucketEnums {
     TEMP_BUCKET("temp"),
     DOMAIN_BUCKET("domain"),

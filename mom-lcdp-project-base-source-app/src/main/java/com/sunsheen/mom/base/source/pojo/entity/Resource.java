@@ -65,6 +65,14 @@ public class Resource {
     @Column(name = "enabled", columnDefinition = "varchar(8) default 'Y'")
     private String enabled;
 
+    @Comment("构件类型")
+    @Column(name = "type_component")
+    private String typeComponent;
+
+    @Comment("参数及返回值")
+    @Column(name = "parameter_and_return")
+    private String parameterAndReturn;
+
     //此字段不会加入数据库,此字段算是临时使用
     //表示父级的物质编码
     @Transient

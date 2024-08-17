@@ -16,7 +16,9 @@ public enum ResourceTypeEnums {
 
     object("对象"),
 
-    pageComponent("页面组件");
+    pageComponent("页面组件"),
+
+    pageFlowComponent("页面逻辑流构件");
 
     private String value;
 
