@@ -23,26 +23,26 @@ import cn.hutool.json.JSONUtil;
 @Service(WebConstants.PACKAGE_JSON)
 public class PackageJsonStrategyImpl implements OutputCodeStrategy {
 
-	@Override
-	public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
-		String content = FileUtil.readUtf8String(file);
-		Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
-		Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies",
-				new HashMap<>());
-		Map<String, Object> dependencies = (Map<String, Object>) contentMap.getOrDefault("dependencies",
-				new HashMap<>());
-		devDendencies.remove("stylelint");
-		devDendencies.remove("eslint");
-		dependencies.remove("undefined");
-		// 增加
-		devDendencies.put("webpack", "^4.46.0");
-		// 手动修改版本号
-		dependencies.put("hearken-basic-components", "^0.2.13");
-		dependencies.put("react", "^18.2.0");
-		dependencies.put("react-dom", "^18.2.0");
-		dependencies.put("webpack", "^4.46.0");
+    @Override
+    public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
+        String content = FileUtil.readUtf8String(file);
+        Map<String, Object> contentMap = JSONUtil.toBean(content, Map.class);
+        Map<String, Object> devDendencies = (Map<String, Object>) contentMap.getOrDefault("devDependencies",
+                new HashMap<>());
+        Map<String, Object> dependencies = (Map<String, Object>) contentMap.getOrDefault("dependencies",
+                new HashMap<>());
+        devDendencies.remove("stylelint");
+        devDendencies.remove("eslint");
+        dependencies.remove("undefined");
+        // 增加
+        devDendencies.put("webpack", "^4.46.0");
+        // 手动修改版本号
+        dependencies.put("hearken-basic-components", "^0.2.169");
+        dependencies.put("react", "^18.2.0");
+        dependencies.put("react-dom", "^18.2.0");
+        dependencies.put("webpack", "^4.46.0");
 
-		FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
-	}
+        FileUtil.writeUtf8String(JSONUtil.toJsonStr(contentMap), file);
+    }
 
 }
