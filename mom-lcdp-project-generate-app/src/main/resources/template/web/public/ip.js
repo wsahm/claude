@@ -3,7 +3,6 @@ var service_ip = `${gateway.das.sunsheen.cn}`
 var iam_ip = `${gateway.das.sunsheen.cn}`
 var default_prefix = `stinprline1`
 
-
 // 创建一个新的 XMLHttpRequest 对象
 var xhr = new XMLHttpRequest()
 
@@ -13,11 +12,16 @@ try {
     // 发送请求
     xhr.send()
     if (xhr.status >= 200 && xhr.status < 300) {
-        if (xhr.data) {
-            iam_ip = xhr.data.iamUrl
-            gateway_ip = xhr.data.gatewayUrl
-            service_ip = xhr.data.serviceUrl
-            default_prefix = xhr.data.contextPath
+        let ret = xhr.responseText;
+        if (ret) {
+            if (typeof (ret) === "string") {
+                ret = JSON.parse(ret);
+            }
+            let data = ret.data;
+            iam_ip = data?.iamUrl
+            gateway_ip = data?.gatewayUrl
+            service_ip = data?.serviceUrl
+            default_prefix = data?.contextPath
         }
         // 请求成功，处理响应
         console.log('Success:', xhr.responseText)
