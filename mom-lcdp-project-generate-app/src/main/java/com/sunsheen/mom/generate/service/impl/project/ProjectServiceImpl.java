@@ -458,7 +458,7 @@ public class ProjectServiceImpl implements ProjectService {
             } else if (value.equals("ip.js")) {
                 String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
                 BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
-                content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getServiceUrl());
+                content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getGatewayUrl());
                 FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(), CharsetUtil.CHARSET_UTF_8);
                 continue;
             }
