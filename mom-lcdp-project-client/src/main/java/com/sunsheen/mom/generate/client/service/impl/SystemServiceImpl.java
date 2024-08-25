@@ -24,11 +24,12 @@ public class SystemServiceImpl implements SystemService {
         String serviceUrl = projectProperties.getService().getUrl();
         String gatewayUrl = projectProperties.getGateway().getUrl();
         String iamUrl = projectProperties.getIam().getUrl();
+        String contextPath = projectProperties.getService().getContextPath();
         SystemInfoVo systemInfoVo = new SystemInfoVo();
         systemInfoVo.setServiceUrl(serviceUrl);
         systemInfoVo.setGatewayUrl(gatewayUrl);
         systemInfoVo.setIamUrl(iamUrl);
-        systemInfoVo.setContextPath(serverProperties.getServlet().getContextPath());
+        systemInfoVo.setContextPath(contextPath);
         return Restful.builder().data(systemInfoVo).msg("获取系统配置信息成功!").build();
     }
 

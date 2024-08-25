@@ -35,6 +35,8 @@ public class ProjectProperties {
     @Data
     public static class Service {
         private String url;
+        private String contextPath;
+
     }
 
 }

@@ -1,14 +1,42 @@
 // //Create By JFUI Engine ver 3.0.1 2019-09-18 09:25:20
 // import {startWorkflow} from '../../src/services/ip'
-const startWorkflow = `${window.gateway_ip}/das-pm/pm`
-const DAOAddUpdate = `${window.gateway_ip}/base-service/json/SaveData.json`
-const getIdTableData = `${window.gateway_ip}/base-service/data/SelectData.Map`
+const startWorkflow = `http://gateway.das.sunsheen.cn/das-pm/pm`
+const getIdTableData = `http://gateway.das.sunsheen.cn/base-service/data/SelectData.Map`
 $.ajaxPrefilter((options) => {
     options.headers = {
         'Das-Access-Token': localStorage.getItem('das-access-token'),
+        'das-access-token': localStorage.getItem('das-access-token'),
+        'das-access-refresh-token': localStorage.getItem('das-access-refresh-token'),
         ...options.headers
     }
-})
+});
+// 请求的全局监听，添加请求头
+(function () {
+    const originalOpen = XMLHttpRequest.prototype.open;
+    const originalSend = XMLHttpRequest.prototype.send;
+    const originalSetRequestHeader = XMLHttpRequest.prototype.setRequestHeader;
+
+    XMLHttpRequest.prototype.open = function (method, url, async, user, password) {
+        this._url = url; // 保存请求 URL
+        this._headers = {}; // 用于保存请求头
+        return originalOpen.apply(this, arguments);
+    };
+
+    XMLHttpRequest.prototype.setRequestHeader = function (header, value) {
+        this._headers[header] = value; // 保存请求头
+        return originalSetRequestHeader.apply(this, arguments);
+    };
+
+    XMLHttpRequest.prototype.send = function (body) {
+        if (!this._headers["das-access-token"] && !this._headers["Das-Access-Token"]) {
+            this.setRequestHeader('das-access-token', localStorage.getItem('das-access-token'));
+        }
+        if (!this._headers["das-access-refresh-token"] && !this._headers["Das-Access-REFRESH-Token"]) {
+            this.setRequestHeader('das-access-refresh-token', localStorage.getItem('das-access-refresh-token'));
+        }
+        return originalSend.apply(this, arguments);
+    };
+})();
 var STRINGUTIL = {
     //     key: 0,
     //     hex: new Array("0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"),
@@ -368,8 +396,14 @@ var MSG = {
     error: function (A, B) {
         window.Modal.error({ content: A, onOk: B });
     },
+    error1: function (A) {
+        window.message.error(A);
+    },
     success: function (A, B) {
         window.Modal.success({ content: A, onOk: B });
+    },
+    success1: function (A) {
+        window.message.success(A);
     },
     loading: function (A, B) {
         window.message.loading(A, B);
@@ -382,38 +416,70 @@ var MSG = {
     },
 
     confirm: function ({ content, success, error }) {
-        window.Modal.confirm({ content: content, okText: "确定", cancelText: "取消", onOk: success, onCancel: error });
+        window.Modal.confirm({
+            content: content,
+            okText: "确定",
+            cancelText: "取消",
+            onOk: function (e) {
+                if (typeof success == "function") {
+                    success.call(this, e)
+                }
+                return new Promise(function (resolve, reject) {
+                    resolve(1)
+                })
+            },
+            onCancel: function (e) {
+                if (typeof error == "function"
+                ) {
+                    error.call(this, e)
+                }
+                return new Promise(function (resolve, reject) {
+                    resolve(1)
+                })
+            }
+        });
     },
+
 }
 
 
 
 var HKDAS = {
-    getUserInfo: function({ url, data, success, error }){
+    getUserInfo: function ({ url, data, success, error }) {
         let ajaxUrl = "http://gateway.das.sunsheen.cn/das-iam/external/get-jwtpayload"
-        if(url&&url!=window.gateway_ip){
+        if (url && url != window.gateway_ip) {
             ajaxUrl = url
         }
-            $.ajax({
-                url: ajaxUrl,
-                type: "GET",
-                headers: {
-                  Authorization: localStorage.getItem("das-access-token")
-                },
-                data: data,
-                success: function (e) {
-                    if (typeof success == "function") {
-                        success.call(this, e)
-                    }
-                },
-                error: function (e) {
-                    if (typeof error == "function") {
-                        error.call(this, e)
-                    }
+        $.ajax({
+            url: ajaxUrl,
+            type: "GET",
+            headers: {
+                Authorization: localStorage.getItem("das-access-token")
+            },
+            data: data,
+            success: function (e) {
+                if (typeof success == "function") {
+                    success.call(this, e)
                 }
-              });
-        },
-    
+            },
+            error: function (e) {
+                if (typeof error == "function") {
+                    error.call(this, e)
+                }
+            }
+        });
+    },
+    getUserInfoByToken: function () {
+        let token = localStorage.getItem("das-access-token");
+        if (token) {
+            var regex = new RegExp("-", 'g');
+            var _regex = new RegExp("_", 'g');
+
+            return JSON.parse(decodeURIComponent(escape(window.atob(token.split('.')[1].replace(regex, "+").replace(_regex, "/")))));
+        }
+
+        return {};
+    },
     ajax: function (data) {
         $.ajax({
             url: data.url,
@@ -464,7 +530,7 @@ var HKDAS = {
             }
         })
     },
-    GET1: function ({ url,dataId, data, success, error }) {
+    GET1: function ({ url, dataId, data, success, error }) {
         var type;
         var data = data || {}
         // 添加参数
@@ -516,11 +582,11 @@ var HKDAS = {
             }
         });
     },
-    POST1: function ({ url, dataId,data, success, error }) {
+    POST1: function ({ url, dataId, data, success, error }) {
         var type;
         var data = data || {}
         // 添加参数
-        let postdata = {dataId:dataId,data:data}
+        let postdata = { dataId: dataId, data: data }
         HKDAS.ajax({
             url: url,
             type: "POST",
@@ -1079,7 +1145,7 @@ var HKWF = {
 var DAO = {
     insert: (data) => {
         $.ajax({
-            url: DAOAddUpdate,
+            url: window.gateway_ip + "/" + window.default_prefix + "/json/SaveData.json",
             type: "post",
             async: true,
             contentType: "application/json;charset=utf-8",
@@ -1105,7 +1171,7 @@ var DAO = {
     },
     update: (data) => {
         $.ajax({
-            url: DAOAddUpdate,
+            url: window.gateway_ip + "/" + window.default_prefix + "/json/SaveData.json",
             type: "post",
             async: true,
             contentType: "application/json;charset=utf-8",
@@ -1131,7 +1197,7 @@ var DAO = {
     },
     del: (data) => {
         $.ajax({
-            url: DAOAddUpdate,
+            url: window.gateway_ip + "/" + window.default_prefix + "/json/SaveData.json",
             type: "post",
             async: true,
             contentType: "application/json;charset=utf-8",
@@ -1156,15 +1222,32 @@ var DAO = {
         })
     },
     save: (data) => {
+        let data1;
+        if (data.dataId) {
+            data1 = {};
+            data1.dataId = data.dataId
+            if (data.paramArr) {
+                data1.data = data.paramArr;
+            }
+            if (data.data) {
+                data1.data = data.data;
+            }
+
+        } else {
+            if (data.paramArr) {
+                data1 = data.paramArr;
+            }
+            if (data.data) {
+                data1 = data.data;
+            }
+        }
+
         $.ajax({
-            url: DAOAddUpdate,
+            url: window.gateway_ip + "/" + window.default_prefix + "/json/SaveData.json",
             type: "post",
             async: true,
             contentType: "application/json;charset=utf-8",
-            data: JSON.stringify({
-                // "dsId": data.dsId ? data.dsId : "Demo.insert_demo_vacate",
-                "data": data.paramArr
-            }),
+            data: JSON.stringify(data1),
             timeout: 60000,
             success: data.callback,
             error: data.callback || function (e, messagge) {
@@ -1245,15 +1328,83 @@ var URLFUN = {
     }
 };
 
+function Stack() {
+    var stack = new Array();  // 存放栈的数组
+    this.stack = stack;
+    // 入栈
+    this.push = function (o) {
+        stack.push(o);
+    };
+    this.top = function (o) {
+        var o = stack[stack.length - 1];
+        return o;
+    };
+    // 出栈
+    this.pop = function () {
+        var o = stack[stack.length - 1];
+        stack.splice(stack.length - 1, 1);
+        return o;
+    };
+    // 检查栈是否为空
+    this.isEmpty = function () {
+        if (stack.length > 0) {
+            return false;
+        }
+        else {
+            return true;
+        }
+    }
+}
+
 var DIALOG = {
-    show: function (url, width, height, title) {
-        window.showModal({
+    modals: new Stack(),
+    datas: new Stack(),
+    afterCloses: new Stack(),
+    show: function ({ url, width, height, title, data, okText, cancelText, onOk, onCancel, afterClose }) {
+        let winTop = window.top;
+        if (!window.top.DIALOG) {
+            winTop = window;
+        }
+        if (window.location.href.indexOf("renderPage") !== -1 && !url.startsWith("http://") && !url.startsWith("https://")) {
+            let href = window.location.href;
+            url = href.substring(0, href.lastIndexOf("#") + 1) + url;
+        }
+        let modal = winTop.showModal({
             title: title,
             width: width,
             height: height,
-            src: url
+            src: url,
+            onOk: onOk,
+            okText: okText,
+            onCancel: onCancel,
+            cancelText: cancelText
         });
+        winTop.DIALOG.modals.push(modal);
+        winTop.DIALOG.datas.push(data);
+        winTop.DIALOG.afterCloses.push(afterClose);
     },
+    close: function (retData) {
+        let winTop = window.top;
+        if (!winTop.DIALOG) {
+            winTop = window.parent;
+        }
+        let modal = winTop.DIALOG.modals.pop();
+        modal.destroy();
+
+        setTimeout(() => {
+            if (retData) {
+                let afterClose = winTop.DIALOG.afterCloses.pop();
+                afterClose && afterClose(retData);
+            }
+        }, 200)
+    },
+    getParameter: function () {
+        let winTop = window.top;
+        if (!winTop.DIALOG) {
+            winTop = window.parent;
+        }
+        return winTop.DIALOG.datas.top();
+    }
 }
 
 var MAP = {
@@ -1274,4 +1425,5 @@ var MAP = {
         map.setTileConfig(tileConfig)
     }
 }
+
 
