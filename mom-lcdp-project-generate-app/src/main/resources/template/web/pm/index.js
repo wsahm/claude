@@ -402,7 +402,7 @@ export default function TodoPage() {
 				</div>
 				<div className={'bottomRight'}>
 					{pageCode ?
-						<iframe id="content" style={{ width: '100%', height: '100%', border: 'hidden' }} src={`/renderPage#${pageCode}`}></iframe>
+						<iframe id="content" style={{ width: '100%', height: '100%', border: 'hidden' }} src={`./#${pageCode.replace("_", ".")}`}></iframe>
 						: <div style={{ width: '100%', height: '100%', background: '#C0C0C0', color: '#FFFFFF' }}></div>
 					}
 				</div>
