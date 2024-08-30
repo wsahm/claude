@@ -268,6 +268,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
             }
             if (ResourceTypeEnums.pageComponent.name().equals(resource.getBucket()) && resource.getCode().contains("COCP")) {
                 resource.setTypeComponent("page_combine_component");
+                resource.setComponentParentId("1000");
             }
             saveResource.add(resource);
 

@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class ResourceLimitDto extends BaseLimitDto {
 
+    private String id;
+
     private String code;
 
     private String name;

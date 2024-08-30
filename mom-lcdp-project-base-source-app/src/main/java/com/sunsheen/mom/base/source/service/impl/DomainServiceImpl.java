@@ -262,6 +262,8 @@ public class DomainServiceImpl implements DomainService {
         List<Reference> references = referenceRepository.findByParent(resource);
         if (StrUtil.isNotBlank(id)) {
             references = references.stream().filter(r -> null != r.getResource().getIndustry() && id.equals(r.getResource().getIndustry().getId())).toList();
+        } else {
+            references = references.stream().filter(r -> null == r.getResource().getIndustry() || "1".equals(r.getResource().getIndustry().getId())).toList();
         }
         return references.stream().flatMap(reference -> {
             Resource subResource = reference.getResource();

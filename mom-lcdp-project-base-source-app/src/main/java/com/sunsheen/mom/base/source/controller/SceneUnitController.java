@@ -4,11 +4,14 @@ import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(name = "资源管理")
 @Slf4j
@@ -35,5 +38,17 @@ public class SceneUnitController {
     @PutMapping("/edit")
     private Restful<?> editSceneUnit(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
         return sceneUnitService.editSceneUnit(id, name, description);
+    }
+
+    @Operation(summary = "点击左侧树时，只展示当前节点下的数据")
+    @GetMapping("find-by-tree")
+    private Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
+        return sceneUnitService.findByTree(resourceLimitDto);
+    }
+
+    @Operation(summary = "查询所有场景单元详情")
+    @GetMapping("find-all")
+    private Restful<List<SceneMetadata>> findAllDetails() {
+        return sceneUnitService.findAllDetails();
     }
 }

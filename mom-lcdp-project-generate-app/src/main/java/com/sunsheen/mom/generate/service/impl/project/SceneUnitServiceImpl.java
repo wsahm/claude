@@ -8,6 +8,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.SceneUnitException;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
@@ -17,11 +18,13 @@ import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
@@ -29,6 +32,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.*;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -52,11 +56,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private final IamApi iamApi;
 
-    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi) {
+    private final BaseSourceApi baseSourceApi;
+
+    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi, BaseSourceApi baseSourceApi) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.iamApi = iamApi;
+        this.baseSourceApi = baseSourceApi;
     }
 
     @Override
@@ -302,6 +309,28 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             taskDtos.add(taskDto);
         }
         taskService.addTask(taskDtos);
+    }
+
+    @Override
+    public Restful<List<SceneMetadata>> findAll() {
+        List<SceneMetadata> data = Objects.requireNonNull(baseSourceApi.findAllSceneUnit().getBody()).getData();
+        return Restful.<List<SceneMetadata>>builder().msg("获取成功！").data(data).build();
+    }
+
+    @Override
+    public Restful<?> saveToBaseSource(String filename, List<String> split) {
+        File zip = zipHpk(filename, split).getData();
+        ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+        resourceUploadDto.setType("sceneUnit");
+        resourceUploadDto.setFile(zip);
+        resourceUploadDto.setName(filename);
+        ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(resourceUploadDto);
+        Restful baseSourceResponse = baseSourceResponseResponse.getBody();
+        if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+            return Restful.builder().msg("上传成功").build();
+        } else {
+            throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSON.toJSONString(baseSourceResponse) + "]");
+        }
     }
 
 }

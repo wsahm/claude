@@ -3,6 +3,9 @@ package com.sunsheen.mom.base.source.service;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+
+import java.util.List;
 
 public interface SceneUnitService {
 
@@ -11,4 +14,8 @@ public interface SceneUnitService {
 	Restful<SceneUnitDetailsVo> findById(String id);
 
 	Restful<?> editSceneUnit(String id, String name, String description);
+
+	Restful<List<SceneMetadata>> findAllDetails();
+
+	Restful<?> findByTree(ResourceLimitDto resourceLimitDto);
 }

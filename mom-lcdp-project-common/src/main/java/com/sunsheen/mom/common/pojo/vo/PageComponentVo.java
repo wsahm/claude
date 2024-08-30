@@ -17,6 +17,8 @@ public class PageComponentVo {
 
     private String resourceType;
 
+    private String whenToUse;
+
     private String version;
 
     private String icon;

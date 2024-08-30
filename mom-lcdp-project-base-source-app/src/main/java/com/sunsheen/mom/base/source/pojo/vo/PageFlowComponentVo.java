@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.vo;
 
+import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,33 +25,42 @@ public class PageFlowComponentVo {
 	private String methodName;
 
 	// 返回值类型
-	private String returnType;
+	private String returnType = "void";
 
 	// 参数数量
-	private Integer parameterNum;
+	private Integer parameterNum = 0;
 
-	// 数据类型
-	private List<String> dataType;
+	// 参数
+	private List<Parameter> parameters = new ArrayList<>();
+
+	@Data
+	@NoArgsConstructor
+	@AllArgsConstructor
+	private static class Parameter {
+		// 数据类型
+		String dataType;
+
+		// 参数名
+		String parameterName;
+	}
 
 	public void handler (String parameterAndReturn) {
 		String par = parameterAndReturn;
-		int nameIdx = par.indexOf('(');
+		int nameIdx;
+		if (StrUtil.isEmpty(parameterAndReturn) || -1 == (nameIdx = par.indexOf('('))) {return;}
 		int returnIdx = par.indexOf(':');
-		if (-1 == nameIdx) {
-			dataType = new ArrayList<>();
-			returnType = "void";
-			parameterNum = 0;
-			return;
-		}
 		methodName = par.substring(0, nameIdx);
-		if (-1 == returnIdx) {
-			dataType = new ArrayList<>();
-			returnType = "void";
-		} else {
+		if (-1 != returnIdx) {
 			returnType = par.substring(returnIdx + 1);
 			par = par.substring(nameIdx + 1, returnIdx - 1);
-			dataType = Arrays.stream(par.split(",")).map(String::trim).toList();
+			List<String> tempPars = Arrays.stream(par.split(",")).map(String::trim).toList();
+			for (String str : tempPars) {
+				String[] split = str.split("-");
+				if (split.length == 2) {
+					parameters.add(new Parameter(split[0], split[1]));
+				}
+			}
 		}
-		parameterNum = dataType.size();
+		parameterNum = parameters.size();
 	}
 }

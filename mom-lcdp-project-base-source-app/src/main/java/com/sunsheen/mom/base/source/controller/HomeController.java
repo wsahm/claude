@@ -1,14 +1,17 @@
 package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.service.DomainService;
+import com.sunsheen.mom.base.source.pojo.entity.HotCount;
 import com.sunsheen.mom.base.source.service.HomeService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("home")
@@ -34,5 +37,11 @@ public class HomeController {
     @GetMapping("code-detail")
     public Restful<String> getCodeDetail(@RequestParam("code") String code) {
         return homeService.getCodeDetail(code);
+    }
+
+    @Operation(summary = "根据下载量进行热门资源统计")
+    @GetMapping("count-hot")
+    public Restful<List<HotCount>> hotCount(BaseLimitDto limitDto) {
+        return homeService.hotCount(limitDto);
     }
 }

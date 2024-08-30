@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.HotCount;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
@@ -8,12 +9,17 @@ import com.sunsheen.mom.base.source.pojo.enums.MaterialCodeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
+import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.HomeService;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import jakarta.persistence.criteria.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +35,8 @@ public class HomeServiceImpl implements HomeService {
     private final ResourceRepository resourceRepository;
 
     private final ReferenceRepository referenceRepository;
+
+    private final HotCountRepository hotCountRepository;
 
     @Override
     public Restful count() {
@@ -97,5 +105,17 @@ public class HomeServiceImpl implements HomeService {
             tmp = list.get(i);
         }
         return Restful.<String>builder().data(sb.toString()).build();
+    }
+
+    @Override
+    public Restful<List<HotCount>> hotCount(BaseLimitDto limitDto) {
+        int page = Math.max(limitDto.getPage() - 1, 0);
+        int limit = limitDto.getLimit();
+        Page<HotCount> pages = hotCountRepository.findAll(PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "count")));
+        List<HotCount> result = pages.getContent();
+        for (int i = 0; i < result.size(); ++i) {
+            result.get(i).setRank(page * limit + i + 1);
+        }
+        return Restful.<List<HotCount>>builder().count((int) pages.getTotalElements()).data(result).build();
     }
 }

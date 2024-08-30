@@ -8,7 +8,6 @@ import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ObjectData;
-import com.sunsheen.mom.base.source.pojo.vo.ObjectDataVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
@@ -23,14 +22,12 @@ import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
-import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -60,10 +57,11 @@ public class SceneServiceImpl implements SceneService {
 
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
-        int page = resourceLimitDto.getPage();
+        int page = Math.max(resourceLimitDto.getPage() - 1, 0);
         int limit = resourceLimitDto.getLimit();
         String name = resourceLimitDto.getName();
         String code = resourceLimitDto.getCode();
+        String type = resourceLimitDto.getType();
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
@@ -73,33 +71,54 @@ public class SceneServiceImpl implements SceneService {
             if (StrUtil.isNotEmpty(code)) {
                 list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
             }
+            if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
+                list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
+            } else {
+                list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
+            }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.scene.name()));
             // 转数组
-            return criteriaBuilder.and(list.toArray(new Predicate[list.size()]));
+            return criteriaBuilder.and(list.toArray(new Predicate[0]));
         };
-        Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
+        Pageable pageable = PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "createTime"));
         Page<Resource> resources = resourceRepository.findAll(specification, pageable);
         return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
     }
 
     @Override
     public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
-        int page = resourceLimitDto.getPage();
+        int page = Math.max(resourceLimitDto.getPage() - 1, 0);
         int limit = resourceLimitDto.getLimit();
-        String type = resourceLimitDto.getType();
-        String code = resourceLimitDto.getCode();
-        Optional<Resource> optional = resourceRepository.findById(code);
-        if (optional.isEmpty()) {return Restful.builder().msg("没有该场景！").build(); }
+        String type = StrUtil.isEmpty(resourceLimitDto.getType())? "1" : resourceLimitDto.getType();
+        String id = resourceLimitDto.getId();
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {return Restful.builder().msg("没有该场景！").build();}
         Resource resource = optional.get();
-        if (ResourceTypeEnums.domain.name().equals(type) || ResourceTypeEnums.subDomain.name().equals(type)) {
-            Page<Reference> scenes = referenceRepository.findByParent(resource, PageRequest.of(page < 1 ? 0 : page - 1, limit));
-            List<Resource> list = scenes.getContent().stream().map(Reference::getResource).toList();
-            return Restful.builder().count((int) scenes.getTotalElements()).data(list).build();
-        } else if (ResourceTypeEnums.scene.name().equals(type)) {
+
+        List<Resource> subDomain;
+        if ((ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode()))) {
             return Restful.builder().count(1).data(List.of(resource)).build();
+        } else if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+            subDomain = referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList();
+        } else if (ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())) {
+            subDomain = List.of(resource);
         } else {
-            return Restful.builder().msg("类型不合规！").build();
+            return Restful.builder().msg("没有该场景！").build();
         }
+        List<Resource> resources = getResourceFromSubDomain(subDomain, type);
+        int count = resources.size();
+        resources = resources.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
+        return Restful.builder().count(count).data(resources).build();
+    }
+
+    private List<Resource> getResourceFromSubDomain(List<Resource> subDomain, String type) {
+        List<Resource> result = new ArrayList<>();
+        for (Resource r : subDomain) {
+            if ((null != r.getIndustry() && type.equals(r.getIndustry().getId())) || ("1".equals(type) && null == r.getIndustry())) {
+                result = referenceRepository.findByParent(r).stream().map(Reference::getResource).filter(re -> !"pageComponent".equals(re.getBucket())).toList();
+            }
+        }
+        return result;
     }
 
     @Override

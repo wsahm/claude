@@ -55,6 +55,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         int limit = resourceLimitDto.getLimit();
         String name = resourceLimitDto.getName();
         String code = resourceLimitDto.getCode();
+        String type = resourceLimitDto.getType();
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
@@ -64,9 +65,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             if (StrUtil.isNotEmpty(code)) {
                 list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
             }
+            if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
+                list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
+            } else {
+                list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
+            }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.sceneUnit.name()));
             // 转数组
-            return criteriaBuilder.and(list.toArray(new Predicate[list.size()]));
+            return criteriaBuilder.and(list.toArray(new Predicate[0]));
         };
         Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
         Page<Resource> resources = resourceRepository.findAll(specification, pageable);
@@ -136,6 +142,63 @@ public class SceneUnitServiceImpl implements SceneUnitService {
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
+    }
+
+    @Override
+    public Restful<List<SceneMetadata>> findAllDetails() {
+        List<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.sceneUnit.name());
+        List<SceneMetadata> result = new ArrayList<>(resources.size());
+        try {
+            for (Resource resource : resources) {
+                File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+                String str = FileUtils.readFileToString(file, "UTF-8");
+                SceneMetadata sceneMetadata = JSON.parseObject(str, SceneMetadata.class);
+                result.add(sceneMetadata);
+            }
+        } catch (IOException e) {
+            log.info(e.getMessage(), e);
+		}
+        return Restful.<List<SceneMetadata>>builder().data(result).msg("获取成功！").build();
+	}
+
+    @Override
+    public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
+        int page = Math.max(resourceLimitDto.getPage() - 1, 0);
+        int limit = resourceLimitDto.getLimit();
+        String type = StrUtil.isEmpty(resourceLimitDto.getType())? "1" : resourceLimitDto.getType();
+        String id = resourceLimitDto.getId();
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {return Restful.builder().msg("没有该场景单元！").build(); }
+        Resource resource = optional.get();
+
+        List<Resource> subDomain;
+        List<Resource> scenes;
+        if ((ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode()))) {
+            return Restful.builder().count(1).data(List.of(resource)).build();
+        } else if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+            subDomain = referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList();
+            scenes = getResourceByParent(subDomain, type);
+        } else if (ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())) {
+            scenes = getResourceByParent(List.of(resource), type);
+        } else if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())) {
+            scenes = List.of(resource);
+        } else {
+            return Restful.builder().msg("没有该场景单元！").build();
+        }
+        List<Resource> resources = getResourceByParent(scenes, type);
+        int count = resources.size();
+        resources = resources.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
+        return Restful.builder().count(count).data(resources).build();
+    }
+
+    private List<Resource> getResourceByParent(List<Resource> subDomain, String type) {
+        List<Resource> result = new ArrayList<>();
+        for (Resource r : subDomain) {
+            if ((null != r.getIndustry() && type.equals(r.getIndustry().getId())) || ("1".equals(type) && null == r.getIndustry())) {
+                result = referenceRepository.findByParent(r).stream().map(Reference::getResource).filter(re -> !"pageComponent".equals(re.getBucket()) && !"object".equals(re.getBucket()) && !"data".equals(re.getBucket()) && !"role".equals(re.getBucket()) && !"service".equals(re.getBucket())).toList();
+            }
+        }
+        return result;
     }
 
 }

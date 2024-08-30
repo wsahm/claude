@@ -2,16 +2,17 @@ package com.sunsheen.mom.base.source.service.impl;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.ComponentGroup;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
+import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -28,48 +29,93 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 
 	private final ResourceRepository resourceRepository;
 
+	private final ComponentGroupRepository componentGroupRepository;
+
 	@Override
 	public Restful<List<PageFlowComponentVo>> findAll(ComponentLimitDto limitDto) {
-		int page = limitDto.getPage() - 1;
+		int page = Math.max(limitDto.getPage() - 1, 0);
 		int limit = limitDto.getLimit();
-		int count = 0;
-		List<Resource> resources;
-		Page<Resource> pageResource;
-		if (StrUtil.isEmpty(limitDto.getName())) {
-			pageResource = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlowComponent.name(), PageRequest.of(page, limit));
+		String pid = limitDto.getId();
+		String vagueName = limitDto.getName();
+		List<Resource> leaf;
+		if (StrUtil.isNotEmpty(pid)) {
+			leaf = findLeaf(pid);
+			if (StrUtil.isNotEmpty(vagueName)) {
+				leaf = leaf.stream().filter(r -> r.getName().contains(vagueName)).toList();
+			}
+		} else if (StrUtil.isNotEmpty(vagueName)) {
+			leaf = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + vagueName + '%', ResourceTypeEnums.pageFlowComponent.name());
 		} else {
-			pageResource = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + limitDto.getName() + '%', ResourceTypeEnums.pageFlowComponent.name(), PageRequest.of(page, limit));
+			leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlowComponent.name());
 		}
-		count = (int) pageResource.getTotalElements();
-		resources = pageResource.getContent();
+		int count = leaf.size();
+		leaf = leaf.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
 		List<PageFlowComponentVo> result = new ArrayList<>();
-		if (StrUtil.isNotEmpty(limitDto.getType())) {
-			Map<String, List<Resource>> typeToList = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlowComponent.name()).stream().collect(Collectors.groupingBy(Resource::getTypeComponent));
-			resources = typeToList.get(limitDto.getType());
-			count = resources.size();
-			resources = resources.subList(Math.min(page * limit, resources.size()), Math.min((page + 1) * limit, resources.size()));
-		}
-		for (Resource r : resources) {
+		for (Resource r : leaf) {
 			PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
 			pageFlowComponentVo.setResource(r);
 			pageFlowComponentVo.handler(r.getParameterAndReturn());
 			result.add(pageFlowComponentVo);
 		}
-		return Restful.<List<PageFlowComponentVo>>builder().count(count).data(result).build();
+
+		return Restful.<List<PageFlowComponentVo>>builder().count(leaf.size()).data(result).build();
 	}
 
 	@Override
-	public Restful<Map<String, Integer>> tree() {
-		List<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.pageFlowComponent.name());
-		Map<String, Integer> result = new HashMap<>();
-		for (Resource r : resources) {
-			if (result.containsKey(r.getTypeComponent())) {
-				result.put(r.getTypeComponent(), result.get(r.getTypeComponent()) + 1);
-			} else {
-				result.put(r.getTypeComponent(), 1);
+	public Restful<ComponentTreeVo> tree() {
+		ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+		componentTreeVo.setId("-1");
+		componentTreeVo.setName("全部构件");
+		componentTreeVo.setIsLeaf(false);
+		componentTreeVo.setParentId(null);
+		componentTreeVo.setChildren(findChildren("-1", resourceRepository.findAllByResourceType_code(ResourceTypeEnums.pageFlowComponent.name())));
+		componentTreeVo.setNum(componentTreeVo.getChildren().size());
+		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
+	}
+
+	private List<Resource> findLeaf(String pid) {
+		List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "pageflow");
+		if (children.isEmpty()) {
+			return resourceRepository.findByComponentParentId(pid);
+		} else {
+			List<Resource> result = new ArrayList<>();
+			for (ComponentGroup c : children) {
+				result.addAll(findLeaf(c.getId()));
+			}
+			return result;
+		}
+	}
+
+	private List<ComponentTreeVo> findChildren(String pid, List<Resource> resources) {
+		List<ComponentTreeVo> result = new ArrayList<>();
+		List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "pageflow");
+		if (children.isEmpty()) {
+			List<Resource> pageComponent = resources.stream().filter(r -> null != r.getComponentParentId() && r.getComponentParentId().equals(pid)).toList();
+			for (Resource r : pageComponent) {
+				ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+				componentTreeVo.setId(r.getId());
+				componentTreeVo.setName(r.getName());
+				componentTreeVo.setParentId(r.getComponentParentId());
+				componentTreeVo.setNum(0);
+				componentTreeVo.setComponentCount(1);
+				componentTreeVo.setIsLeaf(true);
+				result.add(componentTreeVo);
+			}
+		} else {
+			for (ComponentGroup c : children) {
+				ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+				componentTreeVo.setId(c.getId());
+				componentTreeVo.setName(c.getName());
+				componentTreeVo.setParentId(c.getPid());
+				componentTreeVo.setIsLeaf(false);
+				componentTreeVo.setChildren(findChildren(c.getId(), resources));
+				componentTreeVo.setNum(componentTreeVo.getChildren().size());
+				componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+				result.add(componentTreeVo);
 			}
 		}
-		return Restful.<Map<String, Integer>>builder().data(result).build();
+		return result;
 	}
 
 	@Override

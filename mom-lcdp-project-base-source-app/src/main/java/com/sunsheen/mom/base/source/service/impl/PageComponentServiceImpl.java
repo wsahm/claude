@@ -5,9 +5,12 @@ import cn.hutool.core.codec.Base64;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.ComponentGroup;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.PageComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
@@ -20,8 +23,6 @@ import com.sunsheen.mom.common.utils.FileUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.io.*;
@@ -35,77 +36,62 @@ public class PageComponentServiceImpl implements PageComponentService {
 
     private final ResourceRepository resourceRepository;
 
+    private final ComponentGroupRepository componentGroupRepository;
+
     private final StorageStrategy storageStrategy;
 
     @Override
     public Restful findAll() {
         List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name()).stream().filter(r -> !"page_base_component".equals(r.getTypeComponent())).toList();
-        List<PageComponentVo> pageComponentVos = new ArrayList<>();
-        getPageComponentVos(resources, pageComponentVos);
-        return Restful.builder().data(pageComponentVos).build();
+        return Restful.builder().data(getComponentVos(resources)).build();
     }
 
 	@Override
 	public Restful<List<PageComponentVo>> findAll(ComponentLimitDto limitDto) {
-        int page = limitDto.getPage() - 1;
+        int page = Math.max(limitDto.getPage() - 1, 0);
         int limit = limitDto.getLimit();
-        int count = 0;
-        List<Resource> resources;
-        Page<Resource> pageResource;
-
-        if (StrUtil.isEmpty(limitDto.getName())) {
-            pageResource = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name(), PageRequest.of(page, limit));
-        } else {
-            pageResource = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + limitDto.getName() + '%', ResourceTypeEnums.pageComponent.name(), PageRequest.of(page, limit));
-        }
-        count = (int) pageResource.getTotalElements();
-        resources = pageResource.getContent();
-        List<PageComponentVo> pageComponentVos = new ArrayList<>();
-        if (StrUtil.isEmpty(limitDto.getType())) {
-            List<Resource> baseResources = resources.stream().filter(r -> "page_base_component".equals(r.getTypeComponent())).toList();
-            List<Resource> lastResources = resources.stream().filter(r -> !baseResources.contains(r)).toList();
-            getPageComponentVos(lastResources, pageComponentVos);
-            getBasePageComponentVos(baseResources, pageComponentVos);
-        } else {
-            resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name()).stream().filter(r -> limitDto.getType().equals(r.getTypeComponent())).toList();
-            count = resources.size();
-            resources = resources.subList(Math.min(page * limit, resources.size()), Math.min((page + 1) * limit, resources.size()));
-            if (!"page_base_component".equals(limitDto.getType())) {
-                getPageComponentVos(resources, pageComponentVos);
-            } else {
-                getBasePageComponentVos(resources, pageComponentVos);
+        String pid = limitDto.getId();
+        String vagueName = limitDto.getName();
+        List<Resource> leaf;
+        if (StrUtil.isNotEmpty(pid)) {
+            leaf = findLeaf(pid);
+            if (StrUtil.isNotEmpty(vagueName)) {
+                leaf = leaf.stream().filter(r -> r.getName().contains(vagueName)).toList();
             }
+        } else if (StrUtil.isNotEmpty(vagueName)) {
+            leaf = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + vagueName + '%', ResourceTypeEnums.pageComponent.name());
+        } else {
+            leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name());
         }
-        return Restful.<List<PageComponentVo>>builder().count(count).data(pageComponentVos).build();
+        int count = leaf.size();
+        List<PageComponentVo> pageComponentVos = getComponentVos(leaf);
+        pageComponentVos = pageComponentVos.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
+        return Restful.<List<PageComponentVo>>builder().count(leaf.size()).data(pageComponentVos).build();
 	}
 
-    private void getPageComponentVos(List<Resource> resources, List<PageComponentVo> pageComponentVos) {
+    private List<PageComponentVo> getComponentVos(List<Resource> resources) {
+        List<PageComponentVo> pageComponentVos = new ArrayList<>(resources.size());
         for (Resource resource : resources) {
             PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
-            String icon = resource.getIcon();
-            String fileName = resource.getFileName();
-            File file = storageStrategy.getFile(BucketEnums.ICON.toString(), icon);
-            if (file.exists()) {
-                byte[] fileBytes = FileUtil.readBytes(file);
-                pageComponentVo.setIcon(Base64.encode(fileBytes));
-                File pageComponentFile = storageStrategy.getFile(BucketEnums.PAGE_COMPONENT_BUCKET.toString(), resource.getCode(), resource.getVersion(), fileName);
-                if (pageComponentFile.exists()) {
-                    PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
-                    PageComponentsTreeMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
-                    pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
+            pageComponentVo.setResourceType(resource.getResourceType().getCode());
+            if (!"page_base_component".equals(resource.getTypeComponent())) {
+                String icon = resource.getIcon();
+                String fileName = resource.getFileName();
+                File file = storageStrategy.getFile(BucketEnums.ICON.toString(), icon);
+                if (file.exists()) {
+                    byte[] fileBytes = FileUtil.readBytes(file);
+                    pageComponentVo.setIcon(Base64.encode(fileBytes));
+                    File pageComponentFile = storageStrategy.getFile(BucketEnums.PAGE_COMPONENT_BUCKET.toString(), resource.getCode(), resource.getVersion(), fileName);
+                    if (pageComponentFile.exists()) {
+                        PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
+                        PageComponentsTreeMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
+                        pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
+                    }
                 }
             }
-            pageComponentVo.setResourceType(resource.getResourceType().getCode());
             pageComponentVos.add(pageComponentVo);
         }
-    }
-
-    private void getBasePageComponentVos(List<Resource> resources, List<PageComponentVo> pageComponentVos) {
-        for (Resource resource : resources) {
-            PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
-            pageComponentVo.setResourceType(resource.getResourceType().getCode());
-            pageComponentVos.add(pageComponentVo);
-        }
+        return pageComponentVos;
     }
 
     @Override
@@ -127,17 +113,60 @@ public class PageComponentServiceImpl implements PageComponentService {
 	}
 
 	@Override
-	public Restful<Map<String, Integer>> tree() {
-        List<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.pageComponent.name());
-        Map<String, Integer> result = new HashMap<>();
-        for (Resource r : resources) {
-            if (result.containsKey(r.getTypeComponent())) {
-                result.put(r.getTypeComponent(), result.get(r.getTypeComponent()) + 1);
-            } else {
-                result.put(r.getTypeComponent(), 1);
+	public Restful<ComponentTreeVo> tree() {
+        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+        componentTreeVo.setId("-1");
+        componentTreeVo.setName("全部构件");
+        componentTreeVo.setIsLeaf(false);
+        componentTreeVo.setParentId(null);
+        componentTreeVo.setChildren(findChildren("-1", resourceRepository.findAllByResourceType_code(ResourceTypeEnums.pageComponent.name())));
+        componentTreeVo.setNum(componentTreeVo.getChildren().size());
+        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+        return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
+    }
+
+    private List<Resource> findLeaf(String pid) {
+        List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "page");
+        if (children.isEmpty()) {
+            return resourceRepository.findByComponentParentId(pid);
+        } else {
+            List<Resource> result = new ArrayList<>();
+            for (ComponentGroup c : children) {
+                result.addAll(findLeaf(c.getId()));
+            }
+            return result;
+        }
+    }
+
+    private List<ComponentTreeVo> findChildren(String pid, List<Resource> resources) {
+        List<ComponentTreeVo> result = new ArrayList<>();
+        List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "page");
+        if (children.isEmpty()) {
+            List<Resource> pageComponent = resources.stream().filter(r -> r.getComponentParentId() != null && r.getComponentParentId().equals(pid)).toList();
+            for (Resource r : pageComponent) {
+                ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+                componentTreeVo.setId(r.getId());
+                componentTreeVo.setName(r.getName());
+                componentTreeVo.setParentId(r.getComponentParentId());
+                componentTreeVo.setNum(0);
+                componentTreeVo.setComponentCount(1);
+                componentTreeVo.setIsLeaf(true);
+                result.add(componentTreeVo);
+            }
+        } else {
+            for (ComponentGroup c : children) {
+                ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+                componentTreeVo.setId(c.getId());
+                componentTreeVo.setName(c.getName());
+                componentTreeVo.setParentId(c.getPid());
+                componentTreeVo.setIsLeaf(false);
+                componentTreeVo.setChildren(findChildren(c.getId(), resources));
+                componentTreeVo.setNum(componentTreeVo.getChildren().size());
+                componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+                result.add(componentTreeVo);
             }
         }
-        return Restful.<Map<String, Integer>>builder().data(result).build();
+        return result;
     }
 
     @Override

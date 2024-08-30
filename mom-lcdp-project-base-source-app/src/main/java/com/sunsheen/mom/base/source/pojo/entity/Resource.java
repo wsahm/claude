@@ -19,11 +19,11 @@ public class Resource {
     private String code;
 
     // 名称
-    @Column(name = "name", length = 64)
+    @Column(name = "name", length = 128)
     private String name;
 
     // 描述
-    @Column(name = "description", length = 64)
+    @Column(name = "description")
     private String description;
 
     // 存储路径
@@ -72,6 +72,14 @@ public class Resource {
     @Comment("参数及返回值")
     @Column(name = "parameter_and_return")
     private String parameterAndReturn;
+
+    @Comment("仅构件使用的双亲id")
+    @Column(name = "component_parent_id")
+    private String componentParentId;
+
+    @Comment("仅页面构件使用的<何时使用>")
+    @Column(name = "when_to_use")
+    private String whenToUse;
 
     //此字段不会加入数据库,此字段算是临时使用
     //表示父级的物质编码

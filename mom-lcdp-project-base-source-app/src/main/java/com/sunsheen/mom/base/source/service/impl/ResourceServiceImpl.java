@@ -1,8 +1,10 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.entity.HotCount;
+import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -32,6 +34,8 @@ public class ResourceServiceImpl implements ResourceService {
     private final ResourceRepository resourceRepository;
 
     private final ReferenceRepository referenceRepository;
+
+    private final HotCountRepository hotCountRepository;
 
     public final StorageStrategy storageStrategy;
 
@@ -114,7 +118,23 @@ public class ResourceServiceImpl implements ResourceService {
         }
         DownloadStrategy downloadStrategy = applicationContext.getBean("download" + bucket, DownloadStrategy.class);
         DownloadVo downloadVo = downloadStrategy.download(id);
+        addHotCount(resource);
         return Restful.<DownloadVo>builder().msg("打包成功").data(downloadVo).build();
+    }
+
+    private void addHotCount(Resource resource) {
+        HotCount hotCount = hotCountRepository.findByName(resource.getName());
+        if (null == hotCount) {
+            hotCount = new HotCount();
+            hotCount.setId(StrUtil.getPrimaryKey());
+            hotCount.setType(resource.getResourceType().getName());
+            hotCount.setCreator(resource.getCreator());
+            hotCount.setName(resource.getName());
+            hotCount.setCount(1);
+        } else {
+            hotCount.setCount(hotCount.getCount() + 1);
+        }
+        hotCountRepository.save(hotCount);
     }
 
     @Override

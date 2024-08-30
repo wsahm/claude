@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -38,7 +39,7 @@ public class PageFlowComponentController {
 
 	@Operation(summary = "查询页面逻辑流构件树")
 	@GetMapping("tree")
-	private Restful<Map<String, Integer>> tree() {
+	private Restful<ComponentTreeVo> tree() {
 		return pageFlowComponentService.tree();
 	}
 

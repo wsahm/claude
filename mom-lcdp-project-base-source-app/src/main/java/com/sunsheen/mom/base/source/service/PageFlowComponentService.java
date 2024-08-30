@@ -1,11 +1,11 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
 import com.sunsheen.mom.common.pojo.Restful;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author wanfulin
@@ -14,7 +14,7 @@ import java.util.Map;
 public interface PageFlowComponentService {
 	Restful<List<PageFlowComponentVo>> findAll(ComponentLimitDto limitDto);
 
-	Restful<Map<String, Integer>> tree();
+	Restful<ComponentTreeVo> tree();
 
 	Restful<?> edit(String id, String name, String description);
 
