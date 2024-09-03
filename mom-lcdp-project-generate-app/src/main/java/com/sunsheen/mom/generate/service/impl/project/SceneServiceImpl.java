@@ -17,6 +17,7 @@ import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Reference;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
@@ -433,12 +434,52 @@ public class SceneServiceImpl implements SceneService {
             List<String> children = OmlUtil.updCode(rootPath, projectName, oldCode, newCode, belong);
             //物质编码更改后,修改父级source里面的flow和flowData的里面的物质编码引用关系
             updParentSceneFlowAndFlowData(projectName, oldCode, newCode);
+            // 物质编码修改后，修改以其为前置场景的其他场景
+            updAfterScene(projectName, oldCode, newCode);
             //修改子集的引用关系
             updChildrenReference(children, projectName, newCode);
         }
     }
 
     /**
+     * 更新以其为前置场景的其他场景
+	 * @param projectName
+	 * @param oldCode
+	 * @param newCode
+	 */
+	private void updAfterScene(String projectName, String oldCode, String newCode) {
+		if (!newCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+			return ;
+		}
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata.Reference newReference = OmlUtil.readOmlReferenceByCode(omlMetadata, newCode);
+		Map<String, OmlMetadata.Reference> omlReference = omlMetadata.getReference();
+		// 获取到以该场景为前置场景的其他场景
+		for (Map.Entry<String, OmlMetadata.Reference> entry: omlReference.entrySet()) {
+			OmlMetadata.Reference reference = entry.getValue();
+			if (!oldCode.equals(reference.getPre())) {
+				continue ;	
+			}
+			String sceneCode = entry.getKey();
+			File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
+	        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(file, SceneMetadata.class);
+	        //修改场景Source中的preScence
+	        Map<String, Object> preScene = sceneMetadata.getSource().getPreScene();
+	        preScene.put("code", newCode);
+	        preScene.put("name", newCode);
+	        preScene.put("belong", newReference.getBelong());
+	        // 修改场景Refrence中的preScene
+	        sceneMetadata.getReference().setPreScene(newCode);
+	        FileUtil.writeString(sceneMetadata, file.getAbsolutePath());
+		}
+		
+		
+		
+		
+	}
+
+
+	/**
      * 更新oml文件和其关联文件
      *
      * @return

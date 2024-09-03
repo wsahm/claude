@@ -379,7 +379,7 @@ public class OmlUtil {
      * @param oldCode     老的物质编码
      * @param newCode     新的物质编码
      * @param parentCode  父级物质编码
-     * @return
+     * @return 该物质编码的子
      */
     public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode, String parentCode) {
         OmlMetadata omlMetadata = readOml(rootPath, projectName);
@@ -393,6 +393,7 @@ public class OmlUtil {
                 reference.setBelong(newCode);
             }
         }
+        // 修改该物资编码在oml中的信息
         OmlMetadata.Reference reference = referenceMap.get(oldCode);
         reference.setCode(newCode);
         reference.setBelong(parentCode);
