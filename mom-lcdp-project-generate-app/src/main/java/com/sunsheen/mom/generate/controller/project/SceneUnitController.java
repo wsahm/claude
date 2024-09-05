@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.controller.project;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.List;
 
 @Tag(name = "场景单元管理")
 @RestController
@@ -96,15 +94,4 @@ public class SceneUnitController {
         return ResponseEntity.status(500).body(null);
     }
 
-    @Operation(summary = "寻找所有场景单元")
-    @GetMapping("find-all")
-    public Restful<List<SceneMetadata>> findAll() {
-        return sceneUnitService.findAll();
-    }
-
-    @Operation(summary = "将选中的场景单元保存到基础资源库中")
-    @GetMapping("/save-to-base-source")
-    public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("codes") String codes) {
-        return sceneUnitService.saveToBaseSource(filename, List.of(codes.split(",")));
-    }
 }

@@ -39,4 +39,6 @@ public class PageComponentsTreeMetadata {
     private Map<String, Object> dataSource;
 
     private List<Object> children;
+
+    private String projectName;
 }

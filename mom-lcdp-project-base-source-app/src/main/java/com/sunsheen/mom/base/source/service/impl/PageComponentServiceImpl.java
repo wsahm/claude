@@ -85,6 +85,7 @@ public class PageComponentServiceImpl implements PageComponentService {
                     if (pageComponentFile.exists()) {
                         PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
                         PageComponentsTreeMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
+                        pageComponentVo.setProjectName(pageComponentsTreeMetadata.getProjectName());
                         pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
                     }
                 }

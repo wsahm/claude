@@ -171,20 +171,30 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
     public Restful approve(String id, String state, Account user) {
         ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
         //入库
-        if (ResourceReview.STATE_AGREE.equals(state)) {
-            storage(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName(), user);
+        if (ResourceReview.STATE_APPLY.equals(resourceReview.getState())) {
+            if (ResourceReview.STATE_AGREE.equals(state)) {
+                storage(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName(), user);
+                String approver = user.getId();
+                if (StrUtil.isEmpty(approver)) {
+                    approver = BaseSourceConstants.DEFAULT_USER;
+                }
+                resourceReview.setApprover(approver);
+                long now = System.currentTimeMillis();
+                resourceReview.setApproveTime(now);
+                resourceReview.setUpdateTime(now);
+                resourceReview.setState(state);
+                resourceReview = resourceReviewRepository.save(resourceReview);
+                return Restful.builder().data(resourceReview).msg("审核成功").build();
+            } else if (ResourceReview.STATE_REFUSE.equals(state)) {
+                storageStrategy.removeFile(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName());
+                resourceReviewRepository.delete(resourceReview);
+                return Restful.builder().msg("审核成功拒绝！").build();
+            } else {
+                return Restful.builder().msg("审核失败！").build();
+            }
+        } else {
+            return Restful.builder().msg("该模块已被审核过！").build();
         }
-        String approver = user.getId();
-        if (StrUtil.isEmpty(approver)) {
-            approver = BaseSourceConstants.DEFAULT_USER;
-        }
-        resourceReview.setApprover(approver);
-        long now = System.currentTimeMillis();
-        resourceReview.setApproveTime(now);
-        resourceReview.setUpdateTime(now);
-        resourceReview.setState(state);
-        resourceReview = resourceReviewRepository.save(resourceReview);
-        return Restful.builder().data(resourceReview).msg("审核成功").build();
     }
 
     @Override

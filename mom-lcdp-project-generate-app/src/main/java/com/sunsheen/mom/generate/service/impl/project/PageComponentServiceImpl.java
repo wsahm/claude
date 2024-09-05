@@ -63,6 +63,7 @@ public class PageComponentServiceImpl implements PageComponentService {
         String pageCode = pageComponentDto.getPageCode();
         String code = pageComponentDto.getCode();
         String name = pageComponentDto.getName();
+        pageComponentDto.getComponent().setProjectName(projectName);
         List<String> pageFlows = pageComponentDto.getPageFlows();
         OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
         String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();

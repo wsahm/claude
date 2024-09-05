@@ -58,7 +58,7 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 			result.add(pageFlowComponentVo);
 		}
 
-		return Restful.<List<PageFlowComponentVo>>builder().count(leaf.size()).data(result).build();
+		return Restful.<List<PageFlowComponentVo>>builder().count(count).data(result).build();
 	}
 
 	@Override

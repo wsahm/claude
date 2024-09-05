@@ -91,7 +91,7 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful treeFromScene() {
-        List<String> skip = Arrays.asList("page", "pageFlow", "sceneUnit", "pageComponent");
+        List<String> skip = Arrays.asList("pageComponent");
         Restful<List<ResourceTreeVo>> response = baseSourceApi.treeFromDomain(skip).getBody();
         return Restful.builder().msg("获取场景信息成功!").data(Optional.ofNullable(response.getData()).orElse(new ArrayList<>())).build();
     }

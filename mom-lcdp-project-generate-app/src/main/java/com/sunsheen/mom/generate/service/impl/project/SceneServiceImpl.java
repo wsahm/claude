@@ -10,6 +10,7 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.SceneException;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
@@ -17,11 +18,11 @@ import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata.Reference;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
@@ -33,6 +34,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -63,6 +65,8 @@ public class SceneServiceImpl implements SceneService {
 
     private final static String DYNAMIC = "dynamic";
 
+    private final BaseSourceApi baseSourceApi;
+
     /**
      * 无状态的场景匹配正则表达式
      */
@@ -86,7 +90,8 @@ public class SceneServiceImpl implements SceneService {
 
     private final ApplicationContext applicationContext;
 
-    public SceneServiceImpl(GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, SceneCompileStrategy sceneCompileStrategy, ApplicationContext applicationContext) {
+    public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, SceneCompileStrategy sceneCompileStrategy, ApplicationContext applicationContext) {
+        this.baseSourceApi = baseSourceApi;
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.domainService = domainService;
@@ -241,6 +246,22 @@ public class SceneServiceImpl implements SceneService {
         // 清空tmp目录
         TmpUtil.cleanTmp(rootPath, projectName);
         return Restful.<File>builder().msg("打包成功").data(zipFile).build();
+    }
+
+    @Override
+    public Restful<?> saveToBaseSource(String filename, String code) {
+        File zipFile = zipHpk(filename, List.of(code)).getData();
+        ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+        resourceUploadDto.setType("scene");
+        resourceUploadDto.setFile(zipFile);
+        resourceUploadDto.setName(filename);
+        ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(resourceUploadDto);
+        Restful baseSourceResponse = baseSourceResponseResponse.getBody();
+        if (baseSourceResponse != null && baseSourceResponse.getCode() == Restful.CODE_OK) {
+            return Restful.builder().msg("上传成功").build();
+        } else {
+            throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSON.toJSONString(baseSourceResponse) + "]");
+        }
     }
 
     /**

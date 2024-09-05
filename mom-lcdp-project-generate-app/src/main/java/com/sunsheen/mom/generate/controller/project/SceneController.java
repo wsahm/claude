@@ -94,4 +94,10 @@ public class SceneController {
         }
         return ResponseEntity.status(500).body(null);
     }
+
+    @Operation(summary = "将选中的场景保存到基础资源库中")
+    @GetMapping("/save-to-base-source")
+    public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {
+        return sceneService.saveToBaseSource(filename, code);
+    }
 }

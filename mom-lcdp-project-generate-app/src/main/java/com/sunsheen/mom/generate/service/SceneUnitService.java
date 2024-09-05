@@ -1,7 +1,6 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 
@@ -24,7 +23,4 @@ public interface SceneUnitService {
 
     Restful<File> zipHpk(String filename, List<String> codes);
 
-    Restful<List<SceneMetadata>> findAll();
-
-    Restful<?> saveToBaseSource(String filename, List<String> split);
 }

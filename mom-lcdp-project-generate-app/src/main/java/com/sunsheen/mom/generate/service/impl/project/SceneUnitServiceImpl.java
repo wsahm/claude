@@ -311,26 +311,4 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         taskService.addTask(taskDtos);
     }
 
-    @Override
-    public Restful<List<SceneMetadata>> findAll() {
-        List<SceneMetadata> data = Objects.requireNonNull(baseSourceApi.findAllSceneUnit().getBody()).getData();
-        return Restful.<List<SceneMetadata>>builder().msg("获取成功！").data(data).build();
-    }
-
-    @Override
-    public Restful<?> saveToBaseSource(String filename, List<String> split) {
-        File zip = zipHpk(filename, split).getData();
-        ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
-        resourceUploadDto.setType("sceneUnit");
-        resourceUploadDto.setFile(zip);
-        resourceUploadDto.setName(filename);
-        ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(resourceUploadDto);
-        Restful baseSourceResponse = baseSourceResponseResponse.getBody();
-        if (baseSourceResponse.getCode() == Restful.CODE_OK) {
-            return Restful.builder().msg("上传成功").build();
-        } else {
-            throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSON.toJSONString(baseSourceResponse) + "]");
-        }
-    }
-
 }

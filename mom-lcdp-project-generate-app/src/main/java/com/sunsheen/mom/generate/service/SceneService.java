@@ -22,4 +22,6 @@ public interface SceneService {
     Restful rename(String projectName, String code, String name);
 
     Restful<File> zipHpk(String filename, List<String> codes);
+
+	Restful<?> saveToBaseSource(String filename, String code);
 }

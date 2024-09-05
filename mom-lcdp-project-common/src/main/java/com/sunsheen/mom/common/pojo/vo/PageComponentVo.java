@@ -27,4 +27,6 @@ public class PageComponentVo {
 
     private Long createTime;
 
+    private String projectName;
+
 }
