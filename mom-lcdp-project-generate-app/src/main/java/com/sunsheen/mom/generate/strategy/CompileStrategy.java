@@ -20,10 +20,14 @@ public interface CompileStrategy<T extends BaseMetadata> {
         return null;
     }
 
+    default BaseSourceDownload downBaseSource(BaseSourceDownload baseSourceDownload){return null;}
+
     default void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
     }
 
-    default void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
+    default void loadScene(BaseSourceDownload baseSourceDownload, String projectName, String newCode) {}
+
+    default void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String newCode) {
 
     }
 

@@ -8,7 +8,6 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.SceneUnitException;
-import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
@@ -24,15 +23,14 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.*;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -58,12 +56,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private final BaseSourceApi baseSourceApi;
 
-    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi, BaseSourceApi baseSourceApi) {
+    private final SceneService sceneService;
+
+    public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi, BaseSourceApi baseSourceApi, SceneService sceneService) {
         this.globalProperties = globalProperties;
         this.taskService = taskService;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.iamApi = iamApi;
         this.baseSourceApi = baseSourceApi;
+        this.sceneService = sceneService;
     }
 
     @Override
@@ -237,8 +238,17 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         return Restful.<File>builder().msg("场景单元打包成功").data(zipFile).build();
     }
 
+	@Override
+	public Restful<?> saveToBaseSource(String filename, String code) {
+        if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();}
+        String projectName = filename.substring(0, filename.indexOf("."));
+        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        String sceneCode = OmlUtil.readOmlReferenceByCode(omlMetadata, code).getBelong();
+        return sceneService.saveToBaseSource(filename, sceneCode);
+	}
 
-    /**
+
+	/**
      * @param codeList
      */
     private void deleteIamPermission(String projectName, List<String> codeList) {

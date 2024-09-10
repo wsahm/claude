@@ -86,11 +86,9 @@ public class SceneServiceImpl implements SceneService {
 
     private final IamApi iamApi;
 
-    private final CompileStrategy compileStrategy;
-
     private final ApplicationContext applicationContext;
 
-    public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, SceneCompileStrategy sceneCompileStrategy, ApplicationContext applicationContext) {
+    public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService, DomainService domainService, SceneCodeStrategy sceneCodeStrategy, SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, ApplicationContext applicationContext) {
         this.baseSourceApi = baseSourceApi;
         this.globalProperties = globalProperties;
         this.taskService = taskService;
@@ -99,7 +97,6 @@ public class SceneServiceImpl implements SceneService {
         this.sceneCodeStrategy = sceneCodeStrategy;
         this.sceneUnitCodeStrategy = sceneUnitCodeStrategy;
         this.iamApi = iamApi;
-        this.compileStrategy = sceneCompileStrategy;
         this.applicationContext = applicationContext;
     }
 
@@ -250,6 +247,7 @@ public class SceneServiceImpl implements SceneService {
 
     @Override
     public Restful<?> saveToBaseSource(String filename, String code) {
+        if (!code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {return Restful.builder().msg("[" + code + "]此场景不存在").data(code).build();}
         File zipFile = zipHpk(filename, List.of(code)).getData();
         ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
         resourceUploadDto.setType("scene");
@@ -364,28 +362,47 @@ public class SceneServiceImpl implements SceneService {
         if (CollUtil.isEmpty(baseSourceDownloads)) {
             return new HashMap<>();
         }
-        //下载基础资源
-        List<BaseSourceDownload> bsd = compileStrategy.downBaseSource(baseSourceDownloads);
-        //加载场景
-        compileStrategy.loadScene(bsd, projectName);
-        //构建场景元数据
-        compileStrategy.buildMeta(bsd, projectName);
-        //搜索从基础资源库下载的场景中所拥有的数据对象
+
+        CompileStrategy<?> sceneUnitCompileStrategy = applicationContext.getBean(Constants.SUFFIX_UNIT_INFO, CompileStrategy.class);
+        CompileStrategy<?> sceneCompileStrategy = applicationContext.getBean(Constants.SUFFIX_SCEN_INFO, CompileStrategy.class);
         Map<String, ObjectDataMetadata> result = new HashMap<>();
-        for (BaseSourceDownload baseSourceDownload : bsd) {
+        for (BaseSourceDownload b : baseSourceDownloads) {
+            Path path;
+            String code = b.getSourceCode();
             ObjectDataMetadata fdm = new ObjectDataMetadata();
-            String code = baseSourceDownload.getSourceCode();
-            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
-            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
-            //修改其负级关系
-            sceneMetadata.getReference().setBelong(newCode);
-            //回写场景文件
-            FileUtil.writeString(sceneMetadata, path);
-            //场景开发导入的场景,需要将场景本身的数据对象同步至上级
-            ObjectDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
-            CollUtil.addAllIfNotContains(fdm.getRole(), flowDataMetadata.getRole());
-            CollUtil.addAllIfNotContains(fdm.getService(), flowDataMetadata.getService());
-            CollUtil.addAllIfNotContains(fdm.getData(), flowDataMetadata.getData());
+            if (b.getSourceCode().startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+                BaseSourceDownload baseSourceDownload = sceneCompileStrategy.downBaseSource(b);
+                sceneCompileStrategy.loadScene(baseSourceDownload, projectName, newCode);
+                sceneCompileStrategy.buildMeta(List.of(baseSourceDownload), projectName, newCode);
+                path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
+                SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+                sceneMetadata.getReference().setBelong(newCode);
+                FileUtil.writeString(sceneMetadata, path);
+                //场景开发导入的场景,需要将场景本身的数据对象同步至上级
+                ObjectDataMetadata flowDataMetadata = sceneMetadata.getReference().getObjectData();
+                if (null != flowDataMetadata) {
+                    CollUtil.addAllIfNotContains(fdm.getRole(), flowDataMetadata.getRole());
+                    CollUtil.addAllIfNotContains(fdm.getService(), flowDataMetadata.getService());
+                    CollUtil.addAllIfNotContains(fdm.getData(), flowDataMetadata.getData());
+                }
+            } else if (b.getSourceCode().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                BaseSourceDownload baseSourceDownload = sceneUnitCompileStrategy.downBaseSource(b);
+                sceneUnitCompileStrategy.loadScene(baseSourceDownload, projectName, newCode);
+                sceneUnitCompileStrategy.buildMeta(List.of(baseSourceDownload), projectName, newCode);
+                path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_UNIT_INFO);
+                SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
+                sceneUnitMetadata.getReference().setBelong(newCode);
+                FileUtil.writeString(sceneUnitMetadata, path);
+                //场景开发导入的场景,需要将场景本身的数据对象同步至上级
+                ObjectDataMetadata flowDataMetadata = sceneUnitMetadata.getReference().getObjectData();
+                if (null != flowDataMetadata) {
+                    CollUtil.addAllIfNotContains(fdm.getRole(), flowDataMetadata.getRole());
+                    CollUtil.addAllIfNotContains(fdm.getService(), flowDataMetadata.getService());
+                    CollUtil.addAllIfNotContains(fdm.getData(), flowDataMetadata.getData());
+                }
+            } else {
+                continue;
+            }
             result.put(code, fdm);
         }
         return result;
@@ -449,8 +466,16 @@ public class SceneServiceImpl implements SceneService {
      */
     public void updRelevance(String projectName, String oldCode, String newCode, String belong) {
         if (!newCode.equals(oldCode)) {
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + Constants.SUFFIX_SCEN_INFO).toFile();
-            FileUtil.rename(file, newCode + Constants.SUFFIX_SCEN_INFO, false);
+            File file;
+            if (oldCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+                file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + Constants.SUFFIX_SCEN_INFO).toFile();
+                FileUtil.rename(file, newCode + Constants.SUFFIX_SCEN_INFO, false);
+            } else if (oldCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, oldCode, oldCode + Constants.SUFFIX_UNIT_INFO).toFile();
+                FileUtil.rename(file, newCode + Constants.SUFFIX_UNIT_INFO, false);
+            } else {
+                return;
+            }
             FileUtil.rename(file.getParentFile(), newCode, false);
             List<String> children = OmlUtil.updCode(rootPath, projectName, oldCode, newCode, belong);
             //物质编码更改后,修改父级source里面的flow和flowData的里面的物质编码引用关系

@@ -85,6 +85,48 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
     }
 
     @Override
+    public BaseSourceDownload downBaseSource(BaseSourceDownload baseSourceDownload) {
+        String version = baseSourceDownload.getSourceVersion();
+        String code = baseSourceDownload.getSourceCode();
+        File destinationFile = Paths.get(globalProperties.getBaseSource().getLocalPath(), code, version, code + ProjectConstants.SUFFIX_HPK).toFile();
+        if (!destinationFile.exists()) {
+            // 资源不存在再去下载
+            String id = baseSourceDownload.getId();
+            Resource resource = baseSourceApi.downloadFile(id);
+            if (resource != null && resource.exists()) {
+                try (InputStream inputStream = resource.getInputStream()) {
+                    FileUtil.writeFromStream(inputStream, destinationFile);
+                    baseSourceDownload.setDownSuccess(true);
+                } catch (IOException e) {
+                    baseSourceDownload.setDownSuccess(false);
+                }
+            } else {
+                baseSourceDownload.setDownSuccess(false);
+            }
+        }
+        return baseSourceDownload;
+    }
+
+    @Override
+    public void loadScene(BaseSourceDownload baseSourceDownload, String projectName, String newCode) {
+        String outDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toString();
+        if (ProjectConstants.SCENE.equals(baseSourceDownload.getSourceType())) {
+            String code = baseSourceDownload.getSourceCode();
+            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
+            if (path.toFile().exists()) {return;}
+            // 解压场景hpk
+            String hpkFilePath = Paths.get(globalProperties.getBaseSource().getLocalPath(), code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
+            ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
+            moveObjectContent(outDir, code, projectName);
+            moveSceneContent(outDir, code, projectName);
+            //处理域信息
+            loadDomainInfo(outDir, code, projectName);
+            // 清空目录
+            FileUtil.clean(outDir);
+        }
+    }
+
+    @Override
     public void loadScene(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
         String outDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toString();
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
@@ -108,14 +150,14 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
     }
 
     @Override
-    public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName) {
+    public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String newCode) {
         for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
             String code = baseSourceDownload.getSourceCode();
-            buildMeta(projectName, code);
+            buildMeta(projectName, code, newCode);
         }
     }
 
-    private void buildMeta(String projectName, String code) {
+    private void buildMeta(String projectName, String code, String newCode) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
         //表示来源是基础资源库

@@ -90,11 +90,16 @@ public class DomainServiceImpl implements DomainService {
         if (code.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
             return code;
         }
-        String belong = omlMetadata.getReference().get(code).getBelong();
-        if (StrUtil.isEmpty(belong)) {
-            return belong;
+        if (null != omlMetadata.getReference().get(code)) {
+            String belong = omlMetadata.getReference().get(code).getBelong();
+            if (StrUtil.isEmpty(belong)) {
+                return belong;
+            }
+            return findBelongSubDomain(omlMetadata, belong);
+        } else {
+            return "";
         }
-        return findBelongSubDomain(omlMetadata, belong);
+
     }
 
 

@@ -259,6 +259,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
         List<Resource> saveResource = new ArrayList<>();
         for (Resource resource : resources) {
             boolean flag = true;
+            resource.setEnabled("Y");
             ResourceType resourceType = resourceTypeMap.get(resource.getResourceType().getCode());
             resource.setResourceType(resourceType);
             for (Resource resource1 : allResource) {

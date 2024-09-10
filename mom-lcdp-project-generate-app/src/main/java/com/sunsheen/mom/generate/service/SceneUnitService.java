@@ -23,4 +23,5 @@ public interface SceneUnitService {
 
     Restful<File> zipHpk(String filename, List<String> codes);
 
+	Restful<?> saveToBaseSource(String filename, String code);
 }
