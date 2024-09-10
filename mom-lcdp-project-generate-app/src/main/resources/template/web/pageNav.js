@@ -113,12 +113,12 @@ const Navigation = (props, context) => {
 	}
 
 	const getSubMenuOrItem = (item, index) => {
-		if (item.permissions && item.permissions.some(child => child.name)) {
-			const childrenItems = getNavMenuItems(item.permissions);
+		if (item.children && item.children.some(child => child.name)) {
+			const childrenItems = getNavMenuItems(item.children);
 
 			if (childrenItems && childrenItems.length > 0) {
 				const subNav = (
-					<SubNav key={item.id} icon={item.icon} label={item.name}>
+					<SubNav key={item.code} icon={item.icon} label={item.name}>
 						{childrenItems}
 					</SubNav>
 				);
@@ -129,8 +129,8 @@ const Navigation = (props, context) => {
 		}
 
 		const navItem = (
-			<NavItem key={item.id} icon={item.icon}>
-				<Link to={item.resource}>{item.name}</Link>
+			<NavItem key={item.code} icon={item.icon}>
+				<Link to={item.href}>{item.name}</Link>
 			</NavItem>
 		);
 		return navItem;

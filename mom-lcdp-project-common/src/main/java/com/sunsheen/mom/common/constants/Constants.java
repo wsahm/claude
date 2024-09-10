@@ -26,6 +26,10 @@ public class Constants {
      */
     public static final String SUFFIX_PCOM_INFO = ".pcom.info";
     /**
+     * 服务组件的后缀
+     */
+    public static final String SUFFIX_SCOM_INFO = ".scom.info";
+    /**
      * 数据对象文件后缀
      */
     public static final String SUFFIX_DATA_INFO = ".data.info";
@@ -60,6 +64,11 @@ public class Constants {
      * 业务逻辑流物质编码的前缀
      */
     public static final String BIZ_FLOW_CODE_PREFIX_BL = "BL";
+    
+    /**
+     * 服务装配构件物质编码的前缀
+     */
+    public static final String SERVICE_ASSEMBLE_CODE_PREFIX_SA = "SA";
     /**
      * 域物质编码的前缀
      */

@@ -112,7 +112,8 @@ public class FileServerServiceImpl implements FileServerService {
         if (!file.isFile() || !file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("没有[" + fileKey + "]此文件").build();
         }
-        String fileUrl = Paths.get(globalProperties.getFileServer().getEndpointHostUrl(), projectName, bucket, fileKey).toString();
+//        String fileUrl = Paths.get(globalProperties.getFileServer().getEndpointHostUrl(), projectName, bucket, fileKey).toString();
+        String fileUrl  = globalProperties.getFileServer().getEndpointHostUrl() + projectName + "/" + bucket + "/" + fileKey;
         FindFileKeyVo findFileKeyVo = new FindFileKeyVo();
         findFileKeyVo.setTimestamp(System.currentTimeMillis());
         findFileKeyVo.setFileUrl(fileUrl);

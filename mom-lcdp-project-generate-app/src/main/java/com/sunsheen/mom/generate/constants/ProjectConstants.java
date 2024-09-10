@@ -247,9 +247,13 @@ public class ProjectConstants {
      */
     public static final String BIZ_SYSTEM_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ_SYSTEM;
     /**
-     * web/src/pages目录在项目中的相对地址
+     * web/src/pages目录在项目中的相对地址即src/main/web/src/pages
      */
     public static final String WEB_SRC_PAGES_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB_SRC_PAGES;
+    /**
+     * web目录下的public即src/main/web/public
+     */
+    public static final String WEB_PUBLIC_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB + File.separator + "public";
 
     public static final String BIZ_PARENT_STORY = BIZ_PARENT_FOLDER + File.separator + STORY;
 
@@ -311,6 +315,11 @@ public class ProjectConstants {
      * 页面逻辑流
      */
     public static final String PAGE_FLOW = "page-flow";
+    
+    /**
+     * 服务装配
+     */
+    public static final String SERVICE_ASSEMBLE = "service-assemble";
 
     /**
      * 26位大写英文字母
@@ -340,6 +349,10 @@ public class ProjectConstants {
      * 文件服务器,上下问路径地址
      */
     public final static String FILE_SERVER_CONTEXT = "file";
+    /**
+     * biz目录下的image桶
+     */
+    public final static String PROJECT_IMAGE_BUCKET = "image";
     /**
      * 文件桶下文件夹名
      */

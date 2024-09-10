@@ -49,6 +49,12 @@ public class WebOutputFactory {
 		return null;
 	}
 
+	/**
+	 * 转换路径格式， 首字母大写，及_后首字母大写
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
 	private static String assemblePath(String projectName, String code) {
 		projectName = CharSequenceUtil.upperFirst(projectName);
 		Pattern pattern = Pattern.compile("_(\\w)");
@@ -63,6 +69,11 @@ public class WebOutputFactory {
 		return result + code +"/index.jsx";
 	}
 	
+	/**
+	 * 将连续的大写字母转小写，如： ABC转为Abc
+	 * @param str
+	 * @return
+	 */
 	private static String getCode(String str) {
 		char[] array = str.toCharArray();
 		char[] result = new char[array.length];

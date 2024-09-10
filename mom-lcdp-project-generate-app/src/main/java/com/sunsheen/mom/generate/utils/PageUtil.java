@@ -24,5 +24,5 @@ public class PageUtil {
 		PageMetadata pageMetadata = JSONUtil.toBean(data, PageMetadata.class);
 		return pageMetadata;
 	}
-
+	
 }
