@@ -263,7 +263,7 @@ public class ProjectServiceImpl implements ProjectService {
 		String replacePath = globalProperties.getFileServer().getEndpointHost() + projectName;
 		componentsMap.forEach(component -> {
 			String source = JSONUtil.toJsonStr(component);
-			source = source.replaceAll(replacePath, "/" + projectName);
+			source = source.replaceAll(replacePath, "/" + projectName + "-front");
 			component.clear();
 			Map<String, Object> map = JSONUtil.toBean(source, Map.class);
 			component.putAll(map);
