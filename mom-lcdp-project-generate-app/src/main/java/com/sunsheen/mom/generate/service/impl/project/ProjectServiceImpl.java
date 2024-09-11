@@ -260,11 +260,10 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param componentsMap
 	 */
 	private void changeImgPath(String projectName, List<Map<String, Object>> componentsMap) {
-		// TODO 只启动前端情况下，可用，还未测试使用后端启动的情况
 		String replacePath = globalProperties.getFileServer().getEndpointHost() + projectName;
 		componentsMap.forEach(component -> {
 			String source = JSONUtil.toJsonStr(component);
-			source = source.replaceAll(replacePath, "");
+			source = source.replaceAll(replacePath, "/" + projectName);
 			component.clear();
 			Map<String, Object> map = JSONUtil.toBean(source, Map.class);
 			component.putAll(map);
