@@ -19,6 +19,7 @@ $.ajaxPrefilter((options) => {
     XMLHttpRequest.prototype.open = function (method, url, async, user, password) {
         this._url = url; // 保存请求 URL
         this._headers = {}; // 用于保存请求头
+        console.log(url)
         return originalOpen.apply(this, arguments);
     };
 
@@ -1368,6 +1369,9 @@ var DIALOG = {
         if (window.location.href.indexOf("renderPage") !== -1 && !url.startsWith("http://") && !url.startsWith("https://")) {
             let href = window.location.href;
             url = href.substring(0, href.lastIndexOf("#") + 1) + url;
+        } else if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            let href = window.location.href;
+            url = href.substring(0, href.lastIndexOf("#") + 1) + url.replace("_", ".");
         }
         let modal = winTop.showModal({
             title: title,
