@@ -123,6 +123,10 @@ public class BlockViewStrategy implements ViewStrategy<BlockViewDto> {
             // 对belong增加判断
             while (CharSequenceUtil.isNotEmpty(belong) && !belong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
                 OmlMetadata.Reference parentReference = ref.get(belong);
+                // 不加有时为空，但不清楚原因
+                if (parentReference == null) {
+                	return ;
+                } 
                 belong = parentReference.getBelong();
             }
             // 通过belong确定
