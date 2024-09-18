@@ -20,7 +20,7 @@ export const getIamJwtpayload = () => {
 
 // 工程列表,异步函数
 export const getIamGroupTree = (data) => {
-  return axios(`${ip}/das-iam/navigation/list?account=${data.account}&type=${data.projectKey}`, {
+  return axios(`${ip}/das-iam/navigation/find?account=${data.account}&type=${data.projectKey}`, {
     method: 'get',
   })
 }
