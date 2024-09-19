@@ -1,12 +1,18 @@
 package com.sunsheen.mom.generate.api;
 
-import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.generate.pojo.dto.das.EntityDto;
-import com.sunsheen.mom.generate.pojo.dto.das.ResultDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.generate.pojo.dto.das.ResultDto;
 
 @FeignClient(name = "das", url = "${mom.gateway.url}")
 public interface RegistryApi {
@@ -57,7 +63,7 @@ public interface RegistryApi {
     ResponseEntity<String> addManageNode(@RequestBody MultiValueMap<String, Object> formData, @RequestHeader("das-access-token") String token, @RequestHeader("das-access-refresh-token") String refreshToken);
 
     /**
-     * 获取mom制品下数据
+     * 获取mom制品下数据，列表
      *
      * @param appName 即工程名
      * @param typeId  固定值
@@ -67,6 +73,18 @@ public interface RegistryApi {
     ResponseEntity<ResultDto> getMomApp(@RequestParam(value = "page") Integer page, @RequestParam(value = "limit") Integer limit,
                                         @RequestParam("appName") String appName, @RequestParam("typeId") String typeId);
 
+    /**
+     * 获取应用对应的版本信息
+     * @param page
+     * @param limit
+     * @param appName
+     * @param typeId
+     * @return
+     */
+    @GetMapping(value = "/das-registry/resource/application/allVersion")
+    ResponseEntity<ResultDto> getAppVersion(@RequestParam(value = "page") Integer page, @RequestParam(value = "limit") Integer limit,
+                                        @RequestParam("appId") String appId);
+    
     /**
      * 删除部署包
      *

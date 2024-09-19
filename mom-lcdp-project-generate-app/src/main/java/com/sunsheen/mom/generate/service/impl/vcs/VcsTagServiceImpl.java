@@ -3,12 +3,14 @@
  */
 package com.sunsheen.mom.generate.service.impl.vcs;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.generate.pojo.dto.das.ResultDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.AppDeployPackageDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.VcsTagService;
@@ -129,16 +131,15 @@ public class VcsTagServiceImpl implements VcsTagService {
         String typeId = jenkinsProperties.getParams().getAppTypeId();
         ResultDto result = registryApi.getMomApp(1, 1000, projectName, typeId).getBody();
         List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
-        List<Map<String, Object>> resultData = new ArrayList<>();
+        List<AppDeployPackageDto> resultData = new ArrayList<>();
         for (Map<String, Object> data : dataList) {
-            String name = data.getOrDefault("name", "").toString();
-            int index = name.indexOf("@");
-            if (index == -1) {
-                continue;
-            }
-            if (name.substring(0, index).equals(projectName) && typeId.equals(data.getOrDefault("typeId", ""))) {
-                resultData.add(data);
-            }
+        	String appId = data.getOrDefault("id", "").toString();
+        	List<Map<String, Object>> versionData = (List<Map<String, Object>>) registryApi.getAppVersion(1, 1000, appId).getBody().getData();
+        	for (Map<String, Object> versionMap: versionData) {
+        		AppDeployPackageDto appDeployPackageDto =BeanUtil.toBean(versionMap, AppDeployPackageDto.class);
+        		appDeployPackageDto.setProjectName(projectName);
+        		resultData.add(appDeployPackageDto);
+        	}
         }
         return Restful.builder().data(resultData).count(resultData.size()).build();
     }
