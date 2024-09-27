@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.service.VcsCodeService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +30,7 @@ public class VcsCodeController {
 	}
 
 	@Operation(summary = "推送代码")
+	@CheckProjectExist
 	@PostMapping("push/{projectName}")
 	public Restful push(@PathVariable("projectName") String projectName, @RequestParam("commitMsg") String commitMsg,
 			@RequestParam("account") String account) {

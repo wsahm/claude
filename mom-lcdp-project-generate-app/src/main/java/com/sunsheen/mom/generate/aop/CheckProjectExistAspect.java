@@ -7,7 +7,6 @@ import java.io.File;
 import java.lang.reflect.Method;
 import java.nio.file.Paths;
 
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -22,6 +21,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 
 import cn.hutool.core.text.CharSequenceUtil;
@@ -36,8 +36,8 @@ import cn.hutool.json.JSONUtil;
 @Aspect
 public class CheckProjectExistAspect {
 	private static final String PROJECT_NAME = "projectName";
-	
-	private static final String RESPONSE_CONTENT_TYPE  = "application/json;charset=UTF-8";
+
+	private static final String RESPONSE_CONTENT_TYPE = "application/json;charset=UTF-8";
 
 	private final String rootPath;
 
@@ -68,14 +68,15 @@ public class CheckProjectExistAspect {
 			return validate(joinpoint);
 		}
 		// 获取类上注解
-		CheckProjectExist classValidator = AnnotationUtils.findAnnotation(joinpoint.getTarget().getClass(), CheckProjectExist.class);
+		CheckProjectExist classValidator = AnnotationUtils.findAnnotation(joinpoint.getTarget().getClass(),
+				CheckProjectExist.class);
 		// 类上无注解或者值为false，放行
 		if (classValidator == null || !classValidator.validated()) {
 			return joinpoint.proceed(joinpoint.getArgs());
 		}
 		return validate(joinpoint);
 	}
-	
+
 	/**
 	 * 校验方法
 	 * 
@@ -95,7 +96,8 @@ public class CheckProjectExistAspect {
 		Object[] datas = joinpoint.getArgs();
 		// 没有任何参数
 		if (datas == null || datas.length == 0) {
-			Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR).msg("未传递未传递工程名，工程名可放在query参数中或第一个参数中名").build();
+			Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR)
+					.msg("未传递工程名，工程名可放在query参数中或第一个路径参数中").build();
 			response.setContentType(RESPONSE_CONTENT_TYPE);
 			response.getWriter().write(JSONUtil.toJsonStr(restful));
 			return null;
@@ -115,7 +117,8 @@ public class CheckProjectExistAspect {
 			String json = JSONUtil.toJsonStr(params);
 			int index = json.indexOf(PROJECT_NAME);
 			if (index == -1) {
-				Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR).msg("未传递工程名，工程名可放在query参数中或第一个参数中").build();
+				Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR)
+						.msg("未传递工程名，工程名可放在query参数中或第一个参数中").build();
 				response.setContentType(RESPONSE_CONTENT_TYPE);
 				response.getWriter().write(JSONUtil.toJsonStr(restful));
 				return null;
@@ -126,10 +129,8 @@ public class CheckProjectExistAspect {
 			projectName = json.substring(0, endIndex);
 			return checkProjectExist(joinpoint, projectName, response);
 		} catch (Exception e) {
-			e.printStackTrace();
+			throw new RuntimeException("确认该方法是否需要校验工程存在", e);
 		}
-		// 放行
-		return joinpoint.proceed(joinpoint.getArgs());
 	}
 
 	/**
@@ -141,14 +142,18 @@ public class CheckProjectExistAspect {
 	 * @return
 	 * @throws Throwable
 	 */
-	private Object checkProjectExist(ProceedingJoinPoint joinpoint,String projectName, HttpServletResponse response) throws Throwable {
+	private Object checkProjectExist(ProceedingJoinPoint joinpoint, String projectName, HttpServletResponse response)
+			throws Throwable {
 		File projectFile = Paths.get(rootPath, projectName).toFile();
-		if (!projectFile.exists()) {
+		File dotProjectFile = Paths
+				.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
+		if (!projectFile.exists() || !dotProjectFile.exists()) {
 			Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR).msg("工程文件不存在").build();
 			response.setContentType(RESPONSE_CONTENT_TYPE);
 			response.getWriter().write(JSONUtil.toJsonStr(restful));
 			return null;
 		}
+
 		return joinpoint.proceed(joinpoint.getArgs());
 	}
 }

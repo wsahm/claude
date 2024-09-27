@@ -1,17 +1,25 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DatePattern;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
-import cn.hutool.system.SystemUtil;
+import java.io.File;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.constants.Constants;
@@ -36,13 +44,18 @@ import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.service.ProjectService;
-import com.sunsheen.mom.generate.strategy.*;
+import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
+import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
+import com.sunsheen.mom.generate.strategy.ViewStrategy;
+import com.sunsheen.mom.generate.strategy.WebStrtegy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PageUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -50,21 +63,19 @@ import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
-import org.springframework.lang.Nullable;
-import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 
-import java.io.File;
-import java.io.InputStream;
-import java.net.URI;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
+import cn.hutool.system.SystemUtil;
 
 /**
  * @author wutengda
@@ -216,14 +227,6 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful compile(String projectName) {
 		deleteOldResource(projectName);
-		File dotProjectFile = Paths
-				.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
-		if (!dotProjectFile.exists()) {
-			return Restful.builder().msg("工程不存在").build();
-		}
-		BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile, BaseProjectMetadata.class);
-		String projectAsName = projectBaseSource.getProjectAsName();
-
 		// 组装出码json
 		Map<String, Object> result = assembleCompileJson(projectName);
 		Restful<String> compileRestful = executeComplie(projectName, result.get("data").toString());
@@ -233,7 +236,7 @@ public class ProjectServiceImpl implements ProjectService {
 		String dstPath = compileRestful.getData();
 		// 出码后置操作
 		compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
-		addPublic(projectName, projectAsName);
+		addPublic(projectName);
 		// 将src/main/biz/image下文件放到classpath:image下
 		moveImage(projectName,
 				Paths.get(ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.PROJECT_IMAGE_BUCKET).toString());
@@ -324,7 +327,6 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @return
 	 */
 	private Map<String, Object> assembleCompileJson(String projectName) {
-		Map<String, Object> resultMap = new HashMap<>();
 		// 值为编码与名称与页面顶级场景名
 		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
 		List<Map<String, Object>> componentsMap = new ArrayList<>();
@@ -332,88 +334,65 @@ public class ProjectServiceImpl implements ProjectService {
 		List<Map<String, Object>> componentsTree = new ArrayList<>();
 		result.put("componentsMap", componentsMap);
 		result.put("componentsTree", componentsTree);
-		boolean isFirst = true;
 		OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
-		Map<String, OmlMetadata.Reference> omlMetadata = omlMeta.getReference();
-
-		for (Map.Entry<String, OmlMetadata.Reference> entry : omlMetadata.entrySet()) {
+		// 遍历所有页面
+		for (Map.Entry<String, OmlMetadata.Reference> entry : omlMeta.getReference().entrySet()) {
 			String code = entry.getKey();
 			if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				continue;
 			}
-			// 页面肯定在场景单元下，不管他了
-			OmlMetadata.Reference pageReference = entry.getValue();
-			String pageBelong = pageReference.getBelong();
-			// 场景单元肯定在场景下，不用校验
-			OmlMetadata.Reference sceneUnitReference = OmlUtil.readOmlReferenceByCode(omlMeta, pageBelong);
-			String sceneUnitCode = sceneUnitReference.getCode();
-			// 子场景也无所谓
-			OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta,
-					sceneUnitReference.getBelong());
-			String sceneCode = sceneReference.getCode();
-			File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-					sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
-			PageMetadata pageMetadata;
-			if (!pageInfoFile.exists()) {
+			// 获取页面元数据
+			PageMetadata pageMetadata = getPageMetadata(omlMeta, projectName, code);
+			if (pageMetadata == null) {
 				continue;
 			}
-			String content = FileUtil.readString(pageInfoFile, CharsetUtil.CHARSET_UTF_8);
-			pageMetadata = JSON.parseObject(content, PageMetadata.class);// JSONUtil.toBean(content,
-			// PageMetadata.class);
-			// 页面本身数据
-			PageMetadata.Source pageSource = pageMetadata.getSource();
-			if (pageSource == null || CharSequenceUtil.isEmpty(pageSource.getVersion())) {
-				pageSource = PageUtil.getBlankPageMetadata().getSource();
-			}
-			String pageName = pageMetadata.getMeta().getName();
-			// 获取页面的顶级场景
-			String sceneBelong = sceneReference.getBelong();
-			while (!sceneBelong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-				sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
-				sceneBelong = sceneReference.getBelong();
-			}
-			// code = code.replace(".", "_");
-			pagePathMap.add(code, code);
-			pagePathMap.add(code, pageName);
-			pagePathMap.add(code, sceneReference.getCode());
-			pagePathMap.add(code, sceneReference.getName());
+			dealPage(omlMeta, pageMetadata, pagePathMap, componentsMap, componentsTree, projectName, code);
 
-			List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
-			if (CollUtil.isNotEmpty(pageComponetsMap)) {
-				componentsMap.addAll(pageComponetsMap);
-			}
-
-			// 页面逻辑流内容转换到页面文件上
-			List<PageComponentsTreeMetadata> sourceTree = Optional.ofNullable(pageSource.getComponentsTree())
-					.orElse(new ArrayList<>());
-			List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent())
-					.orElse(new ArrayList<>());
-			TransformUtil.transformPageFlowJsMethod(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
-			List<Map<String, Object>> componetTree = convertedComponentsTree(sourceTree);
-			if (CollUtil.isNotEmpty(componetTree)) {
-				Map<String, Object> validPageComponetsTree = componetTree.get(0);
-				Map<String, String> router = new HashMap<>();
-				router.put("router", code);
-				validPageComponetsTree.put("meta", router);
-				// validPageComponetsTree.put("fileName", pageName);
-				validPageComponetsTree.put("fileName", code);
-				componentsTree.add(validPageComponetsTree);
-			}
-			// 这部分是公有数据
-			if (isFirst) {
-				// pageSource中值可能为空
-				String version = pageSource.getVersion();
-				if (CharSequenceUtil.isEmpty(version)) {
-					version = WebConstants.PAGE_VERSION_DEFAULT;
-				}
-				result.put("version", version);
-				result.put("i18n", new HashMap<>());
-				isFirst = false;
-			}
 		}
-		result.put("version", result.getOrDefault("version", WebConstants.PAGE_VERSION_DEFAULT));
-		result.put("i18n", result.getOrDefault("i18n", new HashMap<>()));
+		result.put("version", WebConstants.PAGE_VERSION_DEFAULT);
+		result.put("i18n", new HashMap<>());
 		// 用于兼容以前代码
+		dealDefaultPage(componentsMap, componentsTree, projectName);
+		// 替换componentsTree中的绝对路径
+		changeImgPath(projectName, componentsTree);
+		return Map.of("data", JSONUtil.toJsonStr(result), "pagePath", pagePathMap);
+	}
+
+	/**
+	 * @param omlMeta
+	 * @param pageMetadata
+	 * @param pagePathMap
+	 * @param componentsMap
+	 * @param componentsTree
+	 * @param projectName
+	 * @param code
+	 * 每个页面处理逻辑
+	 */
+	private void dealPage(OmlMetadata omlMeta, PageMetadata pageMetadata, MultiValueMap<String, String> pagePathMap,
+			List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree, String projectName,
+			String code) {
+		File pageInfoFile = getPageInfoFile(omlMeta, projectName, code);
+		// 获取页面的顶级场景
+		OmlMetadata.Reference sceneReference = getTopSceneWithPage(omlMeta, projectName, code);
+		// 页面本身数据
+		PageMetadata.Source pageSource = pageMetadata.getSource();
+		addPagePathMap(pagePathMap, code, pageMetadata.getMeta().getName(), sceneReference);
+		addPageComponentsMap(componentsMap, pageSource.getComponentsMap());
+		// 页面逻辑流内容转换到页面文件上
+		List<PageComponentsTreeMetadata> sourceTree = Optional.ofNullable(pageSource.getComponentsTree())
+				.orElse(new ArrayList<>());
+		List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent())
+				.orElse(new ArrayList<>());
+		TransformUtil.transformPageFlowJsMethod(pageInfoFile.getParent(), sourceTree, pageCompMetadata);
+		addComponentsTree(componentsTree, sourceTree, code);
+
+	}
+
+	/**
+	 * 处理默认页面
+	 */
+	private void dealDefaultPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
+			String projectName) {
 		OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO,
 				OutputCodeStrategy.class);
 		outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
@@ -424,12 +403,95 @@ public class ProjectServiceImpl implements ProjectService {
 			outputCodeStrategy = SpringContextUtil.getBean(WebConstants.MAIN_PAGE_INFO, OutputCodeStrategy.class);
 			outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
 		}
+	}
 
-		// 替换componentsTree中的绝对路径
-		changeImgPath(projectName, componentsTree);
-		resultMap.put("data", JSONUtil.toJsonStr(result));
-		resultMap.put("pagePath", pagePathMap);
-		return resultMap;
+	/**
+	 * @param componentsMap
+	 * @param pageComponetsMap
+	 */
+	private void addPageComponentsMap(List<Map<String, Object>> componentsMap,
+			List<Map<String, Object>> pageComponetsMap) {
+		if (CollUtil.isNotEmpty(pageComponetsMap)) {
+			componentsMap.addAll(pageComponetsMap);
+		}
+	}
+
+	/**
+	 * @param pagePathMap
+	 * @param code
+	 * @param pageName
+	 * @param sceneReference
+	 */
+	private void addPagePathMap(MultiValueMap<String, String> pagePathMap, String code, String pageName,
+			Reference sceneReference) {
+		// code = code.replace(".", "_");
+		pagePathMap.add(code, code);
+		pagePathMap.add(code, pageName);
+		pagePathMap.add(code, sceneReference.getCode());
+		pagePathMap.add(code, sceneReference.getName());
+	}
+
+	/**
+	 * 获取页面顶级场景
+	 */
+	private Reference getTopSceneWithPage(OmlMetadata omlMeta, String projectName, String code) {
+		String sceneUnitCode = omlMeta.getReference().get(code).getBelong();
+		OmlMetadata.Reference sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneUnitCode);
+		// 获取页面的顶级场景
+		String sceneBelong = sceneReference.getBelong();
+		while (!sceneBelong.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+			sceneReference = OmlUtil.readOmlReferenceByCode(omlMeta, sceneBelong);
+			sceneBelong = sceneReference.getBelong();
+		}
+		return sceneReference;
+	}
+
+	/**
+	 * 获取页面元数据
+	 */
+	private PageMetadata getPageMetadata(OmlMetadata omlMeta, String projectName, String code) {
+		File pageInfoFile = getPageInfoFile(omlMeta, projectName, code);
+		if (!pageInfoFile.exists()) {
+			return null;
+		}
+		String content = FileUtil.readString(pageInfoFile, CharsetUtil.CHARSET_UTF_8);
+		// JSONUtil.toBean(content, PageMetadata.class);
+		PageMetadata pageMetadata = JSON.parseObject(content, PageMetadata.class);
+		if (pageMetadata == null) {
+			return pageMetadata;
+		}
+		PageMetadata.Source pageSource = pageMetadata.getSource();
+		// 页面元数据为空
+		if (pageSource == null || CharSequenceUtil.isEmpty(pageSource.getVersion())) {
+			pageSource = PageUtil.getBlankPageMetadata().getSource();
+			pageMetadata.setSource(pageSource);
+		}
+		return pageMetadata;
+	}
+
+	private File getPageInfoFile(OmlMetadata omlMeta, String projectName, String code) {
+		String sceneUnitCode = omlMeta.getReference().get(code).getBelong();
+		String sceneCode = omlMeta.getReference().get(sceneUnitCode).getBelong();
+		File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
+				sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
+		return pageInfoFile;
+	}
+
+	/**
+	 * 向组件树中增加值
+	 */
+	private void addComponentsTree(List<Map<String, Object>> componentsTree,
+			List<PageComponentsTreeMetadata> sourceTree, String code) {
+		List<Map<String, Object>> componetTree = convertedComponentsTree(sourceTree);
+		if (CollUtil.isNotEmpty(componetTree)) {
+			Map<String, Object> validPageComponetsTree = componetTree.get(0);
+			Map<String, String> router = new HashMap<>();
+			router.put("router", code);
+			validPageComponetsTree.put("meta", router);
+			// validPageComponetsTree.put("fileName", pageName);
+			validPageComponetsTree.put("fileName", code);
+			componentsTree.add(validPageComponetsTree);
+		}
 	}
 
 	private List<Map<String, Object>> convertedComponentsTree(List<PageComponentsTreeMetadata> sourceTree) {
@@ -495,7 +557,9 @@ public class ProjectServiceImpl implements ProjectService {
 	 *
 	 * @param projectName
 	 */
-	private void addPublic(String projectName, String projectAsName) {
+	private void addPublic(String projectName) {
+		BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
+		String projectAsName = baseProjectMetadata.getProjectAsName();
 		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
 		String[] values = IoUtil.readUtf8(in).split(",");
 
@@ -515,7 +579,6 @@ public class ProjectServiceImpl implements ProjectService {
 				continue;
 			} else if (value.equals("ip.js")) {
 				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-				BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
 				content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getGatewayUrl());
 				FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(),
 						CharsetUtil.CHARSET_UTF_8);
