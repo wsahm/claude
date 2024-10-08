@@ -10,19 +10,30 @@ spring:
       max-request-size: 100MB
   application:
     name: 工程管理服务
+#  rabbitmq:
+#    host: 127.0.0.1
+#    port: 5672
+#    username: das
+#    password: 123456
+#    virtualHost: /
   rabbitmq:
-    host: 127.0.0.1
+    host: 172.18.130.106
     port: 5672
     username: das
     password: 123456
     virtualHost: /
 application:
+  profile: 
+    group: mom
+    code: MOM-PROJECT-MANAGER-APP
   registry:
-    address: 127.0.0.1:9999
+#    address: 127.0.0.1:9999
+    address: 172.18.130.105:8999
     client:
       enabled: true
 mom:
   base-path: ${HEARKEN_DAS_HOME}
+  #base-path: E:\work
   example:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000
@@ -32,7 +43,7 @@ mom:
   file-server:
     mac-path: ${mom.base-path}/mom_project_workspace/mom_file
     linux-path: ${mom.base-path}/file_workspace/mom_file
-    windows-path: ${mom.base-path}\\work\\icon\\
+    windows-path: ${mom.base-path}\\work\\icon
     ##获取文件地址信息配置,如果不配置,会自动获取,但是自动获取有可能不正确
     #endpoint-host: http://127.0.0.1:8081/mom-generate/file/
   vcs:
@@ -54,7 +65,8 @@ mom:
       registry-url: ${application.registry.address}
       jdk: jdk21
   gateway:
-    url: http://127.0.0.1:10000
+    #url: http://127.0.0.1:10000
+    url: http://gateway.das.sunsheen.cn
   base-source:
     #远程资源库地址
     url:  ${mom.gateway.url}/base-source
@@ -80,6 +92,7 @@ mom:
     - MOM-SCENE-FLOW
     - 工程管理服务
     - 基础资源库
+    - MOM-PROJECT-MANAGER-APP
     - MOM_BASE_SOURCE_APP
     - mom-task
     - DAS-IAM-SPRING-APP
