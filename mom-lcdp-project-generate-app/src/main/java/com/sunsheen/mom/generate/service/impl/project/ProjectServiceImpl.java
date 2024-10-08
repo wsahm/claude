@@ -252,7 +252,7 @@ public class ProjectServiceImpl implements ProjectService {
 		Path target = Paths.get(rootPath, projectName, ProjectConstants.WEB_PUBLIC_PARENT_FOLDER,
 				ProjectConstants.PROJECT_IMAGE_BUCKET);
 		FileUtil.del(target);
-		Path source = Paths.get(rootPath, projectName, bucketPath);
+		Path source = FileUtil.mkdir(Paths.get(rootPath, projectName, bucketPath));
 		FileUtil.copyContent(source, target);
 	}
 
