@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -156,13 +157,22 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
             buildMeta(projectName, code, newCode);
         }
     }
+    
+    @Override
+	public ObjectDataMetadata getObjectDataMetadata(String projectName, String sceneCode, String code) {
+    	String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code,
+				code + Constants.SUFFIX_SCEN_INFO).toString();
+    	SceneMetadata sceneMetadata = getMetadata(path, SceneMetadata.class);
+		return sceneMetadata.getReference().getObjectData();
+	}
 
-    private void buildMeta(String projectName, String code, String newCode) {
+	private void buildMeta(String projectName, String newCode, String code) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
         //表示来源是基础资源库
         sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source()));
         sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+        sceneMetadata.getReference().setBelong(newCode);
         FileUtil.writeString(sceneMetadata, path);
         File[] files = FileUtil.ls(path.getParent());
         for (File file : files) {

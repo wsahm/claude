@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -113,15 +114,24 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 			buildMeta(projectName, sceneCode, code);
 		}
 	}
+	
+	@Override
+	public ObjectDataMetadata getObjectDataMetadata(String projectName, String sceneCode, String code) {
+		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code,
+				code + Constants.SUFFIX_UNIT_INFO).toString();
+		SceneUnitMetadata sceneUnitMetadata = getMetadata(path, SceneUnitMetadata.class);
+		return sceneUnitMetadata.getReference().getObjectData();
+	}
 
 	private void buildMeta(String projectName, String sceneCode, String sceneUnitCode) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
 				sceneUnitCode + Constants.SUFFIX_UNIT_INFO);
-		SceneUnitMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
+		SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
 		// 表示来源是基础资源库
-		sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
-		sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-		FileUtil.writeString(sceneMetadata, path);
+		sceneUnitMetadata.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
+		sceneUnitMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+		sceneUnitMetadata.getReference().setBelong(sceneCode);
+		FileUtil.writeString(sceneUnitMetadata, path);
 		File[] sceneUnitFiles = FileUtil.ls(path.getParent());
 		for (File unitFile : sceneUnitFiles) {
 			String unitName = unitFile.getName();
