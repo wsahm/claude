@@ -389,7 +389,7 @@ public class SceneServiceImpl implements SceneService {
                 BaseSourceDownload baseSourceDownload = sceneUnitCompileStrategy.downBaseSource(b);
                 sceneUnitCompileStrategy.loadScene(baseSourceDownload, projectName, newCode);
                 sceneUnitCompileStrategy.buildMeta(List.of(baseSourceDownload), projectName, newCode);
-                path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_UNIT_INFO);
+                path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode, code, code + Constants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
                 sceneUnitMetadata.getReference().setBelong(newCode);
                 FileUtil.writeString(sceneUnitMetadata, path);

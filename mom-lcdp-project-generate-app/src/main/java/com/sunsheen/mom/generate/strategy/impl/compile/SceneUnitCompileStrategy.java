@@ -30,148 +30,159 @@ import java.util.Optional;
 @Service(Constants.SUFFIX_UNIT_INFO)
 public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetadata> {
 
-    private final GlobalProperties globalProperties;
+	private final GlobalProperties globalProperties;
 
-    private final BaseSourceApi baseSourceApi;
+	private final BaseSourceApi baseSourceApi;
 
-    private final String rootPath;
+	private final String rootPath;
 
-    public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi) {
-        this.globalProperties = globalProperties;
-        this.baseSourceApi = baseSourceApi;
-        this.rootPath = globalProperties.getProject().getRootPath();
-    }
+	public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi) {
+		this.globalProperties = globalProperties;
+		this.baseSourceApi = baseSourceApi;
+		this.rootPath = globalProperties.getProject().getRootPath();
+	}
 
-    @Override
-    public OmlMetadata.Reference compile(String path) {
-        SceneUnitMetadata sceneUnitMetadata = getMetadata(path, SceneUnitMetadata.class);
-        OmlMetadata.Reference reference = new OmlMetadata.Reference();
-        reference.setCode(sceneUnitMetadata.getMeta().getCode());
-        reference.setName(sceneUnitMetadata.getMeta().getName());
-        reference.setOriginal(Optional.ofNullable(sceneUnitMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-        String belong = sceneUnitMetadata.getReference().getBelong();
-        if (StrUtil.isEmpty(belong)) {
-            belong = Paths.get(path).getParent().getParent().getFileName().toString();
-        }
-        reference.setBelong(belong);
-        return reference;
-    }
+	@Override
+	public OmlMetadata.Reference compile(String path) {
+		SceneUnitMetadata sceneUnitMetadata = getMetadata(path, SceneUnitMetadata.class);
+		OmlMetadata.Reference reference = new OmlMetadata.Reference();
+		reference.setCode(sceneUnitMetadata.getMeta().getCode());
+		reference.setName(sceneUnitMetadata.getMeta().getName());
+		reference.setOriginal(
+				Optional.ofNullable(sceneUnitMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
+		String belong = sceneUnitMetadata.getReference().getBelong();
+		if (StrUtil.isEmpty(belong)) {
+			belong = Paths.get(path).getParent().getParent().getFileName().toString();
+		}
+		reference.setBelong(belong);
+		return reference;
+	}
 
-    @Override
-    public BaseSourceDownload downBaseSource(BaseSourceDownload baseSourceDownload) {
-        String version = baseSourceDownload.getSourceVersion();
-        String code = baseSourceDownload.getSourceCode();
-        File destinationFile = Paths.get(globalProperties.getBaseSource().getLocalPath(),  code, version, code + ProjectConstants.SUFFIX_HPK).toFile();
-        if (!destinationFile.exists()) {
-            // 资源不存在再去下载
-            String id = baseSourceDownload.getId();
-            Resource resource = baseSourceApi.downloadFile(id);
-            if (resource != null && resource.exists()) {
-                try (InputStream inputStream = resource.getInputStream()) {
-                    FileUtil.writeFromStream(inputStream, destinationFile);
-                    baseSourceDownload.setDownSuccess(true);
-                } catch (IOException e) {
-                    baseSourceDownload.setDownSuccess(false);
-                }
-            } else {
-                baseSourceDownload.setDownSuccess(false);
-            }
-        }
-        return baseSourceDownload;
-    }
+	@Override
+	public BaseSourceDownload downBaseSource(BaseSourceDownload baseSourceDownload) {
+		String version = baseSourceDownload.getSourceVersion();
+		String code = baseSourceDownload.getSourceCode();
+		File destinationFile = Paths
+				.get(globalProperties.getBaseSource().getLocalPath(), code, version, code + ProjectConstants.SUFFIX_HPK)
+				.toFile();
+		if (!destinationFile.exists()) {
+			// 资源不存在再去下载
+			String id = baseSourceDownload.getId();
+			Resource resource = baseSourceApi.downloadFile(id);
+			if (resource != null && resource.exists()) {
+				try (InputStream inputStream = resource.getInputStream()) {
+					FileUtil.writeFromStream(inputStream, destinationFile);
+					baseSourceDownload.setDownSuccess(true);
+				} catch (IOException e) {
+					baseSourceDownload.setDownSuccess(false);
+				}
+			} else {
+				baseSourceDownload.setDownSuccess(false);
+			}
+		}
+		return baseSourceDownload;
+	}
 
-    @Override
-    public void loadScene(BaseSourceDownload baseSourceDownload, String projectName, String newCode) {
-        String outDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toString();
-        if (ProjectConstants.SCENE_UNIT.equals(baseSourceDownload.getSourceType())) {
-            String code = baseSourceDownload.getSourceCode();
-            Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_UNIT_INFO);
-            if (path.toFile().exists()) {return;}
-            // 解压场景hpk
-            String hpkFilePath = Paths.get(globalProperties.getBaseSource().getLocalPath(),  code, baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
-            ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
-            moveObjectContent(outDir, code, projectName);
-            moveSceneContent(outDir, code, projectName);
-            //处理域信息
-            loadDomainInfo(outDir, code, projectName);
-            // 清空目录
-            FileUtil.clean(outDir);
-        }
-    }
+	@Override
+	public void loadScene(BaseSourceDownload baseSourceDownload, String projectName, String newCode) {
+		String outDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toString();
+		if (ProjectConstants.SCENE_UNIT.equals(baseSourceDownload.getSourceType())) {
+			String code = baseSourceDownload.getSourceCode();
+			Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode,
+					code + Constants.SUFFIX_UNIT_INFO);
+			if (path.toFile().exists()) {
+				return;
+			}
+			// 解压场景单元hpk
+			String hpkFilePath = Paths.get(globalProperties.getBaseSource().getLocalPath(), code,
+					baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
+			ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
+			moveObjectContent(outDir, code, projectName);
+			moveSceneContent(outDir, code, newCode, projectName);
+			// 处理域信息
+			loadDomainInfo(outDir, code, projectName);
+			// 清空目录
+			FileUtil.clean(outDir);
+		}
+	}
 
-    @Override
-    public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String newCode) {
-        for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
-            String code = baseSourceDownload.getSourceCode();
-            buildMeta(projectName, code, newCode);
-        }
-    }
+	@Override
+	public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String sceneCode) {
+		for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
+			String code = baseSourceDownload.getSourceCode();
+			buildMeta(projectName, sceneCode, code);
+		}
+	}
 
-        private void buildMeta(String projectName, String code, String newCode) {
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_UNIT_INFO);
-        SceneUnitMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
-        //表示来源是基础资源库
-        sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
-        sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-        FileUtil.writeString(sceneMetadata, path);
-            File[] dyFiles = FileUtil.ls(path.getParent());
-            for (File dy : dyFiles) {
-                String dyName = dy.getName();
-                if (dyName.startsWith(Constants.PAGE_CODE_PREFIX_PG) && dy.isFile()) {
-                    Path pagePath = Paths.get(dy.getPath());
-                    PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
-                    pageMetadata.setSource(Optional.ofNullable(pageMetadata.getSource()).orElse(new PageMetadata.Source()));
-                    pageMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-                    FileUtil.writeString(pageMetadata, pagePath);
-                } else if (dyName.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && dy.isFile()) {
-                    Path plPath = Paths.get(dy.getPath());
-                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(plPath, PageFlowMetadata.class);
-                    pageFlowMetadata.setSource(Optional.ofNullable(pageFlowMetadata.getSource()).orElse(new PageFlowMetadata.Source()));
-                    pageFlowMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-                    FileUtil.writeString(pageFlowMetadata, plPath);
-                }
-            }
-    }
+	private void buildMeta(String projectName, String sceneCode, String sceneUnitCode) {
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
+				sceneUnitCode + Constants.SUFFIX_UNIT_INFO);
+		SceneUnitMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
+		// 表示来源是基础资源库
+		sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
+		sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+		FileUtil.writeString(sceneMetadata, path);
+		File[] sceneUnitFiles = FileUtil.ls(path.getParent());
+		for (File unitFile : sceneUnitFiles) {
+			String unitName = unitFile.getName();
+			if (unitName.startsWith(Constants.PAGE_CODE_PREFIX_PG) && unitFile.isFile()) {
+				Path pagePath = Paths.get(unitFile.getPath());
+				PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
+				pageMetadata.setSource(Optional.ofNullable(pageMetadata.getSource()).orElse(new PageMetadata.Source()));
+				pageMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+				FileUtil.writeString(pageMetadata, pagePath);
+			} else if (unitName.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && unitFile.isFile()) {
+				Path plPath = Paths.get(unitFile.getPath());
+				PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(plPath, PageFlowMetadata.class);
+				pageFlowMetadata.setSource(
+						Optional.ofNullable(pageFlowMetadata.getSource()).orElse(new PageFlowMetadata.Source()));
+				pageFlowMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
+				FileUtil.writeString(pageFlowMetadata, plPath);
+			}
+		}
+	}
 
+	/**
+	 * 移动场景文件
+	 */
+	private void moveSceneContent(String tmpPath, String sceneUnitCode, String sceneCode, String projectName) {
+		String scenePath = Paths.get(tmpPath, sceneUnitCode).toString();
+		// 场景单元在场景下
+		Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
+				sceneCode);
+		File[] files = FileUtil.ls(scenePath);
+		for (File file : files) {
+			if (file.isDirectory() && file.getName().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				// 移动场景目录
+				FileUtil.move(file.toPath(), target, false);
+			}
+		}
+	}
 
-    /**
-     * 移动场景文件
-     */
-    private void moveSceneContent(String tmpPath, String sceneName, String projectName) {
-        String scenePath = Paths.get(tmpPath, sceneName).toString();
-        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ);
-        File[] files = FileUtil.ls(scenePath);
-        for (File file : files) {
-            if (file.isDirectory() && file.getName().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-                // 移动场景目录
-                FileUtil.move(file.toPath(), target, false);
-            }
-        }
-    }
+	/**
+	 * 移动对象文件
+	 */
+	private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
+		Path src = Paths.get(tmpPath, sceneName, Constants.OBJECT_DIR);
+		if (!FileUtil.exist(src.toFile())) {
+			return;
+		}
+		Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
+				Constants.OBJECT_DIR);
+		// 移动对象目录
+		FileUtil.moveContent(src, target, true);
+	}
 
-    /**
-     * 移动对象文件
-     */
-    private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
-        Path src = Paths.get(tmpPath, sceneName, Constants.OBJECT_DIR);
-        if (!FileUtil.exist(src.toFile())) {
-            return;
-        }
-        Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ, Constants.OBJECT_DIR);
-        // 移动对象目录
-        FileUtil.moveContent(src, target, true);
-    }
-
-    /**
-     * 处理域信息
-     */
-    private void loadDomainInfo(String tmpPath, String sceneName, String projectName) {
-        Path tmpDomain = Paths.get(tmpPath, sceneName, Constants.DOMAIN_FILENAME);
-        Path bizDomain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH);
-        Map<String, DomainMetadata> tmpMap = FileUtil.readJsonToMap(tmpDomain, DomainMetadata.class);
-        Map<String, DomainMetadata> bizMap = FileUtil.readJsonToMap(bizDomain, DomainMetadata.class);
-        bizMap.putAll(tmpMap);
-        FileUtil.writeString(bizMap, bizDomain);
-    }
+	/**
+	 * 处理域信息
+	 */
+	private void loadDomainInfo(String tmpPath, String sceneName, String projectName) {
+		Path tmpDomain = Paths.get(tmpPath, sceneName, Constants.DOMAIN_FILENAME);
+		Path bizDomain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH);
+		Map<String, DomainMetadata> tmpMap = FileUtil.readJsonToMap(tmpDomain, DomainMetadata.class);
+		Map<String, DomainMetadata> bizMap = FileUtil.readJsonToMap(bizDomain, DomainMetadata.class);
+		bizMap.putAll(tmpMap);
+		FileUtil.writeString(bizMap, bizDomain);
+	}
 
 }
