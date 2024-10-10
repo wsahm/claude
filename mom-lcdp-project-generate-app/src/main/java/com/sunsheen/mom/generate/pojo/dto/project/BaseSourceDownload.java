@@ -26,6 +26,7 @@ public class BaseSourceDownload {
     private String sourceType;
 
     @Schema(description = "是否下载成功")
-    private boolean isDownSuccess;
+    private Boolean isDownSuccess;
 
+    
 }

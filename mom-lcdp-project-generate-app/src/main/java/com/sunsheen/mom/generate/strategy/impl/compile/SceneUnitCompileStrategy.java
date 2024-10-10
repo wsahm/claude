@@ -1,21 +1,5 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
-import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.pojo.metadata.*;
-import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
-import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
-import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.strategy.CompileStrategy;
-import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Service;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,6 +8,30 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Service;
+
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.api.IamApi;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.strategy.CompileStrategy;
+import com.sunsheen.mom.generate.utils.IamUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
 
 /**
  * 场景单元编译成oml的解析类
@@ -34,12 +42,15 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 	private final GlobalProperties globalProperties;
 
 	private final BaseSourceApi baseSourceApi;
+	
+	private final IamApi iamApi;
 
 	private final String rootPath;
 
-	public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi) {
+	public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi, IamApi iamApi) {
 		this.globalProperties = globalProperties;
 		this.baseSourceApi = baseSourceApi;
+		this.iamApi = iamApi;
 		this.rootPath = globalProperties.getProject().getRootPath();
 	}
 
@@ -73,25 +84,26 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 			if (resource != null && resource.exists()) {
 				try (InputStream inputStream = resource.getInputStream()) {
 					FileUtil.writeFromStream(inputStream, destinationFile);
-					baseSourceDownload.setDownSuccess(true);
+					baseSourceDownload.setIsDownSuccess(true);
 				} catch (IOException e) {
-					baseSourceDownload.setDownSuccess(false);
+					baseSourceDownload.setIsDownSuccess(false);
 				}
 			} else {
-				baseSourceDownload.setDownSuccess(false);
+				baseSourceDownload.setIsDownSuccess(false);
 			}
 		}
 		return baseSourceDownload;
 	}
 
 	@Override
-	public void loadScene(BaseSourceDownload baseSourceDownload, String projectName, String newCode) {
+	public void loadScene(BaseSourceDownload baseSourceDownload, String projectName, String sceneCode) {
 		String outDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toString();
 		if (ProjectConstants.SCENE_UNIT.equals(baseSourceDownload.getSourceType())) {
 			String code = baseSourceDownload.getSourceCode();
-			Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode,
+			Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code,
 					code + Constants.SUFFIX_UNIT_INFO);
-			if (path.toFile().exists()) {
+			// 场景单元在当前当前存在或在其他场景存在
+			if (path.toFile().exists() || OmlUtil.exist(rootPath, projectName, code)) {
 				return;
 			}
 			// 解压场景单元hpk
@@ -99,7 +111,7 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 					baseSourceDownload.getSourceVersion(), code + ProjectConstants.SUFFIX_HPK).toString();
 			ZipUtil.unzip(hpkFilePath, Paths.get(outDir, code).toString());
 			moveObjectContent(outDir, code, projectName);
-			moveSceneContent(outDir, code, newCode, projectName);
+			moveSceneContent(outDir, code, sceneCode, projectName);
 			// 处理域信息
 			loadDomainInfo(outDir, code, projectName);
 			// 清空目录
@@ -122,7 +134,29 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 		SceneUnitMetadata sceneUnitMetadata = getMetadata(path, SceneUnitMetadata.class);
 		return sceneUnitMetadata.getReference().getObjectData();
 	}
+	
+	
 
+	@Override
+	public boolean infoFileExist(String projectName, String sceneCode, String code) {
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code,
+				code + Constants.SUFFIX_UNIT_INFO).toFile();
+		return file.exists();
+	}
+	
+	
+
+	@Override
+	public void delete(String projectName, String sceneCode, String code) {
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code).toFile();
+        // 删文件
+        FileUtil.del(file);
+        // 删除.oml文件内容
+        List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
+        // 删除IAM中权限
+        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
+	}
+	
 	private void buildMeta(String projectName, String sceneCode, String sceneUnitCode) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
 				sceneUnitCode + Constants.SUFFIX_UNIT_INFO);
@@ -170,7 +204,7 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 	}
 
 	/**
-	 * 移动对象文件
+	 * 移动对象文件，临时目录移动至工程目录
 	 */
 	private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
 		Path src = Paths.get(tmpPath, sceneName, Constants.OBJECT_DIR);

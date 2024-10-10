@@ -1,11 +1,24 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.ZipUtil;
+import java.io.File;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
@@ -45,18 +58,20 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.compile.SceneCompileStrategy;
-import com.sunsheen.mom.generate.utils.*;
-import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
+import com.sunsheen.mom.generate.utils.DomainUtil;
+import com.sunsheen.mom.generate.utils.HttpUtil;
+import com.sunsheen.mom.generate.utils.ObjectDataUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.ReUtil;
+import com.sunsheen.mom.generate.utils.TmpUtil;
 
-import java.io.File;
-import java.net.URI;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.stream.Collectors;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ZipUtil;
 
 @Service
 public class SceneServiceImpl implements SceneService {
@@ -196,6 +211,8 @@ public class SceneServiceImpl implements SceneService {
 			updRelevance(projectName, code, newCode, reference.getBelong());
 			// 从基础资源库加载场景
 			Map<String, ObjectDataMetadata> flowDataMetadataMap = flowSource(source.getBizFlow(), projectName, newCode);
+			// 复写该场景业务活动图中的节点数据，从基础资源库拖拽的场景或场景单元需要
+			updBizFlow(sceneMetadata, projectName, newCode);
 			// 检查业务活动图里面的子集是否修改了名字
 			bizFlowChildRename(projectName, newCode, source.getBizFlow());
 			// 加载从基础资源库下载的对象数据
@@ -348,6 +365,64 @@ public class SceneServiceImpl implements SceneService {
 	}
 
 	/**
+	 * 复写节点数据
+	 * @param bizFlow
+	 * @param projectName
+	 * @param sceneCode
+	 */
+	private void updBizFlow(SceneMetadata sceneMetadata, String projectName, String sceneCode) {
+		SceneFlowMetadata sceneFlowMetadata = sceneMetadata.getSource().getBizFlow();
+		Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
+		Map<String, SceneFlowMetadata.Line> lineMap = sceneFlowMetadata.getLines();
+		Map<String, String> replaceMap = new HashMap<>();
+		for (Map.Entry<String, SceneFlowMetadata.Node> entry : nodeMap.entrySet()) {
+			String key = entry.getKey();
+			SceneFlowMetadata.Node node = entry.getValue();
+			String original = node.getOriginal();
+			if (!OriginalEnums.base_source.name().equals(original)) {
+				continue;
+			}
+			SceneFlowMetadata.Parameter parameter = node.getParameter();
+			String parameterCode = parameter.getCode();
+			if (key.equals(parameterCode)) {
+				continue;
+			}
+			node.setKey(parameterCode);
+			node.setOpenId(parameterCode);
+			replaceMap.put(key, parameterCode);
+		}
+		for(Map.Entry<String, String> entry: replaceMap.entrySet()) {
+			String oldCode = entry.getKey();
+			String newCode = entry.getValue();
+			nodeMap.put(newCode, nodeMap.remove(oldCode));
+			CompileStrategy<?> compileStrategy = getBeanByCode(oldCode);
+			compileStrategy.delete(projectName, sceneCode, oldCode);
+			compileStrategy.addPermission(projectName, sceneCode, newCode);
+		}
+		// 替换Line中的值
+		for (Map.Entry<String, SceneFlowMetadata.Line> entry : lineMap.entrySet()) {
+			SceneFlowMetadata.Line line = entry.getValue();
+			line.setFrom(getLinePoint(replaceMap, line.getFrom()));
+			line.setTo(getLinePoint(replaceMap, line.getTo()));
+		}
+		// 回写数据
+		String path = Paths
+				.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO)
+				.toString();
+		FileUtil.writeString(sceneMetadata, path);
+	}
+	
+	
+	/**
+	 * @param replaceMap
+	 * @param from
+	 * @return
+	 */
+	private String getLinePoint(Map<String, String> replaceMap, String from) {
+		return replaceMap.getOrDefault(from, from).toString();
+	}
+
+	/**
 	 * 从基础资源库下载资源
 	 */
 	private Map<String, ObjectDataMetadata> flowSource(SceneFlowMetadata sceneFlowMetadata, String projectName,
@@ -368,6 +443,9 @@ public class SceneServiceImpl implements SceneService {
 			}
 			BaseSourceDownload baseSourceDownload = compileStrategy.downBaseSource(b);
 			compileStrategy.loadScene(baseSourceDownload, projectName, newCode);
+			if (!compileStrategy.infoFileExist(projectName, newCode, code)) {
+				continue ;
+			}
 			compileStrategy.buildMeta(List.of(baseSourceDownload), projectName, newCode);
 			ObjectDataMetadata flowDataMetadata = compileStrategy.getObjectDataMetadata(projectName, newCode, code);
 			// 导入的场景或场景单元,需要将其本身的数据对象同步至上级
@@ -416,8 +494,8 @@ public class SceneServiceImpl implements SceneService {
 						.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, parameterCode)
 						.toFile();
 			}
-			// 如果已经存在,就不去下载
-			if (sceneFile == null || (sceneFile.isDirectory() && sceneFile.exists())) {
+			// 如果已经存在,就不去下载 (sceneFile.isDirectory() && sceneFile.exists())
+			if (sceneFile == null) {
 				continue;
 			}
 			BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
@@ -425,6 +503,7 @@ public class SceneServiceImpl implements SceneService {
 			baseSourceDownload.setSourceCode(parameterCode);
 			baseSourceDownload.setSourceVersion(parameter.getVersion());
 			baseSourceDownload.setSourceType(parameter.getType());
+		
 			baseSourceDownloads.add(baseSourceDownload);
 		}
 		return baseSourceDownloads;

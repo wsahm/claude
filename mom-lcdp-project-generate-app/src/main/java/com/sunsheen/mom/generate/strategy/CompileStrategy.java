@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.strategy;
 
+import java.io.File;
 import java.util.List;
 
 import com.alibaba.fastjson2.JSON;
@@ -45,9 +46,17 @@ public interface CompileStrategy<T extends BaseMetadata> {
 
 	}
 	
-	default ObjectDataMetadata getObjectDataMetadata( String projectName, String sceneCode, String code) {
+	default ObjectDataMetadata getObjectDataMetadata(String projectName, String sceneCode, String code) {
 		return null;
 	}
+	
+	default boolean infoFileExist(String projectName, String sceneCode, String code) {
+		return false;
+	}
+	
+	default void delete(String projectName, String sceneCode, String code) {}
+	
+	default void addPermission(String projectName, String sceneCode, String newCode) {}
 
 	default T getMetadata(String path, Class<T> clazz) {
 		String content = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
@@ -58,4 +67,5 @@ public interface CompileStrategy<T extends BaseMetadata> {
 	default T analyzeCompMetadata(String json) {
 		return null;
 	}
+
 }
