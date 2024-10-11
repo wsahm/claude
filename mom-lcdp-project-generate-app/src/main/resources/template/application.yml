@@ -15,6 +15,7 @@ application:
   profile:
     code: ${project-name}
     name: ${project-as-name}
+    group: mom
   registry:
     address: 172.18.130.105:8999
     client:

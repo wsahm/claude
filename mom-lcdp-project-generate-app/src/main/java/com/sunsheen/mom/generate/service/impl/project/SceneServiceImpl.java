@@ -73,7 +73,6 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
-import cn.hutool.json.JSONUtil;
 
 @Service
 public class SceneServiceImpl implements SceneService {
@@ -368,6 +367,7 @@ public class SceneServiceImpl implements SceneService {
 
 	/**
 	 * 复写节点数据
+	 * 
 	 * @param bizFlow
 	 * @param projectName
 	 * @param sceneCode
@@ -393,7 +393,7 @@ public class SceneServiceImpl implements SceneService {
 			node.setOpenId(parameterCode);
 			replaceMap.put(key, parameterCode);
 		}
-		for(Map.Entry<String, String> entry: replaceMap.entrySet()) {
+		for (Map.Entry<String, String> entry : replaceMap.entrySet()) {
 			String oldCode = entry.getKey();
 			String newCode = entry.getValue();
 			nodeMap.put(newCode, nodeMap.remove(oldCode));
@@ -408,13 +408,11 @@ public class SceneServiceImpl implements SceneService {
 			line.setTo(getLinePoint(replaceMap, line.getTo()));
 		}
 		// 回写数据
-		String path = Paths
-				.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO)
-				.toString();
+		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
+				sceneCode + Constants.SUFFIX_SCEN_INFO).toString();
 		FileUtil.writeString(sceneMetadata, path);
 	}
-	
-	
+
 	/**
 	 * @param replaceMap
 	 * @param from
@@ -446,7 +444,7 @@ public class SceneServiceImpl implements SceneService {
 			BaseSourceDownload baseSourceDownload = compileStrategy.downBaseSource(b);
 			compileStrategy.loadScene(baseSourceDownload, projectName, newCode);
 			if (!compileStrategy.infoFileExist(projectName, newCode, code)) {
-				continue ;
+				continue;
 			}
 			compileStrategy.buildMeta(List.of(baseSourceDownload), projectName, newCode);
 			ObjectDataMetadata flowDataMetadata = compileStrategy.getObjectDataMetadata(projectName, newCode, code);
@@ -492,25 +490,12 @@ public class SceneServiceImpl implements SceneService {
 			if (parameterCode.equals(code)) {
 				continue;
 			}
-			File sceneFile = null;
-			if (parameterCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-				sceneFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parameterCode)
-						.toFile();
-			} else if (parameterCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-				sceneFile = Paths
-						.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, parameterCode)
-						.toFile();
-			}
-			// 如果已经存在,就不去下载 (sceneFile.isDirectory() && sceneFile.exists())
-			if (sceneFile == null) {
-				continue;
-			}
 			BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
 			baseSourceDownload.setId(parameter.getId());
 			baseSourceDownload.setSourceCode(parameterCode);
 			baseSourceDownload.setSourceVersion(parameter.getVersion());
 			baseSourceDownload.setSourceType(parameter.getType());
-		
+
 			baseSourceDownloads.add(baseSourceDownload);
 		}
 		return baseSourceDownloads;
