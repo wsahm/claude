@@ -73,6 +73,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
+import cn.hutool.json.JSONUtil;
 
 @Service
 public class SceneServiceImpl implements SceneService {
@@ -486,6 +487,11 @@ public class SceneServiceImpl implements SceneService {
 			// 组装基础资源库下载数据
 			SceneFlowMetadata.Parameter parameter = node.getParameter();
 			String parameterCode = parameter.getCode();
+			String code = entry.getKey();
+			// 代表资源已下载，处理完成
+			if (parameterCode.equals(code)) {
+				continue;
+			}
 			File sceneFile = null;
 			if (parameterCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 				sceneFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parameterCode)

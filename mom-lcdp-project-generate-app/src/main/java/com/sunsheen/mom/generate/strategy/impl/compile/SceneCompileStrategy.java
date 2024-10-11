@@ -172,10 +172,10 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 	}
 
 	@Override
-	public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String newCode) {
+	public void buildMeta(List<BaseSourceDownload> baseSourceDownloads, String projectName, String parentSceneCode) {
 		for (BaseSourceDownload baseSourceDownload : baseSourceDownloads) {
 			String code = baseSourceDownload.getSourceCode();
-			buildMeta(projectName, code, newCode);
+			buildMeta(projectName, parentSceneCode, code );
 		}
 	}
 
@@ -221,14 +221,14 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 		IamUtil.addIamPermission(globalProperties, iamApi, projectName, sceneCode);
 	}
 
-	private void buildMeta(String projectName, String newCode, String code) {
+	private void buildMeta(String projectName, String parentSceneCode, String code) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, code,
 				code + Constants.SUFFIX_SCEN_INFO);
 		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
 		// 表示来源是基础资源库
 		sceneMetadata.setSource(Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source()));
 		sceneMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
-		sceneMetadata.getReference().setBelong(newCode);
+		sceneMetadata.getReference().setBelong(parentSceneCode);
 		FileUtil.writeString(sceneMetadata, path);
 		File[] files = FileUtil.ls(path.getParent());
 		for (File file : files) {
