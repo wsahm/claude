@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.strategy;
 
-import java.io.File;
 import java.util.List;
 
 import com.alibaba.fastjson2.JSON;
@@ -56,6 +55,12 @@ public interface CompileStrategy<T extends BaseMetadata> {
 	
 	default void delete(String projectName, String sceneCode, String code) {}
 	
+	/**
+	 * 
+	 * @param projectName
+	 * @param sceneCode  父场景编码
+	 * @param newCode    子场景或场景单元编码
+	 */
 	default void addPermission(String projectName, String sceneCode, String newCode) {}
 
 	default T getMetadata(String path, Class<T> clazz) {

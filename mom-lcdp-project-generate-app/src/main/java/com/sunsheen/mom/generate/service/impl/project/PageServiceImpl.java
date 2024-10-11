@@ -29,6 +29,7 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
@@ -226,7 +227,8 @@ public class PageServiceImpl implements PageService {
         // 删除.oml文件内容
         OmlUtil.delete(rootPath, projectName, code);
         // 删除iam权限
-        delIamPermission(projectName, code);
+        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+
         return Restful.builder().msg("页面[" + code + "]删除成功").build();
     }
 
@@ -245,7 +247,7 @@ public class PageServiceImpl implements PageService {
 
     private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode).getBody().getData();
+        PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
         IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
         PermissionsDto permissionsDto = new PermissionsDto();
         String permissionId = StrUtil.getPrimaryKey();
@@ -269,11 +271,6 @@ public class PageServiceImpl implements PageService {
             iamApi.addRolePermission(iamUri, rolePermissionDto);
         }
 
-    }
-
-    private void delIamPermission(String projectName, String code) {
-        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        iamApi.delPermission(iamUri, code);
     }
 
 }

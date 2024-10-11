@@ -103,7 +103,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         // 删除.oml文件内容
         List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
         // 删除IAM中权限
-        deleteIamPermission(projectName, codeList);
+        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
+
         return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
     }
 
@@ -246,23 +247,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         String sceneCode = OmlUtil.readOmlReferenceByCode(omlMetadata, code).getBelong();
         return sceneService.saveToBaseSource(filename, sceneCode);
 	}
-
-
-	/**
-     * @param codeList
-     */
-    private void deleteIamPermission(String projectName, List<String> codeList) {
-        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        if (CollUtil.isEmpty(codeList)) {
-            return;
-        }
-        for (String code : codeList) {
-            if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-                iamApi.delPermission(iamUri, code);
-            }
-        }
-
-    }
 
     private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
         if (CollUtil.isEmpty(flowDataMetadataMap)) {

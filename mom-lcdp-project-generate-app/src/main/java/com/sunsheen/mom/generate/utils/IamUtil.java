@@ -3,7 +3,10 @@
  */
 package com.sunsheen.mom.generate.utils;
 
+import java.io.File;
 import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 
@@ -12,8 +15,11 @@ import org.springframework.http.ResponseEntity;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.IamApi;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
@@ -28,31 +34,39 @@ import cn.hutool.core.collection.CollUtil;
  */
 public class IamUtil {
 
+	/**
+	 * 删除IAM中权限
+	 * 
+	 * @param globalProperties
+	 * @param iamApi
+	 * @param projectName
+	 * @param codeList
+	 */
 	public static void deleteIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName,
 			List<String> codeList) {
-		String rootPath = globalProperties.getProject().getRootPath();
-		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+		URI iamUri = getIamUri(globalProperties, projectName);
 		if (CollUtil.isEmpty(codeList)) {
 			return;
 		}
 		for (String code : codeList) {
 			if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-				iamApi.delPermission(iamUri, code);
+				iamApi.delPermission(iamUri, code, projectName);
 			}
 		}
 	}
 
 	public static void deleteIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName,
 			String code) {
-		String rootPath = globalProperties.getProject().getRootPath();
-		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		iamApi.delPermission(iamUri, code);
+		URI iamUri = getIamUri(globalProperties, projectName);
+		iamApi.delPermission(iamUri, code, projectName);
 	}
 
+	/**
+	 * 增加场景对应权限
+	 */
 	public static void addIamPermissionGroup(GlobalProperties globalProperties, IamApi iamApi, String projectName,
 			String sceneCode, String sceneName) {
-		String rootPath = globalProperties.getProject().getRootPath();
-		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+		URI iamUri = getIamUri(globalProperties, projectName);
 		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
 		PermissionsDto permissionsDto = new PermissionsDto();
 		String permissionId = StrUtil.getPrimaryKey();
@@ -76,11 +90,50 @@ public class IamUtil {
 		}
 	}
 
+	/**
+	 * 增加场景下页面对应权限
+	 */
+	public static void addIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName,
+			String sceneCode) {
+		String rootPath = getRootPath(globalProperties);
+		String filePath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode).toString();
+		File[] files = FileUtil.ls(filePath);
+		for (File file : files) {
+			String fileName = file.getName();
+			if (file.isDirectory() && fileName.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				addIamPermission(globalProperties, iamApi, projectName, sceneCode, fileName);
+			}
+		}
+	}
+
+	/**
+	 * 增加场景单元下页面权限
+	 */
+	public static void addIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName,
+			String sceneCode, String unitCode) {
+		String rootPath = getRootPath(globalProperties);
+		// 获取场景单元下所有页面并添加
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode);
+		File[] sceneUnitFiles = FileUtil.ls(path);
+		for (File unitFile : sceneUnitFiles) {
+			String unitName = unitFile.getName();
+			if (!unitName.startsWith(Constants.PAGE_CODE_PREFIX_PG) || !unitFile.isFile()) {
+				continue;
+			}
+			Path pagePath = Paths.get(unitFile.getPath());
+			PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
+			IamUtil.addIamPermission(globalProperties, iamApi, projectName, sceneCode, pageMetadata.getMeta().getCode(),
+					pageMetadata.getMeta().getName());
+		}
+	}
+
+	/**
+	 * 增加页面对应权限
+	 */
 	public static void addIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName,
 			String sceneCode, String pageCode, String pageName) {
-		String rootPath = globalProperties.getProject().getRootPath();
-		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode).getBody().getData();
+		URI iamUri = getIamUri(globalProperties, projectName);
+		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
 		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
 		PermissionsDto permissionsDto = new PermissionsDto();
 		String permissionId = StrUtil.getPrimaryKey();
@@ -104,6 +157,16 @@ public class IamUtil {
 			iamApi.addRolePermission(iamUri, rolePermissionDto);
 		}
 
+	}
+
+	private static URI getIamUri(GlobalProperties globalProperties, String projectName) {
+		String rootPath = getRootPath(globalProperties);
+		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+		return iamUri;
+	}
+
+	private static String getRootPath(GlobalProperties globalProperties) {
+		return globalProperties.getProject().getRootPath();
 	}
 
 }

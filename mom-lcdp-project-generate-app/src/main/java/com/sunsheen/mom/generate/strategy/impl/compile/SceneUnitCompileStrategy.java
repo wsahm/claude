@@ -42,7 +42,7 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 	private final GlobalProperties globalProperties;
 
 	private final BaseSourceApi baseSourceApi;
-	
+
 	private final IamApi iamApi;
 
 	private final String rootPath;
@@ -126,7 +126,7 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 			buildMeta(projectName, sceneCode, code);
 		}
 	}
-	
+
 	@Override
 	public ObjectDataMetadata getObjectDataMetadata(String projectName, String sceneCode, String code) {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code,
@@ -134,8 +134,6 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 		SceneUnitMetadata sceneUnitMetadata = getMetadata(path, SceneUnitMetadata.class);
 		return sceneUnitMetadata.getReference().getObjectData();
 	}
-	
-	
 
 	@Override
 	public boolean infoFileExist(String projectName, String sceneCode, String code) {
@@ -143,26 +141,30 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 				code + Constants.SUFFIX_UNIT_INFO).toFile();
 		return file.exists();
 	}
-	
-	
 
 	@Override
 	public void delete(String projectName, String sceneCode, String code) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code).toFile();
-        // 删文件
-        FileUtil.del(file);
-        // 删除.oml文件内容
-        List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
-        // 删除IAM中权限
-        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, code).toFile();
+		// 删文件
+		FileUtil.del(file);
+		// 删除.oml文件内容
+		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
+		// 删除IAM中权限
+		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
 	}
-	
+
+	@Override
+	public void addPermission(String projectName, String sceneCode, String newCode) {
+		IamUtil.addIamPermission(globalProperties, iamApi, projectName, sceneCode, newCode);
+	}
+
 	private void buildMeta(String projectName, String sceneCode, String sceneUnitCode) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
 				sceneUnitCode + Constants.SUFFIX_UNIT_INFO);
 		SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
 		// 表示来源是基础资源库
-		sceneUnitMetadata.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
+		sceneUnitMetadata
+				.setSource(Optional.ofNullable(sceneUnitMetadata.getSource()).orElse(new SceneUnitMetadata.Source()));
 		sceneUnitMetadata.getSource().setOriginal(OriginalEnums.base_source.name());
 		sceneUnitMetadata.getReference().setBelong(sceneCode);
 		FileUtil.writeString(sceneUnitMetadata, path);

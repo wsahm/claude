@@ -1,9 +1,23 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
@@ -16,20 +30,9 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 
-import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Service;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
 
 /**
  * 场景编译成oml的解析类
@@ -40,7 +43,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 	private final GlobalProperties globalProperties;
 
 	private final BaseSourceApi baseSourceApi;
-	
+
 	private final IamApi iamApi;
 
 	private final String rootPath;
@@ -205,6 +208,17 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 			}
 		}
 		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+	}
+
+	@Override
+	public void addPermission(String projectName, String sceneCode, String newCode) {
+		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode,
+				newCode + Constants.SUFFIX_SCEN_INFO).toString();
+		SceneMetadata sceneMetadata = getMetadata(path, SceneMetadata.class);
+		IamUtil.addIamPermissionGroup(globalProperties, iamApi, projectName, newCode,
+				sceneMetadata.getMeta().getName());
+		// 增加页面
+		IamUtil.addIamPermission(globalProperties, iamApi, projectName, sceneCode);
 	}
 
 	private void buildMeta(String projectName, String newCode, String code) {

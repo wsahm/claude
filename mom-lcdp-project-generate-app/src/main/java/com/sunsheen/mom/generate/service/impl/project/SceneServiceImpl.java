@@ -60,6 +60,7 @@ import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
 import com.sunsheen.mom.generate.utils.DomainUtil;
 import com.sunsheen.mom.generate.utils.HttpUtil;
+import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -715,10 +716,9 @@ public class SceneServiceImpl implements SceneService {
 				// 删文件
 				FileUtil.del(file);
 			}
-
 		}
-		URI uri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		iamApi.delPermission(uri, code);
+		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+
 		return Restful.builder().msg("场景[" + code + "]删除成功").build();
 	}
 
@@ -776,7 +776,7 @@ public class SceneServiceImpl implements SceneService {
 
 	private void updIamPermission(String projectName, String code, String newCode) {
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		PermissionsDto permissionsDto = iamApi.findPermissionByCode(iamUri, code).getBody().getData();
+		PermissionsDto permissionsDto = iamApi.findPermissionByCode(iamUri, code, projectName).getBody().getData();
 		permissionsDto.setCode(newCode);
 		iamApi.updPermission(iamUri, permissionsDto);
 	}
