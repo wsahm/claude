@@ -18,6 +18,8 @@ import cn.hutool.core.text.CharSequenceUtil;
  * @date 2024年4月18日
  */
 public class WebOutputFactory {
+	
+	private static final Pattern pattern = Pattern.compile("_(\\w)");
 
 	public static OutputCodeStrategy getCodeStrategy(String projectName, File file) {
 		String fileName = file.getName();
@@ -57,7 +59,6 @@ public class WebOutputFactory {
 	 */
 	private static String assemblePath(String projectName, String code) {
 		projectName = CharSequenceUtil.upperFirst(projectName);
-		Pattern pattern = Pattern.compile("_(\\w)");
 		Matcher matcher = pattern.matcher(projectName);
 		StringBuffer item = new StringBuffer();
 		while (matcher.find()) {
