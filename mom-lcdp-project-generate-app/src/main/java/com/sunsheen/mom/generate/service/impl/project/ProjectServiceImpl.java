@@ -101,8 +101,6 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final String rootPath;
 
-	private final String gatewayUrl;
-
 	private final NotificationService notificationService;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
@@ -116,7 +114,6 @@ public class ProjectServiceImpl implements ProjectService {
 		this.gogsProperties = gogsProperties;
 		this.iamApi = iamApi;
 		this.notificationService = notificationService;
-		this.gatewayUrl = globalProperties.getGateway().getUrl();
 	}
 
 	@Override
@@ -365,8 +362,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @param componentsMap
 	 * @param componentsTree
 	 * @param projectName
-	 * @param code
-	 * 每个页面处理逻辑
+	 * @param code           每个页面处理逻辑
 	 */
 	private void dealPage(OmlMetadata omlMeta, PageMetadata pageMetadata, MultiValueMap<String, String> pagePathMap,
 			List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree, String projectName,
@@ -574,18 +570,18 @@ public class ProjectServiceImpl implements ProjectService {
 			if (value.equals("index.html")) {
 				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
 				content = content.replace("${projectName}", projectAsName);
-				FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(),
+				FileUtil.writeString(content, Paths.get(webPath, WebConstants.PUBLIC, value).toString(),
 						CharsetUtil.CHARSET_UTF_8);
 				continue;
 			} else if (value.equals("ip.js")) {
 				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
 				content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getGatewayUrl());
-				FileUtil.writeString(content, Paths.get(webPath, "public", value).toString(),
+				FileUtil.writeString(content, Paths.get(webPath, WebConstants.PUBLIC, value).toString(),
 						CharsetUtil.CHARSET_UTF_8);
 				continue;
 			}
 
-			FileUtil.writeFromStream(item, Paths.get(webPath, "public", value).toString());
+			FileUtil.writeFromStream(item, Paths.get(webPath, WebConstants.PUBLIC, value).toString());
 		}
 	}
 
@@ -602,10 +598,7 @@ public class ProjectServiceImpl implements ProjectService {
 		for (String value : values) {
 			value = value.trim();
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_SRC_CLASSPATH + value);
-			String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-			// 先写死，之后需要换为项目配置方式
-			content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
-			FileUtil.writeString(content, Paths.get(webSrcPath, value).toString(), CharsetUtil.CHARSET_UTF_8);
+			FileUtil.writeFromStream(item, Paths.get(webSrcPath, value).toString());
 		}
 	}
 
@@ -624,14 +617,6 @@ public class ProjectServiceImpl implements ProjectService {
 		for (String value : values) {
 			value = value.trim();
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PM_CLASSPATH + value);
-			if (value.equals(ProjectConstants.TODO_JS)) {
-				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-				content = content.replace("${gateway.das.sunsheen.cn}", gatewayUrl);
-				FileUtil.writeString(content, Paths.get(file.getAbsolutePath(), value).toFile(),
-						CharsetUtil.CHARSET_UTF_8);
-				continue;
-			}
-
 			FileUtil.writeFromStream(item, Paths.get(file.getAbsolutePath(), value).toString());
 		}
 	}

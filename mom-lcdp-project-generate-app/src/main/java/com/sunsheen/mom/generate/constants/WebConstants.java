@@ -6,6 +6,8 @@ package com.sunsheen.mom.generate.constants;
  * @author zhengfan
  */
 public class WebConstants {
+	
+	public static final String PUBLIC = "public";
 
     public static final String TODO_PATH = "todoPage";
 

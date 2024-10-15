@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const ip = `${window.gateway_ip}`; //"${gateway.das.sunsheen.cn}";
+const ip = `${window.gateway_ip}`;
 // const ip = "";
 
 export const iamLogin = (data) => {
