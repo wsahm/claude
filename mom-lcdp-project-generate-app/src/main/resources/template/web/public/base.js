@@ -1,7 +1,7 @@
 // //Create By JFUI Engine ver 3.0.1 2019-09-18 09:25:20
 // import {startWorkflow} from '../../src/services/ip'
-const startWorkflow = `http://gateway.das.sunsheen.cn/das-pm/pm`
-const getIdTableData = `http://gateway.das.sunsheen.cn/base-service/data/SelectData.Map`
+const startWorkflow = `${window.gateway_ip}/das-pm/pm`
+const getIdTableData = `${window.gateway_ip}/base-service/data/SelectData.Map`
 $.ajaxPrefilter((options) => {
     options.headers = {
         'Das-Access-Token': localStorage.getItem('das-access-token'),
