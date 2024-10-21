@@ -7,25 +7,25 @@ import lombok.Data;
 @Data
 public class ResourceReviewVo {
 
-    private String id;
+	private String id;
 
-    private String fileName;
+	private String fileName;
 
-    private String name;
+	private String name;
 
-    private ResourceType type;
+	private ResourceType type;
 
-    private String bucket;
+	private String bucket;
 
-    private String state;
+	private String state;
 
-    private IamAccountDto creator;
+	private IamAccountDto creator;
 
-    private IamAccountDto approver;
+	private IamAccountDto approver;
 
-    private Long approveTime;
+	private Long approveTime;
 
-    private Long createTime;
+	private Long createTime;
 
-    private Long updateTime;
+	private Long updateTime;
 }

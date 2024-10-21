@@ -21,31 +21,31 @@ import java.io.File;
 @RequiredArgsConstructor
 public class SceneUnitAnalyzeStrategyImpl implements AnalyzeStrategy {
 
-    public final StorageStrategy storageStrategy;
+	public final StorageStrategy storageStrategy;
 
-    @Override
-    public Resource putStorage(File file) {
-        String content = FileUtil.readUtf8String(file);
-        String fileName = file.getName();
-        SceneUnitMetadata sceneUnitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
-        String name = sceneUnitMetadata.getMeta().getName();
-        String code = sceneUnitMetadata.getMeta().getCode();
-        String belong = sceneUnitMetadata.getReference().getBelong();
-        String describe = sceneUnitMetadata.getMeta().getDescribe();
-        String version = version(storageStrategy, BucketEnums.SCENE_UNIT_BUCKET.toString(), code, file);
-        Resource resource = buildResource(fileName, name, code, describe);
-        resource.setBucket(BucketEnums.SCENE_UNIT_BUCKET.toString());
-        resource.setVersion(version);
-        ResourceType resourceType = new ResourceType();
-        resourceType.setCode(ResourceTypeEnums.sceneUnit.name());
-        resource.setResourceType(resourceType);
-        resource.setBelong(belong);
-        //挪移入库
-        storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SCENE_UNIT_BUCKET.toString(), code, version, fileName);
-        ObjectDataMetadata objectDataMetadata = sceneUnitMetadata.getReference().getObjectData();
-        if (ObjectUtil.isNotEmpty(objectDataMetadata)) {
-            resource.setObjectDataMetadata(objectDataMetadata);
-        }
-        return resource;
-    }
+	@Override
+	public Resource putStorage(File file) {
+		String content = FileUtil.readUtf8String(file);
+		String fileName = file.getName();
+		SceneUnitMetadata sceneUnitMetadata = JSON.parseObject(content, SceneUnitMetadata.class);
+		String name = sceneUnitMetadata.getMeta().getName();
+		String code = sceneUnitMetadata.getMeta().getCode();
+		String belong = sceneUnitMetadata.getReference().getBelong();
+		String describe = sceneUnitMetadata.getMeta().getDescribe();
+		String version = version(storageStrategy, BucketEnums.SCENE_UNIT_BUCKET.toString(), code, file);
+		Resource resource = buildResource(fileName, name, code, describe);
+		resource.setBucket(BucketEnums.SCENE_UNIT_BUCKET.toString());
+		resource.setVersion(version);
+		ResourceType resourceType = new ResourceType();
+		resourceType.setCode(ResourceTypeEnums.sceneUnit.name());
+		resource.setResourceType(resourceType);
+		resource.setBelong(belong);
+		//挪移入库
+		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SCENE_UNIT_BUCKET.toString(), code, version, fileName);
+		ObjectDataMetadata objectDataMetadata = sceneUnitMetadata.getReference().getObjectData();
+		if (ObjectUtil.isNotEmpty(objectDataMetadata)) {
+			resource.setObjectDataMetadata(objectDataMetadata);
+		}
+		return resource;
+	}
 }

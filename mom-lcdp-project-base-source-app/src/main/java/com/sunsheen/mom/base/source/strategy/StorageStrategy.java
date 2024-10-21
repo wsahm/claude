@@ -6,13 +6,13 @@ import java.util.List;
 
 public interface StorageStrategy {
 
-    void uploadFile(InputStream inputStream, String bucketName, String... path);
+	void uploadFile(InputStream inputStream, String bucketName, String... path);
 
-    File getFile(String bucketName, String... path);
+	File getFile(String bucketName, String... path);
 
-    void removeFile(String bucketName, String... path);
+	void removeFile(String bucketName, String... path);
 
-    void removeFiles(String bucketName, List<String> keys);
+	void removeFiles(String bucketName, List<String> keys);
 
-    boolean isObjectExist(String bucketName, String... path);
+	boolean isObjectExist(String bucketName, String... path);
 }

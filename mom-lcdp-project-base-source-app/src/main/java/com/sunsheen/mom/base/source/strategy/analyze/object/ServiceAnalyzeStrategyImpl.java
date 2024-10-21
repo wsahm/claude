@@ -19,27 +19,27 @@ import java.io.File;
 @RequiredArgsConstructor
 public class ServiceAnalyzeStrategyImpl implements AnalyzeStrategy {
 
-    public final StorageStrategy storageStrategy;
+	public final StorageStrategy storageStrategy;
 
-    @Override
-    public Resource putStorage(File file) {
-        String content = FileUtil.readUtf8String(file);
-        String fileName = file.getName();
-        ServiceMetadata pageMetadata = JSON.parseObject(content, ServiceMetadata.class);
-        String name = pageMetadata.getMeta().getName();
-        String code = pageMetadata.getMeta().getCode();
-        String belong = pageMetadata.getReference().getBelong();
-        String describe = pageMetadata.getMeta().getDescribe();
-        String version = version(storageStrategy, BucketEnums.SERVICE_BUCKET.toString(), code, file);
-        Resource resource = buildResource(fileName,name, code, describe);
-        resource.setBucket(BucketEnums.SERVICE_BUCKET.toString());
-        resource.setVersion(version);
-        ResourceType resourceType = new ResourceType();
-        resourceType.setCode(ObjectTypeEnums.service.name());
-        resource.setResourceType(resourceType);
-        resource.setBelong(belong);
-        //挪移入库
-        storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SERVICE_BUCKET.toString(), code, version, fileName);
-        return resource;
-    }
+	@Override
+	public Resource putStorage(File file) {
+		String content = FileUtil.readUtf8String(file);
+		String fileName = file.getName();
+		ServiceMetadata pageMetadata = JSON.parseObject(content, ServiceMetadata.class);
+		String name = pageMetadata.getMeta().getName();
+		String code = pageMetadata.getMeta().getCode();
+		String belong = pageMetadata.getReference().getBelong();
+		String describe = pageMetadata.getMeta().getDescribe();
+		String version = version(storageStrategy, BucketEnums.SERVICE_BUCKET.toString(), code, file);
+		Resource resource = buildResource(fileName, name, code, describe);
+		resource.setBucket(BucketEnums.SERVICE_BUCKET.toString());
+		resource.setVersion(version);
+		ResourceType resourceType = new ResourceType();
+		resourceType.setCode(ObjectTypeEnums.service.name());
+		resource.setResourceType(resourceType);
+		resource.setBelong(belong);
+		//挪移入库
+		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SERVICE_BUCKET.toString(), code, version, fileName);
+		return resource;
+	}
 }

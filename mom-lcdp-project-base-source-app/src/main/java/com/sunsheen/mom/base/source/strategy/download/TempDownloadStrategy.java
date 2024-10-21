@@ -16,20 +16,20 @@ import java.io.File;
 @RequiredArgsConstructor
 public class TempDownloadStrategy implements DownloadStrategy {
 
-    private final ResourceReviewRepository resourceReviewRepository;
+	private final ResourceReviewRepository resourceReviewRepository;
 
-    public final StorageStrategy storageStrategy;
+	public final StorageStrategy storageStrategy;
 
-    @Override
-    public DownloadVo download(String id) {
-        ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
-        String bucket = resourceReview.getBucket();
-        String type = resourceReview.getType().getCode();
-        String fileName = resourceReview.getFileName();
-        File file = storageStrategy.getFile(bucket, type, fileName);
-        DownloadVo downloadVo = new DownloadVo();
-        downloadVo.setFile(file);
-        downloadVo.setFileName(fileName);
-        return downloadVo;
-    }
+	@Override
+	public DownloadVo download(String id) {
+		ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
+		String bucket = resourceReview.getBucket();
+		String type = resourceReview.getType().getCode();
+		String fileName = resourceReview.getFileName();
+		File file = storageStrategy.getFile(bucket, type, fileName);
+		DownloadVo downloadVo = new DownloadVo();
+		downloadVo.setFile(file);
+		downloadVo.setFileName(fileName);
+		return downloadVo;
+	}
 }

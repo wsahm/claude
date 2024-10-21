@@ -10,13 +10,13 @@ import java.util.List;
 @Data
 public class ResourceInfoVo {
 
-    private Resource resource;
+	private Resource resource;
 
-    private ObjectDataMetadata objectDataMetadata;
+	private ObjectDataMetadata objectDataMetadata;
 
-    private List<ResourceInfoVo> children;
+	private List<ResourceInfoVo> children;
 
-    private IamAccountDto creator;
+	private IamAccountDto creator;
 
-    private List<Resource> parent;
+	private List<Resource> parent;
 }

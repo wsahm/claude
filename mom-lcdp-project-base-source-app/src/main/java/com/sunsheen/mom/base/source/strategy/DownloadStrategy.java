@@ -17,39 +17,39 @@ import java.util.concurrent.TimeUnit;
 
 public interface DownloadStrategy {
 
-    DownloadVo download(String id);
+	DownloadVo download(String id);
 
-    default List<Reference> findChildren(ReferenceRepository referenceRepository, Resource parent) {
-        List<Reference> references = referenceRepository.findByParent(parent);
-        List<Reference> result = new ArrayList<>(references);
-        for (Reference reference : references) {
-            Resource resource = reference.getResource();
-            if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
-                    || ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
-                    || ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())
-                    || ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
-                result.addAll(findChildren(referenceRepository, resource));
-            }
-        }
-        return result;
-    }
+	default List<Reference> findChildren(ReferenceRepository referenceRepository, Resource parent) {
+		List<Reference> references = referenceRepository.findByParent(parent);
+		List<Reference> result = new ArrayList<>(references);
+		for (Reference reference : references) {
+			Resource resource = reference.getResource();
+			if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
+					|| ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
+					|| ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())
+					|| ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+				result.addAll(findChildren(referenceRepository, resource));
+			}
+		}
+		return result;
+	}
 
-    default File createTemp(String tempPath, String code) {
-        File tmpFile = Paths.get(tempPath, code).toFile();
-        if (!tmpFile.exists()) {
-            tmpFile.mkdirs();
-        }
-        return tmpFile;
-    }
+	default File createTemp(String tempPath, String code) {
+		File tmpFile = Paths.get(tempPath, code).toFile();
+		if (!tmpFile.exists()) {
+			tmpFile.mkdirs();
+		}
+		return tmpFile;
+	}
 
-    default void cleanTmp(String tempPath) {
-        File tmp = Paths.get(tempPath).toFile();
-        try (ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor()) {
-            scheduledExecutorService.schedule((() -> {
-                FileUtil.clean(tmp);
-            }), 60, TimeUnit.SECONDS);
-        }
-    }
+	default void cleanTmp(String tempPath) {
+		File tmp = Paths.get(tempPath).toFile();
+		try (ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor()) {
+			scheduledExecutorService.schedule((() -> {
+				FileUtil.clean(tmp);
+			}), 60, TimeUnit.SECONDS);
+		}
+	}
 
 
 }

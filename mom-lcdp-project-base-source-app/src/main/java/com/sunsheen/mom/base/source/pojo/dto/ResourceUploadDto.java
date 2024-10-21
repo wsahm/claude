@@ -11,12 +11,12 @@ import org.springframework.web.multipart.MultipartFile;
 @NoArgsConstructor
 public class ResourceUploadDto {
 
-    @NotNull
-    private MultipartFile file;
+	@NotNull
+	private MultipartFile file;
 
-    @NotNull
-    private String type;
+	@NotNull
+	private String type;
 
-    @NotNull
-    private String name;
+	@NotNull
+	private String name;
 }

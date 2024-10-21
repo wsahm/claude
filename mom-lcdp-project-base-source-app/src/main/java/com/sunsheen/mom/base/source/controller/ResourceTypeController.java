@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ResourceTypeController {
 
-    private final ResourceTypeService resourceTypeService;
+	private final ResourceTypeService resourceTypeService;
 
-    @Operation(summary = "查询所有的资源类别")
-    @GetMapping("find-all")
-    public Restful findAll() {
-        return resourceTypeService.findAll();
-    }
+	@Operation(summary = "查询所有的资源类别")
+	@GetMapping("find-all")
+	public Restful findAll() {
+		return resourceTypeService.findAll();
+	}
 }

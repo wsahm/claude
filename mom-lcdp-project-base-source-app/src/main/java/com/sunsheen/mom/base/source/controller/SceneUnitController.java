@@ -20,35 +20,35 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SceneUnitController {
 
-    public final SceneUnitService sceneUnitService;
+	public final SceneUnitService sceneUnitService;
 
-    @Operation(summary = "查询所有的场景单元")
-    @GetMapping("find")
-    private Restful findAll(ResourceLimitDto resourceLimitDto) {
-        return sceneUnitService.findAll(resourceLimitDto);
-    }
+	@Operation(summary = "查询所有的场景单元")
+	@GetMapping("find")
+	private Restful findAll(ResourceLimitDto resourceLimitDto) {
+		return sceneUnitService.findAll(resourceLimitDto);
+	}
 
-    @Operation(summary = "通过id查询某一场景单元的详细信息")
-    @GetMapping("find-details/{id}")
-    private Restful<SceneUnitDetailsVo> findById(@PathVariable("id") String id) {
-        return sceneUnitService.findById(id);
-    }
+	@Operation(summary = "通过id查询某一场景单元的详细信息")
+	@GetMapping("find-details/{id}")
+	private Restful<SceneUnitDetailsVo> findById(@PathVariable("id") String id) {
+		return sceneUnitService.findById(id);
+	}
 
-    @Operation(summary = "编辑某一场景单元信息(场景单元名字和描述)")
-    @PutMapping("/edit")
-    private Restful<?> editSceneUnit(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description")String description) {
-        return sceneUnitService.editSceneUnit(id, name, description);
-    }
+	@Operation(summary = "编辑某一场景单元信息(场景单元名字和描述)")
+	@PutMapping("/edit")
+	private Restful<?> editSceneUnit(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description") String description) {
+		return sceneUnitService.editSceneUnit(id, name, description);
+	}
 
-    @Operation(summary = "点击左侧树时，只展示当前节点下的数据")
-    @GetMapping("find-by-tree")
-    private Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
-        return sceneUnitService.findByTree(resourceLimitDto);
-    }
+	@Operation(summary = "点击左侧树时，只展示当前节点下的数据")
+	@GetMapping("find-by-tree")
+	private Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
+		return sceneUnitService.findByTree(resourceLimitDto);
+	}
 
-    @Operation(summary = "查询所有场景单元详情")
-    @GetMapping("find-all")
-    private Restful<List<SceneMetadata>> findAllDetails() {
-        return sceneUnitService.findAllDetails();
-    }
+	@Operation(summary = "查询所有场景单元详情")
+	@GetMapping("find-all")
+	private Restful<List<SceneMetadata>> findAllDetails() {
+		return sceneUnitService.findAllDetails();
+	}
 }

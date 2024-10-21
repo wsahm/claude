@@ -13,13 +13,13 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class IamServiceImpl implements IamService {
 
-    private final IamApi iamApi;
+	private final IamApi iamApi;
 
-    public IamAccountDto getUserById(String id) {
-        ResponseEntity<Entity> responseEntity = iamApi.findUserById(id);
-        Entity entity = responseEntity.getBody();
-        IamAccountDto iamAccountDto = BeanUtil.copyProperties(entity.getData(), IamAccountDto.class);
-        return iamAccountDto;
-    }
+	public IamAccountDto getUserById(String id) {
+		ResponseEntity<Entity> responseEntity = iamApi.findUserById(id);
+		Entity entity = responseEntity.getBody();
+		IamAccountDto iamAccountDto = BeanUtil.copyProperties(entity.getData(), IamAccountDto.class);
+		return iamAccountDto;
+	}
 
 }

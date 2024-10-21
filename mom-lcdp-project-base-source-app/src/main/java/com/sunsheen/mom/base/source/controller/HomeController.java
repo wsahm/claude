@@ -18,30 +18,30 @@ import java.util.List;
 @RequiredArgsConstructor
 public class HomeController {
 
-    private final HomeService homeService;
+	private final HomeService homeService;
 
-    @Operation(summary = "首页-资源统计")
-    @GetMapping("count")
-    public Restful count() {
-        return homeService.count();
-    }
+	@Operation(summary = "首页-资源统计")
+	@GetMapping("count")
+	public Restful count() {
+		return homeService.count();
+	}
 
 
-    @Operation(summary = "首页-热门资源统计")
-    @GetMapping("hot-count")
-    public Restful hotResourceCount(@RequestParam(value = "top", required = false, defaultValue = "5") int top) {
-        return homeService.hotResourceCount(top);
-    }
+	@Operation(summary = "首页-热门资源统计")
+	@GetMapping("hot-count")
+	public Restful hotResourceCount(@RequestParam(value = "top", required = false, defaultValue = "5") int top) {
+		return homeService.hotResourceCount(top);
+	}
 
-    @Operation(summary = "查询物质编码含义")
-    @GetMapping("code-detail")
-    public Restful<String> getCodeDetail(@RequestParam("code") String code) {
-        return homeService.getCodeDetail(code);
-    }
+	@Operation(summary = "查询物质编码含义")
+	@GetMapping("code-detail")
+	public Restful<String> getCodeDetail(@RequestParam("code") String code) {
+		return homeService.getCodeDetail(code);
+	}
 
-    @Operation(summary = "根据下载量进行热门资源统计")
-    @GetMapping("count-hot")
-    public Restful<List<HotCount>> hotCount(BaseLimitDto limitDto) {
-        return homeService.hotCount(limitDto);
-    }
+	@Operation(summary = "根据下载量进行热门资源统计")
+	@GetMapping("count-hot")
+	public Restful<List<HotCount>> hotCount(BaseLimitDto limitDto) {
+		return homeService.hotCount(limitDto);
+	}
 }

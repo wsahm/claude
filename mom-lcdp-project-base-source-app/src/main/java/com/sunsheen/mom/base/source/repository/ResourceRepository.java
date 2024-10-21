@@ -13,25 +13,25 @@ import java.util.List;
 @Repository
 public interface ResourceRepository extends JpaRepository<Resource, String>, JpaSpecificationExecutor<Resource> {
 
-    int countByResourceType_Code(String name);
+	int countByResourceType_Code(String name);
 
-    List<Resource> findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(String typeCode, String domain, String id);
+	List<Resource> findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(String typeCode, String domain, String id);
 
-    List<Resource> findAllByResourceType_codeAndCodeStartingWith(String typeCode, String domain);
+	List<Resource> findAllByResourceType_codeAndCodeStartingWith(String typeCode, String domain);
 
-    List<Resource> findAllByResourceTypeIn(List<ResourceType> resourceTypes);
+	List<Resource> findAllByResourceTypeIn(List<ResourceType> resourceTypes);
 
-    List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name);
+	List<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name);
 
-    Page<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name, PageRequest page);
+	Page<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name, PageRequest page);
 
-    Page<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc (String name, String code, PageRequest page);
+	Page<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc(String name, String code, PageRequest page);
 
-    List<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc (String name, String code);
+	List<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc(String name, String code);
 
-    List<Resource> findAllByResourceType_code(String name);
+	List<Resource> findAllByResourceType_code(String name);
 
-    Page<Resource> findAllByResourceType_code(String name, PageRequest page);
+	Page<Resource> findAllByResourceType_code(String name, PageRequest page);
 
-    List<Resource> findByComponentParentId(String pid);
+	List<Resource> findByComponentParentId(String pid);
 }

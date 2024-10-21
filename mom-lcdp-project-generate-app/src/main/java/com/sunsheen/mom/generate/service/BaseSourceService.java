@@ -3,6 +3,8 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
 public interface BaseSourceService {
 
@@ -24,4 +26,8 @@ public interface BaseSourceService {
     Restful treeFromScene();
 
     Restful pageFlowList();
+
+	Restful<?> pageFlowComponent();
+
+    Resource pageFlowBaseJs();
 }

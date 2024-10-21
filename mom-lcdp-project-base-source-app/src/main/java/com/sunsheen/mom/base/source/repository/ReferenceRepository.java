@@ -13,17 +13,17 @@ import java.util.Set;
 
 @Repository
 public interface ReferenceRepository extends JpaRepository<Reference, String>, JpaSpecificationExecutor<Reference> {
-    List<Reference> findByResourceIn(Set<Resource> resources);
+	List<Reference> findByResourceIn(Set<Resource> resources);
 
-    List<Reference> findByParent(Resource parent);
+	List<Reference> findByParent(Resource parent);
 
-    Page<Reference> findByParent(Resource parent, PageRequest pageRequest);
+	Page<Reference> findByParent(Resource parent, PageRequest pageRequest);
 
-    List<Reference> findByResource_resourceType_codeInAndParent(List<String> objectType, Resource resource);
+	List<Reference> findByResource_resourceType_codeInAndParent(List<String> objectType, Resource resource);
 
-    List<Reference> findByResource(Resource scene);
+	List<Reference> findByResource(Resource scene);
 
-    List<Reference> findByParentIn(List<Resource> resources);
+	List<Reference> findByParentIn(List<Resource> resources);
 
-    boolean existsByResource(Resource res);
+	boolean existsByResource(Resource res);
 }

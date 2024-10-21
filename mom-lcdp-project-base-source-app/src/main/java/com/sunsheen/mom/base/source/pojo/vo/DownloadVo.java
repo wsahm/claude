@@ -11,7 +11,7 @@ import java.io.File;
 @NoArgsConstructor
 public class DownloadVo {
 
-    private String fileName;
+	private String fileName;
 
-    private File file;
+	private File file;
 }

@@ -19,36 +19,36 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PageComponentController {
 
-    public final PageComponentService pageComponentService;
+	public final PageComponentService pageComponentService;
 
-    @Operation(summary = "查询所有的页面组合构件")
-    @GetMapping("find")
-    private Restful findAll() {
-        return pageComponentService.findAll();
-    }
+	@Operation(summary = "查询所有的页面组合构件")
+	@GetMapping("find")
+	private Restful findAll() {
+		return pageComponentService.findAll();
+	}
 
-    @Operation(summary = "分页查询页面构件")
-    @GetMapping("find-page")
-    private Restful<List<PageComponentVo>> findPage(ComponentLimitDto limitDto) {
-        return pageComponentService.findAll(limitDto);
-    }
+	@Operation(summary = "分页查询页面构件")
+	@GetMapping("find-page")
+	private Restful<List<PageComponentVo>> findPage(ComponentLimitDto limitDto) {
+		return pageComponentService.findAll(limitDto);
+	}
 
-    @Operation(summary = "查询页面组件详情")
-    @GetMapping("find-details")
-    public Restful<?> findDetails(@RequestParam("id") String id) {
-        return pageComponentService.findDetails(id);
-    }
+	@Operation(summary = "查询页面组件详情")
+	@GetMapping("find-details")
+	public Restful<?> findDetails(@RequestParam("id") String id) {
+		return pageComponentService.findDetails(id);
+	}
 
-    @Operation(summary = "查询页面构件的树")
-    @GetMapping("tree")
-    private Restful<ComponentTreeVo> tree() {
-        return pageComponentService.tree();
-    }
+	@Operation(summary = "查询页面构件的树")
+	@GetMapping("tree")
+	private Restful<ComponentTreeVo> tree() {
+		return pageComponentService.tree();
+	}
 
-    @Operation(summary = "编辑")
-    @PutMapping("edit")
-    public Restful<?> edit(@RequestParam("id") String id, @RequestParam(value = "name", required = false) String name, @RequestParam(value = "description", required = false) String description) {
-        return pageComponentService.edit(id, name, description);
-    }
+	@Operation(summary = "编辑")
+	@PutMapping("edit")
+	public Restful<?> edit(@RequestParam("id") String id, @RequestParam(value = "name", required = false) String name, @RequestParam(value = "description", required = false) String description) {
+		return pageComponentService.edit(id, name, description);
+	}
 
 }

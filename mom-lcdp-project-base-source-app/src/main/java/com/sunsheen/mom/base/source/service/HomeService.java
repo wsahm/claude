@@ -8,9 +8,9 @@ import java.util.List;
 
 public interface HomeService {
 
-    Restful count();
+	Restful count();
 
-    Restful hotResourceCount(int top);
+	Restful hotResourceCount(int top);
 
 	/**
 	 * 获取物质编码含义

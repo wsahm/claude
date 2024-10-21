@@ -20,17 +20,17 @@ import java.util.List;
 public class PageFlowController {
 
 
-    public final PageFlowService pageFlowService;
+	public final PageFlowService pageFlowService;
 
-    @Operation(summary = "查询所有的页面逻辑流")
-    @GetMapping("find")
-    private Restful findAll() {
-        return pageFlowService.findAll();
-    }
+	@Operation(summary = "查询所有的页面逻辑流")
+	@GetMapping("find")
+	private Restful findAll() {
+		return pageFlowService.findAll();
+	}
 
-    @Operation(summary = "分页查询页面逻辑流")
-    @GetMapping("find-page")
-    private Restful<List<Resource>> findPage(BaseLimitDto limitDto) {
-        return pageFlowService.findAll(limitDto);
-    }
+	@Operation(summary = "分页查询页面逻辑流")
+	@GetMapping("find-page")
+	private Restful<List<Resource>> findPage(BaseLimitDto limitDto) {
+		return pageFlowService.findAll(limitDto);
+	}
 }

@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Map;
 
 public interface PageComponentService {
-    Restful findAll();
+	Restful findAll();
 
-    Restful<List<PageComponentVo>> findAll(ComponentLimitDto limitDto);
+	Restful<List<PageComponentVo>> findAll(ComponentLimitDto limitDto);
 
 	Restful<?> findDetails(String id);
 

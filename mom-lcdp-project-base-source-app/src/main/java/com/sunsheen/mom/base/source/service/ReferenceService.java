@@ -7,9 +7,9 @@ import java.util.Map;
 
 public interface ReferenceService {
 
-    List<Reference> findByTypeCode(String typeCode);
+	List<Reference> findByTypeCode(String typeCode);
 
-    List<Reference> save(List<Reference> references);
+	List<Reference> save(List<Reference> references);
 
-    Map<String, Reference> findAllToMap();
+	Map<String, Reference> findAllToMap();
 }

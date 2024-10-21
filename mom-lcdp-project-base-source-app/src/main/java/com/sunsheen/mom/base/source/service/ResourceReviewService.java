@@ -8,15 +8,15 @@ import com.sunsheen.mom.common.pojo.Restful;
 
 public interface ResourceReviewService {
 
-    Restful find(ResourceReviewLimitDto resourceReviewLimitDto);
+	Restful find(ResourceReviewLimitDto resourceReviewLimitDto);
 
-    Restful upload(ResourceUploadDto resourceUploadDto, Account user);
+	Restful upload(ResourceUploadDto resourceUploadDto, Account user);
 
-    Restful approve(String id, String state, Account user);
+	Restful approve(String id, String state, Account user);
 
-    Restful<DownloadVo> zipHpk(String id);
+	Restful<DownloadVo> zipHpk(String id);
 
-    Restful delete(String id);
+	Restful delete(String id);
 
-    Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto);
+	Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto);
 }

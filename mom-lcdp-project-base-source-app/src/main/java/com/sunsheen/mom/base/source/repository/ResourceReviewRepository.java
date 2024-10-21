@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ResourceReviewRepository extends JpaRepository<ResourceReview, String>, JpaSpecificationExecutor<ResourceReview> {
 
-    boolean existsByFileNameAndCreator(String fileName, String userId);
+	boolean existsByFileNameAndCreator(String fileName, String userId);
 }

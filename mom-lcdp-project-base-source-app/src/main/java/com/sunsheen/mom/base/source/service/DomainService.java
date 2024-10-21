@@ -8,19 +8,19 @@ import java.util.List;
 
 public interface DomainService {
 
-    Restful count(List<String> skip);
+	Restful count(List<String> skip);
 
-    Restful tree(List<String> skip, String condition);
+	Restful tree(List<String> skip, String condition);
 
-    Restful create(Resource resource);
+	Restful create(Resource resource);
 
-    Restful update(Resource resource);
+	Restful update(Resource resource);
 
-    Restful findReference(String id);
+	Restful findReference(String id);
 
-    Restful delete(String id);
+	Restful delete(String id);
 
-    Restful treeIndustry(List<String> skip, String condition, String id);
+	Restful treeIndustry(List<String> skip, String condition, String id);
 
-    Restful<List<Industry>> getType();
+	Restful<List<Industry>> getType();
 }

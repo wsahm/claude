@@ -44,10 +44,12 @@ public class PageFlowComponentVo {
 		String parameterName;
 	}
 
-	public void handler (String parameterAndReturn) {
+	public void handler(String parameterAndReturn) {
 		String par = parameterAndReturn;
 		int nameIdx;
-		if (StrUtil.isEmpty(parameterAndReturn) || -1 == (nameIdx = par.indexOf('('))) {return;}
+		if (StrUtil.isEmpty(parameterAndReturn) || -1 == (nameIdx = par.indexOf('('))) {
+			return;
+		}
 		int returnIdx = par.indexOf(':');
 		methodName = par.substring(0, nameIdx);
 		if (-1 != returnIdx) {

@@ -35,72 +35,72 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SceneDownloadStrategy implements DownloadStrategy {
 
-    private final ResourceRepository resourceRepository;
+	private final ResourceRepository resourceRepository;
 
-    private final ReferenceRepository referenceRepository;
+	private final ReferenceRepository referenceRepository;
 
-    private final BaseSourceProperties baseSourceProperties;
+	private final BaseSourceProperties baseSourceProperties;
 
-    public final StorageStrategy storageStrategy;
+	public final StorageStrategy storageStrategy;
 
-    @Override
-    public DownloadVo download(String id) {
-        Resource scene = resourceRepository.findById(id).get();
-        String sceneCode = scene.getCode();
-        List<Reference> references = findChildren(referenceRepository, scene);
-        //创建临时目录
-        File tmpFile = createTemp(baseSourceProperties.getTmpPath(), sceneCode);
-        writeScene(tmpFile.getAbsolutePath(), scene);
-        for (Reference reference : references) {
-            Resource resource = reference.getResource();
-            if (ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())) {
-                File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-                File filePath = Paths.get(tmpFile.getPath(), sceneCode, resource.getCode(), resource.getFileName()).toFile();
-                FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-            } else if (ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.pageFlow.name().equals(resource.getResourceType().getCode())) {
-                Resource parent = reference.getParent();
-                String sceneUnitCode = parent.getCode();
-                File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-                File filePath = Paths.get(tmpFile.getPath(), sceneCode, sceneUnitCode, resource.getFileName()).toFile();
-                FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-            } else if (ObjectTypeEnums.data.name().equals(resource.getResourceType().getCode()) || ObjectTypeEnums.service.name().equals(resource.getResourceType().getCode()) || ObjectTypeEnums.role.name().equals(resource.getResourceType().getCode())) {
-                File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-                File filePath = Paths.get(tmpFile.getPath(), Constants.OBJECT_DIR, resource.getFileName()).toFile();
-                FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-            }
-        }
-        writeDomain(tmpFile.getAbsolutePath(), scene);
-        String zipFile = Paths.get(baseSourceProperties.getTmpPath(), sceneCode + ".hpk").toString();
-        File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
-        DownloadVo downloadVo = new DownloadVo();
-        downloadVo.setFileName(file.getName());
-        downloadVo.setFile(file);
-        FileClearTask.path.push(baseSourceProperties.getTmpPath());
-        return downloadVo;
-    }
+	@Override
+	public DownloadVo download(String id) {
+		Resource scene = resourceRepository.findById(id).get();
+		String sceneCode = scene.getCode();
+		List<Reference> references = findChildren(referenceRepository, scene);
+		//创建临时目录
+		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), sceneCode);
+		writeScene(tmpFile.getAbsolutePath(), scene);
+		for (Reference reference : references) {
+			Resource resource = reference.getResource();
+			if (ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())) {
+				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+				File filePath = Paths.get(tmpFile.getPath(), sceneCode, resource.getCode(), resource.getFileName()).toFile();
+				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+			} else if (ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.pageFlow.name().equals(resource.getResourceType().getCode())) {
+				Resource parent = reference.getParent();
+				String sceneUnitCode = parent.getCode();
+				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+				File filePath = Paths.get(tmpFile.getPath(), sceneCode, sceneUnitCode, resource.getFileName()).toFile();
+				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+			} else if (ObjectTypeEnums.data.name().equals(resource.getResourceType().getCode()) || ObjectTypeEnums.service.name().equals(resource.getResourceType().getCode()) || ObjectTypeEnums.role.name().equals(resource.getResourceType().getCode())) {
+				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+				File filePath = Paths.get(tmpFile.getPath(), Constants.OBJECT_DIR, resource.getFileName()).toFile();
+				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+			}
+		}
+		writeDomain(tmpFile.getAbsolutePath(), scene);
+		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), sceneCode + ".hpk").toString();
+		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
+		DownloadVo downloadVo = new DownloadVo();
+		downloadVo.setFileName(file.getName());
+		downloadVo.setFile(file);
+		FileClearTask.path.push(baseSourceProperties.getTmpPath());
+		return downloadVo;
+	}
 
-    /**
-     * 将场景文件写入
-     */
-    private void writeScene(String tmpPath, Resource sceneResource) {
-        File sceneInfo = Paths.get(tmpPath, sceneResource.getCode(), sceneResource.getFileName()).toFile();
-        File sceneFile = storageStrategy.getFile(sceneResource.getBucket(), sceneResource.getCode(), sceneResource.getVersion(), sceneResource.getFileName());
-        FileUtil.writeFromStream(FileUtil.getInputStream(sceneFile), sceneInfo);
-    }
+	/**
+	 * 将场景文件写入
+	 */
+	private void writeScene(String tmpPath, Resource sceneResource) {
+		File sceneInfo = Paths.get(tmpPath, sceneResource.getCode(), sceneResource.getFileName()).toFile();
+		File sceneFile = storageStrategy.getFile(sceneResource.getBucket(), sceneResource.getCode(), sceneResource.getVersion(), sceneResource.getFileName());
+		FileUtil.writeFromStream(FileUtil.getInputStream(sceneFile), sceneInfo);
+	}
 
-    private void writeDomain(String tmpPath, Resource sceneResource) {
-        //处理场景的父级(域和子域)
-        List<Reference> reference = referenceRepository.findByResource(sceneResource);
-        if (CollUtil.isNotEmpty(reference)) {
-            Resource domain = reference.getFirst().getParent();
-            Path domainInfo = Paths.get(tmpPath, Constants.DOMAIN_FILENAME);
-            File domainFile = storageStrategy.getFile(domain.getBucket(), domain.getCode(), domain.getVersion(), domain.getFileName());
-            String domainStr = IoUtil.read(FileUtil.getInputStream(domainFile), CharsetUtil.CHARSET_UTF_8);
-            DomainMetadata domainMetadata = JSON.parseObject(domainStr, DomainMetadata.class);
-            Map<String, DomainMetadata> map = new HashMap<>();
-            map.put(domain.getCode(), domainMetadata);
-            FileUtil.writeString(map, domainInfo);
-        }
-    }
+	private void writeDomain(String tmpPath, Resource sceneResource) {
+		//处理场景的父级(域和子域)
+		List<Reference> reference = referenceRepository.findByResource(sceneResource);
+		if (CollUtil.isNotEmpty(reference)) {
+			Resource domain = reference.getFirst().getParent();
+			Path domainInfo = Paths.get(tmpPath, Constants.DOMAIN_FILENAME);
+			File domainFile = storageStrategy.getFile(domain.getBucket(), domain.getCode(), domain.getVersion(), domain.getFileName());
+			String domainStr = IoUtil.read(FileUtil.getInputStream(domainFile), CharsetUtil.CHARSET_UTF_8);
+			DomainMetadata domainMetadata = JSON.parseObject(domainStr, DomainMetadata.class);
+			Map<String, DomainMetadata> map = new HashMap<>();
+			map.put(domain.getCode(), domainMetadata);
+			FileUtil.writeString(map, domainInfo);
+		}
+	}
 
 }

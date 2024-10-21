@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface IamApi {
 
 
-    @GetMapping(value = "/das-iam/account/find/{id}")
-    ResponseEntity<Entity> findUserById(@PathVariable("id") String id);
+	@GetMapping(value = "/das-iam/account/find/{id}")
+	ResponseEntity<Entity> findUserById(@PathVariable("id") String id);
 
 }

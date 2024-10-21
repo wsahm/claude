@@ -9,11 +9,11 @@ import java.util.List;
 @Repository
 public interface ResourceTypeRepository extends JpaRepository<ResourceType, String> {
 
-    ResourceType findByCode(String type);
+	ResourceType findByCode(String type);
 
-    ResourceType findByCodeAndName(String code, String name);
+	ResourceType findByCodeAndName(String code, String name);
 
-    ResourceType findByCodeAndNameAndParent(String code, String name, ResourceType resourceType);
+	ResourceType findByCodeAndNameAndParent(String code, String name, ResourceType resourceType);
 
-    List<ResourceType> findByCodeIn(List<String> names);
+	List<ResourceType> findByCodeIn(List<String> names);
 }

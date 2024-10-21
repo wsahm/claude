@@ -18,13 +18,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PageFlowServiceImpl implements PageFlowService {
 
-    private final ResourceRepository resourceRepository;
+	private final ResourceRepository resourceRepository;
 
-    @Override
-    public Restful findAll() {
-        List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlow.name());
-        return Restful.builder().data(resources).build();
-    }
+	@Override
+	public Restful findAll() {
+		List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlow.name());
+		return Restful.builder().data(resources).build();
+	}
 
 	@Override
 	public Restful<List<Resource>> findAll(BaseLimitDto limitDto) {

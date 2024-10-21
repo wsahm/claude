@@ -4,5 +4,5 @@ import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 
 public interface IamService {
 
-    IamAccountDto getUserById(String id);
+	IamAccountDto getUserById(String id);
 }

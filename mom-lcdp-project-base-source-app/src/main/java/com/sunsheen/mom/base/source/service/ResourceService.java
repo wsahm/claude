@@ -7,13 +7,13 @@ import java.util.List;
 
 public interface ResourceService {
 
-    Restful find(String id);
+	Restful find(String id);
 
-    Restful findChildren(String id, List<String> skip);
+	Restful findChildren(String id, List<String> skip);
 
-    Restful<DownloadVo> zipHpk(String id);
+	Restful<DownloadVo> zipHpk(String id);
 
-    Restful delete(String id);
+	Restful delete(String id);
 
 	Restful<?> enable(String id, String enable);
 }

@@ -8,32 +8,32 @@ import java.util.List;
 @Data
 public class ResourceTreeVo {
 
-    private String id;
+	private String id;
 
-    private String code;
+	private String code;
 
-    private String name;
+	private String name;
 
-    private ResourceType type;
+	private ResourceType type;
 
-    private String version;
+	private String version;
 
-    private int count;
+	private int count;
 
-    private Industry industry;
+	private Industry industry;
 
-    private List<ResourceTreeVo> children;
+	private List<ResourceTreeVo> children;
 
-    @Data
-    public static class ResourceType {
+	@Data
+	public static class ResourceType {
 
-        private String id;
+		private String id;
 
-        private String code;
+		private String code;
 
-        private String name;
+		private String name;
 
-        private ResourceType parent;
-    }
+		private ResourceType parent;
+	}
 
 }

@@ -7,6 +7,7 @@ import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
 import com.sunsheen.mom.generate.service.BaseSourceService;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -100,5 +101,16 @@ public class BaseSourceServiceImpl implements BaseSourceService {
     public Restful pageFlowList() {
         ResponseEntity<Restful> response = baseSourceApi.flowList();
         return response.getBody();
+    }
+
+	@Override
+	public Restful<?> pageFlowComponent() {
+        ResponseEntity<Restful<?>> result = baseSourceApi.findAllPageFlowComponent();
+        return result.getBody();
+	}
+
+    @Override
+    public Resource pageFlowBaseJs() {
+	    return baseSourceApi.findBaseJs();
     }
 }

@@ -12,7 +12,7 @@ import java.util.List;
 @NoArgsConstructor
 public class ResourceReviewLimitDto extends BaseLimitDto {
 
-    private String fileName;
+	private String fileName;
 
-    private List<String> state;
+	private List<String> state;
 }

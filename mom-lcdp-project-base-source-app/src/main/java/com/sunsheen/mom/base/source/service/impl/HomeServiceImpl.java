@@ -57,6 +57,7 @@ public class HomeServiceImpl implements HomeService {
             statisticsVo.setCount(count);
             return statisticsVo;
         }).toList());
+
         return Restful.builder().data(statisticsVos).build();
     }
 

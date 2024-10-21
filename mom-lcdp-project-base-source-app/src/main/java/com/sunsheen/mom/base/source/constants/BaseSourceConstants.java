@@ -10,21 +10,21 @@ package com.sunsheen.mom.base.source.constants;
  */
 public class BaseSourceConstants {
 
-    public static final String HPK_SUFFIX = ".hpk";
+	public static final String HPK_SUFFIX = ".hpk";
 
-    public final static String DEFAULT_USER = "developer";
+	public final static String DEFAULT_USER = "developer";
 
-    public final static String TEMP_BUCKET = "temp";
-    public final static String DOMAIN_BUCKET = "domain";
-    public final static String SCENE_BUCKET = "scene";
-    public final static String PAGE_BUCKET = "page";
-    public final static String SERVICE_BUCKET = "service";
-    public final static String PAGE_FLOW_BUCKET = "pageFlow";
-    public final static String SCENE_UNIT_BUCKET = "sceneUnit";
-    public final static String ROLE_BUCKET = "role";
-    public final static String DATA_BUCKET = "data";
-    public final static String PAGE_COMPONENT_BUCKET = "pageComponent";
-    public final static String PAGE_FLOW_COMPONENT_BUCKET = "pageFlowComponent";
-    public final static String BUSINESS_FLOW_COMPONENT_BUCKET = "businessFlowComponent";
+	public final static String TEMP_BUCKET = "temp";
+	public final static String DOMAIN_BUCKET = "domain";
+	public final static String SCENE_BUCKET = "scene";
+	public final static String PAGE_BUCKET = "page";
+	public final static String SERVICE_BUCKET = "service";
+	public final static String PAGE_FLOW_BUCKET = "pageFlow";
+	public final static String SCENE_UNIT_BUCKET = "sceneUnit";
+	public final static String ROLE_BUCKET = "role";
+	public final static String DATA_BUCKET = "data";
+	public final static String PAGE_COMPONENT_BUCKET = "pageComponent";
+	public final static String PAGE_FLOW_COMPONENT_BUCKET = "pageFlowComponent";
+	public final static String BUSINESS_FLOW_COMPONENT_BUCKET = "businessFlowComponent";
 
 }

@@ -46,6 +46,12 @@ public interface BaseSourceApi {
     @GetMapping(value = "/page-flow/find", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Restful> flowList();
 
-    @GetMapping("/scene-unit/find-all")
-    ResponseEntity<Restful<List<SceneMetadata>>> findAllSceneUnit();
+	@GetMapping("/scene-unit/find-all")
+	ResponseEntity<Restful<List<SceneMetadata>>> findAllSceneUnit();
+
+	@GetMapping("/page-flow-component/find-all")
+	ResponseEntity<Restful<?>> findAllPageFlowComponent();
+
+	@GetMapping("/page-flow-component/find-base-js")
+	Resource findBaseJs();
 }

@@ -12,33 +12,33 @@ import lombok.Data;
 @Table(name = "npm")
 public class Npm {
 
-    @Id
-    @Column(name = "id", nullable = false, length = 32)
-    private String id;
+	@Id
+	@Column(name = "id", nullable = false, length = 32)
+	private String id;
 
-    @Column(name = "original", length = 64)
-    private String original;
+	@Column(name = "original", length = 64)
+	private String original;
 
-    @Column(name = "resolved", length = 128)
-    private String resolved;
+	@Column(name = "resolved", length = 128)
+	private String resolved;
 
-    @Column(name = "integrity", length = 128)
-    private String integrity;
+	@Column(name = "integrity", length = 128)
+	private String integrity;
 
-    @Column(name = "description")
-    private String description;
+	@Column(name = "description")
+	private String description;
 
-    @Column(name = "version", length = 64)
-    private String version;
+	@Column(name = "version", length = 64)
+	private String version;
 
-    @Column(name = "creator", length = 32)
-    private String creator;
-    
-    @Column(name = "create_time")
-    private Long createTime;
+	@Column(name = "creator", length = 32)
+	private String creator;
 
-    @Column(name = "update_time")
-    private Long updateTime;
+	@Column(name = "create_time")
+	private Long createTime;
+
+	@Column(name = "update_time")
+	private Long updateTime;
 
 
 }

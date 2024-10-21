@@ -8,15 +8,15 @@ import java.util.Map;
 
 public interface ResourceTypeService {
 
-    ResourceType findByCodeAndNameOrAdd(String code, String name);
+	ResourceType findByCodeAndNameOrAdd(String code, String name);
 
-    ResourceType findByCodeAndNameOrAdd(String code, String name, String parentCode);
+	ResourceType findByCodeAndNameOrAdd(String code, String name, String parentCode);
 
-    ResourceType findByCode(String code);
+	ResourceType findByCode(String code);
 
-    Map<String, ResourceType> findAllToMap();
+	Map<String, ResourceType> findAllToMap();
 
-    List<ResourceType> findByCodeIn(List<String> names);
+	List<ResourceType> findByCodeIn(List<String> names);
 
-    Restful findAll();
+	Restful findAll();
 }

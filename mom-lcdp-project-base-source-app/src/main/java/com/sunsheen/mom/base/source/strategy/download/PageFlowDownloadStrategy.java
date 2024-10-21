@@ -25,33 +25,33 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PageFlowDownloadStrategy implements DownloadStrategy {
 
-    private final ResourceRepository resourceRepository;
+	private final ResourceRepository resourceRepository;
 
-    private final ReferenceRepository referenceRepository;
+	private final ReferenceRepository referenceRepository;
 
-    private final BaseSourceProperties baseSourceProperties;
+	private final BaseSourceProperties baseSourceProperties;
 
-    public final StorageStrategy storageStrategy;
+	public final StorageStrategy storageStrategy;
 
-    @Override
-    public DownloadVo download(String id) {
-        Resource parent = resourceRepository.findById(id).get();
-        List<Reference> references = findChildren(referenceRepository, parent);
-        List<Resource> resources = new ArrayList<>(references.stream().map(Reference::getResource).toList());
-        resources.add(parent);
-        //创建临时目录
-        File tmpFile = createTemp(baseSourceProperties.getTmpPath(), parent.getCode());
-        for (Resource resource : resources) {
-            File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-            File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
-            FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-        }
-        String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
-        File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
-        DownloadVo downloadVo = new DownloadVo();
-        downloadVo.setFileName(file.getName());
-        downloadVo.setFile(file);
-        FileClearTask.path.push(baseSourceProperties.getTmpPath());
-        return downloadVo;
-    }
+	@Override
+	public DownloadVo download(String id) {
+		Resource parent = resourceRepository.findById(id).get();
+		List<Reference> references = findChildren(referenceRepository, parent);
+		List<Resource> resources = new ArrayList<>(references.stream().map(Reference::getResource).toList());
+		resources.add(parent);
+		//创建临时目录
+		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), parent.getCode());
+		for (Resource resource : resources) {
+			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
+			FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+		}
+		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
+		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
+		DownloadVo downloadVo = new DownloadVo();
+		downloadVo.setFileName(file.getName());
+		downloadVo.setFile(file);
+		FileClearTask.path.push(baseSourceProperties.getTmpPath());
+		return downloadVo;
+	}
 }

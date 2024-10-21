@@ -7,8 +7,8 @@ import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import java.util.List;
 
 public interface PageFlowService {
-    
-    Restful findAll();
+
+	Restful findAll();
 
 	Restful<List<Resource>> findAll(BaseLimitDto limitDto);
 }

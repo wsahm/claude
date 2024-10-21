@@ -2,31 +2,31 @@ package com.sunsheen.mom.base.source.pojo.enums;
 
 public enum ResourceTypeEnums {
 
-    domain("域"),
+	domain("域"),
 
-    subDomain("子域"),
+	subDomain("子域"),
 
-    scene("场景"),
+	scene("场景"),
 
-    sceneUnit("场景单元"),
+	sceneUnit("场景单元"),
 
-    page("页面"),
+	page("页面"),
 
-    pageFlow("页面逻辑流"),
+	pageFlow("页面逻辑流"),
 
-    object("对象"),
+	object("对象"),
 
-    pageComponent("页面组件"),
+	pageComponent("页面组件"),
 
-    pageFlowComponent("页面逻辑流构件");
+	pageFlowComponent("页面逻辑流构件");
 
-    private String value;
+	private String value;
 
-    ResourceTypeEnums(String value) {
-        this.value = value;
-    }
+	ResourceTypeEnums(String value) {
+		this.value = value;
+	}
 
-    public String getValue() {
-        return this.value;
-    }
+	public String getValue() {
+		return this.value;
+	}
 }

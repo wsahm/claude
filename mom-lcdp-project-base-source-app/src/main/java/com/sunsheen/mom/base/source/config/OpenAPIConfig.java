@@ -12,11 +12,11 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class OpenAPIConfig {
-    @Bean
-    public OpenAPI springShopOpenAPI() {
-        return new OpenAPI()
-                .info(new Info().title("MOM")
-                        .description("MOM-基础资源库")
-                        .version("v0.0.1"));
-    }
+	@Bean
+	public OpenAPI springShopOpenAPI() {
+		return new OpenAPI()
+				.info(new Info().title("MOM")
+						.description("MOM-基础资源库")
+						.version("v0.0.1"));
+	}
 }

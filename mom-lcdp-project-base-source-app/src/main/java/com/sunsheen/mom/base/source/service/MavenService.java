@@ -9,13 +9,13 @@ import java.util.List;
 
 public interface MavenService {
 
-    Restful add(Maven mavenDto);
+	Restful add(Maven mavenDto);
 
-    Restful findAll();
+	Restful findAll();
 
-    Restful modify(Maven maven);
+	Restful modify(Maven maven);
 
-    Restful deleteById(String[] ids);
+	Restful deleteById(String[] ids);
 
-    Restful<List<Maven>> findAll(BaseLimitDto limitDto);
+	Restful<List<Maven>> findAll(BaseLimitDto limitDto);
 }

@@ -7,13 +7,13 @@ import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import java.util.List;
 
 public interface NpmService {
-    Restful add(Npm npmDto);
+	Restful add(Npm npmDto);
 
-    Restful findAll();
+	Restful findAll();
 
-    Restful modify(Npm Npm);
+	Restful modify(Npm Npm);
 
-    Restful deleteById(String[] ids);
+	Restful deleteById(String[] ids);
 
 	Restful<List<Npm>> findAll(BaseLimitDto limitDto);
 }

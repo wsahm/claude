@@ -7,6 +7,8 @@ import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.service.BaseSourceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "基础资源库")
@@ -74,5 +76,17 @@ public class BaseSourceController {
     @GetMapping("page-flow/find")
     public Restful pageFlowList() {
         return baseSourceService.pageFlowList();
+    }
+
+    @Operation(summary = "获取所有页面逻辑流构件目录")
+    @GetMapping("/page-flow-component-find")
+    public Restful<?> findPageFlowComponentList() {
+        return baseSourceService.pageFlowComponent();
+    }
+
+    @Operation(summary = "获取base.js")
+    @GetMapping("/find-base-js")
+    public Resource findBaseJs() {
+        return baseSourceService.pageFlowBaseJs();
     }
 }
