@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Path;
@@ -11,9 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -103,9 +106,11 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final NotificationService notificationService;
 
+	private final BaseSourceApi baseSourceApi;
+
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-			ApplicationContext applicationContext, NotificationService notificationService) {
+	                          @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+	                          ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -114,6 +119,7 @@ public class ProjectServiceImpl implements ProjectService {
 		this.gogsProperties = gogsProperties;
 		this.iamApi = iamApi;
 		this.notificationService = notificationService;
+		this.baseSourceApi = baseSourceApi;
 	}
 
 	@Override
@@ -566,6 +572,19 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		for (String value : values) {
 			value = value.trim();
+			if ("base.js".equals(value)) {
+				Resource baseJs = baseSourceApi.findBaseJs();
+				if (baseJs.exists()) { try {
+						FileUtil.writeFromStream(baseJs.getInputStream(), Paths.get(webPath, WebConstants.PUBLIC, value).toString()); continue;
+					} catch (IOException e) {
+						logger.error("获取base.js流异常");
+						throw new RuntimeException(e);
+					}
+				} else {
+					logger.error("base.js文件不存在!");
+					// 这里不continue，找不到就获取曾经的base.js
+				}
+			}
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
 			if (value.equals("index.html")) {
 				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
