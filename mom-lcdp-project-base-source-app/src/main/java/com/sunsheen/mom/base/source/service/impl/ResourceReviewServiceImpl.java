@@ -201,7 +201,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			} else if (ResourceReview.STATE_REFUSE.equals(state)) {
 				storageStrategy.removeFile(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName());
 				resourceReviewRepository.delete(resourceReview);
-				return Restful.builder().msg("审核成功拒绝！").build();
+				return Restful.builder().msg("审核拒绝！").build();
 			} else {
 				return Restful.builder().msg("审核失败！").build();
 			}
@@ -249,12 +249,15 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private void storage(String bucket, String type, String fileName, Account user) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
-		File tempFile = Paths.get(tmpPath).toFile();
+		String code = fileName.substring(fileName.indexOf("_"));
+		File tempFile = Paths.get(tmpPath, code).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
 		//组装数据,并且将解压的数据入库
 		List<Resource> resources = storage(outFile);
 		//检查域信息是否存在与数据库,不再则添加
 		domainNotExistOrAdd(outFile.getAbsolutePath(), user);
+		// 删除临时数据
+		FileUtil.del(outFile);
 		//存储资源元数据
 		addResource(user, resources);
 		//存储资源元数据的关系
@@ -412,7 +415,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				}
 			}
 		}
-		FileUtil.clean(directory);
+		//FileUtil.clean(directory);
 		return resources;
 	}
 
