@@ -11,11 +11,11 @@ public interface MavenService {
 
 	Restful add(Maven mavenDto);
 
-	Restful findAll();
+	Restful all();
 
 	Restful modify(Maven maven);
 
-	Restful deleteById(String[] ids);
+	Restful delete(String[] ids);
 
-	Restful<List<Maven>> findAll(BaseLimitDto limitDto);
+	Restful<List<Maven>> find(BaseLimitDto limitDto);
 }

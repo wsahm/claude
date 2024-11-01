@@ -32,13 +32,13 @@ public class NpmController {
 	 * @return
 	 */
 	@GetMapping("all")
-	public Restful findAll() {
-		return npmService.findAll();
+	public Restful all() {
+		return npmService.all();
 	}
 
 	@GetMapping("find")
-	public Restful<List<Npm>> findAll(BaseLimitDto limitDto) {
-		return npmService.findAll(limitDto);
+	public Restful<List<Npm>> find(BaseLimitDto limitDto) {
+		return npmService.find(limitDto);
 	}
 
 	/**
@@ -52,8 +52,8 @@ public class NpmController {
 		return npmService.modify(npm);
 	}
 
-	@DeleteMapping("deleteNpm")
-	public Restful deleteById(@RequestBody String[] ids) {
-		return npmService.deleteById(ids);
+	@DeleteMapping("delete")
+	public Restful delete(@RequestBody String[] ids) {
+		return npmService.delete(ids);
 	}
 }

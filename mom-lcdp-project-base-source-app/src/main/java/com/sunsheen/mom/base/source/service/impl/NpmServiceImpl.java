@@ -29,7 +29,7 @@ public class NpmServiceImpl implements NpmService {
 	}
 
 	@Override
-	public Restful findAll() {
+	public Restful all() {
 		List<Npm> npm = npmRepository.findAll();
 		return Restful.builder().data(npm).build();
 	}
@@ -43,7 +43,7 @@ public class NpmServiceImpl implements NpmService {
 	}
 
 	@Override
-	public Restful deleteById(String[] ids) {
+	public Restful delete(String[] ids) {
 		if (ids.length <= 0) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("数据为null").build();
 		}
@@ -54,7 +54,7 @@ public class NpmServiceImpl implements NpmService {
 	}
 
 	@Override
-	public Restful<List<Npm>> findAll(BaseLimitDto limitDto) {
+	public Restful<List<Npm>> find(BaseLimitDto limitDto) {
 		List<Npm> npms;
 		if (StrUtil.isEmpty(limitDto.getName())) {
 			npms = npmRepository.findAll();

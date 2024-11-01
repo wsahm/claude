@@ -27,7 +27,7 @@ public class MavenServiceImpl implements MavenService {
 		return Restful.builder().build();
 	}
 
-	public Restful findAll() {
+	public Restful all() {
 		List<Maven> mavens = mavenRepository.findAll();
 		return Restful.builder().data(mavens).build();
 	}
@@ -39,7 +39,7 @@ public class MavenServiceImpl implements MavenService {
 		return Restful.builder().build();
 	}
 
-	public Restful deleteById(String[] ids) {
+	public Restful delete(String[] ids) {
 		for (String id : ids) {
 			mavenRepository.deleteById(id);
 		}
@@ -48,7 +48,7 @@ public class MavenServiceImpl implements MavenService {
 	}
 
 	@Override
-	public Restful<List<Maven>> findAll(BaseLimitDto limitDto) {
+	public Restful<List<Maven>> find(BaseLimitDto limitDto) {
 		List<Maven> mavens;
 		if (StrUtil.isEmpty(limitDto.getName())) {
 			mavens = mavenRepository.findAll();

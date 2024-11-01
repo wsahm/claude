@@ -9,11 +9,11 @@ import java.util.List;
 public interface NpmService {
 	Restful add(Npm npmDto);
 
-	Restful findAll();
+	Restful all();
 
 	Restful modify(Npm Npm);
 
-	Restful deleteById(String[] ids);
+	Restful delete(String[] ids);
 
-	Restful<List<Npm>> findAll(BaseLimitDto limitDto);
+	Restful<List<Npm>> find(BaseLimitDto limitDto);
 }

@@ -32,13 +32,13 @@ public class MavenController {
 	 * @return
 	 */
 	@GetMapping("all")
-	public Restful findAll() {
-		return mavenService.findAll();
+	public Restful all() {
+		return mavenService.all();
 	}
 
 	@GetMapping("find")
 	public Restful<List<Maven>> findAll(BaseLimitDto limitDto) {
-		return mavenService.findAll(limitDto);
+		return mavenService.find(limitDto);
 	}
 
 	/**
@@ -53,8 +53,8 @@ public class MavenController {
 	}
 
 
-	@DeleteMapping("deleteMaven")
-	public Restful deleteMaven(@RequestBody String[] ids) {
-		return mavenService.deleteById(ids);
+	@DeleteMapping("delete")
+	public Restful delete(@RequestBody String[] ids) {
+		return mavenService.delete(ids);
 	}
 }
