@@ -13,6 +13,7 @@ import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.HomeService;
+import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
 import jakarta.persistence.criteria.*;
@@ -38,6 +39,8 @@ public class HomeServiceImpl implements HomeService {
 
     private final HotCountRepository hotCountRepository;
 
+    private final PageFlowComponentService pageFlowComponentService;
+
     @Override
     public Restful count() {
         List<StatisticsVo> statisticsVos = new ArrayList<>();
@@ -57,7 +60,11 @@ public class HomeServiceImpl implements HomeService {
             statisticsVo.setCount(count);
             return statisticsVo;
         }).toList());
-
+        for (StatisticsVo s : statisticsVos) {
+            if (ResourceTypeEnums.pageFlowComponent.name().equals(s.getType())) {
+                s.setCount(pageFlowComponentService.tree().getCount()); break;
+            }
+        }
         return Restful.builder().data(statisticsVos).build();
     }
 

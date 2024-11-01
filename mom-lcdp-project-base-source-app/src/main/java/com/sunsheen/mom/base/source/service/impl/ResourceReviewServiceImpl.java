@@ -17,6 +17,7 @@ import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceReviewVo;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
+import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
 import com.sunsheen.mom.base.source.repository.PageFlowComponentRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceReviewRepository;
@@ -45,6 +46,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -76,6 +78,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private final ApplicationContext applicationContext;
 
 	public final StorageStrategy storageStrategy;
+
+	private final BusinessComponentRepository businessComponentRepository;
 
 	public final IamService iamService;
 
@@ -176,16 +180,20 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		return Restful.builder().data(resourceReview).msg("上传成功").build();
 	}
 
+	@Transactional
 	@Override
 	public Restful approve(String id, String state, Account user) {
 		ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
 		//入库
 		if (ResourceReview.STATE_APPLY.equals(resourceReview.getState())) {
+			String resourceCode = resourceReview.getType().getCode();
 			if (ResourceReview.STATE_AGREE.equals(state)) {
-				if (!ResourceTypeEnums.pageFlowComponent.name().equals(resourceReview.getType().getCode())) {
-					storage(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName(), user);
+				if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
+					storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
+				} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode)) {
+					storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
 				} else {
-					storagePageFlowComponent(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName());
+					storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user);
 				}
 				String approver = user.getId();
 				if (StrUtil.isEmpty(approver)) {
@@ -199,7 +207,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				resourceReview = resourceReviewRepository.save(resourceReview);
 				return Restful.builder().data(resourceReview).msg("审核成功").build();
 			} else if (ResourceReview.STATE_REFUSE.equals(state)) {
-				storageStrategy.removeFile(resourceReview.getBucket(), resourceReview.getType().getCode(), resourceReview.getFileName());
+				storageStrategy.removeFile(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
 				resourceReviewRepository.delete(resourceReview);
 				return Restful.builder().msg("审核拒绝！").build();
 			} else {
@@ -208,6 +216,77 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		} else {
 			return Restful.builder().msg("该模块已被审核过！").build();
 		}
+	}
+
+	public void storageBusinessComponent(String bucket, String type, String fileName) {
+		File storagePath = storageStrategy.getFile(bucket, type, fileName);
+		String tmpPath = baseSourceProperties.getTmpPath();
+		File tempFile = Paths.get(tmpPath).toFile();
+		File outFile = ZipUtil.unzip(storagePath, tempFile);
+		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI())); Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile); Stream<Path> paths3 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile)) {
+			Path txtPath = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".txt")).toList().getFirst();
+			String code = readBusinessTxt(txtPath);
+			paths2.forEach(p -> storageStrategy.uploadFile(FileUtil.getInputStream(p), BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, p.getFileName().toString()));
+			FileUtil.del(outFile);
+		} catch (IOException e) {
+			log.info(e.getMessage(), e);
+			throw new RuntimeException(e);
+		}
+	}
+
+	private String readBusinessTxt(Path path) {
+		try {
+			Random random = new Random();
+			String metaData = Files.readString(path);
+			BusinessComponent businessComponent = new BusinessComponent();
+			int index1 = metaData.indexOf("构件名称：");
+			int index11 = findLastBlank(index1, metaData);
+			int index2 = metaData.indexOf("构件类型：");
+			int index22 = findLastBlank(index2, metaData);
+			int index3 = metaData.indexOf("构件执行功能：");
+			int index33 = findLastBlank(index3, metaData);
+			int index4 = metaData.indexOf("构件编码：");
+			int index44 = findLastBlank(index4, metaData);
+			int index5 = metaData.indexOf("被操作的数据：");
+			int index55 = findLastBlank(index5, metaData);
+			int index6 = metaData.indexOf("构件应用语境：");
+			int index66 = findLastBlank(index6, metaData);
+			businessComponent.setId(StrUtil.getPrimaryKey());
+			businessComponent.setName(Math.min(index1, index11) != -1? metaData.substring(index1 + 5, index11).trim() : index1 != -1? metaData.substring(index1).trim() : "构件");
+			businessComponent.setType(Math.min(index2, index22) != -1? metaData.substring(index2 + 5, index22).trim() : index2 != -1? metaData.substring(index2).trim() :"业务基础构件");
+			businessComponent.setComFunction(Math.min(index3, index33) != -1? metaData.substring(index3 + 7, index33).trim() : index3 != -1? metaData.substring(index3).trim() :"");
+			businessComponent.setCode(Math.min(index4, index44) != -1? metaData.substring(index4 + 5, index44).trim() : index4 != -1? metaData.substring(index4).trim() :"tc-ct-test-" + random.nextInt()%10000);
+			businessComponent.setOperatedData(Math.min(index5, index55) != -1? metaData.substring(index5 + 7, index55).trim() : index5 != -1? metaData.substring(index5).trim() :"");
+			businessComponent.setComContext(Math.min(index6, index66) != -1? metaData.substring(index6 + 7, index66).trim() : index6 != -1? metaData.substring(index6).trim() : "构件");
+			businessComponent.setCreateTime(System.currentTimeMillis());
+			businessComponent.setUpdateTime(System.currentTimeMillis());
+			businessComponentRepository.save(businessComponent);
+			return businessComponent.getCode();
+		} catch (IOException e) {
+			log.error("读取异常!");
+			throw new RuntimeException(e);
+		}
+	}
+
+	private int findLastBlank(int index, String str) {
+		for (int i = index + 1; i < str.length(); ++i) {
+			if (isBlankChar(str.charAt(i))) {return i;}
+		}
+		return -1;
+	}
+
+	private boolean isBlankChar(int c) {
+		return Character.isWhitespace(c)
+				|| Character.isSpaceChar(c)
+				|| c == '\ufeff'
+				|| c == '\u202a'
+				|| c == '\u0000'
+				// issue#I5UGSQ，Hangul Filler
+				|| c == '\u3164'
+				// Braille Pattern Blank
+				|| c == '\u2800'
+				// MONGOLIAN VOWEL SEPARATOR
+				|| c == '\u180e';
 	}
 
 	@Override
@@ -285,6 +364,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				if (oldFile.exists()) {oldFile.delete();}
 				storageStrategy.uploadFile(FileUtil.getInputStream(jsPath), BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), "base.js");
 			}
+			FileUtil.del(outFile);
 		} catch (IOException e) {
 			log.info(e.getMessage(), e);
 		}

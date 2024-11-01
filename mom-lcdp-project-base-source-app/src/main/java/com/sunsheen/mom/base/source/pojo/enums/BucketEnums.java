@@ -16,7 +16,8 @@ public enum BucketEnums {
 	PAGE_COMPONENT_BUCKET("pageComponent"),
 	PAGE_FLOW_COMPONENT_BUCKET("pageFlowComponent"),
 	BUSINESS_FLOW_COMPONENT_BUCKET("businessFlowComponent"),
-	ICON("icon");
+	ICON("icon"),
+	BUSINESS_COMPONENT_BUCKET("businessComponent");
 //    CODING_BUCKET("codingLOGIC"),
 //    BUSILOGIC_BUCKET("businessFlow"),
 //    SERVCOMP_BUCKET("serviceComponent"),

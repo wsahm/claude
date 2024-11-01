@@ -12,4 +12,5 @@ public interface ComponentGroupRepository extends JpaRepository<ComponentGroup, 
 
 	List<ComponentGroup> findByPidAndType(String pid, String type);
 
+	List<ComponentGroup> findByType(String type);
 }
