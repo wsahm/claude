@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.pojo.vo;
 
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -58,18 +59,19 @@ public class PageFlowComponentVo {
 
 		private String name;
 
-		private String dateType;
+		private String dataType;
 
 		private String valueType;
 	}
 
 	public void handler(String parameterAndReturn) {
+		if (StrUtil.isBlank(parameterAndReturn)) {return;}
 		List<Arguments> arguments = JSON.parseArray(parameterAndReturn).toJavaList(Arguments.class);
 		for (Arguments a : arguments) {
 			if ("返回".equals(a.getType())) {
-				returnType = a.getDateType();
+				returnType = a.getDataType();
 			} else {
-				parameters.add(new Parameter(a.getDateType(), a.getName()));
+				parameters.add(new Parameter(a.getDataType(), a.getName()));
 			}
 		}
 		parameterNum = parameters.size();

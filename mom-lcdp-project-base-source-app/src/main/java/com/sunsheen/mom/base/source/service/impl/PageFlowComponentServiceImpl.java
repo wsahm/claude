@@ -67,13 +67,20 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 		return Restful.<List<PageFlowComponentVo>>builder().count(count).data(result).build();
 	}
 
-	private Resource getResource(PageFlowComponent p) {
+	private Resource getResource(PageFlowComponent pageFlowComponent) {
 		Resource resource = new Resource();
-		resource.setName(p.getTitle());
-		resource.setCode(p.getCode());
-		resource.setDescription(p.getExplain());
+		resource.setId(pageFlowComponent.getId());
+		resource.setName(pageFlowComponent.getTitle());
+		resource.setCode(pageFlowComponent.getCode());
+		resource.setDescription(pageFlowComponent.getExplain());
+		resource.setEnabled("1");
+		resource.setCreator("developer");
+		resource.setWhenToUse(pageFlowComponent.getExplain());
 		resource.setVersion("1.00");
-
+		resource.setComponentParentId(pageFlowComponent.getParentId());
+		resource.setBucket(ResourceTypeEnums.pageFlowComponent.name());
+		resource.setBelong(pageFlowComponent.getParentId());
+		resource.setUpdateTime(StrUtil.isBlank(pageFlowComponent.getUpdateTime())? System.currentTimeMillis() : Long.parseLong(pageFlowComponent.getUpdateTime()));
 		return resource;
 	}
 
@@ -138,20 +145,7 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 		if (byId.isEmpty()) {return Restful.<PageFlowComponentVo>builder().msg("没有该页面逻辑流组件！").build();}
 		PageFlowComponent pageFlowComponent = byId.get();
 		PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
-		Resource resource = new Resource();
-		resource.setId(pageFlowComponent.getId());
-		resource.setName(pageFlowComponent.getTitle());
-		resource.setCode(pageFlowComponent.getCode());
-		resource.setDescription(pageFlowComponent.getExplain());
-		resource.setEnabled("1");
-		resource.setCreator("developer");
-		resource.setWhenToUse(pageFlowComponent.getExplain());
-		resource.setVersion("1.00");
-		resource.setComponentParentId(pageFlowComponent.getParentId());
-		resource.setBucket(ResourceTypeEnums.pageFlowComponent.name());
-		resource.setBelong(pageFlowComponent.getParentId());
-		resource.setUpdateTime(StrUtil.isBlank(pageFlowComponent.getUpdateTime())? System.currentTimeMillis() : Long.parseLong(pageFlowComponent.getUpdateTime()));
-		pageFlowComponentVo.setResource(resource);
+		pageFlowComponentVo.setResource(getResource(pageFlowComponent));
 		pageFlowComponentVo.setMethodName(pageFlowComponent.getLabel());
 		pageFlowComponentVo.handler(pageFlowComponent.getArguments());
 		return Restful.<PageFlowComponentVo>builder().data(pageFlowComponentVo).build();
