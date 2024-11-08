@@ -167,7 +167,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		ResourceType resourceType = resourceTypeService.findByCode(type);
 		ResourceReview resourceReview = new ResourceReview();
 		resourceReview.setId(StrUtil.getPrimaryKey());
-		resourceReview.setName(resourceUploadDto.getName());
+		resourceReview.setName(StrUtil.isEmpty(resourceUploadDto.getName())? "newFileName" : resourceUploadDto.getName());
 		resourceReview.setFileName(newFileName);
 		resourceReview.setType(resourceType);
 		resourceReview.setBucket(BucketEnums.TEMP_BUCKET.toString());
@@ -207,8 +207,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				resourceReview = resourceReviewRepository.save(resourceReview);
 				return Restful.builder().data(resourceReview).msg("审核成功").build();
 			} else if (ResourceReview.STATE_REFUSE.equals(state)) {
-				storageStrategy.removeFile(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
-				resourceReviewRepository.delete(resourceReview);
+				resourceReview.setState(ResourceReview.STATE_REFUSE);
+				resourceReviewRepository.save(resourceReview);
 				return Restful.builder().msg("审核拒绝！").build();
 			} else {
 				return Restful.builder().msg("审核失败！").build();
@@ -379,6 +379,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			for (PageFlowComponent p : list) {
 				p.setId(StrUtil.getPrimaryKey());
 				p.setParentId("-1");
+				p.setUpdateTime(String.valueOf(System.currentTimeMillis()));
 				if (CollUtil.isNotEmpty(p.getChildren())) {
 					p.getChildren().forEach(q -> handle(q, p.getId()));
 				}

@@ -45,6 +45,9 @@ public class PageFlowComponent {
 	@Column(name = "arguments", length = 8191)
 	private String arguments;
 
+	@Column(name = "update_time", length = 16)
+	private String updateTime;
+
 	@Transient
 	private List<PageFlowComponent> children;
 }

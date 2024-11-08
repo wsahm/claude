@@ -33,8 +33,6 @@ public class PageFlowComponentController {
 		return pageFlowComponentService.findAll();
 	}
 
-
-
 	@Operation(summary = "分页查询页面逻辑流构件")
 	@GetMapping("find-page")
 	private Restful<List<PageFlowComponentVo>> findPage(ComponentLimitDto limitDto) {

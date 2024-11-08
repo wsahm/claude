@@ -1,13 +1,12 @@
 package com.sunsheen.mom.base.source.pojo.vo;
 
-import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -44,23 +43,33 @@ public class PageFlowComponentVo {
 		String parameterName;
 	}
 
+	/**
+	 * 参数列表
+	 */
+	@Data
+	private static class Arguments {
+		private String value;
+
+		private String type;
+
+		private String explain;
+
+		private String key;
+
+		private String name;
+
+		private String dateType;
+
+		private String valueType;
+	}
+
 	public void handler(String parameterAndReturn) {
-		String par = parameterAndReturn;
-		int nameIdx;
-		if (StrUtil.isEmpty(parameterAndReturn) || -1 == (nameIdx = par.indexOf('('))) {
-			return;
-		}
-		int returnIdx = par.indexOf(':');
-		methodName = par.substring(0, nameIdx);
-		if (-1 != returnIdx) {
-			returnType = par.substring(returnIdx + 1);
-			par = par.substring(nameIdx + 1, returnIdx - 1);
-			List<String> tempPars = Arrays.stream(par.split(",")).map(String::trim).toList();
-			for (String str : tempPars) {
-				String[] split = str.split("-");
-				if (split.length == 2) {
-					parameters.add(new Parameter(split[0], split[1]));
-				}
+		List<Arguments> arguments = JSON.parseArray(parameterAndReturn).toJavaList(Arguments.class);
+		for (Arguments a : arguments) {
+			if ("返回".equals(a.getType())) {
+				returnType = a.getDateType();
+			} else {
+				parameters.add(new Parameter(a.getDateType(), a.getName()));
 			}
 		}
 		parameterNum = parameters.size();
