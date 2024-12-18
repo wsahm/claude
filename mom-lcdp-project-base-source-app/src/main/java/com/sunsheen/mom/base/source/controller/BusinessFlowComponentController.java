@@ -57,4 +57,10 @@ public class BusinessFlowComponentController {
 		return businessFlowComponentService.delete(id);
 	}
 
+	@Operation(summary = "批量删除资源")
+	@DeleteMapping("delete-list")
+	public Restful<?> deleteList(@RequestBody List<String> list) {
+		list.forEach(businessFlowComponentService::delete);
+		return Restful.builder().msg("删除成功").build();
+	}
 }
