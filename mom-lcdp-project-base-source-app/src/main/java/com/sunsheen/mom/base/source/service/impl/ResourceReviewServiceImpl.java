@@ -123,7 +123,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resourceReviewVo.setApprover(findUser(approver));
 			return resourceReviewVo;
 		}).toList();
-		return Restful.builder().count((int) resourceReviews.getTotalElements()).msg("数据查询成功").data(resourceReviewVos).build();
+		return Restful.builder().count((int) resourceReviews.getTotalElements()).msg("数据查询成功").data(resourceReviewVos)
+				.build();
 	}
 
 	private IamAccountDto findUser(String userId) {
@@ -167,7 +168,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		ResourceType resourceType = resourceTypeService.findByCode(type);
 		ResourceReview resourceReview = new ResourceReview();
 		resourceReview.setId(StrUtil.getPrimaryKey());
-		resourceReview.setName(StrUtil.isEmpty(resourceUploadDto.getName())? "newFileName" : resourceUploadDto.getName());
+		resourceReview
+				.setName(StrUtil.isEmpty(resourceUploadDto.getName()) ? "newFileName" : resourceUploadDto.getName());
 		resourceReview.setFileName(newFileName);
 		resourceReview.setType(resourceType);
 		resourceReview.setBucket(BucketEnums.TEMP_BUCKET.toString());
@@ -184,38 +186,38 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	@Override
 	public Restful approve(String id, String state, Account user) {
 		ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
-		//入库
-		if (ResourceReview.STATE_APPLY.equals(resourceReview.getState())) {
-			String resourceCode = resourceReview.getType().getCode();
-			if (ResourceReview.STATE_AGREE.equals(state)) {
-				if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
-					storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
-				} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode)) {
-					storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
-				} else {
-					storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user);
-				}
-				String approver = user.getId();
-				if (StrUtil.isEmpty(approver)) {
-					approver = BaseSourceConstants.DEFAULT_USER;
-				}
-				resourceReview.setApprover(approver);
-				long now = System.currentTimeMillis();
-				resourceReview.setApproveTime(now);
-				resourceReview.setUpdateTime(now);
-				resourceReview.setState(state);
-				resourceReview = resourceReviewRepository.save(resourceReview);
-				return Restful.builder().data(resourceReview).msg("审核成功").build();
-			} else if (ResourceReview.STATE_REFUSE.equals(state)) {
-				resourceReview.setState(ResourceReview.STATE_REFUSE);
-				resourceReviewRepository.save(resourceReview);
-				return Restful.builder().msg("审核拒绝！").build();
-			} else {
-				return Restful.builder().msg("审核失败！").build();
-			}
-		} else {
+		if (!ResourceReview.STATE_APPLY.equals(resourceReview.getState())) {
 			return Restful.builder().msg("该模块已被审核过！").build();
 		}
+		// 入库
+		String resourceCode = resourceReview.getType().getCode();
+		if (ResourceReview.STATE_AGREE.equals(state)) {
+			if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
+				storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
+			} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode)) {
+				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
+			} else {
+				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user);
+			}
+			String approver = user.getId();
+			if (StrUtil.isEmpty(approver)) {
+				approver = BaseSourceConstants.DEFAULT_USER;
+			}
+			resourceReview.setApprover(approver);
+			long now = System.currentTimeMillis();
+			resourceReview.setApproveTime(now);
+			resourceReview.setUpdateTime(now);
+			resourceReview.setState(state);
+			resourceReview = resourceReviewRepository.save(resourceReview);
+			return Restful.builder().data(resourceReview).msg("审核成功").build();
+		} else if (ResourceReview.STATE_REFUSE.equals(state)) {
+			resourceReview.setState(ResourceReview.STATE_REFUSE);
+			resourceReviewRepository.save(resourceReview);
+			return Restful.builder().msg("审核拒绝！").build();
+		} else {
+			return Restful.builder().msg("审核失败！").build();
+		}
+
 	}
 
 	public void storageBusinessComponent(String bucket, String type, String fileName) {
@@ -223,10 +225,14 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		String tmpPath = baseSourceProperties.getTmpPath();
 		File tempFile = Paths.get(tmpPath).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
-		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI())); Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile); Stream<Path> paths3 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile)) {
-			Path txtPath = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".txt")).toList().getFirst();
+		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI()));
+				Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile);
+				Stream<Path> paths3 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile)) {
+			Path txtPath = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".txt")).toList()
+					.getFirst();
 			String code = readBusinessTxt(txtPath);
-			paths2.forEach(p -> storageStrategy.uploadFile(FileUtil.getInputStream(p), BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, p.getFileName().toString()));
+			paths2.forEach(p -> storageStrategy.uploadFile(FileUtil.getInputStream(p),
+					BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, p.getFileName().toString()));
 			FileUtil.del(outFile);
 		} catch (IOException e) {
 			log.info(e.getMessage(), e);
@@ -252,12 +258,21 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			int index6 = metaData.indexOf("构件应用语境：");
 			int index66 = findLastBlank(index6, metaData);
 			businessComponent.setId(StrUtil.getPrimaryKey());
-			businessComponent.setName(Math.min(index1, index11) != -1? metaData.substring(index1 + 5, index11).trim() : index1 != -1? metaData.substring(index1).trim() : "构件");
-			businessComponent.setType(Math.min(index2, index22) != -1? metaData.substring(index2 + 5, index22).trim() : index2 != -1? metaData.substring(index2).trim() :"业务基础构件");
-			businessComponent.setComFunction(Math.min(index3, index33) != -1? metaData.substring(index3 + 7, index33).trim() : index3 != -1? metaData.substring(index3).trim() :"");
-			businessComponent.setCode(Math.min(index4, index44) != -1? metaData.substring(index4 + 5, index44).trim() : index4 != -1? metaData.substring(index4).trim() :"tc-ct-test-" + random.nextInt()%10000);
-			businessComponent.setOperatedData(Math.min(index5, index55) != -1? metaData.substring(index5 + 7, index55).trim() : index5 != -1? metaData.substring(index5).trim() :"");
-			businessComponent.setComContext(Math.min(index6, index66) != -1? metaData.substring(index6 + 7, index66).trim() : index6 != -1? metaData.substring(index6).trim() : "构件");
+			businessComponent.setName(Math.min(index1, index11) != -1 ? metaData.substring(index1 + 5, index11).trim()
+					: index1 != -1 ? metaData.substring(index1).trim() : "构件");
+			businessComponent.setType(Math.min(index2, index22) != -1 ? metaData.substring(index2 + 5, index22).trim()
+					: index2 != -1 ? metaData.substring(index2).trim() : "业务基础构件");
+			businessComponent
+					.setComFunction(Math.min(index3, index33) != -1 ? metaData.substring(index3 + 7, index33).trim()
+							: index3 != -1 ? metaData.substring(index3).trim() : "");
+			businessComponent.setCode(Math.min(index4, index44) != -1 ? metaData.substring(index4 + 5, index44).trim()
+					: index4 != -1 ? metaData.substring(index4).trim() : "tc-ct-test-" + random.nextInt() % 10000);
+			businessComponent
+					.setOperatedData(Math.min(index5, index55) != -1 ? metaData.substring(index5 + 7, index55).trim()
+							: index5 != -1 ? metaData.substring(index5).trim() : "");
+			businessComponent
+					.setComContext(Math.min(index6, index66) != -1 ? metaData.substring(index6 + 7, index66).trim()
+							: index6 != -1 ? metaData.substring(index6).trim() : "构件");
 			businessComponent.setCreateTime(System.currentTimeMillis());
 			businessComponent.setUpdateTime(System.currentTimeMillis());
 			businessComponentRepository.save(businessComponent);
@@ -270,18 +285,16 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	private int findLastBlank(int index, String str) {
 		for (int i = index + 1; i < str.length(); ++i) {
-			if (isBlankChar(str.charAt(i))) {return i;}
+			if (isBlankChar(str.charAt(i))) {
+				return i;
+			}
 		}
 		return -1;
 	}
 
 	private boolean isBlankChar(int c) {
-		return Character.isWhitespace(c)
-				|| Character.isSpaceChar(c)
-				|| c == '\ufeff'
-				|| c == '\u202a'
-				|| c == '\u0000'
-				// issue#I5UGSQ，Hangul Filler
+		return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\ufeff' || c == '\u202a' || c == '\u0000'
+		// issue#I5UGSQ，Hangul Filler
 				|| c == '\u3164'
 				// Braille Pattern Blank
 				|| c == '\u2800'
@@ -292,7 +305,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	@Override
 	public Restful<DownloadVo> zipHpk(String id) {
 		ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
-		DownloadStrategy downloadStrategy = applicationContext.getBean(resourceReview.getBucket(), DownloadStrategy.class);
+		DownloadStrategy downloadStrategy = applicationContext.getBean(resourceReview.getBucket(),
+				DownloadStrategy.class);
 		DownloadVo downloadVo = downloadStrategy.download(id);
 		return Restful.<DownloadVo>builder().msg("打包成功").data(downloadVo).build();
 	}
@@ -303,7 +317,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		String bucket = resourceReview.getBucket();
 		String type = resourceReview.getType().getCode();
 		String fileName = resourceReview.getFileName();
-		//删除
+		// 删除
 		storageStrategy.removeFile(bucket, type, fileName);
 		resourceReviewRepository.delete(resourceReview);
 		return Restful.builder().msg("删除成功!").build();
@@ -313,7 +327,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	public Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto) {
 		MultipartFile file = resourceUploadDto.getFile();
 		String originalFilename = file.getOriginalFilename();
-		String suffix = Objects.requireNonNull(originalFilename).substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
+		String suffix = Objects.requireNonNull(originalFilename).substring(originalFilename.lastIndexOf(".") + 1)
+				.toLowerCase();
 		if (!("xls".equals(suffix) || "xlsx".equals(suffix))) {
 			Restful.builder().code(Restful.CODE_ERROR).msg("该文件不是excel文件！").build();
 		}
@@ -331,17 +346,17 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		String code = fileName.substring(fileName.indexOf("_"));
 		File tempFile = Paths.get(tmpPath, code).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
-		//组装数据,并且将解压的数据入库
+		// 组装数据,并且将解压的数据入库
 		List<Resource> resources = storage(outFile);
-		//检查域信息是否存在与数据库,不再则添加
+		// 检查域信息是否存在与数据库,不再则添加
 		domainNotExistOrAdd(outFile.getAbsolutePath(), user);
 		// 删除临时数据
 		FileUtil.del(outFile);
-		//存储资源元数据
+		// 存储资源元数据
 		addResource(user, resources);
-		//存储资源元数据的关系
+		// 存储资源元数据的关系
 		addReference(resources);
-		//处理数据对象与场景,场景单元,页面的关系
+		// 处理数据对象与场景,场景单元,页面的关系
 		storageObjectData(resources);
 
 	}
@@ -354,15 +369,22 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		String tmpPath = baseSourceProperties.getTmpPath();
 		File tempFile = Paths.get(tmpPath).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
-		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI())); Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI()))) {
-			List<Path> jsonList = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".json")).toList();
+		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI()));
+				Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI()))) {
+			List<Path> jsonList = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".json"))
+					.toList();
 			addResourcePageFlowComponent(jsonList);
-			List<Path> jsList = paths2.filter(Files::isRegularFile).filter(path -> path.toString().endsWith("base.js")).toList();
+			List<Path> jsList = paths2.filter(Files::isRegularFile).filter(path -> path.toString().endsWith("base.js"))
+					.toList();
 			if (!jsList.isEmpty()) {
 				Path jsPath = jsList.getFirst();
-				File oldFile = new File(Paths.get(FileUtil.getInputStream(jsPath).toString(), BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), "base.js").toUri());
-				if (oldFile.exists()) {oldFile.delete();}
-				storageStrategy.uploadFile(FileUtil.getInputStream(jsPath), BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), "base.js");
+				File oldFile = new File(Paths.get(FileUtil.getInputStream(jsPath).toString(),
+						BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), "base.js").toUri());
+				if (oldFile.exists()) {
+					oldFile.delete();
+				}
+				storageStrategy.uploadFile(FileUtil.getInputStream(jsPath),
+						BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), "base.js");
 			}
 			FileUtil.del(outFile);
 		} catch (IOException e) {
@@ -374,7 +396,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		Set<String> set = new HashSet<>();
 		pageFlowComponentRepository.findAll().forEach(p -> set.add(p.getTitle() + p.getKey()));
 		for (Path path : jsonList) {
-			JSONArray jsonArray = JSON.parseArray(JSONUtil.readJSON(path.toFile(), StandardCharsets.UTF_8).toJSONString(0));
+			JSONArray jsonArray = JSON
+					.parseArray(JSONUtil.readJSON(path.toFile(), StandardCharsets.UTF_8).toJSONString(0));
 			List<PageFlowComponent> list = jsonArray.toJavaList(PageFlowComponent.class);
 			for (PageFlowComponent p : list) {
 				p.setId(StrUtil.getPrimaryKey());
@@ -415,7 +438,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	 */
 	private void addResource(Account user, List<Resource> resources) {
 		Map<String, ResourceType> resourceTypeMap = resourceTypeService.findAllToMap();
-		//查询出所有的资源
+		// 查询出所有的资源
 		List<Resource> allResource = resourceRepository.findAll();
 		List<Resource> saveResource = new ArrayList<>();
 		for (Resource resource : resources) {
@@ -424,8 +447,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			ResourceType resourceType = resourceTypeMap.get(resource.getResourceType().getCode());
 			resource.setResourceType(resourceType);
 			for (Resource resource1 : allResource) {
-				//资源已经存在库中了
-				if (resource1.getCode().equals(resource.getCode()) && resource1.getVersion().equals(resource.getVersion())) {
+				// 资源已经存在库中了
+				if (resource1.getCode().equals(resource.getCode())
+						&& resource1.getVersion().equals(resource.getVersion())) {
 					resource.setId(resource1.getId());
 					flag = false;
 					break;
@@ -438,14 +462,15 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				}
 				resource.setCreator(account);
 			}
-			if (ResourceTypeEnums.pageComponent.name().equals(resource.getBucket()) && resource.getCode().contains("COCP")) {
+			if (ResourceTypeEnums.pageComponent.name().equals(resource.getBucket())
+					&& resource.getCode().contains("COCP")) {
 				resource.setTypeComponent("page_combine_component");
 				resource.setComponentParentId("1000");
 			}
 			saveResource.add(resource);
 
 		}
-		//持久化入库-源数据表
+		// 持久化入库-源数据表
 		resourceRepository.saveAll(saveResource);
 	}
 
@@ -461,8 +486,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		List<Reference> saveRef = new ArrayList<>();
 		parentResource.addAll(resources);
 		for (Resource resource : resources) {
-			if (ObjectUtil.isNotEmpty(resource.getResourceType().getParent()) &&
-					ResourceTypeEnums.object.name().equals(resource.getResourceType().getParent().getCode())) {
+			if (ObjectUtil.isNotEmpty(resource.getResourceType().getParent())
+					&& ResourceTypeEnums.object.name().equals(resource.getResourceType().getParent().getCode())) {
 				continue;
 			}
 			Reference reference = new Reference();
@@ -489,20 +514,20 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			if (child.isDirectory()) {
 				resources.addAll(storage(child));
 			} else {
-				//组装数据和挪移文件入库
+				// 组装数据和挪移文件入库
 				Resource resource = storageFile(child);
 				if (ObjectUtil.isNotEmpty(resource)) {
 					resources.add(resource);
 				}
 			}
 		}
-		//FileUtil.clean(directory);
+		// FileUtil.clean(directory);
 		return resources;
 	}
 
 	private Resource storageFile(File file) {
 		String fileName = file.getName();
-		//11是固定后缀的长度
+		// 11是固定后缀的长度
 		if (fileName.length() < 11) {
 			return null;
 		}
@@ -518,8 +543,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	}
 
 	/**
-	 * 检查上传的文件内域信息是否存在数据库
-	 * 如果不存在就加入数据库,并加入到关系表中
+	 * 检查上传的文件内域信息是否存在数据库 如果不存在就加入数据库,并加入到关系表中
 	 *
 	 * @return
 	 */
@@ -538,10 +562,10 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		for (ResourceType rt : resourceType) {
 			resourceTypeMap.put(rt.getCode(), rt);
 		}
-		//获取域类型数据的所有源数据
+		// 获取域类型数据的所有源数据
 		List<Resource> notStorageResource = new ArrayList<>();
 		Map<String, DomainMetadata> domainMetadataMap = FileUtil.readJsonToMap(domainFile, DomainMetadata.class);
-		//对比是否库中已存在
+		// 对比是否库中已存在
 		for (String key : domainMetadataMap.keySet()) {
 			boolean flag = true;
 			for (Resource resource : domain) {
@@ -575,7 +599,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				notStorageResource.add(notStorage);
 			}
 		}
-		//将不在数据库的数据加入到数据库
+		// 将不在数据库的数据加入到数据库
 		if (CollUtil.isNotEmpty(notStorageResource)) {
 			resourceRepository.saveAll(notStorageResource);
 			List<Reference> saveRef = new ArrayList<>();
@@ -592,7 +616,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	 * 处理数据对象与场景,场景单元,页面的关系
 	 */
 	private void storageObjectData(List<Resource> resources) {
-		//处理数据对象{
+		// 处理数据对象{
 		List<Reference> objectReference = new ArrayList<>();
 		for (Resource resource : resources) {
 			ObjectDataMetadata objectDataMetadata = resource.getObjectDataMetadata();
