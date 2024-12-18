@@ -3,15 +3,12 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
-import com.sunsheen.mom.base.source.pojo.entity.PageFlowComponent;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
-import com.sunsheen.mom.base.source.repository.PageFlowComponentRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.BusinessFlowComponentService;
-import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,9 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -53,6 +48,8 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 		for (Resource r : leaf) {
 			PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
 			pageFlowComponentVo.setResource(r);
+			pageFlowComponentVo.setMethodName(r.getName());
+			pageFlowComponentVo.handlerBusinessFlowComponent(r.getParameterAndReturn());
 			result.add(pageFlowComponentVo);
 		}
 		return Restful.<List<PageFlowComponentVo>>builder().count(count).data(result).build();
@@ -107,6 +104,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 		PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
 		pageFlowComponentVo.setResource(resource);
 		pageFlowComponentVo.setMethodName(resource.getName());
+		pageFlowComponentVo.handlerBusinessFlowComponent(resource.getParameterAndReturn());
 		return Restful.<PageFlowComponentVo>builder().data(pageFlowComponentVo).build();
 	}
 

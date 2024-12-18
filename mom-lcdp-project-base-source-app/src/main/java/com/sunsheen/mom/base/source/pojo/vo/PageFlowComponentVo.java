@@ -76,4 +76,17 @@ public class PageFlowComponentVo {
 		}
 		parameterNum = parameters.size();
 	}
+
+	public void handlerBusinessFlowComponent(String parameterAndReturn) {
+		List<Params> params = JSON.parseArray(parameterAndReturn, Params.class);
+		List<Params> retList = params.stream().filter(p -> "ret".equals(p.getType())).toList();
+		if (!retList.isEmpty()) {
+			Params ret = retList.getFirst();
+			returnType = ret.getDataType();
+		}
+		params = JSON.parseArray(parameterAndReturn, Params.class);
+		List<Params> paramList = params.stream().filter(p -> "param".equals(p.getType())).toList();
+		parameterNum = paramList.size();
+		paramList.forEach(p -> parameters.add(new Parameter(p.getDataType(), p.getName())));
+	}
 }
