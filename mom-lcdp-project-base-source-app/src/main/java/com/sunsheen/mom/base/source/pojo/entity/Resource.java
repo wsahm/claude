@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -80,6 +81,10 @@ public class Resource {
 	@Comment("仅页面构件使用的<何时使用>")
 	@Column(name = "when_to_use")
 	private String whenToUse;
+
+	@Comment("资源来源")
+	@Column(name = "origin", length = 16)
+	private String origin = ResourceOriginEnums.WEB.getValue();
 
 	//此字段不会加入数据库,此字段算是临时使用
 	//表示父级的物质编码

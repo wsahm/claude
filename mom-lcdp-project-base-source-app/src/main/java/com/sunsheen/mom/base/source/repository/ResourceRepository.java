@@ -34,4 +34,8 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 	Page<Resource> findAllByResourceType_code(String name, PageRequest page);
 
 	List<Resource> findByComponentParentId(String pid);
+
+	List<Resource> findByNameLike(String name);
+
+	List<Resource> findByBucket(String bucket);
 }

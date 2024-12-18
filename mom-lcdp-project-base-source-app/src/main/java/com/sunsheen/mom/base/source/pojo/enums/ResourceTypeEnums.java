@@ -20,7 +20,9 @@ public enum ResourceTypeEnums {
 
 	pageFlowComponent("页面逻辑流构件"),
 
-	businessComponent("业务构件");
+	businessComponent("业务构件"),
+
+	businessFlowComponent("业务逻辑流构件");
 
 	private String value;
 

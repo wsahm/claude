@@ -13,6 +13,7 @@ import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.entity.*;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceReviewVo;
@@ -38,6 +39,9 @@ import com.sunsheen.mom.common.utils.FileUtil;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dom4j.DocumentException;
+import org.dom4j.io.SAXReader;
+import org.dom4j.Element;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
@@ -48,6 +52,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.sunsheen.mom.base.source.pojo.vo.Params;
 
 import java.io.File;
 import java.io.IOException;
@@ -146,6 +151,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		MultipartFile file = resourceUploadDto.getFile();
 		String fileName = file.getOriginalFilename();
 		String type = resourceUploadDto.getType();
+		String origin = StrUtil.isEmpty(resourceUploadDto.getStatus())? ResourceOriginEnums.WEB.getValue() : resourceUploadDto.getStatus();
 		String userId = user.getId();
 		if (StrUtil.isEmpty(userId)) {
 			userId = BaseSourceConstants.DEFAULT_USER;
@@ -178,6 +184,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		long now = System.currentTimeMillis();
 		resourceReview.setCreateTime(now);
 		resourceReview.setUpdateTime(now);
+		resourceReview.setOrigin(origin);
 		resourceReview = resourceReviewRepository.save(resourceReview);
 		return Restful.builder().data(resourceReview).msg("上传成功").build();
 	}
@@ -193,11 +200,13 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		String resourceCode = resourceReview.getType().getCode();
 		if (ResourceReview.STATE_AGREE.equals(state)) {
 			if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
-				storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
+				storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin());
 			} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode)) {
-				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName());
+				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin());
+			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
+				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin());
 			} else {
-				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user);
+				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user, resourceReview.getOrigin());
 			}
 			String approver = user.getId();
 			if (StrUtil.isEmpty(approver)) {
@@ -220,17 +229,62 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	}
 
-	public void storageBusinessComponent(String bucket, String type, String fileName) {
+	private void storageBusinessFlowComponent(String bucket, String type, String fileName, String origin) {
+		File storagePath = storageStrategy.getFile(bucket, type, fileName);
+		String tmpPath = baseSourceProperties.getTmpPath();
+		File tempFile = Paths.get(tmpPath).toFile();
+		File outFile = ZipUtil.unzip(storagePath, tempFile);
+		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), BucketEnums.BUSINESS_FLOW_COMPONENT_BUCKET.toString(), storagePath.getName());
+		File lib = Arrays.stream(outFile.listFiles(f -> "lib.xml".equals(f.getName()))).toList().getFirst();
+		readLibXml(lib, origin);
+		FileUtil.del(outFile);
+	}
+
+	private void readLibXml(File file, String origin) {
+		Resource resource = new Resource();
+		resource.setOrigin(origin);
+		resource.setBucket(ResourceTypeEnums.businessFlowComponent.name());
+		resource.setEnabled("Y");
+		resource.setFileName(file.getName());
+		resource.setVersion("1.00");
+		resource.setCreator("Default");
+		resource.setCode(StrUtil.getPrimaryKey().substring(8));
+		try {
+			SAXReader reader = new SAXReader();
+			org.dom4j.Document document = reader.read(file);
+			Element parentElement = document.getRootElement().element("dir").element("dir");
+			List<Element> elements = parentElement.elements();
+			for (Element e : elements) {
+				resource.setId(StrUtil.getPrimaryKey());
+				resource.setName(e.attributeValue("memo"));
+				List<Element> elements2 = e.elements();
+				List<Params> paramsList = elements2.stream().filter(e2 -> "param".equals(e2.getName()) || "ret".equals(e2.getName())).map(e2 -> {
+					Params params = new Params();
+					params.setName(e2.attributeValue("name"));
+					params.setDataType(e2.attributeValue("type"));
+					params.setComment(e2.attributeValue("comment"));
+					params.setType(e2.getName());
+					return params;
+				}).toList();
+				resource.setParameterAndReturn(JSON.toJSONString(paramsList));
+				resourceRepository.save(resource);
+			}
+
+		} catch (DocumentException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	public void storageBusinessComponent(String bucket, String type, String fileName, String origin) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
 		File tempFile = Paths.get(tmpPath).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
 		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI()));
-				Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile);
-				Stream<Path> paths3 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile)) {
+				Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile)) {
 			Path txtPath = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".txt")).toList()
 					.getFirst();
-			String code = readBusinessTxt(txtPath);
+			String code = readBusinessTxt(txtPath, origin);
 			paths2.forEach(p -> storageStrategy.uploadFile(FileUtil.getInputStream(p),
 					BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, p.getFileName().toString()));
 			FileUtil.del(outFile);
@@ -240,7 +294,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		}
 	}
 
-	private String readBusinessTxt(Path path) {
+	private String readBusinessTxt(Path path, String origin) {
 		try {
 			Random random = new Random();
 			String metaData = Files.readString(path);
@@ -276,6 +330,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			businessComponent.setCreateTime(System.currentTimeMillis());
 			businessComponent.setUpdateTime(System.currentTimeMillis());
 			businessComponent.setVersion("1.00");
+			businessComponent.setOrigin(origin);
 			businessComponentRepository.save(businessComponent);
 			return businessComponent.getCode();
 		} catch (IOException e) {
@@ -341,7 +396,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	/**
 	 * 入库操作
 	 */
-	private void storage(String bucket, String type, String fileName, Account user) {
+	private void storage(String bucket, String type, String fileName, Account user, String origin) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
 		String code = fileName.substring(fileName.indexOf("_"));
@@ -350,11 +405,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 组装数据,并且将解压的数据入库
 		List<Resource> resources = storage(outFile);
 		// 检查域信息是否存在与数据库,不再则添加
-		domainNotExistOrAdd(outFile.getAbsolutePath(), user);
+		domainNotExistOrAdd(outFile.getAbsolutePath(), user, origin);
 		// 删除临时数据
 		FileUtil.del(outFile);
 		// 存储资源元数据
-		addResource(user, resources);
+		addResource(user, resources, origin);
 		// 存储资源元数据的关系
 		addReference(resources);
 		// 处理数据对象与场景,场景单元,页面的关系
@@ -365,7 +420,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	/**
 	 * 页面逻辑流入库操作
 	 */
-	private void storagePageFlowComponent(String bucket, String type, String fileName) {
+	private void storagePageFlowComponent(String bucket, String type, String fileName, String origin) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
 		File tempFile = Paths.get(tmpPath).toFile();
@@ -374,7 +429,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI()))) {
 			List<Path> jsonList = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".json"))
 					.toList();
-			addResourcePageFlowComponent(jsonList);
+			addResourcePageFlowComponent(jsonList, origin);
 			List<Path> jsList = paths2.filter(Files::isRegularFile).filter(path -> path.toString().endsWith("base.js"))
 					.toList();
 			if (!jsList.isEmpty()) {
@@ -393,7 +448,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		}
 	}
 
-	private void addResourcePageFlowComponent(List<Path> jsonList) {
+	private void addResourcePageFlowComponent(List<Path> jsonList, String origin) {
 		Set<String> set = new HashSet<>();
 		pageFlowComponentRepository.findAll().forEach(p -> set.add(p.getTitle() + p.getKey()));
 		for (Path path : jsonList) {
@@ -404,6 +459,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				p.setId(StrUtil.getPrimaryKey());
 				p.setParentId("-1");
 				p.setUpdateTime(String.valueOf(System.currentTimeMillis()));
+				p.setOrigin(origin);
 				if (CollUtil.isNotEmpty(p.getChildren())) {
 					p.getChildren().forEach(q -> handle(q, p.getId()));
 				}
@@ -437,7 +493,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	/**
 	 * 元数据入库和关系表存储入库(此时关系表未设置关联表)
 	 */
-	private void addResource(Account user, List<Resource> resources) {
+	private void addResource(Account user, List<Resource> resources, String origin) {
 		Map<String, ResourceType> resourceTypeMap = resourceTypeService.findAllToMap();
 		// 查询出所有的资源
 		List<Resource> allResource = resourceRepository.findAll();
@@ -447,6 +503,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resource.setEnabled("Y");
 			ResourceType resourceType = resourceTypeMap.get(resource.getResourceType().getCode());
 			resource.setResourceType(resourceType);
+			resource.setOrigin(origin);
 			for (Resource resource1 : allResource) {
 				// 资源已经存在库中了
 				if (resource1.getCode().equals(resource.getCode())
@@ -548,7 +605,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	 *
 	 * @return
 	 */
-	private void domainNotExistOrAdd(String outPah, Account user) {
+	private void domainNotExistOrAdd(String outPah, Account user, String origin) {
 		File domainFile = Paths.get(outPah, Constants.DOMAIN_FILENAME).toFile();
 		if (!domainFile.exists()) {
 			return;
@@ -597,6 +654,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				}
 				notStorage.setCreator(account);
 				notStorage.setVersion(domainMetadata.getMeta().getVersion());
+				notStorage.setOrigin(origin);
 				notStorageResource.add(notStorage);
 			}
 		}

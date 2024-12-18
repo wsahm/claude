@@ -1,7 +1,9 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.Comment;
 
 @Data
 @Entity
@@ -79,4 +81,9 @@ public class ResourceReview {
 	 */
 	@Column(name = "update_time")
 	private Long updateTime;
+
+	@Comment("资源来源")
+	@Column(name = "origin", length = 16)
+	private String origin = ResourceOriginEnums.WEB.getValue();
+
 }
