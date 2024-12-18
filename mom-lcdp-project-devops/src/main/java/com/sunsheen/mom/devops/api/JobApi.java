@@ -51,6 +51,12 @@ public interface JobApi {
     @GetMapping("job/{name}/lastBuild/logText/progressiveText")
     ResponseEntity<String> progressiveText(@PathVariable("name") String name, @RequestParam("start") int start);
 
+    /**
+     * 构建详情
+     * @param jobName
+     * @param buildNumber
+     * @return
+     */
     @GetMapping("/job/{jobName}/{buildNumber}/consoleText")
     ResponseEntity<String> consoleText(@PathVariable("jobName") String jobName, @PathVariable("buildNumber") String buildNumber);
 
