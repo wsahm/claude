@@ -83,6 +83,4 @@ public class BusinessComponentController {
 		return businessComponentService.find(id);
 	}
 
-
-
 }

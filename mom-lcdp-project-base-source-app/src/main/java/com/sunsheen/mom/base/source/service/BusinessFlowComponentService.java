@@ -21,4 +21,5 @@ public interface BusinessFlowComponentService {
 
 	Restful<List<Resource>> findAll();
 
+	Restful<?> delete(String id);
 }

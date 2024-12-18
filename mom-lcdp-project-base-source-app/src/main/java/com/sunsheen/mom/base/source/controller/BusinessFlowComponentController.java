@@ -51,4 +51,10 @@ public class BusinessFlowComponentController {
 		return businessFlowComponentService.edit(id, name, description);
 	}
 
+	@Operation(summary = "删除业务构件")
+	@DeleteMapping("/delete")
+	public Restful<?> deleteComponent(@RequestParam("id") String id) {
+		return businessFlowComponentService.delete(id);
+	}
+
 }

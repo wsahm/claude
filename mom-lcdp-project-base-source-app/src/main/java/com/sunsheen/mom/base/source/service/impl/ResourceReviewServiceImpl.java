@@ -234,21 +234,20 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		String tmpPath = baseSourceProperties.getTmpPath();
 		File tempFile = Paths.get(tmpPath).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
-		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), BucketEnums.BUSINESS_FLOW_COMPONENT_BUCKET.toString(), storagePath.getName());
+		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), BucketEnums.BUSINESS_FLOW_COMPONENT_BUCKET.toString(), origin, storagePath.getName());
 		File lib = Arrays.stream(outFile.listFiles(f -> "lib.xml".equals(f.getName()))).toList().getFirst();
-		readLibXml(lib, origin);
+		readLibXml(lib, origin, fileName);
 		FileUtil.del(outFile);
 	}
 
-	private void readLibXml(File file, String origin) {
+	private void readLibXml(File file, String origin, String originFileName) {
 		Resource resource = new Resource();
 		resource.setOrigin(origin);
 		resource.setBucket(ResourceTypeEnums.businessFlowComponent.name());
 		resource.setEnabled("Y");
-		resource.setFileName(file.getName());
+		resource.setFileName(originFileName);
 		resource.setVersion("1.00");
 		resource.setCreator("Default");
-		resource.setCode(StrUtil.getPrimaryKey().substring(8));
 		try {
 			SAXReader reader = new SAXReader();
 			org.dom4j.Document document = reader.read(file);
@@ -256,6 +255,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			List<Element> elements = parentElement.elements();
 			for (Element e : elements) {
 				resource.setId(StrUtil.getPrimaryKey());
+				resource.setCode(StrUtil.getPrimaryKey().substring(8));
 				resource.setName(e.attributeValue("memo"));
 				List<Element> elements2 = e.elements();
 				List<Params> paramsList = elements2.stream().filter(e2 -> "param".equals(e2.getName()) || "ret".equals(e2.getName())).map(e2 -> {

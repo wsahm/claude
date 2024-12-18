@@ -9,6 +9,7 @@ import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.BusinessFlowComponentService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,8 @@ import java.util.Optional;
 public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentService {
 
 	private final ResourceRepository resourceRepository;
+
+	public final StorageStrategy storageStrategy;
 
 	@Override
 	public Restful<List<PageFlowComponentVo>> findAll(ComponentLimitDto limitDto) {
@@ -112,5 +115,18 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 	public Restful<List<Resource>> findAll() {
 		List<Resource> all = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.name());
 		return Restful.<List<Resource>>builder().data(all).count(all.size()).build();
+	}
+
+	@Override
+	public Restful<?> delete(String id) {
+		Optional<Resource> optionalBusinessComponent = resourceRepository.findById(id);
+		if (optionalBusinessComponent.isEmpty()) {return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();}
+		Resource r = optionalBusinessComponent.get();
+		resourceRepository.deleteById(id);
+		List<Resource> byBucket = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.getValue()).stream().filter(re -> re.getFileName().equals(r.getFileName())).toList();
+		if (byBucket.isEmpty()) {
+			storageStrategy.removeFile(ResourceTypeEnums.businessFlowComponent.name(), r.getOrigin(), r.getFileName());
+		}
+		return Restful.ok("删除成功");
 	}
 }

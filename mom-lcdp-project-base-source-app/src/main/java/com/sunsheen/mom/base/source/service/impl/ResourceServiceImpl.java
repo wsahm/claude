@@ -127,7 +127,7 @@ public class ResourceServiceImpl implements ResourceService {
 		if (null == hotCount) {
 			hotCount = new HotCount();
 			hotCount.setId(StrUtil.getPrimaryKey());
-			hotCount.setType(resource.getResourceType().getName());
+			hotCount.setType(resource.getBucket());
 			hotCount.setCreator(resource.getCreator());
 			hotCount.setName(resource.getName());
 			hotCount.setCount(1);
