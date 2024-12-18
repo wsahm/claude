@@ -40,7 +40,7 @@ public class BusinessComponent {
 	@Column(name = "create_time")
 	private Long createTime;
 
-	@Transient
+	@Column(name = "version")
 	private String version;
 
 	@Transient

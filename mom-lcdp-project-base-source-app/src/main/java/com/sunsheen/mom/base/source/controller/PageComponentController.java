@@ -23,13 +23,13 @@ public class PageComponentController {
 
 	@Operation(summary = "查询所有的页面组合构件")
 	@GetMapping("find")
-	private Restful findAll() {
+	public Restful findAll() {
 		return pageComponentService.findAll();
 	}
 
 	@Operation(summary = "分页查询页面构件")
 	@GetMapping("find-page")
-	private Restful<List<PageComponentVo>> findPage(ComponentLimitDto limitDto) {
+	public Restful<List<PageComponentVo>> findPage(ComponentLimitDto limitDto) {
 		return pageComponentService.findAll(limitDto);
 	}
 
@@ -41,7 +41,7 @@ public class PageComponentController {
 
 	@Operation(summary = "查询页面构件的树")
 	@GetMapping("tree")
-	private Restful<ComponentTreeVo> tree() {
+	public Restful<ComponentTreeVo> tree() {
 		return pageComponentService.tree();
 	}
 

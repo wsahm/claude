@@ -36,31 +36,31 @@ public class ObjectDataController {
 
 	@Operation(summary = "通过id查询某一对象的详细信息")
 	@GetMapping("find-details/object/{id}")
-	private Restful<ObjectDataVo> findObjectById(@PathVariable("id") String id) {
+	public Restful<ObjectDataVo> findObjectById(@PathVariable("id") String id) {
 		return objectDataService.findObjectById(id);
 	}
 
 	@Operation(summary = "通过id查询某一服务的详细信息")
 	@GetMapping("find-details/service/{id}")
-	private Restful<ObjectDataVo> findServiceById(@PathVariable("id") String id) {
+	public Restful<ObjectDataVo> findServiceById(@PathVariable("id") String id) {
 		return objectDataService.findServiceById(id);
 	}
 
 	@Operation(summary = "查询对象页面左侧树")
 	@GetMapping("find-tree")
-	private Restful<Map<String, Integer>> findTree() {
+	public Restful<Map<String, Integer>> findTree() {
 		return objectDataService.findTree();
 	}
 
 	@Operation(summary = "编辑某一对象信息")
 	@PutMapping("/edit/object")
-	private Restful<?> editObject(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description") String description) {
+	public Restful<?> editObject(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description") String description) {
 		return objectDataService.editObject(id, name, description);
 	}
 
 	@Operation(summary = "编辑某一服务信息")
 	@PutMapping("/edit/service")
-	private Restful<?> editService(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description") String description) {
+	public Restful<?> editService(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description") String description) {
 		return objectDataService.editService(id, name, description);
 	}
 

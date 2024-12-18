@@ -266,7 +266,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 					.setComFunction(Math.min(index3, index33) != -1 ? metaData.substring(index3 + 7, index33).trim()
 							: index3 != -1 ? metaData.substring(index3).trim() : "");
 			businessComponent.setCode(Math.min(index4, index44) != -1 ? metaData.substring(index4 + 5, index44).trim()
-					: index4 != -1 ? metaData.substring(index4).trim() : "tc-ct-test-" + random.nextInt() % 10000);
+					: index4 != -1 ? metaData.substring(index4).trim() : "tc-ct-test-" + random.nextInt(10000));
 			businessComponent
 					.setOperatedData(Math.min(index5, index55) != -1 ? metaData.substring(index5 + 7, index55).trim()
 							: index5 != -1 ? metaData.substring(index5).trim() : "");
@@ -275,6 +275,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 							: index6 != -1 ? metaData.substring(index6).trim() : "构件");
 			businessComponent.setCreateTime(System.currentTimeMillis());
 			businessComponent.setUpdateTime(System.currentTimeMillis());
+			businessComponent.setVersion("1.00");
 			businessComponentRepository.save(businessComponent);
 			return businessComponent.getCode();
 		} catch (IOException e) {

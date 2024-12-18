@@ -35,19 +35,19 @@ public class PageFlowComponentController {
 
 	@Operation(summary = "分页查询页面逻辑流构件")
 	@GetMapping("find-page")
-	private Restful<List<PageFlowComponentVo>> findPage(ComponentLimitDto limitDto) {
+	public Restful<List<PageFlowComponentVo>> findPage(ComponentLimitDto limitDto) {
 		return pageFlowComponentService.findAll(limitDto);
 	}
 
 	@Operation(summary = "查询页面逻辑流构件详情")
 	@GetMapping("find-details")
-	private Restful<PageFlowComponentVo> findDetails(@RequestParam("id") String id) {
+	public Restful<PageFlowComponentVo> findDetails(@RequestParam("id") String id) {
 		return pageFlowComponentService.findDetails(id);
 	}
 
 	@Operation(summary = "查询页面逻辑流构件树")
 	@GetMapping("tree")
-	private Restful<ComponentTreeVo> tree() {
+	public Restful<ComponentTreeVo> tree() {
 		return pageFlowComponentService.tree();
 	}
 

@@ -4,7 +4,6 @@
 package com.sunsheen.mom.base.source.api;
 
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
-import lombok.Data;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface IamApi {
 
 
-	@GetMapping(value = "/das-iam/account/find/{id}")
+	@GetMapping(value = "/account/find/{id}")
 	ResponseEntity<Entity> findUserById(@PathVariable("id") String id);
 
 }

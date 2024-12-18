@@ -575,7 +575,8 @@ public class ProjectServiceImpl implements ProjectService {
 			if ("base.js".equals(value)) {
 				Resource baseJs = baseSourceApi.findBaseJs();
 				if (baseJs.exists()) { try {
-						FileUtil.writeFromStream(baseJs.getInputStream(), Paths.get(webPath, WebConstants.PUBLIC, value).toString()); continue;
+						FileUtil.writeFromStream(baseJs.getInputStream(), Paths.get(webPath, WebConstants.PUBLIC, value).toString());
+						continue;
 					} catch (IOException e) {
 						logger.error("获取base.js流异常");
 						throw new RuntimeException(e);

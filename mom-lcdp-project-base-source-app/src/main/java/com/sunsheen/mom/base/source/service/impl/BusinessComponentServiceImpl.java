@@ -101,7 +101,6 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		} else {
 			leaf = businessComponentRepository.findAll(PageRequest.of(page, limit));
 		}
-		leaf.forEach(l -> l.setVersion("1.00"));
 		leaf.forEach(l -> l.setDownload(String.valueOf(random.nextInt(25) + 3)));
 		return Restful.<List<BusinessComponent>>builder().count((int) leaf.getTotalElements()).data(leaf.getContent()).build();
 	}
@@ -147,7 +146,6 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		Optional<BusinessComponent> byId = businessComponentRepository.findById(id);
 		if (byId.isEmpty()) {return Restful.error("该构件不存在", null);}
 		BusinessComponent businessComponent = byId.get();
-		businessComponent.setVersion("1.00");
 		businessComponent.setDownload(String.valueOf(random.nextInt(25) + 3));
 		return Restful.<BusinessComponent>builder().data(businessComponent).msg("获取成功").build();
 	}
