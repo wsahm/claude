@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -19,4 +21,6 @@ public class ResourceUploadDto {
 
 	@NotNull
 	private String name;
+	
+	private String status = ResourceOriginEnums.WEB.getValue();
 }
