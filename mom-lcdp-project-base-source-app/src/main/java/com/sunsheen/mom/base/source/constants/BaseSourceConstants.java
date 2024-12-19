@@ -12,6 +12,8 @@ public class BaseSourceConstants {
 
 	public static final String HPK_SUFFIX = ".hpk";
 
+	public static final String DEFAULT_ICON_NAME = "defaultIcon.png";
+
 	public final static String DEFAULT_USER = "developer";
 
 	public final static String TEMP_BUCKET = "temp";

@@ -8,6 +8,7 @@ import cn.hutool.core.io.resource.ResourceUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StreamUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
@@ -59,6 +60,12 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 		loadObjectType();
 		//同步域信息
 		loadDomain();
+		// 上传默认icon
+		uploadIcon();
+	}
+
+	private void uploadIcon() {
+		storageStrategy.uploadFile(ResourceUtil.getStream("classpath:icon/"+ BaseSourceConstants.DEFAULT_ICON_NAME), BucketEnums.ICON.toString(), BaseSourceConstants.DEFAULT_ICON_NAME);
 	}
 
 	/**

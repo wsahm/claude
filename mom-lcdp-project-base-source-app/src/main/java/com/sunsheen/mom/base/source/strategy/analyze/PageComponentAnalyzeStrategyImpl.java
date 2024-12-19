@@ -1,6 +1,8 @@
 package com.sunsheen.mom.base.source.strategy.analyze;
 
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
@@ -44,6 +46,10 @@ public class PageComponentAnalyzeStrategyImpl implements AnalyzeStrategy {
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PAGE_COMPONENT_BUCKET.toString(), code, version, fileName);
 		//处理icon图标
+		if (StrUtil.isBlank(icon)) {
+			resource.setIcon(BaseSourceConstants.DEFAULT_ICON_NAME);
+			return resource;
+		}
 		File iconFile = Paths.get(file.getParent(), icon).toFile();
 		storageStrategy.uploadFile(FileUtil.getInputStream(iconFile), BucketEnums.ICON.toString(), iconFile.getName());
 		return resource;
