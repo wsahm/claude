@@ -273,6 +273,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				resource.setId(StrUtil.getPrimaryKey());
 				resource.setCode(StrUtil.getPrimaryKey().substring(8));
 				resource.setName(e.attributeValue("memo"));
+				resource.setCreateTime(System.currentTimeMillis());
+				resource.setUpdateTime(System.currentTimeMillis());
 				List<Element> elements2 = e.elements();
 				List<Params> paramsList = elements2.stream().filter(e2 -> "param".equals(e2.getName()) || "ret".equals(e2.getName())).map(e2 -> {
 					Params params = new Params();

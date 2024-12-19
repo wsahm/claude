@@ -95,6 +95,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 		Resource pageFlowComponent = byId.get();
 		pageFlowComponent.setName(Optional.ofNullable(name).orElse(pageFlowComponent.getName()));
 		pageFlowComponent.setDescription(Optional.ofNullable(description).orElse(pageFlowComponent.getDescription()));
+		pageFlowComponent.setUpdateTime(System.currentTimeMillis());
 		resourceRepository.save(pageFlowComponent);
 		return Restful.builder().msg("修改成功！").build();
 	}

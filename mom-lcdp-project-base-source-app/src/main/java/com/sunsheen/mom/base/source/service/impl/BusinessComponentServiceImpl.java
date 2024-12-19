@@ -59,7 +59,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setChildren(convertComponent(componentGroupRepository.findByType(ResourceTypeEnums.businessComponent.name())));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
-		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
+		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
 	}
 
 	private List<ComponentTreeVo> convertComponent(List<ComponentGroup> componentGroups) {

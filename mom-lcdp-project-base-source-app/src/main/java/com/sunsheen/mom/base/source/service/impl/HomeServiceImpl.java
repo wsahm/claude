@@ -12,6 +12,7 @@ import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
 import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.BusinessComponentService;
 import com.sunsheen.mom.base.source.service.HomeService;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -41,11 +42,13 @@ public class HomeServiceImpl implements HomeService {
 
     private final PageFlowComponentService pageFlowComponentService;
 
+    private final BusinessComponentService businessComponentService;
+
     @Override
     public Restful count() {
         List<StatisticsVo> statisticsVos = new ArrayList<>();
         statisticsVos.addAll(Arrays.stream(ResourceTypeEnums.values()).map(resourceTypeEnums -> {
-            int count = resourceRepository.countByResourceType_Code(resourceTypeEnums.name());
+            int count = resourceRepository.findByBucket(resourceTypeEnums.name()).size();
             StatisticsVo statisticsVo = new StatisticsVo();
             statisticsVo.setCode(resourceTypeEnums.name());
             statisticsVo.setName(resourceTypeEnums.getValue());
@@ -61,8 +64,10 @@ public class HomeServiceImpl implements HomeService {
             return statisticsVo;
         }).toList());
         for (StatisticsVo s : statisticsVos) {
-            if (ResourceTypeEnums.pageFlowComponent.name().equals(s.getType())) {
-                s.setCount(pageFlowComponentService.tree().getCount()); break;
+            if (ResourceTypeEnums.pageFlowComponent.name().equals(s.getCode())) {
+                s.setCount(pageFlowComponentService.tree().getCount());
+            } else if (ResourceTypeEnums.businessComponent.name().equals(s.getCode())) {
+                s.setCount(businessComponentService.tree().getCount());
             }
         }
         return Restful.builder().data(statisticsVos).build();
