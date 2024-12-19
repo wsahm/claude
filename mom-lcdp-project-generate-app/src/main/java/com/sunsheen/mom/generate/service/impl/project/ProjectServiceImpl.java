@@ -109,8 +109,9 @@ public class ProjectServiceImpl implements ProjectService {
 	private final BaseSourceApi baseSourceApi;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-	                          @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-	                          ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi) {
+			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+			ApplicationContext applicationContext, NotificationService notificationService,
+			BaseSourceApi baseSourceApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -573,18 +574,8 @@ public class ProjectServiceImpl implements ProjectService {
 		for (String value : values) {
 			value = value.trim();
 			if ("base.js".equals(value)) {
-				Resource baseJs = baseSourceApi.findBaseJs();
-				if (baseJs.exists()) { try {
-						FileUtil.writeFromStream(baseJs.getInputStream(), Paths.get(webPath, WebConstants.PUBLIC, value).toString());
-						continue;
-					} catch (IOException e) {
-						logger.error("获取base.js流异常");
-						throw new RuntimeException(e);
-					}
-				} else {
-					logger.error("base.js文件不存在!");
-					// 这里不continue，找不到就获取曾经的base.js
-				}
+				downloadBaseJs(webPath, value);
+				continue;
 			}
 			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
 			if (value.equals("index.html")) {
@@ -596,6 +587,8 @@ public class ProjectServiceImpl implements ProjectService {
 			} else if (value.equals("ip.js")) {
 				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
 				content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getGatewayUrl());
+				content = content.replace("${iam.das.sunsheen.cn}", baseProjectMetadata.getIamUrl());
+				content = content.replace("${default_prefix}", baseProjectMetadata.getServiceUrl());
 				FileUtil.writeString(content, Paths.get(webPath, WebConstants.PUBLIC, value).toString(),
 						CharsetUtil.CHARSET_UTF_8);
 				continue;
@@ -603,6 +596,24 @@ public class ProjectServiceImpl implements ProjectService {
 
 			FileUtil.writeFromStream(item, Paths.get(webPath, WebConstants.PUBLIC, value).toString());
 		}
+	}
+
+	private void downloadBaseJs(String webPath, String value) {
+		Resource baseJs = baseSourceApi.findBaseJs();
+		if (baseJs.exists()) {
+			try {
+				FileUtil.writeFromStream(baseJs.getInputStream(),
+						Paths.get(webPath, WebConstants.PUBLIC, value).toString());
+			} catch (IOException e) {
+				logger.error("获取base.js流异常");
+				throw new RuntimeException(e);
+			}
+			return;
+		}
+		logger.error("资源库中base.js文件不存在!");
+		// 这里不continue，找不到就获取曾经的base.js
+		InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
+		FileUtil.writeFromStream(item, Paths.get(webPath, WebConstants.PUBLIC, value).toString());
 	}
 
 	/**
