@@ -1,13 +1,15 @@
 var gateway_ip = `${gateway.das.sunsheen.cn}`
+// 未使用
 var service_ip = `${gateway.das.sunsheen.cn}`
 var iam_ip = `${iam.das.sunsheen.cn}`
 var default_prefix = `${default_prefix}`
 
 // 创建一个新的 XMLHttpRequest 对象
 var xhr = new XMLHttpRequest()
+let currentHref = window.location.href;
+currentHref = currentHref.substring(0, currentHref.indexOf("#")) + "system/info";
+xhr.open('GET', currentHref, false)
 
-xhr.open('GET', 'system/info', false)
-/**
 try {
     // 发送请求
     xhr.send()
@@ -33,4 +35,3 @@ try {
     console.error('Request failed', error)
 }
 
-*/
