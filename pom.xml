@@ -41,6 +41,8 @@
         <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
         <version.jenkins-client>0.3.8</version.jenkins-client>
         <version.mybatis-spring-boot>3.0.3</version.mybatis-spring-boot>
+        <version.apache-poi>5.3.0</version.apache-poi>
+        <version.dom4j>2.1.4</version.dom4j>
     </properties>
 
     <dependencyManagement>
@@ -115,6 +117,24 @@
                 <artifactId>maven-invoker</artifactId>
                 <version>${version.maven}</version>
             </dependency>
+            
+            <dependency>
+	            <groupId>org.apache.poi</groupId>
+	            <artifactId>poi</artifactId>
+	            <version>${version.apache-poi}</version>
+	        </dependency>
+	        <dependency>
+	            <groupId>org.apache.poi</groupId>
+	            <artifactId>poi-ooxml</artifactId>
+	            <version>${version.apache-poi}</version>
+	        </dependency>
+	        
+	        <dependency>
+			    <groupId>org.dom4j</groupId>
+			    <artifactId>dom4j</artifactId>
+			    <version>${version.dom4j}</version>
+			</dependency>
+
 
             <!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-dependencies -->
             <dependency>
