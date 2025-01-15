@@ -1,12 +1,16 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Comment;
 
 @Data
 @Entity
 @Table(name = "component_group")
+@NoArgsConstructor
+@AllArgsConstructor
 public class ComponentGroup {
 
 	@Id
@@ -26,4 +30,10 @@ public class ComponentGroup {
 	@Column(name = "type")
 	private String type;
 
+	public ComponentGroup(ComponentGroup c) {
+		id = c.getId();
+		name = c.getName();
+		pid = c.getPid();
+		type = c.getType();
+	}
 }

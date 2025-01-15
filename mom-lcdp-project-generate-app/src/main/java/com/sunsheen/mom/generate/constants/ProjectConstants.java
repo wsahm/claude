@@ -80,10 +80,14 @@ public class ProjectConstants {
      */
     public static final String DOT_OML = ".oml";
 
+    public static final String DOT_PML = ".pml";
+
     /**
      * 工程中.oml的相对路径
      */
     public static final String DOT_OML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_OML).toString();
+
+    public static final String DOT_PML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_PML).toString();
 
     /**
      * 树形视图
@@ -194,6 +198,7 @@ public class ProjectConstants {
      */
     public static final String WEB_PM_DESCRIPTION__CLASSPATH = WEB_PM_CLASSPATH + "data.txt";
 
+    public static final String ASSEMBLE_PREFIX = "hearkenServiceFront.";
     /**
      * biz目录
      */
@@ -203,6 +208,8 @@ public class ProjectConstants {
      * story目录
      */
     public static final String STORY = "story";
+
+    public static final String ASSEMBLE = "assemble";
 
     public static final String BIZ_SYSTEM = "biz" + File.separator + "system";
 
@@ -256,6 +263,8 @@ public class ProjectConstants {
     public static final String WEB_PUBLIC_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB + File.separator + "public";
 
     public static final String BIZ_PARENT_STORY = BIZ_PARENT_FOLDER + File.separator + STORY;
+
+    public static final String BIZ_PARENT_ASSEMBLE = BIZ_PARENT_FOLDER + File.separator + ASSEMBLE;
 
     /**
      * 域文件在项目中的相对地址

@@ -23,6 +23,8 @@ public class TileViewDto extends ViewBaseDto {
     
     private List<ViewDto> system;
 
+    private List<ViewDto> hearkenServiceFront;
+
     public TileViewDto() {
         scene = new ArrayList<>();
         sceneUnit = new ArrayList<>();
