@@ -3,7 +3,9 @@ package com.sunsheen.mom.devops.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.pojo.ConsoleLog;
+import com.sunsheen.mom.devops.pojo.job.JobItemDto;
 
+import java.util.List;
 import java.util.Map;
 
 public interface JenkinsService {
@@ -16,6 +18,14 @@ public interface JenkinsService {
      * @return
      */
     Restful createJob(String jobName, String xml);
+    
+    /**
+     * 复制作业
+     * @param sourceName
+     * @param dstName
+     * @return
+     */
+    Restful<?> copyJob(String sourceName, String dstName);
 
     /**
      * 构建作业
@@ -25,6 +35,28 @@ public interface JenkinsService {
      * @return
      */
     Restful buildJob(String jobName, Map<String, String> parameters);
+    
+    /**
+     * 停止作业
+     * @param jobName
+     * @param jobNumber
+     * @return
+     */
+    Restful<?> stopJob(String jobName, String jobNumber);
+    
+    /**
+     * 获取作业配置
+     * @param jobName
+     * @return
+     */
+    Restful<?> getJobXml(String jobName);
+    
+    /**
+     * 修改作业
+     * @param jobName
+     * @return
+     */
+    Restful<?> updateJob(String jobName, String xml);
 
 
     /**
@@ -65,4 +97,14 @@ public interface JenkinsService {
      * @return
      */
     Restful<Boolean> isJobExist(String jobName);
+    
+    Restful<List<JobItemDto>> getJobList();
+    
+    Restful<?> findJobByName(String name);
+    
+    Restful<?> findJobByNameAndNumber(String name, String number);
+    
+    Restful<?> cancelQueue(String id);
+    
+    Restful<?> findQueue(String status);
 }
