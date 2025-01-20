@@ -421,7 +421,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
 		String code="";
-		if (type.equals(BucketEnums.BUSINESS_COMPONENT_BUCKET.toString())) {
+		System.out.println(type);
+		if (type.equals(BucketEnums.SERVICE_FONT_BUCKET.toString())) {
 			code = fileName;
 		}else {code = fileName.substring(fileName.indexOf("_"));}
 		File tempFile = Paths.get(tmpPath, code).toFile();
