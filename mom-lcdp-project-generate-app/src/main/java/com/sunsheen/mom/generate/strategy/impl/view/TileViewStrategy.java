@@ -43,9 +43,13 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
             }
         }
         File pmlFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_PML_RELATIVE_PATH).toFile();
-        String str = com.sunsheen.mom.common.utils.FileUtil.readString(pmlFile, StandardCharsets.UTF_8);
-        List<ViewDto> list = JSON.parseObject(str, new TypeReference<>() {});
-        tileViewDto.setHearkenServiceFront(list.stream().peek(v ->v.setCode(ProjectConstants.ASSEMBLE_PREFIX + v.getName())).toList());
+        if (pmlFile.exists()) {
+            String str = com.sunsheen.mom.common.utils.FileUtil.readString(pmlFile, StandardCharsets.UTF_8);
+            List<ViewDto> list = JSON.parseObject(str, new TypeReference<>() {});
+            tileViewDto.setHearkenServiceFront(list.stream().peek(v ->v.setCode(ProjectConstants.ASSEMBLE_PREFIX + v.getName())).toList());
+        } else {
+            tileViewDto.setHearkenServiceFront(new ArrayList<>());
+        }
         // 增加system
         // 不存在添加
         File systemFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON).toFile());
