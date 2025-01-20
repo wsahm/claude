@@ -22,7 +22,9 @@ public enum ResourceTypeEnums {
 
 	businessComponent("业务构件"),
 
-	businessFlowComponent("业务逻辑流构件");
+	businessFlowComponent("业务逻辑流构件"),
+
+	ServiceFont("服务装配");
 
 	private String value;
 

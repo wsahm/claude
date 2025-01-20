@@ -15,4 +15,6 @@ public interface AssembleService {
 	Restful<?> delete(String projectName, String fileName);
 
 	Restful<?> add(String projectName, String name);
+
+    Restful<?> saveToBaseSource(String filename, String code,String projectName);
 }

@@ -1,0 +1,14 @@
+package com.sunsheen.mom.base.source.service;
+
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
+
+import java.util.List;
+
+public interface ServiceFontComponentService {
+    Restful<ComponentTreeVo> tree();
+    Restful findAll();
+    Restful<List<PageComponentVo>> findAll(ComponentLimitDto limitDto);
+}

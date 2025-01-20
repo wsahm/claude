@@ -180,7 +180,10 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		if (exists) {
 			Restful.builder().code(Restful.CODE_ERROR).msg("上传失败,同名文件已被上传过").build();
 		}
-		String suffix = fileName.substring(fileName.lastIndexOf("."));
+		String suffix=".json";
+		if (fileName.lastIndexOf(".") != -1) {
+			suffix = fileName.substring(fileName.lastIndexOf("."));
+		}
 		String newFileName = fileName.replace(suffix, "_" + account + suffix);
 		try {
 			storageStrategy.uploadFile(file.getInputStream(), BucketEnums.TEMP_BUCKET.toString(), type, newFileName);

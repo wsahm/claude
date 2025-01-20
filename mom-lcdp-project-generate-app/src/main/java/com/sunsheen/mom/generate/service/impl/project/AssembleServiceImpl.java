@@ -3,13 +3,17 @@ package com.sunsheen.mom.generate.service.impl.project;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.TypeReference;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.assemble.AssembleDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.AssembleService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,9 +30,11 @@ public class AssembleServiceImpl implements AssembleService {
 	private final GlobalProperties globalProperties;
 
 	private final String rootPath;
+	private final BaseSourceApi baseSourceApi;
 
-	public AssembleServiceImpl(GlobalProperties globalProperties) {
+	public AssembleServiceImpl(GlobalProperties globalProperties,BaseSourceApi baseSourceApi) {
 		this.globalProperties = globalProperties;
+		this.baseSourceApi = baseSourceApi;
 		this.rootPath = this.globalProperties.getProject().getRootPath();
 	}
 
@@ -122,6 +128,33 @@ public class AssembleServiceImpl implements AssembleService {
 		}
 		Boolean flag = add(projectName, file, name);
 		return flag? Restful.ok("添加成功") : Restful.error("已有相同文件名", null);
+	}
+
+	@Override
+	public Restful<?> saveToBaseSource(String filename, String code,String projectName) {
+		File pmlFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_PML_RELATIVE_PATH).toFile();
+		String str = FileUtil.readString(pmlFile, StandardCharsets.UTF_8);
+		List<ViewDto> list = JSON.parseObject(str, new TypeReference<>() {});
+		list = list.stream().filter(v -> v.getName().equals(filename)).toList();
+		if (list.isEmpty()) {
+			return Restful.error("该文件不存在", null);
+		}
+		String filecode = list.getFirst().getCode();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_ASSEMBLE, filecode).toFile();
+		if (!file.exists()) {
+			return Restful.builder().msg("[" + filename + "]此服务装配不存在").data(code).build();
+		}
+		ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+		resourceUploadDto.setType("ServiceFont");
+		resourceUploadDto.setFile(file);
+		resourceUploadDto.setName(filename);
+		ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(resourceUploadDto);
+		Restful baseSourceResponse = baseSourceResponseResponse.getBody();
+		if (baseSourceResponse != null && baseSourceResponse.getCode() == Restful.CODE_OK) {
+			return Restful.builder().msg("上传成功").build();
+		} else {
+			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSON.toJSONString(baseSourceResponse) + "]");
+		}
 	}
 
 	private Boolean add(String projectName, File file, String name) {

@@ -51,4 +51,9 @@ public class AssembleController {
 	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("fileName") String fileName) {
 		return assembleService.delete(projectName, fileName);
 	}
+	@Operation(summary = "将选中的服务装配保存到基础资源库中")
+	@GetMapping("/save-to-base-source")
+	public Restful<?> saveToBaseSource(@RequestParam("name") String filename, @RequestParam("code") String code,@RequestParam("projectName") String projectName) {
+		return assembleService.saveToBaseSource(filename, code,projectName);
+	}
 }
