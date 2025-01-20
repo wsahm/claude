@@ -421,6 +421,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
 		String code = fileName.substring(fileName.indexOf("_"));
+		if (type.equals(BucketEnums.BUSINESS_COMPONENT_BUCKET.toString())) {
+			code = fileName;
+		}
 		File tempFile = Paths.get(tmpPath, code).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
 		// 组装数据,并且将解压的数据入库
