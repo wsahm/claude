@@ -4,15 +4,21 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.codec.Base64;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
 import com.sunsheen.mom.base.source.pojo.entity.ComponentGroup;
+import com.sunsheen.mom.base.source.pojo.entity.HotCount;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
+import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.ServiceFontComponentService;
+import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
@@ -21,11 +27,15 @@ import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.utils.FileUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -34,6 +44,11 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
     private final ResourceRepository resourceRepository;
 
     private final ComponentGroupRepository componentGroupRepository;
+
+
+    private final ApplicationContext applicationContext;
+
+    private final HotCountRepository hotCountRepository;
 
     private final StorageStrategy storageStrategy;
 
@@ -44,7 +59,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        componentTreeVo.setChildren(findChildren("-1", resourceRepository.findAllByResourceType_code(ResourceTypeEnums.ServiceFont.name())));
+        componentTreeVo.setChildren(findChildren("-1", resourceRepository.findAllByResourceType_code(BucketEnums.SERVICE_FONT_BUCKET.toString())));
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
         return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
@@ -52,7 +67,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
 
     @Override
     public Restful findAll() {
-        List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.ServiceFont.name()).stream().filter(r -> !"serviceFont_base_component".equals(r.getTypeComponent())).toList();
+        List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(BucketEnums.SERVICE_FONT_BUCKET.toString());
         return Restful.builder().data(getComponentVos(resources)).build();
     }
     private List<PageComponentVo> getComponentVos(List<Resource> resources) {
@@ -60,37 +75,90 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         for (Resource resource : resources) {
             PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
             pageComponentVo.setResourceType(resource.getResourceType().getCode());
-            if (!"serviceFont_base_component".equals(resource.getTypeComponent())) {
-                String icon = resource.getIcon();
-                String fileName = resource.getFileName();
-                File file = storageStrategy.getFile(BucketEnums.ICON.toString(), icon);
-                if (file.exists()) {
-                    byte[] fileBytes = FileUtil.readBytes(file);
-                    pageComponentVo.setIcon(Base64.encode(fileBytes));
-                    File pageComponentFile = storageStrategy.getFile(BucketEnums.SERVICE_FONT_BUCKET.toString(), resource.getCode(), resource.getVersion(), fileName);
-                    if (pageComponentFile.exists()) {
-                        PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
-                        PageComponentsTreeMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
-                        pageComponentVo.setProjectName(pageComponentsTreeMetadata.getProjectName());
-                        pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
-                    }
-                }
-            }
             pageComponentVos.add(pageComponentVo);
         }
         return pageComponentVos;
     }
     @Override
     public Restful<List<PageComponentVo>> findAll(ComponentLimitDto limitDto) {
-        return null;
+        int page = Math.max(limitDto.getPage() - 1, 0);
+        int limit = limitDto.getLimit();
+        String pid = limitDto.getId();
+        String vagueName = limitDto.getName();
+        List<Resource> leaf;
+        if (StrUtil.isNotEmpty(pid)) {
+            leaf = findLeaf(pid);
+            if (StrUtil.isNotEmpty(vagueName)) {
+                leaf = leaf.stream().filter(r -> r.getName().contains(vagueName)).toList();
+            }
+        } else if (StrUtil.isNotEmpty(vagueName)) {
+            leaf = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + vagueName + '%', BucketEnums.SERVICE_FONT_BUCKET.toString());
+        } else {
+            leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(BucketEnums.SERVICE_FONT_BUCKET.toString());
+        }
+        int count = leaf.size();
+        List<PageComponentVo> pageComponentVos = getComponentVos(leaf);
+        pageComponentVos = pageComponentVos.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
+        return Restful.<List<PageComponentVo>>builder().count(leaf.size()).data(pageComponentVos).build();
     }
 
+    @Override
+    public Restful<DownloadVo> download(String id) {
+        Optional<Resource> serviceFont = resourceRepository.findById(id);
+        if (serviceFont.isEmpty()) {return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("下载失败").msg("该构件不存在!").build();}
+        Resource Font = serviceFont.get();
+        String bucket = BucketEnums.SERVICE_FONT_BUCKET.toString();
+        if (StrUtil.isEmpty(bucket) || !applicationContext.containsBean("download" + bucket)) {
+            return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("打包失败").msg("[" + Font.getName() + "]此数据不支持下载").build();
+        }
+        DownloadStrategy downloadStrategy = applicationContext.getBean("download" + bucket, DownloadStrategy.class);
+        DownloadVo downloadVo = downloadStrategy.download(id);
+        addHotCount(Font);
+        return Restful.<DownloadVo>builder().msg("下载成功").data(downloadVo).build();
+    }
+
+    @Override
+    public Restful<?> delete(String id) {
+        Optional<Resource> resource = resourceRepository.findById(id);
+        if (resource.isEmpty()) {return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();}
+        Resource Resource = resource.get();
+        storageStrategy.removeFile(BucketEnums.SERVICE_FONT_BUCKET.toString(), Resource.getFileName());
+        resourceRepository.deleteById(id);
+        return Restful.ok("删除成功");
+    }
+
+    private void addHotCount(Resource resource) {
+        HotCount hotCount = hotCountRepository.findByName(resource.getName());
+        if (null == hotCount) {
+            hotCount = new HotCount();
+            hotCount.setId(StrUtil.getPrimaryKey());
+            hotCount.setType(resource.getBucket());
+            hotCount.setCreator("default");
+            hotCount.setName(resource.getName());
+            hotCount.setCount(1);
+        } else {
+            hotCount.setCount(hotCount.getCount() + 1);
+        }
+        hotCountRepository.save(hotCount);
+    }
+    private List<Resource> findLeaf(String pid) {
+        List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, BucketEnums.SERVICE_FONT_BUCKET.toString());
+        if (children.isEmpty()) {
+            return resourceRepository.findByComponentParentId(pid);
+        } else {
+            List<Resource> result = new ArrayList<>();
+            for (ComponentGroup c : children) {
+                result.addAll(findLeaf(c.getId()));
+            }
+            return result;
+        }
+    }
     private List<ComponentTreeVo> findChildren(String pid, List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources) {
         List<ComponentTreeVo> result = new ArrayList<>();
         List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "ServiceFont");
         if (children.isEmpty()) {
-            List<com.sunsheen.mom.base.source.pojo.entity.Resource> pageComponent = resources.stream().filter(r -> r.getComponentParentId() != null && r.getComponentParentId().equals(pid)).toList();
-            for (Resource r : pageComponent) {
+//            List<com.sunsheen.mom.base.source.pojo.entity.Resource> pageComponent = resources.stream().filter(r -> r.getComponentParentId() != null && r.getComponentParentId().equals(pid)).toList();
+            for (Resource r : resources) {
                 ComponentTreeVo componentTreeVo = new ComponentTreeVo();
                 componentTreeVo.setId(r.getId());
                 componentTreeVo.setName(r.getName());

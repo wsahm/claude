@@ -224,7 +224,10 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin());
 			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
 				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin());
-			} else {
+			} else if (BucketEnums.SERVICE_FONT_BUCKET.toString().equals(resourceCode)) {
+				storageServiceFontComponent(resourceReview.getName(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin(),resourceReview.getCreator(),resourceReview.getType());
+			}
+			else {
 				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user, resourceReview.getOrigin());
 			}
 			String approver = user.getId();
@@ -246,6 +249,25 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			return Restful.builder().msg("审核失败！").build();
 		}
 
+	}
+
+	private void storageServiceFontComponent(String name, String resourceCode, String fileName, String origin, String creator, ResourceType type) {
+		Resource resource = new Resource();
+		resource.setOrigin(origin);
+		resource.setBucket(resourceCode);
+		resource.setEnabled("Y");
+		resource.setFileName(fileName);
+		resource.setVersion("1.00");
+		resource.setCreator("Default");
+		resource.setId(StrUtil.getPrimaryKey());
+		resource.setCode(StrUtil.getPrimaryKey().substring(8));
+		resource.setName(name);
+		resource.setCreateTime(System.currentTimeMillis());
+		resource.setUpdateTime(System.currentTimeMillis());
+		resource.setCreator(creator);
+		resource.setResourceType(type);
+		resource.setEnabled("Y");
+		resourceRepository.save(resource);
 	}
 
 	private void storageBusinessFlowComponent(String bucket, String type, String fileName, String origin) {
@@ -420,11 +442,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private void storage(String bucket, String type, String fileName, Account user, String origin) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
-		String code="";
-		System.out.println(type);
-		if (type.equals(BucketEnums.SERVICE_FONT_BUCKET.toString())) {
-			code = fileName;
-		}else {code = fileName.substring(fileName.indexOf("_"));}
+		String code=fileName.substring(fileName.indexOf("_"));
 		File tempFile = Paths.get(tmpPath, code).toFile();
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
 		// 组装数据,并且将解压的数据入库
