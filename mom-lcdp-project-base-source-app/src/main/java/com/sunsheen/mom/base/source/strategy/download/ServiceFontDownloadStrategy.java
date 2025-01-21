@@ -51,10 +51,18 @@ public class ServiceFontDownloadStrategy implements DownloadStrategy {
             FileUtil.writeFromStream(FileUtil.getInputStream(file1), filePath);
         }
 
-        File file = Paths.get(baseSourceProperties.getTmpPath(), resource.getCode() + ".json").toFile();
+        File file = Paths.get(baseSourceProperties.getTmpPath(), resource.getCode(), resource.getFileName()).toFile();
+        String fileName = file.getName();
+        String newFileName = fileName + ".json";
+
+        // 使用新的文件名构造一个新的文件对象
+        File newFile = new File(file.getParent(), newFileName);
+
+        // 重命名文件，添加后缀
+        file.renameTo(newFile);
         DownloadVo downloadVo = new DownloadVo();
-        downloadVo.setFileName(file.getName());
-        downloadVo.setFile(file);
+        downloadVo.setFileName(newFile.getName());
+        downloadVo.setFile(newFile);
         FileClearTask.path.push(baseSourceProperties.getTmpPath());
         return downloadVo;
     }

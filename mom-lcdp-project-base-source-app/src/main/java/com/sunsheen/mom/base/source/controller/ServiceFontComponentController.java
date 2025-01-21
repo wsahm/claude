@@ -52,6 +52,7 @@ public class ServiceFontComponentController {
             return ResponseEntity.status(500).body(fileRestful.getMsg());
         }
         DownloadVo downloadVo = fileRestful.getData();
+        System.out.println(downloadVo.getFile());
         // 创建文件资源
         Resource resource = new FileSystemResource(downloadVo.getFile());
         // 设置响应头
@@ -67,7 +68,11 @@ public class ServiceFontComponentController {
     }
     @Operation(summary = "删除业务构件")
     @DeleteMapping("/delete")
-    public Restful<?> deleteComponent(@RequestParam("id") String id) {
-        return serviceFontComponentService.delete(id);
+    public Restful<?> deleteComponent(@RequestParam("ids") List<String> ids) {
+        Restful<?> restful = null;
+        for (String id : ids) {
+            restful = serviceFontComponentService.delete(id);
+        }
+        return restful;
     }
 }
