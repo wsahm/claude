@@ -37,7 +37,7 @@ public class PackageJsonStrategyImpl implements OutputCodeStrategy {
         // 增加
         devDendencies.put("webpack", "^4.46.0");
         // 手动修改版本号
-        dependencies.put("hearken-basic-components", "^0.2.169");
+        dependencies.put("hearken-basic-components", "^0.2.190");
         dependencies.put("react", "^18.2.0");
         dependencies.put("react-dom", "^18.2.0");
         dependencies.put("webpack", "^4.46.0");
