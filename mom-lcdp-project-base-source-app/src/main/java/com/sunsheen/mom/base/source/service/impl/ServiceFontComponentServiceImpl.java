@@ -14,6 +14,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
 import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -125,6 +126,26 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         storageStrategy.removeFile(BucketEnums.SERVICE_FONT_BUCKET.toString(), Resource.getFileName());
         resourceRepository.deleteById(id);
         return Restful.ok("删除成功");
+    }
+
+    @Override
+    public Restful<?> update(ResourceVo resource) {
+        Optional<Resource> byId = resourceRepository.findById(resource.getId());
+        if (byId.isEmpty()) {return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();}
+        Resource b = byId.get();
+        if (StrUtil.isNotBlank(resource.getName())) {b.setName(resource.getName());}
+        if (StrUtil.isNotBlank(resource.getDescription())) {b.setDescription(resource.getDescription());}
+        resourceRepository.save(b);
+        return Restful.ok("更新成功");
+    }
+
+    @Override
+    public Restful<ResourceVo> find(String id) {
+        Optional<Resource> byId = resourceRepository.findById(id);
+        if (byId.isEmpty()) {return Restful.error("该构件不存在", null);}
+        Resource resource = byId.get();
+        ResourceVo resourceVo= BeanUtil.copyProperties(resource, ResourceVo.class);
+        return Restful.<ResourceVo>builder().data(resourceVo).msg("获取成功").build();
     }
 
     private void addHotCount(Resource resource) {

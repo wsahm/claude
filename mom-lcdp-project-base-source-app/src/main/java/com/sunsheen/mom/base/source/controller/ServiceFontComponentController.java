@@ -1,8 +1,10 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ServiceFontComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "资源管理")
 @RestController
@@ -52,7 +55,6 @@ public class ServiceFontComponentController {
             return ResponseEntity.status(500).body(fileRestful.getMsg());
         }
         DownloadVo downloadVo = fileRestful.getData();
-        System.out.println(downloadVo.getFile());
         // 创建文件资源
         Resource resource = new FileSystemResource(downloadVo.getFile());
         // 设置响应头
@@ -68,11 +70,23 @@ public class ServiceFontComponentController {
     }
     @Operation(summary = "删除业务构件")
     @DeleteMapping("/delete")
-    public Restful<?> deleteComponent(@RequestParam("ids") List<String> ids) {
+    public Restful<?> deleteComponent(@RequestBody Map<String, List<String>> request) {
         Restful<?> restful = null;
-        for (String id : ids) {
+        for (String id : request.get("ids")) {
             restful = serviceFontComponentService.delete(id);
         }
         return restful;
+    }
+    @Operation(summary = "更新业务构件")
+    @PutMapping("/edit")
+    public Restful<?> updateComponent(ResourceVo resourceVo) {
+        System.out.println(resourceVo);
+        return serviceFontComponentService.update(resourceVo);
+    }
+
+    @Operation(summary = "根据id查询业务构件")
+    @GetMapping("/find-detail/{id}")
+    public Restful<ResourceVo> findById(@PathVariable("id") String id) {
+        return serviceFontComponentService.find(id);
     }
 }
