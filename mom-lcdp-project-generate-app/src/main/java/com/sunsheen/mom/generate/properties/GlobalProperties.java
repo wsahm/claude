@@ -33,6 +33,8 @@ public class GlobalProperties {
 
     private ProjectProperties project;
 
+    private WebProperties web;
+    
     private Example example;
 
     private FileServerProperties fileServer;
@@ -69,6 +71,11 @@ public class GlobalProperties {
          * 项目回收站
          */
         private String recycleBin;
+    }
+    
+    @Data
+    public static class WebProperties {
+        private String hearkenBasicComponents;
     }
 
     @Data

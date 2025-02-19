@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 
 import com.sunsheen.mom.generate.constants.WebConstants;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.properties.GlobalProperties.WebProperties;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.common.utils.FileUtil;
 
@@ -22,6 +24,11 @@ import cn.hutool.json.JSONUtil;
  */
 @Service(WebConstants.PACKAGE_JSON)
 public class PackageJsonStrategyImpl implements OutputCodeStrategy {
+	private final WebProperties webProperties;
+	
+	public PackageJsonStrategyImpl(GlobalProperties globalProperties) {
+		this.webProperties = globalProperties.getWeb();
+	}
 
     @Override
     public void recompile(String projectName, File file, MultiValueMap<String, String> pagePathMap) {
@@ -37,7 +44,7 @@ public class PackageJsonStrategyImpl implements OutputCodeStrategy {
         // 增加
         devDendencies.put("webpack", "^4.46.0");
         // 手动修改版本号
-        dependencies.put("hearken-basic-components", "^0.2.190");
+        dependencies.put("hearken-basic-components", webProperties.getHearkenBasicComponents());
         dependencies.put("react", "^18.2.0");
         dependencies.put("react-dom", "^18.2.0");
         dependencies.put("webpack", "^4.46.0");

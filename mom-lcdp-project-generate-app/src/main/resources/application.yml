@@ -42,6 +42,8 @@ mom:
   project:
     root-path: ${mom.base-path}/mom_project_workspace
     recycle-bin: ${mom.base-path}/recycle_bin
+  web:
+    hearken-basic-components: ^0.2.191
   file-server:
     mac-path: ${mom.base-path}/mom_project_workspace/mom_file
     linux-path: ${mom.base-path}/file_workspace/mom_file
