@@ -4,6 +4,8 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.codec.Base64;
 import com.alibaba.fastjson2.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
@@ -45,7 +47,6 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
     private final ResourceRepository resourceRepository;
 
     private final ComponentGroupRepository componentGroupRepository;
-
 
     private final ApplicationContext applicationContext;
 
@@ -146,6 +147,25 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         Resource resource = byId.get();
         ResourceVo resourceVo= BeanUtil.copyProperties(resource, ResourceVo.class);
         return Restful.<ResourceVo>builder().data(resourceVo).msg("获取成功").build();
+    }
+
+    @Override
+    public String findTree() throws JsonProcessingException {
+        List<Resource> resources=resourceRepository.findByBucket(BucketEnums.SERVICE_FONT_BUCKET.toString());
+        List<String> jsonList = new ArrayList<>();
+        ObjectMapper objectMapper = new ObjectMapper();
+        for (Resource resource : resources) {
+            if (resource.getServiceTree() != null && !resource.getServiceTree().isEmpty()) {
+                try {
+                    String json = objectMapper.writeValueAsString(new Object[]{resource.getServiceTree()});
+                    jsonList.add(json);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        String finalJsonArray = objectMapper.writeValueAsString(jsonList);
+        return finalJsonArray;
     }
 
     private void addHotCount(Resource resource) {

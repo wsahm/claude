@@ -1,20 +1,16 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 import org.dom4j.Document;
@@ -132,7 +128,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			return criteriaBuilder.and(list.toArray(new Predicate[list.size()]));
 		};
 		Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(direction, order));
-		Page<ResourceReview> resourceReviews = resourceReviewRepository.findAll(specification, pageable);
+		Page<ResourceReview> resourceReviews  = resourceReviewRepository.findAll(specification, pageable);
 		List<ResourceReview> result = resourceReviews.getContent();
 		List<ResourceReviewVo> resourceReviewVos = result.stream().map(resourceReview -> {
 			String creator = resourceReview.getCreator();
@@ -210,7 +206,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	@Transactional
 	@Override
-	public Restful approve(String id, String state, Account user) {
+	public Restful approve(String id, String state, Account user) throws IOException {
 		ResourceReview resourceReview = resourceReviewRepository.findById(id).get();
 		if (!ResourceReview.STATE_APPLY.equals(resourceReview.getState())) {
 			return Restful.builder().msg("该模块已被审核过！").build();
@@ -225,7 +221,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
 				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin());
 			} else if (BucketEnums.SERVICE_FONT_BUCKET.toString().equals(resourceCode)) {
-				storageServiceFontComponent(resourceReview.getName(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin(),resourceReview.getCreator(),resourceReview.getType());
+				File file=storageStrategy.getFile(BucketEnums.TEMP_BUCKET.toString(), BucketEnums.SERVICE_FONT_BUCKET.toString(), resourceReview.getFileName());
+				storageServiceFontComponent(file,resourceReview.getName(), resourceCode, resourceReview.getFileName(), resourceReview.getOrigin(),resourceReview.getCreator(),resourceReview.getType());
 			}
 			else {
 				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user, resourceReview.getOrigin());
@@ -251,8 +248,26 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	}
 
-	private void storageServiceFontComponent(String name, String resourceCode, String fileName, String origin, String creator, ResourceType type) {
+	private void storageServiceFontComponent(File file,String name, String resourceCode, String fileName, String origin, String creator, ResourceType type) throws IOException {
 		Resource resource = new Resource();
+		String jsonContent = convertFileToJarAndExtractJson(file);
+		if (!jsonContent.isEmpty()){
+//			Map<String, String> result = JSON.parseObject(jsonContent, Map.class);
+//			System.out.println(result);
+//			String repositoryUrl = "maven.hearker.com";
+//			String deployCommand = String.format(
+//					"cmd /c mvn deploy:deploy-file -Dfile=%s -DgroupId=%s -DartifactId=%s -Dversion=%s -Dpackaging=jar -DrepositoryId=repo-id -Durl=%s",
+//					"C:"+file.getPath(), result.get("groupId"),  result.get("artifactId"), result.get("version"), repositoryUrl
+//			);
+//			System.out.println(deployCommand);
+//			try {
+//				Runtime r = Runtime.getRuntime();
+//				r.exec(deployCommand);
+//			} catch (IOException e) {
+//				e.printStackTrace();
+//			}
+			resource.setServiceTree(jsonContent);
+		}
 		resource.setOrigin(origin);
 		resource.setBucket(resourceCode);
 		resource.setEnabled("Y");
@@ -268,6 +283,54 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		resource.setResourceType(type);
 		resource.setEnabled("Y");
 		resourceRepository.save(resource);
+	}
+	public static void runCommand(String command, String workingDir) throws IOException, InterruptedException {
+		// 创建 ProcessBuilder 实例
+		ProcessBuilder builder = new ProcessBuilder(command.split(" "));
+		builder.directory(new File(workingDir));  // 设置工作目录
+		builder.inheritIO();  // 继承父进程的输入输出流
+
+		Process process = builder.start();  // 启动进程
+		int exitCode = process.waitFor();  // 等待命令执行完成
+
+		if (exitCode == 0) {
+			System.out.println("Command executed successfully");
+		} else {
+			System.out.println("Command execution failed");
+		}
+	}
+	public static String convertFileToJarAndExtractJson(File file) throws IOException {
+		// 将文件后缀更改为.jar
+		File jarFile = renameFileExtensionToJar(file);
+
+		// 从Jar包中查找并读取JSON文件
+		try (JarFile jar = new JarFile(jarFile)) {
+			Enumeration<JarEntry> entries = jar.entries();
+
+			while (entries.hasMoreElements()) {
+				JarEntry entry = entries.nextElement();
+				if (entry.getName().toLowerCase().endsWith(".json")) { // 查找JSON文件
+					try (InputStream is = jar.getInputStream(entry)) {
+						return new String(is.readAllBytes(), StandardCharsets.UTF_8); // 转换为字符串
+					}
+				}
+			}
+			return "";
+		}
+	}
+
+	private static File renameFileExtensionToJar(File originalFile) throws IOException {
+		String originalPath = originalFile.getAbsolutePath();
+		int lastDotIndex = originalPath.lastIndexOf('.');
+		String newPath = (lastDotIndex == -1)
+				? originalPath + ".jar"
+				: originalPath.substring(0, lastDotIndex) + ".jar";
+
+		File newFile = new File(newPath);
+		if (!originalFile.renameTo(newFile)) {
+			throw new IOException("Failed to rename file to JAR: " + originalPath);
+		}
+		return newFile;
 	}
 
 	private void storageBusinessFlowComponent(String bucket, String type, String fileName, String origin) {

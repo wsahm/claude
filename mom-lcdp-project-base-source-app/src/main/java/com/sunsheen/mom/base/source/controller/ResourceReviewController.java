@@ -48,7 +48,7 @@ public class ResourceReviewController {
 
 	@Operation(summary = "审批")
 	@PostMapping("approve/{id}")
-	public Restful approve(@PathVariable("id") String id, @RequestParam("state") String state) {
+	public Restful approve(@PathVariable("id") String id, @RequestParam("state") String state) throws IOException {
 		Account user = TokenUtil.getTokenUser();
 		return resourceReviewService.approve(id, state, user);
 	}

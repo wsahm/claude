@@ -1,7 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
-import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
@@ -42,6 +42,11 @@ public class ServiceFontComponentController {
         return serviceFontComponentService.findAll();
     }
 
+    @Operation(summary = "查询树服务装配构件")
+    @GetMapping("findTree")
+    public String findTree() throws JsonProcessingException {
+        return serviceFontComponentService.findTree();
+    }
     @Operation(summary = "分页查询服务装配构件")
     @GetMapping("find-page")
     public Restful<List<PageComponentVo>> findPage(ComponentLimitDto limitDto) {
@@ -68,7 +73,7 @@ public class ServiceFontComponentController {
         }
         return ResponseEntity.status(500).body("内部错误,下载失败");
     }
-    @Operation(summary = "删除业务构件")
+    @Operation(summary = "删除服务装配构件")
     @DeleteMapping("/delete")
     public Restful<?> deleteComponent(@RequestBody Map<String, List<String>> request) {
         Restful<?> restful = null;
@@ -77,14 +82,13 @@ public class ServiceFontComponentController {
         }
         return restful;
     }
-    @Operation(summary = "更新业务构件")
+    @Operation(summary = "更新服务装配构件")
     @PutMapping("/edit")
     public Restful<?> updateComponent(ResourceVo resourceVo) {
-        System.out.println(resourceVo);
         return serviceFontComponentService.update(resourceVo);
     }
 
-    @Operation(summary = "根据id查询业务构件")
+    @Operation(summary = "根据id查询服务装配构件")
     @GetMapping("/find-detail/{id}")
     public Restful<ResourceVo> findById(@PathVariable("id") String id) {
         return serviceFontComponentService.find(id);

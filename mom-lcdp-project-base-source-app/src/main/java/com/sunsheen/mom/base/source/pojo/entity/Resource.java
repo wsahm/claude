@@ -86,6 +86,9 @@ public class Resource {
 	@Column(name = "origin", length = 16)
 	private String origin = ResourceOriginEnums.WEB.getValue();
 
+	@Comment("服务装配树")
+	@Column(name = "service_tree")
+	private String ServiceTree;
 	//此字段不会加入数据库,此字段算是临时使用
 	//表示父级的物质编码
 	@Transient

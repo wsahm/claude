@@ -6,13 +6,15 @@ import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.common.pojo.Restful;
 
+import java.io.IOException;
+
 public interface ResourceReviewService {
 
 	Restful find(ResourceReviewLimitDto resourceReviewLimitDto);
 
 	Restful upload(ResourceUploadDto resourceUploadDto, Account user);
 
-	Restful approve(String id, String state, Account user);
+	Restful approve(String id, String state, Account user) throws IOException;
 
 	Restful<DownloadVo> zipHpk(String id);
 
