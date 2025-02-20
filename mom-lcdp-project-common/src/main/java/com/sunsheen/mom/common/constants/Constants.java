@@ -64,7 +64,7 @@ public class Constants {
      * 业务逻辑流物质编码的前缀
      */
     public static final String BIZ_FLOW_CODE_PREFIX_BL = "BL";
-    
+
     /**
      * 服务装配构件物质编码的前缀
      */
@@ -103,4 +103,10 @@ public class Constants {
     public static final String LOG = "log";
 
     public static final String LOGS = "logs";
+
+    public static final String IAM_PUBLIC_KEY_URL = "/das-iam/system/public-key";
+
+    public static final String IAM_LOGIN_URL = "/das-iam/sso/login";
+    
+    public static final String IAM_NO_SECRET_LOGIN_URL = "/das-iam/sso/no-secret-login";
 }

@@ -39,7 +39,7 @@ import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
-import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;

@@ -24,7 +24,15 @@ public class ProjectProperties {
 
     @Data
     public static class Iam {
+
         private String url;
+
+        /**
+         * 登录后,重定向的地址
+         */
+        private String redirect;
+
+        private String defaultPassword;
     }
 
     @Data

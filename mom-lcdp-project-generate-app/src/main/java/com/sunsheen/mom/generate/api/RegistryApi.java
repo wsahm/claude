@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.sunsheen.mom.generate.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.generate.pojo.dto.das.EntityDto;
-import com.sunsheen.mom.generate.pojo.dto.das.ResultDto;
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 
 @FeignClient(name = "das", url = "${mom.gateway.url}")
 public interface RegistryApi {

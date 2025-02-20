@@ -44,6 +44,9 @@ public class FileTest {
             }
             return false;
         });
+        files.forEach(file -> {
+
+        });
         System.out.println(files.size());
     }
 

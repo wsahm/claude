@@ -1,25 +1,19 @@
-package com.sunsheen.mom.generate.pojo.dto.das;
+package com.sunsheen.mom.common.pojo.dto.das;
 
-
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
-/**
- * 返回的数据结构
- *
- * @author xiaohui
- */
 @Data
-public class EntityDto implements java.io.Serializable {
-    private static final long serialVersionUID = 4329048184249741909L;
+@NoArgsConstructor
+@AllArgsConstructor
+public class DasResponse<T> {
 
     /**
      * 类型
      */
     private String type;
 
-    /**
-     * 1-正常;0-发生异常。
-     */
     private Boolean status;
 
     /**
@@ -40,6 +34,7 @@ public class EntityDto implements java.io.Serializable {
     /**
      * 返回的业务数据。
      */
-    private Object data;
+    private T data;
+
 
 }

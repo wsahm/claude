@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.dto.das;
+package com.sunsheen.mom.common.pojo.dto.das;
 
 import java.util.List;
 import java.util.Objects;
