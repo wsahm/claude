@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "mom.vcs.gogs")
 public class GogsProperties {
-    private static final String END = "/";
 
     private String url;
 
@@ -28,5 +27,7 @@ public class GogsProperties {
     private String password;
 
     private String token;
+    
+    private String orgName;
 
 }

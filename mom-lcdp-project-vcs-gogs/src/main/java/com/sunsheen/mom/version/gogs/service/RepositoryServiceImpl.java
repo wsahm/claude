@@ -29,98 +29,105 @@ import java.util.List;
 @Service
 public class RepositoryServiceImpl implements RepositoryService {
 
-    private final static String DIR_DOT_GIT_VALUE = ".git";
+	private final static String DIR_DOT_GIT_VALUE = ".git";
 
-    private final GogsApi gogsApi;
+	private final GogsApi gogsApi;
 
-    private final GogsProperties gogsProperties;
+	private final GogsProperties gogsProperties;
 
-    public RepositoryServiceImpl(GogsApi gogsApi, GogsProperties gogsProperties) {
-        this.gogsApi = gogsApi;
-        this.gogsProperties = gogsProperties;
-    }
+	private final String token;
 
-    @Override
-    public Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo) {
-        String token = gogsProperties.getToken();
-        ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
-        return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
-    }
+	public RepositoryServiceImpl(GogsApi gogsApi, GogsProperties gogsProperties) {
+		this.gogsApi = gogsApi;
+		this.gogsProperties = gogsProperties;
+		this.token = gogsProperties.getToken();
+	}
 
-    @Override
-    public Restful<List<ReposDto>> getAllRepos() {
-        String token = gogsProperties.getToken();
-        List<ReposDto> repos = gogsApi.getAllRepos(token);
-        return Restful.<List<ReposDto>>builder().data(repos).build();
-    }
+	@Override
+	public Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo) {
+		ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
+		return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
+	}
 
-    @Override
-    public Restful<Boolean> isReposExist(String repoName) {
-        String token = gogsProperties.getToken();
-        String userName = gogsProperties.getUsername();
-        List<ReposDto> repos = gogsApi.getAllRepos(token);
-        boolean flag = false;
-        for (ReposDto repo : repos) {
-            if (repo.getOwner().getUsername().equals(userName) && repo.getName().equals(repoName)) {
-                flag = true;
-                break;
-            }
-        }
-        return Restful.<Boolean>builder().data(flag).build();
-    }
+	@Override
+	public Restful createOrgRepos(GogsCreateReposPo gogsCreateReposPo) {
+		String orgName = gogsProperties.getOrgName();
+		ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, orgName, JSON.toJSONString(gogsCreateReposPo));
+		return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
+	}
 
-    @Override
-    public Restful delRepos(String repoName) {
-        String token = gogsProperties.getToken();
-        String userName = gogsProperties.getUsername();
-        gogsApi.delRepos(token, userName, repoName);
-        return Restful.builder().build();
-    }
+	@Override
+	public Restful<List<ReposDto>> getAllRepos() {
+		List<ReposDto> repos = gogsApi.getAllRepos(token);
+		return Restful.<List<ReposDto>>builder().data(repos).build();
+	}
 
-    @Override
-    public Restful<GogsCreateHooksDto> createHooks(String repoName, GogsCreateHooksPo gogsCreateHooksPo) {
-        String token = gogsProperties.getToken();
-        String userName = gogsProperties.getUsername();
-        ResponseEntity<GogsCreateHooksDto> httpResponse = gogsApi.createHooks(token, userName, repoName, JSON.toJSONString(gogsCreateHooksPo));
-        return Restful.<GogsCreateHooksDto>builder().data(httpResponse.getBody()).build();
-    }
+	@Override
+	public Restful<Boolean> isReposExist(String repoName) {
+		String userName = gogsProperties.getUsername();
+		List<ReposDto> repos = gogsApi.getAllRepos(token);
+		boolean flag = false;
+		for (ReposDto repo : repos) {
+			if (repo.getOwner().getUsername().equals(userName) && repo.getName().equals(repoName)) {
+				flag = true;
+				break;
+			}
+		}
+		return Restful.<Boolean>builder().data(flag).build();
+	}
 
-    @Override
-    public Restful initGitDir(Path projectPath) {
-        File gitDir = Paths.get(projectPath.toString(), DIR_DOT_GIT_VALUE).toFile();
-        if (gitDir.exists()) {
-            FileUtil.del(gitDir);
-        }
-        File projectFile = projectPath.toFile();
-        try {
-            Git.init().setDirectory(projectFile).call();
-        } catch (GitAPIException e) {
-            e.printStackTrace();
-            return Restful.builder().code(Restful.CODE_ERROR).build();
-        }
-        return Restful.builder().build();
-    }
+	@Override
+	public Restful delRepos(String repoName) {
+		String userName = gogsProperties.getUsername();
+		gogsApi.delRepos(token, userName, repoName);
+		return Restful.builder().build();
+	}
 
-    @Override
-    public Restful relRemoteRepo(Path projectPath, String cloneUrl) {
-        try {
-            String username = gogsProperties.getUsername();
-            String password = gogsProperties.getPassword();
-            Repository repository = new FileRepositoryBuilder().readEnvironment().setGitDir(Paths.get(projectPath.toString(), DIR_DOT_GIT_VALUE).toFile()).findGitDir().build();
-            StoredConfig config = repository.getConfig();
-            config.setString("credential", null, "helper", "store");
-            config.setString("remote", "origin", "url", cloneUrl);
-            config.setString("remote", "origin", "fetch", "+refs/heads/*:refs/remotes/origin/*");
-            config.setString("branch", "master", "remote", "remote");
-            config.setString("branch", "master", "merge", "refs/heads/master");
-            config.setString("user", null, "name", username);
-            config.setString("user", null, "user", username);
-            config.setString("user", null, "password", password);
-            config.setString("user", null, "email", cloneUrl);
-            config.save();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        return null;
-    }
+	@Override
+	public Restful<GogsCreateHooksDto> createHooks(String repoName, GogsCreateHooksPo gogsCreateHooksPo) {
+		String userName = gogsProperties.getUsername();
+		ResponseEntity<GogsCreateHooksDto> httpResponse = gogsApi.createHooks(token, userName, repoName,
+				JSON.toJSONString(gogsCreateHooksPo));
+		return Restful.<GogsCreateHooksDto>builder().data(httpResponse.getBody()).build();
+	}
+
+	@Override
+	public Restful initGitDir(Path projectPath) {
+		File gitDir = Paths.get(projectPath.toString(), DIR_DOT_GIT_VALUE).toFile();
+		if (gitDir.exists()) {
+			FileUtil.del(gitDir);
+		}
+		File projectFile = projectPath.toFile();
+		try {
+			Git.init().setDirectory(projectFile).call();
+		} catch (GitAPIException e) {
+			e.printStackTrace();
+			return Restful.builder().code(Restful.CODE_ERROR).build();
+		}
+		return Restful.builder().build();
+	}
+
+	@Override
+	public Restful relRemoteRepo(Path projectPath, String cloneUrl) {
+		try {
+			String username = gogsProperties.getUsername();
+			String password = gogsProperties.getPassword();
+			Repository repository = new FileRepositoryBuilder().readEnvironment()
+					.setGitDir(Paths.get(projectPath.toString(), DIR_DOT_GIT_VALUE).toFile()).findGitDir().build();
+			StoredConfig config = repository.getConfig();
+			config.setString("credential", null, "helper", "store");
+			config.setString("remote", "origin", "url", cloneUrl);
+			config.setString("remote", "origin", "fetch", "+refs/heads/*:refs/remotes/origin/*");
+			config.setString("branch", "master", "remote", "remote");
+			config.setString("branch", "master", "merge", "refs/heads/master");
+			config.setString("user", null, "name", username);
+			config.setString("user", null, "user", username);
+			config.setString("user", null, "password", password);
+			config.setString("user", null, "email", cloneUrl);
+			config.save();
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+		return null;
+	}
 }

@@ -5,10 +5,6 @@ package com.sunsheen.mom.generate.test;
 
 import org.junit.jupiter.api.Test;
 
-import com.sunsheen.mom.common.utils.CmdUtil;
-
-import cn.hutool.system.SystemUtil;
-
 /**
  * @author zhengfan
  * @date 2023年11月8日

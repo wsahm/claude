@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.sunsheen.mom.generate.api.BaseSourceApi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -24,22 +23,23 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.CmdUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.common.utils.CmdUtil;
 import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.constants.WebConstants;
 import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
@@ -527,13 +527,19 @@ public class ProjectServiceImpl implements ProjectService {
 		String[] commands = { SystemUtil.getOsInfo().isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator",
 				"-i", file.getName(), "-o", dstPath, "-s", "icejs" };
 		// 执行命令
-		String consoleResult = CmdUtil.cmdByFolder(commands, file.getParent());
-		if (CharSequenceUtil.isNotEmpty(consoleResult)) {
-			logger.error(consoleResult);
-			return Restful.<String>builder().code(Restful.CODE_ERROR).data("出码错误：" + consoleResult).build();
+		try {
+			String consoleResult = CmdUtil.cmdByFolder(commands, file.getParent());
+			if (CharSequenceUtil.isNotEmpty(consoleResult)) {
+				logger.error(consoleResult);
+				return Restful.<String>builder().code(Restful.CODE_ERROR).data("出码错误：" + consoleResult).build();
+			}
+		} catch (Exception e) {
+			logger.error("执行出码命令报错", e);
+			return Restful.<String>builder().code(Restful.CODE_ERROR).data("执行出码命令报错：" + e.getMessage()).build();
+		} finally {
+			// 删除临时文件
+			FileUtil.del(file);
 		}
-		// 删除临时文件
-		FileUtil.del(file);
 
 		return Restful.<String>builder().data(dstPath).build();
 	}
