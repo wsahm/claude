@@ -1,6 +1,19 @@
 package com.sunsheen.mom.version.gogs.service;
 
-import cn.hutool.core.io.FileUtil;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.lib.StoredConfig;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
@@ -10,20 +23,10 @@ import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.api.GogsApi;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import lombok.extern.slf4j.Slf4j;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.lib.Repository;
-import org.eclipse.jgit.lib.StoredConfig;
-import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.List;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -45,13 +48,11 @@ public class RepositoryServiceImpl implements RepositoryService {
 
 	@Override
 	public Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo) {
-		ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
-		return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
-	}
-
-	@Override
-	public Restful createOrgRepos(GogsCreateReposPo gogsCreateReposPo) {
 		String orgName = gogsProperties.getOrgName();
+		if (StrUtil.isEmpty(orgName)) {
+			ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
+			return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
+		}
 		ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, orgName, JSON.toJSONString(gogsCreateReposPo));
 		return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
 	}

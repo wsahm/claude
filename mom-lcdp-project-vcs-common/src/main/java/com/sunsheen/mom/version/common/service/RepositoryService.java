@@ -17,10 +17,6 @@ public interface RepositoryService {
 	 */
 	Restful createRepos(GogsCreateReposPo gogsCreateReposPo);
 
-	default Restful createOrgRepos(GogsCreateReposPo gogsCreateReposPo) {
-		return null;
-	}
-
 	/**
 	 * 获取所有仓库
 	 *
