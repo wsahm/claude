@@ -23,6 +23,8 @@ public class GogsCreateReposPo {
      * 仓库的描述
      */
     private String description;
+    
+    private String orgName;
 
     /**
      * 仓库是否为私有

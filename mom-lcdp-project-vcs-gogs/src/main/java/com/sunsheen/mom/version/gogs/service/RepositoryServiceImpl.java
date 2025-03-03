@@ -48,7 +48,7 @@ public class RepositoryServiceImpl implements RepositoryService {
 
 	@Override
 	public Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo) {
-		String orgName = gogsProperties.getOrgName();
+		String orgName = StrUtil.blankToDefault(gogsCreateReposPo.getOrgName(), gogsProperties.getOrgName());
 		if (StrUtil.isEmpty(orgName)) {
 			ResponseEntity<ReposDto> repos = gogsApi.createRepos(token, JSON.toJSONString(gogsCreateReposPo));
 			return Restful.<ReposDto>builder().msg("创建成功").data(repos.getBody()).build();
