@@ -1,5 +1,6 @@
 package com.sunsheen.mom.version.gogs.api;
 
+import com.sunsheen.mom.version.gogs.config.GogsApiConfig;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -9,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@FeignClient(name = "gogs", url = "${mom.vcs.gogs.url}")
+@FeignClient(name = "gogs", url = "${mom.vcs.gogs.url}", configuration = GogsApiConfig.class)
 public interface GogsApi {
 
 	@PostMapping(value = "/api/v1/user/repos", consumes = MediaType.APPLICATION_JSON_VALUE)

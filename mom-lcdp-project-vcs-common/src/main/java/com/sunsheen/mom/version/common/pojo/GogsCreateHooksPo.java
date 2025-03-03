@@ -20,7 +20,7 @@ public class GogsCreateHooksPo {
     /**
      * 钩子类型(gogs)
      */
-    @JsonProperty("private")
+//    @JsonProperty("private")
     private String type;
 
     /**

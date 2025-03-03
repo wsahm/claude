@@ -32,6 +32,13 @@ public interface RepositoryService {
 	Restful<Boolean> isReposExist(String repoName);
 
 	/**
+	 * 判断加入的群组中是否存在该仓库
+	 * @param repoName 仓库名
+	 * @param orgName 群组名
+	 */
+	Restful<Boolean> isReposExistInOrg(String repoName, String orgName);
+
+	/**
 	 * 删除仓库
 	 *
 	 * @param repoName
@@ -45,6 +52,15 @@ public interface RepositoryService {
 	 * @return
 	 */
 	Restful createHooks(String repoName, GogsCreateHooksPo gogsCreateHooksPo);
+
+	/**
+	 * 创建指定群组或者用户下的仓库钩子，前提是加入了该仓库
+	 * @param repoName 仓库名
+	 * @param orgName 群组名
+	 * @param gogsCreateHooksPo 钩子参数
+	 * @return
+	 */
+	Restful createOrgHooks(String repoName, String orgName, GogsCreateHooksPo gogsCreateHooksPo);
 
 	/**
 	 * 初始化本地项目

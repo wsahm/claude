@@ -66,10 +66,21 @@ public class RepositoryServiceImpl implements RepositoryService {
 	@Override
 	public Restful<Boolean> isReposExist(String repoName) {
 		String userName = gogsProperties.getUsername();
+		return isReposExistInOrg(repoName, userName);
+	}
+
+	@Override
+	public Restful<Boolean> isReposExistInOrg(String repoName, String orgName) {
+		// 如果没有org，默认配置的用户
+		if (StrUtil.isEmpty(orgName)) {
+			orgName = gogsProperties.getUsername();
+		}
+		// 获取该token可以访问到的全部仓库
 		List<ReposDto> repos = gogsApi.getAllRepos(token);
 		boolean flag = false;
+		// 寻找是否有对应的仓库
 		for (ReposDto repo : repos) {
-			if (repo.getOwner().getUsername().equals(userName) && repo.getName().equals(repoName)) {
+			if (repo.getOwner().getUsername().equals(orgName) && repo.getName().equals(repoName)) {
 				flag = true;
 				break;
 			}
@@ -87,7 +98,17 @@ public class RepositoryServiceImpl implements RepositoryService {
 	@Override
 	public Restful<GogsCreateHooksDto> createHooks(String repoName, GogsCreateHooksPo gogsCreateHooksPo) {
 		String userName = gogsProperties.getUsername();
-		ResponseEntity<GogsCreateHooksDto> httpResponse = gogsApi.createHooks(token, userName, repoName,
+		return createOrgHooks(repoName, userName, gogsCreateHooksPo);
+	}
+
+	@Override
+	public Restful createOrgHooks(String repoName, String orgName, GogsCreateHooksPo gogsCreateHooksPo) {
+		// 如果没有orgName，则默认为用户名
+		if (StrUtil.isEmpty(orgName)) {
+			orgName = gogsProperties.getUsername();
+		}
+		// 创建Hooks
+		ResponseEntity<GogsCreateHooksDto> httpResponse = gogsApi.createHooks(token, orgName, repoName,
 				JSON.toJSONString(gogsCreateHooksPo));
 		return Restful.<GogsCreateHooksDto>builder().data(httpResponse.getBody()).build();
 	}
