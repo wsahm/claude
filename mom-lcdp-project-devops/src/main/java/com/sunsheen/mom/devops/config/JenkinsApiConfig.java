@@ -14,7 +14,7 @@ import feign.Request;
 import feign.Response;
 import feign.auth.BasicAuthRequestInterceptor;
 
-@Configuration
+//@Configuration
 public class JenkinsApiConfig {
 
 
