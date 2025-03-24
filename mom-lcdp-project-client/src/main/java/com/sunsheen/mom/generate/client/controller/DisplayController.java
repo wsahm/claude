@@ -41,6 +41,7 @@ public class DisplayController {
         logger.info("jtoken截取后获取用户:" + stBase64UserDto.getUserId());
         String iamToken = userService.loginIam(stBase64UserDto.getUserId());
         String redirectUrl = displayService.getRedirectUrl();
+        logger.info("redirect:" + redirectUrl + "?token=" + iamToken);
         //http登录,去iam拿登录后的咱们系统的token
         return "redirect:" + redirectUrl + "?token=" + iamToken;
     }
@@ -59,6 +60,7 @@ public class DisplayController {
         String iamToken = userService.noSecretLogin(stBase64UserDto.getUserId());
         //http登录,去iam拿登录后的咱们系统的token
         String redirectUrl = displayService.getRedirectUrl();
+        logger.info("redirect:" + redirectUrl + "?token=" + iamToken);
         //http登录,去iam拿登录后的咱们系统的token
         return "redirect:" + redirectUrl + "?token=" + iamToken;
     }

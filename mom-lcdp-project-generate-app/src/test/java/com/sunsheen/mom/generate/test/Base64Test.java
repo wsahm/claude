@@ -5,6 +5,8 @@ import cn.hutool.json.JSONUtil;
 import lombok.Data;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+
 public class Base64Test {
 
 
@@ -16,7 +18,10 @@ public class Base64Test {
 
     @Test
     public void getBase64SubUserId() {
-        String jtoken = "{\"alg\":\"HS512\"}{\"appId\":\"protal\",\"generateTime\":1742287919597,\"exp\":1743151919,\"userId\":\"28401322\"}1111111";
+        String jwt = "eyJhBCciOiJIUzUxMiJ9.eyJhcHBJZCI6InBvcnFhbCIsImdlbmVyYXRlVGltZSI6MTcOMjMCMjkzMTk4NywiZXhwIjoxNzQzMjA20TMxLCJ1c2VySWQiOiTxODUWMjk4NCJ9.AdekViI5syxrHIoD_1RJT47j2XWxFWZKPgD5xObY4WY8Xrp2_bwMFPs5is_bGF_VOqal5yAYTOEKrw4bQ2IKjg";
+        String jtoken = Base64.decodeStr(jwt, StandardCharsets.UTF_8);
+        System.out.println(jtoken);
+        jtoken = "{\"alg\":\"HS512\"}{\"appId\":\"protal\",\"generateTime\":1742287919597,\"exp\":1743151919,\"userId\":\"28401322\"}1111111";
         jtoken = jtoken.substring(jtoken.indexOf("}") + 1);
         jtoken = jtoken.substring(0, jtoken.indexOf("}") + 1);
         System.out.println(jtoken);
