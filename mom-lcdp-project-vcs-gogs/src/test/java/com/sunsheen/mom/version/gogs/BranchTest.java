@@ -13,11 +13,9 @@ import org.eclipse.jgit.api.errors.CannotDeleteCurrentBranchException;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.api.errors.NotMergedException;
 import org.eclipse.jgit.lib.Ref;
-import org.eclipse.jgit.transport.RefSpec;
-import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.junit.jupiter.api.Test;
 
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
+import com.sunsheen.mom.common.utils.GitUtil;
 
 /**
  * @author zhengfan

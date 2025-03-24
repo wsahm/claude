@@ -20,11 +20,11 @@ import org.eclipse.jgit.transport.PushResult;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.utils.GitUtil;
 import com.sunsheen.mom.version.common.constants.CodeConstants;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
 import cn.hutool.core.io.FileUtil;

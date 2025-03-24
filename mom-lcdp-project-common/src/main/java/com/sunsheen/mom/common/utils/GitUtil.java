@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.version.gogs.utils;
+package com.sunsheen.mom.common.utils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -15,9 +15,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-import org.eclipse.jgit.api.*;
+import org.eclipse.jgit.api.ArchiveCommand;
+import org.eclipse.jgit.api.DiffCommand;
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.ListBranchCommand;
 import org.eclipse.jgit.api.ListBranchCommand.ListMode;
+import org.eclipse.jgit.api.MergeCommand;
+import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.api.PullCommand;
+import org.eclipse.jgit.api.PullResult;
+import org.eclipse.jgit.api.PushCommand;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
+import org.eclipse.jgit.api.Status;
+import org.eclipse.jgit.api.TagCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.archive.ZipFormat;
 import org.eclipse.jgit.diff.DiffEntry;

@@ -3,17 +3,12 @@
  */
 package com.sunsheen.mom.generate.test;
 
-import static org.assertj.core.api.Assertions.catchException;
-
 import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.PushResult;
 import org.junit.jupiter.api.Test;
 
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
-import com.sunsheen.mom.version.gogs.utils.MiscUtils;
+import com.sunsheen.mom.common.utils.GitUtil;
 
 /**
  * @author zhengfan

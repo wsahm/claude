@@ -15,10 +15,10 @@ import org.eclipse.jgit.transport.PushResult;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.utils.GitUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import com.sunsheen.mom.version.gogs.utils.GitUtil;
 import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 
 import lombok.extern.slf4j.Slf4j;
