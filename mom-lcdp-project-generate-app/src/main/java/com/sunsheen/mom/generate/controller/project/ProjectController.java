@@ -112,4 +112,10 @@ public class ProjectController {
     public Restful web(@PathVariable("projectName") String projectName, @PathVariable("mode") String mode) {
         return projectService.web(projectName, mode);
     }
+    
+    @Operation(summary = "扫描工程信息，注册到IAM中")
+    @PostMapping("/init")
+    public Restful<?> initNavagation(@RequestParam("projectName") String projectName) {
+    	return projectService.initNavigation(projectName);
+    }
 }

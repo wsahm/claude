@@ -79,6 +79,9 @@ public class IamUtil {
 		iamApi.addPermissions(iamUri, permissionsDto);
 		// 绑定
 		String token = TokenUtil.getToken();
+		if (StrUtil.isEmpty(token)) {
+			return;
+		}
 		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
 		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
 		RolePermissionDto rolePermissionDto = new RolePermissionDto();
@@ -133,8 +136,17 @@ public class IamUtil {
 	public static void addIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName,
 			String sceneCode, String pageCode, String pageName) {
 		URI iamUri = getIamUri(globalProperties, projectName);
-		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
 		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
+		addIamPermission(globalProperties, iamApi, iamTypeDto, projectName, sceneCode, pageCode, pageName);
+	}
+
+	public static void addIamPermission(GlobalProperties globalProperties, IamApi iamApi, IamTypeDto iamTypeDto,
+			String projectName, String sceneCode, String pageCode, String pageName) {
+		URI iamUri = getIamUri(globalProperties, projectName);
+		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
+		if (iamTypeDto == null) {
+			iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
+		}
 		PermissionsDto permissionsDto = new PermissionsDto();
 		String permissionId = StrUtil.getPrimaryKey();
 		permissionsDto.setId(permissionId);
@@ -144,9 +156,11 @@ public class IamUtil {
 		permissionsDto.setName(pageName);
 		permissionsDto.setHref(pageCode);
 		iamApi.addPermissions(iamUri, permissionsDto);
-
 		// 绑定
 		String token = TokenUtil.getToken();
+		if (StrUtil.isEmpty(token)) {
+			return;
+		}
 		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
 		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
 		RolePermissionDto rolePermissionDto = new RolePermissionDto();
@@ -156,7 +170,6 @@ public class IamUtil {
 			rolePermissionDto.setRoleId(roleId);
 			iamApi.addRolePermission(iamUri, rolePermissionDto);
 		}
-
 	}
 
 	private static URI getIamUri(GlobalProperties globalProperties, String projectName) {

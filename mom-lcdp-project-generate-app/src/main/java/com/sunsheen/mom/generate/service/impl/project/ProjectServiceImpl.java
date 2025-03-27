@@ -59,6 +59,7 @@ import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
+import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PageUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -247,6 +248,79 @@ public class ProjectServiceImpl implements ProjectService {
 		addSrc(projectName);
 		addPm(projectName);
 		return Restful.builder().msg("工程出码成功").build();
+	}
+	
+	@Override
+	public Restful<?> initNavigation(String projectName) {
+		File projectFile = Paths.get(rootPath, projectName).toFile();
+		if (!projectFile.exists()) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
+		}
+		File dotProjectFile = Paths
+				.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
+				.toFile();
+		String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
+		ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents,
+				ProjectBaseSourceMetadata.class);
+		String iamUrl = ObjectUtil.defaultIfBlank(originProjectBaseSourceMetadata.getIamUrl(),
+				globalProperties.getIam().getUrl());
+		syncIam(originProjectBaseSourceMetadata, iamUrl);
+
+		return Restful.builder().build();
+	}
+
+	/**
+	 * @param projectName
+	 * @param iamUrl
+	 */
+	private void syncIam(ProjectBaseSourceMetadata projectBaseSourceMetadata, String iamUrl) {
+		String projectName = projectBaseSourceMetadata.getProjectName();
+		URI iamUri = URI.create(iamUrl);
+		// 删除原有数据
+		DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(iamUri, projectName).getBody();
+		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+			iamApi.delTypeByCode(iamUri, projectName);
+		}
+		// 添加IAM权限类型
+		addIamType(projectBaseSourceMetadata, iamUri);
+		// 扫描本地数据
+		addIamPermission(projectBaseSourceMetadata, iamUri);
+
+	}
+
+	/**
+	 * @param projectBaseSourceMetadata
+	 * @param iamUri
+	 */
+	private void addIamPermission(ProjectBaseSourceMetadata projectBaseSourceMetadata, URI iamUri) {
+		String projectName = projectBaseSourceMetadata.getProjectName();
+		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+        Map<String, OmlMetadata.Reference> ref = oml.getReference();
+		for (String key : ref.keySet()) {
+            OmlMetadata.Reference omlRef = ref.get(key);
+            String code = omlRef.getCode();
+            String name = omlRef.getName();
+            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+                IamUtil.addIamPermissionGroup(globalProperties, iamApi, projectName, code, name);
+                IamUtil.addIamPermission(globalProperties, iamApi, projectName, code);
+            } 
+        }
+		
+	}
+
+	
+	/**
+	 * @param projectName
+	 * @param iamUri
+	 */
+	private void addIamType(ProjectBaseSourceMetadata projectBaseSourceMetadata, URI iamUri) {
+		String projectName = projectBaseSourceMetadata.getProjectName();
+		String projectAsName = projectBaseSourceMetadata.getProjectAsName();
+		IamTypeDto iamTypeDto = new IamTypeDto();
+		iamTypeDto.setCode(projectName);
+		iamTypeDto.setName(projectAsName);
+		iamTypeDto.setType("1");
+		iamApi.addType(iamUri, iamTypeDto);
 	}
 
 	/**

@@ -95,4 +95,6 @@ public interface ProjectService {
      * 获取设置工程前端信息，需要的数据
      */
     Restful web(String projectName, String mode);
+    
+	Restful<?> initNavigation(String projectName);
 }
