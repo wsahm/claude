@@ -280,16 +280,16 @@ public class ProjectServiceImpl implements ProjectService {
 	private void syncIam(String projectName, String oldIamUrl, String newIamUrl) {
 		URI oldlUri = URI.create(oldIamUrl);
 		URI newUri = URI.create(newIamUrl);
-
+		// 先获取旧数据，避免旧数据不可访问，删除了新数据
+		IamTypeDto oldIamTypeDto = iamApi.findTypeByCode(oldlUri, projectName).getBody().getData();
+		List<PermissionsDto> permissionsDtos = iamApi.findPermissionByType(oldlUri, oldIamTypeDto.getId()).getBody()
+				.getData();
+		
 		// 先判断新的iam中是否有这个权限类型,有的话就删除
 		DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(newUri, projectName).getBody();
 		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
 			iamApi.delTypeByCode(newUri, projectName);
 		}
-
-		IamTypeDto oldIamTypeDto = iamApi.findTypeByCode(oldlUri, projectName).getBody().getData();
-		List<PermissionsDto> permissionsDtos = iamApi.findPermissionByType(oldlUri, oldIamTypeDto.getId()).getBody()
-				.getData();
 		// 拿到最新的权限类型
 		IamTypeDto newIamType = iamApi.addType(newUri, oldIamTypeDto).getBody().getData();
 		// 将全选数据加入到新的数据库中
