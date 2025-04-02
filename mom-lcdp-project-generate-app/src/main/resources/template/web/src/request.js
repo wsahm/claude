@@ -12,7 +12,7 @@ axios.interceptors.request.use(
 		if (config.headers['allow'] === "allow") {
 			return config;
 		}
-		console.log("来了")
+		//console.log("来了")
 		let data = parseJwt();
 		let refreshData = parseRefreshJwt();
 		if (data == {} || refreshData == {}) {
@@ -55,7 +55,7 @@ axios.interceptors.response.use(
 	},
 	(error) => {
 		console.log(error)
-		if (error && error?.response?.status === 400 || error?.response?.status === 401) {
+		if (error && error?.response?.status === 401) {
 			// 验证token失败，返回登录
 			window.location.href = "./#/login";
 		}
@@ -79,7 +79,7 @@ $.ajaxSetup({
 	//--------------------------
 	complete: function(XMLHttpRequest, textStatus) {
 		let status = XMLHttpRequest.status;
-		if (status === 400 || status === 401) {
+		if (status === 401) {
 			clearJwt();
 			// 验证token失败，返回登录
 			window.location.href = "./#/login";
@@ -92,7 +92,7 @@ $.ajaxSetup({
 	},
 	statusCode: {
 		400: function(data) {
-			window.location.href = "./#/login";
+			//window.location.href = "./#/login";
 		},
 		401: function(data) {
 			window.location.href = "./#/login";
