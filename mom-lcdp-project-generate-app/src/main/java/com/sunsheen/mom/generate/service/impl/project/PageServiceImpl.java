@@ -1,27 +1,33 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.CharsetUtil;
+import java.io.File;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -32,245 +38,250 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.TransformUtil;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.net.URI;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.CharsetUtil;
 
 @Service
 public class PageServiceImpl implements PageService {
 
-    private final IamApi iamApi;
+	private final IamApi iamApi;
 
-    private final CompileStrategy<PageMetadata> compileStrategy;
+	private final CompileStrategy<PageMetadata> compileStrategy;
 
-    private final MaterialCodeStrategy pageCodeStrategy;
+	private final MaterialCodeStrategy pageCodeStrategy;
 
-    private final MaterialCodeStrategy pageFlowCodeStrategy;
+	private final MaterialCodeStrategy pageFlowCodeStrategy;
 
-    private final GlobalProperties globalProperties;
+	private final GlobalProperties globalProperties;
 
-    private final String rootPath;
+	private final String rootPath;
 
-    public PageServiceImpl(String rootPath, IamApi iamApi, @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
-                           @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
-                           @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
-                           GlobalProperties globalProperties) {
-        this.rootPath = rootPath;
-        this.iamApi = iamApi;
-        this.compileStrategy = compileStrategy;
-        this.pageCodeStrategy = pageCodeStrategy;
-        this.pageFlowCodeStrategy = pageFlowCodeStrategy;
-        this.globalProperties = globalProperties;
-    }
+	public PageServiceImpl(String rootPath, IamApi iamApi,
+			@Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
+			@Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
+			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
+			GlobalProperties globalProperties) {
+		this.rootPath = rootPath;
+		this.iamApi = iamApi;
+		this.compileStrategy = compileStrategy;
+		this.pageCodeStrategy = pageCodeStrategy;
+		this.pageFlowCodeStrategy = pageFlowCodeStrategy;
+		this.globalProperties = globalProperties;
+	}
 
-    @Override
-    public Restful get(String projectName, String code) {
-        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-        String sceneUnitCode = metadata.getReference().get(code).getBelong();
-        String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
-        if (!file.exists()) {
-            return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
-        }
-        String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
-        //页面逻辑流内容转换到页面上
-        List<PageComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
-        List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
-        TransformUtil.transformPageFlowJsMethod(file.getParent(), sourceTree, pageCompMetadata);
-        PageDto.PageContentDto page = BeanUtil.copyProperties(pageMetadata.getSource(), PageDto.PageContentDto.class);
-        page.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-        return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();
-    }
+	@Override
+	public Restful get(String projectName, String code) {
+		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String sceneUnitCode = metadata.getReference().get(code).getBelong();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+				code + Constants.SUFFIX_PAGE_INFO).toFile();
+		if (!file.exists()) {
+			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
+		}
 
-    @Override
-    public Restful getSystem(String projectName, String code) {
-        PageMetadata pageMetadata = FileUtil.readJsonToBean(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
-        return Restful.builder().data(pageMetadata).msg("页面[" + code + "]获取成功").build();
-    }
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
+//        String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+//        PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
+//        //页面逻辑流内容转换到页面上
+//        List<PageComponentsTreeMetadata> sourceTree = pageMetadata.getSource().getComponentsTree();
+//        List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
+//        TransformUtil.transformPageFlowJsMethod(file.getParent(), sourceTree, pageCompMetadata);
+		PageMetadata.Source page = pageMetadata.getSource();
+		page.setOriginal(
+				Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
+		return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();
+	}
 
-    @Override
-    public Restful create(AddDto addDto) {
-        String projectName = addDto.getProjectName();
-        String code = addDto.getCode();
-        String name = addDto.getName();
-        String sceneUnitCode = addDto.getParentCode();
-        // 创建场景文件夹和文件
-        OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, sceneUnitCode);
-        String sceneCode = ref.getBelong();
-        File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO);
-        // 将场景信息文件写入到.page.info文件内
-        BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
-        long dateTime = DateUtil.current();
-        meta.setVersion("1.0");
-        meta.setCreateTime(dateTime);
-        meta.setUpdateTime(dateTime);
-        PageMetadata.Reference reference = new PageMetadata.Reference();
-        reference.setBelong(addDto.getParentCode());
-        PageMetadata pageMetadata = new PageMetadata();
-        pageMetadata.setMeta(meta);
-        pageMetadata.setReference(reference);
-        pageMetadata.setSource(new PageMetadata.Source());
-        pageMetadata.getSource().setOriginal(OriginalEnums.create.name());
-        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
-        // 写入.oml文件
-        OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
-        //通知其他的应用
-        notificationService(projectName, sceneCode, code, name);
-        return Restful.builder().msg("页面新建[" + name + "]成功").build();
-    }
+	@Override
+	public Restful getSystem(String projectName, String code) {
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(
+				Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
+		return Restful.builder().data(pageMetadata).msg("页面[" + code + "]获取成功").build();
+	}
 
-    private void notificationService(String projectName, String sceneCode, String code, String name) {
-        // 将页面信息地址添加到IAM里面
-        addIamPermission(projectName, sceneCode, code, name);
-        // 添加页面与场景关联关系
+	@Override
+	public Restful create(AddDto addDto) {
+		String projectName = addDto.getProjectName();
+		String code = addDto.getCode();
+		String name = addDto.getName();
+		String sceneUnitCode = addDto.getParentCode();
+		// 创建场景文件夹和文件
+		OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, sceneUnitCode);
+		String sceneCode = ref.getBelong();
+		File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode,
+				code + Constants.SUFFIX_PAGE_INFO);
+		// 将场景信息文件写入到.page.info文件内
+		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
+		long dateTime = DateUtil.current();
+		meta.setVersion("1.0");
+		meta.setCreateTime(dateTime);
+		meta.setUpdateTime(dateTime);
+		PageMetadata.Reference reference = new PageMetadata.Reference();
+		reference.setBelong(addDto.getParentCode());
+		PageMetadata pageMetadata = new PageMetadata();
+		pageMetadata.setMeta(meta);
+		pageMetadata.setReference(reference);
+		pageMetadata.setSource(new PageMetadata.Source());
+		pageMetadata.getSource().setOriginal(OriginalEnums.create.name());
+		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+		// 写入.oml文件
+		OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+		// 通知其他的应用
+		notificationService(projectName, sceneCode, code, name);
+		return Restful.builder().msg("页面新建[" + name + "]成功").build();
+	}
+
+	private void notificationService(String projectName, String sceneCode, String code, String name) {
+		// 将页面信息地址添加到IAM里面
+		addIamPermission(projectName, sceneCode, code, name);
+		// 添加页面与场景关联关系
 //        addIamPermissionPermissionGroup(projectName, code);
-    }
+	}
 
-    @Override
-    public Restful save(PageDto pageSaveDto) {
-        String projectName = pageSaveDto.getProjectName();
-        String code = pageSaveDto.getCode();
-        PageDto.PageContentDto pageContentDto = pageSaveDto.getPageDto();
-        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-        String sceneUnitCode = metadata.getReference().get(code).getBelong();
-        String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
-        String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-        PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
-        PageMetadata.Source source = BeanUtil.copyProperties(pageContentDto, PageMetadata.Source.class);
-        // 存储源数据
-        pageMetadata.setSource(source);
-        // 存储页面构件信息
-        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
-        List<PageCompMetadata> pageCompMetadata = pm.getComponent();
-        pageMetadata.setComponent(pageCompMetadata);
-        // 将关系映射文件写入写入oml文件
-        Set<String> pageFlow = new HashSet<>();
-        Set<String> service = new HashSet<>();
-        for (PageCompMetadata pcm : pageCompMetadata) {
-            pageFlow.addAll(Optional.ofNullable(pcm.getReference().getPageFlow()).orElse(new ArrayList<>()));
-            service.addAll(Optional.ofNullable(pcm.getReference().getService()).orElse(new ArrayList<>()));
-        }
-        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, pageFlow, service);
-        // 写入文件
-        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("页面[" + code + "]保存成功").build();
-    }
+	@Override
+	public Restful save(PageDto pageSaveDto) {
+		String projectName = pageSaveDto.getProjectName();
+		String code = pageSaveDto.getCode();
+		PageMetadata.Source pageContentDto = pageSaveDto.getPageDto();
+		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String sceneUnitCode = metadata.getReference().get(code).getBelong();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+				code + Constants.SUFFIX_PAGE_INFO).toFile();
+		if (!file.exists()) {
+			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
+		}
 
-    @Override
-    public Restful copy(PageDto pageDto) {
-        String projectName = pageDto.getProjectName();
-        String code = pageDto.getCode();
-        String sourcePageUnitCode = OmlUtil.findBelong(rootPath, projectName, code);
-        String sourcePageSceneCode = OmlUtil.findBelong(rootPath, projectName, sourcePageUnitCode);
-        CopyTargetDto copyTarget = pageDto.getCopyTarget();
-        String sceneCode = copyTarget.getSceneCode();
-        String unitCode = copyTarget.getUnitCode();
-        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + Constants.SUFFIX_PAGE_INFO);
-        String targetCode = pageCodeStrategy.getCode();
-        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PAGE_INFO);
-        FileUtil.copy(sourcePage, targetPage);
-        //复制完成后,修改元数据
-        PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
-        pageMetadata.getMeta().setCode(targetCode);
-        pageMetadata.getMeta().setName(pageMetadata.getMeta().getName() + "_副本");
-        //修改父级引用关系
-        pageMetadata.getReference().setBelong(unitCode);
-        //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
-        if (!sourcePageUnitCode.equals(unitCode) || !sourcePageSceneCode.equals(sceneCode)) {
-            //复制页面关联的页面逻辑流
-            List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
-            for (PageCompMetadata pcm : pageCompMetadata) {
-                List<String> pageFlows = pcm.getReference().getPageFlow();
-                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
-                pcm.getReference().setPageFlow(newPageFlows);
-            }
-        }
-        //写入文件
-        FileUtil.writeString(pageMetadata, targetPage);
-        //写入oml文件
-        OmlUtil.add(rootPath, projectName, targetCode, pageMetadata.getMeta().getName(), unitCode);
-        return Restful.builder().msg("页面复制成功").build();
-    }
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
+		pageMetadata.setSource(pageContentDto);
+		// 写入文件
+		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+//        // 存储页面构件信息
+//        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
+//        List<PageCompMetadata> pageCompMetadata = pm.getComponent();
+//        pageMetadata.setComponent(pageCompMetadata);
+//        // 将关系映射文件写入写入oml文件
+//        Set<String> pageFlow = new HashSet<>();
+//        Set<String> service = new HashSet<>();
+//        for (PageCompMetadata pcm : pageCompMetadata) {
+//            pageFlow.addAll(Optional.ofNullable(pcm.getReference().getPageFlow()).orElse(new ArrayList<>()));
+//            service.addAll(Optional.ofNullable(pcm.getReference().getService()).orElse(new ArrayList<>()));
+//        }
+//        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, pageFlow, service);
+//        // 写入文件
+//        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+		return Restful.builder().msg("页面[" + code + "]保存成功").build();
+	}
 
-    @Override
-    public Restful saveSystem(PageDto pageSaveDto) {
-        String projectName = pageSaveDto.getProjectName();
-        String code = pageSaveDto.getCode();
-        PageDto.PageContentDto pageDto = pageSaveDto.getPageDto();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code).toFile();
-        PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
-        PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
-        // 存储源数据
-        pageMetadata.setSource(source);
-        // 写入文件
-        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
-        return Restful.builder().msg("页面[" + code + "]保存成功").build();
-    }
+	@Override
+	public Restful copy(PageDto pageDto) {
+//        String projectName = pageDto.getProjectName();
+//        String code = pageDto.getCode();
+//        String sourcePageUnitCode = OmlUtil.findBelong(rootPath, projectName, code);
+//        String sourcePageSceneCode = OmlUtil.findBelong(rootPath, projectName, sourcePageUnitCode);
+//        CopyTargetDto copyTarget = pageDto.getCopyTarget();
+//        String sceneCode = copyTarget.getSceneCode();
+//        String unitCode = copyTarget.getUnitCode();
+//        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + Constants.SUFFIX_PAGE_INFO);
+//        String targetCode = pageCodeStrategy.getCode();
+//        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PAGE_INFO);
+//        FileUtil.copy(sourcePage, targetPage);
+//        //复制完成后,修改元数据
+//        PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
+//        pageMetadata.getMeta().setCode(targetCode);
+//        pageMetadata.getMeta().setName(pageMetadata.getMeta().getName() + "_副本");
+//        //修改父级引用关系
+//        pageMetadata.getReference().setBelong(unitCode);
+//        //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
+//        if (!sourcePageUnitCode.equals(unitCode) || !sourcePageSceneCode.equals(sceneCode)) {
+//            //复制页面关联的页面逻辑流
+//            List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
+//            for (PageCompMetadata pcm : pageCompMetadata) {
+//                List<String> pageFlows = pcm.getReference().getPageFlow();
+//                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
+//                pcm.getReference().setPageFlow(newPageFlows);
+//            }
+//        }
+//        //写入文件
+//        FileUtil.writeString(pageMetadata, targetPage);
+//        //写入oml文件
+//        OmlUtil.add(rootPath, projectName, targetCode, pageMetadata.getMeta().getName(), unitCode);
+		return Restful.builder().msg("页面复制成功").build();
+	}
 
-    @Override
-    public Restful delete(String projectName, String code) {
-        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-        String sceneUnitCode = metadata.getReference().get(code).getBelong();
-        String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
-        // 删文件
-        FileUtil.del(file);
-        // 删除.oml文件内容
-        OmlUtil.delete(rootPath, projectName, code);
-        // 删除iam权限
-        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+	@Override
+	public Restful saveSystem(PageDto pageSaveDto) {
+		String projectName = pageSaveDto.getProjectName();
+		String code = pageSaveDto.getCode();
+//        PageDto.PageContentDto pageDto = pageSaveDto.getPageDto();
+//        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code).toFile();
+//        PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
+//        PageMetadata.Source source = BeanUtil.copyProperties(pageDto, PageMetadata.Source.class);
+//        // 存储源数据
+//        pageMetadata.setSource(source);
+//        // 写入文件
+//        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+		return Restful.builder().msg("页面[" + code + "]保存成功").build();
+	}
 
-        return Restful.builder().msg("页面[" + code + "]删除成功").build();
-    }
+	@Override
+	public Restful delete(String projectName, String code) {
+		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String sceneUnitCode = metadata.getReference().get(code).getBelong();
+		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
+				code + Constants.SUFFIX_PAGE_INFO).toFile();
+		// 删文件
+		FileUtil.del(file);
+		// 删除.oml文件内容
+		OmlUtil.delete(rootPath, projectName, code);
+		// 删除iam权限
+		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
 
-    @Override
-    public Restful rename(String projectName, String code, String name) {
-        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-        String sceneUnitCode = metadata.getReference().get(code).getBelong();
-        String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO);
-        //更改名字
-        ProjectUtil.rename(rootPath, projectName, code, path, name);
-        //修改父级:场景单元内的flow数据
-        ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
-        return Restful.builder().msg("页面重命名成功[" + code + "]").build();
-    }
+		return Restful.builder().msg("页面[" + code + "]删除成功").build();
+	}
 
-    private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
-        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
-        IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
-        PermissionsDto permissionsDto = new PermissionsDto();
-        String permissionId = StrUtil.getPrimaryKey();
-        permissionsDto.setId(permissionId);
-        permissionsDto.setParent(parent);
-        permissionsDto.setType(iamTypeDto);
-        permissionsDto.setCode(pageCode);
-        permissionsDto.setName(pageName);
-        permissionsDto.setHref(pageCode);
-        iamApi.addPermissions(iamUri, permissionsDto);
+	@Override
+	public Restful rename(String projectName, String code, String name) {
+		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String sceneUnitCode = metadata.getReference().get(code).getBelong();
+		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
+				code + Constants.SUFFIX_PAGE_INFO);
+		// 更改名字
+		ProjectUtil.rename(rootPath, projectName, code, path, name);
+		// 修改父级:场景单元内的flow数据
+		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
+		return Restful.builder().msg("页面重命名成功[" + code + "]").build();
+	}
 
-        //绑定
-        String token = TokenUtil.getToken();
-        ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
-        List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
-        RolePermissionDto rolePermissionDto = new RolePermissionDto();
-        rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
-        for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
-            String roleId = roleEntity.getId();
-            rolePermissionDto.setRoleId(roleId);
-            iamApi.addRolePermission(iamUri, rolePermissionDto);
-        }
+	private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
+		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
+		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
+		PermissionsDto permissionsDto = new PermissionsDto();
+		String permissionId = StrUtil.getPrimaryKey();
+		permissionsDto.setId(permissionId);
+		permissionsDto.setParent(parent);
+		permissionsDto.setType(iamTypeDto);
+		permissionsDto.setCode(pageCode);
+		permissionsDto.setName(pageName);
+		permissionsDto.setHref(pageCode);
+		iamApi.addPermissions(iamUri, permissionsDto);
 
-    }
+		// 绑定
+		String token = TokenUtil.getToken();
+		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
+		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+		RolePermissionDto rolePermissionDto = new RolePermissionDto();
+		rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
+		for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+			String roleId = roleEntity.getId();
+			rolePermissionDto.setRoleId(roleId);
+			iamApi.addRolePermission(iamUri, rolePermissionDto);
+		}
+
+	}
 
 }

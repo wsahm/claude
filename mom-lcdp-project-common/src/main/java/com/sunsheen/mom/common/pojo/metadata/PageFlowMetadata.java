@@ -3,8 +3,8 @@ package com.sunsheen.mom.common.pojo.metadata;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
 
 import lombok.Data;
 
@@ -13,33 +13,69 @@ import lombok.Data;
  */
 
 @Data
-public class PageFlowMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.Reference, PageFlowMetadata.Source> {
+public class PageFlowMetadata
+		extends BaseMetadata<PageFlowMetadata.Meta, BaseMetadata.Reference, PageFlowMetadata.Source> {
 
-    public List<PageFlowCompMetadata> component;
+	@Data
+	public static class Meta extends BaseMetadata.Meta {
 
-    @Data
-    public static class Source extends BaseMetadata.Source {
-        /**
-         * 来源
-         */
-        private String original;
+	}
 
-        private String methodName;
+	@Data
+	public static class Source extends BaseMetadata.Source {
+		/**
+		 * 来源
+		 */
+		private String original;
+		/**
+		 * 节点
+		 */
+		private List<Node> nodes;
+		/**
+		 * 线
+		 */
+		private List<Line> edges;
+	}
 
-        private Map<String, Object> graphData;
+	@Data
+	public static class Node {
+		private String id;
+		private String type;
+		private Map<String, Object> dimensions;
+		private Map<String, Object> computedPosition;
+		private Map<String, Object> handleBounds;
 
-        private Map<String, Object> globalData;
+		private boolean selectable;
 
-        private Map<String, Object> flowArgumentsData;
+		private boolean selected;
+		private boolean dragging;
+		private boolean resizing;
+		private boolean initialized;
+		@JsonProperty("isParent")
+		private boolean isParent;
+		private Map<String, Object> position;
+		private Map<String, Object> data;
+		private Map<String, Object> events;
+	}
 
-        private Map<String, Object> nodesDescription;
+	@Data
+	public static class Line {
+		private String id;
+		private String type;
+		private String source;
+		private String target;
+		private String sourceHandle;
+		private String targetHandle;
+		private boolean selectable;
+		private String label;
+		private Map<String, Object> data;
+		private Map<String, Object> events;
+		private Map<String, Object> sourceNode;
+		private Map<String, Object> targetNode;
+		private Float sourceX;
+		private Float sourceY;
+		private Float targetX;
+		private Float targetY;
 
-        private Map<String, Object> returnJSON;
-
-        private Map<String, Object> judgeIndex;
-
-        private JsMethodMetadata jsMethod;
-
-        private List<String> pageFlows;
-    }
+	}
 }

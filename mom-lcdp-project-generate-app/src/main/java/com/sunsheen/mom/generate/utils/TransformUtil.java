@@ -1,25 +1,9 @@
 package com.sunsheen.mom.generate.utils;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.CharsetUtil;
-import com.alibaba.fastjson2.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.pojo.metadata.JsMethodMetadata;
-import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import cn.hutool.core.bean.BeanUtil;
 
 public class TransformUtil {
 
@@ -49,38 +33,38 @@ public class TransformUtil {
     /**
      * 转换页面逻辑流的数据
      */
-    public static void transformPageFlowJsMethod(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<PageCompMetadata> pageCompMetadata) {
-
-        for (PageCompMetadata comp : pageCompMetadata) {
-            PageCompMetadata.Reference pcr = comp.getReference();
-            List<String> flow = Optional.ofNullable(pcr.getPageFlow()).orElse(new ArrayList<>());
-            transformPageFlow(parentPath, sourceTree, flow);
-        }
-    }
-
-    private static void transformPageFlow(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<String> flow) {
-        for (String s : flow) {
-            if (StrUtil.isEmpty(s)) {
-                continue;
-            }
-            String key = s.replace(".", "_");
-            File flowFile = Paths.get(parentPath, s + Constants.SUFFIX_PFLO_INFO).toFile();
-            for (PageComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
-                Map<String, JsMethodMetadata> jsMethodMetadataMaps = componentsTreeMetadata.getMethods();
-                if (!flowFile.exists()) {
-                    jsMethodMetadataMaps.remove(key);
-                    continue;
-                }
-                String flowText = FileUtil.readString(flowFile, CharsetUtil.CHARSET_UTF_8);
-                PageFlowMetadata pageFlowMetadata = JSON.parseObject(flowText, PageFlowMetadata.class);
-                JsMethodMetadata jsMethodMetadata = Optional.ofNullable(pageFlowMetadata.getSource().getJsMethod()).orElse(new JsMethodMetadata());
-                jsMethodMetadataMaps.put(key, jsMethodMetadata);
-                List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
-                if (CollUtil.isNotEmpty(pageFlows)) {
-                    transformPageFlow(parentPath, sourceTree, pageFlows);
-                }
-            }
-        }
-    }
+//    public static void transformPageFlowJsMethod(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<PageCompMetadata> pageCompMetadata) {
+//
+//        for (PageCompMetadata comp : pageCompMetadata) {
+//            PageCompMetadata.Reference pcr = comp.getReference();
+//            List<String> flow = Optional.ofNullable(pcr.getPageFlow()).orElse(new ArrayList<>());
+//            transformPageFlow(parentPath, sourceTree, flow);
+//        }
+//    }
+//
+//    private static void transformPageFlow(String parentPath, List<PageComponentsTreeMetadata> sourceTree, List<String> flow) {
+//        for (String s : flow) {
+//            if (StrUtil.isEmpty(s)) {
+//                continue;
+//            }
+//            String key = s.replace(".", "_");
+//            File flowFile = Paths.get(parentPath, s + Constants.SUFFIX_PFLO_INFO).toFile();
+//            for (PageComponentsTreeMetadata componentsTreeMetadata : sourceTree) {
+//                Map<String, JsMethodMetadata> jsMethodMetadataMaps = componentsTreeMetadata.getMethods();
+//                if (!flowFile.exists()) {
+//                    jsMethodMetadataMaps.remove(key);
+//                    continue;
+//                }
+//                String flowText = FileUtil.readString(flowFile, CharsetUtil.CHARSET_UTF_8);
+//                PageFlowMetadata pageFlowMetadata = JSON.parseObject(flowText, PageFlowMetadata.class);
+//                JsMethodMetadata jsMethodMetadata = Optional.ofNullable(pageFlowMetadata.getSource().getJsMethod()).orElse(new JsMethodMetadata());
+//                jsMethodMetadataMaps.put(key, jsMethodMetadata);
+//                List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+//                if (CollUtil.isNotEmpty(pageFlows)) {
+//                    transformPageFlow(parentPath, sourceTree, pageFlows);
+//                }
+//            }
+//        }
+//    }
 
 }

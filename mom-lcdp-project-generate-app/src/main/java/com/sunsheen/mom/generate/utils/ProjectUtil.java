@@ -1,14 +1,27 @@
 package com.sunsheen.mom.generate.utils;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.pojo.metadata.*;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
@@ -17,12 +30,10 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 
-import java.io.File;
-import java.io.IOException;
-import java.net.URI;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 
 public class ProjectUtil {
 
@@ -43,31 +54,31 @@ public class ProjectUtil {
             return new ArrayList<>();
         }
         List<String> newFlowCode = new ArrayList<>();
-        for (String s : flow) {
-            Path sourcePageFlow = Paths.get(sourceParentPath, s + Constants.SUFFIX_PFLO_INFO);
-            String newPageFlowCode = pageFlowCodeStrategy.getCode();
-            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + Constants.SUFFIX_PFLO_INFO);
-            FileUtil.copy(sourcePageFlow, targetPageFlow);
-            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
-            //修改元数据
-            pageFlowMetadata.getMeta().setCode(newPageFlowCode);
-            pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
-            //修改引用管理
-            pageFlowMetadata.getReference().setBelong(Paths.get(targetParentPath).toFile().getName());
-            List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
-            pageFlowMetadata.getSource().setPageFlows(copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
-            //更新数据,并写入文件
-            FileUtil.writeString(pageFlowMetadata, targetPageFlow);
-            //写入关系到oml;
-            List<PageFlowCompMetadata> pageFlowCompMetadataList = pageFlowMetadata.getComponent();
-            Set<String> service = new HashSet<>();
-            for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
-                service.addAll(Optional.ofNullable(plcm.getReference().getService()).orElse(new ArrayList<>()));
-            }
-            //将逻辑流加入oml内
-            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(), OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
-            newFlowCode.add(newPageFlowCode);
-        }
+//        for (String s : flow) {
+//            Path sourcePageFlow = Paths.get(sourceParentPath, s + Constants.SUFFIX_PFLO_INFO);
+//            String newPageFlowCode = pageFlowCodeStrategy.getCode();
+//            Path targetPageFlow = Paths.get(targetParentPath, newPageFlowCode + Constants.SUFFIX_PFLO_INFO);
+//            FileUtil.copy(sourcePageFlow, targetPageFlow);
+//            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPageFlow, PageFlowMetadata.class);
+//            //修改元数据
+//            pageFlowMetadata.getMeta().setCode(newPageFlowCode);
+//            pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
+//            //修改引用管理
+//            pageFlowMetadata.getReference().setBelong(Paths.get(targetParentPath).toFile().getName());
+//            List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+//            pageFlowMetadata.getSource().setPageFlows(copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourceParentPath, targetParentPath, pageFlows));
+//            //更新数据,并写入文件
+//            FileUtil.writeString(pageFlowMetadata, targetPageFlow);
+//            //写入关系到oml;
+//            List<PageFlowCompMetadata> pageFlowCompMetadataList = pageFlowMetadata.getComponent();
+//            Set<String> service = new HashSet<>();
+//            for (PageFlowCompMetadata plcm : pageFlowCompMetadataList) {
+//                service.addAll(Optional.ofNullable(plcm.getReference().getService()).orElse(new ArrayList<>()));
+//            }
+//            //将逻辑流加入oml内
+//            OmlUtil.add(rootPath, projectName, newPageFlowCode, pageFlowMetadata.getMeta().getName(), targetPageFlow.getParent().toFile().getName(), OriginalEnums.create.name(), pageFlowMetadata.getSource().getPageFlows(), new ArrayList<>(service));
+//            newFlowCode.add(newPageFlowCode);
+//        }
         return newFlowCode;
     }
 

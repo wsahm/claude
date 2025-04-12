@@ -1,8 +1,12 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
-import cn.hutool.json.JSONArray;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
@@ -10,12 +14,10 @@ import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
-import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 
 /**
  * 页面解析
@@ -37,17 +39,17 @@ public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
         reference.setName(pageMetadata.getMeta().getName());
         reference.setBelong(pageMetadata.getReference().getBelong());
         reference.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-        List<PageCompMetadata> pageComp = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
-        for (PageCompMetadata p : pageComp) {
-            List<String> pf = p.getReference().getPageFlow();
-            if (pf != null) {
-                reference.addPageFlow(pf);
-            }
-            List<String> sv = p.getReference().getService();
-            if (sv != null) {
-                reference.addService(sv);
-            }
-        }
+//        List<PageCompMetadata> pageComp = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
+//        for (PageCompMetadata p : pageComp) {
+//            List<String> pf = p.getReference().getPageFlow();
+//            if (pf != null) {
+//                reference.addPageFlow(pf);
+//            }
+//            List<String> sv = p.getReference().getService();
+//            if (sv != null) {
+//                reference.addService(sv);
+//            }
+//        }
         return reference;
     }
 
@@ -56,7 +58,7 @@ public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
     public PageMetadata analyzeCompMetadata(String json) {
         List<PageCompMetadata> pageCompMetadata = analyzePageCompMetadata(json);
         PageMetadata pageMetadata = new PageMetadata();
-        pageMetadata.setComponent(pageCompMetadata);
+//        pageMetadata.setComponent(pageCompMetadata);
         return pageMetadata;
     }
 

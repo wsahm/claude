@@ -10,7 +10,7 @@ application:
     code: DAS-NAVIGATION-APP
     name: 统一门户应用
   registry:
-    address: 172.18.194.121:9999
+    address: 127.0.0.1:9999 #172.18.194.121:9999
     client:
       enabled: true
 #fegin客户端配置

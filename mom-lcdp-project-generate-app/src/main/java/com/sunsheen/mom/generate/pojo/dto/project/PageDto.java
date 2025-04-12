@@ -1,13 +1,11 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
-import java.util.Map;
 
 @Data
 @AllArgsConstructor
@@ -24,24 +22,10 @@ public class PageDto {
     private String projectName;
 
     @Schema(title = "页面内容文件")
-    private PageContentDto pageDto;
+    private PageMetadata.Source pageDto;
 
     @Schema(title = "中文名称")
     private String name;
 
-    @Data
-    public static class PageContentDto {
-
-        private String original;
-
-        private String version;
-
-        private List<Map<String, Object>> componentsMap;
-
-        private List<PageComponentsTreeMetadata> componentsTree;
-
-        private Map<String, Object> i18n;
-
-    }
 
 }

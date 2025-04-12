@@ -1,13 +1,12 @@
 package com.sunsheen.mom.common.pojo.metadata;
 
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import lombok.Data;
-
 import java.util.List;
 import java.util.Map;
+
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+
+import lombok.Data;
 
 /**
  * 页面文件格式定义
@@ -15,7 +14,6 @@ import java.util.Map;
 @Data
 public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.Reference, PageMetadata.Source> {
 
-    public List<PageCompMetadata> component;
 
     @Data
     public static class Reference extends BaseMetadata.Reference {
@@ -31,13 +29,16 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
          * 来源
          */
         private String original;
+        
+        private List<Script> scripts;
+        
+        private List<Map<String, Object>> page;
 
-        private String version;
-
-        private List<Map<String, Object>> componentsMap;
-
-        private List<PageComponentsTreeMetadata> componentsTree;
-
-        private Map<String, Object> i18n;
+    }
+    
+    @Data
+    public static class Script {
+    	private String functionName;
+    	private String path;
     }
 }

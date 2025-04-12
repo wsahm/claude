@@ -1,21 +1,23 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.json.JSONArray;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageFlowCompMetadata;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
-import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 
 /**
  * 页面逻辑流编译成oml的解析类
@@ -39,15 +41,15 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
         reference.setName(pageFlowMetadata.getMeta().getName());
         reference.setBelong(pageFlowMetadata.getReference().getBelong());
         reference.setOriginal(Optional.ofNullable(pageFlowMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-        List<PageFlowCompMetadata> pageFlowComp = Optional.ofNullable(pageFlowMetadata.getComponent()).orElse(new ArrayList<>());
-        for (PageFlowCompMetadata pl : pageFlowComp) {
-            List<String> sv = pl.getReference().getService();
-            if (sv != null) {
-                reference.addService(sv);
-            }
-        }
-        List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
-        reference.setPageFlow(pageFlows);
+//        List<PageFlowCompMetadata> pageFlowComp = Optional.ofNullable(pageFlowMetadata.getComponent()).orElse(new ArrayList<>());
+//        for (PageFlowCompMetadata pl : pageFlowComp) {
+//            List<String> sv = pl.getReference().getService();
+//            if (sv != null) {
+//                reference.addService(sv);
+//            }
+//        }
+//        List<String> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+//        reference.setPageFlow(pageFlows);
         return reference;
     }
 
@@ -55,7 +57,7 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
     public PageFlowMetadata analyzeCompMetadata(String json) {
         List<PageFlowCompMetadata> pageFlowCompMetadata = analyzePageFlowCompMetadata(json);
         PageFlowMetadata pageFlowMetadata = new PageFlowMetadata();
-        pageFlowMetadata.setComponent(pageFlowCompMetadata);
+//        pageFlowMetadata.setComponent(pageFlowCompMetadata);
         return pageFlowMetadata;
     }
 

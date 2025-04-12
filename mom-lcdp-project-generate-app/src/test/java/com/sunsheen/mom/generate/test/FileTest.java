@@ -126,10 +126,10 @@ public class FileTest {
         String path = "/Users/wu_tengda/Downloads/pageFlowComp2.json";
         PageFlowMetadata pageFlowMetadata = compileStrategy.analyzeCompMetadata(FileUtil.readUtf8String(path));
 
-        System.out.println(pageFlowMetadata.getComponent().size());
-        for (PageFlowCompMetadata pageCompMetadata : pageFlowMetadata.getComponent()) {
-            System.out.println(pageCompMetadata.getMeta().getCode() + "--" + pageCompMetadata.getMeta().getName() + "----" + pageCompMetadata.getReference().getService());
-        }
+//        System.out.println(pageFlowMetadata.getComponent().size());
+//        for (PageFlowCompMetadata pageCompMetadata : pageFlowMetadata.getComponent()) {
+//            System.out.println(pageCompMetadata.getMeta().getCode() + "--" + pageCompMetadata.getMeta().getName() + "----" + pageCompMetadata.getReference().getService());
+//        }
         //System.out.println(list);
     }
 }

@@ -1,15 +1,16 @@
 package com.sunsheen.mom.generate.test;
 
-import com.alibaba.fastjson2.JSON;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.generate.strategy.impl.compile.PageCompileStrategy;
-import com.sunsheen.mom.common.utils.FileUtil;
+import java.io.File;
+import java.nio.charset.Charset;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.io.File;
-import java.nio.charset.Charset;
+import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.generate.strategy.impl.compile.PageCompileStrategy;
 
 @SpringBootTest
 public class PageAnalyzeComMetadata {

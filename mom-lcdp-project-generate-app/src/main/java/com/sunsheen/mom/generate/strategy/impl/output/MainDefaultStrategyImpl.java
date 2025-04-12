@@ -3,23 +3,19 @@
  */
 package com.sunsheen.mom.generate.strategy.impl.output;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.CharsetUtil;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsTreeMetadata;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.constants.WebConstants;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.common.utils.FileUtil;
+import java.io.File;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.generate.constants.WebConstants;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
+
+import cn.hutool.core.util.CharsetUtil;
 
 /**
  * @author zhengfan
@@ -36,35 +32,35 @@ public class MainDefaultStrategyImpl implements OutputCodeStrategy {
 	@Override
 	public void dealPageInfo(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
 			String projectName) {
-		// 从文件获取数据
-		PageMetadata pageMetadata = FileUtil.readJsonToBean(
-				Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.MAIN_JSON),
-				PageMetadata.class);
-		if (pageMetadata == null) {
-			return;
-		}
-		// 页面本身数据
-		PageMetadata.Source pageSource = pageMetadata.getSource();
-		if (pageSource == null) {
-			return;
-		}
-		String code = pageMetadata.getMeta().getCode();
-		List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
-		if (CollUtil.isNotEmpty(pageComponetsMap)) {
-			componentsMap.addAll(pageComponetsMap);
-		}
-		List<PageComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
-		// 转换
-		List<Map<String, Object>> componetsTree = convertedComponentsTree(sourceTree);
-
-		if (CollUtil.isNotEmpty(componetsTree)) {
-			Map<String, Object> validPageComponetsTree = componetsTree.get(0);
-			Map<String, String> router = new HashMap<>();
-			router.put("router", ProjectConstants.MAIN_JSON);
-			validPageComponetsTree.put("meta", router);
-			validPageComponetsTree.put("fileName", code);
-			componentsTree.add(validPageComponetsTree);
-		}
+//		// 从文件获取数据
+//		PageMetadata pageMetadata = FileUtil.readJsonToBean(
+//				Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.MAIN_JSON),
+//				PageMetadata.class);
+//		if (pageMetadata == null) {
+//			return;
+//		}
+//		// 页面本身数据
+//		PageMetadata.Source pageSource = pageMetadata.getSource();
+//		if (pageSource == null) {
+//			return;
+//		}
+//		String code = pageMetadata.getMeta().getCode();
+//		List<Map<String, Object>> pageComponetsMap = pageSource.getComponentsMap();
+//		if (CollUtil.isNotEmpty(pageComponetsMap)) {
+//			componentsMap.addAll(pageComponetsMap);
+//		}
+//		List<PageComponentsTreeMetadata> sourceTree = pageSource.getComponentsTree();
+//		// 转换
+//		List<Map<String, Object>> componetsTree = convertedComponentsTree(sourceTree);
+//
+//		if (CollUtil.isNotEmpty(componetsTree)) {
+//			Map<String, Object> validPageComponetsTree = componetsTree.get(0);
+//			Map<String, String> router = new HashMap<>();
+//			router.put("router", ProjectConstants.MAIN_JSON);
+//			validPageComponetsTree.put("meta", router);
+//			validPageComponetsTree.put("fileName", code);
+//			componentsTree.add(validPageComponetsTree);
+//		}
 	}
 
 	@Override

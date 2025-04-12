@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.test;
 
+import com.sunsheen.jfids.das.spring.common.utils.ReUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.utils.ReUtil;
 
 import cn.hutool.core.text.CharSequenceUtil;
 

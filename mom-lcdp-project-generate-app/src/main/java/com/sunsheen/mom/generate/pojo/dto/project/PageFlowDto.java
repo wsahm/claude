@@ -1,13 +1,11 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
-import com.sunsheen.mom.common.pojo.metadata.JsMethodMetadata;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
-import java.util.Map;
 
 @Data
 @AllArgsConstructor
@@ -27,30 +25,7 @@ public class PageFlowDto {
     private CopyTargetDto copyTarget;
 
     @Schema(title = "页面逻辑流内容文件")
-    private PageFlowContentDto pageFlowDto;
+    private PageFlowMetadata.Source pageFlowDto;
 
-    @Data
-    public static class PageFlowContentDto {
-
-        private String original;
-
-        private String methodName;
-
-        private Map<String, Object> graphData;
-
-        private Map<String, Object> globalData;
-
-        private Map<String, Object> flowArgumentsData;
-
-        private Map<String, Object> nodesDescription;
-
-        private Map<String, Object> returnJSON;
-
-        private Map<String, Object> judgeIndex;
-
-        private JsMethodMetadata jsMethod;
-
-        private List<String> pageFlows;
-    }
 
 }

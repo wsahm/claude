@@ -18,8 +18,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.lang.reflect.Method;
 import java.util.Vector;
 
-@Component
-@Aspect
+//@Component
+//@Aspect
 public class SystemHealthAspect {
 
     private final Vector<HealthMetadata> healthVector;

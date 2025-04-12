@@ -3,7 +3,13 @@
  */
 package com.sunsheen.mom.generate.strategy;
 
-import cn.hutool.core.io.FileUtil;
+import java.io.File;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -14,11 +20,6 @@ import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * @author zhengfan
@@ -49,7 +50,7 @@ public interface WebStrtegy {
 		File systemFile = FileUtil.touch(Paths
 				.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON)
 				.toFile());
-		List<BaseMetadata.Meta> systemList = com.sunsheen.mom.common.utils.FileUtil.readJsonToList(systemFile,
+		List<BaseMetadata.Meta> systemList = FileUtil.readJsonToList(systemFile,
 				BaseMetadata.Meta.class);
 		for (BaseMetadata.Meta meta : systemList) {
 			ViewDto viewDto = new ViewDto();

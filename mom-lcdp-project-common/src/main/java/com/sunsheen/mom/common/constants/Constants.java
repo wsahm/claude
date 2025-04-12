@@ -1,112 +1,156 @@
 package com.sunsheen.mom.common.constants;
 
 public class Constants {
-    /**
-     * 场景文件后缀
-     */
-    public static final String SUFFIX_SCEN_INFO = ".scen.info";
-    /**
-     * 场景单元文件后缀
-     */
-    public static final String SUFFIX_UNIT_INFO = ".unit.info";
-    /**
-     * 页面文件后缀
-     */
-    public static final String SUFFIX_PAGE_INFO = ".page.info";
-    /**
-     * 页面逻辑流文件后缀
-     */
-    public static final String SUFFIX_PFLO_INFO = ".pflo.info";
-    /**
-     * 角色对象文件后缀
-     */
-    public static final String SUFFIX_ROLE_INFO = ".role.info";
-    /**
-     * 页面构件的文件后缀
-     */
-    public static final String SUFFIX_PCOM_INFO = ".pcom.info";
-    /**
-     * 服务组件的后缀
-     */
-    public static final String SUFFIX_SCOM_INFO = ".scom.info";
-    /**
-     * 数据对象文件后缀
-     */
-    public static final String SUFFIX_DATA_INFO = ".data.info";
-    public static final String SUFFIX_SERVICE_INFO = ".serv.info";
+	/**
+	 * 场景文件后缀
+	 */
+	public static final String SUFFIX_SCEN_INFO = ".scen.info";
+	/**
+	 * 场景单元文件后缀
+	 */
+	public static final String SUFFIX_UNIT_INFO = ".unit.info";
+	/**
+	 * 页面文件后缀
+	 */
+	public static final String SUFFIX_PAGE_INFO = ".page.info";
+	/**
+	 * 页面逻辑流文件后缀
+	 */
+	public static final String SUFFIX_PFLO_INFO = ".pflo.info";
 
-    public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
-    /**
-     * 存放域/子域信息的文件名字
-     */
-    public static final String DOMAIN_FILENAME = "domain.domn.info";
-    /**
-     * 场景物质编码的前缀
-     */
-    public static final String SCENE_CODE_PREFIX_CJ = "CJ";
-    /**
-     * 场景单元物质编码的前缀
-     */
-    public static final String SCENE_UNIT_CODE_PREFIX_DY = "DY";
-    /**
-     * 页面物质编码的前缀
-     */
-    public static final String PAGE_CODE_PREFIX_PG = "PG";
-    /**
-     * 页面逻辑流物质编码的前缀
-     */
-    public static final String PAGE_FLOW_CODE_PREFIX_PL = "PL";
-    /**
-     * 构件物质编码的前缀
-     */
-    public static final String COMPONENT_CODE_PREFIX_CP = "CP";
-    /**
-     * 业务逻辑流物质编码的前缀
-     */
-    public static final String BIZ_FLOW_CODE_PREFIX_BL = "BL";
+	/**
+	 * 管控中心文件后缀
+	 */
+	public static final String SUFFIX_CC_INFO = ".cc.info";
+	/**
+	 * 管控中心指标模型文件后缀
+	 */
+	public static final String SUFFIX_IM_INFO = ".im.info";
 
-    /**
-     * 服务装配构件物质编码的前缀
-     */
-    public static final String SERVICE_ASSEMBLE_CODE_PREFIX_SA = "SA";
-    /**
-     * 域物质编码的前缀
-     */
-    public static final String DOMAIN_CODE_PREFIX_YW = "YW";
-    /**
-     * 子域物质编码的前缀
-     */
-    public static final String SUB_DOMAIN_CODE_PREFIX_ZY = "ZY";
-    /**
-     * 对象物质编码的前缀
-     */
-    public static final String OBJECT_CODE_PREFIX_DX = "DX";
-    /**
-     * 角色对象物质编码的前缀
-     */
-    public static final String ROLE_CODE_PREFIX_DX_R = "DX.R";
-    /**
-     * 数据对象物质编码的前缀
-     */
-    public static final String DATA_CODE_PREFIX_DX_D = "DX.D";
-    /**
-     * 角色对象物质编码的前缀
-     */
-    public static final String SERVICE_CODE_PREFIX_DX_V = "DX.V";
-    /**
-     * 对象目录名字
-     */
-    public static final String OBJECT_DIR = "object";
+	/**
+	 * 专业文件后缀
+	 */
+	public static final String SUFFIX_PRO_INFO = ".pro.info";
+	/**
+	 * 专业->工厂文件后缀
+	 */
+	public static final String SUFFIX_PRO_FAC_INFO = ".prof.info";
+	/**
+	 * 专业->工厂->视图文件后缀
+	 */
+	public static final String SUFFIX_PRO_FAC_VIEW_INFO = ".pfv.info";
 
-    public static final String ZIP = ".zip";
+	/**
+	 * 角色对象文件后缀
+	 */
+	public static final String SUFFIX_ROLE_INFO = ".role.info";
+	/**
+	 * 页面构件的文件后缀
+	 */
+	public static final String SUFFIX_PCOM_INFO = ".pcom.info";
+	/**
+	 * 服务组件的后缀
+	 */
+	public static final String SUFFIX_SCOM_INFO = ".scom.info";
+	/**
+	 * 数据对象文件后缀
+	 */
+	public static final String SUFFIX_DATA_INFO = ".data.info";
+	public static final String SUFFIX_SERVICE_INFO = ".serv.info";
 
-    public static final String LOG = "log";
+	public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
+	/**
+	 * 存放域/子域信息的文件名字
+	 */
+	public static final String DOMAIN_FILENAME = "domain.domn.info";
+	/**
+	 * 场景物质编码的前缀
+	 */
+	public static final String SCENE_CODE_PREFIX_CJ = "CJ";
+	/**
+	 * 场景单元物质编码的前缀
+	 */
+	public static final String SCENE_UNIT_CODE_PREFIX_DY = "DY";
+	/**
+	 * 页面物质编码的前缀
+	 */
+	public static final String PAGE_CODE_PREFIX_PG = "PG";
+	/**
+	 * 页面逻辑流物质编码的前缀
+	 */
+	public static final String PAGE_FLOW_CODE_PREFIX_PL = "PL";
+	/**
+	 * 构件物质编码的前缀
+	 */
+	public static final String COMPONENT_CODE_PREFIX_CP = "CP";
+	/**
+	 * 业务逻辑流物质编码的前缀
+	 */
+	public static final String BIZ_FLOW_CODE_PREFIX_BL = "BL";
 
-    public static final String LOGS = "logs";
+	/**
+	 * 服务装配构件物质编码的前缀
+	 */
+	public static final String SERVICE_ASSEMBLE_CODE_PREFIX_SA = "SA";
+	/**
+	 * 域物质编码的前缀
+	 */
+	public static final String DOMAIN_CODE_PREFIX_YW = "YW";
+	/**
+	 * 子域物质编码的前缀
+	 */
+	public static final String SUB_DOMAIN_CODE_PREFIX_ZY = "ZY";
+	/**
+	 * 对象物质编码的前缀
+	 */
+	public static final String OBJECT_CODE_PREFIX_DX = "DX";
+	/**
+	 * 角色对象物质编码的前缀
+	 */
+	public static final String ROLE_CODE_PREFIX_DX_R = "DX.R";
+	/**
+	 * 数据对象物质编码的前缀
+	 */
+	public static final String DATA_CODE_PREFIX_DX_D = "DX.D";
+	/**
+	 * 角色对象物质编码的前缀
+	 */
+	public static final String SERVICE_CODE_PREFIX_DX_V = "DX.V";
+	
+	/**
+	 * 管控中心前缀
+	 */
+	public static final String CTLCENTER_CODE_PREFIX_CC = "CC";
+	/**
+	 * 管控中心指标模型前缀
+	 */
+	public static final String INDEXMODEL_CODE_PREFIX_IM = "IM";
+	/**
+	 * 专业前缀
+	 */
+	public static final String PROFESSIONAL_CODE_PREFIX_PRO = "PRO";
+	/**
+	 * 专业->工厂前缀
+	 */
+	public static final String PRO_FACTORY_CODE_PREFIX_PROF = "PROF";
+	/**
+	 * 专业->工厂->视图前缀
+	 */
+	public static final String PRO_F_VIEW_CODE_PREFIX_PFV = "PFV";
+	/**
+	 * 对象目录名字
+	 */
+	public static final String OBJECT_DIR = "object";
 
-    public static final String IAM_PUBLIC_KEY_URL = "/das-iam/system/public-key";
+	public static final String ZIP = ".zip";
 
-    public static final String IAM_LOGIN_URL = "/das-iam/sso/login";
-    
-    public static final String IAM_NO_SECRET_LOGIN_URL = "/das-iam/sso/no-secret-login";
+	public static final String LOG = "log";
+
+	public static final String LOGS = "logs";
+
+	public static final String IAM_PUBLIC_KEY_URL = "/das-iam/system/public-key";
+
+	public static final String IAM_LOGIN_URL = "/das-iam/sso/login";
+
+	public static final String IAM_NO_SECRET_LOGIN_URL = "/das-iam/sso/no-secret-login";
 }

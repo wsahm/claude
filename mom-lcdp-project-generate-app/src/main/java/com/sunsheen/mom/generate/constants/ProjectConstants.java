@@ -10,383 +10,420 @@ import java.nio.file.Paths;
  */
 public class ProjectConstants {
 
-    /**
-     * 工程模式-领域工程
-     */
-    public static final String PROJECT_MODE_DOMAIN = "domain";
-
-    /**
-     * 工程模式-基础工程
-     */
-    public static final String PROJECT_MODE_BASE = "base";
-
-    /**
-     * 工程模式-二次开发历史工程
-     */
-    public static final String PROJECT_MODE_HISTORY = "history";
-
-    /**
-     * 工程模式-pro端工程
-     */
-    public static final String PROJECT_MODE_PRO = "pro";
-
-    /**
-     * 工程模式-本地工程,不关联git和jenkins的工程
-     */
-    public static final String LOCAL_MODE_BASE = "local";
-
-    /**
-     * 工程的.business目录
-     */
-    public static final String DOT_BUSINESS = ".business";
-
-    /**
-     * java启动类的名字
-     */
-    public static final String BOOTSTRAP_JAVA = "Bootstrap.java";
-
-    /**
-     * application.yml文件名
-     */
-    public static final String APPLICATION_YML = "application.yml";
-
-    /**
-     * 工程模板project.json
-     */
-    public static final String PROJECT_JSON = "project.json";
-
-    /**
-     * jenkins.xml模板文件名字
-     */
-    public static final String JENKINS_XML = "jenkins.xml";
-
-    /**
-     * default-create-definition.json模板文件名字
-     */
-    public static final String DEFAULT_CREATE_DEFINITION_JSON = "default-create-definition.json";
-
-    /**
-     * jenkins-component.xml模板文件名字,此模板用于创建部署maven私服的jenkins作业流程
-     */
-    public static final String JENKINS_COMPONENT_XML = "jenkins-component.xml";
-
-    /**
-     * pom.xml文件名字
-     */
-    public static final String POM_XML = "pom.xml";
-
-    /**
-     * 工程.oml文件
-     */
-    public static final String DOT_OML = ".oml";
-
-    public static final String DOT_PML = ".pml";
-
-    /**
-     * 工程中.oml的相对路径
-     */
-    public static final String DOT_OML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_OML).toString();
-
-    public static final String DOT_PML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_PML).toString();
-
-    /**
-     * 树形视图
-     */
-    public static final String TREE_VIEW = "tree";
-
-    /**
-     * 业务结构图视图
-     */
-    public static final String PLAN_VIEW = "plan";
-
-    /**
-     * 平铺分类展示视图
-     */
-    public static final String TILE_VIEW = "tile";
-
-    /**
-     * 也是树形，但只展示到场景，且场景间为列表
-     */
-    public static final String BLOCK_VIEW = "block";
-
-    /**
-     * classpath地址
-     */
-    public static final String CLASSPATH_PATH = "classpath:";
-
-    /**
-     * 文件模板存放的目录
-     */
-    public static final String TEMPLATE_CLASSPATH = CLASSPATH_PATH + "template/";
-
-    /**
-     * 默认图标库
-     */
-    public static final String ICON_LIBRARY_PATH = CLASSPATH_PATH + "icon/";
-
-    /**
-     * 图标说明文件，存储图标文件名，因为jar包中只能通过输入流或Reader来处理
-     */
-    public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
-
-    /**
-     * 前端模版文件
-     */
-    public static final String WEB_CLASSPATH = TEMPLATE_CLASSPATH + "web/";
-    /**
-     * web下模版
-     */
-    public static final String LAYOUT_JS = "layout.js";
-
-    public static final String PAGE_NAV_JS = "pageNav.js";
-
-    public static final String GLOBAL_SCSS = "global.scss";
-
-    public static final String MENU_CONFIG_JS = "menuConfig.js";
-
-    public static final String TS_CONFIG_JSON = "tsconfig.json";
-
-    public static final String BLANK_PAGE_INFO = "blank.page.info";
-
-    /**
-     * biz/system目录下描述文件
-     */
-    public static final String SYSTEM_JSON = "system.json";
-
-    /**
-     * 登录出码文件策略名
-     */
-    public static final String LOGIN_JSON = "login.page.info";
-    /**
-     * 主页出码文件策略名
-     */
-    public static final String MAIN_JSON = "main.page.info";
-
-    /**
-     * 首字母大写的Login字符串
-     */
-    public static final String LOGIN_UPPER_FIRST = "Login";
-
-    /**
-     * 增加的工作流待办页面文件夹
-     */
-    public static final String TODO = "Todo";
-    public static final String TODO_JS = "index.js";
-    /**
-     * web-src
-     */
-    public static final String WEB_SRC_CLASSPATH = WEB_CLASSPATH + "src" + File.separator;
-
-    /**
-     * web-pm
-     */
-    public static final String WEB_PM_CLASSPATH = WEB_CLASSPATH + "pm" + File.separator;
-    /**
-     * web-public
-     */
-    public static final String WEB_PUBLIC_CLASSPATH = WEB_CLASSPATH + "public" + File.separator;
-    /**
-     * public下存储需要放入出码public目录下的内容
-     */
-    public static final String WEB_PUBLIC_DESCRIPTION__CLASSPATH = WEB_PUBLIC_CLASSPATH + "data.txt";
-    /**
-     * 存储需要放入出码src目录下的内容
-     */
-    public static final String WEB_SRC_DESCRIPTION__CLASSPATH = WEB_SRC_CLASSPATH + "data.txt";
-    /**
-     * web/pm下说明文件
-     */
-    public static final String WEB_PM_DESCRIPTION__CLASSPATH = WEB_PM_CLASSPATH + "data.txt";
-
-    public static final String ASSEMBLE_PREFIX = "hearkenServiceFront.";
-    /**
-     * biz目录
-     */
-    public static final String BIZ = "biz";
-
-    /**
-     * story目录
-     */
-    public static final String STORY = "story";
-
-    public static final String ASSEMBLE = "assemble";
-
-    public static final String BIZ_SYSTEM = "biz" + File.separator + "system";
-
-    /**
-     * java目录
-     */
-    public static final String JAVA = "java";
-
-    /**
-     * web目录
-     */
-    public static final String WEB = "web";
-
-    public static final String WEB_SRC = "web" + File.separator + "src";
-    /**
-     * web/src/pages目录
-     */
-    public static final String WEB_SRC_PAGES = "web" + File.separator + "src" + File.separator + "pages";
-
-    /**
-     * resources目录
-     */
-    public static final String RESOURCES = "resources";
-
-    /**
-     * src/main/目录
-     */
-    public static final String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
-
-    /**
-     * 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的biz目录
-     */
-    public static final String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ;
-
-    /**
-     * 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的java目录
-     */
-    public static final String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + JAVA;
-
-    /**
-     * biz下的system目录在项目中的相对地址
-     */
-    public static final String BIZ_SYSTEM_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ_SYSTEM;
-    /**
-     * web/src/pages目录在项目中的相对地址即src/main/web/src/pages
-     */
-    public static final String WEB_SRC_PAGES_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB_SRC_PAGES;
-    /**
-     * web目录下的public即src/main/web/public
-     */
-    public static final String WEB_PUBLIC_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB + File.separator + "public";
-
-    public static final String BIZ_PARENT_STORY = BIZ_PARENT_FOLDER + File.separator + STORY;
-
-    public static final String BIZ_PARENT_ASSEMBLE = BIZ_PARENT_FOLDER + File.separator + ASSEMBLE;
-
-    /**
-     * 域文件在项目中的相对地址
-     */
-    public static final String DOMAIN_BIZ_PARENT_FOLDER_PATH = Paths.get(BIZ_PARENT_FOLDER, Constants.DOMAIN_FILENAME).toString();
-
-    /**
-     * 工程的tmp文件夹
-     */
-    public static final String TMP_DIR = "tmp";
-
-    public static final String PROJECT_GIT_FOLDER = ".git";
-
-    /**
-     * 首次提交的日志记录
-     */
-    public static final String FIRST_COMMIT_VALUE = "first commit";
-
-    /**
-     * 导出的包后缀
-     */
-    public static final String SUFFIX_HPK = ".hpk";
-
-    /**
-     * 出码临时文件后缀
-     */
-    public static final String SUFFIX_JSON = ".json";
-
-    /**
-     * 工程信息存储文件.project
-     */
-    public static final String DOT_PROJECT = ".project";
-
-    /**
-     * 前端存储信息，如：登录页面、主页面、展示方式等等
-     */
-    public static final String DOT_WEB = ".web";
-
-    public static final String DOT_LOG = ".log";
-
-    /**
-     * 场景 scene
-     */
-    public static final String SCENE = "scene";
-
-    /**
-     * 场景单元
-     */
-    public static final String SCENE_UNIT = "sceneUnit";
-
-    /**
-     * 页面
-     */
-    public static final String PAGE = "page";
-
-    /**
-     * 页面逻辑流
-     */
-    public static final String PAGE_FLOW = "page-flow";
-    
-    /**
-     * 服务装配
-     */
-    public static final String SERVICE_ASSEMBLE = "service-assemble";
-
-    /**
-     * 26位大写英文字母
-     */
-    public static final String CAPITAL_LETTER_26 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-    /**
-     * pm系统的系统名字
-     */
-    public static final String APP_NAME_PM = "PM";
-
-    /**
-     * 基础服务-系统的系统名字
-     */
-    public static final String APP_NAME_BASE_SERVICE = "BASE-SERVICE";
-
-    /**
-     * 任务面板-系统的系统名字
-     */
-    public static final String APP_NAME_TASK_PANEL = "TASK-PANEL";
-
-    /**
-     * 文件桶
-     */
-    public final static String BUCKET = "bucket";
-    /**
-     * 文件服务器,上下问路径地址
-     */
-    public final static String FILE_SERVER_CONTEXT = "file";
-    /**
-     * biz目录下的image桶
-     */
-    public final static String PROJECT_IMAGE_BUCKET = "image";
-    /**
-     * 文件桶下文件夹名
-     */
-    public static final String BUCKET_DEFAULT = "default-project-icon";
-    /**
-     * 上传的自定义图标桶名
-     */
-    public static final String ICON_UPLOAD = "project-icon";
-    /**
-     * 默认图标库桶名
-     */
-    public static final String ICON_DEFAULT = "default-project-icon";
-    /**
-     * 默认图标名
-     */
-    public static final String DEFAULT_ICON_NAME = "default";
-
-    /**
-     * topic名称
-     */
-    public static final String PROJECT_MANAGER_EXCHANGE_TOPICS = "exchange_topics_project-manager";
-
-    /**
-     * 队列名称
-     */
-    public static final String PROJECT_MANAGER_QUEUE = "project-manager";
+	/**
+	 * 工程模式-领域工程
+	 */
+	public static final String PROJECT_MODE_DOMAIN = "domain";
+
+	/**
+	 * 工程模式-基础工程
+	 */
+	public static final String PROJECT_MODE_BASE = "base";
+
+	/**
+	 * 工程模式-二次开发历史工程
+	 */
+	public static final String PROJECT_MODE_HISTORY = "history";
+
+	/**
+	 * 工程模式-pro端工程
+	 */
+	public static final String PROJECT_MODE_PRO = "pro";
+
+	/**
+	 * 工程模式-本地工程,不关联git和jenkins的工程
+	 */
+	public static final String LOCAL_MODE_BASE = "local";
+
+	/**
+	 * 工程的.business目录
+	 */
+	public static final String DOT_BUSINESS = ".business";
+
+	/**
+	 * java启动类的名字
+	 */
+	public static final String BOOTSTRAP_JAVA = "Bootstrap.java";
+
+	/**
+	 * application.yml文件名
+	 */
+	public static final String APPLICATION_YML = "application.yml";
+
+	/**
+	 * 工程模板project.json
+	 */
+	public static final String PROJECT_JSON = "project.json";
+
+	/**
+	 * jenkins.xml模板文件名字
+	 */
+	public static final String JENKINS_XML = "jenkins.xml";
+
+	/**
+	 * default-create-definition.json模板文件名字
+	 */
+	public static final String DEFAULT_CREATE_DEFINITION_JSON = "default-create-definition.json";
+
+	/**
+	 * jenkins-component.xml模板文件名字,此模板用于创建部署maven私服的jenkins作业流程
+	 */
+	public static final String JENKINS_COMPONENT_XML = "jenkins-component.xml";
+
+	/**
+	 * pom.xml文件名字
+	 */
+	public static final String POM_XML = "pom.xml";
+
+	/**
+	 * 工程.oml文件
+	 */
+	public static final String DOT_OML = ".oml";
+
+	public static final String DOT_PML = ".pml";
+
+	/**
+	 * 工程中.oml的相对路径
+	 */
+	public static final String DOT_OML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_OML).toString();
+
+	public static final String DOT_PML_RELATIVE_PATH = Paths.get(DOT_BUSINESS, DOT_PML).toString();
+
+	/**
+	 * 树形视图
+	 */
+	public static final String TREE_VIEW = "tree";
+
+	/**
+	 * 业务结构图视图
+	 */
+	public static final String PLAN_VIEW = "plan";
+
+	/**
+	 * 平铺分类展示视图
+	 */
+	public static final String TILE_VIEW = "tile";
+
+	/**
+	 * 也是树形，但只展示到场景，且场景间为列表
+	 */
+	public static final String BLOCK_VIEW = "block";
+
+	/**
+	 * classpath地址
+	 */
+	public static final String CLASSPATH_PATH = "classpath:";
+
+	/**
+	 * 文件模板存放的目录
+	 */
+	public static final String TEMPLATE_CLASSPATH = CLASSPATH_PATH + "template/";
+
+	/**
+	 * 默认图标库
+	 */
+	public static final String ICON_LIBRARY_PATH = CLASSPATH_PATH + "icon/";
+
+	/**
+	 * 图标说明文件，存储图标文件名，因为jar包中只能通过输入流或Reader来处理
+	 */
+	public static final String ICON_LIBRARY_DESCRIPTION_PATH = ICON_LIBRARY_PATH + "data.txt";
+
+	/**
+	 * 前端模版文件
+	 */
+	public static final String WEB_CLASSPATH = TEMPLATE_CLASSPATH + "web/";
+	/**
+	 * web下模版
+	 */
+	public static final String LAYOUT_JS = "layout.js";
+
+	public static final String PAGE_NAV_JS = "pageNav.js";
+
+	public static final String GLOBAL_SCSS = "global.scss";
+
+	public static final String MENU_CONFIG_JS = "menuConfig.js";
+
+	public static final String TS_CONFIG_JSON = "tsconfig.json";
+
+	public static final String BLANK_PAGE_INFO = "blank.page.info";
+
+	/**
+	 * biz/system目录下描述文件
+	 */
+	public static final String SYSTEM_JSON = "system.json";
+
+	/**
+	 * 登录出码文件策略名
+	 */
+	public static final String LOGIN_JSON = "login.page.info";
+	/**
+	 * 主页出码文件策略名
+	 */
+	public static final String MAIN_JSON = "main.page.info";
+
+	/**
+	 * 首字母大写的Login字符串
+	 */
+	public static final String LOGIN_UPPER_FIRST = "Login";
+
+	/**
+	 * 增加的工作流待办页面文件夹
+	 */
+	public static final String TODO = "Todo";
+	public static final String TODO_JS = "index.js";
+	/**
+	 * web-src
+	 */
+	public static final String WEB_SRC_CLASSPATH = WEB_CLASSPATH + "src" + File.separator;
+
+	/**
+	 * web-pm
+	 */
+	public static final String WEB_PM_CLASSPATH = WEB_CLASSPATH + "pm" + File.separator;
+	/**
+	 * web-public
+	 */
+	public static final String WEB_PUBLIC_CLASSPATH = WEB_CLASSPATH + "public" + File.separator;
+	/**
+	 * public下存储需要放入出码public目录下的内容
+	 */
+	public static final String WEB_PUBLIC_DESCRIPTION__CLASSPATH = WEB_PUBLIC_CLASSPATH + "data.txt";
+	/**
+	 * 存储需要放入出码src目录下的内容
+	 */
+	public static final String WEB_SRC_DESCRIPTION__CLASSPATH = WEB_SRC_CLASSPATH + "data.txt";
+	/**
+	 * web/pm下说明文件
+	 */
+	public static final String WEB_PM_DESCRIPTION__CLASSPATH = WEB_PM_CLASSPATH + "data.txt";
+
+	public static final String ASSEMBLE_PREFIX = "hearkenServiceFront.";
+	/**
+	 * biz目录
+	 */
+	public static final String BIZ = "biz";
+
+	/**
+	 * story目录
+	 */
+	public static final String STORY = "story";
+
+	public static final String ASSEMBLE = "assemble";
+
+	
+
+	
+	/**
+	 * 场景 scene
+	 */
+	public static final String SCENE = "scene";
+
+	/**
+	 * 场景单元
+	 */
+	public static final String SCENE_UNIT = "sceneUnit";
+
+	/**
+	 * 页面
+	 */
+	public static final String PAGE = "page";
+
+	/**
+	 * 页面逻辑流
+	 */
+	public static final String PAGE_FLOW = "page-flow";
+
+	/**
+	 * 服务装配
+	 */
+	public static final String SERVICE_ASSEMBLE = "service-assemble";
+	
+	
+	/**
+	 * java目录
+	 */
+	public static final String JAVA = "java";
+
+	/**
+	 * web目录
+	 */
+	public static final String WEB = "web";
+
+	public static final String BIZ_SYSTEM = "biz" + File.separator + "system";
+	
+	public static final String WEB_SRC = "web" + File.separator + "src";
+	/**
+	 * web/src/pages目录
+	 */
+	public static final String WEB_SRC_PAGES = "web" + File.separator + "src" + File.separator + "pages";
+
+	/**
+	 * resources目录
+	 */
+	public static final String RESOURCES = "resources";
+
+	/**
+	 * src/main/目录
+	 */
+	public static final String BASE_PARENT_FOLDER = "src" + File.separator + "main" + File.separator;
+
+	/**
+	 * src/main/biz 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的biz目录
+	 */
+	public static final String BIZ_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ + File.separator;
+
+	/**
+	 * src/main/biz/factory目录（工厂业务运行）
+	 */
+	public static final String BIZ_PARENT_FACTORY = BIZ_PARENT_FOLDER + "factory" + File.separator;
+	/**
+	 * src/main/biz/enterprise目录（企业运营管控）
+	 */
+	public static final String BIZ_PARENT_ENTERPRISE = BIZ_PARENT_FOLDER + "enterprise" + File.separator;
+	/**
+	 * src/main/biz/unit目录
+	 */
+	public static final String BIZ_PARENT_UNIT = BIZ_PARENT_FOLDER + "unit" + File.separator;
+
+	/**
+	 * src/main/biz/factory/scene目录（工厂业务运行）
+	 */
+	public static final String FACTORY_CJ_PARENT_FOLDER = BIZ_PARENT_FACTORY + SCENE + File.separator;
+	/**
+	 * src/main/biz/factory/pro目录（工厂业务运行）
+	 */
+	public static final String FACTORY_PRO_PARENT_FOLDER = BIZ_PARENT_FACTORY + "pro" + File.separator;
+	/**
+	 * src/main/biz/factory/model目录（工厂业务运行）
+	 */
+	public static final String FACTORY_MODEL_PARENT_FOLDER = BIZ_PARENT_FACTORY + "model" + File.separator;
+	/**
+	 * src/main/biz/factory/view目录（工厂业务运行）
+	 */
+	public static final String FACTORY_VIEW_PARENT_FOLDER = BIZ_PARENT_FACTORY + "view" + File.separator;
+
+	/**
+	 * 包含{@link ProjectConstants#BASE_PARENT_FOLDER}的java目录
+	 */
+	public static final String JAVA_PARENT_FOLDER = BASE_PARENT_FOLDER + JAVA;
+
+	/**
+	 * biz下的system目录在项目中的相对地址
+	 */
+	public static final String BIZ_SYSTEM_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ_SYSTEM;
+	/**
+	 * web/src/pages目录在项目中的相对地址即src/main/web/src/pages
+	 */
+	public static final String WEB_SRC_PAGES_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB_SRC_PAGES;
+	/**
+	 * web目录下的public即src/main/web/public
+	 */
+	public static final String WEB_PUBLIC_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB + File.separator + "public";
+
+	public static final String BIZ_PARENT_STORY = BIZ_PARENT_FOLDER + File.separator + STORY;
+
+	public static final String BIZ_PARENT_ASSEMBLE = BIZ_PARENT_FOLDER + File.separator + ASSEMBLE;
+
+	/**
+	 * 域文件在项目中的相对地址
+	 */
+	public static final String DOMAIN_BIZ_PARENT_FOLDER_PATH = Paths.get(BIZ_PARENT_FOLDER, Constants.DOMAIN_FILENAME)
+			.toString();
+
+	/**
+	 * 工程的tmp文件夹
+	 */
+	public static final String TMP_DIR = "tmp";
+
+	public static final String PROJECT_GIT_FOLDER = ".git";
+
+	/**
+	 * 首次提交的日志记录
+	 */
+	public static final String FIRST_COMMIT_VALUE = "first commit";
+
+	/**
+	 * 导出的包后缀
+	 */
+	public static final String SUFFIX_HPK = ".hpk";
+
+	/**
+	 * 出码临时文件后缀
+	 */
+	public static final String SUFFIX_JSON = ".json";
+
+	/**
+	 * 工程信息存储文件.project
+	 */
+	public static final String DOT_PROJECT = ".project";
+
+	/**
+	 * 前端存储信息，如：登录页面、主页面、展示方式等等
+	 */
+	public static final String DOT_WEB = ".web";
+
+	public static final String DOT_LOG = ".log";
+
+
+
+	/**
+	 * 26位大写英文字母
+	 */
+	public static final String CAPITAL_LETTER_26 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+	/**
+	 * pm系统的系统名字
+	 */
+	public static final String APP_NAME_PM = "PM";
+
+	/**
+	 * 基础服务-系统的系统名字
+	 */
+	public static final String APP_NAME_BASE_SERVICE = "BASE-SERVICE";
+
+	/**
+	 * 任务面板-系统的系统名字
+	 */
+	public static final String APP_NAME_TASK_PANEL = "TASK-PANEL";
+
+	/**
+	 * 文件桶
+	 */
+	public final static String BUCKET = "bucket";
+	/**
+	 * 文件服务器,上下问路径地址
+	 */
+	public final static String FILE_SERVER_CONTEXT = "file";
+	/**
+	 * biz目录下的image桶
+	 */
+	public final static String PROJECT_IMAGE_BUCKET = "image";
+	/**
+	 * 文件桶下文件夹名
+	 */
+	public static final String BUCKET_DEFAULT = "default-project-icon";
+	/**
+	 * 上传的自定义图标桶名
+	 */
+	public static final String ICON_UPLOAD = "project-icon";
+	/**
+	 * 默认图标库桶名
+	 */
+	public static final String ICON_DEFAULT = "default-project-icon";
+	/**
+	 * 默认图标名
+	 */
+	public static final String DEFAULT_ICON_NAME = "default";
+
+	/**
+	 * topic名称
+	 */
+	public static final String PROJECT_MANAGER_EXCHANGE_TOPICS = "exchange_topics_project-manager";
+
+	/**
+	 * 队列名称
+	 */
+	public static final String PROJECT_MANAGER_QUEUE = "project-manager";
 
 }

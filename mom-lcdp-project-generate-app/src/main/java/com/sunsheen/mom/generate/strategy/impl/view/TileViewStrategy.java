@@ -1,8 +1,17 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
-import cn.hutool.core.io.FileUtil;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.TypeReference;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -11,12 +20,6 @@ import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
-import org.springframework.stereotype.Service;
-
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Paths;
-import java.util.*;
 
 @Service(ProjectConstants.TILE_VIEW)
 public class TileViewStrategy implements ViewStrategy<TileViewDto> {
@@ -44,7 +47,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
         }
         File pmlFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_PML_RELATIVE_PATH).toFile();
         if (pmlFile.exists()) {
-            String str = com.sunsheen.mom.common.utils.FileUtil.readString(pmlFile, StandardCharsets.UTF_8);
+            String str = FileUtil.readString(pmlFile, StandardCharsets.UTF_8);
             List<ViewDto> list = JSON.parseObject(str, new TypeReference<>() {});
             tileViewDto.setHearkenServiceFront(list.stream().peek(v ->v.setCode(ProjectConstants.ASSEMBLE_PREFIX + v.getName())).toList());
         } else {
@@ -53,7 +56,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
         // 增加system
         // 不存在添加
         File systemFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON).toFile());
-        List<BaseMetadata.Meta> systemList = com.sunsheen.mom.common.utils.FileUtil.readJsonToList(systemFile, BaseMetadata.Meta.class);
+        List<BaseMetadata.Meta> systemList = FileUtil.readJsonToList(systemFile, BaseMetadata.Meta.class);
         for (BaseMetadata.Meta meta : systemList) {
             ViewDto viewDto = new ViewDto();
             viewDto.setCode(meta.getCode());
