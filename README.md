@@ -1,4 +1,5 @@
-MOM二期项目-工程管理
+MOM三期项目
+本文档描述2025年4月以来的MOM新结构。前端采用Vue。React版本见react分支
 
 mom-lcdp-project-base-source-app
 基础资源库
