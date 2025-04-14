@@ -18,7 +18,7 @@ import com.sunsheen.mom.generate.pojo.metadata.HealthMetadata;
 import cn.hutool.core.util.ObjectUtil;
 import feign.FeignException;
 
-@Component
+//@Component
 public class HealthTask {
 
     private final Vector<HealthMetadata> healthVector;

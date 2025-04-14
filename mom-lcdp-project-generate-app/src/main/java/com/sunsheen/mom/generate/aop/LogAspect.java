@@ -37,7 +37,7 @@ import java.time.LocalDateTime;
  * @date 2023年11月10日
  */
 
-@Component
+//@Component
 @Aspect
 public class LogAspect {
     private static final Logger logger = LoggerFactory.getLogger(LogAspect.class);

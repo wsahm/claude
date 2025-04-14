@@ -39,17 +39,24 @@ public class OmlMetadata {
          * 直属父级的物资编码
          */
         private String belong;
+        /**
+         * 来源
+         */
+        private String original;
+        
+        /**
+         * 活动，为场景单元服务
+         */
+        private String activity;
+        /**
+         * 域，为场景服务
+         */
+        private String domain;
 
         /**
          * 前置关系
          */
         private String pre;
-
-        /**
-         * 前置关系
-         */
-        private String original;
-
         /**
          * 页面逻辑流(为页面服务)
          */

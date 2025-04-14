@@ -212,7 +212,11 @@ public class ProjectConstants {
 	public static final String ASSEMBLE = "assemble";
 
 	
-
+	public static final String ENTERPRISE = "enterprise";
+	
+	public static final String FACTORY = "factory";
+	
+	public static final String MODEL = "model";
 	
 	/**
 	 * 场景 scene

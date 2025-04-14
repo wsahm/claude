@@ -35,6 +35,10 @@ public class PageFlowMetadata
 		 * 线
 		 */
 		private List<Line> edges;
+		/**
+		 * 转义后js内容
+		 */
+		private String content;
 	}
 
 	@Data

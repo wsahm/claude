@@ -367,7 +367,7 @@ public class OmlUtil {
             return null;
         }
         String suffix = fileName.substring(fileName.length() - 10);
-        CompileStrategy compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+        CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
         return compileStrategy.compile(file.getPath());
     }
 
@@ -434,4 +434,5 @@ public class OmlUtil {
         referenceMap.put(code, reference);
         writeOml(omlMetadata, rootPath, projectName);
     }
+
 }

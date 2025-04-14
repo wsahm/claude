@@ -17,4 +17,10 @@ public interface PageFlowService {
     Restful copy(PageFlowDto pageFlowDto);
 
     Restful rename(String projectName, String code, String name);
+
+	/**
+	 * @param projectName
+	 * @return
+	 */
+	Restful find(String projectName);
 }

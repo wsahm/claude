@@ -30,6 +30,13 @@ public class PageFlowController {
         this.pageFlowService = pageFlowService;
     }
 
+
+    @Operation(summary = "获取页面逻辑流列表")
+    @GetMapping("find")
+    public Restful get(@RequestParam("projectName") String projectName) {
+        return pageFlowService.find(projectName);
+    }
+    
     @Operation(summary = "获取页面逻辑流内容")
     @GetMapping("get")
     public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {

@@ -1,7 +1,12 @@
 package com.sunsheen.mom.generate.utils;
 
+import java.util.HashSet;
+
+import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+import com.sunsheen.mom.generate.pojo.enums.ActivityEnums;
 
 import cn.hutool.core.bean.BeanUtil;
 
@@ -67,4 +72,21 @@ public class TransformUtil {
 //        }
 //    }
 
+    
+    public static TreeViewDto transform(ActivityEnums enums) {
+    	TreeViewDto treeViewDto = new TreeViewDto();
+    	treeViewDto.setCode(enums.name());
+    	treeViewDto.setName(enums.name());
+    	treeViewDto.setChildren(new HashSet<>());
+    	return treeViewDto;
+    }
+    
+    public static TreeViewDto transform(DomainMetadata metadata) {
+		TreeViewDto viewDto = new TreeViewDto();
+		DomainMetadata.Meta meta = metadata.getMeta();
+		viewDto.setCode(meta.getCode());
+		viewDto.setName(meta.getName());
+		viewDto.setChildren(new HashSet<>());
+		return viewDto;
+	}
 }

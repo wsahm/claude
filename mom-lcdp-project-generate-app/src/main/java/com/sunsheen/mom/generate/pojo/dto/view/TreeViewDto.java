@@ -1,7 +1,5 @@
 package com.sunsheen.mom.generate.pojo.dto.view;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -36,6 +34,15 @@ public class TreeViewDto extends ViewBaseDto {
 	public int hashCode() {
 		return Objects.hash(code);
 	}
-    
-    
+
+	/**
+	 * @param code
+	 * @param name
+	 */
+	public TreeViewDto(String code, String name) {
+		super();
+		this.code = code;
+		this.name = name;
+	}
+	
 }
