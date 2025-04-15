@@ -58,7 +58,7 @@ public class PageServiceImpl implements PageService {
 
 	private final String rootPath;
 
-	public PageServiceImpl(String rootPath, IamApi iamApi,
+	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH)String rootPath, IamApi iamApi,
 			@Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
 			@Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
 			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,

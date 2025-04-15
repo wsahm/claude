@@ -1,6 +1,11 @@
 package com.sunsheen.mom.common.constants;
 
 public class Constants {
+	public static final String ENTERPRISE_CODE = "enterprise";
+	public static final String FACTORY_CODE = "factory";
+	public static final String MODEL_CODE = "model";
+	
+	
 	/**
 	 * 场景文件后缀
 	 */
@@ -56,9 +61,14 @@ public class Constants {
 	 * 数据对象文件后缀
 	 */
 	public static final String SUFFIX_DATA_INFO = ".data.info";
+	
+	public static final String SUFFIX_DM_INFO = ".dm.info";
+	
 	public static final String SUFFIX_SERVICE_INFO = ".serv.info";
 
 	public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
+	
+	
 	/**
 	 * 存放域/子域信息的文件名字
 	 */
@@ -79,6 +89,8 @@ public class Constants {
 	 * 页面逻辑流物质编码的前缀
 	 */
 	public static final String PAGE_FLOW_CODE_PREFIX_PL = "PL";
+	
+	
 	/**
 	 * 构件物质编码的前缀
 	 */
@@ -87,6 +99,11 @@ public class Constants {
 	 * 业务逻辑流物质编码的前缀
 	 */
 	public static final String BIZ_FLOW_CODE_PREFIX_BL = "BL";
+	
+	/**
+	 * 数据模型物质编码前缀
+	 */
+	public static final String DATA_MODEL_PREFIX_DM = "DM";
 
 	/**
 	 * 服务装配构件物质编码的前缀

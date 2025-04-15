@@ -1,0 +1,253 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.service.impl.project.object;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.service.DataModelService;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * @author zhengfan
+ * @date 2025年4月15日
+ */
+@Slf4j
+@Service
+public class DataModelServiceImpl implements DataModelService {
+	private final String rootPath;
+
+	private final String backendPath;
+
+	private final MaterialCodeStrategy materialCodeStrategy;
+
+	private final RepositoryCodeService repositoryCodeService;
+
+	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
+			@Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
+			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
+			RepositoryCodeService repositoryCodeService) {
+		this.rootPath = rootPath;
+		this.backendPath = backendPath;
+		this.materialCodeStrategy = materialCodeStrategy;
+		this.repositoryCodeService = repositoryCodeService;
+	}
+
+	@Override
+	public Restful<?> find(String projectName) {
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		List<String> dmCodes = OmlUtil.findChildren(omlMetadata.getReference(), Constants.MODEL_CODE).stream()
+				.filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
+		List<ViewDto> data = dmCodes.stream().map(item -> {
+			String name = OmlUtil.readOmlReferenceByCode(omlMetadata, item).getName();
+			return new ViewDto(item, name);
+		}).toList();
+		return Restful.builder().data(data).count(data.size()).build();
+	}
+
+	@Override
+	public Restful<?> get(String projectName, String code) {
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+				.toFile();
+		if (!file.exists()) {
+			return Restful.builder().msg("[" + code + "]此数据模型不存在").data(code).build();
+		}
+		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+		DataModelMetadata.Source source = dataModelMetadata.getSource();
+		source.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
+		return Restful.builder().msg("数据模型[" + code + "]读取成功").data(source).build();
+	}
+
+	@Override
+	public Restful<?> create(DataModelDto dataModelDto) {
+		String projectName = dataModelDto.getProjectName();
+		String code = dataModelDto.getCode();
+		String name = dataModelDto.getName();
+		String parentCode = Constants.MODEL_CODE;
+		File file = FileUtil.touch(
+				Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+						.toFile());
+		DataModelMetadata.Meta meta = BeanUtil.copyProperties(dataModelDto, DataModelMetadata.Meta.class);
+		long dateTime = System.currentTimeMillis();
+		meta.setVersion("1.0");
+		meta.setCreateTime(dateTime);
+		meta.setUpdateTime(dateTime);
+		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		reference.setBelong(parentCode);
+		DataModelMetadata.Source source = new DataModelMetadata.Source();
+		source.setOriginal(OriginalEnums.create.name());
+		DataModelMetadata dataModelMetadata = new DataModelMetadata();
+		dataModelMetadata.setMeta(meta);
+		dataModelMetadata.setSource(source);
+		dataModelMetadata.setReference(reference);
+		FileUtil.writeString(dataModelMetadata, file);
+		OmlUtil.add(rootPath, projectName, code, name, parentCode);
+		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
+	}
+
+	@Override
+	public Restful<?> update(DataModelDto dataModelDto) {
+		String projectName = dataModelDto.getProjectName();
+		String code = dataModelDto.getCode();
+		String name = dataModelDto.getName();
+		String parentCode = Constants.MODEL_CODE;
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+				.toFile();
+		if (!file.exists()) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型不存在").data(code).build();
+		}
+		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+		String newName = dataModelDto.getName();
+		String oldName = dataModelMetadata.getMeta().getName();
+		if (StrUtil.isNotEmpty(newName)) {
+			dataModelMetadata.getMeta().setName(newName);
+		}
+		dataModelMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
+		dataModelMetadata.setSource(dataModelDto.getSource());
+		FileUtil.writeString(dataModelMetadata, file);
+		OmlUtil.rename(rootPath, projectName, parentCode, oldName, newName);
+		// 修改后端工程并提交
+		updBackendProject(projectName, dataModelMetadata);
+		pushBackendProject(projectName);
+		return Restful.builder().build();
+	}
+
+	@Override
+	public Restful<?> delete(String projectName, String code) {
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+				.toFile();
+		if (!file.exists()) {
+			OmlUtil.delete(code, projectName, code);
+			return Restful.builder().msg("数据模型[" + code + "]不存在").build();
+		}
+		FileUtil.del(file);
+		OmlUtil.delete(code, projectName, code);
+		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
+	}
+
+	@Override
+	public Restful<?> init(String projectName) {
+		// 从后端工程获取dm初始化到项目工程
+		String actualProjectName = projectName + "-backend";
+		String projectPath = Paths.get(backendPath, actualProjectName).toString();
+		Path path = Paths.get(projectPath, "src", "main", "resources").toAbsolutePath();
+		try {
+			List<Path> paths = findDmFiles(path);
+			List<DataModelMetadata> metadatas = paths.stream().map(item -> {
+				DataModelMetadata metadata = TransformUtil.transform(item);
+				metadata.getMeta().setPath(item.toString().replace(projectPath, ""));
+				metadata.getMeta().setCode(materialCodeStrategy.getCode());
+				return metadata;
+			}).toList();
+			add(metadatas, projectName);
+		} catch (IOException e) {
+			log.error("获取已有数据失败", e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("获取数据失败，请查看日志").build();
+		}
+
+		return Restful.builder().build();
+	}
+
+	private void updBackendProject(String projectName, DataModelMetadata dataModelMetadata) {
+		String actualProjectName = projectName + "-backend";
+		File file = findDataModelFile(actualProjectName, dataModelMetadata);
+		FileUtil.writeString(dataModelMetadata.getSource().getContent(), file);
+	}
+
+	private void pushBackendProject(String projectName) {
+		String actualProjectName = projectName + "-backend";
+		repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", "dm文件修改推送");
+	}
+
+	/**
+	 * @param actualProjectName
+	 * @param dataModelMetadata
+	 * @return
+	 */
+	private File findDataModelFile(String actualProjectName, DataModelMetadata dataModelMetadata) {
+		String path = dataModelMetadata.getMeta().getPath();
+		String fileName = dataModelMetadata.getMeta().getFileName();
+		if (StrUtil.isEmpty(fileName)) {
+			fileName = dataModelMetadata.getMeta().getCode() + ".dm";
+		}
+
+		return Paths.get(backendPath, actualProjectName, path, fileName).toFile();
+	}
+
+	private void add(List<DataModelMetadata> dataModelMetadatas, String projectName) {
+		String basePath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL).toString();
+		List<OmlMetadata.Reference> references = OmlUtil.findChildren(rootPath, projectName, Constants.MODEL_CODE)
+				.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM))
+				.map(item -> OmlUtil.get(rootPath, projectName, item)).toList();
+		dataModelMetadatas.forEach(metadata -> {
+			DataModelMetadata.Meta meta = metadata.getMeta();
+			String path = meta.getPath();
+			String fileName = meta.getFileName();
+			// 新物质编码
+			String code = meta.getCode();
+			boolean isExist = false;
+			for (OmlMetadata.Reference reference : references) {
+				String existPath = reference.getDataModelMeta().getPath();
+				String existFileName = reference.getDataModelMeta().getFileName();
+				String existCode = reference.getCode();
+				if (path.equals(existPath) && fileName.equals(existFileName)) {
+					// 覆盖新编码
+					metadata.getMeta().setCode(existCode);
+					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
+					OmlUtil.rename(rootPath, projectName, existCode, metadata.getMeta().getName());
+					isExist = true;
+					break;
+				}
+			}
+
+			if (!isExist) {
+				FileUtil.writeString(metadata, Paths.get(basePath, code + Constants.SUFFIX_DM_INFO));
+				OmlMetadata.Reference reference = new OmlMetadata.Reference();
+				reference.setCode(code);
+				reference.setName(meta.getName());
+				reference.setBelong(Constants.MODEL_CODE);
+				reference.setOriginal(OriginalEnums.create.name());
+				reference.getDataModelMeta().setPath(path);
+				reference.getDataModelMeta().setFileName(fileName);
+
+				OmlUtil.add(rootPath, projectName, code, reference);
+			}
+		});
+	}
+
+	private static List<Path> findDmFiles(Path directoryPath) throws IOException {
+		try (Stream<Path> paths = Files.walk(directoryPath)) {
+			return paths.filter(Files::isRegularFile).filter(path -> path.toString().toLowerCase().endsWith(".dm"))
+					.collect(Collectors.toList());
+		}
+	}
+
+}

@@ -68,6 +68,10 @@ public class GlobalProperties {
 
         private String rootPath;
         /**
+         * 服务装配工程存储地址
+         */
+        private String backendPath;
+        /**
          * 项目回收站
          */
         private String recycleBin;

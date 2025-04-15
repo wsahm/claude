@@ -1,17 +1,23 @@
 package com.sunsheen.mom.generate.utils;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.enums.ActivityEnums;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 
 import cn.hutool.core.bean.BeanUtil;
 
@@ -75,6 +81,28 @@ public class TransformUtil {
 //            }
 //        }
 //    }
+	
+	public static DataModelMetadata transform(Path path) {
+		File file = path.toFile();
+		String fileName = file.getName();
+		DataModelMetadata metadata = new DataModelMetadata();
+		DataModelMetadata.Meta meta = new DataModelMetadata.Meta();
+		long dateTime = System.currentTimeMillis();
+		meta.setVersion("1.0");
+		meta.setCreateTime(dateTime);
+		meta.setUpdateTime(dateTime);
+		meta.setName(fileName);
+		meta.setFileName(fileName);
+		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		reference.setBelong(Constants.MODEL_CODE);
+		DataModelMetadata.Source source = new DataModelMetadata.Source();
+		source.setOriginal(OriginalEnums.create.name());
+		source.setContent(FileUtil.readString(file));
+		metadata.setMeta(meta);
+		metadata.setSource(source);
+		metadata.setReference(reference);
+		return metadata;
+	}
 
 	public static TreeViewDto transform(ActivityEnums enums) {
 		TreeViewDto treeViewDto = new TreeViewDto();

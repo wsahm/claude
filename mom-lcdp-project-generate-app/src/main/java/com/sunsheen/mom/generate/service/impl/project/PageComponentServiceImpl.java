@@ -40,7 +40,7 @@ public class PageComponentServiceImpl implements PageComponentService {
     private final String rootPath;
     private final MaterialCodeStrategy materialCodeStrategy;
 
-    public PageComponentServiceImpl(String rootPath, BaseSourceApi baseSourceApi, GlobalProperties globalProperties, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy materialCodeStrategy) {
+    public PageComponentServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH)String rootPath, BaseSourceApi baseSourceApi, GlobalProperties globalProperties, @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy materialCodeStrategy) {
         this.globalProperties = globalProperties;
         this.baseSourceApi = baseSourceApi;
         this.rootPath = rootPath;

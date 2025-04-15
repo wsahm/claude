@@ -54,6 +54,11 @@ public class OmlMetadata {
         private String domain;
 
         /**
+         * 为数据模型服务
+         */
+        private DataModelMeta dataModelMeta;
+        
+        /**
          * 前置关系
          */
         private String pre;
@@ -70,6 +75,7 @@ public class OmlMetadata {
         public Reference() {
             pageFlow = new ArrayList<>();
             service = new ArrayList<>();
+            dataModelMeta = new DataModelMeta();
         }
 
         public void addPageFlow(List<String> pageFlow) {
@@ -80,6 +86,13 @@ public class OmlMetadata {
             this.service.addAll(service);
         }
 
+    }
+    
+    @Data
+    public static class DataModelMeta {
+    	private String path;
+    	
+    	private String fileName;
     }
 
 }

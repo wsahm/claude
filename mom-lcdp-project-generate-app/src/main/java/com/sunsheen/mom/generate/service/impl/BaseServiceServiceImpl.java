@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.service.impl;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.api.BaseServiceApi;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.BaseServiceService;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -26,7 +27,7 @@ public class BaseServiceServiceImpl implements BaseServiceService {
 
     private final String rootPath;
 
-    public BaseServiceServiceImpl(@Nullable BaseServiceApi baseServiceApi, @Qualifier("root-path") String rootPath) {
+    public BaseServiceServiceImpl(@Nullable BaseServiceApi baseServiceApi, @Qualifier(ProjectConstants.ROOT_PATH) String rootPath) {
         this.baseServiceApi = baseServiceApi;
         this.rootPath = rootPath;
     }

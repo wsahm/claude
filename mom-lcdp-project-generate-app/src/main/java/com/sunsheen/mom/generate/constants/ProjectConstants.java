@@ -232,6 +232,8 @@ public class ProjectConstants {
 	 * 页面
 	 */
 	public static final String PAGE = "page";
+	
+	public static final String DATA_MODEL = "data-model";
 
 	/**
 	 * 页面逻辑流
@@ -242,6 +244,14 @@ public class ProjectConstants {
 	 * 服务装配
 	 */
 	public static final String SERVICE_ASSEMBLE = "service-assemble";
+	/**
+	 * root-path对应bean名
+	 */
+	public static final String ROOT_PATH = "rootPath";
+	/**
+	 * backend-path对应bean名
+	 */
+	public static final String BACKEND_PATH = "backendPath";
 	
 	
 	/**
@@ -285,6 +295,10 @@ public class ProjectConstants {
 	 * src/main/biz/enterprise目录（企业运营管控）
 	 */
 	public static final String BIZ_PARENT_ENTERPRISE = BIZ_PARENT_FOLDER + "enterprise" + File.separator;
+	/**
+	 * src/main/biz/model目录
+	 */
+	public static final String BIZ_PARENT_MODEL = BIZ_PARENT_FOLDER + "model" + File.separator;
 	/**
 	 * src/main/biz/unit目录
 	 */

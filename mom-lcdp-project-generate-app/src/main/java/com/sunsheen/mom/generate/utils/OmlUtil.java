@@ -4,10 +4,12 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
@@ -18,421 +20,444 @@ import java.util.*;
 
 @Service
 public class OmlUtil {
-    /**
-     * 添加oml索引信息
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @param name        汉语名字
-     * @param belong      上级物质编码
-     */
-    public static void add(String rootPath, String projectName, String code, String name, String belong) {
-        add(rootPath, projectName, code, name, belong, OriginalEnums.create.name());
-    }
+	/**
+	 * 添加oml索引信息
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @param name        汉语名字
+	 * @param belong      上级物质编码
+	 */
+	public static void add(String rootPath, String projectName, String code, String name, String belong) {
+		add(rootPath, projectName, code, name, belong, OriginalEnums.create.name());
+	}
 
-    /**
-     * 添加oml索引信息
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @param name        汉语名字
-     * @param belong      上级物质编码
-     * @param original    来源
-     */
-    public static void add(String rootPath, String projectName, String code, String name, String belong, String original) {
-        add(rootPath, projectName, code, name, belong, original, new ArrayList<>(), new ArrayList<>());
-    }
+	/**
+	 * 添加oml索引信息
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @param name        汉语名字
+	 * @param belong      上级物质编码
+	 * @param original    来源
+	 */
+	public static void add(String rootPath, String projectName, String code, String name, String belong,
+			String original) {
+		add(rootPath, projectName, code, name, belong, original, new ArrayList<>(), new ArrayList<>());
+	}
 
+	/**
+	 * 添加oml索引信息
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @param name        汉语名字
+	 * @param belong      上级物质编码
+	 * @param original    来源
+	 * @param pageFlow    页面逻辑流
+	 * @param service     虚服务
+	 */
+	public static void add(String rootPath, String projectName, String code, String name, String belong,
+			String original, List<String> pageFlow, List<String> service) {
+//        OmlMetadata metadata = readOml(rootPath, projectName);
+		OmlMetadata.Reference ref = new OmlMetadata.Reference();
+		ref.setName(name);
+		ref.setCode(code);
+		ref.setBelong(belong);
+		ref.setOriginal(original);
+		ref.setPageFlow(pageFlow);
+		ref.setService(service);
+//        metadata.getReference().put(code, ref);
+//        writeOml(metadata, rootPath, projectName);
+		add(rootPath, projectName, code, ref);
+	}
 
-    /**
-     * 添加oml索引信息
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @param name        汉语名字
-     * @param belong      上级物质编码
-     * @param original    来源
-     * @param pageFlow    页面逻辑流
-     * @param service     虚服务
-     */
-    public static void add(String rootPath, String projectName, String code, String name, String belong, String original, List<String> pageFlow, List<String> service) {
-        OmlMetadata metadata = readOml(rootPath, projectName);
-        OmlMetadata.Reference ref = new OmlMetadata.Reference();
-        ref.setName(name);
-        ref.setCode(code);
-        ref.setBelong(belong);
-        ref.setOriginal(original);
-        ref.setPageFlow(pageFlow);
-        ref.setService(service);
-        metadata.getReference().put(code, ref);
-        writeOml(metadata, rootPath, projectName);
-    }
+	/**
+	 * @param rootPath
+	 * @param projectName
+	 * @param code
+	 * @param reference
+	 */
+	public static void add(String rootPath, String projectName, String code, OmlMetadata.Reference reference) {
+		OmlMetadata metadata = readOml(rootPath, projectName);
+		metadata.getReference().put(code, reference);
+		writeOml(metadata, rootPath, projectName);
+	}
 
-    /**
-     * 删除物质编码引用关系
-     *
-     * @param rootPath    跟目录
-     * @param projectName 工程名字
-     * @param code        删除的物质编码
-     * @return 删除的物质编码集合
-     */
-    public static List<String> delete(String rootPath, String projectName, String code) {
-        OmlMetadata metadata = readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = metadata.getReference();
-        List<String> keys = findChildren(referenceMap, code);
-        keys.add(code);
-        for (String key : keys) {
-            metadata.getReference().remove(key);
-        }
-        writeOml(metadata, rootPath, projectName);
-        return keys;
-    }
+	/**
+	 * 删除物质编码引用关系
+	 *
+	 * @param rootPath    跟目录
+	 * @param projectName 工程名字
+	 * @param code        删除的物质编码
+	 * @return 删除的物质编码集合
+	 */
+	public static List<String> delete(String rootPath, String projectName, String code) {
+		OmlMetadata metadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = metadata.getReference();
+		List<String> keys = findChildren(referenceMap, code);
+		keys.add(code);
+		for (String key : keys) {
+			metadata.getReference().remove(key);
+		}
+		writeOml(metadata, rootPath, projectName);
+		return keys;
+	}
 
+	/**
+	 * 查询子节点
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 项目名
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static List<String> findChild(String rootPath, String projectName, String code) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		List<String> keys = new ArrayList<>();
+		for (String key : referenceMap.keySet()) {
+			if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)
+					|| key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+				continue;
+			}
+			String bl = referenceMap.get(key).getBelong();
+			if (code.equals(bl)) {
+				keys.add(key);
+			}
+		}
+		return keys;
+	}
 
-    /**
-     * 查询子节点
-     *
-     * @param rootPath    根目录
-     * @param projectName 项目名
-     * @param code        物质编码
-     * @return
-     */
-    public static List<String> findChild(String rootPath, String projectName, String code) {
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        List<String> keys = new ArrayList<>();
-        for (String key : referenceMap.keySet()) {
-            if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-                continue;
-            }
-            String bl = referenceMap.get(key).getBelong();
-            if (code.equals(bl)) {
-                keys.add(key);
-            }
-        }
-        return keys;
-    }
+	/**
+	 * 查询子场景
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 项目名
+	 * @param code        场景物质编码
+	 * @return
+	 */
+	public static List<String> findSubScene(String rootPath, String projectName, String code) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		List<String> keys = findSubScene(referenceMap, code);
+		return keys;
+	}
 
-    /**
-     * 查询子场景
-     *
-     * @param rootPath    根目录
-     * @param projectName 项目名
-     * @param code        场景物质编码
-     * @return
-     */
-    public static List<String> findSubScene(String rootPath, String projectName, String code) {
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        List<String> keys = findSubScene(referenceMap, code);
-        return keys;
-    }
+	/**
+	 * 查询子场景
+	 *
+	 * @param referenceMap oml文件内容
+	 * @param code         场景物质编码
+	 * @return
+	 */
+	public static List<String> findSubScene(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+		List<String> keys = new ArrayList<>();
+		for (String key : referenceMap.keySet()) {
+			if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+				continue;
+			}
+			String bl = referenceMap.get(key).getBelong();
+			if (code.equals(bl)) {
+				keys.add(key);
+				keys.addAll(findSubScene(referenceMap, key));
+			}
+		}
+		return keys;
+	}
 
-    /**
-     * 查询子场景
-     *
-     * @param referenceMap oml文件内容
-     * @param code         场景物质编码
-     * @return
-     */
-    public static List<String> findSubScene(Map<String, OmlMetadata.Reference> referenceMap, String code) {
-        List<String> keys = new ArrayList<>();
-        for (String key : referenceMap.keySet()) {
-            if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-                continue;
-            }
-            String bl = referenceMap.get(key).getBelong();
-            if (code.equals(bl)) {
-                keys.add(key);
-                keys.addAll(findSubScene(referenceMap, key));
-            }
-        }
-        return keys;
-    }
+	/**
+	 * 查找指定编码的其所有的子集
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 项目名
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static List<String> findChildren(String rootPath, String projectName, String code) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		return findChildren(omlMetadata.getReference(), code);
+	}
 
+	/**
+	 * 查找指定编码的其所有的子集
+	 *
+	 * @param map  oml的map对象
+	 * @param code 物质编码
+	 * @return
+	 */
+	public static List<String> findChildren(Map<String, OmlMetadata.Reference> map, String code) {
+		List<String> keys = new ArrayList<>();
+		for (String key : map.keySet()) {
+			if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)
+					|| key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+				continue;
+			}
+			String bl = map.get(key).getBelong();
+			if (code.equals(bl)) {
+				keys.add(key);
+				keys.addAll(findChildren(map, key));
+			}
+		}
+		return keys;
+	}
 
-    /**
-     * 查找指定编码的其所有的子集
-     *
-     * @param rootPath    根目录
-     * @param projectName 项目名
-     * @param code        物质编码
-     * @return
-     */
-    public static List<String> findChildren(String rootPath, String projectName, String code) {
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        return findChildren(omlMetadata.getReference(), code);
-    }
+	/**
+	 * 根据code获取其节点信息
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static OmlMetadata.Reference get(String rootPath, String projectName, String code) {
+		OmlMetadata metadata = readOml(rootPath, projectName);
+		OmlMetadata.Reference ref = metadata.getReference().get(code);
+		return ref;
+	}
 
-    /**
-     * 查找指定编码的其所有的子集
-     *
-     * @param map  oml的map对象
-     * @param code 物质编码
-     * @return
-     */
-    public static List<String> findChildren(Map<String, OmlMetadata.Reference> map, String code) {
-        List<String> keys = new ArrayList<>();
-        for (String key : map.keySet()) {
-            if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY) || key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-                continue;
-            }
-            String bl = map.get(key).getBelong();
-            if (code.equals(bl)) {
-                keys.add(key);
-                keys.addAll(findChildren(map, key));
-            }
-        }
-        return keys;
-    }
+	/**
+	 * 根据code盘点节点是否存在
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static boolean exist(String rootPath, String projectName, String code) {
+		OmlMetadata metadata = readOml(rootPath, projectName);
+		return metadata.getReference().containsKey(code);
+	}
 
-    /**
-     * 根据code获取其节点信息
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @return
-     */
-    public static OmlMetadata.Reference get(String rootPath, String projectName, String code) {
-        OmlMetadata metadata = readOml(rootPath, projectName);
-        OmlMetadata.Reference ref = metadata.getReference().get(code);
-        return ref;
-    }
+	/**
+	 * 根据code查找belong
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static String findBelong(String rootPath, String projectName, String code) {
+		return Optional.ofNullable(get(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong).orElse("");
+	}
 
-    /**
-     * 根据code盘点节点是否存在
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @return
-     */
-    public static boolean exist(String rootPath, String projectName, String code) {
-        OmlMetadata metadata = readOml(rootPath, projectName);
-        return metadata.getReference().containsKey(code);
-    }
+	/**
+	 * 根据code查找belong
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static OmlMetadata.Reference findParent(String rootPath, String projectName, String code) {
+		return get(rootPath, projectName, code);
+	}
 
-    /**
-     * 根据code查找belong
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @return
-     */
-    public static String findBelong(String rootPath, String projectName, String code) {
-        return Optional.ofNullable(get(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong).orElse("");
-    }
+	/**
+	 * 根据code查找belong
+	 *
+	 * @param referenceMap Oml对象数据
+	 * @param code         物质编码
+	 * @return
+	 */
+	public static String findBelong(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+		return referenceMap.get(code).getBelong();
+	}
 
-    /**
-     * 根据code查找belong
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @return
-     */
-    public static OmlMetadata.Reference findParent(String rootPath, String projectName, String code) {
-        return get(rootPath, projectName, code);
-    }
+	/**
+	 * 读取 oml文件
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @return
+	 */
+	public static OmlMetadata readOml(String rootPath, String projectName) {
+		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+		String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
+		OmlMetadata metadata = JSON.parseObject(text, OmlMetadata.class);
+		return Optional.ofNullable(metadata).orElse(new OmlMetadata());
+	}
 
-    /**
-     * 根据code查找belong
-     *
-     * @param referenceMap Oml对象数据
-     * @param code         物质编码
-     * @return
-     */
-    public static String findBelong(Map<String, OmlMetadata.Reference> referenceMap, String code) {
-        return referenceMap.get(code).getBelong();
-    }
+	/**
+	 * 根据物质编码查找直属域
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static String getDomain(String rootPath, String projectName, String code) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		while (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)
+				|| code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+			code = referenceMap.get(code).getBelong();
+		}
+		return code;
+	}
 
-    /**
-     * 读取 oml文件
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @return
-     */
-    public static OmlMetadata readOml(String rootPath, String projectName) {
-        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
-        OmlMetadata metadata = JSON.parseObject(text, OmlMetadata.class);
-        return Optional.ofNullable(metadata).orElse(new OmlMetadata());
-    }
+	/**
+	 * 读取omlReference数据
+	 *
+	 * @param omlMetadata
+	 * @param code
+	 * @return
+	 */
+	public static OmlMetadata.Reference readOmlReferenceByCode(OmlMetadata omlMetadata, String code) {
+		omlMetadata = Optional.ofNullable(omlMetadata).orElse(new OmlMetadata());
+		return omlMetadata.getReference().get(code);
+	}
 
-    /**
-     * 根据物质编码查找直属域
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param code        物质编码
-     * @return
-     */
-    public static String getDomain(String rootPath, String projectName, String code) {
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        while (code.startsWith(Constants.SCENE_CODE_PREFIX_CJ) || code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-            code = referenceMap.get(code).getBelong();
-        }
-        return code;
-    }
+	/**
+	 * 写入oml文件
+	 *
+	 * @param metadata    写入的数据
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 */
+	public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
+		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+		FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
+	}
 
-    /**
-     * 读取omlReference数据
-     *
-     * @param omlMetadata
-     * @param code
-     * @return
-     */
-    public static OmlMetadata.Reference readOmlReferenceByCode(OmlMetadata omlMetadata, String code) {
-        omlMetadata = Optional.ofNullable(omlMetadata).orElse(new OmlMetadata());
-        return omlMetadata.getReference().get(code);
-    }
+	/**
+	 * 构建oml文件
+	 *
+	 * @param applicationContext springboot上下文
+	 * @param rootPath           根目录
+	 * @param projectName        工程名字
+	 * @return
+	 */
+	public static OmlMetadata buildOml(ApplicationContext applicationContext, String rootPath, String projectName) {
+		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+		Map<String, OmlMetadata.Reference> result = new HashMap<>();
+		for (File file : FileUtil.ls(path)) {
+			String fileName = file.getName();
+			if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
+			}
+		}
+		OmlMetadata omlMetadata = new OmlMetadata();
+		omlMetadata.setReference(result);
+		String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+		FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
+		return omlMetadata;
+	}
 
-    /**
-     * 写入oml文件
-     *
-     * @param metadata    写入的数据
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     */
-    public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
-        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
-    }
+	/**
+	 * 构建oml文件
+	 *
+	 * @param applicationContext Springboot上下文
+	 * @param path               场景路径
+	 * @return
+	 */
+	public static Map<String, OmlMetadata.Reference> buildOml(ApplicationContext applicationContext, String path) {
+		File[] files = FileUtil.ls(path);
+		Map<String, OmlMetadata.Reference> result = new HashMap<>();
+		for (File file : files) {
+			if (file.isFile()) {
+				// 文件
+				OmlMetadata.Reference reference = buildOml(applicationContext, file);
+				if (reference != null) {
+					result.put(reference.getCode(), reference);
+				}
+			} else {
+				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
+			}
+		}
+		return result;
+	}
 
-    /**
-     * 构建oml文件
-     *
-     * @param applicationContext springboot上下文
-     * @param rootPath           根目录
-     * @param projectName        工程名字
-     * @return
-     */
-    public static OmlMetadata buildOml(ApplicationContext applicationContext, String rootPath, String projectName) {
-        String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-        Map<String, OmlMetadata.Reference> result = new HashMap<>();
-        for (File file : FileUtil.ls(path)) {
-            String fileName = file.getName();
-            if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-                result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
-            }
-        }
-        OmlMetadata omlMetadata = new OmlMetadata();
-        omlMetadata.setReference(result);
-        String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
-        return omlMetadata;
-    }
+	/**
+	 * 构建文件
+	 *
+	 * @param applicationContext springboot上下文
+	 * @param file               要编译的文件
+	 * @return
+	 */
+	public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
+		String fileName = file.getName();
+		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info")) {
+			return null;
+		}
+		String suffix = fileName.substring(fileName.length() - 10);
+		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+		return compileStrategy.compile(file.getPath());
+	}
 
-    /**
-     * 构建oml文件
-     *
-     * @param applicationContext Springboot上下文
-     * @param path               场景路径
-     * @return
-     */
-    public static Map<String, OmlMetadata.Reference> buildOml(ApplicationContext applicationContext, String path) {
-        File[] files = FileUtil.ls(path);
-        Map<String, OmlMetadata.Reference> result = new HashMap<>();
-        for (File file : files) {
-            if (file.isFile()) {
-                // 文件
-                OmlMetadata.Reference reference = buildOml(applicationContext, file);
-                if (reference != null) {
-                    result.put(reference.getCode(), reference);
-                }
-            } else {
-                result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
-            }
-        }
-        return result;
-    }
+	/**
+	 * 更新物质编码
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param oldCode     老的物质编码
+	 * @param newCode     新的物质编码
+	 * @param parentCode  父级物质编码
+	 * @return 该物质编码的子
+	 */
+	public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode,
+			String parentCode) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		List<String> keys = new ArrayList<>();
+		for (String key : referenceMap.keySet()) {
+			OmlMetadata.Reference reference = referenceMap.get(key);
+			String belong = reference.getBelong();
+			if (oldCode.equals(belong)) {
+				keys.add(key);
+				reference.setBelong(newCode);
+			}
+		}
+		// 修改该物资编码在oml中的信息
+		OmlMetadata.Reference reference = referenceMap.get(oldCode);
+		reference.setCode(newCode);
+		reference.setBelong(parentCode);
+		referenceMap.put(newCode, reference);
+		referenceMap.remove(oldCode);
+		writeOml(omlMetadata, rootPath, projectName);
+		return keys;
+	}
 
-    /**
-     * 构建文件
-     *
-     * @param applicationContext springboot上下文
-     * @param file               要编译的文件
-     * @return
-     */
-    public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
-        String fileName = file.getName();
-        if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info")) {
-            return null;
-        }
-        String suffix = fileName.substring(fileName.length() - 10);
-        CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
-        return compileStrategy.compile(file.getPath());
-    }
+	/**
+	 * 更新引用关系:页面逻辑流和虚服务引用 仅用于页面和页面逻辑流
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名
+	 * @param code        物质编码
+	 * @param pageFlow    页面逻辑流
+	 * @param service     虚服务
+	 */
+	public static void updReferenceByPageAndPageFlow(String rootPath, String projectName, String code,
+			Set<String> pageFlow, Set<String> service) {
+		if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG) && !code.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+			throw new IllegalArgumentException("此方法为页面和页面逻辑流服务");
+		}
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		if (CollUtil.isNotEmpty(pageFlow)) {
+			omlMetadata.getReference().get(code).setPageFlow(new ArrayList<>(pageFlow));
+		}
+		if (CollUtil.isNotEmpty(service)) {
+			omlMetadata.getReference().get(code).setService(new ArrayList<>(service));
+		}
+		writeOml(omlMetadata, rootPath, projectName);
+	}
 
-    /**
-     * 更新物质编码
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名字
-     * @param oldCode     老的物质编码
-     * @param newCode     新的物质编码
-     * @param parentCode  父级物质编码
-     * @return 该物质编码的子
-     */
-    public static List<String> updCode(String rootPath, String projectName, String oldCode, String newCode, String parentCode) {
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        List<String> keys = new ArrayList<>();
-        for (String key : referenceMap.keySet()) {
-            OmlMetadata.Reference reference = referenceMap.get(key);
-            String belong = reference.getBelong();
-            if (oldCode.equals(belong)) {
-                keys.add(key);
-                reference.setBelong(newCode);
-            }
-        }
-        // 修改该物资编码在oml中的信息
-        OmlMetadata.Reference reference = referenceMap.get(oldCode);
-        reference.setCode(newCode);
-        reference.setBelong(parentCode);
-        referenceMap.put(newCode, reference);
-        referenceMap.remove(oldCode);
-        writeOml(omlMetadata, rootPath, projectName);
-        return keys;
-    }
+	public static void rename(String rootPath, String projectName, String code, String name) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		OmlMetadata.Reference reference = referenceMap.get(code);
+		reference.setName(name);
+		referenceMap.put(code, reference);
+		writeOml(omlMetadata, rootPath, projectName);
+	}
 
-    /**
-     * 更新引用关系:页面逻辑流和虚服务引用 仅用于页面和页面逻辑流
-     *
-     * @param rootPath    根目录
-     * @param projectName 工程名
-     * @param code        物质编码
-     * @param pageFlow    页面逻辑流
-     * @param service     虚服务
-     */
-    public static void updReferenceByPageAndPageFlow(String rootPath, String projectName, String code, Set<String> pageFlow, Set<String> service) {
-        if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG) && !code.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
-            throw new IllegalArgumentException("此方法为页面和页面逻辑流服务");
-        }
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        if (CollUtil.isNotEmpty(pageFlow)) {
-            omlMetadata.getReference().get(code).setPageFlow(new ArrayList<>(pageFlow));
-        }
-        if (CollUtil.isNotEmpty(service)) {
-            omlMetadata.getReference().get(code).setService(new ArrayList<>(service));
-        }
-        writeOml(omlMetadata, rootPath, projectName);
-    }
-
-    public static void rename(String rootPath, String projectName, String code, String name) {
-        OmlMetadata omlMetadata = readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        OmlMetadata.Reference reference = referenceMap.get(code);
-        reference.setName(name);
-        referenceMap.put(code, reference);
-        writeOml(omlMetadata, rootPath, projectName);
-    }
+	public static void rename(String rootPath, String projectName, String code, String oldName, String newName) {
+		if (StrUtil.isNotEmpty(newName) && !oldName.equals(newName)) {
+			rename(rootPath, projectName, code, newName);
+		}
+	}
 
 }

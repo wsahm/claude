@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -34,7 +35,7 @@ public class DataServiceImpl implements DataService {
 
     private final String rootPath;
 
-    public DataServiceImpl(String rootPath) {
+    public DataServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH)String rootPath) {
         this.rootPath = rootPath;
     }
 

@@ -27,6 +27,8 @@ public class DasServiceProviderDto {
 	private List<DasServiceProviderDto.ApiInfo> websocket;
 
 	private List<DasServiceProviderDto.ApiInfo> rpc;
+	
+	private List<DasServiceProviderDto.ApiInfo> component;
 
 	@Data
 	@AllArgsConstructor
@@ -41,7 +43,7 @@ public class DasServiceProviderDto {
 		private String descrip;
 
 		private String version;
-
+		
 		private String status;
 		
 		private String show;

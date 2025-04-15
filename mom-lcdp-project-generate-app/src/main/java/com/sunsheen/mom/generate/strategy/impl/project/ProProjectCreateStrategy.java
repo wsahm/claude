@@ -42,7 +42,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
                                     ApplicationContext applicationContext,
                                     @Nullable JenkinsService jenkinsService,
                                     @Nullable GogsProperties gogsProperties,
-                                    @Qualifier("root-path") String rootPath) {
+                                    @Qualifier(ProjectConstants.ROOT_PATH) String rootPath) {
         this.repositoryService = repositoryService;
         this.applicationContext = applicationContext;
         this.jenkinsService = jenkinsService;

@@ -37,8 +37,8 @@ public class ServiceController {
     public Restful update(@RequestBody ServiceDto serviceSaveDto) {
         return serviceService.update(serviceSaveDto);
     }
-
-    @Operation(summary = "根据工程名字,查询das注册中心的接口")
+    
+    @Operation(summary = "根据工程名字,查询注册中心中构建接口")
     @GetMapping("das-service")
     public Restful getDasService(@RequestParam(value = "projectName", required = false) String projectName) {
         return serviceService.getDasService(projectName);

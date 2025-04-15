@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -24,7 +25,7 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
     private final GlobalProperties globalProperties;
 
 
-    private DescriptionProjectListStrategy(@Qualifier("root-path") String rootPath, GlobalProperties globalProperties) {
+    private DescriptionProjectListStrategy(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, GlobalProperties globalProperties) {
         this.rootPath = rootPath;
         this.globalProperties = globalProperties;
     }

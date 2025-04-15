@@ -1,0 +1,72 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.controller.project.object;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import com.sunsheen.mom.generate.service.DataModelService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+/**
+ * @author zhengfan
+ * @date 2025年4月15日
+ */
+@Tag(name = "数据模型")
+@RestController
+@RequestMapping("object/data-model")
+@CheckHealth
+public class DataModelController {
+
+	private final DataModelService dataModelService;
+
+	public DataModelController(DataModelService dataModelService) {
+		this.dataModelService = dataModelService;
+	}
+	@Operation(summary = "数据模型列表")
+	@GetMapping("find")
+	public Restful<?> find(@RequestParam("projectName") String projectName) {
+		return dataModelService.find(projectName);
+	}
+	
+	@GetMapping("get")
+	public Restful<?> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelService.get(projectName, code);
+	}
+
+	@Operation(summary = "创建数据模型")
+	@PostMapping("create")
+	public Restful<?> create(@RequestBody DataModelDto dataSaveDto) {
+		return dataModelService.create(dataSaveDto);
+	}
+
+	@Operation(summary = "修改数据模型")
+	@PutMapping("update")
+	public Restful<?> update(@RequestBody DataModelDto dataSaveDto) {
+		return dataModelService.update(dataSaveDto);
+	}
+
+	@Operation(summary = "删除数据模型")
+	@DeleteMapping("delete")
+	public Restful<?> delete(@RequestBody DataModelDto dataDto) {
+		return dataModelService.delete(dataDto.getProjectName(), dataDto.getCode());
+	}
+	@Operation(summary = "初始化数据模型")
+	@PostMapping("init")
+	public Restful<?> init(@RequestParam("projectName") String projectName) {
+		return dataModelService.init(projectName);
+	}
+
+}

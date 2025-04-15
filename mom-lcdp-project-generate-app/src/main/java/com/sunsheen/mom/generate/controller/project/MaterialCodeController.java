@@ -62,6 +62,13 @@ public class MaterialCodeController {
     public Restful<String> pageFlow() {
         return materialCodeService.getCode(PageFlowCodeStrategy.class.getAnnotation(Service.class).value());
     }
+    
+    @Operation(summary = "获取数据模型的物质编码")
+    @GetMapping("data-model")
+    public Restful<String> dataModel() {
+        return materialCodeService.getCode(DataModelCodeStrategy.class.getAnnotation(Service.class).value());
+    }
+
 
     @Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")
     @GetMapping("object")

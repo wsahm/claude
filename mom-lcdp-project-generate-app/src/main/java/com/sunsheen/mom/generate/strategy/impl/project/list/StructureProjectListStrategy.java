@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.project.list;
 
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -24,7 +25,7 @@ public class StructureProjectListStrategy implements ProjectListStrategy<Project
     private final String rootPath;
 
     public StructureProjectListStrategy(@Qualifier("description") ProjectListStrategy<ProjectListVo> projectListStrategy,
-                                        @Qualifier("root-path") String rootPath) {
+                                        @Qualifier(ProjectConstants.ROOT_PATH) String rootPath) {
         this.projectListStrategy = projectListStrategy;
         this.rootPath = rootPath;
     }

@@ -29,6 +29,7 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 
 @Service
 public class PageFlowServiceImpl implements PageFlowService {
@@ -39,7 +40,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 
 	private final MaterialCodeStrategy pageFlowCodeStrategy;
 
-	public PageFlowServiceImpl(String rootPath,
+	public PageFlowServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH)String rootPath,
 			@Qualifier(Constants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy,
 			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
 		this.compileStrategy = compileStrategy;
@@ -141,13 +142,15 @@ public class PageFlowServiceImpl implements PageFlowService {
 		PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
 		String newName = pageFlowDto.getName();
 		String oldName = pageFlowMetadata.getMeta().getName();
+		if (StrUtil.isNotEmpty(newName)) {
+			pageFlowMetadata.getMeta().setName(newName);
+		}
 		
-		pageFlowMetadata.getMeta().setName(newName);
 		pageFlowMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		pageFlowMetadata.setSource(pageFlowContentDto);
 
 		FileUtil.writeString(pageFlowMetadata, file);
-		if (!oldName.equals(newName)) {
+		if (StrUtil.isNotEmpty(newName) && !oldName.equals(newName)) {
 			OmlUtil.rename(rootPath, projectName, code, newName);
 		}
 		return Restful.builder().msg("页面逻辑流[" + code + "]保存成功").build();
