@@ -42,7 +42,8 @@ mom:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000
   project:
-    root-path: ${mom.base-path}/mom_project_workspace
+    root-path: ${mom.base-path}/mom_project_workspace #mom工程存储路径
+    backend-path: ${mom.base-path}/backend_workspace  #其默认后端对应存储路径
     recycle-bin: ${mom.base-path}/recycle_bin
   web:
     hearken-basic-components: ^0.2.191

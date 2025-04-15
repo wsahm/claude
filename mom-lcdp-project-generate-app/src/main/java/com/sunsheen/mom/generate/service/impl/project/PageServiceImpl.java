@@ -108,10 +108,12 @@ public class PageServiceImpl implements PageService {
 		String name = addDto.getName();
 		String sceneUnitCode = addDto.getParentCode();
 		// 创建场景文件夹和文件
-		OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, sceneUnitCode);
-		String sceneCode = ref.getBelong();
-		File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode,
-				code + Constants.SUFFIX_PAGE_INFO);
+//		OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, sceneUnitCode);
+//		String sceneCode = ref.getBelong();
+//		File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode,
+//				code + Constants.SUFFIX_PAGE_INFO);
+		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+				code + Constants.SUFFIX_PAGE_INFO).toFile());
 		// 将场景信息文件写入到.page.info文件内
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
 		long dateTime = DateUtil.current();
@@ -129,7 +131,7 @@ public class PageServiceImpl implements PageService {
 		// 写入.oml文件
 		OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
 		// 通知其他的应用
-		notificationService(projectName, sceneCode, code, name);
+//		notificationService(projectName, sceneCode, code, name);
 		return Restful.builder().msg("页面新建[" + name + "]成功").build();
 	}
 
@@ -229,15 +231,15 @@ public class PageServiceImpl implements PageService {
 	public Restful delete(String projectName, String code) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
+//		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		// 删文件
 		FileUtil.del(file);
 		// 删除.oml文件内容
 		OmlUtil.delete(rootPath, projectName, code);
 		// 删除iam权限
-		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+//		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
 
 		return Restful.builder().msg("页面[" + code + "]删除成功").build();
 	}

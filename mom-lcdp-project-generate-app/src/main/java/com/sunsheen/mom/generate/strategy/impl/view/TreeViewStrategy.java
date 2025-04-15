@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.strategy.impl.view;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -52,9 +51,9 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
-			String belong = value.getBelong();
 			if (key.equals(ProjectConstants.ENTERPRISE)) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}
 			if (key.equals(ProjectConstants.FACTORY)) {
@@ -66,6 +65,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (key.equals(ProjectConstants.MODEL)) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}
 
@@ -74,8 +74,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	}
 
 	/**
-	 * @param assembleChildrenNode
-	 * @return
+	 * 获取工厂业务运行下所有子节点
 	 */
 	private Set<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref,
 			Map<String, DomainMetadata> domainMap) {
@@ -119,70 +118,6 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	}
 
 	/**
-	 * 转为域节点
-	 * 
-	 * @param domainMap
-	 * @return
-	 */
-	private Set<TreeViewDto> transform(Map<String, DomainMetadata> domainMap) {
-		Set<TreeViewDto> result = new HashSet<>();
-		Map<String, TreeViewDto> viewMap = new HashMap<>();
-		for (Map.Entry<String, DomainMetadata> entry : domainMap.entrySet()) {
-			String key = entry.getKey();
-			DomainMetadata domainMetadata = entry.getValue();
-			// 这里必须转一下
-			TreeViewDto treeViewDto = TransformUtil.transform(domainMetadata);
-			if (entry.getKey().startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-				result.add(treeViewDto);
-				viewMap.put(key, treeViewDto);
-			} else if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-				TreeViewDto domainDto = viewMap.getOrDefault(domainMetadata.getReference().getBelong(),
-						new TreeViewDto());
-				Set<TreeViewDto> children = Optional.ofNullable(domainDto.getChildren()).orElse(new HashSet<>());
-				children.add(treeViewDto);
-				domainDto.setChildren(children);
-			}
-
-		}
-		return result;
-	}
-
-	/**
-	 * 遍历域数据转为返回节点Map
-	 *
-	 * @param domainMap
-	 * @return
-	 */
-	private Map<String, TreeViewDto> convertDomainMetadataMapToTreeViewDtoMap(Map<String, DomainMetadata> domainMap) {
-		Map<String, TreeViewDto> result = new HashMap<>();
-		for (Map.Entry<String, DomainMetadata> entry : domainMap.entrySet()) {
-			// 这里必须转一下
-			DomainMetadata domainMetadata = entry.getValue();
-			TreeViewDto treeViewDto = TransformUtil.transform(domainMetadata);
-			result.put(entry.getKey(), treeViewDto);
-		}
-		return result;
-	}
-
-	private Set<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		Set<TreeViewDto> children = new HashSet<>();
-		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
-			String key = entry.getKey();
-			Reference value = entry.getValue();
-			String belong = value.getBelong();
-			if (code.equals(belong)) {
-				TreeViewDto treeViewDto = new TreeViewDto();
-				treeViewDto.setCode(key);
-				treeViewDto.setName(value.getName());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
-				children.add(treeViewDto);
-			}
-
-		}
-		return children;
-	}
-
-	/**
 	 * 获取指定工工厂下的节点
 	 * 
 	 * @param code
@@ -198,7 +133,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			OmlMetadata.Reference value = entry.getValue();
 			String belong = value.getBelong();
 			if (code.equals(belong) && key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-				Map<String, TreeViewDto> domainTreeViewMap = convertDomainMetadataMapToTreeViewDtoMap(domainMap);
+				Map<String, TreeViewDto> domainTreeViewMap = TransformUtil.transformToMap(domainMap);
 				Map<String, TreeViewDto> activityMap = ActivityEnums.findAllEnums().stream()
 						.map(TransformUtil::transform).collect(Collectors.toMap(TreeViewDto::getCode, v -> v));
 				TreeViewDto treeViewDto = new TreeViewDto();
@@ -214,7 +149,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				res.add(domainTreeViewDto);
 			}
 		}
-		res.addAll(transform(domainMap));
+		res.addAll(TransformUtil.transform(domainMap));
 		res.forEach(item -> item.setChildren(item.getChildren().stream().map(child -> child.getChildren())
 				.flatMap(Set::stream).collect(Collectors.toSet())));
 		return res;
@@ -248,6 +183,31 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 		}
 		return activityMap.values().stream().collect(Collectors.toSet());
+	}
+
+	/**
+	 * 获取传入节点及其所有子节点
+	 * 
+	 * @param code
+	 * @param ref
+	 * @return
+	 */
+	private Set<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		Set<TreeViewDto> children = new HashSet<>();
+		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+			String key = entry.getKey();
+			Reference value = entry.getValue();
+			String belong = value.getBelong();
+			if (code.equals(belong)) {
+				TreeViewDto treeViewDto = new TreeViewDto();
+				treeViewDto.setCode(key);
+				treeViewDto.setName(value.getName());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
+				children.add(treeViewDto);
+			}
+
+		}
+		return children;
 	}
 
 }

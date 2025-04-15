@@ -39,6 +39,8 @@ public class PageFlowMetadata
 		 * 转义后js内容
 		 */
 		private String content;
+
+		private List<Map<String, Object>> parameters;
 	}
 
 	@Data
@@ -82,4 +84,5 @@ public class PageFlowMetadata
 		private Float targetY;
 
 	}
+	
 }
