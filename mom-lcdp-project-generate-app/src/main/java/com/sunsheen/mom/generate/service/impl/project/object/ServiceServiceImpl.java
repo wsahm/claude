@@ -181,9 +181,9 @@ public class ServiceServiceImpl implements ServiceService {
                     result.add(dasServiceProviderDto);
                 }
             }
-            return Restful.builder().msg("获取das服务成功").data(result).build();
+            return Restful.builder().msg("获取服务成功").data(result).build();
         }
-        return Restful.builder().code(Restful.CODE_ERROR).msg("获取das服务失败").build();
+        return Restful.builder().code(Restful.CODE_ERROR).msg("获取服务失败").build();
     }
 
     @Override

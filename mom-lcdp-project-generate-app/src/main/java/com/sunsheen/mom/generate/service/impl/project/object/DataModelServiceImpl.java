@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -109,7 +110,17 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.setSource(source);
 		dataModelMetadata.setReference(reference);
 		FileUtil.writeString(dataModelMetadata, file);
-		OmlUtil.add(rootPath, projectName, code, name, parentCode);
+
+		OmlMetadata.Reference ref = new OmlMetadata.Reference();
+		ref.setName(name);
+		ref.setCode(code);
+		ref.setBelong(parentCode);
+		ref.setOriginal(OriginalEnums.create.name());
+
+		ref.setDataModelMeta(new OmlMetadata.DataModelMeta("src.main.resources",
+				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
+		OmlUtil.add(rootPath, projectName, code, ref);
+//		OmlUtil.add(rootPath, projectName, code, name, parentCode);
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
 	}
 
@@ -163,7 +174,16 @@ public class DataModelServiceImpl implements DataModelService {
 			List<Path> paths = findDmFiles(path);
 			List<DataModelMetadata> metadatas = paths.stream().map(item -> {
 				DataModelMetadata metadata = TransformUtil.transform(item);
-				metadata.getMeta().setPath(item.toString().replace(projectPath, ""));
+				String metaPath = item.toString().replace(projectPath, "").replace(metadata.getMeta().getFileName(),
+						"");
+				metaPath = metaPath.replace(File.separator, ".");
+				if (metaPath.startsWith(".")) {
+					metaPath = metaPath.substring(1);
+				}
+				if (metaPath.endsWith(".")) {
+					metaPath = metaPath.substring(0, metaPath.length() - 1);
+				}
+				metadata.getMeta().setPath(metaPath);
 				metadata.getMeta().setCode(materialCodeStrategy.getCode());
 				return metadata;
 			}).toList();
@@ -193,7 +213,7 @@ public class DataModelServiceImpl implements DataModelService {
 	 * @return
 	 */
 	private File findDataModelFile(String actualProjectName, DataModelMetadata dataModelMetadata) {
-		String path = dataModelMetadata.getMeta().getPath();
+		String path = dataModelMetadata.getMeta().getPath().replace(".", File.separator);
 		String fileName = dataModelMetadata.getMeta().getFileName();
 		if (StrUtil.isEmpty(fileName)) {
 			fileName = dataModelMetadata.getMeta().getCode() + ".dm";

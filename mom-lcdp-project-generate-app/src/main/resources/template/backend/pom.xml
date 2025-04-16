@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>3.2.1</version> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>com.sunsheen</groupId>
+	<artifactId>${projectName}-backend</artifactId>
+	<version>1.0.0</version>
+
+	<properties>
+		<java.version>21</java.version>
+	</properties>
+
+	<dependencies>
+
+	<dependency>
+            <groupId>com.sunsheen.jfids.das.spring</groupId>
+            <artifactId>hearken-das-spring-registry-client-starter</artifactId>
+            <version>3.0.0</version>
+        </dependency>
+
+		<dependency>
+			<groupId>com.sunsheen</groupId>
+			<artifactId>hearken-service</artifactId>
+			<version>0.0.4</version>
+		</dependency>
+
+		<dependency>
+			<groupId>com.sunsheen</groupId>
+			<artifactId>hearken-das-client</artifactId>
+			<version>0.0.4</version>
+		</dependency>
+	</dependencies>
+
+	<!-- 打依赖包-->
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<classifier>exec</classifier>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-archetype-plugin</artifactId>
+				<version>3.2.0</version>
+				<configuration>
+<!--					&lt;!&ndash; 添加需处理的文件扩展名 &ndash;&gt;-->
+<!--					<archetypeFilteredExtensions>yml</archetypeFilteredExtensions>-->
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-source-plugin</artifactId>
+				<version>3.2.1</version>
+				<executions>
+					<execution>
+						<id>attach-sources</id>
+						<goals>
+							<goal>jar-no-fork</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+
+	<!-- 下面的配置用于发布到淞幸私有仓库 -->
+	<distributionManagement>
+		<repository>
+			<id>hearken-releases</id>
+			<url>http://maven.hearker.com/repository/maven-releases/</url>
+		</repository>
+		<snapshotRepository>
+			<id>hearken-snapshots</id>
+			<url>http://maven.hearker.com/repository/maven-snapshots/</url>
+		</snapshotRepository>
+	</distributionManagement>
+
+	<repositories>
+		<repository>
+			<id>hearken-releases</id>
+			<name>hearken-releases</name>
+			<url>http://maven.hearker.com/repository/maven-releases/</url>
+			<layout>default</layout>
+			<releases>
+			</releases>
+			<snapshots>
+			</snapshots>
+		</repository>
+		<repository>
+			<id>hearken-snapshots</id>
+			<name>hearken-snapshots</name>
+			<url>http://maven.hearker.com/repository/maven-snapshots/</url>
+			<releases>
+			</releases>
+			<snapshots>
+			</snapshots>
+		</repository>
+	</repositories>
+
+	<pluginRepositories>
+
+		<pluginRepository>
+			<id>hearken-releases</id>
+			<name>hearken-releases</name>
+			<url>http://maven.hearker.com/repository/maven-releases/</url>
+			<releases>
+			</releases>
+			<snapshots>
+			</snapshots>
+		</pluginRepository>
+
+		<pluginRepository>
+			<id>hearken-snapshots</id>
+			<name>hearken-snapshots</name>
+			<url>http://maven.hearker.com/repository/maven-snapshots/</url>
+			<releases>
+			</releases>
+			<snapshots>
+			</snapshots>
+		</pluginRepository>
+	</pluginRepositories>
+</project>

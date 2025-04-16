@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.pojo.metadata;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,6 +91,8 @@ public class OmlMetadata {
     }
     
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class DataModelMeta {
     	private String path;
     	

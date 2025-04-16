@@ -27,6 +27,9 @@ public class DataModelDto {
     @Schema(title = "名称")
     private String name;
     
+    @Schema(title = "文件名")
+    private String fileName;
+    
     @Schema(title = "描述")
     private String describe;
 
