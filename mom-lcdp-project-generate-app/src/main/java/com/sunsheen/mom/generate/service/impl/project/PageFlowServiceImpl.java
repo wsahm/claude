@@ -64,8 +64,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 	@Override
 	public Restful get(String projectName, String code) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		String pageCode = metadata.getReference().get(code).getBelong();
+		String unitCode = OmlUtil.findBelong(rootPath, projectName, pageCode);
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此页面逻辑流不存在").data(code).build();
@@ -83,8 +84,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String code = addDto.getCode();
 		String name = addDto.getName();
 		String parentCode = addDto.getParentCode();
+		String unitCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
 		// TODO 先写死
-		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, parentCode,
+		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT,unitCode, parentCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile());
 		PageFlowMetadata.Meta meta = BeanUtil.copyProperties(addDto, PageFlowMetadata.Meta.class);
 		long dateTime = System.currentTimeMillis();
@@ -133,8 +135,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String code = pageFlowDto.getCode();
 		PageFlowMetadata.Source pageFlowContentDto = pageFlowDto.getPageFlowDto();
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		String pageCode = metadata.getReference().get(code).getBelong();
+		String unitCode = OmlUtil.findBelong(rootPath, projectName, pageCode);
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此页面逻辑流不存在").data(code).build();
@@ -175,8 +178,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 	@Override
 	public Restful delete(String projectName, String code) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
-		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		String pageCode = metadata.getReference().get(code).getBelong();
+		String unitCode = OmlUtil.findBelong(rootPath, projectName, pageCode);
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile();
 
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();

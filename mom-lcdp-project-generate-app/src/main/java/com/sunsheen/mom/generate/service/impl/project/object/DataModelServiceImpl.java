@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -27,8 +28,11 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -117,10 +121,10 @@ public class DataModelServiceImpl implements DataModelService {
 		ref.setBelong(parentCode);
 		ref.setOriginal(OriginalEnums.create.name());
 
-		ref.setDataModelMeta(new OmlMetadata.DataModelMeta("src.main.resources",
+		ref.setDataModelMeta(new Reference.DataModelMeta("src.main.resources",
 				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
 		OmlUtil.add(rootPath, projectName, code, ref);
-//		OmlUtil.add(rootPath, projectName, code, name, parentCode);
+
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
 	}
 
@@ -128,7 +132,6 @@ public class DataModelServiceImpl implements DataModelService {
 	public Restful<?> update(DataModelDto dataModelDto) {
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
-		String name = dataModelDto.getName();
 		String parentCode = Constants.MODEL_CODE;
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
@@ -136,6 +139,10 @@ public class DataModelServiceImpl implements DataModelService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型不存在").data(code).build();
 		}
 		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+		String xml = dataModelDto.getSource().getContent();
+		if (!DataModelUtil.isValid(rootPath, projectName, code, xml)) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，dataId重复").data(code).build();
+		}
 		String newName = dataModelDto.getName();
 		String oldName = dataModelMetadata.getMeta().getName();
 		if (StrUtil.isNotEmpty(newName)) {
@@ -145,6 +152,7 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		FileUtil.writeString(dataModelMetadata, file);
 		OmlUtil.rename(rootPath, projectName, parentCode, oldName, newName);
+		OmlUtil.updReferenceByDataIds(rootPath, projectName, code, DataModelUtil.findAllDistinctDataId(xml));
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
 		pushBackendProject(projectName);
@@ -156,11 +164,11 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
-			OmlUtil.delete(code, projectName, code);
+			OmlUtil.delete(rootPath, projectName, code);
 			return Restful.builder().msg("数据模型[" + code + "]不存在").build();
 		}
 		FileUtil.del(file);
-		OmlUtil.delete(code, projectName, code);
+		OmlUtil.delete(rootPath, projectName, code);
 		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
 	}
 
@@ -231,6 +239,8 @@ public class DataModelServiceImpl implements DataModelService {
 			DataModelMetadata.Meta meta = metadata.getMeta();
 			String path = meta.getPath();
 			String fileName = meta.getFileName();
+			String xml = metadata.getSource().getContent();
+			Set<DataObject> dataObjects = DataModelUtil.findAllDistinctDataId(xml);
 			// 新物质编码
 			String code = meta.getCode();
 			boolean isExist = false;
@@ -243,6 +253,8 @@ public class DataModelServiceImpl implements DataModelService {
 					metadata.getMeta().setCode(existCode);
 					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
 					OmlUtil.rename(rootPath, projectName, existCode, metadata.getMeta().getName());
+					OmlUtil.updReferenceByDataIds(rootPath, projectName, code,
+							DataModelUtil.findAllDistinctDataId(xml));
 					isExist = true;
 					break;
 				}
@@ -257,7 +269,7 @@ public class DataModelServiceImpl implements DataModelService {
 				reference.setOriginal(OriginalEnums.create.name());
 				reference.getDataModelMeta().setPath(path);
 				reference.getDataModelMeta().setFileName(fileName);
-
+				reference.getDataModelMeta().setDataIds(dataObjects);
 				OmlUtil.add(rootPath, projectName, code, reference);
 			}
 		});

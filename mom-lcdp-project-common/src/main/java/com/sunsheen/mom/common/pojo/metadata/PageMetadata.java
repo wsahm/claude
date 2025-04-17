@@ -33,6 +33,10 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
         private List<Script> scripts;
         
         private List<Map<String, Object>> page;
+        
+        private Map<String, Object> pageConfig;
+        
+        private List<Type> types;
 
     }
     
@@ -40,5 +44,12 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
     public static class Script {
     	private String functionName;
     	private String path;
+    }
+    
+    @Data
+    public static class Type {
+    	private String type;
+    	
+    	private List<String> keys;
     }
 }

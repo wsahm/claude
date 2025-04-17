@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,6 +57,13 @@ public class PageController {
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageService.delete(projectName, code);
     }
+    
+    @Operation(summary = "获取页面上组件类型列表")
+    @GetMapping("find/{type}")
+    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code,@PathVariable("type") String type) {
+        return pageService.find(projectName, code, type);
+    }
+
 
     @Operation(summary = "复制页面")
     @PostMapping("copy")

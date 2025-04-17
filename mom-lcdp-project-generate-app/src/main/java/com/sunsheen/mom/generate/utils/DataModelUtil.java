@@ -1,0 +1,92 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.utils;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.XmlUtil;
+
+/**
+ * @author zhengfan
+ * @date 2025年4月16日
+ */
+public class DataModelUtil {
+	private static final String SQL_MAP = "sqlMap";
+
+	public static Set<DataObject> findAllDistinctDataId(String xml) {
+		List<DataObject> data = findAllDataId(xml);
+		return data.stream().collect(Collectors.toSet());
+	}
+
+	/**
+	 * 获取指定数据中的dataId
+	 * 
+	 * @param xml
+	 * @return
+	 */
+	public static List<DataObject> findAllDataId(String xml) {
+		Document document = XmlUtil.parseXml(xml);
+		Element sqlMapElement = XmlUtil.getRootElement(document);
+		if (sqlMapElement == null || !SQL_MAP.equals(sqlMapElement.getTagName())) {
+			throw new RuntimeException("不是标准的数据模型");
+		}
+		String namespace = sqlMapElement.getAttribute("namespace");
+		List<Element> elements = XmlUtil.transElements(sqlMapElement.getChildNodes());
+		return elements.stream().map(item -> {
+			String id = item.getAttribute("id");
+			String description = item.getAttribute("description");
+			return new DataObject(namespace + "." + id, description);
+		}).toList();
+	}
+
+	/**
+	 * 文件自身是否有效
+	 * 
+	 * @param xml
+	 * @return
+	 */
+	public static boolean isValid(String xml) {
+		List<DataObject> data = findAllDataId(xml);
+		if (CollUtil.isEmpty(data)) {
+			return true;
+		}
+		long count = data.stream().count();
+		long distainctCount = data.stream().distinct().count();
+		return count == distainctCount;
+	}
+
+	public static boolean isValid(String rootPath, String projectName,String code, String xml) {
+		boolean isValid = isValid(xml);
+		if (!isValid) {
+			return false;
+		}
+		List<DataObject> dataIds = findAllDataId(xml);
+		if (CollUtil.isEmpty(dataIds)) {
+			return true;
+		}
+		 Map<String,OmlMetadata.Reference> referenceMap = OmlUtil.findReferenceMapStartsWith(rootPath, projectName,
+					Constants.DATA_MODEL_PREFIX_DM);
+		 referenceMap.remove(code);
+		 
+		List<DataObject> allDataObjects = referenceMap.entrySet().stream().map(entry->entry.getValue().getDataModelMeta().getDataIds()).flatMap(Set::stream).toList();
+		for (DataObject dataId: dataIds) {
+			if (allDataObjects.contains(dataId)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+}

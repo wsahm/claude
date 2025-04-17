@@ -21,4 +21,12 @@ public interface PageService {
     Restful delete(String projectName, String code);
 
     Restful rename(String projectName, String code, String name);
+
+	/**
+	 * @param projectName
+	 * @param code
+	 * @param type
+	 * @return
+	 */
+	Restful find(String projectName, String code, String type);
 }

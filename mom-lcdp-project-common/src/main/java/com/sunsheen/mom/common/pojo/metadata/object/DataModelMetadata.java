@@ -10,7 +10,7 @@ import lombok.Data;
 @Data
 public class DataModelMetadata
 		extends BaseMetadata<DataModelMetadata.Meta, BaseMetadata.Reference, DataModelMetadata.Source> {
-	
+
 	@Data
 	public static class Meta extends BaseMetadata.Meta {
 		/**
@@ -26,7 +26,10 @@ public class DataModelMetadata
 	@Data
 	public static class Source extends BaseMetadata.Source {
 		private String original;
-		
+
 		private String content;
 	}
+
+	
+
 }

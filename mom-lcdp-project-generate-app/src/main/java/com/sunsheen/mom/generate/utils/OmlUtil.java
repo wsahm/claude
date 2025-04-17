@@ -1,22 +1,30 @@
 package com.sunsheen.mom.generate.utils;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.CharsetUtil;
+import java.io.File;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Service;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
-import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.*;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.CharsetUtil;
 
 @Service
 public class OmlUtil {
@@ -105,6 +113,43 @@ public class OmlUtil {
 		}
 		writeOml(metadata, rootPath, projectName);
 		return keys;
+	}
+
+	/**
+	 * 查询指定前缀对应的Reference
+	 * @param rootPath
+	 * @param projectName
+	 * @param prefix
+	 * @return
+	 */
+	public static List<OmlMetadata.Reference> findReferencesStartsWith(String rootPath, String projectName, String prefix) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		return findReferencesStartsWith(referenceMap, prefix);
+	}
+	
+	public static Map<String,OmlMetadata.Reference> findReferenceMapStartsWith(String rootPath, String projectName, String prefix) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		return findReferenceMapStartsWith(referenceMap, prefix);
+	}
+
+	public static Map<String,OmlMetadata.Reference> findReferenceMapStartsWith(Map<String, OmlMetadata.Reference> referenceMap,
+			String prefix) {
+		if (StrUtil.isEmpty(prefix)) {
+			return new HashMap<>();
+		}
+		return referenceMap.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
+				.collect(Collectors.toMap(key->key.getKey(), key->key.getValue()));
+	}
+	
+	public static List<OmlMetadata.Reference> findReferencesStartsWith(Map<String, OmlMetadata.Reference> referenceMap,
+			String prefix) {
+		if (StrUtil.isEmpty(prefix)) {
+			return new ArrayList<>();
+		}
+		return referenceMap.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
+				.map(item -> item.getValue()).toList();
 	}
 
 	/**
@@ -442,6 +487,12 @@ public class OmlUtil {
 		if (CollUtil.isNotEmpty(service)) {
 			omlMetadata.getReference().get(code).setService(new ArrayList<>(service));
 		}
+		writeOml(omlMetadata, rootPath, projectName);
+	}
+	
+	public static void updReferenceByDataIds(String rootPath, String projectName, String code, Set<DataObject> dataObjects) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		omlMetadata.getReference().get(code).getDataModelMeta().setDataIds(dataObjects);
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 

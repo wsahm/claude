@@ -58,7 +58,7 @@ public class PageServiceImpl implements PageService {
 
 	private final String rootPath;
 
-	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH)String rootPath, IamApi iamApi,
+	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
 			@Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
 			@Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
 			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
@@ -72,13 +72,14 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
-	public Restful get(String projectName, String code) {
+	public Restful<PageMetadata.Source> get(String projectName, String code) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		if (!file.exists()) {
-			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
+			return Restful.<PageMetadata.Source>builder().msg("[" + code + "]此页面不存在").code(Restful.CODE_ERROR)
+					.data(null).build();
 		}
 
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
@@ -91,7 +92,20 @@ public class PageServiceImpl implements PageService {
 		PageMetadata.Source page = pageMetadata.getSource();
 		page.setOriginal(
 				Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-		return Restful.builder().msg("页面[" + code + "]读取成功").data(page).build();
+		return Restful.<PageMetadata.Source>builder().msg("页面[" + code + "]读取成功").data(page).build();
+	}
+
+	@Override
+	public Restful find(String projectName, String code, String type) {
+		Restful<PageMetadata.Source> sourceRestful = get(projectName, code);
+		if (sourceRestful.isSuccess()) {
+			PageMetadata.Source source = sourceRestful.getData();
+			List<String> data = source.getTypes().stream().filter(item -> item.getType().equals(type)).findFirst().orElse(new PageMetadata.Type())
+					.getKeys();
+			return Restful.builder().data(data).build();
+		}
+
+		return sourceRestful;
 	}
 
 	@Override
@@ -112,7 +126,7 @@ public class PageServiceImpl implements PageService {
 //		String sceneCode = ref.getBelong();
 //		File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode,
 //				code + Constants.SUFFIX_PAGE_INFO);
-		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile());
 		// 将场景信息文件写入到.page.info文件内
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
@@ -149,7 +163,7 @@ public class PageServiceImpl implements PageService {
 		PageMetadata.Source pageContentDto = pageSaveDto.getPageDto();
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
@@ -232,7 +246,7 @@ public class PageServiceImpl implements PageService {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		// 删文件
 		FileUtil.del(file);

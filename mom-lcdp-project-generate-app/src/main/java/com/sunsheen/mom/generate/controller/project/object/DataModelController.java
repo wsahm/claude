@@ -35,12 +35,13 @@ public class DataModelController {
 	public DataModelController(DataModelService dataModelService) {
 		this.dataModelService = dataModelService;
 	}
+
 	@Operation(summary = "数据模型列表")
 	@GetMapping("find")
 	public Restful<?> find(@RequestParam("projectName") String projectName) {
 		return dataModelService.find(projectName);
 	}
-	
+
 	@GetMapping("get")
 	public Restful<?> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelService.get(projectName, code);
@@ -60,9 +61,10 @@ public class DataModelController {
 
 	@Operation(summary = "删除数据模型")
 	@DeleteMapping("delete")
-	public Restful<?> delete(@RequestBody DataModelDto dataDto) {
-		return dataModelService.delete(dataDto.getProjectName(), dataDto.getCode());
+	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelService.delete(projectName, code);
 	}
+
 	@Operation(summary = "初始化数据模型")
 	@PostMapping("init")
 	public Restful<?> init(@RequestParam("projectName") String projectName) {
