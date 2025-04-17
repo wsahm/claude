@@ -24,6 +24,16 @@ import cn.hutool.core.util.XmlUtil;
  */
 public class DataModelUtil {
 	private static final String SQL_MAP = "sqlMap";
+	private static final String NAMESPACE = "namespace";
+
+	public static String findNamespace(String xml) {
+		Document document = XmlUtil.parseXml(xml);
+		Element sqlMapElement = XmlUtil.getRootElement(document);
+		if (sqlMapElement == null || !SQL_MAP.equals(sqlMapElement.getTagName())) {
+			throw new RuntimeException("不是标准的数据模型");
+		}
+		return sqlMapElement.getAttribute(NAMESPACE);
+	}
 
 	public static Set<DataObject> findAllDistinctDataId(String xml) {
 		List<DataObject> data = findAllDataId(xml);
@@ -42,7 +52,7 @@ public class DataModelUtil {
 		if (sqlMapElement == null || !SQL_MAP.equals(sqlMapElement.getTagName())) {
 			throw new RuntimeException("不是标准的数据模型");
 		}
-		String namespace = sqlMapElement.getAttribute("namespace");
+		String namespace = sqlMapElement.getAttribute(NAMESPACE);
 		List<Element> elements = XmlUtil.transElements(sqlMapElement.getChildNodes());
 		return elements.stream().map(item -> {
 			String id = item.getAttribute("id");
@@ -67,26 +77,19 @@ public class DataModelUtil {
 		return count == distainctCount;
 	}
 
-	public static boolean isValid(String rootPath, String projectName,String code, String xml) {
+	public static boolean isValid(String rootPath, String projectName, String code, String xml) {
 		boolean isValid = isValid(xml);
 		if (!isValid) {
 			return false;
 		}
-		List<DataObject> dataIds = findAllDataId(xml);
-		if (CollUtil.isEmpty(dataIds)) {
-			return true;
-		}
-		 Map<String,OmlMetadata.Reference> referenceMap = OmlUtil.findReferenceMapStartsWith(rootPath, projectName,
-					Constants.DATA_MODEL_PREFIX_DM);
-		 referenceMap.remove(code);
-		 
-		List<DataObject> allDataObjects = referenceMap.entrySet().stream().map(entry->entry.getValue().getDataModelMeta().getDataIds()).flatMap(Set::stream).toList();
-		for (DataObject dataId: dataIds) {
-			if (allDataObjects.contains(dataId)) {
-				return false;
-			}
-		}
-		return true;
+		String namespace = findNamespace(xml);
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.findReferenceMapStartsWith(rootPath, projectName,
+				Constants.DATA_MODEL_PREFIX_DM);
+		referenceMap.remove(code);
+
+		List<String> namespaces = referenceMap.entrySet().stream()
+				.map(entry -> entry.getValue().getDataModelMeta().getNamespace()).toList();
+		return !namespaces.contains(namespace);
 	}
 
 }

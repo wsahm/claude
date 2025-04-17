@@ -100,6 +100,27 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = FileUtil.touch(
 				Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 						.toFile());
+		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
+
+		FileUtil.writeString(dataModelMetadata, file);
+		OmlMetadata.Reference ref = new OmlMetadata.Reference();
+		ref.setName(name);
+		ref.setCode(code);
+		ref.setBelong(parentCode);
+		ref.setOriginal(OriginalEnums.create.name());
+		ref.setDataModelMeta(new Reference.DataModelMeta("src.main.resources",
+				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
+		OmlUtil.add(rootPath, projectName, code, ref);
+
+		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
+	}
+
+	/**
+	 * @param dataModelDto
+	 * @param parentCode
+	 * @return
+	 */
+	private DataModelMetadata buildDataModelMetadata(DataModelDto dataModelDto, String parentCode) {
 		DataModelMetadata.Meta meta = BeanUtil.copyProperties(dataModelDto, DataModelMetadata.Meta.class);
 		long dateTime = System.currentTimeMillis();
 		meta.setVersion("1.0");
@@ -113,26 +134,13 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.setMeta(meta);
 		dataModelMetadata.setSource(source);
 		dataModelMetadata.setReference(reference);
-		FileUtil.writeString(dataModelMetadata, file);
-
-		OmlMetadata.Reference ref = new OmlMetadata.Reference();
-		ref.setName(name);
-		ref.setCode(code);
-		ref.setBelong(parentCode);
-		ref.setOriginal(OriginalEnums.create.name());
-
-		ref.setDataModelMeta(new Reference.DataModelMeta("src.main.resources",
-				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
-		OmlUtil.add(rootPath, projectName, code, ref);
-
-		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
+		return dataModelMetadata;
 	}
 
 	@Override
 	public Restful<?> update(DataModelDto dataModelDto) {
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
-		String parentCode = Constants.MODEL_CODE;
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
@@ -141,7 +149,8 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		String xml = dataModelDto.getSource().getContent();
 		if (!DataModelUtil.isValid(rootPath, projectName, code, xml)) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，dataId重复").data(code).build();
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，dataId重复").data(code)
+					.build();
 		}
 		String newName = dataModelDto.getName();
 		String oldName = dataModelMetadata.getMeta().getName();
@@ -151,8 +160,10 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		FileUtil.writeString(dataModelMetadata, file);
+		String parentCode = Constants.MODEL_CODE;
 		OmlUtil.rename(rootPath, projectName, parentCode, oldName, newName);
-		OmlUtil.updReferenceByDataIds(rootPath, projectName, code, DataModelUtil.findAllDistinctDataId(xml));
+		OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code, DataModelUtil.findAllDistinctDataId(xml),
+				DataModelUtil.findNamespace(xml));
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
 		pushBackendProject(projectName);
@@ -182,15 +193,7 @@ public class DataModelServiceImpl implements DataModelService {
 			List<Path> paths = findDmFiles(path);
 			List<DataModelMetadata> metadatas = paths.stream().map(item -> {
 				DataModelMetadata metadata = TransformUtil.transform(item);
-				String metaPath = item.toString().replace(projectPath, "").replace(metadata.getMeta().getFileName(),
-						"");
-				metaPath = metaPath.replace(File.separator, ".");
-				if (metaPath.startsWith(".")) {
-					metaPath = metaPath.substring(1);
-				}
-				if (metaPath.endsWith(".")) {
-					metaPath = metaPath.substring(0, metaPath.length() - 1);
-				}
+				String metaPath = findMetaPath(item.toString(), projectPath, metadata.getMeta().getFileName());
 				metadata.getMeta().setPath(metaPath);
 				metadata.getMeta().setCode(materialCodeStrategy.getCode());
 				return metadata;
@@ -202,6 +205,17 @@ public class DataModelServiceImpl implements DataModelService {
 		}
 
 		return Restful.builder().build();
+	}
+
+	private String findMetaPath(String absolutePath, String projectPath, String fileName) {
+		String metaPath = absolutePath.replace(projectPath, "").replace(fileName, "").replace(File.separator, ".");
+		if (metaPath.startsWith(".")) {
+			metaPath = metaPath.substring(1);
+		}
+		if (metaPath.endsWith(".")) {
+			metaPath = metaPath.substring(0, metaPath.length() - 1);
+		}
+		return metaPath;
 	}
 
 	private void updBackendProject(String projectName, DataModelMetadata dataModelMetadata) {
@@ -241,6 +255,7 @@ public class DataModelServiceImpl implements DataModelService {
 			String fileName = meta.getFileName();
 			String xml = metadata.getSource().getContent();
 			Set<DataObject> dataObjects = DataModelUtil.findAllDistinctDataId(xml);
+			String namespace = DataModelUtil.findNamespace(xml);
 			// 新物质编码
 			String code = meta.getCode();
 			boolean isExist = false;
@@ -253,8 +268,8 @@ public class DataModelServiceImpl implements DataModelService {
 					metadata.getMeta().setCode(existCode);
 					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
 					OmlUtil.rename(rootPath, projectName, existCode, metadata.getMeta().getName());
-					OmlUtil.updReferenceByDataIds(rootPath, projectName, code,
-							DataModelUtil.findAllDistinctDataId(xml));
+					OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code,
+							DataModelUtil.findAllDistinctDataId(xml), namespace);
 					isExist = true;
 					break;
 				}
@@ -267,9 +282,11 @@ public class DataModelServiceImpl implements DataModelService {
 				reference.setName(meta.getName());
 				reference.setBelong(Constants.MODEL_CODE);
 				reference.setOriginal(OriginalEnums.create.name());
-				reference.getDataModelMeta().setPath(path);
-				reference.getDataModelMeta().setFileName(fileName);
-				reference.getDataModelMeta().setDataIds(dataObjects);
+				OmlMetadata.Reference.DataModelMeta dataModelMeta = reference.getDataModelMeta();
+				dataModelMeta.setPath(path);
+				dataModelMeta.setFileName(fileName);
+				dataModelMeta.setNamespace(namespace);
+				dataModelMeta.setDataIds(dataObjects);
 				OmlUtil.add(rootPath, projectName, code, reference);
 			}
 		});

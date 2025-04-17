@@ -117,32 +117,35 @@ public class OmlUtil {
 
 	/**
 	 * 查询指定前缀对应的Reference
+	 * 
 	 * @param rootPath
 	 * @param projectName
 	 * @param prefix
 	 * @return
 	 */
-	public static List<OmlMetadata.Reference> findReferencesStartsWith(String rootPath, String projectName, String prefix) {
+	public static List<OmlMetadata.Reference> findReferencesStartsWith(String rootPath, String projectName,
+			String prefix) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
 		return findReferencesStartsWith(referenceMap, prefix);
 	}
-	
-	public static Map<String,OmlMetadata.Reference> findReferenceMapStartsWith(String rootPath, String projectName, String prefix) {
+
+	public static Map<String, OmlMetadata.Reference> findReferenceMapStartsWith(String rootPath, String projectName,
+			String prefix) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
 		return findReferenceMapStartsWith(referenceMap, prefix);
 	}
 
-	public static Map<String,OmlMetadata.Reference> findReferenceMapStartsWith(Map<String, OmlMetadata.Reference> referenceMap,
-			String prefix) {
+	public static Map<String, OmlMetadata.Reference> findReferenceMapStartsWith(
+			Map<String, OmlMetadata.Reference> referenceMap, String prefix) {
 		if (StrUtil.isEmpty(prefix)) {
 			return new HashMap<>();
 		}
 		return referenceMap.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
-				.collect(Collectors.toMap(key->key.getKey(), key->key.getValue()));
+				.collect(Collectors.toMap(key -> key.getKey(), key -> key.getValue()));
 	}
-	
+
 	public static List<OmlMetadata.Reference> findReferencesStartsWith(Map<String, OmlMetadata.Reference> referenceMap,
 			String prefix) {
 		if (StrUtil.isEmpty(prefix)) {
@@ -489,10 +492,20 @@ public class OmlUtil {
 		}
 		writeOml(omlMetadata, rootPath, projectName);
 	}
-	
-	public static void updReferenceByDataIds(String rootPath, String projectName, String code, Set<DataObject> dataObjects) {
+
+	public static void updReferenceByDataIds(String rootPath, String projectName, String code,
+			Set<DataObject> dataObjects) {
+		updReferenceByDataIdsAndNamespace(rootPath, projectName, code, dataObjects, "");
+	}
+
+	public static void updReferenceByDataIdsAndNamespace(String rootPath, String projectName, String code,
+			Set<DataObject> dataObjects, String namespace) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
-		omlMetadata.getReference().get(code).getDataModelMeta().setDataIds(dataObjects);
+		OmlMetadata.Reference.DataModelMeta dataModelMeta = omlMetadata.getReference().get(code).getDataModelMeta();
+		dataModelMeta.setDataIds(dataObjects);
+		if (StrUtil.isNotEmpty(namespace)) {
+			dataModelMeta.setNamespace(namespace);
+		}
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
