@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,8 @@ import com.sunsheen.mom.generate.service.PageService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.util.List;
 
 @Tag(name = "页面管理")
 @RestController
@@ -97,5 +100,16 @@ public class PageController {
         return pageService.saveSystem(pageDto);
     }
 
+    @Operation(summary = "页面发布")
+    @PostMapping("/publish/{projectName}")
+    public Restful<?> publish(@PathVariable("projectName") String projectName, @RequestBody List<ProjectPublishDto> publishDtos) {
+        return pageService.publish(projectName, publishDtos);
+    }
+
+    @Operation(summary = "获取页面访问地址")
+    @GetMapping("/web/{projectName}")
+    public Restful web(@PathVariable("projectName") String projectName) {
+        return pageService.web(projectName);
+    }
 
 }

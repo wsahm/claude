@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,6 +41,7 @@ import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -89,6 +91,56 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata.Source source = dataModelMetadata.getSource();
 		source.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
 		return Restful.builder().msg("数据模型[" + code + "]读取成功").data(source).build();
+	}
+
+	@Override
+	public Restful<?> upload(String projectName, MultipartFile file) {
+		// 获取项目信息
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (Objects.isNull(omlMetadata)) {
+			return Restful.error("项目[" + projectName + "]不存在", null);
+		}
+		String code = materialCodeStrategy.getCode();
+		// 获取上传文件的内容
+		try {
+			String content = new String(file.getBytes());
+			// 构建一个dm.info
+			DataModelDto dataModelDto = new DataModelDto();
+			dataModelDto.setCode(code);
+			dataModelDto.setProjectName(projectName);
+			dataModelDto.setName(file.getOriginalFilename());
+			DataModelMetadata.Source source = new DataModelMetadata.Source();
+			source.setOriginal(OriginalEnums.create.name());
+			source.setContent(content);
+			dataModelDto.setSource(source);
+			// 保存到dm.info
+			DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
+			dataModelMetadata.getSource().setContent(content);
+			File saveFile = FileUtil.touch(
+					Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+							.toFile());
+			// 向.oml中写入该文件
+			OmlMetadata.Reference ref = new OmlMetadata.Reference();
+			ref.setName(dataModelDto.getName());
+			ref.setCode(code);
+			ref.setBelong(Constants.MODEL_CODE);
+			ref.setOriginal(OriginalEnums.create.name());
+			Reference.DataModelMeta meta = new Reference.DataModelMeta("src.main.resources", ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
+			meta.setNamespace(DataModelUtil.findNamespace(content));
+			meta.setDataIds(DataModelUtil.findAllDistinctDataId(content));
+			ref.setDataModelMeta(meta);
+			OmlUtil.add(rootPath, projectName, code, ref);
+			// 保存到dm.info文件
+			FileUtil.writeString(dataModelMetadata, saveFile);
+			// 将文件写到后端工程
+			updBackendProject(projectName, dataModelMetadata);
+			// 后端工程推送
+			pushBackendProject(projectName);
+		}catch (Exception e) {
+			return Restful.error("获取文件内容失败", null);
+		}
+
+		return Restful.ok("上传数据模型成功", code);
 	}
 
 	@Override
@@ -160,8 +212,7 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		FileUtil.writeString(dataModelMetadata, file);
-		String parentCode = Constants.MODEL_CODE;
-		OmlUtil.rename(rootPath, projectName, parentCode, oldName, newName);
+		OmlUtil.rename(rootPath, projectName, code, oldName, newName);
 		OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code, DataModelUtil.findAllDistinctDataId(xml),
 				DataModelUtil.findNamespace(xml));
 		// 修改后端工程并提交

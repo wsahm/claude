@@ -1,8 +1,12 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 public interface PageService {
 
@@ -36,4 +40,28 @@ public interface PageService {
      * @return
      */
     Restful list(String projectName);
+
+    /**
+     * 上传页面
+     * @param projectName
+     * @param code
+     * @param file
+     * @return
+     */
+    Restful upload(String projectName, String code, MultipartFile file);
+
+    /**
+     * 发布页面
+     * @param projectName
+     * @param publishDtos
+     * @return
+     */
+    Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos);
+
+    /**
+     * 获取页面访问地址
+     * @param projectName
+     * @return
+     */
+    Restful web(String projectName);
 }

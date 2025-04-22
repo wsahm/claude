@@ -5,7 +5,17 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.regex.Pattern;
 
+import cn.hutool.json.JSONUtil;
+import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
+import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
+import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import com.sunsheen.mom.generate.pojo.vo.PageVo;
+import com.sunsheen.mom.generate.service.DevopsService;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -33,13 +43,13 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class PageServiceImpl implements PageService {
@@ -56,18 +66,24 @@ public class PageServiceImpl implements PageService {
 
 	private final String rootPath;
 
+	private final RepositoryCodeService repositoryCodeService;
+
+	private final DevopsService devopsService;
+
 	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
-			@Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
-			@Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
-			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
-			GlobalProperties globalProperties) {
+                           @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
+                           @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
+                           @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
+                           GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService) {
 		this.rootPath = rootPath;
 		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
 		this.pageCodeStrategy = pageCodeStrategy;
 		this.pageFlowCodeStrategy = pageFlowCodeStrategy;
 		this.globalProperties = globalProperties;
-	}
+        this.repositoryCodeService = repositoryCodeService;
+        this.devopsService = devopsService;
+    }
 
 	@Override
 	public Restful<PageMetadata.Source> get(String projectName, String code) {
@@ -108,21 +124,125 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful list(String projectName) {
-		// 获取项目的oml文件内容
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-		if (Objects.isNull(omlMetadata)) {
+		PageMenuConfig pageMenuConfig = getPageMenuConfig(projectName);
+		// 获取其中菜单对应的页面
+		List<PageDto> list = new ArrayList<>();
+		for (PageMenuConfig.PageMenu menu : pageMenuConfig.getData()) {
+			if (Objects.isNull(menu.getChildren()) || menu.getChildren().isEmpty()) {
+				continue;
+			}
+			for (PageMenuConfig.PageMenu children : menu.getChildren()) {
+				PageDto page = new PageDto();
+				page.setCode(children.getId());
+				page.setName(children.getText());
+				list.add(page);
+			}
+		}
+
+		return Restful.okWithData(list);
+	}
+
+	/**
+	 * 获取菜单配置文件内容
+	 * @param menuConfigPath
+	 * @return
+	 */
+	private PageMenuConfig getPageMenuConfig(String projectName) {
+		String workPath = PathFactory.getWebProjectWorkPath(rootPath, projectName);
+		// 判断该文件是否存在
+		if (!FileUtil.exist(workPath)) {
+			throw new BusinessException("项目[" + projectName + "]不存在");
+		}
+		// 检查菜单文件是否存在
+		String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
+		if (!FileUtil.exist(menuConfigPath)) {
+			throw new BusinessException("项目的菜单文件丢失");
+		}
+		// 读取菜单文件
+		return FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
+	}
+
+	@Override
+	public Restful upload(String projectName, String code, MultipartFile file) {
+
+		return null;
+	}
+
+	@Override
+	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos) {
+		String workPath = PathFactory.getWebProjectWorkPath(rootPath, projectName);
+		// 判断该文件是否存在
+		if (!FileUtil.exist(workPath)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
-		// 筛选出页面
-		List<PageDto> list = new ArrayList<>();
-		omlMetadata.getReference().forEach((key, value) -> {
-			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-				PageDto pageDto = new PageDto();
-				pageDto.setCode(key);
-				pageDto.setName(value.getName());
-				list.add(pageDto);
+		List<String> pageMenuList = new ArrayList<>();
+		// 遍历提交的所有文件
+		for (ProjectPublishDto dto : publishDtos) {
+			// 将文件内容写入到前端传递的目录中
+			FileUtil.writeString(dto.getCode(), workPath + File.separator + dto.getPath());
+			// 如果文件是.vue则需要注册到menu.js中
+			if (dto.getPath().endsWith(".vue") && dto.getPath().startsWith("src/views/")) {
+				pageMenuList.add(dto.getPath().replace("src/", ""));
 			}
-		});
+		}
+		// 如果存在页面则添加到页面菜单项的配置文件中
+		String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
+		PageMenuConfig pageMenuConfig = FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
+		pageMenuConfig.getData().clear();
+		// 创建有个根菜单
+		PageMenuConfig.PageMenu pageMenu = new PageMenuConfig.PageMenu();
+		// TODO: 菜单先写死
+		pageMenu.setId("dev_01");
+		pageMenu.setText("流程");
+		pageMenu.setIconCls("Share");
+		// 对页面进行分组，将相同父节点的放在同一个菜单下
+		// 创建子菜单
+		List<PageMenuConfig.PageMenu> children = pageMenuList.stream().map(item -> {
+			PageMenuConfig.PageMenu childrenPageMenu = new PageMenuConfig.PageMenu();
+			// 在item中使用正则表达式匹配出view/PG.KCM/index.vue 或者 view/xxx/PG.KCM/index.vue 中的PG.KCM
+			int lastSlash = item.lastIndexOf('/');
+			String group = item.substring(item.lastIndexOf("/", lastSlash - 1) + 1, lastSlash);
+			childrenPageMenu.setId(group);
+			childrenPageMenu.setText(group);
+			childrenPageMenu.setIconCls("Position");
+			childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(item));
+			return childrenPageMenu;
+		}).toList();
+		pageMenu.setChildren(children);
+		pageMenuConfig.getData().add(pageMenu);
+		// 回写配置文件
+		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);
+
+		// 提交该项目
+		repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");
+		// 构建该项目
+		JenkinsParamDto jenkinsParamDto = new JenkinsParamDto();
+		jenkinsParamDto.setProjectName(projectName);
+		devopsService.build(jenkinsParamDto);
+		return Restful.ok("发布成功");
+	}
+
+	@Override
+	public Restful web(String projectName) {
+		// 获取菜单项配置文件内容
+		PageMenuConfig pageMenuConfig = getPageMenuConfig(projectName);
+		List<PageVo> list = new ArrayList<>();
+		// 组装返回值
+		for (PageMenuConfig.PageMenu menu : pageMenuConfig.getData()) {
+			if (Objects.isNull(menu.getChildren()) || menu.getChildren().isEmpty()) {
+				continue;
+			}
+			// 二级菜单才是真正的页面
+			for (PageMenuConfig.PageMenu children : menu.getChildren()) {
+				PageVo pageVo = new PageVo();
+				pageVo.setCode(children.getId());
+				pageVo.setName(children.getText());
+				// 访问的url规则是网关地址 + 项目名 + 菜单项的路由
+				String url = PathFactory.getWebProjectUrl(globalProperties.getGateway().getUrl(), projectName, children.getData().getUrl());
+				pageVo.setUrl(url);
+				list.add(pageVo);
+			}
+		}
 		return Restful.okWithData(list);
 	}
 

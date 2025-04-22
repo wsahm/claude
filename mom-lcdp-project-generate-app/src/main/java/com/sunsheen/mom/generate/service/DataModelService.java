@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -32,4 +33,12 @@ public interface DataModelService {
 	 * @return
 	 */
 	Restful<?> get(String projectName, String code);
+
+	/**
+	 * 上传DM文件
+	 * @param projectName
+	 * @param file
+	 * @return
+	 */
+	Restful<?> upload(String projectName, MultipartFile file);
 }

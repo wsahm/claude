@@ -1,0 +1,62 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.controller.project.object;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import com.sunsheen.mom.generate.service.DataModelJsonService;
+import com.sunsheen.mom.generate.service.DataModelService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * @author wensong
+ * @date 2025年4月22日
+ */
+@Tag(name = "数据模型JSON")
+@RestController
+@RequestMapping("object/data-model-json")
+@CheckHealth
+public class DataModelJsonController {
+
+	private final DataModelJsonService dataModelJsonService;
+
+	public DataModelJsonController(DataModelJsonService dataModelJsonService) {
+		this.dataModelJsonService = dataModelJsonService;
+	}
+
+	@Operation(summary = "JSON列表")
+	@GetMapping("find")
+	public Restful<?> find(@RequestParam("projectName") String projectName) {
+		return dataModelJsonService.find(projectName);
+	}
+
+	@Operation(summary = "获取指定的JSON")
+	@GetMapping("get")
+	public Restful<?> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelJsonService.get(projectName, code);
+	}
+
+	@Operation(summary = "修改JSON")
+	@PutMapping("update")
+	public Restful<?> update(@RequestBody DataModelDto dataSaveDto) {
+		return dataModelJsonService.update(dataSaveDto);
+	}
+
+	@Operation(summary = "删除JSON")
+	@DeleteMapping("delete")
+	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelJsonService.delete(projectName, code);
+	}
+	@Operation(summary = "上传JSON文件")
+	@PostMapping("upload")
+	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode,
+							 @RequestParam("file") MultipartFile file) {
+		return dataModelJsonService.upload(projectName, parentCode, file);
+	}
+
+}

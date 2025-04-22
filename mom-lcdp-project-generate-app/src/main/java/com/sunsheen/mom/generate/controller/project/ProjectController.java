@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +25,8 @@ import com.sunsheen.mom.generate.service.ProjectService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.util.List;
 
 /**
  * @author wutengda
@@ -120,9 +123,4 @@ public class ProjectController {
     	return projectService.initNavigation(projectName);
     }
 
-    @Operation(summary = "前端发布")
-    @PostMapping("/publish/{projectName}")
-    public Restful<?> publish(@PathVariable("projectName") String projectName) {
-    	return projectService.publish(projectName);
-    }
 }

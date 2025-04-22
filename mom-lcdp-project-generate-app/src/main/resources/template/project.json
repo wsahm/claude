@@ -116,7 +116,19 @@
 						{
 							"code": "web",
 							"name": "前端代码",
-							"directories": [],
+							"directories": [
+								{
+									"code": "src",
+									"name": "src",
+									"directories": [],
+									"files": [
+										{
+											"code": "config.ts",
+											"name": "前端资源访问配置文件"
+										}
+									]
+								}
+							],
 							"files": [],
 							"originalDir": "web-base"
 						},
@@ -137,8 +149,8 @@
 													"name": "mom",
 													"directories": [
 														{
-															"code": "${project-name}",
-															"name": "${project-name}",
+															"code": "${package-name}",
+															"name": "${package-name}",
 															"directories": [],
 															"files": [
 																{

@@ -1,0 +1,36 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.service;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * @author wensong
+ * @date 2025年4月22日
+ */
+public interface DataModelJsonService {
+	Restful<?> find(String projectName);
+
+	Restful<?> update(DataModelDto dataModelDto);
+
+	Restful<?> delete(String projectName, String code);
+	/**
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful<?> get(String projectName, String code);
+
+	/**
+	 * 上传json文件
+	 *
+	 * @param projectName
+	 * @param parentCode
+	 * @param file
+	 * @return
+	 */
+	Restful<?> upload(String projectName, String parentCode, MultipartFile file);
+}

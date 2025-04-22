@@ -68,4 +68,15 @@ public class PathFactory {
     public static String getWebProjectPageMenuItemConfigPath(String pageName) {
         return "page/" + pageName + "/index.vue";
     }
+
+    /**
+     * 前端页面访问的url
+     * @param url
+     * @param projectName
+     * @param route
+     * @return
+     */
+    public static String getWebProjectUrl(String url, String projectName, String route) {
+        return url + "/" + projectName + "/" + route;
+    }
 }

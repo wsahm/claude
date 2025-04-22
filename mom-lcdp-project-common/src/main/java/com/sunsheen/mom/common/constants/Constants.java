@@ -63,7 +63,8 @@ public class Constants {
 	public static final String SUFFIX_DATA_INFO = ".data.info";
 	
 	public static final String SUFFIX_DM_INFO = ".dm.info";
-	
+	public static final String SUFFIX_DM_JSON_INFO = ".json.info";
+
 	public static final String SUFFIX_SERVICE_INFO = ".serv.info";
 
 	public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
@@ -104,6 +105,11 @@ public class Constants {
 	 * 数据模型物质编码前缀
 	 */
 	public static final String DATA_MODEL_PREFIX_DM = "DM";
+
+	/**
+	 * 数据模型JSON物质编码前缀
+	 */
+	public static final String DATA_MODEL_JSON_PREFIX_DM = "DT";
 
 	/**
 	 * 服务装配构件物质编码的前缀

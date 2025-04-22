@@ -19,6 +19,7 @@ import com.sunsheen.mom.generate.service.DataModelService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -69,6 +70,12 @@ public class DataModelController {
 	@PostMapping("init")
 	public Restful<?> init(@RequestParam("projectName") String projectName) {
 		return dataModelService.init(projectName);
+	}
+
+	@Operation(summary = "上传DM文件")
+	@PostMapping("upload")
+	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file) {
+		return dataModelService.upload(projectName, file);
 	}
 
 }

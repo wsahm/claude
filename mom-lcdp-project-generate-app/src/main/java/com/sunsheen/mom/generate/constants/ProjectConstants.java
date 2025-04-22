@@ -44,6 +44,10 @@ public class ProjectConstants {
 	 * java启动类的名字
 	 */
 	public static final String BOOTSTRAP_JAVA = "Bootstrap.java";
+	/**
+	 * 前端资源访问配置文件
+	 */
+	public static final String VIEWS_CONFIG_JS = "config.ts";
 
 	/**
 	 * application.yml文件名
@@ -234,6 +238,7 @@ public class ProjectConstants {
 	public static final String PAGE = "page";
 	
 	public static final String DATA_MODEL = "data-model";
+	public static final String DATA_MODEL_JSON = "data-model-json";
 
 	/**
 	 * 页面逻辑流

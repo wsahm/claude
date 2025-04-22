@@ -117,6 +117,13 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         if (!directory.exists()) {
             directory.mkdirs();
         }
+        // 如果有originalDir属性则复制源目标目录下的文件和文件夹到当前文件夹下
+        if (StrUtil.isNotBlank(projectNodeDto.getOriginalDir())) {
+            URL sourceUrl = ResourceUtil.getResource("template/" + projectNodeDto.getOriginalDir());
+            if (Objects.nonNull(sourceUrl)) {
+                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
+            }
+        }
         // 创建文件
         for (TreeNodeDto.FileNode fileNode : projectNodeDto.getFiles()) {
             File file = Paths.get(absolutePath, fileNode.getCode()).toFile();
@@ -138,13 +145,7 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         for (TreeNodeDto childNode : projectNodeDto.getDirectories()) {
             createDirectoriesAndFiles(applicationContext, absolutePath, childNode, projectCreateDto);
         }
-        // 如果有originalDir属性则复制源目标目录下的文件和文件夹到当前文件夹下
-        if (StrUtil.isNotBlank(projectNodeDto.getOriginalDir())) {
-            URL sourceUrl = ResourceUtil.getResource("template/" + projectNodeDto.getOriginalDir());
-            if (Objects.nonNull(sourceUrl)) {
-                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
-            }
-        }
+
     }
 
     /**

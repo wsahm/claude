@@ -1,4 +1,4 @@
-package com.sunsheen.mom.${project-name};
+package com.sunsheen.mom.${package-name};
 
 import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
 import org.springframework.boot.SpringApplication;
