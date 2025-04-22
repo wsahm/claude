@@ -47,6 +47,7 @@ public class RoleController {
     @Operation(summary = "删除角色")
     @DeleteMapping("delete")
     public Restful delete(@RequestBody RoleDto roleDto) {
+
         return roleService.delete(roleDto.getProjectName(), roleDto.getCode(), roleDto.getReference());
     }
 }

@@ -54,8 +54,9 @@ public class DataModelJsonController {
 	}
 	@Operation(summary = "上传JSON文件")
 	@PostMapping("upload")
-	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode,
-							 @RequestParam("file") MultipartFile file) {
+	public Restful<?> upload(@RequestParam("projectName") String projectName,
+							 @RequestParam("parentCode") String parentCode,
+							 @RequestPart("file") MultipartFile file) {
 		return dataModelJsonService.upload(projectName, parentCode, file);
 	}
 
