@@ -117,7 +117,8 @@
 							"code": "web",
 							"name": "前端代码",
 							"directories": [],
-							"files": []
+							"files": [],
+							"originalDir": "web-base"
 						},
 						{
 							"code": "java",

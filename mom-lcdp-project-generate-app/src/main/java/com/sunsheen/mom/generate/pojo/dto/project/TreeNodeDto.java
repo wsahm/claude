@@ -27,6 +27,10 @@ public class TreeNodeDto {
     private List<TreeNodeDto> directories;
 
     private List<FileNode> files;
+    /**
+     * 创建目录时目录下的文件内容的源路径
+     */
+    private String originalDir;
 
     public TreeNodeDto(String code) {
         this.code = code;

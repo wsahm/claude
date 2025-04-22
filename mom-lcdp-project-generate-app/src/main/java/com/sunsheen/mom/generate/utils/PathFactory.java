@@ -1,0 +1,71 @@
+package com.sunsheen.mom.generate.utils;
+
+import java.io.File;
+
+/**
+ * 路径构建工厂
+ * @author wensong
+ */
+public class PathFactory {
+    /**
+     * 获取前端页面根目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getWebProjectWorkPath(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + File.separator + "src" + File.separator + "main"
+                + File.separator + "web";
+    }
+    /**
+     * 存放页面文件夹路径
+     * @param rootPath
+     * @param projectName
+     * @param pageName
+     * @return
+     */
+    public static String getWebProjectPageParentPath(String rootPath, String projectName, String pageName) {
+        return getWebProjectWorkPath(rootPath, projectName) + File.separator + "src" + File.separator + "page" + File.separator + pageName;
+    }
+    /**
+     * 存放页面文件路径
+     * @param rootPath
+     * @param projectName
+     * @param pageName
+     * @return
+     */
+    public static String getWebProjectPagePath(String rootPath, String projectName, String pageName) {
+        return getWebProjectPageParentPath(rootPath, projectName, pageName) + File.separator + "index.vue";
+    }
+
+    /**
+     * 存放页面扩展文件路径
+     * @param rootPath
+     * @param projectName
+     * @param pageName
+     * @param extendName
+     * @return
+     */
+    public static String getWebProjectPageExtendPath(String rootPath, String projectName, String pageName, String extendName) {
+        return getWebProjectPageParentPath(rootPath, projectName, pageName) + File.separator + extendName;
+    }
+
+    /**
+     * 获取前端工程中的菜单配置文件路径
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getWebProjectPageMenuConfigPath(String rootPath, String projectName) {
+        return getWebProjectWorkPath(rootPath, projectName) + File.separator + "public" + File.separator + "demo" + File.separator + "menu.json";
+    }
+
+    /**
+     * 获取前端工程中的菜单项相对路径
+     * @param pageName
+     * @return
+     */
+    public static String getWebProjectPageMenuItemConfigPath(String pageName) {
+        return "page/" + pageName + "/index.vue";
+    }
+}

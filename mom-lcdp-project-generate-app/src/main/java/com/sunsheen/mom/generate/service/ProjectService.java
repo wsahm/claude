@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 
@@ -97,4 +98,13 @@ public interface ProjectService {
     Restful web(String projectName, String mode);
     
 	Restful<?> initNavigation(String projectName);
+
+    /**
+     * 发布页面
+     * 主要是将.oml文件中记录的页面写入到前端工程的指定文件夹下
+     * @param projectName
+     * @return
+     */
+    Restful<?> publish(String projectName);
+
 }

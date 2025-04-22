@@ -31,6 +31,12 @@ public class PageController {
         this.pageService = pageService;
     }
 
+    @Operation(summary = "获取页面列表")
+    @GetMapping("/list")
+    public Restful list(@RequestParam("projectName") String projectName) {
+        return pageService.list(projectName);
+    }
+
     @Operation(summary = "获取页面内容")
     @GetMapping("get")
     public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {

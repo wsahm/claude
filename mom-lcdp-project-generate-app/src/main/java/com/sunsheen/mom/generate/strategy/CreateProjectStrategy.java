@@ -7,11 +7,14 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
+import cn.hutool.core.util.StrUtil;
 import org.springframework.context.ApplicationContext;
 
 import com.alibaba.fastjson2.JSON;
@@ -134,6 +137,13 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         // 递归创建子文件夹和文件
         for (TreeNodeDto childNode : projectNodeDto.getDirectories()) {
             createDirectoriesAndFiles(applicationContext, absolutePath, childNode, projectCreateDto);
+        }
+        // 如果有originalDir属性则复制源目标目录下的文件和文件夹到当前文件夹下
+        if (StrUtil.isNotBlank(projectNodeDto.getOriginalDir())) {
+            URL sourceUrl = ResourceUtil.getResource("template/" + projectNodeDto.getOriginalDir());
+            if (Objects.nonNull(sourceUrl)) {
+                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
+            }
         }
     }
 

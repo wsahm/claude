@@ -4,9 +4,7 @@ import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
@@ -106,6 +104,26 @@ public class PageServiceImpl implements PageService {
 		}
 
 		return sourceRestful;
+	}
+
+	@Override
+	public Restful list(String projectName) {
+		// 获取项目的oml文件内容
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (Objects.isNull(omlMetadata)) {
+			return Restful.error("项目[" + projectName + "]不存在", null);
+		}
+		// 筛选出页面
+		List<PageDto> list = new ArrayList<>();
+		omlMetadata.getReference().forEach((key, value) -> {
+			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				PageDto pageDto = new PageDto();
+				pageDto.setCode(key);
+				pageDto.setName(value.getName());
+				list.add(pageDto);
+			}
+		});
+		return Restful.okWithData(list);
 	}
 
 	@Override

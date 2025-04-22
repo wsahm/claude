@@ -29,4 +29,11 @@ public interface PageService {
 	 * @return
 	 */
 	Restful find(String projectName, String code, String type);
+
+    /**
+     * 获取页面列表
+     * @param projectName 项目名
+     * @return
+     */
+    Restful list(String projectName);
 }

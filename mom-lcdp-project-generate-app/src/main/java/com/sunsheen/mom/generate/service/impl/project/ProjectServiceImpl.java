@@ -6,13 +6,22 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
+import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.service.PageFlowService;
+import com.sunsheen.mom.generate.service.PageService;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -102,10 +111,17 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final BaseSourceApi baseSourceApi;
 
+	private final PageService pageService;
+
+	private final PageFlowService pageFlowService;
+
+	private final String backendPath;
+
+
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-			ApplicationContext applicationContext, NotificationService notificationService,
-			BaseSourceApi baseSourceApi) {
+                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+                              ApplicationContext applicationContext, NotificationService notificationService,
+                              BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -115,7 +131,10 @@ public class ProjectServiceImpl implements ProjectService {
 		this.iamApi = iamApi;
 		this.notificationService = notificationService;
 		this.baseSourceApi = baseSourceApi;
-	}
+        this.pageService = pageService;
+        this.pageFlowService = pageFlowService;
+		this.backendPath = globalProperties.getProject().getBackendPath();
+    }
 
 	@Override
 	public Restful list(PageProjectDto pageProjectDto) {
@@ -260,6 +279,88 @@ public class ProjectServiceImpl implements ProjectService {
 		syncIam(originProjectBaseSourceMetadata, iamUrl);
 
 		return Restful.builder().build();
+	}
+
+	@Override
+	public Restful<?> publish(String projectName) {
+		// oml内容
+		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		StringBuilder err = new StringBuilder();
+		// 记录创建的页面有那些
+		List<Reference> pageList = new ArrayList<>();
+		// 遍历全部的物资 找到是页面写到对应工程的page目录下
+		metadata.getReference().forEach((key, reference) -> {
+			// 筛选掉不是页面的
+			if (!key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return;
+			}
+			pageList.add(reference);
+			// 获取页面文件存放的路径
+			String pagePath = PathFactory.getWebProjectPagePath(rootPath, projectName, reference.getCode());
+			// 找到该页面数据
+			Restful restful = pageService.get(projectName, reference.getCode());
+			if (restful.getCode() == Restful.CODE_ERROR) {
+                err.append(restful.getMsg()).append(" ");
+				return;
+			}
+			// todo 页面文件暂时还没有需要前端提供
+			// 将内容写到文件中
+			FileUtil.writeString(JSON.toJSONString(restful.getData()), pagePath);
+			// 找到该页面的子逻辑流
+			List<String> children = OmlUtil.findChildren(metadata.getReference(), key).stream()
+					.filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
+			// 将这些子逻辑流写到该页面的同级目录下，文件名为code
+			children.forEach(child -> {
+				// 子逻辑流存放路径
+				String childPath = PathFactory.getWebProjectPageExtendPath(rootPath, projectName, reference.getCode(), child + ".js");
+				// 找到逻辑流的内容
+				Restful<PageFlowMetadata.Source> flowResult = pageFlowService.get(projectName, child);
+				if (flowResult.getCode() == Restful.CODE_ERROR) {
+                    err.append(flowResult.getMsg()).append(" ");
+					return;
+				}
+				// 写入到文件中
+				FileUtil.writeString(flowResult.getData().getContent(), childPath);
+			});
+		});
+		if (!err.isEmpty()) {
+			// 删除创建的文件
+			metadata.getReference().forEach((key, reference) -> {
+				if (!key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+					return;
+				}
+				String pagePath = PathFactory.getWebProjectPagePath(rootPath, projectName, reference.getCode());
+				FileUtil.del(pagePath);
+			});
+			logger.error("发布失败，原因：{}", err.toString());
+			return Restful.builder().code(Restful.CODE_ERROR).msg(err.toString()).build();
+		}
+		// 如果存在页面则添加到页面菜单项的配置文件中
+		String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
+		PageMenuConfig pageMenuConfig = FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
+		pageMenuConfig.getData().clear();
+		// 创建有个根菜单
+		PageMenuConfig.PageMenu pageMenu = new PageMenuConfig.PageMenu();
+		// TODO: 菜单先写死
+		pageMenu.setId("dev_01");
+		pageMenu.setText("流程");
+		pageMenu.setIconCls("Share");
+		// 对页面进行分组，将相同父节点的放在同一个菜单下
+		// 创建子菜单
+		List<PageMenuConfig.PageMenu> children = pageList.stream().map(item -> {
+			PageMenuConfig.PageMenu childrenPageMenu = new PageMenuConfig.PageMenu();
+			childrenPageMenu.setId(item.getCode());
+			childrenPageMenu.setText(item.getName());
+			childrenPageMenu.setIconCls("Position");
+			childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(PathFactory.getWebProjectPageMenuItemConfigPath(item.getCode())));
+			return childrenPageMenu;
+		}).toList();
+		pageMenu.setChildren(children);
+		pageMenuConfig.getData().add(pageMenu);
+		// 回写配置文件
+		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);
+
+		return Restful.ok("发布成功");
 	}
 
 	/**
