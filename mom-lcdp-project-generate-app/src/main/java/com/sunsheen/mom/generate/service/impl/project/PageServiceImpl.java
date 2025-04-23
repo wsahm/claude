@@ -124,20 +124,21 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful list(String projectName) {
-		PageMenuConfig pageMenuConfig = getPageMenuConfig(projectName);
-		// 获取其中菜单对应的页面
-		List<PageDto> list = new ArrayList<>();
-		for (PageMenuConfig.PageMenu menu : pageMenuConfig.getData()) {
-			if (Objects.isNull(menu.getChildren()) || menu.getChildren().isEmpty()) {
-				continue;
-			}
-			for (PageMenuConfig.PageMenu children : menu.getChildren()) {
-				PageDto page = new PageDto();
-				page.setCode(children.getId());
-				page.setName(children.getText());
-				list.add(page);
-			}
+		// 获取项目的oml文件内容
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (Objects.isNull(omlMetadata)) {
+			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
+		// 筛选出页面
+		List<PageDto> list = new ArrayList<>();
+		omlMetadata.getReference().forEach((key, value) -> {
+			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				PageDto pageDto = new PageDto();
+				pageDto.setCode(key);
+				pageDto.setName(value.getName());
+				list.add(pageDto);
+			}
+		});
 
 		return Restful.okWithData(list);
 	}
@@ -205,7 +206,7 @@ public class PageServiceImpl implements PageService {
 			childrenPageMenu.setId(group);
 			childrenPageMenu.setText(group);
 			childrenPageMenu.setIconCls("Position");
-			childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(item));
+			childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(group));
 			return childrenPageMenu;
 		}).toList();
 		pageMenu.setChildren(children);
