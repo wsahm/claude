@@ -1,5 +1,8 @@
 package com.sunsheen.mom.generate.utils;
 
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+
 import java.io.File;
 
 /**
@@ -77,6 +80,20 @@ public class PathFactory {
      * @return
      */
     public static String getWebProjectUrl(String url, String projectName, String route) {
-        return url + "/" + projectName + "/" + route;
+        return url + "/" + projectName + "-front/#/" + route;
+    }
+
+    /**
+     * 页面信息文件路径
+     * @param rootPath
+     * @param projectName
+     * @param belong 父级code
+     * @param code 页面code
+     * @return
+     */
+    public static String getWebProjectPageInfoPath(String rootPath, String projectName, String belong, String code) {
+        return rootPath + File.separator + projectName + File.separator +
+                ProjectConstants.BIZ_PARENT_UNIT + File.separator + belong +
+                File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
     }
 }

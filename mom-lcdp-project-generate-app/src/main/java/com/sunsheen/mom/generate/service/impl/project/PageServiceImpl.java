@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
@@ -143,31 +144,6 @@ public class PageServiceImpl implements PageService {
 		return Restful.okWithData(list);
 	}
 
-	/**
-	 * 获取菜单配置文件内容
-	 * @param menuConfigPath
-	 * @return
-	 */
-	private PageMenuConfig getPageMenuConfig(String projectName) {
-		String workPath = PathFactory.getWebProjectWorkPath(rootPath, projectName);
-		// 判断该文件是否存在
-		if (!FileUtil.exist(workPath)) {
-			throw new BusinessException("项目[" + projectName + "]不存在");
-		}
-		// 检查菜单文件是否存在
-		String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
-		if (!FileUtil.exist(menuConfigPath)) {
-			throw new BusinessException("项目的菜单文件丢失");
-		}
-		// 读取菜单文件
-		return FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
-	}
-
-	@Override
-	public Restful upload(String projectName, String code, MultipartFile file) {
-
-		return null;
-	}
 
 	@Override
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos) {
@@ -183,67 +159,68 @@ public class PageServiceImpl implements PageService {
 			FileUtil.writeString(dto.getCode(), workPath + File.separator + dto.getPath());
 			// 如果文件是.vue则需要注册到menu.js中
 			if (dto.getPath().endsWith(".vue") && dto.getPath().startsWith("src/views/")) {
-				pageMenuList.add(dto.getPath().replace("src/", ""));
+				int lastSlash = dto.getPath().lastIndexOf('/');
+				String group = dto.getPath().substring(dto.getPath().lastIndexOf("/", lastSlash - 1) + 1, lastSlash);
+				pageMenuList.add(group);
 			}
 		}
 		// 如果存在页面则添加到页面菜单项的配置文件中
 		String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
 		PageMenuConfig pageMenuConfig = FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
 		pageMenuConfig.getData().clear();
-		// 创建有个根菜单
-		PageMenuConfig.PageMenu pageMenu = new PageMenuConfig.PageMenu();
-		// TODO: 菜单先写死
-		pageMenu.setId("dev_01");
-		pageMenu.setText("流程");
-		pageMenu.setIconCls("Share");
-		// 对页面进行分组，将相同父节点的放在同一个菜单下
-		// 创建子菜单
-		List<PageMenuConfig.PageMenu> children = pageMenuList.stream().map(item -> {
-			PageMenuConfig.PageMenu childrenPageMenu = new PageMenuConfig.PageMenu();
-			// 在item中使用正则表达式匹配出view/PG.KCM/index.vue 或者 view/xxx/PG.KCM/index.vue 中的PG.KCM
-			int lastSlash = item.lastIndexOf('/');
-			String group = item.substring(item.lastIndexOf("/", lastSlash - 1) + 1, lastSlash);
-			childrenPageMenu.setId(group);
-			childrenPageMenu.setText(group);
-			childrenPageMenu.setIconCls("Position");
-			childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(group));
-			return childrenPageMenu;
-		}).toList();
-		pageMenu.setChildren(children);
-		pageMenuConfig.getData().add(pageMenu);
+		// 获取之前创建的所有页面信息
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		List<String> pageList = referenceMap.keySet().stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG) && pageMenuList.contains(item)).toList();
+		Map<String, List<OmlMetadata.Reference>> groupPage = pageList.stream().map(referenceMap::get).collect(Collectors.groupingBy(OmlMetadata.Reference::getBelong));
+		// 遍历所有页面，将页面添加到菜单中
+		groupPage.forEach((k, v) -> {
+			// 创建有个根菜单
+			PageMenuConfig.PageMenu pageMenu = new PageMenuConfig.PageMenu();
+			pageMenu.setId(k);
+			pageMenu.setText(referenceMap.get(k).getName());
+			pageMenu.setIconCls("Share");
+			// 处理子菜单
+			List<PageMenuConfig.PageMenu> children = v.stream().map(reference -> {
+				PageMenuConfig.PageMenu childrenPageMenu = new PageMenuConfig.PageMenu();
+				childrenPageMenu.setId(reference.getCode());
+				childrenPageMenu.setText(reference.getName());
+				childrenPageMenu.setIconCls("Position");
+				childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(reference.getCode()));
+				return childrenPageMenu;
+			}).toList();
+			pageMenu.setChildren(children);
+			pageMenuConfig.getData().add(pageMenu);
+		});
+
 		// 回写配置文件
 		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);
 
 		// 提交该项目
 		repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");
-		// 构建该项目
-		JenkinsParamDto jenkinsParamDto = new JenkinsParamDto();
-		jenkinsParamDto.setProjectName(projectName);
-		devopsService.build(jenkinsParamDto);
 		return Restful.ok("发布成功");
 	}
 
 	@Override
 	public Restful web(String projectName) {
-		// 获取菜单项配置文件内容
-		PageMenuConfig pageMenuConfig = getPageMenuConfig(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (Objects.isNull(omlMetadata)) {
+			return Restful.error("项目[" + projectName + "]不存在", null);
+		}
 		List<PageVo> list = new ArrayList<>();
 		// 组装返回值
-		for (PageMenuConfig.PageMenu menu : pageMenuConfig.getData()) {
-			if (Objects.isNull(menu.getChildren()) || menu.getChildren().isEmpty()) {
-				continue;
+		omlMetadata.getReference().forEach((key, value)-> {
+			if (!key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return;
 			}
-			// 二级菜单才是真正的页面
-			for (PageMenuConfig.PageMenu children : menu.getChildren()) {
-				PageVo pageVo = new PageVo();
-				pageVo.setCode(children.getId());
-				pageVo.setName(children.getText());
-				// 访问的url规则是网关地址 + 项目名 + 菜单项的路由
-				String url = PathFactory.getWebProjectUrl(globalProperties.getGateway().getUrl(), projectName, children.getData().getUrl());
-				pageVo.setUrl(url);
-				list.add(pageVo);
-			}
-		}
+			PageVo pageVo = new PageVo();
+			pageVo.setCode(key);
+			pageVo.setName(value.getName());
+			// 访问的url规则是网关地址 + 项目名 + 菜单项的路由
+			String url = PathFactory.getWebProjectUrl(globalProperties.getGateway().getUrl(), projectName, key);
+			pageVo.setUrl(url);
+			list.add(pageVo);
+		});
 		return Restful.okWithData(list);
 	}
 

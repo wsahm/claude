@@ -8,10 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -116,21 +113,13 @@ public class DataModelServiceImpl implements DataModelService {
 			// 保存到dm.info
 			DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
 			dataModelMetadata.getSource().setContent(content);
-			File saveFile = FileUtil.touch(
-					Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
-							.toFile());
+			dataModelMetadata.getMeta().setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
+			dataModelMetadata.getMeta().setPath("src.main.resources");
+
 			// 向.oml中写入该文件
-			OmlMetadata.Reference ref = new OmlMetadata.Reference();
-			ref.setName(dataModelDto.getName());
-			ref.setCode(code);
-			ref.setBelong(Constants.MODEL_CODE);
-			ref.setOriginal(OriginalEnums.create.name());
-			Reference.DataModelMeta meta = new Reference.DataModelMeta("src.main.resources", ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
-			meta.setNamespace(DataModelUtil.findNamespace(content));
-			meta.setDataIds(DataModelUtil.findAllDistinctDataId(content));
-			ref.setDataModelMeta(meta);
-			OmlUtil.add(rootPath, projectName, code, ref);
+			add(Collections.singletonList(dataModelMetadata), projectName, false);
 			// 保存到dm.info文件
+			File saveFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO).toFile());
 			FileUtil.writeString(dataModelMetadata, saveFile);
 			// 将文件写到后端工程
 			updBackendProject(projectName, dataModelMetadata);
@@ -249,7 +238,7 @@ public class DataModelServiceImpl implements DataModelService {
 				metadata.getMeta().setCode(materialCodeStrategy.getCode());
 				return metadata;
 			}).toList();
-			add(metadatas, projectName);
+			add(metadatas, projectName, true);
 		} catch (IOException e) {
 			log.error("获取已有数据失败", e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("获取数据失败，请查看日志").build();
@@ -295,7 +284,7 @@ public class DataModelServiceImpl implements DataModelService {
 		return Paths.get(backendPath, actualProjectName, path, fileName).toFile();
 	}
 
-	private void add(List<DataModelMetadata> dataModelMetadatas, String projectName) {
+	private void add(List<DataModelMetadata> dataModelMetadatas, String projectName, boolean isCoverCode) {
 		String basePath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL).toString();
 		List<OmlMetadata.Reference> references = OmlUtil.findChildren(rootPath, projectName, Constants.MODEL_CODE)
 				.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM))
@@ -317,7 +306,7 @@ public class DataModelServiceImpl implements DataModelService {
 				if (path.equals(existPath) && fileName.equals(existFileName)) {
 					// 覆盖新编码
 					metadata.getMeta().setCode(existCode);
-					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
+					FileUtil.writeString(metadata, Paths.get(basePath, (isCoverCode?existCode:code) + Constants.SUFFIX_DM_INFO));
 					OmlUtil.rename(rootPath, projectName, existCode, metadata.getMeta().getName());
 					OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code,
 							DataModelUtil.findAllDistinctDataId(xml), namespace);

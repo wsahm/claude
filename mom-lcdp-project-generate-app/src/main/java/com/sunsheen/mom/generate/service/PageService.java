@@ -42,15 +42,6 @@ public interface PageService {
     Restful list(String projectName);
 
     /**
-     * 上传页面
-     * @param projectName
-     * @param code
-     * @param file
-     * @return
-     */
-    Restful upload(String projectName, String code, MultipartFile file);
-
-    /**
      * 发布页面
      * @param projectName
      * @param publishDtos
