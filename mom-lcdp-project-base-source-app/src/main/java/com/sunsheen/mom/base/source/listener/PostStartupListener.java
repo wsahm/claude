@@ -24,7 +24,7 @@ import com.sunsheen.mom.base.source.service.ResourceTypeService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;

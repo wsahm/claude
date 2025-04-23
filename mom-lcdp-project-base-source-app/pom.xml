@@ -27,6 +27,7 @@
             <version>${project.version}</version>
         </dependency>
 
+
         <!-- 4.1.0的openfeign使用的springboot是3.2.0，缺少一个类，排除掉，要么就，将这个依赖放在springboot后 -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>

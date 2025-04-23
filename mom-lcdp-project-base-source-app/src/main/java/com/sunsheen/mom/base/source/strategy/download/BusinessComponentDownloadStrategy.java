@@ -11,9 +11,9 @@ import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.task.FileClearTask;
-import com.sunsheen.mom.common.utils.FileUtil;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 
 import java.io.File;
 import java.nio.file.Paths;

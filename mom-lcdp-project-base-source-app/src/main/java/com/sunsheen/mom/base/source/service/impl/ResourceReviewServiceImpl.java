@@ -65,7 +65,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;

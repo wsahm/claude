@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.task;
 
-import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 

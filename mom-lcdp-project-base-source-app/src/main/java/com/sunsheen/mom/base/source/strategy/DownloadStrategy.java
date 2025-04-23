@@ -5,7 +5,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
-import com.sunsheen.mom.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 
 import java.io.File;
 import java.nio.file.Paths;

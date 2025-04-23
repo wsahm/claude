@@ -47,6 +47,18 @@
                     <defaultValue>*/master</defaultValue>
                     <trim>false</trim>
                 </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>UPLOAD_MODE</name>
+                    <description>部署模式</description>
+                    <defaultValue>run</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
+                <hudson.model.TextParameterDefinition>
+                    <name>DEPLOY_NODES</name>
+                    <description>部署节点id</description>
+                    <defaultValue>${deploy_nodes}</defaultValue>
+                    <trim>false</trim>
+                </hudson.model.TextParameterDefinition>
             </parameterDefinitions>
         </hudson.model.ParametersDefinitionProperty>
     </properties>
@@ -127,7 +139,7 @@
             <command>
                 <![CDATA[
                     #将应用上传到注册中心的应用管理
-                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -F "version=${DEPLOY_VERSION}#${BUILD_NUMBER}" -F "type=${PROJECT_TYPE_NAME}" -F "state=1" -F "id=${GIT_COMMIT}" -F "account=${ACCOUNT}" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
+                    curl -F "file=@target/${PROJECT_NAME}-${POM_VERSION}.jar" -F "desc=${PROJECT_DESCRIPTION}" -F "name=${PROJECT_NAME}" -F "version=${DEPLOY_VERSION}#${BUILD_NUMBER}" -F "type=${PROJECT_TYPE_NAME}" -F "state=1" -F "id=${GIT_COMMIT}" -F "account=${ACCOUNT}" -F "mode=${UPLOAD_MODE}" -F "nodes=${DEPLOY_NODES}" -X POST "http://${REGISTRY_URL}/das-registry/resource/application/upload"
                    ]]>
             </command>
             <configuredLocalRules/>

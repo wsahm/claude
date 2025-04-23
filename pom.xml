@@ -17,7 +17,7 @@
 		<module>mom-lcdp-project-devops</module>
 		<module>mom-lcdp-project-task-app</module>
 		<module>mom-lcdp-project-navigation-app</module>
-		<module>mom-lcdp-project-base-source-app</module>
+<!--		<module>mom-lcdp-project-base-source-app</module>-->
 		<module>mom-lcdp-project-client</module>
 	</modules>
 
