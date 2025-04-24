@@ -165,7 +165,7 @@ public class PageServiceImpl implements PageService {
 			}
 		}
 		// 如果存在页面则添加到页面菜单项的配置文件中
-		String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
+		/*String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
 		PageMenuConfig pageMenuConfig = FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
 		// 保留dev_01的流程
 		List<PageMenuConfig.PageMenu> list = new ArrayList<>(pageMenuConfig.getData().stream().filter(item -> "dev_01".equals(item.getId())).toList());
@@ -196,7 +196,7 @@ public class PageServiceImpl implements PageService {
 			pageMenuConfig.getData().add(pageMenu);
 		});
 		// 回写配置文件
-		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);
+		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);*/
 
 		// 提交该项目
 		repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");
