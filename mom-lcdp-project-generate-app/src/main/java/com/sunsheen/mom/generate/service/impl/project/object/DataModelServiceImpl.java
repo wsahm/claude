@@ -117,14 +117,12 @@ public class DataModelServiceImpl implements DataModelService {
 			dataModelMetadata.getMeta().setPath("src.main.resources");
 
 			// 向.oml中写入该文件
-			add(Collections.singletonList(dataModelMetadata), projectName, false);
-			// 保存到dm.info文件
-			File saveFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO).toFile());
-			FileUtil.writeString(dataModelMetadata, saveFile);
+			add(Collections.singletonList(dataModelMetadata), projectName);
 			// 将文件写到后端工程
 			updBackendProject(projectName, dataModelMetadata);
 			// 后端工程推送
 			pushBackendProject(projectName);
+			code = dataModelMetadata.getMeta().getCode();
 		}catch (Exception e) {
 			return Restful.error("获取文件内容失败", null);
 		}
@@ -238,7 +236,7 @@ public class DataModelServiceImpl implements DataModelService {
 				metadata.getMeta().setCode(materialCodeStrategy.getCode());
 				return metadata;
 			}).toList();
-			add(metadatas, projectName, true);
+			add(metadatas, projectName);
 		} catch (IOException e) {
 			log.error("获取已有数据失败", e);
 			return Restful.builder().code(Restful.CODE_ERROR).msg("获取数据失败，请查看日志").build();
@@ -284,7 +282,7 @@ public class DataModelServiceImpl implements DataModelService {
 		return Paths.get(backendPath, actualProjectName, path, fileName).toFile();
 	}
 
-	private void add(List<DataModelMetadata> dataModelMetadatas, String projectName, boolean isCoverCode) {
+	private void add(List<DataModelMetadata> dataModelMetadatas, String projectName) {
 		String basePath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL).toString();
 		List<OmlMetadata.Reference> references = OmlUtil.findChildren(rootPath, projectName, Constants.MODEL_CODE)
 				.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM))
@@ -306,9 +304,9 @@ public class DataModelServiceImpl implements DataModelService {
 				if (path.equals(existPath) && fileName.equals(existFileName)) {
 					// 覆盖新编码
 					metadata.getMeta().setCode(existCode);
-					FileUtil.writeString(metadata, Paths.get(basePath, (isCoverCode?existCode:code) + Constants.SUFFIX_DM_INFO));
+					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
 					OmlUtil.rename(rootPath, projectName, existCode, metadata.getMeta().getName());
-					OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code,
+					OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, existCode,
 							DataModelUtil.findAllDistinctDataId(xml), namespace);
 					isExist = true;
 					break;
