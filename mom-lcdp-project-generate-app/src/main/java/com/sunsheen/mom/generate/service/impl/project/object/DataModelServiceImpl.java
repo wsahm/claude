@@ -12,6 +12,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.generate.service.DataModelJsonService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -55,15 +56,18 @@ public class DataModelServiceImpl implements DataModelService {
 
 	private final RepositoryCodeService repositoryCodeService;
 
+	private final DataModelJsonService dataModelJsonService;
+
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-			@Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
-			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
-			RepositoryCodeService repositoryCodeService) {
+                                @Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
+                                @Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
+                                RepositoryCodeService repositoryCodeService, DataModelJsonService dataModelJsonService) {
 		this.rootPath = rootPath;
 		this.backendPath = backendPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
-	}
+        this.dataModelJsonService = dataModelJsonService;
+    }
 
 	@Override
 	public Restful<?> find(String projectName) {
@@ -217,6 +221,8 @@ public class DataModelServiceImpl implements DataModelService {
 			return Restful.builder().msg("数据模型[" + code + "]不存在").build();
 		}
 		FileUtil.del(file);
+		// 删除与该DM文件绑定的json
+		dataModelJsonService.deleteByParentCode(projectName, code);
 		OmlUtil.delete(rootPath, projectName, code);
 		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
 	}

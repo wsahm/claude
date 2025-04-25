@@ -305,6 +305,18 @@ public class OmlUtil {
 	}
 
 	/**
+	 * 根据父级code找到子级的Reference
+	 * @param rootPath
+	 * @param projectName
+	 * @param parentCode
+	 * @return
+	 */
+	public static List<OmlMetadata.Reference> findListByParentCode(String rootPath, String projectName, String parentCode) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		return omlMetadata.getReference().values().stream().filter(item -> item.getBelong().equals(parentCode)).collect(Collectors.toList());
+	}
+
+	/**
 	 * 根据code查找belong
 	 *
 	 * @param referenceMap Oml对象数据

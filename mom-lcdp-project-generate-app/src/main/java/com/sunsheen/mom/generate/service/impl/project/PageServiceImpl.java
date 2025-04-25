@@ -15,6 +15,7 @@ import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.vo.PageVo;
 import com.sunsheen.mom.generate.service.DevopsService;
+import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -71,11 +72,13 @@ public class PageServiceImpl implements PageService {
 
 	private final DevopsService devopsService;
 
+	private final PageFlowService pageFlowService;
+
 	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
                            @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
                            @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
-                           GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService) {
+                           GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService, PageFlowService pageFlowService) {
 		this.rootPath = rootPath;
 		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
@@ -84,6 +87,7 @@ public class PageServiceImpl implements PageService {
 		this.globalProperties = globalProperties;
         this.repositoryCodeService = repositoryCodeService;
         this.devopsService = devopsService;
+        this.pageFlowService = pageFlowService;
     }
 
 	@Override
@@ -368,10 +372,13 @@ public class PageServiceImpl implements PageService {
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		// 删文件
 		FileUtil.del(file);
+		// 删除与该页面绑定的逻辑流
+		pageFlowService.deleteByParentCode(projectName, code);
 		// 删除.oml文件内容
 		OmlUtil.delete(rootPath, projectName, code);
 		// 删除iam权限
 //		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+
 
 		return Restful.builder().msg("页面[" + code + "]删除成功").build();
 	}

@@ -183,6 +183,20 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		return Restful.builder().msg("JSON[" + code + "]删除成功").build();
 	}
 
+	@Override
+	public Restful<?> deleteByParentCode(String projectName, String parentCode) {
+		List<String> references = OmlUtil.findChildren(rootPath, projectName, parentCode);
+		// 只处理是json的
+		references = references.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)).toList();
+		for (String reference : references) {
+			// 删除对应的info
+			FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, reference + Constants.SUFFIX_DM_JSON_INFO).toFile());
+			// 在oml中删除
+			OmlUtil.delete(rootPath, projectName, reference);
+		}
+		return Restful.builder().msg("JSON[" + parentCode + "]删除成功").build();
+	}
+
 	/**
 	 * @param actualProjectName
 	 * @param dataModelMetadata

@@ -13,6 +13,13 @@ public interface PageFlowService {
     Restful save(PageFlowDto pageFlowDto);
 
     Restful delete(String projectName, String code);
+    /**
+     * 根据父级code删除
+     * @param projectName
+     * @param parentCode
+     * @return
+     */
+    Restful<?> deleteByParentCode(String projectName, String parentCode);
 
     Restful copy(PageFlowDto pageFlowDto);
 

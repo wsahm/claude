@@ -17,6 +17,14 @@ public interface DataModelJsonService {
 	Restful<?> update(DataModelDto dataModelDto);
 
 	Restful<?> delete(String projectName, String code);
+
+	/**
+	 * 根据父级code删除
+	 * @param projectName
+	 * @param parentCode
+	 * @return
+	 */
+	Restful<?> deleteByParentCode(String projectName, String parentCode);
 	/**
 	 * @param projectName
 	 * @param code

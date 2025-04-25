@@ -194,6 +194,19 @@ public class PageFlowServiceImpl implements PageFlowService {
 //		delPageComponent(file, code);
 		return Restful.builder().msg("页面逻辑流[" + code + "]删除成功").build();
 	}
+	@Override
+	public Restful<?> deleteByParentCode(String projectName, String parentCode) {
+		List<String> references = OmlUtil.findChildren(rootPath, projectName, parentCode);
+		// 只处理是json的
+		references = references.stream().filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
+		for (String reference : references) {
+			// 删除对应的info
+			FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, reference + Constants.SUFFIX_PFLO_INFO).toFile());
+			// 在oml中删除
+			OmlUtil.delete(rootPath, projectName, reference);
+		}
+		return Restful.builder().msg("页面逻辑流[" + parentCode + "]删除成功").build();
+	}
 
 	@Override
 	public Restful copy(PageFlowDto pageFlowDto) {
