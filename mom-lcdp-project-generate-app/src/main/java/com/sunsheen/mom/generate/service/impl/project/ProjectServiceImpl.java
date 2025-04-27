@@ -12,9 +12,8 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
-import com.sunsheen.mom.generate.service.PageFlowService;
-import com.sunsheen.mom.generate.service.PageService;
-import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.service.*;
+import com.sunsheen.mom.generate.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -51,16 +50,11 @@ import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.NotificationService;
-import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
-import com.sunsheen.mom.generate.utils.IamUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -112,11 +106,13 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final String backendPath;
 
+	private final ProjectBackendService projectBackendService;
+
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
-                              BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService) {
+                              BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService, ProjectBackendService projectBackendService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -129,6 +125,7 @@ public class ProjectServiceImpl implements ProjectService {
         this.pageService = pageService;
         this.pageFlowService = pageFlowService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
+        this.projectBackendService = projectBackendService;
     }
 
 	@Override
@@ -159,7 +156,12 @@ public class ProjectServiceImpl implements ProjectService {
 		CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(),
 				CreateProjectStrategy.class);
 		try {
-			return createProjectStrategy.createProject(projectCreateDto);
+			Restful restful = createProjectStrategy.createProject(projectCreateDto);
+			if (restful.getCode()==Restful.CODE_ERROR) {
+				return restful;
+			}
+			// 创建工程成功后，创建工程对应的后端工程
+			return projectBackendService.create(projectCreateDto);
 		} catch (RuntimeException e) {
 			delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
 			throw new ProjectException(e.getMessage(), e.fillInStackTrace());
@@ -198,6 +200,8 @@ public class ProjectServiceImpl implements ProjectService {
 			// IAM地址变更后,需要同步历史权限数据
 			syncIam(projectName, oldIamUrl, newIamUrl);
 		}
+		// 修改对应后端工程
+		projectBackendService.update(baseProjectMetadata);
 		return Restful.builder().msg("工程目录修改成功").build();
 	}
 
@@ -790,6 +794,9 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 		}
 		notificationService.deleteProject(projectName, creator);
+
+		// 删除后端工程
+		projectBackendService.delete(StringFactory.getProjectBackendName(projectName), creator);
 		return Restful.builder().msg("[" + projectName + "]删除成功!").build();
 	}
 

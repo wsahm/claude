@@ -156,6 +156,18 @@ public class OmlUtil {
 	}
 
 	/**
+	 * 根据父节点和文件名查询Reference
+	 * @param referenceMap
+	 * @param parentCode
+	 * @param fileName
+	 * @return
+	 */
+	public static OmlMetadata.Reference findReferenceByParentCodeAndFileName(Map<String, OmlMetadata.Reference> referenceMap, String parentCode, String fileName) {
+		return referenceMap.values().stream().filter(item -> item.getBelong().equals(parentCode) && item.getDataModelMeta().getFileName().equals(fileName))
+				.findFirst().orElse(null);
+    }
+
+	/**
 	 * 查询子节点
 	 *
 	 * @param rootPath    根目录

@@ -17,6 +17,6 @@ public class ProjectCreateDto extends BaseProjectMetadata {
     @Schema(description = "历史工程信息")
     private ProjectListVo projectListVo;
 
-    @Schema(description = "项目类型 front前端，backend后端")
+    @Schema(description = "项目类型")
     private String type;
 }

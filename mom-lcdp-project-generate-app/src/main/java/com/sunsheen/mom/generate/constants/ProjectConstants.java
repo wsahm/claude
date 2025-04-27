@@ -19,6 +19,10 @@ public class ProjectConstants {
 	 * 工程模式-基础工程
 	 */
 	public static final String PROJECT_MODE_BASE = "base";
+	/**
+	 * 后端工程模式-基础工程
+	 */
+	public static final String PROJECT_BACKEND_MODE_BASE = "backend-" + PROJECT_MODE_BASE;
 
 	/**
 	 * 工程模式-二次开发历史工程
@@ -34,6 +38,10 @@ public class ProjectConstants {
 	 * 工程模式-本地工程,不关联git和jenkins的工程
 	 */
 	public static final String LOCAL_MODE_BASE = "local";
+	/**
+	 * 后端工程模式-本地工程,不关联git和jenkins的工程
+	 */
+	public static final String LOCAL_BACKEND_MODE_BASE = "backend-" + LOCAL_MODE_BASE;
 
 	/**
 	 * 工程的.business目录
@@ -58,6 +66,10 @@ public class ProjectConstants {
 	 * 工程模板project.json
 	 */
 	public static final String PROJECT_JSON = "project.json";
+	/**
+	 * 后端工程模板project.json
+	 */
+	public static final String PROJECT_BACKEND_JSON = "project-backend.json";
 
 	/**
 	 * jenkins.xml模板文件名字
@@ -122,6 +134,10 @@ public class ProjectConstants {
 	 * 文件模板存放的目录
 	 */
 	public static final String TEMPLATE_CLASSPATH = CLASSPATH_PATH + "template/";
+	/**
+	 * 后端文件模板存放的目录
+	 */
+	public static final String BACKEND_TEMPLATE_CLASSPATH = TEMPLATE_CLASSPATH + "backend/";
 
 	/**
 	 * 默认图标库

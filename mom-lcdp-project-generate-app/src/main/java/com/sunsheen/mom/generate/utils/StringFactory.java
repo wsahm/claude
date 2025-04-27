@@ -1,0 +1,25 @@
+package com.sunsheen.mom.generate.utils;
+
+/**
+ * 字符串拼接工厂
+ * @author wensong
+ */
+public class StringFactory {
+    /**
+     * 由前端工程名获取后端工程名
+     * @param projectName
+     * @return
+     */
+    public static String getProjectBackendName(String projectName) {
+        return projectName + "-backend";
+    }
+
+    /**
+     * 由前端工程创建模式获取后端工程创建模式
+     * @param projectMode
+     * @return
+     */
+    public static String getProjectBackendMode(String projectMode) {
+        return "backend-" + projectMode;
+    }
+}

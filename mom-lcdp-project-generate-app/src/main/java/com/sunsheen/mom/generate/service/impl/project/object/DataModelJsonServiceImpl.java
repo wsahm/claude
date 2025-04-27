@@ -19,6 +19,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -90,6 +92,12 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
 		String code = materialCodeStrategy.getCode();
+		// 判断parentCode下该json文件是否存在
+		Reference findReference = OmlUtil.findReferenceByParentCodeAndFileName(omlMetadata.getReference(), parentCode, file.getOriginalFilename());
+		// 存在则code改为之前的
+		if (Objects.nonNull(findReference)) {
+			code = findReference.getCode();
+		}
 		// 获取上传文件的内容
 		try {
 			String content = new String(file.getBytes());
@@ -108,7 +116,13 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			File saveFile = FileUtil.touch(
 					Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
 							.toFile());
-			// 向.oml中写入该文件
+			// 保存到json.info文件
+			FileUtil.writeString(dataModelMetadata, saveFile);
+			// 如果存在则直接结束
+			if (Objects.nonNull(findReference)) {
+				return Restful.ok("上传数据模型成功", code);
+			}
+			// 不存在则向.oml中写入该文件
 			Reference ref = new Reference();
 			ref.setName(dataModelDto.getName());
 			ref.setCode(code);
@@ -117,8 +131,7 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			Reference.DataModelMeta meta = new Reference.DataModelMeta("src.main.resources", ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
 			ref.setDataModelMeta(meta);
 			OmlUtil.add(rootPath, projectName, code, ref);
-			// 保存到json.info文件
-			FileUtil.writeString(dataModelMetadata, saveFile);
+
 		}catch (Exception e) {
 			return Restful.error("获取文件内容失败", null);
 		}
@@ -195,21 +208,6 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			OmlUtil.delete(rootPath, projectName, reference);
 		}
 		return Restful.builder().msg("JSON[" + parentCode + "]删除成功").build();
-	}
-
-	/**
-	 * @param actualProjectName
-	 * @param dataModelMetadata
-	 * @return
-	 */
-	private File findDataModelFile(String actualProjectName, DataModelMetadata dataModelMetadata) {
-		String path = dataModelMetadata.getMeta().getPath().replace(".", File.separator);
-		String fileName = dataModelMetadata.getMeta().getFileName();
-		if (StrUtil.isEmpty(fileName)) {
-			fileName = dataModelMetadata.getMeta().getCode() + ".json";
-		}
-
-		return Paths.get(backendPath, actualProjectName, path, fileName).toFile();
 	}
 
 }

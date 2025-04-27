@@ -1,0 +1,179 @@
+{
+	"code": "${project-name}",
+	"name": "工程名",
+	"directories": [
+		{
+			"code": ".business",
+			"name": "工程描述信息",
+			"directories": [],
+			"files": [
+				{
+					"code": ".project",
+					"name": "工程描述信息"
+				}
+			]
+		},
+		{
+			"code": "src",
+			"name": "src",
+			"directories": [
+				{
+					"code": "main",
+					"name": "main",
+					"directories": [
+						{
+							"code": "biz",
+							"name": "业务",
+							"directories": [
+								{
+									"code": "enterprise",
+									"name": "企业运营管控",
+									"directories": [],
+									"files": []
+								},
+								{
+									"code": "factory",
+									"name": "工厂业务运行",
+									"directories": [
+										{
+											"code": "model",
+											"name": "物理模型",
+											"directories": [],
+											"files": []
+										},
+										{
+											"code": "pro",
+											"name": "专业",
+											"directories": [],
+											"files": []
+										},
+										{
+											"code": "scene",
+											"name": "场景",
+											"directories": [],
+											"files": []
+										},
+										{
+											"code": "view",
+											"name": "工厂视图",
+											"directories": [],
+											"files": []
+										}
+									],
+									"files": []
+								},
+								{
+									"code": "model",
+									"name": "数据模型管理",
+									"directories": [],
+									"files": []
+								},
+								{
+									"code": "unit",
+									"name": "最小运行单位",
+									"directories": [],
+									"files": []
+								},
+								{
+									"code": "object",
+									"name": "对象",
+									"directories": [],
+									"files": []
+								},
+								{
+									"code": "system",
+									"name": "系统配置",
+									"directories": [],
+									"files": [
+										{
+											"code": "login.page.info",
+											"name": "登录页面"
+										},
+										{
+											"code": "main.page.info",
+											"name": "主页面"
+										},
+										{
+											"code": "system.json",
+											"name": "系统模板描述问题"
+										}
+									]
+								},
+								{
+									"code": "story",
+									"name": "故事地图",
+									"directories": [],
+									"files": []
+								}
+							],
+							"files": [
+								{
+									"code": "domain.domn.info",
+									"name": "域数据信息"
+								}
+							]
+						},
+						{
+							"code": "java",
+							"name": "java代码",
+							"directories": [
+								{
+									"code": "com",
+									"name": "com",
+									"directories": [
+										{
+											"code": "sunsheen",
+											"name": "sunsheen",
+											"directories": [
+												{
+													"code": "mom",
+													"name": "mom",
+													"directories": [
+														{
+															"code": "${package-name}",
+															"name": "${package-name}",
+															"directories": [],
+															"files": [
+																{
+																	"code": "Bootstrap.java",
+																	"name": "启动类"
+																}
+															]
+														}
+													],
+													"files": []
+												}
+											],
+											"files": []
+										}
+									],
+									"files": []
+								}
+							],
+							"files": []
+						},
+						{
+							"code": "resources",
+							"name": "资源",
+							"directories": [],
+							"files": [
+								{
+									"code": "application.yml",
+									"name": "工程配置.yml"
+								}
+							]
+						}
+					],
+					"files": []
+				}
+			],
+			"files": []
+		}
+	],
+	"files": [
+		{
+			"code": "pom.xml",
+			"name": "MAVEN依赖.xml"
+		}
+	]
+}

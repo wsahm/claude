@@ -5,13 +5,13 @@ management:
 server:
   port: 0
   servlet:
-    context-path: /momproject
+    context-path: /${project-name}
 
 
 
 spring:
   application:
-    name: ${projectAsName}
+    name: ${project-as-name}
   web:
     resources:
       static-locations: classpath:/static/
@@ -22,7 +22,7 @@ application:
     client:
       enabled: false
   profile:
-    code: ${projectName}-backend
+    code: ${project-name}
     group: das
 
 #添加核格作用域下面的配置，优先级高于spring下的datasource配置
