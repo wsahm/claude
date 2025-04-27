@@ -105,6 +105,11 @@ public class DataModelServiceImpl implements DataModelService {
 		// 获取上传文件的内容
 		try {
 			String content = new String(file.getBytes());
+			String valid = DataModelUtil.isValid(rootPath, projectName, code, content);
+			if (!valid.isEmpty()) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，" + valid).data(code)
+						.build();
+			}
 			// 构建一个dm.info
 			DataModelDto dataModelDto = new DataModelDto();
 			dataModelDto.setCode(code);
@@ -191,8 +196,9 @@ public class DataModelServiceImpl implements DataModelService {
 		}
 		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		String xml = dataModelDto.getSource().getContent();
-		if (!DataModelUtil.isValid(rootPath, projectName, code, xml)) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，dataId重复").data(code)
+		String valid = DataModelUtil.isValid(rootPath, projectName, code, xml);
+		if (!valid.isEmpty()) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，" + valid).data(code)
 					.build();
 		}
 		String newName = dataModelDto.getName();

@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.utils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,29 +68,35 @@ public class DataModelUtil {
 	 * @param xml
 	 * @return
 	 */
-	public static boolean isValid(String xml) {
+	public static String isValid(String xml) {
 		List<DataObject> data = findAllDataId(xml);
 		if (CollUtil.isEmpty(data)) {
-			return true;
+			return "";
 		}
-		long count = data.stream().count();
-		long distainctCount = data.stream().distinct().count();
-		return count == distainctCount;
+		Map<String, List<DataObject>> collect = data.stream().collect(Collectors.groupingBy(DataObject::getCode));
+		List<String> err = new ArrayList<>();
+		collect.forEach((key, value) -> {
+			if (value.size() > 1) {
+				err.add(key);
+			}
+		});
+		if (err.isEmpty()) {
+			return "";
+		}
+		return "dataId：" + err + "重复";
 	}
 
-	public static boolean isValid(String rootPath, String projectName, String code, String xml) {
-		boolean isValid = isValid(xml);
-		if (!isValid) {
-			return false;
+	public static String isValid(String rootPath, String projectName, String code, String xml) {
+		String isValid = isValid(xml);
+		if (!isValid.isEmpty()) {
+			return isValid;
 		}
 		String namespace = findNamespace(xml);
 		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.findReferenceMapStartsWith(rootPath, projectName,
 				Constants.DATA_MODEL_PREFIX_DM);
 		referenceMap.remove(code);
-
-		List<String> namespaces = referenceMap.entrySet().stream()
-				.map(entry -> entry.getValue().getDataModelMeta().getNamespace()).toList();
-		return !namespaces.contains(namespace);
+		List<String> namespaces = referenceMap.values().stream().map(reference -> reference.getDataModelMeta().getNamespace()).toList();
+		return !namespaces.contains(namespace)?"":"命名空间重复";
 	}
 
 }
