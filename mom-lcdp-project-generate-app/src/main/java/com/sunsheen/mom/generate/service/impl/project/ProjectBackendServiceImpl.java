@@ -203,16 +203,17 @@ public class ProjectBackendServiceImpl implements ProjectBackendService {
 
 	@Override
 	public Restful delete(String projectName, String creator) {
-		File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+		File project = Paths.get(globalProperties.getProject().getBackendPath(), projectName).toFile();
+		if (!project.exists()) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
+		}
 		String nowDateProjectName = projectName + "_"
 				+ DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
 		File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		if (project.exists()) {
-			// 做逻辑删除,执行挪移操作.
-			FileUtil.move(project, recycleBin, true);
-			logger.info("工作空间[" + projectName + "]删除成功!");
-		}
+		// 做逻辑删除,执行挪移操作.
+		FileUtil.move(project, recycleBin, true);
+		logger.info("工作空间[" + projectName + "]删除成功!");
 		ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
 		DasResponse dasResponse = dasResponseResponseEntity.getBody();
 		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {

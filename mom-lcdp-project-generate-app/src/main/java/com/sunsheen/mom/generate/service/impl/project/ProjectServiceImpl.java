@@ -10,6 +10,7 @@ import java.util.*;
 
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.service.*;
@@ -107,12 +108,14 @@ public class ProjectServiceImpl implements ProjectService {
 	private final String backendPath;
 
 	private final ProjectBackendService projectBackendService;
+	private final JenkinsProperties jenkinsProperties;
 
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
-                              BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService, ProjectBackendService projectBackendService) {
+                              BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService,
+							  ProjectBackendService projectBackendService, JenkinsProperties jenkinsProperties) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -126,6 +129,7 @@ public class ProjectServiceImpl implements ProjectService {
         this.pageFlowService = pageFlowService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.projectBackendService = projectBackendService;
+        this.jenkinsProperties = jenkinsProperties;
     }
 
 	@Override
@@ -163,6 +167,7 @@ public class ProjectServiceImpl implements ProjectService {
 			// 创建工程成功后，创建工程对应的后端工程
 			return projectBackendService.create(projectCreateDto);
 		} catch (RuntimeException e) {
+			logger.error("创建工程失败", e);
 			delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
 			throw new ProjectException(e.getMessage(), e.fillInStackTrace());
 		}
@@ -764,15 +769,16 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful delete(String projectName, String creator) {
 		File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+		if (!project.exists()) {
+			return Restful.<String>builder().code(Restful.CODE_ERROR).data("工作空间[" + projectName + "]不存在!").build();
+		}
 		String nowDateProjectName = projectName + "_"
 				+ DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
 		File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		if (project.exists()) {
-			// 做逻辑删除,执行挪移操作.
-			FileUtil.move(project, recycleBin, true);
-			logger.info("工作空间[" + projectName + "]删除成功!");
-		}
+		// 做逻辑删除,执行挪移操作.
+		FileUtil.move(project, recycleBin, true);
+		logger.info("工作空间[" + projectName + "]删除成功!");
 		ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
 		DasResponse dasResponse = dasResponseResponseEntity.getBody();
 		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {

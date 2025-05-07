@@ -6,14 +6,19 @@ package com.sunsheen.mom.generate.strategy;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.JarURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Objects;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 
+import cn.hutool.core.io.resource.ClassPathResource;
 import cn.hutool.core.util.StrUtil;
 import org.springframework.context.ApplicationContext;
 
@@ -119,10 +124,20 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         }
         // 如果有originalDir属性则复制源目标目录下的文件和文件夹到当前文件夹下
         if (StrUtil.isNotBlank(projectNodeDto.getOriginalDir())) {
-            URL sourceUrl = ResourceUtil.getResource("template/" + projectNodeDto.getOriginalDir());
+            String resourcePath = "template/" + projectNodeDto.getOriginalDir();
+            URL sourceUrl = ResourceUtil.getResource(resourcePath);
             if (Objects.nonNull(sourceUrl)) {
-                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
+                // 判断是否为 JAR 内资源
+                if ("jar".equals(sourceUrl.getProtocol())) {
+                    copyJarResourcesManually(resourcePath, absolutePath);
+                } else {
+                    // 文件系统直接复制
+                    FileUtil.copy(sourceUrl.getPath(), absolutePath, true);
+                }
             }
+            /*if (Objects.nonNull(sourceUrl)) {
+                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
+            }*/
         }
         // 创建文件
         for (TreeNodeDto.FileNode fileNode : projectNodeDto.getFiles()) {
@@ -181,5 +196,40 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         FileUtil.writeString(JSONUtil.toJsonStr(result), Paths.get(systemPath, ProjectConstants.SYSTEM_JSON).toFile(), CharsetUtil.CHARSET_UTF_8);
     }
 
+    /**
+     * 手动解析 JAR 包并复制资源
+     */
+    default void copyJarResourcesManually(String sourcePath, String targetDir) {
+        try {
+            // 获取资源根路径的 URL
+            URL jarUrl = ResourceUtil.getResource(sourcePath);
+            JarURLConnection jarConnection = (JarURLConnection) jarUrl.openConnection();
+
+            try (JarFile jarFile = jarConnection.getJarFile()) {
+                Enumeration<JarEntry> entries = jarFile.entries();
+
+                while (entries.hasMoreElements()) {
+                    JarEntry entry = entries.nextElement();
+                    String entryName = entry.getName();
+
+                    // 过滤出目标资源路径下的条目
+                    if (entryName.startsWith(sourcePath)) {
+                        String relativePath = entryName.substring(sourcePath.length());
+                        File targetFile = new File(targetDir, relativePath);
+
+                        if (entry.isDirectory()) {
+                            targetFile.mkdirs();
+                        } else {
+                            try (InputStream is = jarFile.getInputStream(entry)) {
+                                FileUtil.writeFromStream(is, targetFile);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("复制 JAR 资源失败", e);
+        }
+    }
 
 }
