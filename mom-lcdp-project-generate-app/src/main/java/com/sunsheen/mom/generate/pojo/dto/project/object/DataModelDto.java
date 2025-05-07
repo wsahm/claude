@@ -36,6 +36,9 @@ public class DataModelDto {
     @Schema(title = "创建人")
     private String creator;
     
+    @Schema(title = "所属模块")
+    private String unit;
+    
     @Schema(title = "数据内容")
     private DataModelMetadata.Source source;
 }

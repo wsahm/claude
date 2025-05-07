@@ -8,13 +8,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.sunsheen.mom.generate.service.DataModelJsonService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
@@ -29,6 +33,7 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
+import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.DataModelUtil;
@@ -39,7 +44,6 @@ import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -59,15 +63,15 @@ public class DataModelServiceImpl implements DataModelService {
 	private final DataModelJsonService dataModelJsonService;
 
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-                                @Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
-                                @Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
-                                RepositoryCodeService repositoryCodeService, DataModelJsonService dataModelJsonService) {
+			@Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
+			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
+			RepositoryCodeService repositoryCodeService, DataModelJsonService dataModelJsonService) {
 		this.rootPath = rootPath;
 		this.backendPath = backendPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
-        this.dataModelJsonService = dataModelJsonService;
-    }
+		this.dataModelJsonService = dataModelJsonService;
+	}
 
 	@Override
 	public Restful<?> find(String projectName) {
@@ -95,7 +99,7 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
-	public Restful<?> upload(String projectName, MultipartFile file) {
+	public Restful<?> upload(String projectName, MultipartFile file, String unitCode) {
 		// 获取项目信息
 		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
 		if (Objects.isNull(omlMetadata)) {
@@ -122,17 +126,19 @@ public class DataModelServiceImpl implements DataModelService {
 			// 保存到dm.info
 			DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
 			dataModelMetadata.getSource().setContent(content);
-			dataModelMetadata.getMeta().setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
+			dataModelMetadata.getMeta()
+					.setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
 			dataModelMetadata.getMeta().setPath("src.main.resources");
 
-			// 向.oml中写入该文件
-			add(Collections.singletonList(dataModelMetadata), projectName);
 			// 将文件写到后端工程
 			updBackendProject(projectName, dataModelMetadata);
 			// 后端工程推送
 			pushBackendProject(projectName);
+			// 向.oml中写入该文件
+			add(Collections.singletonList(dataModelMetadata), projectName);
 			code = dataModelMetadata.getMeta().getCode();
-		}catch (Exception e) {
+			OmlUtil.updReferenceByModel(rootPath, projectName, unitCode, code);
+		} catch (Exception e) {
 			return Restful.error("获取文件内容失败", null);
 		}
 
@@ -159,6 +165,8 @@ public class DataModelServiceImpl implements DataModelService {
 		ref.setDataModelMeta(new Reference.DataModelMeta("src.main.resources",
 				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
 		OmlUtil.add(rootPath, projectName, code, ref);
+		String unitCode = dataModelDto.getUnit();
+		OmlUtil.updReferenceByModel(rootPath, projectName, unitCode, code);
 
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
 	}

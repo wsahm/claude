@@ -23,13 +23,20 @@ import java.util.Arrays;
 @Tag(name = "场景单元管理")
 @RestController
 @RequestMapping("scene-unit")
-@CheckHealth
+//@CheckHealth
 public class SceneUnitController {
 
     private final SceneUnitService sceneUnitService;
 
     public SceneUnitController(SceneUnitService sceneUnitService) {
         this.sceneUnitService = sceneUnitService;
+    }
+    
+
+    @Operation(summary = "获取场景单元列表")
+    @GetMapping("list")
+    public Restful list(@RequestParam("projectName") String projectName) {
+    	return sceneUnitService.list(projectName);
     }
 
     @Operation(summary = "获取场景单元内容")

@@ -109,6 +109,10 @@ public class ProjectConstants {
 	 * 树形视图
 	 */
 	public static final String TREE_VIEW = "tree";
+	/**
+	 * 模块级别
+	 */
+	public static final String UNIT_VIEW = "unit-view";
 
 	/**
 	 * 业务结构图视图

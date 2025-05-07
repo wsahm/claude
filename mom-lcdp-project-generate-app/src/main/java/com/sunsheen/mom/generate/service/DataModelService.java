@@ -40,5 +40,5 @@ public interface DataModelService {
 	 * @param file
 	 * @return
 	 */
-	Restful<?> upload(String projectName, MultipartFile file);
+	Restful<?> upload(String projectName, MultipartFile file, String code);
 }

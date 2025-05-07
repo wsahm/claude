@@ -1,0 +1,99 @@
+package com.sunsheen.mom.generate.strategy.impl.view;
+
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
+import com.sunsheen.mom.generate.strategy.ViewStrategy;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+
+import cn.hutool.core.collection.CollUtil;
+
+@Service(ProjectConstants.UNIT_VIEW)
+public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
+
+	@Override
+	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
+		TreeViewDto result = new TreeViewDto();
+		result.setCode(projectName);
+		result.setName(projectName);
+		Set<TreeViewDto> children = new HashSet<>();
+		result.setChildren(children);
+		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> ref = oml.getReference();
+
+		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+			String key = entry.getKey();
+			Reference value = entry.getValue();
+
+			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
+				Set<TreeViewDto> moduleChldren = new LinkedHashSet<>();
+				treeViewDto.setChildren(moduleChldren);
+				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图", buildChildrenNode(key, ref));
+				moduleChldren.add(pageDto);
+				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型",
+						buildModelNode(value, ref, rootPath, projectName));
+				moduleChldren.add(modelDto);
+				children.add(treeViewDto);
+
+			}
+
+		}
+		return result;
+	}
+
+	/**
+	 * @param value
+	 * @return
+	 */
+	private Set<TreeViewDto> buildModelNode(Reference value, Map<String, OmlMetadata.Reference> ref, String rootPath,
+			String projectName) {
+		Set<String> models = value.getModel();
+		Set<TreeViewDto> modelChldren = new HashSet<>();
+		if (CollUtil.isEmpty(models)) {
+			return modelChldren;
+		}
+		for (String modelCode : models) {
+			Reference modelReference = OmlUtil.get(rootPath, projectName, modelCode);
+			TreeViewDto child = new TreeViewDto(modelReference.getCode(), modelReference.getName());
+			child.setChildren(buildChildrenNode(modelCode, ref));
+			modelChldren.add(child);
+		}
+		return modelChldren;
+	}
+
+	/**
+	 * 获取传入节点及其所有子节点
+	 * 
+	 * @param code
+	 * @param ref
+	 * @return
+	 */
+	private Set<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		Set<TreeViewDto> children = new HashSet<>();
+		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+			String key = entry.getKey();
+			Reference value = entry.getValue();
+			String belong = value.getBelong();
+			if (code.equals(belong)) {
+				TreeViewDto treeViewDto = new TreeViewDto();
+				treeViewDto.setCode(key);
+				treeViewDto.setName(value.getName());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
+				children.add(treeViewDto);
+			}
+
+		}
+		return children;
+	}
+
+}

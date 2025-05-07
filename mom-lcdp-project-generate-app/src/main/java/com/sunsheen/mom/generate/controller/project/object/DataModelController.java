@@ -3,7 +3,6 @@
  */
 package com.sunsheen.mom.generate.controller.project.object;
 
-import cn.hutool.http.HttpUtil;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
@@ -20,9 +20,6 @@ import com.sunsheen.mom.generate.service.DataModelService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.net.http.HttpClient;
 
 /**
  * @author zhengfan
@@ -77,8 +74,8 @@ public class DataModelController {
 
 	@Operation(summary = "上传DM文件")
 	@PostMapping("upload")
-	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file) {
-		return dataModelService.upload(projectName, file);
+	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file, @RequestParam(value = "code", required = false) String code) {
+		return dataModelService.upload(projectName, file, code);
 	}
 
 }

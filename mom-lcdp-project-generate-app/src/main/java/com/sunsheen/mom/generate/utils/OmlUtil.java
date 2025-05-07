@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -157,15 +158,18 @@ public class OmlUtil {
 
 	/**
 	 * 根据父节点和文件名查询Reference
+	 * 
 	 * @param referenceMap
 	 * @param parentCode
 	 * @param fileName
 	 * @return
 	 */
-	public static OmlMetadata.Reference findReferenceByParentCodeAndFileName(Map<String, OmlMetadata.Reference> referenceMap, String parentCode, String fileName) {
-		return referenceMap.values().stream().filter(item -> item.getBelong().equals(parentCode) && item.getDataModelMeta().getFileName().equals(fileName))
+	public static OmlMetadata.Reference findReferenceByParentCodeAndFileName(
+			Map<String, OmlMetadata.Reference> referenceMap, String parentCode, String fileName) {
+		return referenceMap.values().stream().filter(
+				item -> item.getBelong().equals(parentCode) && item.getDataModelMeta().getFileName().equals(fileName))
 				.findFirst().orElse(null);
-    }
+	}
 
 	/**
 	 * 查询子节点
@@ -318,14 +322,17 @@ public class OmlUtil {
 
 	/**
 	 * 根据父级code找到子级的Reference
+	 * 
 	 * @param rootPath
 	 * @param projectName
 	 * @param parentCode
 	 * @return
 	 */
-	public static List<OmlMetadata.Reference> findListByParentCode(String rootPath, String projectName, String parentCode) {
+	public static List<OmlMetadata.Reference> findListByParentCode(String rootPath, String projectName,
+			String parentCode) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
-		return omlMetadata.getReference().values().stream().filter(item -> item.getBelong().equals(parentCode)).collect(Collectors.toList());
+		return omlMetadata.getReference().values().stream().filter(item -> item.getBelong().equals(parentCode))
+				.collect(Collectors.toList());
 	}
 
 	/**
@@ -546,6 +553,28 @@ public class OmlUtil {
 		if (StrUtil.isNotEmpty(newName) && !oldName.equals(newName)) {
 			rename(rootPath, projectName, code, newName);
 		}
+	}
+
+	/**
+	 * 向unitCode中添加code
+	 * @param rootPath
+	 * @param projectName
+	 * @param unitCode
+	 * @param code
+	 */
+	public static void updReferenceByModel(String rootPath, String projectName, String unitCode, String code) {
+		if (StrUtil.isEmpty(unitCode)) {
+			return;
+		}
+
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
+		modelSet.add(code);
+		reference.setModel(modelSet);
+		referenceMap.put(code, reference);
+		writeOml(omlMetadata, rootPath, projectName);
 	}
 
 }
