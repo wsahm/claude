@@ -573,7 +573,7 @@ public class OmlUtil {
 		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
 		modelSet.add(code);
 		reference.setModel(modelSet);
-		referenceMap.put(code, reference);
+		referenceMap.put(unitCode, reference);
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
