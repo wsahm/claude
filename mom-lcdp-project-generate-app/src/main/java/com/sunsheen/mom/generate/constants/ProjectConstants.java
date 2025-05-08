@@ -468,5 +468,9 @@ public class ProjectConstants {
 	 * 队列名称
 	 */
 	public static final String PROJECT_MANAGER_QUEUE = "project-manager";
+	
+	public static final String HTTP_LOCK = "http-lock";
+	
+	public static final String WEBSOCKET_LOCK = "websocket-lock";
 
 }
