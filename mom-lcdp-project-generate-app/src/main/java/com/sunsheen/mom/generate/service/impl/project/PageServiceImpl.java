@@ -17,6 +17,7 @@ import com.sunsheen.mom.generate.pojo.vo.PageVo;
 import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
@@ -203,7 +204,10 @@ public class PageServiceImpl implements PageService {
 		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);*/
 
 		// 提交该项目
-		repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");
+		Restful<Commit> restful = repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");
+		if (restful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(restful.getMsg());
+		}
 		return Restful.ok("发布成功");
 	}
 
@@ -227,6 +231,30 @@ public class PageServiceImpl implements PageService {
 			pageVo.setUrl(url);
 			list.add(pageVo);
 		});
+		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful search(String projectName, String keyword) {
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return false;
+			}
+			return item.getName().contains(keyword) || item.getCode().contains(keyword);
+		}).toList();
+		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful getByParentCode(String projectName, String parentCode) {
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return false;
+			}
+			return item.getCode().equals(parentCode);
+		}).toList();
 		return Restful.okWithData(list);
 	}
 

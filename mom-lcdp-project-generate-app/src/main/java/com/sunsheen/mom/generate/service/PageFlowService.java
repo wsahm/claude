@@ -30,4 +30,20 @@ public interface PageFlowService {
 	 * @return
 	 */
 	Restful find(String projectName);
+
+    /**
+     * 根据页面code查询页面逻辑流
+     * @param projectName
+     * @param pageCode
+     * @return
+     */
+    Restful getByPageCode(String projectName, String pageCode);
+
+    /**
+     * 搜索页面逻辑流
+     * @param projectName
+     * @param keyword
+     * @return
+     */
+    Restful search(String projectName, String keyword);
 }

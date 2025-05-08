@@ -8,14 +8,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -144,6 +142,18 @@ public class DataModelServiceImpl implements DataModelService {
 		}
 
 		return Restful.ok("上传数据模型成功", code);
+	}
+
+	@Override
+	public Restful<?> search(String projectName, String keyword) {
+		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+				return false;
+			}
+			return item.getName().contains(keyword) || item.getCode().contains(keyword);
+		}).toList();
+		return Restful.okWithData(list);
 	}
 
 	@Override
@@ -298,7 +308,11 @@ public class DataModelServiceImpl implements DataModelService {
 
 	private void pushBackendProject(String projectName, String msg) {
 		String actualProjectName = projectName + "-backend";
-		repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", msg);
+		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", msg);
+		if (restful.getCode() == Restful.CODE_ERROR) {
+			log.error(restful.getMsg());
+			throw new BusinessException(restful.getMsg());
+		}
 	}
 
 	/**

@@ -87,6 +87,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
             RevCommit revCommit = GitUtil.commit(git, commitMsg);
             Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
             if (!MiscUtils.isPushSuccess(pushResults)) {
+                log.error("{} 代码推送失败", repositoryName);
                 return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败").build();
             }
 

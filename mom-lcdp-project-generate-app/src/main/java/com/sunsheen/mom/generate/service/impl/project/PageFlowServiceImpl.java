@@ -62,6 +62,25 @@ public class PageFlowServiceImpl implements PageFlowService {
 	}
 
 	@Override
+	public Restful getByPageCode(String projectName, String pageCode) {
+		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<Reference> res = referenceMap.values().stream().filter(item -> item.getCode().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)&&item.getBelong().equals(pageCode)).toList();
+		return Restful.okWithData(res);
+	}
+
+	@Override
+	public Restful search(String projectName, String keyword) {
+		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<Reference> res = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+				return false;
+			}
+			return item.getName().contains(keyword) || item.getCode().contains(keyword);
+		}).toList();
+		return Restful.okWithData(res);
+	}
+
+	@Override
 	public Restful get(String projectName, String code) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String pageCode = metadata.getReference().get(code).getBelong();

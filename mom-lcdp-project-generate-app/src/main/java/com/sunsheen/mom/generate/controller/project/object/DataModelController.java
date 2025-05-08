@@ -37,6 +37,12 @@ public class DataModelController {
 		this.dataModelService = dataModelService;
     }
 
+	@Operation(summary = "搜索模型")
+	@GetMapping("/search")
+	public Restful<?> search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
+		return dataModelService.search(projectName, keyword);
+	}
+
 	@Operation(summary = "数据模型列表")
 	@GetMapping("find")
 	public Restful<?> find(@RequestParam("projectName") String projectName) {

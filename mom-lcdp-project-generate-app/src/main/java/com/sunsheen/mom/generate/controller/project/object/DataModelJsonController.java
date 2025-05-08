@@ -28,6 +28,17 @@ public class DataModelJsonController {
 	public DataModelJsonController(DataModelJsonService dataModelJsonService) {
 		this.dataModelJsonService = dataModelJsonService;
 	}
+	@Operation(summary = "搜索")
+	@GetMapping("/search")
+	public Restful<?> search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
+		return dataModelJsonService.search(projectName, keyword);
+	}
+
+	@Operation(summary = "根据DM的code获取json")
+	@GetMapping("/get-by-dm-code")
+	public Restful<?> getByDmCode(@RequestParam("projectName") String projectName, @RequestParam("dmCode") String dmCode) {
+		return dataModelJsonService.getByDmCode(projectName, dmCode);
+	}
 
 	@Operation(summary = "JSON列表")
 	@GetMapping("find")
