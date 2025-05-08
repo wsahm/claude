@@ -150,7 +150,7 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		meta.setVersion("1.0");
 		meta.setCreateTime(dateTime);
 		meta.setUpdateTime(dateTime);
-		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		DataModelMetadata.Reference reference = new DataModelMetadata.Reference();
 		reference.setBelong(parentCode);
 		DataModelMetadata.Source source = new DataModelMetadata.Source();
 		source.setOriginal(OriginalEnums.create.name());

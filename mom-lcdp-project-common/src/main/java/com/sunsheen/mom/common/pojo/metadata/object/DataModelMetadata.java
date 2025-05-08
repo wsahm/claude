@@ -9,7 +9,7 @@ import lombok.Data;
  */
 @Data
 public class DataModelMetadata
-		extends BaseMetadata<DataModelMetadata.Meta, BaseMetadata.Reference, DataModelMetadata.Source> {
+		extends BaseMetadata<DataModelMetadata.Meta, DataModelMetadata.Reference , DataModelMetadata.Source> {
 
 	@Data
 	public static class Meta extends BaseMetadata.Meta {
@@ -23,6 +23,14 @@ public class DataModelMetadata
 		private String fileName;
 	}
 
+	@Data
+	public static class Reference extends BaseMetadata.Reference {
+		/**
+		 * 所属模块
+		 */
+		private String unit;
+	}
+	
 	@Data
 	public static class Source extends BaseMetadata.Source {
 		private String original;
