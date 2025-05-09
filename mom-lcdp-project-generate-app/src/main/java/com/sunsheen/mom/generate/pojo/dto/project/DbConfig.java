@@ -1,19 +1,25 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
+import com.sunsheen.mom.generate.pojo.enums.DBType;
+import com.sunsheen.mom.generate.pojo.enums.ServiceVersion;
 import lombok.Data;
 
 @Data
 public class DbConfig {
-    private String driverClassName;
-    private String url;
+    private String host;
+    private String port;
     private String username;
     private String password;
     /**
-     * 数据库方言
+     * 数据库类型
      */
-    private String dialect;
+    private DBType type;
     /**
      * 数据源名称
      */
-    private String configName;
+    private String dataName;
+    /**
+     * 数据库名称
+     */
+    private String dbName;
 }

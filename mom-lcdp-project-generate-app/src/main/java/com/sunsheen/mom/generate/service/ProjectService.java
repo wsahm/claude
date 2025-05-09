@@ -2,9 +2,8 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfigV2;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -109,7 +108,7 @@ public interface ProjectService {
      * @param configList
      * @return
      */
-    Restful<?> saveDbConfig(String projectName, List<DbConfig> configList);
+    Restful<?> saveDbConfigCommon(String projectName, List<DbConfigCommon> configList);
 
     /**
      * 项目数据库连接信息上传 V2
@@ -117,6 +116,6 @@ public interface ProjectService {
      * @param configList
      * @return
      */
-    Restful<?> saveDbConfigV2(String projectName, List<DbConfigV2> configList);
+    Restful<?> saveDbConfig(String projectName, List<DbConfig> configList);
 
 }

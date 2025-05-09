@@ -10,17 +10,10 @@ import java.nio.file.Paths;
 import java.util.*;
 
 import cn.hutool.core.lang.Dict;
-import cn.hutool.setting.Setting;
 import cn.hutool.setting.yaml.YamlUtil;
-import com.alibaba.fastjson.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.YmlUtil;
-import com.sunsheen.mom.common.exception.BusinessException;
-import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
-import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
-import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfigV2;
 import com.sunsheen.mom.generate.pojo.enums.DBType;
 import com.sunsheen.mom.generate.pojo.enums.ServiceVersion;
 import com.sunsheen.mom.generate.service.*;
@@ -84,7 +77,6 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
-import org.yaml.snakeyaml.Yaml;
 
 /**
  * @author wutengda
@@ -302,7 +294,7 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public Restful<?> saveDbConfig(String projectName, List<DbConfig> configList) {
+	public Restful<?> saveDbConfigCommon(String projectName, List<DbConfigCommon> configList) {
 		// 校验工程是否存在
 		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
 		if (!FileUtil.exist(projectWork)) {
@@ -323,7 +315,7 @@ public class ProjectServiceImpl implements ProjectService {
 			database.remove(key);
 		}
 		// 设置上传的值
-		for (DbConfig config : configList) {
+		for (DbConfigCommon config : configList) {
 			database.put("driver-class-name", config.getDriverClassName());
 			database.put("url", config.getUrl());
 			database.put("username", config.getUsername());
@@ -346,7 +338,7 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public Restful<?> saveDbConfigV2(String projectName, List<DbConfigV2> configList) {
+	public Restful<?> saveDbConfig(String projectName, List<DbConfig> configList) {
 		// 校验工程是否存在
 		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
 		if (!FileUtil.exist(projectWork)) {
@@ -363,17 +355,25 @@ public class ProjectServiceImpl implements ProjectService {
 			Map<String, Object> map = getYmlConfigByParamsPath(dict, version.getYmlConfigPath());
 			// 删除除了默认配置的数据源信息
 			for (String key : map.keySet()) {
-				if ("default".equals(key)) {
+				Map<String, Object> child = (Map<String, Object>)map.get(key);
+				// 判断其是否为数据源信息
+				if (child.isEmpty() || Objects.isNull(child.get("driver-class-name"))) {
+					continue;
+				}
+				// 判断其是否为默认数据源信息，如果是则跳过
+				if (version.getDefaultConfigName().equals(key)) {
 					continue;
 				}
 				map.remove(key);
 			}
 		}
+		// 在项目的描述文件中找到使用低代码平台的版本
+		BaseProjectMetadata projectInfo = ProjectUtil.readDotProject(rootPath, projectName);
+		ServiceVersion serviceVersion = ServiceVersion.fromCode(projectInfo.getLowCodePlatformVersion());
 
-		for (DbConfigV2 config : configList) {
+		for (DbConfig config : configList) {
 			// 获取到不同版本需要填写数据库连接信息的路径
-			String ymlConfigPath = config.getServiceVersion().getYmlConfigPath();
-			Map<String, Object> database = getYmlConfigByParamsPath(dict, ymlConfigPath + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), config.getDbName()));
+			Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), config.getDbName()));
 			DBType dbType = config.getType();
 			database.put("driver-class-name", dbType.getDriverClassName());
 			database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), config.getDbName()));

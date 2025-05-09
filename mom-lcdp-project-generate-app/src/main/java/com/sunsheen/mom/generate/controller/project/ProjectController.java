@@ -1,9 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfigV2;
-import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -126,15 +124,15 @@ public class ProjectController {
     }
 
     @Operation(summary = "项目数据库连接信息上传")
-    @PostMapping("/saveDbConfig")
-    public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList, @RequestParam("projectName") String projectName) {
-    	return projectService.saveDbConfig(projectName, configList);
+    @PostMapping("/save-db-config-common")
+    public Restful<?> saveDbConfigCommon(@RequestBody List<DbConfigCommon> configList, @RequestParam("projectName") String projectName) {
+    	return projectService.saveDbConfigCommon(projectName, configList);
     }
 
     @Operation(summary = "项目数据库连接信息上传V2")
-    @PostMapping("/saveDbConfigV2")
-    public Restful<?> saveDbConfigV2(@RequestBody List<DbConfigV2> configList, @RequestParam("projectName") String projectName) {
-        return projectService.saveDbConfigV2(projectName, configList);
+    @PostMapping("/save-db-config")
+    public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList, @RequestParam("projectName") String projectName) {
+        return projectService.saveDbConfig(projectName, configList);
     }
 
 }

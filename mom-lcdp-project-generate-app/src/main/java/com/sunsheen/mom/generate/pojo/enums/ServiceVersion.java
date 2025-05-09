@@ -10,12 +10,13 @@ import java.util.Arrays;
 @Getter
 @AllArgsConstructor
 public enum ServiceVersion {
-    V3("0.3", "v0.3", "spring.datasource"),
-    V4("0.4", "v0.4", "hearken.database");
+    V3("0.3", "v0.3", "spring", "datasource"),
+    V4("0.4", "v0.4", "hearken.database", "default");
 
     private final String version;
     private final String name;
     private final String ymlConfigPath;
+    private final String defaultConfigName;
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static ServiceVersion fromCode(String version) {
