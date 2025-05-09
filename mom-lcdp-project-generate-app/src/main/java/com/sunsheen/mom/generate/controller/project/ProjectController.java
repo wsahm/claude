@@ -123,13 +123,13 @@ public class ProjectController {
     	return projectService.initNavigation(projectName);
     }
 
-    @Operation(summary = "项目数据库连接信息上传")
+    @Operation(summary = "项目数据库连接信息上传通用")
     @PostMapping("/save-db-config-common")
     public Restful<?> saveDbConfigCommon(@RequestBody List<DbConfigCommon> configList, @RequestParam("projectName") String projectName) {
     	return projectService.saveDbConfigCommon(projectName, configList);
     }
 
-    @Operation(summary = "项目数据库连接信息上传V2")
+    @Operation(summary = "项目数据库连接信息上传")
     @PostMapping("/save-db-config")
     public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList, @RequestParam("projectName") String projectName) {
         return projectService.saveDbConfig(projectName, configList);
