@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -8,13 +9,24 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
+import cn.hutool.core.lang.Dict;
+import cn.hutool.setting.Setting;
+import cn.hutool.setting.yaml.YamlUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.YmlUtil;
+import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfigV2;
+import com.sunsheen.mom.generate.pojo.enums.DBType;
+import com.sunsheen.mom.generate.pojo.enums.ServiceVersion;
 import com.sunsheen.mom.generate.service.*;
 import com.sunsheen.mom.generate.utils.*;
+import com.sunsheen.mom.version.common.pojo.Commit;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -72,6 +84,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
+import org.yaml.snakeyaml.Yaml;
 
 /**
  * @author wutengda
@@ -110,12 +123,14 @@ public class ProjectServiceImpl implements ProjectService {
 	private final ProjectBackendService projectBackendService;
 	private final JenkinsProperties jenkinsProperties;
 
+	private final RepositoryCodeService repositoryCodeService;
+
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
                               BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService,
-							  ProjectBackendService projectBackendService, JenkinsProperties jenkinsProperties) {
+                              ProjectBackendService projectBackendService, JenkinsProperties jenkinsProperties, RepositoryCodeService repositoryCodeService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -130,6 +145,7 @@ public class ProjectServiceImpl implements ProjectService {
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.projectBackendService = projectBackendService;
         this.jenkinsProperties = jenkinsProperties;
+        this.repositoryCodeService = repositoryCodeService;
     }
 
 	@Override
@@ -284,6 +300,119 @@ public class ProjectServiceImpl implements ProjectService {
 
 		return Restful.builder().build();
 	}
+
+	@Override
+	public Restful<?> saveDbConfig(String projectName, List<DbConfig> configList) {
+		// 校验工程是否存在
+		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
+		if (!FileUtil.exist(projectWork)) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
+		}
+		// 获取后端配置信息
+		String ymlPath = PathFactory.getProjectBackendConfigPath(backendPath, projectName);
+		if (!FileUtil.exist(ymlPath)) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
+		}
+		Dict dict = YamlUtil.loadByPath(ymlPath);
+		Map<String, Object> database = (Map)((Map) dict.get("hearken")).get("database");
+		// 只保留default配置
+		for (String key : database.keySet()) {
+			if ("default".equals(key)) {
+				continue;
+			}
+			database.remove(key);
+		}
+		// 设置上传的值
+		for (DbConfig config : configList) {
+			database.put("driver-class-name", config.getDriverClassName());
+			database.put("url", config.getUrl());
+			database.put("username", config.getUsername());
+			database.put("password", config.getPassword());
+			database.put("dialect", config.getDialect());
+		}
+
+		try {
+			YamlUtil.dump(dict, new FileWriter(ymlPath));
+			// 推送最新代码
+			String actualProjectName = projectName + "-backend";
+			Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", "更新数据源信息");
+			if (restful.getCode() == Restful.CODE_ERROR) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
+			}
+		}catch (IOException e) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]配置文件保存失败").build();
+		}
+		return Restful.ok("[" + projectName + "]数据源保存成功");
+	}
+
+	@Override
+	public Restful<?> saveDbConfigV2(String projectName, List<DbConfigV2> configList) {
+		// 校验工程是否存在
+		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
+		if (!FileUtil.exist(projectWork)) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
+		}
+		// 获取后端配置信息
+		String ymlPath = PathFactory.getProjectBackendConfigPath(backendPath, projectName);
+		if (!FileUtil.exist(ymlPath)) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
+		}
+		Dict dict = YamlUtil.loadByPath(ymlPath);
+		// 删除数据源信息留下默认的
+		for (ServiceVersion version : ServiceVersion.values()) {
+			Map<String, Object> map = getYmlConfigByParamsPath(dict, version.getYmlConfigPath());
+			// 删除除了默认配置的数据源信息
+			for (String key : map.keySet()) {
+				if ("default".equals(key)) {
+					continue;
+				}
+				map.remove(key);
+			}
+		}
+
+		for (DbConfigV2 config : configList) {
+			// 获取到不同版本需要填写数据库连接信息的路径
+			String ymlConfigPath = config.getServiceVersion().getYmlConfigPath();
+			Map<String, Object> database = getYmlConfigByParamsPath(dict, ymlConfigPath + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), config.getDbName()));
+			DBType dbType = config.getType();
+			database.put("driver-class-name", dbType.getDriverClassName());
+			database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), config.getDbName()));
+			database.put("username", config.getUsername());
+			database.put("password", config.getPassword());
+			database.put("dialect", dbType.getDialect());
+		}
+		try {
+			YamlUtil.dump(dict, new FileWriter(ymlPath));
+			// 推送最新代码
+			String actualProjectName = projectName + "-backend";
+			Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", "更新数据源信息");
+			if (restful.getCode() == Restful.CODE_ERROR) {
+				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
+			}
+		}catch (IOException e) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]配置文件保存失败").build();
+		}
+		return Restful.ok("[" + projectName + "]数据源保存成功");
+	}
+
+	/**
+	 * 根据参数的路径获取yml配置的map
+	 * @param dict
+	 * @param paramsPath yml配置的参数路径示例：spring.datasource.url
+	 * @return
+	 */
+	private Map<String, Object> getYmlConfigByParamsPath(Map<String, Object> dict, String paramsPath) {
+		String[] keys = paramsPath.split("\\.");
+		Map<String, Object> currentMap = dict;
+		for (String key : keys) {
+			if (!currentMap.containsKey(key)) {
+				currentMap.put(key, new HashMap<>());
+			}
+			currentMap = (Map) currentMap.get(key);
+		}
+		return currentMap;
+	}
+
 	/**
 	 * @param projectName
 	 * @param iamUrl

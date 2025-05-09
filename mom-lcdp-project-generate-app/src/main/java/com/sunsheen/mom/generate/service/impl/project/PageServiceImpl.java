@@ -253,7 +253,7 @@ public class PageServiceImpl implements PageService {
 			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				return false;
 			}
-			return item.getCode().equals(parentCode);
+			return item.getBelong().equals(parentCode);
 		}).toList();
 		return Restful.okWithData(list);
 	}

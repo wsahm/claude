@@ -22,4 +22,14 @@ public class StringFactory {
     public static String getProjectBackendMode(String projectMode) {
         return "backend-" + projectMode;
     }
+
+    /**
+     * 拼接数据源名称
+     * @param dataName
+     * @param dbName
+     * @return
+     */
+    public static String getProjectDataSourceName(String dataName, String dbName) {
+        return dataName + "-" + dbName;
+    }
 }

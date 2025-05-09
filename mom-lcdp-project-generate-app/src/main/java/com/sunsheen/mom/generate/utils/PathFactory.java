@@ -96,4 +96,24 @@ public class PathFactory {
                 ProjectConstants.BIZ_PARENT_UNIT + File.separator + belong +
                 File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
     }
+
+    /**
+     * 获取项目工作目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectWork(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName;
+    }
+
+    /**
+     * 获取项目后端配置文件路径
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectBackendConfigPath(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + "-backend" + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "application.yml";
+    }
 }
