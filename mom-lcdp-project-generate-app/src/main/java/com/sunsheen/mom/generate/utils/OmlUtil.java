@@ -557,12 +557,13 @@ public class OmlUtil {
 
 	/**
 	 * 向unitCode中添加code
+	 * 
 	 * @param rootPath
 	 * @param projectName
 	 * @param unitCode
 	 * @param code
 	 */
-	public static void updReferenceByModel(String rootPath, String projectName, String unitCode, String code) {
+	public static void addReferenceValueByModel(String rootPath, String projectName, String unitCode, String code) {
 		if (StrUtil.isEmpty(unitCode)) {
 			return;
 		}
@@ -575,6 +576,28 @@ public class OmlUtil {
 		reference.setModel(modelSet);
 		referenceMap.put(unitCode, reference);
 		writeOml(omlMetadata, rootPath, projectName);
+	}
+
+	/**
+	 * @param rootPath
+	 * @param projectName
+	 * @param unitCode
+	 * @param code
+	 */
+	public static void removeReferenceValueByModel(String rootPath, String projectName, String unitCode, String code) {
+		if (StrUtil.isEmpty(unitCode)) {
+			return;
+		}
+
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
+		modelSet.remove(code);
+		reference.setModel(modelSet);
+		referenceMap.put(unitCode, reference);
+		writeOml(omlMetadata, rootPath, projectName);
+
 	}
 
 }

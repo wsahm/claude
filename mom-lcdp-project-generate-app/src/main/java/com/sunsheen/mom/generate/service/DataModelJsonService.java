@@ -41,4 +41,20 @@ public interface DataModelJsonService {
 	 * @return
 	 */
 	Restful<?> upload(String projectName, String parentCode, MultipartFile file);
+
+	/**
+	 * 搜索
+	 * @param projectName
+	 * @param keyword
+	 * @return
+	 */
+	Restful<?> search(String projectName, String keyword);
+
+	/**
+	 * 根据DM的code获取json
+	 * @param projectName
+	 * @param dmCode
+	 * @return
+	 */
+	Restful<?> getByDmCode(String projectName, String dmCode);
 }

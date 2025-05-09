@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.api.PmApi;
+import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
@@ -71,15 +73,18 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	private final SceneService sceneService;
 
+	private final PmApi pmApi;
+
 	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi,
-			BaseSourceApi baseSourceApi, SceneService sceneService) {
+                                BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi) {
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.iamApi = iamApi;
 		this.baseSourceApi = baseSourceApi;
 		this.sceneService = sceneService;
-	}
+        this.pmApi = pmApi;
+    }
 
 	@Override
 	public Restful list(String projectName) {
@@ -115,6 +120,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		FileUtil.writeString(JSON.toJSONString(sn), file, CharsetUtil.CHARSET_UTF_8);
 		// 写入.oml文件
 		OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+
+		// 新建一个流程类型
+		ProcessDefinitionTypeDto typeDto = new ProcessDefinitionTypeDto();
+		typeDto.setId(code);
+		typeDto.setText(name);
+		typeDto.setSequence(0);
+		typeDto.setGrade(0);
+		pmApi.addDefinitionType(typeDto);
+
 		return Restful.builder().msg("场景单元[" + name + "]新建成功").data(addDto).build();
 	}
 

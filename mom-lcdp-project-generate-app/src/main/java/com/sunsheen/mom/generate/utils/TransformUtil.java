@@ -93,7 +93,7 @@ public class TransformUtil {
 		meta.setUpdateTime(dateTime);
 		meta.setName(fileName);
 		meta.setFileName(fileName);
-		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		DataModelMetadata.Reference reference = new DataModelMetadata.Reference();
 		reference.setBelong(Constants.MODEL_CODE);
 		DataModelMetadata.Source source = new DataModelMetadata.Source();
 		source.setOriginal(OriginalEnums.create.name());

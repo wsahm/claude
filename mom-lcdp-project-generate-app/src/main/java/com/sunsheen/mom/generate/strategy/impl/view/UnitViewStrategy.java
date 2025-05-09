@@ -1,10 +1,14 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.generate.api.PmApi;
+import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
+import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
+import jakarta.annotation.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.constants.Constants;
@@ -19,6 +23,8 @@ import cn.hutool.core.collection.CollUtil;
 
 @Service(ProjectConstants.UNIT_VIEW)
 public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
+	@Resource
+	private PmApi pmApi;
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
@@ -43,13 +49,37 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型",
 						buildModelNode(value, ref, rootPath, projectName));
 				moduleChldren.add(modelDto);
-				children.add(treeViewDto);
 
+				// 获取属于当前场景单元的流程
+				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流",
+						buildProcessNode(key));
+				moduleChldren.add(processDto);
+
+				children.add(treeViewDto);
 			}
 
 		}
 		return result;
 	}
+
+	/**
+	 * 获取作业流类型下的作业流信息
+	 * @param type 作业流类型
+	 * @return
+	 */
+	private Set<TreeViewDto> buildProcessNode(String type) {
+		ResponseEntity<PmResponse> response = pmApi.getDefinitionByType(type);
+		PmResponse body = response.getBody();
+		if (Objects.isNull(body) || body.getStatus() != 1) {
+			throw new DasException("获取作业流信息失败，原因：" + body.getMsg());
+		}
+		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()), ProcessDefinitionDto.class);
+		Set<TreeViewDto> processChildren = new HashSet<>();
+		for (ProcessDefinitionDto dto : dtos) {
+			processChildren.add(new TreeViewDto(dto.getUniquekey(), dto.getName()));
+		}
+		return processChildren;
+    }
 
 	/**
 	 * @param value

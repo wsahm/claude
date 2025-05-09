@@ -10,6 +10,7 @@ import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
@@ -111,7 +112,7 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			source.setContent(content);
 			dataModelDto.setSource(source);
 			// 保存到json.info
-			DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
+			DataModelJsonMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
 			dataModelMetadata.getSource().setContent(content);
 			File saveFile = FileUtil.touch(
 					Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
@@ -139,22 +140,46 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		return Restful.ok("上传数据模型成功", code);
 	}
 
+	@Override
+	public Restful<?> search(String projectName, String keyword) {
+		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)) {
+				return false;
+			}
+			return item.getName().contains(keyword) || item.getCode().contains(keyword);
+		}).toList();
+		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful<?> getByDmCode(String projectName, String dmCode) {
+		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		List<Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)) {
+				return false;
+			}
+			return item.getBelong().equals(dmCode);
+		}).toList();
+		return Restful.okWithData(list);
+	}
+
 	/**
 	 * @param dataModelDto
 	 * @param parentCode
 	 * @return
 	 */
-	private DataModelMetadata buildDataModelMetadata(DataModelDto dataModelDto, String parentCode) {
-		DataModelMetadata.Meta meta = BeanUtil.copyProperties(dataModelDto, DataModelMetadata.Meta.class);
+	private DataModelJsonMetadata buildDataModelMetadata(DataModelDto dataModelDto, String parentCode) {
+		DataModelJsonMetadata.Meta meta = BeanUtil.copyProperties(dataModelDto, DataModelJsonMetadata.Meta.class);
 		long dateTime = System.currentTimeMillis();
 		meta.setVersion("1.0");
 		meta.setCreateTime(dateTime);
 		meta.setUpdateTime(dateTime);
-		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		DataModelJsonMetadata.Reference reference = new DataModelJsonMetadata.Reference();
 		reference.setBelong(parentCode);
-		DataModelMetadata.Source source = new DataModelMetadata.Source();
+		DataModelJsonMetadata.Source source = new DataModelJsonMetadata.Source();
 		source.setOriginal(OriginalEnums.create.name());
-		DataModelMetadata dataModelMetadata = new DataModelMetadata();
+		DataModelJsonMetadata dataModelMetadata = new DataModelJsonMetadata();
 		dataModelMetadata.setMeta(meta);
 		dataModelMetadata.setSource(source);
 		dataModelMetadata.setReference(reference);

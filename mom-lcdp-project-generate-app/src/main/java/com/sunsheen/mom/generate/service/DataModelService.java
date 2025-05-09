@@ -41,4 +41,12 @@ public interface DataModelService {
 	 * @return
 	 */
 	Restful<?> upload(String projectName, MultipartFile file, String code);
+
+	/**
+	 * 搜索模型
+	 * @param projectName
+	 * @param keyword
+	 * @return
+	 */
+    Restful<?> search(String projectName, String keyword);
 }

@@ -34,6 +34,18 @@ public class PageController {
         this.pageService = pageService;
     }
 
+    @Operation(summary = "根据父级code查询")
+    @GetMapping("/get-by-parent-code")
+    public Restful getByParentCode(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode) {
+        return pageService.getByParentCode(projectName, parentCode);
+    }
+
+    @Operation(summary = "搜索页面列表")
+    @GetMapping("/search")
+    public Restful search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
+        return pageService.search(projectName, keyword);
+    }
+
     @Operation(summary = "获取页面列表")
     @GetMapping("/list")
     public Restful list(@RequestParam("projectName") String projectName) {

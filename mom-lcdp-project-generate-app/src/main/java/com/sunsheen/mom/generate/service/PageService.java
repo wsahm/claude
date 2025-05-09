@@ -55,4 +55,20 @@ public interface PageService {
      * @return
      */
     Restful web(String projectName);
+
+    /**
+     * 搜索页面
+     * @param projectName
+     * @param keyword
+     * @return
+     */
+    Restful search(String projectName, String keyword);
+
+    /**
+     * 根据父级code查询
+     * @param projectName
+     * @param parentCode
+     * @return
+     */
+    Restful getByParentCode(String projectName, String parentCode);
 }
