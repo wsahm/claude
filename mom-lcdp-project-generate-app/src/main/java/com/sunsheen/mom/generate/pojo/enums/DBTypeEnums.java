@@ -15,7 +15,7 @@ public enum DBTypeEnums {
     SQLSERVER("mssql", "sqlserver", "com.microsoft.sqlserver.jdbc", "jdbc:sqlserver://%s:%s;database=%s", "SQLServerDialect"),
     MARIADB("mariadb", "mariadb", "org.mariadb.jdbc.Driver", "jdbc:mariadb://%s:%s/%s", "MariaDBDialect"),
     GAUSS("gauss", "gauss", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect"),
-    DM("dm", "达梦", "dm.jdbc.driver.DmDriver", "jdbc:dm://%s:%s/%s?zeroDateTimeBehavior=convertToNull", "DmDialect"),
+    DM("dm", "达梦", "dm.jdbc.driver.DmDriver", "jdbc:dm://%s:%s/%s?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=utf-8", "DmDialect"),
     KING_BASE_ES("kingbaseEs", "人大金仓", "com.kingbase.Driver", "jdbc:kingbase://%s:%s/%s", "PostgreSQLDialect"),
     VAST_BASE("vastbase", "vastbase", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect"),
     POSTGRESQL("postgres", "postgresql", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect");
