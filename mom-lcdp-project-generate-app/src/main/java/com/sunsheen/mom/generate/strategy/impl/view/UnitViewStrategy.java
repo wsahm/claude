@@ -64,6 +64,9 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		}
 		for (String modelCode : models) {
 			Reference modelReference = OmlUtil.get(rootPath, projectName, modelCode);
+			if (modelReference == null) {
+				continue;
+			}
 			TreeViewDto child = new TreeViewDto(modelReference.getCode(), modelReference.getName());
 			child.setChildren(buildChildrenNode(modelCode, ref));
 			modelChldren.add(child);
