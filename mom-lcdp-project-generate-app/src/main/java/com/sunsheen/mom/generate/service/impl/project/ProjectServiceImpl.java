@@ -14,8 +14,8 @@ import cn.hutool.setting.yaml.YamlUtil;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
-import com.sunsheen.mom.generate.pojo.enums.DBType;
-import com.sunsheen.mom.generate.pojo.enums.ServiceVersion;
+import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.service.*;
 import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.pojo.Commit;
@@ -351,7 +351,7 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		Dict dict = YamlUtil.loadByPath(ymlPath);
 		// 删除数据源信息留下默认的
-		for (ServiceVersion version : ServiceVersion.values()) {
+		for (ServiceVersionEnums version : ServiceVersionEnums.values()) {
 			Map<String, Object> map = getYmlConfigByParamsPath(dict, version.getYmlConfigPath());
 			// 删除除了默认配置的数据源信息
 			for (String key : map.keySet()) {
@@ -369,12 +369,12 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		// 在项目的描述文件中找到使用低代码平台的版本
 		BaseProjectMetadata projectInfo = ProjectUtil.readDotProject(rootPath, projectName);
-		ServiceVersion serviceVersion = ServiceVersion.fromCode(projectInfo.getLowCodePlatformVersion());
+		ServiceVersionEnums serviceVersion = ServiceVersionEnums.fromCode(projectInfo.getLowCodePlatformVersion());
 
 		for (DbConfig config : configList) {
 			// 获取到不同版本需要填写数据库连接信息的路径
 			Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), config.getDbName()));
-			DBType dbType = config.getType();
+			DBTypeEnums dbType = config.getType();
 			database.put("driver-class-name", dbType.getDriverClassName());
 			database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), config.getDbName()));
 			database.put("username", config.getUsername());

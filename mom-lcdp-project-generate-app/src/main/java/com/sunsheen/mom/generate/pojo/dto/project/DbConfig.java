@@ -1,7 +1,6 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
-import com.sunsheen.mom.generate.pojo.enums.DBType;
-import com.sunsheen.mom.generate.pojo.enums.ServiceVersion;
+import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
 import lombok.Data;
 
 @Data
@@ -13,7 +12,7 @@ public class DbConfig {
     /**
      * 数据库类型
      */
-    private DBType type;
+    private DBTypeEnums type;
     /**
      * 数据源名称
      */

@@ -9,11 +9,16 @@ import java.util.Arrays;
 
 @Getter
 @AllArgsConstructor
-public enum DBType {
+public enum DBTypeEnums {
     MYSQL("mysql", "mysql", "com.mysql.cj.jdbc.Driver", "jdbc:mysql://%s:%s/%s?useUnicode=true&characterEncoding=UTF-8", "MySQLDialect"),
     ORACLE("oracle", "oracle", "oracle.jdbc.OracleDriver", "jdbc:oracle:thin:@//%s:%s/%s", "OracleDialect"),
-    SQLSERVER("sqlserver", "sqlserver", "com.microsoft.sqlserver.jdbc", "jdbc:sqlserver://%s:%s;database=%s", "SQLServerDialect"),
-    POSTGRESQL("postgresql", "postgresql", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect");
+    SQLSERVER("mssql", "sqlserver", "com.microsoft.sqlserver.jdbc", "jdbc:sqlserver://%s:%s;database=%s", "SQLServerDialect"),
+    MARIADB("mariadb", "mariadb", "org.mariadb.jdbc.Driver", "jdbc:mariadb://%s:%s/%s", "MariaDBDialect"),
+    GAUSS("gauss", "gauss", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect"),
+    DM("dm", "达梦", "dm.jdbc.driver.DmDriver", "jdbc:dm://%s:%s/%s?zeroDateTimeBehavior=convertToNull", "DmDialect"),
+    KING_BASE_ES("kingbaseEs", "人大金仓", "com.kingbase.Driver", "jdbc:kingbase://%s:%s/%s", "PostgreSQLDialect"),
+    VAST_BASE("vastbase", "vastbase", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect"),
+    POSTGRESQL("postgres", "postgresql", "org.postgresql.Driver", "jdbc:postgresql://%s:%s/%s", "PostgreSQLDialect");
     private final String type;
     private final String name;
     /**
@@ -30,8 +35,8 @@ public enum DBType {
     private final String dialect;
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-    public static DBType fromCode(String type) {
-        return Arrays.stream(DBType.values())
+    public static DBTypeEnums fromCode(String type) {
+        return Arrays.stream(DBTypeEnums.values())
                 .filter(e -> e.type.equalsIgnoreCase(type))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("无效的数据库类型：" + type));

@@ -9,7 +9,7 @@ import java.util.Arrays;
 
 @Getter
 @AllArgsConstructor
-public enum ServiceVersion {
+public enum ServiceVersionEnums {
     V3("0.3", "v0.3", "spring", "datasource"),
     V4("0.4", "v0.4", "hearken.database", "default");
 
@@ -19,8 +19,8 @@ public enum ServiceVersion {
     private final String defaultConfigName;
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-    public static ServiceVersion fromCode(String version) {
-        return Arrays.stream(ServiceVersion.values())
+    public static ServiceVersionEnums fromCode(String version) {
+        return Arrays.stream(ServiceVersionEnums.values())
                 .filter(e -> e.version.equalsIgnoreCase(version))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("无效的版本：" + version));
