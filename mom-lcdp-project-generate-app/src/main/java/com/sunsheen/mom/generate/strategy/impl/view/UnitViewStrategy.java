@@ -76,7 +76,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()), ProcessDefinitionDto.class);
 		Set<TreeViewDto> processChildren = new HashSet<>();
 		for (ProcessDefinitionDto dto : dtos) {
-			processChildren.add(new TreeViewDto(dto.getUniquekey(), dto.getName()));
+			processChildren.add(new TreeViewDto(dto.getId(), dto.getName()));
 		}
 		return processChildren;
     }
