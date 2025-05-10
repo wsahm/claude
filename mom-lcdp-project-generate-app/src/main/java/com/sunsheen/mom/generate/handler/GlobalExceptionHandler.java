@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import com.sunsheen.mom.common.exception.DataModelException;
 import com.sunsheen.mom.common.pojo.Restful;
 
 @Order(2)
@@ -16,6 +17,14 @@ import com.sunsheen.mom.common.pojo.Restful;
 public class GlobalExceptionHandler {
 	private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 	
+	
+	@ExceptionHandler(DataModelException.class)
+	@ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+	public ResponseEntity<Restful> handlerCheckException(DataModelException e) {
+		Restful restful = Restful.builder().code(Restful.CODE_ERROR).msg(e.getMessage()).build();
+		// 处理自定义异常类型的方法
+		return ResponseEntity.ok().body(restful);
+	}
 	
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<Restful> handleException(Exception e) {

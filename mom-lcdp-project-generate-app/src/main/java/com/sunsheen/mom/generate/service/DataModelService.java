@@ -3,9 +3,12 @@
  */
 package com.sunsheen.mom.generate.service;
 
+import java.util.Collection;
+
+import org.springframework.web.multipart.MultipartFile;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -19,6 +22,8 @@ public interface DataModelService {
 	Restful<?> update(DataModelDto dataModelDto);
 
 	Restful<?> delete(String projectName, String code);
+	
+	Restful<?> delete(String projectName, Collection<String> codes);
 	
 	/**
 	 * 从后端已有dm中获取

@@ -8,9 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
-import com.sunsheen.mom.generate.api.PmApi;
-import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
@@ -27,8 +26,10 @@ import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
+import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
@@ -36,12 +37,12 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.DomainUtil;
 import com.sunsheen.mom.generate.utils.HttpUtil;
-import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -73,18 +74,21 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	private final SceneService sceneService;
 
+	private final DataModelService dataModelService;
+
 	private final PmApi pmApi;
 
 	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi,
-                                BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi) {
+			BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi, DataModelService dataModelService) {
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.iamApi = iamApi;
 		this.baseSourceApi = baseSourceApi;
 		this.sceneService = sceneService;
-        this.pmApi = pmApi;
-    }
+		this.dataModelService = dataModelService;
+		this.pmApi = pmApi;
+	}
 
 	@Override
 	public Restful list(String projectName) {
@@ -139,8 +143,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, code).toFile();
 		// 删文件
 		FileUtil.del(file);
-		// 删除.oml文件内容
+		
+		// 删除.oml文件内容，code的子孙
 		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
+		// 删除数据模型文件
+		Set<String> dataModelCodes = ref.getModel();
+		dataModelService.delete(projectName, dataModelCodes);
+		// TODO 删除工作流
 		// 删除IAM中权限
 //        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
 

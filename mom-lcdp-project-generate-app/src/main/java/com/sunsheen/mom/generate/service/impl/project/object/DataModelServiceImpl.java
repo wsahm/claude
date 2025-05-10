@@ -8,12 +8,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.sunsheen.mom.common.exception.BusinessException;
-import com.sunsheen.mom.version.common.pojo.Commit;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,8 +25,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.common.exception.DataModelException;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
@@ -37,9 +42,11 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -207,20 +214,12 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> update(DataModelDto dataModelDto) {
+		DataModelMetadata dataModelMetadata = checkValue(dataModelDto);
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
-		if (!file.exists()) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型不存在").data(code).build();
-		}
-		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
-		String xml = dataModelDto.getSource().getContent();
-		String valid = DataModelUtil.isValid(rootPath, projectName, code, xml);
-		if (!valid.isEmpty()) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，" + valid).data(code)
-					.build();
-		}
+		// 组装新数据
 		String newName = dataModelDto.getName();
 		String oldName = dataModelMetadata.getMeta().getName();
 		if (StrUtil.isNotEmpty(newName)) {
@@ -230,6 +229,7 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		FileUtil.writeString(dataModelMetadata, file);
 		OmlUtil.rename(rootPath, projectName, code, oldName, newName);
+		String xml = dataModelDto.getSource().getContent();
 		OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code, DataModelUtil.findAllDistinctDataId(xml),
 				DataModelUtil.findNamespace(xml));
 		// 修改后端工程并提交
@@ -238,25 +238,52 @@ public class DataModelServiceImpl implements DataModelService {
 		return Restful.builder().build();
 	}
 
+	/**
+	 * @param dataModelDto
+	 */
+	private DataModelMetadata checkValue(DataModelDto dataModelDto) {
+		String projectName = dataModelDto.getProjectName();
+		String code = dataModelDto.getCode();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+				.toFile();
+		if (!file.exists()) {
+			throw new DataModelException("[" + code + "]此数据模型不存在");
+		}
+		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+		String xml = dataModelDto.getSource().getContent();
+		String valid = DataModelUtil.isValid(rootPath, projectName, code, xml);
+		if (!valid.isEmpty()) {
+			throw new DataModelException("[" + code + "]此数据模型数据无效，" + valid);
+		}
+		return dataModelMetadata;
+	}
+
 	@Override
 	public Restful<?> delete(String projectName, String code) {
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
 			OmlUtil.delete(rootPath, projectName, code);
-			return Restful.builder().msg("数据模型[" + code + "]不存在").build();
+			return Restful.builder().msg("数据模型[" + code + "]不存在").code(Restful.CODE_ERROR).build();
 		}
-		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
-		String unitCode = metadata.getReference().getUnit();
-		OmlUtil.removeReferenceValueByModel(rootPath, projectName, unitCode, code);
-		FileUtil.del(file);
+		DataModelMetadata metadata = delDataModel(projectName, code);
 		// 修改后端工程并提交
 		delBackendProjectDm(projectName, metadata);
 		pushBackendProject(projectName, "dm文件删除推送");
-		// 删除与该DM文件绑定的json
-		dataModelJsonService.deleteByParentCode(projectName, code);
-		OmlUtil.delete(rootPath, projectName, code);
 		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
+	}
+
+	@Override
+	public Restful<?> delete(String projectName, Collection<String> codes) {
+		if (CollUtil.isEmpty(codes)) {
+			return Restful.builder().msg("数据模型列表为空").code(Restful.CODE_ERROR).build();
+		}
+		for (String code : codes) {
+			DataModelMetadata metadata = delDataModel(projectName, code);
+			delBackendProjectDm(projectName, metadata);
+		}
+		pushBackendProject(projectName, "dm文件删除推送");
+		return Restful.builder().msg("数据模型[" + codes + "]删除成功").build();
 	}
 
 	@Override
@@ -283,6 +310,19 @@ public class DataModelServiceImpl implements DataModelService {
 		return Restful.builder().build();
 	}
 
+	private DataModelMetadata delDataModel(String projectName, String code) {
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+				.toFile();
+		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+		String unitCode = metadata.getReference().getUnit();
+		OmlUtil.removeReferenceValueByModel(rootPath, projectName, unitCode, code);
+		FileUtil.del(file);
+		// 删除与该DM文件绑定的json
+		dataModelJsonService.deleteByParentCode(projectName, code);
+		OmlUtil.delete(rootPath, projectName, code);
+		return metadata;
+	}
+
 	private String findMetaPath(String absolutePath, String projectPath, String fileName) {
 		String metaPath = absolutePath.replace(projectPath, "").replace(fileName, "").replace(File.separator, ".");
 		if (metaPath.startsWith(".")) {
@@ -299,7 +339,7 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = findDataModelFile(actualProjectName, dataModelMetadata);
 		FileUtil.writeString(dataModelMetadata.getSource().getContent(), file);
 	}
-	
+
 	private void delBackendProjectDm(String projectName, DataModelMetadata dataModelMetadata) {
 		String actualProjectName = projectName + "-backend";
 		File file = findDataModelFile(actualProjectName, dataModelMetadata);
@@ -308,7 +348,8 @@ public class DataModelServiceImpl implements DataModelService {
 
 	private void pushBackendProject(String projectName, String msg) {
 		String actualProjectName = projectName + "-backend";
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", msg);
+		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "",
+				msg);
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			log.error(restful.getMsg());
 			throw new BusinessException(restful.getMsg());

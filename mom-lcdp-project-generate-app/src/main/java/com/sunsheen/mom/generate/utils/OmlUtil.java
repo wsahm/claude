@@ -588,10 +588,13 @@ public class OmlUtil {
 		if (StrUtil.isEmpty(unitCode)) {
 			return;
 		}
-
+		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+		if (reference == null) {
+			return ;
+		}
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+		
 		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
 		modelSet.remove(code);
 		reference.setModel(modelSet);
