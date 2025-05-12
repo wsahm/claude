@@ -377,13 +377,16 @@ public class ProjectServiceImpl implements ProjectService {
 
 		for (DbConfig config : configList) {
 			// 获取到不同版本需要填写数据库连接信息的路径
-			Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), config.getDbName()));
-			DBTypeEnums dbType = config.getType();
-			database.put("driver-class-name", dbType.getDriverClassName());
-			database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), config.getDbName()));
-			database.put("username", config.getUsername());
-			database.put("password", config.getPassword());
-			database.put("dialect", dbType.getDialect());
+			String[] dbs = config.getDbName().split(" ");
+			for (String db : dbs) {
+				Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), db));
+				DBTypeEnums dbType = config.getType();
+				database.put("driver-class-name", dbType.getDriverClassName());
+				database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), db));
+				database.put("username", config.getUsername());
+				database.put("password", config.getPassword());
+				database.put("dialect", dbType.getDialect());
+			}
 		}
 		try {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
