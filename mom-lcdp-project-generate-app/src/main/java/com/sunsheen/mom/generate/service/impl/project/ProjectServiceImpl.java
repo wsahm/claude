@@ -353,6 +353,7 @@ public class ProjectServiceImpl implements ProjectService {
 		// 删除数据源信息留下默认的
 		for (ServiceVersionEnums version : ServiceVersionEnums.values()) {
 			Map<String, Object> map = getYmlConfigByParamsPath(dict, version.getYmlConfigPath());
+			List<String> keysToRemove = new ArrayList<>();
 			// 删除除了默认配置的数据源信息
 			for (String key : map.keySet()) {
 				Map<String, Object> child = (Map<String, Object>)map.get(key);
@@ -364,6 +365,9 @@ public class ProjectServiceImpl implements ProjectService {
 				if (version.getDefaultConfigName().equals(key)) {
 					continue;
 				}
+				keysToRemove.add(key);
+			}
+			for (String key : keysToRemove) {
 				map.remove(key);
 			}
 		}

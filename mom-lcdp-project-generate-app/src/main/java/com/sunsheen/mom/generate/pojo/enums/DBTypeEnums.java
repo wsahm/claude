@@ -26,7 +26,7 @@ public enum DBTypeEnums {
      */
     private final String driverClassName;
     /**
-     * 数据库连接URL模板
+     * 数据库连接URL模板 有三个参数在模板中使用%s代替，第一个%s为host，第二个%s为port，第三个%s为database
      */
     private final String url;
     /**
