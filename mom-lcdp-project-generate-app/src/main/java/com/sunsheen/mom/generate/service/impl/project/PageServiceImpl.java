@@ -158,6 +158,7 @@ public class PageServiceImpl implements PageService {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
 		List<String> pageMenuList = new ArrayList<>();
+		FileUtil.del(workPath);
 		// 遍历提交的所有文件
 		for (ProjectPublishDto dto : publishDtos) {
 			// 将文件内容写入到前端传递的目录中
