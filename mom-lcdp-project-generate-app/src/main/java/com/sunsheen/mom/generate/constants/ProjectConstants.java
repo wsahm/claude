@@ -296,6 +296,8 @@ public class ProjectConstants {
 	 * web/src/pages目录
 	 */
 	public static final String WEB_SRC_PAGES = "web" + File.separator + "src" + File.separator + "pages";
+	
+	public static final String WEB_SRC_VIEWS = WEB_SRC + File.separator + "views";
 
 	/**
 	 * resources目录
@@ -359,6 +361,11 @@ public class ProjectConstants {
 	 * web/src/pages目录在项目中的相对地址即src/main/web/src/pages
 	 */
 	public static final String WEB_SRC_PAGES_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB_SRC_PAGES;
+	
+	/**
+	 * src/main/web/src/views
+	 */
+	public static final String WEB_SRC_VIEWS_PARENT_FOLDER = BASE_PARENT_FOLDER + WEB_SRC_VIEWS;
 	/**
 	 * web目录下的public即src/main/web/public
 	 */
