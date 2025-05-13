@@ -70,5 +70,5 @@ public interface PageService {
      * @param parentCode
      * @return
      */
-    Restful getByParentCode(String projectName, String parentCode);
+    Restful findByParentCode(String projectName, String parentCode);
 }

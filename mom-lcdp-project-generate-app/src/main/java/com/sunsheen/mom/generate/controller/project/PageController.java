@@ -34,10 +34,12 @@ public class PageController {
         this.pageService = pageService;
     }
 
-    @Operation(summary = "根据父级code查询")
-    @GetMapping("/get-by-parent-code")
-    public Restful getByParentCode(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode) {
-        return pageService.getByParentCode(projectName, parentCode);
+
+    
+    @Operation(summary = "获取页面列表")
+    @GetMapping("/list")
+    public Restful list(@RequestParam("projectName") String projectName) {
+        return pageService.list(projectName);
     }
 
     @Operation(summary = "搜索页面列表")
@@ -45,17 +47,23 @@ public class PageController {
     public Restful search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
         return pageService.search(projectName, keyword);
     }
-
-    @Operation(summary = "获取页面列表")
-    @GetMapping("/list")
-    public Restful list(@RequestParam("projectName") String projectName) {
-        return pageService.list(projectName);
+    
+    @Operation(summary = "根据父级code查询")
+    @GetMapping("/find/{projectName}/{parentCode}")
+    public Restful getByParentCode(@PathVariable("projectName") String projectName, @PathVariable("parentCode") String parentCode) {
+        return pageService.findByParentCode(projectName, parentCode);
     }
 
     @Operation(summary = "获取页面内容")
     @GetMapping("get")
     public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageService.get(projectName, code);
+    }
+    
+    @Operation(summary = "获取页面上组件类型列表")
+    @GetMapping("find/{type}")
+    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code,@PathVariable("type") String type) {
+        return pageService.find(projectName, code, type);
     }
 
     @Log(msg = "新建页面")
@@ -79,11 +87,7 @@ public class PageController {
         return pageService.delete(projectName, code);
     }
     
-    @Operation(summary = "获取页面上组件类型列表")
-    @GetMapping("find/{type}")
-    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code,@PathVariable("type") String type) {
-        return pageService.find(projectName, code, type);
-    }
+    
 
 
     @Operation(summary = "复制页面")

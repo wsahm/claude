@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,68 +25,68 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @CheckHealth
 public class PageFlowController {
 
-    private final PageFlowService pageFlowService;
+	private final PageFlowService pageFlowService;
 
-    public PageFlowController(PageFlowService pageFlowService) {
-        this.pageFlowService = pageFlowService;
-    }
+	public PageFlowController(PageFlowService pageFlowService) {
+		this.pageFlowService = pageFlowService;
+	}
 
-    @Operation(summary = "搜索页面逻辑流")
-    @GetMapping("/search")
-    public Restful search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
-        return pageFlowService.search(projectName, keyword);
-    }
+	@Operation(summary = "搜索页面逻辑流")
+	@GetMapping("/search")
+	public Restful search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
+		return pageFlowService.search(projectName, keyword);
+	}
 
-    @Operation(summary = "根据页面code获取其下的逻辑流")
-    @GetMapping("/get-by-page-code")
-    public Restful getByPageCode(@RequestParam("projectName") String projectName, @RequestParam("pageCode") String pageCode) {
-        return pageFlowService.getByPageCode(projectName, pageCode);
-    }
+	@Operation(summary = "根据页面code获取其下的逻辑流")
+	@GetMapping("/find/{projectName}/{belong}")
+	public Restful getByPageCode(@PathVariable("projectName") String projectName,
+			@PathVariable("belong") String pageCode) {
+		return pageFlowService.getByPageCode(projectName, pageCode);
+	}
 
+	@Operation(summary = "获取页面逻辑流列表")
+	@GetMapping("find")
+	public Restful get(@RequestParam("projectName") String projectName) {
+		return pageFlowService.find(projectName);
+	}
 
-    @Operation(summary = "获取页面逻辑流列表")
-    @GetMapping("find")
-    public Restful get(@RequestParam("projectName") String projectName) {
-        return pageFlowService.find(projectName);
-    }
-    
-    @Operation(summary = "获取页面逻辑流内容")
-    @GetMapping("get")
-    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-        return pageFlowService.get(projectName, code);
-    }
+	@Operation(summary = "获取页面逻辑流内容")
+	@GetMapping("get")
+	public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return pageFlowService.get(projectName, code);
+	}
 
-    @Log(msg = "新建页面逻辑流")
-    @Operation(summary = "新建页面逻辑流")
-    @PostMapping("create")
-    public Restful create(@RequestBody AddDto addDto) {
-        return pageFlowService.create(addDto);
-    }
+	@Log(msg = "新建页面逻辑流")
+	@Operation(summary = "新建页面逻辑流")
+	@PostMapping("create")
+	public Restful create(@RequestBody AddDto addDto) {
+		return pageFlowService.create(addDto);
+	}
 
-    @Log(msg = "保存页面逻辑流")
-    @Operation(summary = "保存页面逻辑流")
-    @PostMapping("save")
-    public Restful save(@RequestBody PageFlowDto pageFlowDto) {
-        return pageFlowService.save(pageFlowDto);
-    }
+	@Log(msg = "保存页面逻辑流")
+	@Operation(summary = "保存页面逻辑流")
+	@PostMapping("save")
+	public Restful save(@RequestBody PageFlowDto pageFlowDto) {
+		return pageFlowService.save(pageFlowDto);
+	}
 
-    @Log(msg = "删除页面逻辑流")
-    @Operation(summary = "删除页面逻辑流")
-    @DeleteMapping("delete")
-    public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-        return pageFlowService.delete(projectName, code);
-    }
+	@Log(msg = "删除页面逻辑流")
+	@Operation(summary = "删除页面逻辑流")
+	@DeleteMapping("delete")
+	public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return pageFlowService.delete(projectName, code);
+	}
 
-    @Operation(summary = "复制页面逻辑流")
-    @PostMapping("copy")
-    public Restful copy(@RequestBody PageFlowDto pageFlowDto) {
-        return pageFlowService.copy(pageFlowDto);
-    }
+	@Operation(summary = "复制页面逻辑流")
+	@PostMapping("copy")
+	public Restful copy(@RequestBody PageFlowDto pageFlowDto) {
+		return pageFlowService.copy(pageFlowDto);
+	}
 
-    @Log(msg = "页面逻辑流重命名")
-    @Operation(summary = "页面逻辑流重命名")
-    @PostMapping("/rename")
-    public Restful rename(@RequestBody PageFlowDto pageFlowDto) {
-        return pageFlowService.rename(pageFlowDto.getProjectName(), pageFlowDto.getCode(), pageFlowDto.getName());
-    }
+	@Log(msg = "页面逻辑流重命名")
+	@Operation(summary = "页面逻辑流重命名")
+	@PostMapping("/rename")
+	public Restful rename(@RequestBody PageFlowDto pageFlowDto) {
+		return pageFlowService.rename(pageFlowDto.getProjectName(), pageFlowDto.getCode(), pageFlowDto.getName());
+	}
 }

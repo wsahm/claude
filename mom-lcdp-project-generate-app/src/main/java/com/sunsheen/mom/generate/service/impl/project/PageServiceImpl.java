@@ -248,7 +248,7 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
-	public Restful getByParentCode(String projectName, String parentCode) {
+	public Restful findByParentCode(String projectName, String parentCode) {
 		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
 		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
 			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
