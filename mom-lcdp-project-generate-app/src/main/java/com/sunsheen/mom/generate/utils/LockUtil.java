@@ -6,6 +6,8 @@ package com.sunsheen.mom.generate.utils;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+
 /**
  * @author zhengfan
  * @date 2025年5月8日
@@ -28,7 +30,7 @@ public class LockUtil {
 
 	public static void put(String key, String value) {
 		LOCK_MAP.put(key, value);
-		LOCK_EXPIRE_MAP.put(key, System.currentTimeMillis() + 30*60*1000L);
+		LOCK_EXPIRE_MAP.put(key, System.currentTimeMillis() + 30 * 60 * 1000L);
 	}
 
 	public static void remove(String projectName, String code) {
@@ -48,6 +50,23 @@ public class LockUtil {
 		return LOCK_MAP.get(key);
 	}
 
+	public static boolean getLock(String projectName, String code, String account) {
+		String exist = LockUtil.get(projectName, code);
+		if (StrUtil.isEmpty(exist) || exist.equals(account)) {
+			return true;
+		}
+		// 防止一直打开，而不操作
+		// 其他人锁到期时间与当前时间比较
+		return !isValid(projectName, code);
+	}
+
+	/**
+	 * 判断锁是否有效
+	 * 
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
 	public static boolean isValid(String projectName, String code) {
 		long now = System.currentTimeMillis();
 		long exp = LOCK_EXPIRE_MAP.getOrDefault(projectName + SEPERATOR + code, 0L);

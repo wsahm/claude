@@ -476,8 +476,7 @@ public class ProjectConstants {
 	 */
 	public static final String PROJECT_MANAGER_QUEUE = "project-manager";
 	
-	public static final String HTTP_LOCK = "http-lock";
+	public static final String MEMORY_LOCK = "memory-lock";
 	
-	public static final String WEBSOCKET_LOCK = "websocket-lock";
 
 }
