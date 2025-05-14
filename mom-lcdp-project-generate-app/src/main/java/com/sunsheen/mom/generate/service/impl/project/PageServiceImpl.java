@@ -17,6 +17,7 @@ import com.sunsheen.mom.generate.pojo.vo.PageVo;
 import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -157,6 +158,11 @@ public class PageServiceImpl implements PageService {
 		if (!FileUtil.exist(workPath)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
+		// 校验该工程在Jenkins中是否存在构建，存在则不允许发布
+		if (devopsService.isJobRun(StringFactory.getProjectDevopsName(projectName))) {
+			return Restful.error("项目[" + projectName + "]正在构建中，请勿重复发布", null);
+		}
+
 		List<String> pageMenuList = new ArrayList<>();
 		FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
 		// 遍历提交的所有文件
@@ -170,39 +176,6 @@ public class PageServiceImpl implements PageService {
 				pageMenuList.add(group);
 			}
 		}
-		// 如果存在页面则添加到页面菜单项的配置文件中
-		/*String menuConfigPath = PathFactory.getWebProjectPageMenuConfigPath(rootPath, projectName);
-		PageMenuConfig pageMenuConfig = FileUtil.readJsonToBean(new File(menuConfigPath), PageMenuConfig.class);
-		// 保留dev_01的流程
-		List<PageMenuConfig.PageMenu> list = new ArrayList<>(pageMenuConfig.getData().stream().filter(item -> "dev_01".equals(item.getId())).toList());
-		pageMenuConfig.getData().clear();
-		pageMenuConfig.getData().addAll(list);
-		// 获取之前创建的所有页面信息
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
-		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		List<String> pageList = referenceMap.keySet().stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG) && pageMenuList.contains(item)).toList();
-		Map<String, List<OmlMetadata.Reference>> groupPage = pageList.stream().map(referenceMap::get).collect(Collectors.groupingBy(OmlMetadata.Reference::getBelong));
-		// 遍历所有页面，将页面添加到菜单中
-		groupPage.forEach((k, v) -> {
-			// 创建有个根菜单
-			PageMenuConfig.PageMenu pageMenu = new PageMenuConfig.PageMenu();
-			pageMenu.setId(k);
-			pageMenu.setText(referenceMap.get(k).getName());
-			pageMenu.setIconCls("Share");
-			// 处理子菜单
-			List<PageMenuConfig.PageMenu> children = v.stream().map(reference -> {
-				PageMenuConfig.PageMenu childrenPageMenu = new PageMenuConfig.PageMenu();
-				childrenPageMenu.setId(reference.getCode());
-				childrenPageMenu.setText(reference.getName());
-				childrenPageMenu.setIconCls("Position");
-				childrenPageMenu.setData(new PageMenuConfig.PageMenu.PageMenuData(reference.getCode()));
-				return childrenPageMenu;
-			}).toList();
-			pageMenu.setChildren(children);
-			pageMenuConfig.getData().add(pageMenu);
-		});
-		// 回写配置文件
-		FileUtil.writeString(JSONUtil.toJsonStr(pageMenuConfig), menuConfigPath);*/
 
 		// 提交该项目
 		Restful<Commit> restful = repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");

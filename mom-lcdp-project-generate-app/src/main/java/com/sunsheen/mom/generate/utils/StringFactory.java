@@ -32,4 +32,13 @@ public class StringFactory {
     public static String getProjectDataSourceName(String dataName, String dbName) {
         return dataName + "-" + dbName;
     }
+
+    /**
+     * 获取项目在devops中的名称
+     * @param projectName
+     * @return
+     */
+    public static String getProjectDevopsName(String projectName) {
+        return projectName + "-front";
+    }
 }

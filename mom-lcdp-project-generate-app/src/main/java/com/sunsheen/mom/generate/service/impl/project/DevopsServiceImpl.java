@@ -3,6 +3,8 @@ package com.sunsheen.mom.generate.service.impl.project;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
+import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
@@ -15,10 +17,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Timer;
-import java.util.TimerTask;
+import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -153,5 +152,16 @@ public class DevopsServiceImpl implements DevopsService {
 	public Restful<?> cancelQueue(String id) {
 		return jenkinsService.cancelQueue(id);
 	}
+
+	@Override
+	public Boolean isJobRun(String jobName) {
+		// 查询最近的一次构建状态，如果是运行中则代表有构建在运行
+		Restful<JenkinsLastBuildDto> restful = jenkinsService.getLastBuild(jobName);
+		if (restful.getCode() != Restful.CODE_OK) {
+			return false;
+		}
+		JenkinsLastBuildDto data = restful.getData();
+        return JenkinsBuildStatusEnums.AWAIT.getStatus().equals(data.getResult()) || data.getStatus();
+    }
 
 }

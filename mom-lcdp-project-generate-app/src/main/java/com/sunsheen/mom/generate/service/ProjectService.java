@@ -7,6 +7,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -118,4 +119,17 @@ public interface ProjectService {
      */
     Restful<?> saveDbConfig(String projectName, List<DbConfig> configList);
 
+    /**
+     * 获取工程发布状态
+     * @param projectName
+     * @return
+     */
+    Restful<?> getProjectPublishStatus(String projectName);
+
+    /**
+     * 项目发布状态流
+     * @param projectName
+     * @return
+     */
+    SseEmitter getProjectPublishStatusStream(String projectName);
 }

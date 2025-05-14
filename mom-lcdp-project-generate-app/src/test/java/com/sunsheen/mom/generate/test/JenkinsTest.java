@@ -1,10 +1,12 @@
 package com.sunsheen.mom.generate.test;
 
 import cn.hutool.core.io.resource.ResourceUtil;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
+import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +21,7 @@ public class JenkinsTest {
     @Autowired
     public ApplicationContext applicationContext;
 
+
     @Test
     public void createProject() {
         ProjectBaseSourceMetadata projectBaseSourceMetadata = new ProjectBaseSourceMetadata();
@@ -30,5 +33,10 @@ public class JenkinsTest {
                 TemplateStrategy.class);
         template = templateStrategy.replace(template, projectBaseSourceMetadata, cloneUrl);
         jenkinsService.createJob(projectBaseSourceMetadata.getProjectName(), template);
+    }
+
+    @Test
+    public void getLastSuccessfulBuild() {
+        Restful<?> running = jenkinsService.getLastBuild("demo-front");
     }
 }

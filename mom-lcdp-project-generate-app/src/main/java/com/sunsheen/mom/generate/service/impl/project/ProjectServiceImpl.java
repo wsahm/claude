@@ -8,10 +8,18 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import cn.hutool.core.lang.Dict;
 import cn.hutool.setting.yaml.YamlUtil;
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.pojo.Node;
+import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
+import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
+import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
@@ -24,6 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -77,6 +86,9 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.system.SystemUtil;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * @author wutengda
@@ -106,23 +118,19 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final BaseSourceApi baseSourceApi;
 
-	private final PageService pageService;
-
-	private final PageFlowService pageFlowService;
-
 	private final String backendPath;
 
 	private final ProjectBackendService projectBackendService;
-	private final JenkinsProperties jenkinsProperties;
 
 	private final RepositoryCodeService repositoryCodeService;
+
+	private final RegistryApi registryApi;
 
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
-                              BaseSourceApi baseSourceApi, PageService pageService, PageFlowService pageFlowService,
-                              ProjectBackendService projectBackendService, JenkinsProperties jenkinsProperties, RepositoryCodeService repositoryCodeService) {
+                              BaseSourceApi baseSourceApi, ProjectBackendService projectBackendService, RepositoryCodeService repositoryCodeService, RegistryApi registryApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -132,12 +140,10 @@ public class ProjectServiceImpl implements ProjectService {
 		this.iamApi = iamApi;
 		this.notificationService = notificationService;
 		this.baseSourceApi = baseSourceApi;
-        this.pageService = pageService;
-        this.pageFlowService = pageFlowService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.projectBackendService = projectBackendService;
-        this.jenkinsProperties = jenkinsProperties;
         this.repositoryCodeService = repositoryCodeService;
+        this.registryApi = registryApi;
     }
 
 	@Override
@@ -295,6 +301,9 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful<?> saveDbConfigCommon(String projectName, List<DbConfigCommon> configList) {
+		if (Objects.isNull(configList) || configList.isEmpty()) {
+			return Restful.error("数据源信息不能为空", "");
+		}
 		// 校验工程是否存在
 		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
 		if (!FileUtil.exist(projectWork)) {
@@ -339,6 +348,9 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful<?> saveDbConfig(String projectName, List<DbConfig> configList) {
+		if (Objects.isNull(configList) || configList.isEmpty()) {
+			return Restful.error("数据源信息不能为空", "");
+		}
 		// 校验工程是否存在
 		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
 		if (!FileUtil.exist(projectWork)) {
@@ -400,6 +412,114 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]配置文件保存失败").build();
 		}
 		return Restful.ok("[" + projectName + "]数据源保存成功");
+	}
+
+	@Override
+	public Restful<?> getProjectPublishStatus(String projectName) {
+		// 先查询Jenkins构建状态
+		Restful<JenkinsLastBuildDto> restful = jenkinsService.getLastBuild(projectName);
+		if (restful.getCode() == Restful.CODE_ERROR) {
+			return Restful.error("[" + projectName + "]查询Jenkins构建状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+		}
+		// 拿到返回值中的第一个就是最近的构建
+		if(Objects.isNull(restful.getData())) {
+			return Restful.error("[" + projectName + "]没有构建", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+		}
+		JenkinsLastBuildDto jenkinsLastBuildDto = restful.getData();
+		// 判断其状态
+		if (JenkinsBuildStatusEnums.AWAIT.getStatus().equals(jenkinsLastBuildDto.getResult())) {
+			return Restful.error(restful.getMsg(), jenkinsLastBuildDto.getResult());
+		}
+		if (StrUtil.isEmpty(jenkinsLastBuildDto.getResult()) && jenkinsLastBuildDto.getStatus()) {
+			return Restful.error("[" + projectName + "]构建中", JenkinsBuildStatusEnums.BUILD.getStatus());
+		}
+		if (jenkinsLastBuildDto.getStatus()) {
+			return Restful.error("[" + projectName + "]构建后置处理中", JenkinsBuildStatusEnums.BUILD.getStatus());
+		}
+		// 如果状态不是成功则直接返回
+		if (!JenkinsBuildStatusEnums.SUCCESS.getStatus().equals(jenkinsLastBuildDto.getResult())) {
+			return Restful.error("[" + projectName + "]构建为通过，状态为：[" + jenkinsLastBuildDto.getResult() + "]", jenkinsLastBuildDto.getResult());
+		}
+		// 如果是构建成功则去管控中心查看其运行的状态
+		ResponseEntity<EntityDto> response = registryApi.searchApp(projectName);
+		if (!response.getStatusCode().equals(HttpStatus.OK)) {
+			return Restful.error("[" + projectName + "]查询管控中心状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+		}
+		if (Objects.isNull(response.getBody()) || !response.getBody().getStatus()) {
+			return Restful.error("[" + projectName + "]查询管控中心状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+		}
+		List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class) ;
+		if (data.isEmpty()) {
+			return Restful.error("管控中心中没有[" + projectName + "]", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+		}
+		// 取第一条
+		Node node = data.getFirst();
+		// 判断其状态
+		if (!node.getStatus().equals(Node.STATUS_RUNNING)) {
+			return Restful.error("管控中心中[" + projectName + "]状态为：[" + node.getStatus() + "]", node.getStatus());
+		}
+		return Restful.okWithData(null);
+	}
+
+	@Override
+	public SseEmitter getProjectPublishStatusStream(String projectName) {
+		SseEmitter sseEmitter = new SseEmitter(-1L);
+		ExecutorService executorService = Executors.newSingleThreadExecutor();
+		RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
+		executorService.execute(() -> {
+			try {
+				RequestContextHolder.setRequestAttributes(requestAttributes);
+				int unknownCount = 0;
+				while (true) {
+					Thread.sleep(1000L);
+					Restful<?> restful = this.getProjectPublishStatus(StringFactory.getProjectDevopsName(projectName));
+					// 返回为 ok 则结束循环
+					if (restful.getCode() == Restful.CODE_OK) {
+						sseEmitter.send(Restful.ok("应用已发布"));
+						break;
+					}
+					// 未知状态则进行三次重试
+					if (restful.getData().equals(JenkinsBuildStatusEnums.UNKNOWN.getStatus())) {
+						unknownCount++;
+						if (unknownCount >= 3) {
+							sseEmitter.send(restful);
+							break;
+						}
+						continue;
+					}
+					unknownCount = 0;
+					// 是错误状态则结束循环
+					if (restful.getData().equals(JenkinsBuildStatusEnums.ABORTED.getStatus())) {
+						sseEmitter.send(Restful.error("应用暂停构建", restful.getData()));
+						break;
+					}
+					if (restful.getData().equals(JenkinsBuildStatusEnums.FAILURE.getStatus())) {
+						sseEmitter.send(Restful.error("应用构建失败", restful.getData()));
+						break;
+					}
+					if (restful.getData().equals(Node.STATUS_STOPPING) || restful.getData().equals(Node.STATUS_EXIT) || restful.getData().equals(Node.STATUS_EXIT_EXP)) {
+						sseEmitter.send(Restful.error("应用已停止", restful.getData()));
+						break;
+					}
+					if (restful.getData().equals(JenkinsBuildStatusEnums.BUILD.getStatus())) {
+						sseEmitter.send(restful);
+						continue;
+					}
+					sseEmitter.send(Restful.error("应用发布中", Node.STATUS_RUNNING));
+				}
+			} catch (Exception e) {
+				logger.error("获取应用状态失败，原因：" + e.getMessage());
+                try {
+                    sseEmitter.send(Restful.error("获取应用状态失败", e.getMessage()));
+                } catch (IOException ex) {
+					e.printStackTrace();
+                }
+            }finally {
+				sseEmitter.complete();
+				RequestContextHolder.resetRequestAttributes();
+			}
+		});
+		return sseEmitter;
 	}
 
 	/**

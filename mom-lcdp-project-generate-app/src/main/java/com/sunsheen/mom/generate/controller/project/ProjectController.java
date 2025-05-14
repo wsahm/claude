@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +26,7 @@ import com.sunsheen.mom.generate.service.ProjectService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -133,6 +135,12 @@ public class ProjectController {
     @PostMapping("/save-db-config")
     public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList, @RequestParam("projectName") String projectName) {
         return projectService.saveDbConfig(projectName, configList);
+    }
+
+    @Operation(summary = "项目发布状态")
+    @GetMapping(value = "/project-publish-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter projectPublishStatus(@RequestParam("projectName") String projectName) {
+        return projectService.getProjectPublishStatusStream(projectName);
     }
 
 }

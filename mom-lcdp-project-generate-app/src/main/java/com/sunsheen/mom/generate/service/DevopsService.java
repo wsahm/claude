@@ -89,6 +89,10 @@ public interface DevopsService {
 	 */
 	Restful<?> cancelQueue(String id);
 
-
-	
+	/**
+	 * 判断作业是否有构建在执行
+	 * @param jobName
+	 * @return
+	 */
+	Boolean  isJobRun(String jobName);
 }

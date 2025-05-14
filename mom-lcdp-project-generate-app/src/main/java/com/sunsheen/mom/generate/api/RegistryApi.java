@@ -96,4 +96,12 @@ public interface RegistryApi {
 
     @PostMapping(value = "/das-registry/resource/application/deploy")
     ResponseEntity<EntityDto> deployPackage(@RequestBody MultiValueMap<String, Object> formData);
+
+    /**
+     * 搜索应用
+     * @param appCode
+     * @return
+     */
+    @GetMapping("/das-registry/node/applications/search?page=1&limit=10")
+    ResponseEntity<EntityDto> searchApp(@RequestParam("appCode") String appCode);
 }

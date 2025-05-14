@@ -162,7 +162,7 @@ public interface JobApi {
 	 * @return
 	 */
 	@GetMapping("/job/{name}/lastSuccessfulBuild/api/json")
-	ResponseEntity<String> getLastSuccessfulBuild();
+	ResponseEntity<String> getLastSuccessfulBuild(@PathVariable("name") String name);
 
 	/**
 	 * 最近失败的构建
@@ -170,6 +170,27 @@ public interface JobApi {
 	 * @return
 	 */
 	@GetMapping("/job/{name}/lastFailedBuild/api/json")
-	ResponseEntity<String> getLastFailedBuild();
+	ResponseEntity<String> getLastFailedBuild(@PathVariable("name") String name);
+
+	/**
+	 * 最近一次构建
+	 *
+	 * @return
+	 */
+	@GetMapping("/job/{name}/lastBuild/api/json")
+	ResponseEntity<String> lastBuild(@PathVariable("name") String name);
+
+	/**
+	 * 获取项目的全部构建信息
+	 */
+	@GetMapping("/job/{jobName}/api/json")
+    ResponseEntity<String> getBuildByName(@PathVariable("jobName") String jobName, @RequestParam("tree") String tree);
+
+	/**
+	 * 获取等待队列中的构建
+	 * @return
+	 */
+	@GetMapping("/queue/api/json")
+	ResponseEntity<String> getQueue(@RequestParam("tree") String tree);
 
 }
