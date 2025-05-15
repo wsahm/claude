@@ -140,7 +140,7 @@ public class RepositoryServiceImpl implements RepositoryService {
 			config.setString("credential", null, "helper", "store");
 			config.setString("remote", "origin", "url", cloneUrl);
 			config.setString("remote", "origin", "fetch", "+refs/heads/*:refs/remotes/origin/*");
-			config.setString("branch", "master", "remote", "remote");
+			config.setString("branch", "master", "remote", "origin");
 			config.setString("branch", "master", "merge", "refs/heads/master");
 			config.setString("user", null, "name", username);
 			config.setString("user", null, "user", username);

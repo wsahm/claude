@@ -163,6 +163,12 @@ public class PageServiceImpl implements PageService {
 			return Restful.error("项目[" + projectName + "]正在构建中，请勿重复发布", null);
 		}
 
+		// 先pull代码，如果存在冲突则本地强制覆盖远程
+		Restful pullRestful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectWork(rootPath, projectName), projectName);
+		if (Restful.CODE_OK != pullRestful.getCode()) {
+			return pullRestful;
+		}
+
 		List<String> pageMenuList = new ArrayList<>();
 		FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
 		// 遍历提交的所有文件

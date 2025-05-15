@@ -86,4 +86,13 @@ public interface RepositoryCodeService {
     default Restful convertDiffEntry(String projectPath, String repositoryName, DiffEntry diffEntry) {
         return Restful.builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
     }
+
+    /**
+     * 拉取代码，如果有冲突则使用本地的覆盖远程的代码
+     * @param projectBackendWork
+     * @param projectName
+     */
+    default Restful pullEnforceConflictResolution(String projectBackendWork, String projectName) {
+        return Restful.builder().code(Restful.CODE_ERROR).msg("暂未实现").build();
+    }
 }

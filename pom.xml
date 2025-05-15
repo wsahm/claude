@@ -35,7 +35,7 @@
 		<version.springdoc-openapi-starter-webmvc-ui>2.2.0</version.springdoc-openapi-starter-webmvc-ui>
 		<version.svnkit>1.10.11</version.svnkit>
 		<!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
-		<version.jgit>5.13.0.202109080827-r</version.jgit>
+		<version.jgit>7.2.0.202503040940-r</version.jgit>
 		<version.javaparser>3.24.2</version.javaparser>
 		<version.maven>3.0.1</version.maven>
 		<version.hearken-das-spring-registry-client-starter>3.0.0</version.hearken-das-spring-registry-client-starter>
