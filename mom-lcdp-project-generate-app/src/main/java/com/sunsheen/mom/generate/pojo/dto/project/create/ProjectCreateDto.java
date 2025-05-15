@@ -11,14 +11,14 @@ import java.util.List;
 @Data
 public class ProjectCreateDto extends BaseProjectMetadata {
 
-    @Schema(description = "用户预选的基础资源")
-    private List<BaseSourceDownload> baseSourceDtos;
+//    @Schema(description = "用户预选的基础资源")
+//    private List<BaseSourceDownload> baseSourceDtos;
     
-    @Schema(description = "历史工程信息")
-    private ProjectListVo projectListVo;
+//    @Schema(description = "历史工程信息")
+//    private ProjectListVo projectListVo;
 
-    @Schema(description = "项目类型")
-    private String type;
+//    @Schema(description = "项目类型")
+//    private String type;
 
     @Schema(description = "工程部署节点id")
     private String deployNodes;
