@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -111,6 +112,12 @@ public class DataModelServiceImpl implements DataModelService {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
 		String code = materialCodeStrategy.getCode();
+
+		// 先pull代码，如果存在冲突则本地强制覆盖远程
+		Restful restful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(rootPath, projectName), projectName + "-backend");
+		if (Restful.CODE_OK != restful.getCode()) {
+			return restful;
+		}
 		// 获取上传文件的内容
 		try {
 			String content = new String(file.getBytes());

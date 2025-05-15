@@ -108,6 +108,16 @@ public class PathFactory {
     }
 
     /**
+     * 获取项目后端工作目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectBackendWork(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + "-backend";
+    }
+
+    /**
      * 获取项目后端配置文件路径
      * @param rootPath
      * @param projectName

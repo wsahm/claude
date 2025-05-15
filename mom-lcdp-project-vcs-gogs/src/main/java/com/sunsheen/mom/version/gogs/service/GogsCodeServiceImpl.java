@@ -4,14 +4,16 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.List;
 
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.MergeResult;
+import cn.hutool.core.text.CharSequenceUtil;
+import org.eclipse.jgit.api.*;
 import org.eclipse.jgit.api.MergeResult.MergeStatus;
-import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.dircache.DirCache;
+import org.eclipse.jgit.merge.MergeStrategy;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.transport.PushResult;
+import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -166,6 +168,55 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
             e.printStackTrace();
         }
         return Restful.<String>builder().code(Restful.CODE_ERROR).build();
+    }
+
+    @Override
+    public Restful pullEnforceConflictResolution(String projectBackendWork, String projectName) {
+        // 获取远程仓库的URL
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, projectName);
+        try (Git git = GitUtil.getGit(projectBackendWork, remoteUrl, username, password)) {
+            GitUtil.addU(git);
+            GitUtil.commit(git, "提交本地修改");
+
+            // 创建PullCommand并设置合并策略为OURS，表示在冲突时优先使用本地代码
+            PullCommand pull = git.pull();
+            pull.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password));
+            pull.setStrategy(MergeStrategy.OURS);
+            // 执行pull操作
+            PullResult result = pull.call();
+            
+            // 如果pull操作成功，返回成功响应
+            if (result.isSuccessful()) {
+                return Restful.<List<String>>builder().code(Restful.CODE_OK).msg("操作成功").build();
+            } else {
+                // 如果pull操作失败，检查是否有冲突
+                MergeResult mergeResult = result.getMergeResult();
+                if (mergeResult.getMergeStatus() == MergeStatus.CONFLICTING) {
+                    // 获取冲突文件列表
+                    List<String> conflictFiles = GitUtil.getConflictFiles(git);
+                    
+                    // 遍历冲突文件，强制使用本地版本解决冲突
+                    for (String file : conflictFiles) {
+                        git.checkout().addPath(file).setStage(CheckoutCommand.Stage.OURS).call();
+                    }
+                    
+                    // 将解决冲突后的文件添加到暂存区并提交
+                    GitUtil.addU(git);
+                    GitUtil.commit(git, "强制合并冲突");
+                    
+                    // 返回成功响应
+                    return Restful.<List<String>>builder().code(Restful.CODE_OK).msg("操作成功").build();
+                }
+            }
+            
+            // 如果pull操作失败且没有冲突，返回失败响应
+            return Restful.<List<String>>builder().code(Restful.CODE_ERROR).msg("操作失败").build();
+        } catch (IOException | GitAPIException e) {
+            e.printStackTrace();
+            // 捕获异常并记录日志，返回失败响应
+            log.error(e.getMessage(), e);
+            return Restful.<List<String>>builder().code(Restful.CODE_ERROR).msg("操作失败，发生异常" + e.getMessage()).build();
+        }
     }
 
 }

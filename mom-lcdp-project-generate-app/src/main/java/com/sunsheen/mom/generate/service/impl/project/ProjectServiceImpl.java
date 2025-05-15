@@ -314,6 +314,11 @@ public class ProjectServiceImpl implements ProjectService {
 		if (!FileUtil.exist(ymlPath)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
+		// 先pull代码，如果存在冲突则本地强制覆盖远程
+		Restful pullRestful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		if (Restful.CODE_OK != pullRestful.getCode()) {
+			return pullRestful;
+		}
 		Dict dict = YamlUtil.loadByPath(ymlPath);
 		Map<String, Object> database = (Map)((Map) dict.get("hearken")).get("database");
 		// 只保留default配置
@@ -360,6 +365,11 @@ public class ProjectServiceImpl implements ProjectService {
 		String ymlPath = PathFactory.getProjectBackendConfigPath(backendPath, projectName);
 		if (!FileUtil.exist(ymlPath)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
+		}
+		// 先pull代码，如果存在冲突则本地强制覆盖远程
+		Restful pullRestful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		if (Restful.CODE_OK != pullRestful.getCode()) {
+			return pullRestful;
 		}
 		Dict dict = YamlUtil.loadByPath(ymlPath);
 		// 删除数据源信息留下默认的
@@ -1035,12 +1045,17 @@ public class ProjectServiceImpl implements ProjectService {
 		// 做逻辑删除,执行挪移操作.
 		FileUtil.move(project, recycleBin, true);
 		logger.info("工作空间[" + projectName + "]删除成功!");
-		ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
-		DasResponse dasResponse = dasResponseResponseEntity.getBody();
-		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-			iamApi.delTypeByCode(iamUri, projectName);
-			logger.info("权限类型[" + projectName + "]删除成功!");
+		try {
+			ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
+			DasResponse dasResponse = dasResponseResponseEntity.getBody();
+			if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+				iamApi.delTypeByCode(iamUri, projectName);
+				logger.info("权限类型[" + projectName + "]删除成功!");
+			}
+		}catch (Exception e) {
+			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}
+
 		if (ObjectUtil.isNotEmpty(jenkinsService)) {
 			Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
 			if (restful.getData()) {
@@ -1055,7 +1070,11 @@ public class ProjectServiceImpl implements ProjectService {
 				logger.info("代码仓库[" + projectName + "]删除成功!");
 			}
 		}
-		notificationService.deleteProject(projectName, creator);
+		try {
+			notificationService.deleteProject(projectName, creator);
+		}catch (Exception e) {
+			logger.warn("删除通知异常,{}", e.getMessage());
+		}
 
 		// 删除后端工程
 		projectBackendService.delete(StringFactory.getProjectBackendName(projectName), creator);

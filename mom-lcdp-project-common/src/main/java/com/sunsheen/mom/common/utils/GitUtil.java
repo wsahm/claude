@@ -298,6 +298,9 @@ public class GitUtil {
 	 */
 	public static PullResult pull(Git git, String remoteBranchName) throws GitAPIException {
 		PullCommand pullCommand = git.pull();
+		String username = git.getRepository().getConfig().getString(USER, null, "user");
+		String password = git.getRepository().getConfig().getString(USER, null, "password");
+		pullCommand.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password));
 		if (CharSequenceUtil.isNotEmpty(remoteBranchName)) {
 			pullCommand.setRemoteBranchName(remoteBranchName);
 		}
@@ -376,6 +379,7 @@ public class GitUtil {
 	 */
 	public static Iterable<PushResult> push(Git git, String username, String password) throws GitAPIException {
 		PushCommand pushCommand = git.push()
+				.setRemote("origin")
 				.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password));
 		return pushCommand.call();
 	}

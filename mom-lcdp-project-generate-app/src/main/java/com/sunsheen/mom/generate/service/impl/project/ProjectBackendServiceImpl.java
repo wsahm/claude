@@ -214,11 +214,15 @@ public class ProjectBackendServiceImpl implements ProjectBackendService {
 		// 做逻辑删除,执行挪移操作.
 		FileUtil.move(project, recycleBin, true);
 		logger.info("工作空间[" + projectName + "]删除成功!");
-		ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
-		DasResponse dasResponse = dasResponseResponseEntity.getBody();
-		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-			iamApi.delTypeByCode(iamUri, projectName);
-			logger.info("权限类型[" + projectName + "]删除成功!");
+		try {
+			ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
+			DasResponse dasResponse = dasResponseResponseEntity.getBody();
+			if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+				iamApi.delTypeByCode(iamUri, projectName);
+				logger.info("权限类型[" + projectName + "]删除成功!");
+			}
+		}catch (Exception e) {
+			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}
 		if (ObjectUtil.isNotEmpty(jenkinsService)) {
 			Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
@@ -234,7 +238,11 @@ public class ProjectBackendServiceImpl implements ProjectBackendService {
 				logger.info("代码仓库[" + projectName + "]删除成功!");
 			}
 		}
-		notificationService.deleteProject(projectName, creator);
+		try {
+			notificationService.deleteProject(projectName, creator);
+		}catch (Exception e) {
+			logger.warn("删除通知异常,{}", e.getMessage());
+		}
 		return Restful.builder().msg("[" + projectName + "]删除成功!").build();
 	}
 

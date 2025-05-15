@@ -20,6 +20,8 @@ import java.util.jar.JarFile;
 
 import cn.hutool.core.io.resource.ClassPathResource;
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import org.springframework.context.ApplicationContext;
 
 import com.alibaba.fastjson2.JSON;
@@ -92,7 +94,10 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         // 关联远程仓库
         repositoryService.relRemoteRepo(path, cloneUrl);
         // 提交代码
-        repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
+        Restful<Commit> restful = repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
+        if (restful.getCode()!=Restful.CODE_OK) {
+            throw new BusinessException(restful.getMsg());
+        }
     }
 
     default ReposDto createRepos(RepositoryService repositoryService, String projectName, String description) {
