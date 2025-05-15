@@ -51,6 +51,8 @@ public interface RegistryApi {
     @GetMapping(value = "/das-registry/node/application/root")
     ResponseEntity<ResultDto> getManageNodes(@RequestHeader("das-access-token") String token, @RequestHeader("das-access-refresh-token") String refreshToken);
 
+    @GetMapping(value = "/das-registry/node/application/root")
+    ResponseEntity<ResultDto> getManageNodes();
     /**
      * 安装管理节点
      *

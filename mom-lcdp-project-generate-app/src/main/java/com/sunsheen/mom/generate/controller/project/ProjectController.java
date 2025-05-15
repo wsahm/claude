@@ -143,4 +143,10 @@ public class ProjectController {
         return projectService.getProjectPublishStatusStream(projectName);
     }
 
+    @Operation(summary = "获取可部署的节点")
+    @GetMapping("/deployable-nodes")
+    public Restful<?> getDeployableNodes() {
+        return projectService.getDeployableNodes();
+    }
+
 }

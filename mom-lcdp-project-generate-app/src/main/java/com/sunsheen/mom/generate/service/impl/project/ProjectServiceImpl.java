@@ -16,6 +16,7 @@ import cn.hutool.setting.yaml.YamlUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.pojo.Node;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
@@ -24,6 +25,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
+import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import com.sunsheen.mom.generate.service.*;
 import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.pojo.Commit;
@@ -534,6 +536,16 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 		});
 		return sseEmitter;
+	}
+
+	@Override
+	public Restful<?> getDeployableNodes() {
+		ResponseEntity<ResultDto> manageNodes = registryApi.getManageNodes();
+		if (!manageNodes.getStatusCode().equals(HttpStatus.OK) || Objects.isNull(manageNodes.getBody())) {
+			return Restful.error("获取节点失败", null);
+		}
+		List<ManageNodeVo> data = JSON.parseArray(JSON.toJSONString(manageNodes.getBody().getData()), ManageNodeVo.class);
+		return Restful.okWithData(data);
 	}
 
 	/**

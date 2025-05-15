@@ -132,4 +132,11 @@ public interface ProjectService {
      * @return
      */
     SseEmitter getProjectPublishStatusStream(String projectName);
+
+    /**
+     * 获取可部署的节点
+     * @return
+     */
+    Restful<?> getDeployableNodes();
+
 }
