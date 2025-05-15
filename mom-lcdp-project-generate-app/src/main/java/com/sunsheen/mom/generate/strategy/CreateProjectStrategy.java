@@ -21,6 +21,7 @@ import java.util.jar.JarFile;
 import cn.hutool.core.io.resource.ClassPathResource;
 import cn.hutool.core.util.StrUtil;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.MediaType;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -35,11 +36,14 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
+import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -100,6 +104,14 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         gogsCreateReposPo.setPrivate(true);
         Restful<ReposDto> repos = repositoryService.createRepos(gogsCreateReposPo);
         return repos.getData();
+    }
+    
+    default void createHooks(String repoName, String url) {
+    	GogsCreateHooksPo createHooksDto = new GogsCreateHooksPo();
+    	createHooksDto.setActive(true);
+    	createHooksDto.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
+    	createHooksDto.setEvents(CollUtil.toList(GogsCreateHooksPo.HOOK_EVENT_PUSH_VALUE));
+    	createHooksDto.setConfig(new GogsCreateHooksPo.Config(url, MediaType.APPLICATION_JSON_VALUE));
     }
 
     /**

@@ -2,7 +2,10 @@ package com.sunsheen.mom.version.common.pojo;
 
 import com.alibaba.fastjson2.annotation.JSONField;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
@@ -39,6 +42,8 @@ public class GogsCreateHooksPo {
     private List<String> events;
 
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class Config {
 
         /**

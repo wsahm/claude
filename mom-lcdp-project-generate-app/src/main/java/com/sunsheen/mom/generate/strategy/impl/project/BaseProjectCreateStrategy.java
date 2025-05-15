@@ -75,12 +75,14 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectMetadata.getDescription());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
+        
+//        initWebhook();
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
         //添加iam权限类型
-        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
+        //addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //通知消息中心
-        notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
+        //notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
 
     }
