@@ -2,13 +2,7 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationContext;
@@ -468,6 +462,23 @@ public class OmlUtil {
 	}
 
 	/**
+	 * 更新物质的修改时间戳
+	 * @param rootPath
+	 * @param projectName
+	 * @param code
+	 */
+	public static void updateTimestamp(String rootPath, String projectName, String code) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		OmlMetadata.Reference reference = omlMetadata.getReference().get(code);
+		// 没有该物质编码的记录则直接返回
+		if (Objects.isNull(reference)) {
+			return;
+		}
+		reference.setUpdateTimestamp(System.currentTimeMillis() + "");
+		writeOml(omlMetadata, rootPath, projectName);
+	}
+
+	/**
 	 * 更新物质编码
 	 *
 	 * @param rootPath    根目录
@@ -494,6 +505,7 @@ public class OmlUtil {
 		OmlMetadata.Reference reference = referenceMap.get(oldCode);
 		reference.setCode(newCode);
 		reference.setBelong(parentCode);
+		reference.setUpdateTimestamp(System.currentTimeMillis() + "");
 		referenceMap.put(newCode, reference);
 		referenceMap.remove(oldCode);
 		writeOml(omlMetadata, rootPath, projectName);
@@ -521,6 +533,7 @@ public class OmlUtil {
 		if (CollUtil.isNotEmpty(service)) {
 			omlMetadata.getReference().get(code).setService(new ArrayList<>(service));
 		}
+		omlMetadata.getReference().get(code).setUpdateTimestamp(System.currentTimeMillis() + "");
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
@@ -537,6 +550,7 @@ public class OmlUtil {
 		if (StrUtil.isNotEmpty(namespace)) {
 			dataModelMeta.setNamespace(namespace);
 		}
+		omlMetadata.getReference().get(code).setUpdateTimestamp(System.currentTimeMillis() + "");
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
@@ -544,6 +558,7 @@ public class OmlUtil {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
 		OmlMetadata.Reference reference = referenceMap.get(code);
+		reference.setUpdateTimestamp(System.currentTimeMillis() + "");
 		reference.setName(name);
 		referenceMap.put(code, reference);
 		writeOml(omlMetadata, rootPath, projectName);

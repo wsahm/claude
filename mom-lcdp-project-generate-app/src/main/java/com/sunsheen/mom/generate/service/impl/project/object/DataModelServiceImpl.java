@@ -416,6 +416,7 @@ public class DataModelServiceImpl implements DataModelService {
 				reference.setName(meta.getName());
 				reference.setBelong(Constants.MODEL_CODE);
 				reference.setOriginal(OriginalEnums.create.name());
+				reference.setUpdateTimestamp(String.valueOf(System.currentTimeMillis()));
 				OmlMetadata.Reference.DataModelMeta dataModelMeta = reference.getDataModelMeta();
 				dataModelMeta.setPath(path);
 				dataModelMeta.setFileName(fileName);

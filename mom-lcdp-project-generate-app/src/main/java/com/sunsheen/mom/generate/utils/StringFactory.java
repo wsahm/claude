@@ -39,6 +39,16 @@ public class StringFactory {
      * @return
      */
     public static String getProjectDevopsName(String projectName) {
-        return projectName + "-front";
+        return projectName;
+    }
+
+    /**
+     * 获取jenkins webhook触发url
+     * @param jenkinsUrl jenkins的访问地址
+     * @param token 触发作业的token
+     * @return
+     */
+    public static String getJenkinsWebhookTriggerUrl(String jenkinsUrl, String token) {
+        return jenkinsUrl + "/generic-webhook-trigger/invoke?token=" + token;
     }
 }

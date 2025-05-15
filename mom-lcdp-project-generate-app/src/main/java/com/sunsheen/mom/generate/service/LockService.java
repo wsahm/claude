@@ -11,7 +11,7 @@ import com.sunsheen.mom.common.pojo.Restful;
  */
 public interface LockService {
 
-	Restful<Boolean> getLock(String projectName, String code, String account);
+	Restful<Boolean> getLock(String projectName, String code, String account, String timestamp);
 
 	Restful<Boolean> release(String projectName, String code, String account);
 

@@ -23,8 +23,8 @@ public class LockServiceImpl implements LockService {
 	}
 
 	@Override
-	public Restful<Boolean> getLock(String projectName, String code, String account) {
-		boolean isLock = lockStrategy.getLock(projectName, code, account);
+	public Restful<Boolean> getLock(String projectName, String code, String account, String timestamp) {
+		boolean isLock = lockStrategy.getLock(projectName, code, account, timestamp);
 		return Restful.<Boolean>builder().data(isLock).build();
 	}
 

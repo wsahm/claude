@@ -125,7 +125,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
         //添加iam权限类型
         addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知

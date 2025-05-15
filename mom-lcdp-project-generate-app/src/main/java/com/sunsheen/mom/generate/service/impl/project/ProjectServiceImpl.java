@@ -179,7 +179,11 @@ public class ProjectServiceImpl implements ProjectService {
 				return restful;
 			}
 			// 创建工程成功后，创建工程对应的后端工程
-			return projectBackendService.create(projectCreateDto);
+			Restful createBackEndResult = projectBackendService.create(projectCreateDto);
+			if (createBackEndResult.getCode()==Restful.CODE_ERROR) {
+				delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
+			}
+			return createBackEndResult;
 		} catch (RuntimeException e) {
 			logger.error("创建工程失败", e);
 			delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());

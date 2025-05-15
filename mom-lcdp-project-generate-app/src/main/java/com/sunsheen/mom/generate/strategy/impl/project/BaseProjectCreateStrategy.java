@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -41,12 +42,15 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final String rootPath;
 
+    private final JenkinsProperties jenkinsProperties;
+
     public BaseProjectCreateStrategy(ApplicationContext applicationContext,
                                      GlobalProperties globalProperties,
                                      @Nullable RepositoryCodeService repositoryCodeService,
                                      @Nullable RepositoryService repositoryService,
                                      @Nullable JenkinsService jenkinsService,
-                                     IamApi iamApi, NotificationService notificationService) {
+                                     IamApi iamApi, NotificationService notificationService,
+                                     JenkinsProperties jenkinsProperties) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
@@ -55,6 +59,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
+        this.jenkinsProperties = jenkinsProperties;
     }
 
     @Override
@@ -75,10 +80,10 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectMetadata.getDescription());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
-        
-//        initWebhook();
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
+        // 创建一个仓库的网络钩子用于提交代码后自动触发cicd
+        initWebhook(repositoryService, projectName, jenkinsProperties);
         //添加iam权限类型
         //addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //通知消息中心

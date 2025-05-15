@@ -61,7 +61,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
         //初始化版本管理
         ReposDto reposDto = createRepos(repositoryService, projectName, proCreateMetadata.getDescription());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, proCreateMetadata, reposDto.getCloneUrl());
+        initJenkinsJob(applicationContext, jenkinsService, proCreateMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
         String cloneUrl = reposDto.getCloneUrl();
         ProCreateVo proCreateVo = new ProCreateVo();
         proCreateVo.setGitCloneUrl(cloneUrl);
@@ -72,7 +72,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
     }
 
     @Override
-    public void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, ProCreateMetadata projectCreateDto, String cloneUrl) {
+    public void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, ProCreateMetadata projectCreateDto, String cloneUrl, String deployNodes) {
         String beanName = ProjectConstants.JENKINS_XML;
         String path = ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML;
         if (COMPONENT.equals(projectCreateDto.getType())) {
@@ -84,7 +84,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
         }
         String template = ResourceUtil.readUtf8Str(path);
         TemplateStrategy templateStrategy = applicationContext.getBean(beanName, TemplateStrategy.class);
-        template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
+        template = templateStrategy.replace(template, projectCreateDto, cloneUrl, deployNodes);
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 }

@@ -19,4 +19,7 @@ public class ProjectCreateDto extends BaseProjectMetadata {
 
     @Schema(description = "项目类型")
     private String type;
+
+    @Schema(description = "工程部署节点id")
+    private String deployNodes;
 }

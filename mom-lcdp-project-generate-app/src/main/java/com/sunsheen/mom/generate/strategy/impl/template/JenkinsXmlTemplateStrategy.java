@@ -38,6 +38,7 @@ public class JenkinsXmlTemplateStrategy implements TemplateStrategy {
                 .replace("${git_repository_url}", params[0])
                 .replace("${project_type_id}", appTypeId)
                 .replace("${git_credentials_id}", gitCredentialsId)
+                .replace("${deploy_nodes}", params[1])
                 .replace("${project_type_name}", appTypeName);
         return content;
     }

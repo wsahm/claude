@@ -54,10 +54,6 @@ public interface CreateProjectBackendStrategy<T extends BaseMetadata> extends Cr
         }
         // 如果有originalDir属性则复制源目标目录下的文件和文件夹到当前文件夹下
         if (StrUtil.isNotBlank(projectNodeDto.getOriginalDir())) {
-//           URL sourceUrl = ResourceUtil.getResource(ProjectConstants.BACKEND_TEMPLATE_CLASSPATH + projectNodeDto.getOriginalDir());
-            /*if (Objects.nonNull(sourceUrl)) {
-                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
-            }*/
             String resourcePath = ProjectConstants.BACKEND_TEMPLATE_CLASSPATH + projectNodeDto.getOriginalDir();
             URL sourceUrl = ResourceUtil.getResource(resourcePath);
             if (Objects.nonNull(sourceUrl)) {
@@ -66,7 +62,7 @@ public interface CreateProjectBackendStrategy<T extends BaseMetadata> extends Cr
                     copyJarResourcesManually(resourcePath, absolutePath);
                 } else {
                     // 文件系统直接复制
-                    FileUtil.copy(sourceUrl.getPath(), absolutePath, true);
+                    FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
                 }
             }
         }

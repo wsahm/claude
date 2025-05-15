@@ -37,21 +37,21 @@ public class LockUtil {
 		remove(projectName + SEPERATOR + code);
 	}
 
-	public static void remove(String key) {
+	public static synchronized void remove(String key) {
 		LOCK_MAP.remove(key);
 		LOCK_EXPIRE_MAP.remove(key);
 	}
 
-	public static String get(String projectName, String code) {
-		return get(projectName + SEPERATOR + code);
+	public static String get(String projectName, String code, String timestamp) {
+		return get(projectName + SEPERATOR + code + SEPERATOR + timestamp);
 	}
 
 	public static String get(String key) {
 		return LOCK_MAP.get(key);
 	}
 
-	public static boolean getLock(String projectName, String code, String account) {
-		String exist = LockUtil.get(projectName, code);
+	public static synchronized boolean getLock(String projectName, String code, String account, String timestamp) {
+		String exist = LockUtil.get(projectName, code, timestamp);
 		if (StrUtil.isEmpty(exist) || exist.equals(account)) {
 			return true;
 		}
@@ -67,7 +67,7 @@ public class LockUtil {
 	 * @param code
 	 * @return
 	 */
-	public static boolean isValid(String projectName, String code) {
+	public static synchronized boolean isValid(String projectName, String code) {
 		long now = System.currentTimeMillis();
 		long exp = LOCK_EXPIRE_MAP.getOrDefault(projectName + SEPERATOR + code, 0L);
 		return exp > now;

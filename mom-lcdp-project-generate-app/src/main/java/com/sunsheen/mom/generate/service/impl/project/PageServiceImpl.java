@@ -303,6 +303,8 @@ public class PageServiceImpl implements PageService {
 		pageMetadata.setSource(pageContentDto);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+		// 更新oml文件中该页面的时间戳
+		OmlUtil.updateTimestamp(rootPath, projectName, code);
 //        // 存储页面构件信息
 //        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
 //        List<PageCompMetadata> pageCompMetadata = pm.getComponent();

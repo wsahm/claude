@@ -21,6 +21,8 @@ import java.util.jar.JarFile;
 import cn.hutool.core.io.resource.ClassPathResource;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
@@ -84,10 +86,10 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         return Restful.builder().build();
     }
 
-    default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl) {
+    default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl, String deployNodes) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML);
         TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_XML, TemplateStrategy.class);
-        template = templateStrategy.replace(template, projectCreateDto, cloneUrl);
+        template = templateStrategy.replace(template, projectCreateDto, cloneUrl, deployNodes);
         jenkinsService.createJob(projectCreateDto.getProjectName(), template);
     }
 
@@ -110,13 +112,31 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         Restful<ReposDto> repos = repositoryService.createRepos(gogsCreateReposPo);
         return repos.getData();
     }
-    
-    default void createHooks(String repoName, String url) {
+
+    /**
+     * 创建一个仓库钩子
+     * @param repositoryService
+     * @param repoName
+     * @param url
+     */
+    default void createHooks(RepositoryService repositoryService, String repoName, String url) {
     	GogsCreateHooksPo createHooksDto = new GogsCreateHooksPo();
     	createHooksDto.setActive(true);
     	createHooksDto.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
     	createHooksDto.setEvents(CollUtil.toList(GogsCreateHooksPo.HOOK_EVENT_PUSH_VALUE));
-    	createHooksDto.setConfig(new GogsCreateHooksPo.Config(url, MediaType.APPLICATION_JSON_VALUE));
+    	createHooksDto.setConfig(new GogsCreateHooksPo.Config(url, GogsCreateHooksPo.HOOK_CONFIG_CONTENT_TYPE_JSON_VALUE));
+        repositoryService.createHooks(repoName, createHooksDto);
+    }
+
+    /**
+     * 初始一个仓库的webhook用于触发cicd
+     * @param repositoryService
+     * @param repoName
+     * @param jenkinsProperties
+     */
+    default void initWebhook(RepositoryService repositoryService, String repoName, JenkinsProperties jenkinsProperties) {
+        String url = StringFactory.getJenkinsWebhookTriggerUrl(jenkinsProperties.getUrl(), repoName);
+        createHooks(repositoryService, repoName, url);
     }
 
     /**
@@ -149,12 +169,9 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
                     copyJarResourcesManually(resourcePath, absolutePath);
                 } else {
                     // 文件系统直接复制
-                    FileUtil.copy(sourceUrl.getPath(), absolutePath, true);
+                    FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
                 }
             }
-            /*if (Objects.nonNull(sourceUrl)) {
-                FileUtil.copyContent(new File(sourceUrl.getPath()), new File(absolutePath), true);
-            }*/
         }
         // 创建文件
         for (TreeNodeDto.FileNode fileNode : projectNodeDto.getFiles()) {

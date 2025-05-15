@@ -20,6 +20,8 @@ public class GogsCreateHooksPo {
     public final static String HOOK_EVENT_PUSH_VALUE = "push";
     public final static String HOOK_EVENT_RELEASE_VALUE = "release";
 
+    public final static String HOOK_CONFIG_CONTENT_TYPE_JSON_VALUE = "json";
+
     /**
      * 钩子类型(gogs)
      */
