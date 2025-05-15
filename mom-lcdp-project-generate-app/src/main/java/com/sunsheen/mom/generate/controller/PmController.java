@@ -1,8 +1,10 @@
 package com.sunsheen.mom.generate.controller;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -29,5 +31,10 @@ public class PmController {
     @PostMapping("definition")
     public Restful createDefinition(@RequestBody DefinitionDto definitionDto) {
         return pmService.createDefinition(definitionDto);
+    }
+    
+    @GetMapping("definition")
+    public Restful findDefinition(@RequestParam("typeId") String typeId) {
+        return pmService.findDefinitionByType(typeId);
     }
 }

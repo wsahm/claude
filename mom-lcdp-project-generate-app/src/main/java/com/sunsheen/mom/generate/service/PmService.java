@@ -6,4 +6,10 @@ import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
 public interface PmService {
 
     Restful createDefinition(DefinitionDto definitionDto);
+
+	/**
+	 * @param typeId
+	 * @return
+	 */
+	Restful findDefinitionByType(String typeId);
 }

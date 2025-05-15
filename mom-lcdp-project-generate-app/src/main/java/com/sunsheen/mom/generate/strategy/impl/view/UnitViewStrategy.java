@@ -1,18 +1,23 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-import com.alibaba.fastjson.JSON;
-import com.sunsheen.mom.common.exception.DasException;
-import com.sunsheen.mom.generate.api.PmApi;
-import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
-import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
-import jakarta.annotation.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
+import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
@@ -20,6 +25,7 @@ import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 
 import cn.hutool.core.collection.CollUtil;
+import jakarta.annotation.Resource;
 
 @Service(ProjectConstants.UNIT_VIEW)
 public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
@@ -51,10 +57,11 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				moduleChldren.add(modelDto);
 
 				// 获取属于当前场景单元的流程
-				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流",
-						buildProcessNode(key));
+				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流", buildProcessNode(key));
 				moduleChldren.add(processDto);
 
+//				TreeViewDto serviceAssembleDto = buildServiceAssembleNoce(key);
+//				moduleChldren.add(serviceAssembleDto);
 				children.add(treeViewDto);
 			}
 
@@ -63,7 +70,20 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 	}
 
 	/**
+	 * @return
+	 */
+	private TreeViewDto buildServiceAssembleNoce(String key) {
+		TreeViewDto res = new TreeViewDto(key + "-SA", "服务装配");
+		TreeViewDto children = new TreeViewDto(StrUtil.getPrimaryKey(), "服务装配");
+		Set<TreeViewDto> set = new HashSet<>();
+		set.add(children);
+		res.setChildren(set);
+		return res;
+	}
+
+	/**
 	 * 获取作业流类型下的作业流信息
+	 * 
 	 * @param type 作业流类型
 	 * @return
 	 */
@@ -73,13 +93,14 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		if (Objects.isNull(body) || body.getStatus() != 1) {
 			throw new DasException("获取作业流信息失败，原因：" + body.getMsg());
 		}
-		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()), ProcessDefinitionDto.class);
+		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()),
+				ProcessDefinitionDto.class);
 		Set<TreeViewDto> processChildren = new HashSet<>();
 		for (ProcessDefinitionDto dto : dtos) {
 			processChildren.add(new TreeViewDto(dto.getId(), dto.getName()));
 		}
 		return processChildren;
-    }
+	}
 
 	/**
 	 * @param value
