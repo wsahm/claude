@@ -181,7 +181,8 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
             // 创建PullCommand并设置合并策略为OURS，表示在冲突时优先使用本地代码
             PullCommand pull = git.pull();
             pull.setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, password));
-            pull.setStrategy(MergeStrategy.OURS);
+            // TODO 现在冲突了就暂时报错不让提交
+//            pull.setStrategy(MergeStrategy.OURS);
             // 执行pull操作
             PullResult result = pull.call();
             
@@ -189,13 +190,15 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
             if (result.isSuccessful()) {
                 return Restful.<List<String>>builder().code(Restful.CODE_OK).msg("操作成功").build();
             } else {
+
                 // 如果pull操作失败，检查是否有冲突
                 MergeResult mergeResult = result.getMergeResult();
                 if (mergeResult.getMergeStatus() == MergeStatus.CONFLICTING) {
                     // 获取冲突文件列表
                     List<String> conflictFiles = GitUtil.getConflictFiles(git);
-                    
-                    // 遍历冲突文件，强制使用本地版本解决冲突
+                    // TODO 现在冲突了就暂时报错不让提交
+                    return Restful.error("存在文件冲突，请联系管理员处理", conflictFiles);
+                    /*// 遍历冲突文件，强制使用本地版本解决冲突
                     for (String file : conflictFiles) {
                         git.checkout().addPath(file).setStage(CheckoutCommand.Stage.OURS).call();
                     }
@@ -205,7 +208,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
                     GitUtil.commit(git, "强制合并冲突");
                     
                     // 返回成功响应
-                    return Restful.<List<String>>builder().code(Restful.CODE_OK).msg("操作成功").build();
+                    return Restful.<List<String>>builder().code(Restful.CODE_OK).msg("操作成功").build();*/
                 }
             }
             
