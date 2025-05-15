@@ -70,12 +70,12 @@ public class PmServiceImpl implements PmService {
 		}
 		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()),
 				ProcessDefinitionDto.class);
-		Set<TreeViewDto> processChildren = new HashSet<>();
+//		Set<TreeViewDto> processChildren = new HashSet<>();
 		for (ProcessDefinitionDto dto : dtos) {
-			processChildren.add(new TreeViewDto(dto.getId(), dto.getName()));
+			dto.setContent(null);
 		}
 
-		return Restful.builder().data(processChildren).build();
+		return Restful.builder().data(dtos).build();
 	}
 
 }
