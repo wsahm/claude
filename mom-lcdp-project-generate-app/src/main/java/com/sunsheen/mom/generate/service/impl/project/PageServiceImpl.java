@@ -397,13 +397,13 @@ public class PageServiceImpl implements PageService {
 	public Restful rename(String projectName, String code, String name) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
+//		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
 				code + Constants.SUFFIX_PAGE_INFO);
 		// 更改名字
 		ProjectUtil.rename(rootPath, projectName, code, path, name);
 		// 修改父级:场景单元内的flow数据
-		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
+//		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
 		return Restful.builder().msg("页面重命名成功[" + code + "]").build();
 	}
 
