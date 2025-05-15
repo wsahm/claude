@@ -7,6 +7,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
@@ -137,6 +138,6 @@ public interface ProjectService {
      * 获取可部署的节点
      * @return
      */
-    Restful<?> getDeployableNodes();
+    Restful<List<ManageNodeVo>> getDeployableNodes();
 
 }

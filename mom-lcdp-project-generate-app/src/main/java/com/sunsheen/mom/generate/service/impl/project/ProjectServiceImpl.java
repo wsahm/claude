@@ -539,7 +539,7 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public Restful<?> getDeployableNodes() {
+	public Restful<List<ManageNodeVo>> getDeployableNodes() {
 		ResponseEntity<ResultDto> manageNodes = registryApi.getManageNodes();
 		if (!manageNodes.getStatusCode().equals(HttpStatus.OK) || Objects.isNull(manageNodes.getBody())) {
 			return Restful.error("获取节点失败", null);
