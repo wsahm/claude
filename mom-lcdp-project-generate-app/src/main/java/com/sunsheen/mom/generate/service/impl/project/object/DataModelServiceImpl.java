@@ -114,7 +114,7 @@ public class DataModelServiceImpl implements DataModelService {
 		String code = materialCodeStrategy.getCode();
 
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful restful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(rootPath, projectName), projectName + "-backend");
+		Restful restful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
 		if (Restful.CODE_OK != restful.getCode()) {
 			return restful;
 		}
