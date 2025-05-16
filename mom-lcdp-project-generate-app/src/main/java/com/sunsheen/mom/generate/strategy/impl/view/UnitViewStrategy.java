@@ -20,8 +20,10 @@ import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 
 import cn.hutool.core.collection.CollUtil;
 import jakarta.annotation.Resource;
@@ -33,9 +35,10 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
+		BaseProjectMetadata metadata  = ProjectUtil.readDotProject(rootPath, projectName);
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
-		result.setName(projectName);
+		result.setName(metadata.getProjectAsName());
 		Set<TreeViewDto> children = new HashSet<>();
 		result.setChildren(children);
 		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
