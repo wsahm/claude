@@ -24,7 +24,7 @@ public class ProjectCreateStrategyTest {
 
     @Test
     public void testCreateProject() {
-        createProjectStrategy.initWebhook(repositoryService, "test-page-cicd5", jenkinsProperties);
+        createProjectStrategy.initWebhook(repositoryService, "test-page-cicd5", jenkinsProperties, "");
     }
 
     @Test
