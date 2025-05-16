@@ -64,6 +64,10 @@ public class Restful<T> {
     public static <T> Restful<T> okWithData(T data) {
         return ok("操作成功", data);
     }
+    
+    public static <T> Restful<T> error(String msg) {
+    	return error(msg, null);
+    }
 
     public static <T> Restful<T> error(String msg, T data) {
         Restful<T> restful = new Restful<>();

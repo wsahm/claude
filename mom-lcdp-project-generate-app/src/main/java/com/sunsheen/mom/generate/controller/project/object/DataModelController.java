@@ -65,6 +65,12 @@ public class DataModelController {
 	public Restful<?> update(@RequestBody DataModelDto dataSaveDto) {
 		return dataModelService.update(dataSaveDto);
 	}
+	
+	@Operation(summary = "修改数据模型所属场景单元")
+	@PutMapping("update-unit")
+	public Restful<?> updateUnit(@RequestParam("projectName") String projectName, @RequestParam("code") String code, @RequestParam("unitCode") String unitCode) {
+		return dataModelService.updateUnit(projectName, code, unitCode);
+	}
 
 	@Operation(summary = "删除数据模型")
 	@DeleteMapping("delete")

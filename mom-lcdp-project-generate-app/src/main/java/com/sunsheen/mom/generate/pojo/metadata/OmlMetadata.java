@@ -60,7 +60,7 @@ public class OmlMetadata {
 		/**
 		 * 为数据模型服务
 		 */
-		private Reference.DataModelMeta dataModelMeta;
+		private DataModelMeta dataModelMeta;
 		/**
 		 * 数据模型（为模块服务，即模块关联哪些数据模型）
 		 */

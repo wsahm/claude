@@ -463,6 +463,7 @@ public class OmlUtil {
 
 	/**
 	 * 更新物质的修改时间戳
+	 * 
 	 * @param rootPath
 	 * @param projectName
 	 * @param code
@@ -571,6 +572,35 @@ public class OmlUtil {
 	}
 
 	/**
+	 * 
+	 * @param rootPath
+	 * @param projectName
+	 * @param oldUnitCode
+	 * @param newUnitCode
+	 * @param code
+	 */
+	public static void updateModelUnitMapping(String rootPath, String projectName, String oldUnitCode,
+			String newUnitCode, String code) {
+		if (!StrUtil.isAllNotEmpty(oldUnitCode, newUnitCode, code)) {
+			return;
+		}
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		// 移除旧模块下关联
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, oldUnitCode);
+		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
+		modelSet.remove(code);
+		// 增加新模块下关联
+		OmlMetadata.Reference newUnitReference = OmlUtil.get(rootPath, projectName, newUnitCode);
+		Set<String> newModelSet = Optional.ofNullable(newUnitReference.getModel()).orElse(new LinkedHashSet<>());
+		newModelSet.add(code);
+		newUnitReference.setModel(modelSet);
+		referenceMap.put(oldUnitCode, reference);
+		referenceMap.put(newUnitCode, newUnitReference);
+		writeOml(omlMetadata, rootPath, projectName);
+	}
+
+	/**
 	 * 向unitCode中添加code
 	 * 
 	 * @param rootPath
@@ -605,11 +635,11 @@ public class OmlUtil {
 		}
 		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
 		if (reference == null) {
-			return ;
+			return;
 		}
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		
+
 		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
 		modelSet.remove(code);
 		reference.setModel(modelSet);

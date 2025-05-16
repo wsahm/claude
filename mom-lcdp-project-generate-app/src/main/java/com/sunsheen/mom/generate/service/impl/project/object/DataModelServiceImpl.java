@@ -18,7 +18,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.sunsheen.mom.generate.utils.PathFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,6 +41,7 @@ import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -111,51 +111,58 @@ public class DataModelServiceImpl implements DataModelService {
 		if (Objects.isNull(omlMetadata)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
-		String code = materialCodeStrategy.getCode();
-
-		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful restful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
-		if (Restful.CODE_OK != restful.getCode()) {
-			return restful;
-		}
-		// 获取上传文件的内容
+		String content = "";
 		try {
-			String content = new String(file.getBytes());
-			String valid = DataModelUtil.isValid(rootPath, projectName, code, content);
-			if (!valid.isEmpty()) {
-				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，" + valid).data(code)
-						.build();
-			}
-			// 构建一个dm.info
-			DataModelDto dataModelDto = new DataModelDto();
-			dataModelDto.setCode(code);
-			dataModelDto.setProjectName(projectName);
-			dataModelDto.setName(file.getOriginalFilename());
-			dataModelDto.setUnit(unitCode);
-			DataModelMetadata.Source source = new DataModelMetadata.Source();
-			source.setOriginal(OriginalEnums.create.name());
-			source.setContent(content);
-			dataModelDto.setSource(source);
-			// 保存到dm.info
-			DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
-			dataModelMetadata.getSource().setContent(content);
-			dataModelMetadata.getMeta()
-					.setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
-			dataModelMetadata.getMeta().setPath("src.main.resources");
-
-			// 将文件写到后端工程
-			updBackendProject(projectName, dataModelMetadata);
-			// 后端工程推送
-			pushBackendProject(projectName, "dm文件新增或修改推送");
-			// 向.oml中写入该文件
-			add(Collections.singletonList(dataModelMetadata), projectName);
-			code = dataModelMetadata.getMeta().getCode();
-			OmlUtil.addReferenceValueByModel(rootPath, projectName, unitCode, code);
+			content = new String(file.getBytes());
 		} catch (Exception e) {
 			return Restful.error("获取文件内容失败", null);
 		}
 
+		String code = materialCodeStrategy.getCode();
+		// 先pull代码，如果存在冲突则本地强制覆盖远程
+		Restful<?> restful = repositoryCodeService.pullEnforceConflictResolution(
+				PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		if (Restful.CODE_OK != restful.getCode()) {
+			return restful;
+		}
+
+		String valid = DataModelUtil.isValid(rootPath, projectName, code, content);
+		if (!valid.isEmpty()) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，" + valid).data(code)
+					.build();
+		}
+		// 构建一个dm.info
+		DataModelDto dataModelDto = builDataModelDto(projectName, unitCode, code, content, file.getOriginalFilename());
+		// 保存到dm.info
+		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
+//		dataModelMetadata.getSource().setContent(content);
+//		dataModelMetadata.getMeta()
+//				.setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
+//		dataModelMetadata.getMeta().setPath("src.main.resources");
+		// 将文件写到后端工程
+		updBackendProject(projectName, dataModelMetadata);
+		// 后端工程推送
+		pushBackendProject(projectName, "dm文件新增或修改推送");
+		// 向.oml中写入该文件
+		add(Collections.singletonList(dataModelMetadata), projectName);
+		code = dataModelMetadata.getMeta().getCode();
+		OmlUtil.addReferenceValueByModel(rootPath, projectName, unitCode, code);
+
 		return Restful.ok("上传数据模型成功", code);
+	}
+
+	private DataModelDto builDataModelDto(String projectName, String unitCode, String code, String content,
+			String fileName) {
+		DataModelDto dataModelDto = new DataModelDto();
+		dataModelDto.setCode(code);
+		dataModelDto.setProjectName(projectName);
+		dataModelDto.setName(fileName);
+		dataModelDto.setUnit(unitCode);
+		DataModelMetadata.Source source = new DataModelMetadata.Source();
+		source.setOriginal(OriginalEnums.create.name());
+		source.setContent(content);
+		dataModelDto.setSource(source);
+		return dataModelDto;
 	}
 
 	@Override
@@ -207,15 +214,24 @@ public class DataModelServiceImpl implements DataModelService {
 		meta.setVersion("1.0");
 		meta.setCreateTime(dateTime);
 		meta.setUpdateTime(dateTime);
+		meta.setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
+		meta.setPath("src.main.resources");
+
 		DataModelMetadata.Reference reference = new DataModelMetadata.Reference();
 		reference.setBelong(parentCode);
 		reference.setUnit(dataModelDto.getUnit());
+
 		DataModelMetadata.Source source = new DataModelMetadata.Source();
 		source.setOriginal(OriginalEnums.create.name());
+		if (Optional.ofNullable(dataModelDto.getSource()).isPresent()
+				&& StrUtil.isNotEmpty(dataModelDto.getSource().getContent())) {
+			source.setContent(dataModelDto.getSource().getContent());
+		}
 		DataModelMetadata dataModelMetadata = new DataModelMetadata();
 		dataModelMetadata.setMeta(meta);
 		dataModelMetadata.setSource(source);
 		dataModelMetadata.setReference(reference);
+
 		return dataModelMetadata;
 	}
 
@@ -242,6 +258,25 @@ public class DataModelServiceImpl implements DataModelService {
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
 		pushBackendProject(projectName, "dm文件修改推送");
+		return Restful.builder().build();
+	}
+
+	@Override
+	public Restful<?> updateUnit(String projectName, String code, String unitCode) {
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code,
+				code + Constants.DATA_MODEL_PREFIX_DM).toFile();
+		if (!file.exists()) {
+			return Restful.error("数据模型" + code + "不存在");
+		}
+		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+		String oldUnitCode = metadata.getReference().getUnit();
+		if (oldUnitCode.equals(unitCode)) {
+			return Restful.error("数据模型已在所选场景单元下");
+		}
+		metadata.getReference().setUnit(unitCode);
+		FileUtil.writeString(metadata, file);
+		OmlUtil.updateModelUnitMapping(rootPath, projectName, oldUnitCode, unitCode, code);
+
 		return Restful.builder().build();
 	}
 

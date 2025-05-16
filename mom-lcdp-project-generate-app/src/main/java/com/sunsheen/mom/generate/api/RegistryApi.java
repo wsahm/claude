@@ -14,7 +14,7 @@ import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 
-@FeignClient(name = "das", url = "${mom.gateway.url}")
+@FeignClient(name = "das", url = "${mom.registry.url:${mom.gateway.url}}")
 public interface RegistryApi {
     /**
      * 应用上线

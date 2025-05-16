@@ -54,4 +54,12 @@ public interface DataModelService {
 	 * @return
 	 */
     Restful<?> search(String projectName, String keyword);
+
+	/**
+	 * @param projectName
+	 * @param code
+	 * @param unitCode
+	 * @return
+	 */
+	Restful<?> updateUnit(String projectName, String code, String unitCode);
 }
