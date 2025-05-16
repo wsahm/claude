@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.generate.api.PmApi;
@@ -50,7 +49,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
 				Set<TreeViewDto> moduleChldren = new LinkedHashSet<>();
 				treeViewDto.setChildren(moduleChldren);
-				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图", buildChildrenNode(key, ref));
+				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图", buildPageNode(key, ref));
 				moduleChldren.add(pageDto);
 				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型",
 						buildModelNode(value, ref, rootPath, projectName));
@@ -60,25 +59,14 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流", buildProcessNode(key));
 				moduleChldren.add(processDto);
 
-//				TreeViewDto serviceAssembleDto = buildServiceAssembleNoce(key);
-//				moduleChldren.add(serviceAssembleDto);
+				TreeViewDto serviceAssembleDto = new TreeViewDto(key + "-SA", "服务装配",
+						buildServiceAssembleNode(key, ref));
+				moduleChldren.add(serviceAssembleDto);
 				children.add(treeViewDto);
 			}
 
 		}
 		return result;
-	}
-
-	/**
-	 * @return
-	 */
-	private TreeViewDto buildServiceAssembleNoce(String key) {
-		TreeViewDto res = new TreeViewDto(key + "-SA", "服务装配");
-		TreeViewDto children = new TreeViewDto(StrUtil.getPrimaryKey(), "服务装配");
-		Set<TreeViewDto> set = new HashSet<>();
-		set.add(children);
-		res.setChildren(set);
-		return res;
 	}
 
 	/**
@@ -123,6 +111,42 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 			modelChldren.add(child);
 		}
 		return modelChldren;
+	}
+
+	private Set<TreeViewDto> buildPageNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		Set<TreeViewDto> children = new HashSet<>();
+		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+			String key = entry.getKey();
+			Reference value = entry.getValue();
+			String belong = value.getBelong();
+			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG) && code.equals(belong)) {
+				TreeViewDto treeViewDto = new TreeViewDto();
+				treeViewDto.setCode(key);
+				treeViewDto.setName(value.getName());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
+				children.add(treeViewDto);
+			}
+
+		}
+		return children;
+	}
+
+	private Set<TreeViewDto> buildServiceAssembleNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		Set<TreeViewDto> children = new HashSet<>();
+		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+			String key = entry.getKey();
+			Reference value = entry.getValue();
+			String belong = value.getBelong();
+			if (key.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA) && code.equals(belong)) {
+				TreeViewDto treeViewDto = new TreeViewDto();
+				treeViewDto.setCode(key);
+				treeViewDto.setName(value.getName());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
+				children.add(treeViewDto);
+			}
+
+		}
+		return children;
 	}
 
 	/**

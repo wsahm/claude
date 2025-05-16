@@ -378,12 +378,11 @@ public class PageServiceImpl implements PageService {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
-				code + Constants.SUFFIX_PAGE_INFO).toFile();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code).toFile();
 		// 删文件
 		FileUtil.del(file);
 		// 删除与该页面绑定的逻辑流
-		pageFlowService.deleteByParentCode(projectName, code);
+		//pageFlowService.deleteByParentCode(projectName, code);
 		// 删除.oml文件内容
 		OmlUtil.delete(rootPath, projectName, code);
 		// 删除iam权限

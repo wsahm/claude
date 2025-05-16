@@ -65,6 +65,11 @@ public class OmlMetadata {
 		 * 数据模型（为模块服务，即模块关联哪些数据模型）
 		 */
 		private Set<String> model;
+		
+		/**
+		 * 服务装配
+		 */
+		private List<String> services;
 
 		/**
 		 * 前置关系
