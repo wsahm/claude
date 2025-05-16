@@ -1080,9 +1080,9 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 		}
 		if (ObjectUtil.isNotEmpty(repositoryService)) {
-			Restful<Boolean> result = repositoryService.isReposExist(projectName);
+			Restful<Boolean> result = repositoryService.isReposExistInOrg(projectName, gogsProperties.getOrgName());
 			if (result.getData()) {
-				repositoryService.delRepos(projectName);
+				repositoryService.delOrgRepos(projectName, gogsProperties.getOrgName());
 				logger.info("代码仓库[" + projectName + "]删除成功!");
 			}
 		}

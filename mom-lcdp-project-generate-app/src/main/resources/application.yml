@@ -5,6 +5,7 @@ server:
   max-http-request-header-size: 256KB
 # 应用名称
 spring:
+
   servlet:
     multipart:
       max-file-size: 100MB
@@ -31,12 +32,12 @@ application:
     #address: 127.0.0.1:9999
     address: 172.18.130.105:8999
     client:
-      enabled: true
+      enabled: false
   jwt:
     secret: 6MN8oN850HGIO0f36MFSNb8RC37O0f3
 mom:
   #base-path: ${HEARKEN_DAS_HOME}
-  base-path: E:\mom-work
+  base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
   example:
     root-path: ${mom.base-path}/example_workspace
@@ -58,8 +59,8 @@ mom:
       url: http://git.hearker.com
       username: zhengfan  #wutengda
       password: ZF236417a #wutengda0121....
-      token: 7e52eb812bd62aa4c2e4d33768bed172fd9ea073
-      org-name: 
+      token: fdba02b52c7e29ed62a67a9f29403b93a79142dc
+      org-name: mom-lcdp-project
   jenkins:
     url: http://ci.das.sunsheen.cn
     username: hearken
@@ -83,7 +84,7 @@ mom:
   iam:
     url: ${mom.gateway.url}/das-iam
   pm:
-    url: ${mom.gateway.url}/das-pm
+    url: http://127.0.0.1:8585/das-pm
   base-service:
     url: ${mom.gateway.url}/base-service
   task-panel:

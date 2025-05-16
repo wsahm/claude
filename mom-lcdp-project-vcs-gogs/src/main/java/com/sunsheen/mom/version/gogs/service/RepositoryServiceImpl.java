@@ -96,6 +96,15 @@ public class RepositoryServiceImpl implements RepositoryService {
 	}
 
 	@Override
+	public Restful delOrgRepos(String repoName, String orgName) {
+		if (StrUtil.isBlank(orgName)) {
+			orgName = gogsProperties.getUsername();
+		}
+		gogsApi.delRepos(token, orgName, repoName);
+		return Restful.okWithData(null);
+	}
+
+	@Override
 	public Restful<GogsCreateHooksDto> createHooks(String repoName, GogsCreateHooksPo gogsCreateHooksPo) {
 		String userName = gogsProperties.getUsername();
 		return createOrgHooks(repoName, userName, gogsCreateHooksPo);

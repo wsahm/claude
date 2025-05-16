@@ -118,14 +118,15 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
      * @param repositoryService
      * @param repoName
      * @param url
+     * @param orgName 群组或者用户名
      */
-    default void createHooks(RepositoryService repositoryService, String repoName, String url) {
+    default void createHooks(RepositoryService repositoryService, String repoName, String url, String orgName) {
     	GogsCreateHooksPo createHooksDto = new GogsCreateHooksPo();
     	createHooksDto.setActive(true);
     	createHooksDto.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
     	createHooksDto.setEvents(CollUtil.toList(GogsCreateHooksPo.HOOK_EVENT_PUSH_VALUE));
     	createHooksDto.setConfig(new GogsCreateHooksPo.Config(url, GogsCreateHooksPo.HOOK_CONFIG_CONTENT_TYPE_JSON_VALUE));
-        repositoryService.createHooks(repoName, createHooksDto);
+        repositoryService.createOrgHooks(repoName, orgName, createHooksDto);
     }
 
     /**
@@ -133,10 +134,11 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
      * @param repositoryService
      * @param repoName
      * @param jenkinsProperties
+     * @param orgName
      */
-    default void initWebhook(RepositoryService repositoryService, String repoName, JenkinsProperties jenkinsProperties) {
+    default void initWebhook(RepositoryService repositoryService, String repoName, JenkinsProperties jenkinsProperties, String orgName) {
         String url = StringFactory.getJenkinsWebhookTriggerUrl(jenkinsProperties.getUrl(), repoName);
-        createHooks(repositoryService, repoName, url);
+        createHooks(repositoryService, repoName, url, orgName);
     }
 
     /**
