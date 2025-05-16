@@ -172,7 +172,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			if (code.equals(belong) && key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 				String activity = value.getActivity();
 				TreeViewDto activityViewDto = activityMap.getOrDefault(activity, new TreeViewDto());
-				Set<TreeViewDto> itemChildren = activityViewDto.getChildren();
+				Set<TreeViewDto> itemChildren = Optional.ofNullable(activityViewDto.getChildren()).orElse(new HashSet<>());
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
