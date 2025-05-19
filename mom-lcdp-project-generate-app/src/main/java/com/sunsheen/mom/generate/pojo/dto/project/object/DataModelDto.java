@@ -3,7 +3,7 @@
  */
 package com.sunsheen.mom.generate.pojo.dto.project.object;
 
-import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

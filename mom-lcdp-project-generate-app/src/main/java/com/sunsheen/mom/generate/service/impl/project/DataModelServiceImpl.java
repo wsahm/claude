@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.generate.service.impl.project.object;
+package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,7 +28,7 @@ import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.CheckException;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
@@ -135,10 +135,7 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelDto dataModelDto = builDataModelDto(projectName, unitCode, code, content, file.getOriginalFilename());
 		// 保存到dm.info
 		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
-//		dataModelMetadata.getSource().setContent(content);
-//		dataModelMetadata.getMeta()
-//				.setFileName(ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
-//		dataModelMetadata.getMeta().setPath("src.main.resources");
+
 		// 将文件写到后端工程
 		updBackendProject(projectName, dataModelMetadata);
 		// 后端工程推送
@@ -219,7 +216,10 @@ public class DataModelServiceImpl implements DataModelService {
 
 		DataModelMetadata.Reference reference = new DataModelMetadata.Reference();
 		reference.setBelong(parentCode);
-		reference.setUnit(dataModelDto.getUnit());
+		String unitCode = dataModelDto.getUnit();
+		if (StrUtil.isNotEmpty(unitCode) && OmlUtil.exist(rootPath, dataModelDto.getProjectName(), unitCode)) {
+			reference.setUnit(CollUtil.toList(unitCode));
+		}
 
 		DataModelMetadata.Source source = new DataModelMetadata.Source();
 		source.setOriginal(OriginalEnums.create.name());
@@ -258,25 +258,6 @@ public class DataModelServiceImpl implements DataModelService {
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
 		pushBackendProject(projectName, "dm文件修改推送");
-		return Restful.builder().build();
-	}
-
-	@Override
-	public Restful<?> updateUnit(String projectName, String code, String unitCode) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code,
-				code + Constants.DATA_MODEL_PREFIX_DM).toFile();
-		if (!file.exists()) {
-			return Restful.error("数据模型" + code + "不存在");
-		}
-		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
-		String oldUnitCode = metadata.getReference().getUnit();
-		if (oldUnitCode.equals(unitCode)) {
-			return Restful.error("数据模型已在所选场景单元下");
-		}
-		metadata.getReference().setUnit(unitCode);
-		FileUtil.writeString(metadata, file);
-		OmlUtil.updateModelUnitMapping(rootPath, projectName, oldUnitCode, unitCode, code);
-
 		return Restful.builder().build();
 	}
 
@@ -356,8 +337,8 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
-		String unitCode = metadata.getReference().getUnit();
-		OmlUtil.removeReferenceValueByModel(rootPath, projectName, unitCode, code);
+		List<String> unitCodes = metadata.getReference().getUnit();
+		OmlUtil.removeReferenceValueByModel(rootPath, projectName, unitCodes, code);
 		FileUtil.del(file);
 		// 删除与该DM文件绑定的json
 		dataModelJsonService.deleteByParentCode(projectName, code);

@@ -10,10 +10,10 @@ import java.util.Set;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.enums.ActivityEnums;

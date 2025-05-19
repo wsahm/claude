@@ -1,4 +1,6 @@
-package com.sunsheen.mom.common.pojo.metadata.object;
+package com.sunsheen.mom.common.pojo.metadata;
+
+import java.util.List;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 
@@ -25,10 +27,7 @@ public class DataModelMetadata
 
 	@Data
 	public static class Reference extends BaseMetadata.Reference {
-		/**
-		 * 所属模块
-		 */
-		private String unit;
+		private List<String> unit;
 	}
 	
 	@Data

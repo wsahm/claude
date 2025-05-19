@@ -633,23 +633,25 @@ public class OmlUtil {
 	 * @param unitCode
 	 * @param code
 	 */
-	public static void removeReferenceValueByModel(String rootPath, String projectName, String unitCode, String code) {
-		if (StrUtil.isEmpty(unitCode)) {
-			return;
-		}
-		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
-		if (reference == null) {
+	public static void removeReferenceValueByModel(String rootPath, String projectName, List<String> unitCodes,
+			String code) {
+		if (CollUtil.isEmpty(unitCodes)) {
 			return;
 		}
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		for (String unitCode : unitCodes) {
+			OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+			if (reference == null) {
+				continue;
+			}
+			Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
+			modelSet.remove(code);
+			reference.setModel(modelSet);
+			referenceMap.put(unitCode, reference);
+		}
 
-		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
-		modelSet.remove(code);
-		reference.setModel(modelSet);
-		referenceMap.put(unitCode, reference);
 		writeOml(omlMetadata, rootPath, projectName);
-
 	}
 
 }
