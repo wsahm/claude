@@ -17,6 +17,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
@@ -90,6 +91,23 @@ public class OmlUtil {
 		writeOml(metadata, rootPath, projectName);
 	}
 
+	public static void copy(String rootPath, String projectName, String oldCode, String newCode) {
+		if (oldCode.equals(newCode)) {
+			return ;
+		}
+		OmlMetadata metadata = readOml(rootPath, projectName);
+		Map<String, OmlMetadata.Reference> map = metadata.getReference();
+		OmlMetadata.Reference oldReference = map.get(oldCode);
+		if (oldReference == null) {
+			return ;
+		}
+		OmlMetadata.Reference newReference = BeanUtil.copyProperties(oldReference, OmlMetadata.Reference.class);
+		newReference.setCode(newCode);
+		map.put(newCode, newReference);
+		writeOml(null, rootPath, projectName);
+		
+	}
+	
 	/**
 	 * 删除物质编码引用关系
 	 *

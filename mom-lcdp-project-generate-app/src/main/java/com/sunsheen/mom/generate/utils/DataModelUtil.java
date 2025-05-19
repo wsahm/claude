@@ -36,6 +36,17 @@ public class DataModelUtil {
 		return sqlMapElement.getAttribute(NAMESPACE);
 	}
 
+	public static String changeNamespace(String xml, String namespace) {
+		Document document = XmlUtil.parseXml(xml);
+		Element sqlMapElement = XmlUtil.getRootElement(document);
+		if (sqlMapElement == null || !SQL_MAP.equals(sqlMapElement.getTagName())) {
+			throw new RuntimeException("不是标准的数据模型");
+		}
+		sqlMapElement.setAttribute(NAMESPACE, namespace);
+		return XmlUtil.toStr(document, false);
+
+	}
+
 	public static Set<DataObject> findAllDistinctDataId(String xml) {
 		List<DataObject> data = findAllDataId(xml);
 		return data.stream().collect(Collectors.toSet());
@@ -95,8 +106,9 @@ public class DataModelUtil {
 		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.findReferenceMapStartsWith(rootPath, projectName,
 				Constants.DATA_MODEL_PREFIX_DM);
 		referenceMap.remove(code);
-		List<String> namespaces = referenceMap.values().stream().map(reference -> reference.getDataModelMeta().getNamespace()).toList();
-		return !namespaces.contains(namespace)?"":"命名空间重复";
+		List<String> namespaces = referenceMap.values().stream()
+				.map(reference -> reference.getDataModelMeta().getNamespace()).toList();
+		return !namespaces.contains(namespace) ? "" : "命名空间重复";
 	}
 
 }

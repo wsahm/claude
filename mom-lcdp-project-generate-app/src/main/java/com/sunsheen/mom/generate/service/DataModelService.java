@@ -61,4 +61,12 @@ public interface DataModelService {
 	 * @return
 	 */
 	Restful<?> findDataObject(String projectName, String unitCode);
+
+	/**
+	 * @param projectName
+	 * @param code
+	 * @param unitCode
+	 * @return
+	 */
+	Restful<?> delete(String projectName, String code, String unitCode);
 }

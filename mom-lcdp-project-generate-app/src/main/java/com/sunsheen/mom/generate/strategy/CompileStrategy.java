@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.strategy;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -15,6 +17,11 @@ import cn.hutool.core.util.CharsetUtil;
  * 场景,场景单元,页面,页面逻辑流等相关文件编译接口
  */
 public interface CompileStrategy<T extends BaseMetadata> {
+	
+	/**
+	 * key为数据模型编码，value为引用场景单元
+	 */
+	Map<String, List<String>> dataModelRef = new HashMap<>();
 
 	/**
 	 * 编译接口，构造OML文件时使用

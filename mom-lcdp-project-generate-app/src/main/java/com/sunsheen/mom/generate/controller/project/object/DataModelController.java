@@ -79,6 +79,12 @@ public class DataModelController {
 	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelService.delete(projectName, code);
 	}
+	
+	@Operation(summary = "删除数据模型与场景单元的引用关系")
+	@DeleteMapping("delete-ref")
+	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code, @RequestParam("unit") String unitCode) {
+		return dataModelService.delete(projectName, code, unitCode);
+	}
 
 	@Operation(summary = "初始化数据模型")
 	@PostMapping("init")
