@@ -39,6 +39,12 @@ public class DataModelDto {
     @Schema(title = "所属模块")
     private String unit;
     
+    /**
+     * @see {@link #DataModelUpdateEnums}
+     */
+    @Schema(title = "修改时的模式，覆盖或新建文件")
+    private String updMode;
+    
     @Schema(title = "数据内容")
     private DataModelMetadata.Source source;
 }

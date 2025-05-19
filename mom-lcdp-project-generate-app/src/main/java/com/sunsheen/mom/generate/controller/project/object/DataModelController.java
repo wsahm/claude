@@ -35,7 +35,7 @@ public class DataModelController {
 
 	public DataModelController(DataModelService dataModelService) {
 		this.dataModelService = dataModelService;
-    }
+	}
 
 	@Operation(summary = "搜索模型")
 	@GetMapping("/search")
@@ -45,13 +45,21 @@ public class DataModelController {
 
 	@Operation(summary = "数据模型列表")
 	@GetMapping("find")
-	public Restful<?> find(@RequestParam("projectName") String projectName) {
-		return dataModelService.find(projectName);
+	public Restful<?> find(@RequestParam("projectName") String projectName,
+			@RequestParam(value = "unit", required = false) String unitCode) {
+		return dataModelService.find(projectName, unitCode);
 	}
 
 	@GetMapping("get")
 	public Restful<?> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelService.get(projectName, code);
+	}
+	
+	@Operation(summary = "数据对象列表")
+	@GetMapping("find-data-object")
+	public Restful<?> findDataId(@RequestParam("projectName") String projectName,
+			@RequestParam(value = "unit", required = false) String unitCode) {
+		return dataModelService.findDataObject(projectName, unitCode);
 	}
 
 	@Operation(summary = "创建数据模型")
@@ -80,7 +88,8 @@ public class DataModelController {
 
 	@Operation(summary = "上传DM文件")
 	@PostMapping("upload")
-	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file, @RequestParam(value = "code", required = false) String code) {
+	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file,
+			@RequestParam(value = "code", required = false) String code) {
 		return dataModelService.upload(projectName, file, code);
 	}
 

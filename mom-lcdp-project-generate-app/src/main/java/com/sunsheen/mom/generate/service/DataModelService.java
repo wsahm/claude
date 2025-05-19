@@ -15,7 +15,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
  * @date 2025年4月15日
  */
 public interface DataModelService {
-	Restful<?> find(String projectName);
+	Restful<?> find(String projectName, String unitCode);
 
 	Restful<?> create(DataModelDto dataModelDto);
 
@@ -54,4 +54,11 @@ public interface DataModelService {
 	 * @return
 	 */
     Restful<?> search(String projectName, String keyword);
+
+	/**
+	 * @param projectName
+	 * @param unitCode
+	 * @return
+	 */
+	Restful<?> findDataObject(String projectName, String unitCode);
 }

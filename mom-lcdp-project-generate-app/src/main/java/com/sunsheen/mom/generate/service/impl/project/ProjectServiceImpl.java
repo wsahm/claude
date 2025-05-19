@@ -321,7 +321,7 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
@@ -373,7 +373,7 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pullEnforceConflictResolution(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}

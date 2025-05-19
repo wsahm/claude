@@ -42,6 +42,11 @@ public class ServiceAssembleMetadata
 		 * 所需的依赖，即图中拖出来的组件依赖
 		 */
 		private List<Maven> dependencies;
+		
+		/**
+		 * 类名
+		 */
+		private String className;
 
 	}
 

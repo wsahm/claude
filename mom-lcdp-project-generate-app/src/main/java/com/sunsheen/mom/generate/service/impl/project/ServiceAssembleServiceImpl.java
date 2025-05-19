@@ -102,9 +102,10 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 		ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		serviceAssembleMetadata.setSource(source);
+		serviceAssembleMetadata.getMeta().setUpdateTime(System.currentTimeMillis());;
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
-		// 更新oml文件中该页面的时间戳
+		// 更新oml文件中该文件的时间戳
 		OmlUtil.updateTimestamp(rootPath, projectName, code);
 		// TODO 保存文件至后端工程
 		return Restful.builder().msg("页面[" + code + "]保存成功").build();

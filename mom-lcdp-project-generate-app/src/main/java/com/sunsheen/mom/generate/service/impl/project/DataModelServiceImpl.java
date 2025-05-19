@@ -8,8 +8,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,6 +34,7 @@ import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
+import com.sunsheen.mom.generate.pojo.enums.DataModelUpdateEnums;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
@@ -80,14 +83,44 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
-	public Restful<?> find(String projectName) {
+	public Restful<?> find(String projectName, String unitCode) {
 		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (StrUtil.isNotEmpty(unitCode)) {
+			OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, unitCode);
+			List<ViewDto> data = Optional.ofNullable(reference.getModel()).orElse(new HashSet<>()).stream()
+					.map(item -> {
+						OmlMetadata.Reference itemReference = OmlUtil.readOmlReferenceByCode(omlMetadata, item);
+						return new ViewDto(item, itemReference.getName());
+					}).toList();
+			return Restful.builder().data(data).count(data.size()).build();
+		}
 		List<String> dmCodes = OmlUtil.findChildren(omlMetadata.getReference(), Constants.MODEL_CODE).stream()
 				.filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
 		List<ViewDto> data = dmCodes.stream().map(item -> {
 			String name = OmlUtil.readOmlReferenceByCode(omlMetadata, item).getName();
 			return new ViewDto(item, name);
 		}).toList();
+		return Restful.builder().data(data).count(data.size()).build();
+	}
+
+	@Override
+	public Restful<?> findDataObject(String projectName, String unitCode) {
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (StrUtil.isNotEmpty(unitCode)) {
+			OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, unitCode);
+			List<DataObject> data = Optional.ofNullable(reference.getModel()).orElse(new HashSet<>()).stream()
+					.map(item -> {
+						OmlMetadata.Reference itemReference = OmlUtil.readOmlReferenceByCode(omlMetadata, item);
+						return itemReference.getDataModelMeta().getDataIds();
+					}).flatMap(Set::stream).toList();
+			return Restful.builder().data(data).count(data.size()).build();
+		}
+		List<String> dmCodes = OmlUtil.findChildren(omlMetadata.getReference(), Constants.MODEL_CODE).stream()
+				.filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
+		List<DataObject> data = dmCodes.stream().map(item -> {
+			OmlMetadata.Reference itemReference = OmlUtil.readOmlReferenceByCode(omlMetadata, item);
+			return itemReference.getDataModelMeta().getDataIds();
+		}).flatMap(Set::stream).toList();
 		return Restful.builder().data(data).count(data.size()).build();
 	}
 
@@ -120,8 +153,8 @@ public class DataModelServiceImpl implements DataModelService {
 
 		String code = materialCodeStrategy.getCode();
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful<?> restful = repositoryCodeService.pullEnforceConflictResolution(
-				PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		Restful<?> restful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(backendPath, projectName),
+				projectName + "-backend");
 		if (Restful.CODE_OK != restful.getCode()) {
 			return restful;
 		}
@@ -278,7 +311,18 @@ public class DataModelServiceImpl implements DataModelService {
 		if (!valid.isEmpty()) {
 			throw new CheckException("[" + code + "]此数据模型数据无效，" + valid);
 		}
+		if (StrUtil.isEmpty(dataModelDto.getUnit())) {
+			return dataModelMetadata;
+		}
+		List<String> units = Optional.ofNullable(dataModelMetadata.getReference().getUnit()).orElse(new ArrayList<>());
+		if (CollUtil.isEmpty(units) || units.size() == 1 && units.getFirst().equals(dataModelDto.getUnit())) {
+			return dataModelMetadata;
+		}
+		if (!DataModelUpdateEnums.exist(code)) {
+			throw new CheckException("[" + code + "]此数据模型已被其他模块引用，未选择修改方式（直接修改还是复制新文件修改）");
+		}
 		return dataModelMetadata;
+
 	}
 
 	@Override
@@ -371,10 +415,14 @@ public class DataModelServiceImpl implements DataModelService {
 
 	private void pushBackendProject(String projectName, String msg) {
 		String actualProjectName = projectName + "-backend";
+		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendPath, actualProjectName).toString(),
+				actualProjectName);
+		if (Restful.CODE_OK != pullRestful.getCode()) {
+			throw new BusinessException(pullRestful.getMsg());
+		}
 		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "",
 				msg);
 		if (restful.getCode() == Restful.CODE_ERROR) {
-			log.error(restful.getMsg());
 			throw new BusinessException(restful.getMsg());
 		}
 	}
