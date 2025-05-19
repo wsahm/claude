@@ -301,10 +301,12 @@ public class PageServiceImpl implements PageService {
 
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
 		pageMetadata.setSource(pageContentDto);
+		long now = System.currentTimeMillis();
+		pageMetadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 更新oml文件中该页面的时间戳
-		OmlUtil.updateTimestamp(rootPath, projectName, code);
+		OmlUtil.updateTimestamp(rootPath, projectName, code, now);
 //        // 存储页面构件信息
 //        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
 //        List<PageCompMetadata> pageCompMetadata = pm.getComponent();

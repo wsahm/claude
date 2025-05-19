@@ -472,17 +472,6 @@ public class OmlUtil {
 	 * @param projectName
 	 * @param code
 	 */
-	public static void updateTimestamp(String rootPath, String projectName, String code) {
-		OmlMetadata omlMetadata = readOml(rootPath, projectName);
-		OmlMetadata.Reference reference = omlMetadata.getReference().get(code);
-		// 没有该物质编码的记录则直接返回
-		if (Objects.isNull(reference)) {
-			return;
-		}
-		reference.setUpdateTimestamp(System.currentTimeMillis() + "");
-		writeOml(omlMetadata, rootPath, projectName);
-	}
-	
 	public static void updateTimestamp(String rootPath, String projectName, String code, long timestamp) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		OmlMetadata.Reference reference = omlMetadata.getReference().get(code);

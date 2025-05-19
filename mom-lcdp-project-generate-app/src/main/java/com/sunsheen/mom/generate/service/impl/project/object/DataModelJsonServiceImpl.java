@@ -121,7 +121,7 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			FileUtil.writeString(dataModelMetadata, saveFile);
 			// 如果存在则直接结束
 			if (Objects.nonNull(findReference)) {
-				OmlUtil.updateTimestamp(rootPath, projectName, code);
+				OmlUtil.updateTimestamp(rootPath, projectName, code, dataModelMetadata.getMeta().getUpdateTime());
 				return Restful.ok("上传数据模型成功", code);
 			}
 			// 不存在则向.oml中写入该文件
@@ -174,7 +174,9 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		DataModelJsonMetadata.Meta meta = BeanUtil.copyProperties(dataModelDto, DataModelJsonMetadata.Meta.class);
 		long dateTime = System.currentTimeMillis();
 		meta.setVersion("1.0");
-		meta.setCreateTime(dateTime);
+		if (!OmlUtil.exist(rootPath, dataModelDto.getProjectName(), dataModelDto.getCode())) {
+			meta.setCreateTime(dateTime);
+		}
 		meta.setUpdateTime(dateTime);
 		DataModelJsonMetadata.Reference reference = new DataModelJsonMetadata.Reference();
 		reference.setBelong(parentCode);

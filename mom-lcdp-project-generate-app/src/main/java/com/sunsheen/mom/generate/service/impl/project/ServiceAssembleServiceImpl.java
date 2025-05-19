@@ -97,16 +97,17 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_SA_INFO).toFile();
 		if (!file.exists()) {
-			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
+			return Restful.builder().msg("[" + code + "]此服务装配文件不存在").data(code).build();
 		}
 
 		ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		serviceAssembleMetadata.setSource(source);
-		serviceAssembleMetadata.getMeta().setUpdateTime(System.currentTimeMillis());;
+		long now = System.currentTimeMillis();
+		serviceAssembleMetadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 更新oml文件中该文件的时间戳
-		OmlUtil.updateTimestamp(rootPath, projectName, code);
+		OmlUtil.updateTimestamp(rootPath, projectName, code, now);
 		// TODO 保存文件至后端工程
 		return Restful.builder().msg("页面[" + code + "]保存成功").build();
 	}
