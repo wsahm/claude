@@ -13,7 +13,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.PageFlowDto;
 import com.sunsheen.mom.generate.service.PageFlowService;
 
 import io.swagger.v3.oas.annotations.Operation;

@@ -68,7 +68,7 @@ public class Restful<T> {
     public static <T> Restful<T> error(String msg) {
     	return error(msg, null);
     }
-
+    
     public static <T> Restful<T> error(String msg, T data) {
         Restful<T> restful = new Restful<>();
         restful.setCode(CODE_ERROR);

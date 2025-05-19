@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

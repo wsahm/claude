@@ -26,7 +26,7 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.BusinessException;
-import com.sunsheen.mom.common.exception.DataModelException;
+import com.sunsheen.mom.common.exception.CheckException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -289,13 +289,13 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
-			throw new DataModelException("[" + code + "]此数据模型不存在");
+			throw new CheckException("[" + code + "]此数据模型不存在");
 		}
 		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		String xml = dataModelDto.getSource().getContent();
 		String valid = DataModelUtil.isValid(rootPath, projectName, code, xml);
 		if (!valid.isEmpty()) {
-			throw new DataModelException("[" + code + "]此数据模型数据无效，" + valid);
+			throw new CheckException("[" + code + "]此数据模型数据无效，" + valid);
 		}
 		return dataModelMetadata;
 	}

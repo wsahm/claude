@@ -71,6 +71,12 @@ public class MaterialCodeController {
 	public Restful<String> dataModel() {
 		return materialCodeService.getCode(DataModelCodeStrategy.class.getAnnotation(Service.class).value());
 	}
+	
+	@Operation(summary = "获取服务装配的物质编码")
+	@GetMapping("service-assemble")
+	public Restful<String> serviceAssemble() {
+		return materialCodeService.getCode(ServiceAssembleCodeStrategy.class.getAnnotation(Service.class).value());
+	}
 
 	@Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")
 	@GetMapping("object")

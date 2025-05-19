@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.PageFlowDto;
 
 public interface PageFlowService {
 

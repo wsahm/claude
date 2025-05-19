@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.dto.project;
+package com.sunsheen.mom.generate.pojo.dto.project.node;
 
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 

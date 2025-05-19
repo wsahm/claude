@@ -18,7 +18,8 @@ import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.PageFlowDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.PageFlowDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
@@ -40,7 +41,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 
 	private final MaterialCodeStrategy pageFlowCodeStrategy;
 
-	public PageFlowServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH)String rootPath,
+	public PageFlowServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
 			@Qualifier(Constants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy,
 			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
 		this.compileStrategy = compileStrategy;
@@ -64,7 +65,10 @@ public class PageFlowServiceImpl implements PageFlowService {
 	@Override
 	public Restful getByPageCode(String projectName, String pageCode) {
 		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
-		List<Reference> res = referenceMap.values().stream().filter(item -> item.getCode().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)&&item.getBelong().equals(pageCode)).toList();
+		List<Reference> res = referenceMap.values().stream()
+				.filter(item -> item.getCode().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)
+						&& item.getBelong().equals(pageCode))
+				.toList();
 		return Restful.okWithData(res);
 	}
 
@@ -105,8 +109,8 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String parentCode = addDto.getParentCode();
 		String unitCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
 		// TODO 先写死
-		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT,unitCode, parentCode,
-				code + Constants.SUFFIX_PFLO_INFO).toFile());
+		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,
+				parentCode, code + Constants.SUFFIX_PFLO_INFO).toFile());
 		PageFlowMetadata.Meta meta = BeanUtil.copyProperties(addDto, PageFlowMetadata.Meta.class);
 		long dateTime = System.currentTimeMillis();
 		meta.setVersion("1.0");
@@ -167,7 +171,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 		if (StrUtil.isNotEmpty(newName)) {
 			pageFlowMetadata.getMeta().setName(newName);
 		}
-		
+
 		pageFlowMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		pageFlowMetadata.setSource(pageFlowContentDto);
 
@@ -203,10 +207,6 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String unitCode = OmlUtil.findBelong(rootPath, projectName, pageCode);
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile();
-
-//		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-//		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
-//				code + Constants.SUFFIX_PFLO_INFO).toFile();
 		// 删文件
 		FileUtil.del(file);
 		// 删除.oml文件内容
@@ -215,6 +215,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 //		delPageComponent(file, code);
 		return Restful.builder().msg("页面逻辑流[" + code + "]删除成功").build();
 	}
+
 	@Override
 	public Restful<?> deleteByParentCode(String projectName, String parentCode) {
 		List<String> references = OmlUtil.findChildren(rootPath, projectName, parentCode);
@@ -222,7 +223,8 @@ public class PageFlowServiceImpl implements PageFlowService {
 		references = references.stream().filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
 		for (String reference : references) {
 			// 删除对应的info
-			FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, reference + Constants.SUFFIX_PFLO_INFO).toFile());
+			FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT,
+					reference + Constants.SUFFIX_PFLO_INFO).toFile());
 			// 在oml中删除
 			OmlUtil.delete(rootPath, projectName, reference);
 		}
@@ -230,34 +232,36 @@ public class PageFlowServiceImpl implements PageFlowService {
 	}
 
 	@Override
-	public Restful copy(PageFlowDto pageFlowDto) {
-//        String projectName = pageFlowDto.getProjectName();
-//        String code = pageFlowDto.getCode();
-//        String sourceUnitCode = OmlUtil.findBelong(rootPath, projectName, code);
-//        String sourceSceneCode = OmlUtil.findBelong(rootPath, projectName, sourceUnitCode);
-//        CopyTargetDto copyTarget = pageFlowDto.getCopyTarget();
-//        String sceneCode = copyTarget.getSceneCode();
-//        String unitCode = copyTarget.getUnitCode();
-//        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourceSceneCode, sourceUnitCode, code + Constants.SUFFIX_PFLO_INFO);
-//        String targetCode = pageFlowCodeStrategy.getCode();
-//        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PFLO_INFO);
-//        //复制页面逻辑流
-//        FileUtil.copy(sourcePage, targetPage);
-//        PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPage, PageFlowMetadata.class);
-//        pageFlowMetadata.getMeta().setCode(targetCode);
-//        pageFlowMetadata.getMeta().setName(pageFlowMetadata.getMeta().getName() + "_副本");
-//        pageFlowMetadata.getReference().setBelong(unitCode);
-//        //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
-//        if (!sourceUnitCode.equals(unitCode) || !sourceSceneCode.equals(sceneCode)) {
-//            List<String> pageFlows = Optional.ofNullable(pageFlowMetadata.getSource().getPageFlows()).orElse(new ArrayList<>());
-//            List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
-//            pageFlowMetadata.getSource().setPageFlows(newPageFlows);
-//        }
-//        //写入文件
-//        FileUtil.writeString(pageFlowMetadata, targetPage);
-//        //写入oml文件
-//        OmlUtil.add(rootPath, projectName, targetCode, pageFlowMetadata.getMeta().getName(), unitCode);
-		return Restful.builder().msg("页面逻辑流复制成功").build();
+	public Restful<String> copy(PageFlowDto pageFlowDto) {
+		String projectName = pageFlowDto.getProjectName();
+		String code = pageFlowDto.getCode();
+		String sourcePageCode = OmlUtil.findBelong(rootPath, projectName, code);
+		String sourceUnitCode = OmlUtil.findBelong(rootPath, projectName, sourcePageCode);
+		CopyTargetDto copyTarget = pageFlowDto.getCopyTarget();
+		String targetPageCode = copyTarget.getBelong();
+		if (targetPageCode.equals(sourcePageCode)) {
+			return Restful.error("页面逻辑流已存在");
+		}
+		String targetUnitCode = OmlUtil.findBelong(rootPath, projectName, targetPageCode);
+
+		Path sourcePath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sourceUnitCode,
+				sourcePageCode, code + Constants.SUFFIX_PFLO_INFO);
+		String targetCode = pageFlowCodeStrategy.getCode();
+		Path targetPath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, targetUnitCode,
+				targetPageCode, targetCode + Constants.SUFFIX_PFLO_INFO);
+		// 复制页面逻辑流
+		FileUtil.copy(sourcePath, targetPath);
+		PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(targetPath, PageFlowMetadata.class);
+		pageFlowMetadata.getMeta().setCode(targetCode);
+		if (StrUtil.isNotEmpty(pageFlowDto.getName())) {
+			pageFlowMetadata.getMeta().setName(pageFlowDto.getName());;
+		}
+		pageFlowMetadata.getReference().setBelong(targetPageCode);
+		// 写入文件
+		FileUtil.writeString(pageFlowMetadata, targetPath);
+		// 写入oml文件
+		OmlUtil.add(rootPath, projectName, targetCode, pageFlowMetadata.getMeta().getName(), targetPageCode);
+		return Restful.<String>builder().msg("页面逻辑流复制成功").build();
 	}
 
 	@Override
@@ -266,7 +270,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String pageCode = metadata.getReference().get(code).getBelong();
 
 		String unitCode = metadata.getReference().get(pageCode).getBelong();
-		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,pageCode,
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO);
 		// 更改名字
 		ProjectUtil.rename(rootPath, projectName, code, path, name);
@@ -274,7 +278,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 //		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
 		return Restful.builder().msg("页面逻辑流重命名成功[" + code + "]").build();
 	}
-
+	
 	/**
 	 * 删除逻辑流后,需要删除页面上对逻辑流的引用关系
 	 */

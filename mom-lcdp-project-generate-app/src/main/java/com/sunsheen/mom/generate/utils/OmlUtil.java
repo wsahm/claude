@@ -287,6 +287,10 @@ public class OmlUtil {
 	 */
 	public static boolean exist(String rootPath, String projectName, String code) {
 		OmlMetadata metadata = readOml(rootPath, projectName);
+		return exist(metadata, code);
+	}
+
+	public static boolean exist(OmlMetadata metadata, String code) {
 		return metadata.getReference().containsKey(code);
 	}
 
@@ -300,6 +304,17 @@ public class OmlUtil {
 	 */
 	public static String findBelong(String rootPath, String projectName, String code) {
 		return Optional.ofNullable(get(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong).orElse("");
+	}
+
+	/**
+	 * 根据code查找belong
+	 *
+	 * @param referenceMap Oml对象数据
+	 * @param code         物质编码
+	 * @return
+	 */
+	public static String findBelong(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+		return referenceMap.get(code).getBelong();
 	}
 
 	/**
@@ -327,17 +342,6 @@ public class OmlUtil {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		return omlMetadata.getReference().values().stream().filter(item -> item.getBelong().equals(parentCode))
 				.collect(Collectors.toList());
-	}
-
-	/**
-	 * 根据code查找belong
-	 *
-	 * @param referenceMap Oml对象数据
-	 * @param code         物质编码
-	 * @return
-	 */
-	public static String findBelong(Map<String, OmlMetadata.Reference> referenceMap, String code) {
-		return referenceMap.get(code).getBelong();
 	}
 
 	/**

@@ -119,6 +119,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		FileUtil.del(file);
 		// 删除.oml文件内容
 		OmlUtil.delete(rootPath, projectName, code);
+		// TODO 删除后端工程中对应文件
 		return Restful.builder().msg("服务装配文件[" + code + "]删除成功").build();
 	}
 
