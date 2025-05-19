@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.sunsheen.mom</groupId>
         <artifactId>mom-lcdp-project-management</artifactId>
-        <version>${mom.version}</version>
+        <version>0.2.0</version>
     </parent>
 
     <artifactId>mom-lcdp-project-vcs-common</artifactId>

@@ -6,7 +6,7 @@
 
 	<groupId>com.sunsheen.mom</groupId>
 	<artifactId>mom-lcdp-project-management</artifactId>
-	<version>${mom.version}</version>
+	<version>0.2.0</version>
 	<packaging>pom</packaging>
 	<modules>
 		<module>mom-lcdp-project-common</module>
@@ -15,9 +15,6 @@
 		<module>mom-lcdp-project-vcs-common</module>
 		<module>mom-lcdp-project-generate-app</module>
 		<module>mom-lcdp-project-devops</module>
-		<module>mom-lcdp-project-task-app</module>
-		<module>mom-lcdp-project-navigation-app</module>
-<!--		<module>mom-lcdp-project-base-source-app</module>-->
 		<module>mom-lcdp-project-client</module>
 	</modules>
 
