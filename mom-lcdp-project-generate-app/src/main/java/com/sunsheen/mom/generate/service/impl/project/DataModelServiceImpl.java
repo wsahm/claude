@@ -290,7 +290,7 @@ public class DataModelServiceImpl implements DataModelService {
 				DataModelUtil.findNamespace(xml));
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
-//		pushBackendProject(projectName, "dm文件修改推送");
+		pushBackendProject(projectName, "dm文件修改推送");
 		return Restful.builder().build();
 	}
 
