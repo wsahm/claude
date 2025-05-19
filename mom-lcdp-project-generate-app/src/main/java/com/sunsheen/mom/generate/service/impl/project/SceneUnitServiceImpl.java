@@ -137,13 +137,19 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	}
 
 	@Override
+	public Restful findCodeByType(String projectName, String code, String type) {
+		String unitCode = ProjectUtil.getUnitCodeByType(rootPath, projectName, type, code);
+		return Restful.builder().data(unitCode).build();
+	}
+
+	@Override
 	public Restful delete(String projectName, String code) {
 		OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, code);
 //        String sceneCode = ref.getBelong();
 		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, code).toFile();
 		// 删文件
 		FileUtil.del(file);
-		
+
 		// 删除.oml文件内容，code的子孙
 		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
 		// 删除数据模型文件
@@ -255,13 +261,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful rename(String projectName, String code, String name) {
-		//String belong = OmlUtil.findBelong(rootPath, projectName, code);
+		// String belong = OmlUtil.findBelong(rootPath, projectName, code);
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, code,
 				code + Constants.SUFFIX_UNIT_INFO);
 		// 更改名字
 		ProjectUtil.rename(rootPath, projectName, code, path, name);
 		// 修改父级:场景内的bizFlow数据
-		//ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
+		// ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
 		return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
 	}
 

@@ -50,6 +50,12 @@ public class SceneUnitController {
     public Restful getAllPageAndRef(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return sceneUnitService.getRef(projectName, code);
     }
+    
+    @Operation(summary = "获取场景单元编码")
+    @GetMapping("find-code-by-type")
+    public Restful findCodeBy(@RequestParam("projectName") String projectName, @RequestParam("code") String code, @RequestParam("type") String type) {
+        return sceneUnitService.findCodeByType(projectName, code, type);
+    }
 
     @Log(msg = "新增场景单元")
     @Operation(summary = "新建场景单元")

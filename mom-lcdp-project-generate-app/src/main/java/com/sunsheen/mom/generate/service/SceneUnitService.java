@@ -30,4 +30,12 @@ public interface SceneUnitService {
 	 * @return
 	 */
 	Restful list(String projectName);
+
+	/**
+	 * @param projectName
+	 * @param code
+	 * @param type
+	 * @return
+	 */
+	Restful findCodeByType(String projectName, String code, String type);
 }
