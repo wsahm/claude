@@ -545,6 +545,10 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error("获取节点失败", null);
 		}
 		List<ManageNodeVo> data = JSON.parseArray(JSON.toJSONString(manageNodes.getBody().getData()), ManageNodeVo.class);
+		// 节点管理器名称加上ip区分
+		for (ManageNodeVo node : data) {
+			node.setAppName(node.getIp() + "-" + node.getAppName());
+		}
 		return Restful.okWithData(data);
 	}
 

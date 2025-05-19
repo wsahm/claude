@@ -11,4 +11,5 @@ public class ManageNodeVo {
     private String appId;
     private String appCode;
     private String appName;
+    private String ip;
 }
