@@ -64,7 +64,7 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	public Restful<List<String>> pull(String projectPath, String repositoryName) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
-			PullResult result = GitUtil.pull(git);
+			PullResult result = GitUtil.pull(git, username, password);
 			if (result.isSuccessful()) {
 				return Restful.<List<String>>builder().code(Restful.CODE_OK).msg("操作成功").build();
 			} else {
