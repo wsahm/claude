@@ -10,7 +10,7 @@ import java.util.Arrays;
 @Getter
 @AllArgsConstructor
 public enum ServiceVersionEnums {
-    V3("0.3", "v0.3", "spring", "datasource"),
+    V3("0.3", "v0.3", "hearken.datasource", "default"),
     V4("0.4", "v0.4", "hearken.database", "default");
 
     private final String version;
