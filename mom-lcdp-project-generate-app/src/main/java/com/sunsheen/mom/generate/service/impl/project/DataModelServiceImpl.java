@@ -119,6 +119,10 @@ public class DataModelServiceImpl implements DataModelService {
 			List<DataObject> data = Optional.ofNullable(reference.getModel()).orElse(new HashSet<>()).stream()
 					.map(item -> {
 						OmlMetadata.Reference itemReference = OmlUtil.readOmlReferenceByCode(omlMetadata, item);
+						if (itemReference == null) {
+							log.error(item + "不存在");
+							return new HashSet<DataObject>();
+						}
 						return itemReference.getDataModelMeta().getDataIds();
 					}).flatMap(Set::stream).toList();
 			return Restful.builder().data(data).count(data.size()).build();
@@ -304,7 +308,8 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.getMeta().setCreateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		String originFileName = dataModelMetadata.getMeta().getFileName();
-		dataModelMetadata.getMeta().setFileName(StrUtil.getContent(originFileName) + "-" + newCode + StrUtil.getSuffix(originFileName));
+		dataModelMetadata.getMeta()
+				.setFileName(StrUtil.getContent(originFileName) + "-" + newCode + StrUtil.getSuffix(originFileName));
 		String xml = DataModelUtil.changeNamespace(dataModelDto.getSource().getContent(), newCode);
 		dataModelMetadata.getSource().setContent(xml);
 		String path = Paths
