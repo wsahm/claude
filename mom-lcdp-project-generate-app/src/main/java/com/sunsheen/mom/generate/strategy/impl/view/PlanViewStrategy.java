@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -47,14 +49,14 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 
 		if (CharSequenceUtil.isEmpty(nodeCode)) {
 			// 查询出所有场景
-			return getStructureDiagramOnlyScene(ref, projectName);
+			return getStructureDiagramOnlyScene(ref, projectName, rootPath);
 		}
 
 		if (nodeCode.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 			return new PlanViewDto();
 		}
 
-		return getStructureDiagram(nodeCode, ref, projectName);
+		return getStructureDiagram(nodeCode, ref, projectName, rootPath);
 	}
 
 	/**
@@ -64,7 +66,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @param ref
 	 * @return
 	 */
-	private PlanViewDto getStructureDiagram(String nodeCode, Map<String, Reference> ref, String projectName) {
+	private PlanViewDto getStructureDiagram(String nodeCode, Map<String, Reference> ref, String projectName, String workPath) {
 		PlanViewDto planViewDto = new PlanViewDto();
 		// 当前
 		Reference self = ref.getOrDefault(nodeCode, new Reference());
@@ -75,9 +77,9 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 		StructureNodeDto front = convertReferenceToStructureNode(ref.getOrDefault(parentCode, new Reference()));
 		planViewDto.setFront(front);
 		// 同级
-		StructureDiagram sibling = getStructureDiagramByParentCode(parentCode, ref, projectName);
+		StructureDiagram sibling = getStructureDiagramByParentCode(parentCode, ref, projectName, workPath);
 		// 子级
-		StructureDiagram behind = getStructureDiagramByParentCode(nodeCode, ref, projectName);
+		StructureDiagram behind = getStructureDiagramByParentCode(nodeCode, ref, projectName, workPath);
 		planViewDto.setBehind(behind);
 		planViewDto.setSibling(sibling);
 
@@ -92,12 +94,12 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @return
 	 */
 	private StructureDiagram getStructureDiagramByParentCode(String nodeCode, Map<String, Reference> ref,
-			String projectName) {
+			String projectName, String workPath) {
 		// 场景就不判断页面，场景单元就不判断场景
 		if (nodeCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-			return getStructureDiagramBySceneCode(nodeCode, ref, projectName);
+			return getStructureDiagramBySceneCode(nodeCode, ref, projectName, workPath);
 		}
-		return getStructureDiagramByUnitCode(nodeCode, ref, projectName);
+		return getStructureDiagramByUnitCode(nodeCode, ref, projectName, workPath);
 	}
 
 	/**
@@ -108,7 +110,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @return
 	 */
 	private StructureDiagram getStructureDiagramBySceneCode(String nodeCode, Map<String, Reference> ref,
-			String projectName) {
+			String projectName, String workPath) {
 		StructureDiagram result = new StructureDiagram();
 		List<StructureNodeDto> nodes = new ArrayList<>();
 		Set<StructureLineDto> edges = new HashSet<>();
@@ -123,7 +125,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 			if (nodeCode.equals(reference.getBelong())) {
 				StructureNodeDto nodeDto = convertReferenceToStructureNode(reference);
 				nodes.add(nodeDto);
-				Set<StructureLineDto> lineDtos = assembleLineDtoByScene(reference, ref, projectName);
+				Set<StructureLineDto> lineDtos = assembleLineDtoByScene(reference, ref, projectName, workPath);
 				edges.addAll(lineDtos);
 				edges.add(new StructureLineDto(IdUtil.fastSimpleUUID(), nodeCode, reference.getCode()));
 			}
@@ -139,7 +141,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @return
 	 */
 	private StructureDiagram getStructureDiagramByUnitCode(String nodeCode, Map<String, Reference> ref,
-			String projectName) {
+			String projectName, String workPath) {
 		StructureDiagram result = new StructureDiagram();
 		List<StructureNodeDto> nodes = new ArrayList<>();
 		Set<StructureLineDto> edges = new HashSet<>();
@@ -154,7 +156,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 			if (nodeCode.equals(reference.getBelong())) {
 				StructureNodeDto nodeDto = convertReferenceToStructureNode(reference);
 				nodes.add(nodeDto);
-				Set<StructureLineDto> lineDtos = assembleLineDtoByScene(reference, ref, projectName);
+				Set<StructureLineDto> lineDtos = assembleLineDtoByScene(reference, ref, projectName, workPath);
 				edges.addAll(lineDtos);
 				edges.add(new StructureLineDto(IdUtil.fastSimpleUUID(), nodeCode, reference.getCode()));
 			}
@@ -194,7 +196,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @param ref
 	 * @return
 	 */
-	private PlanViewDto getStructureDiagramOnlyScene(Map<String, OmlMetadata.Reference> ref, String projectName) {
+	private PlanViewDto getStructureDiagramOnlyScene(Map<String, OmlMetadata.Reference> ref, String projectName, String workPath) {
 		PlanViewDto planViewDto = new PlanViewDto();
 		StructureDiagram structureDiagram = new StructureDiagram();
 		planViewDto.setSibling(structureDiagram);
@@ -219,7 +221,7 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 			structureNodeDto.setLabel(reference.getName());
 			structureNodeDto.setType(SCENE);
 			nodeList.add(structureNodeDto);
-			lineSet.addAll(assembleLineDtoByScene(reference, ref, projectName));
+			lineSet.addAll(assembleLineDtoByScene(reference, ref, projectName, workPath));
 		}
 
 		return planViewDto;
@@ -233,13 +235,13 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	 * @return
 	 */
 	private Set<StructureLineDto> assembleLineDtoByScene(OmlMetadata.Reference reference,
-			Map<String, OmlMetadata.Reference> ref, String projectName) {
+			Map<String, OmlMetadata.Reference> ref, String projectName, String workPath) {
 		Set<StructureLineDto> lineSet = new HashSet<>();
 		String prev = reference.getPre();
 		// 设置前置场景
 		if (CharSequenceUtil.isNotEmpty(prev)) {
 			// prev值可能为无效值，之后增加一个校验物质编码是否有效的方法？
-			File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, prev,
+			File file = Paths.get(workPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, prev,
 					prev + Constants.SUFFIX_SCEN_INFO).toFile();
 			SceneMetadata sceneMetadata = FileUtil.readJsonToBean(file, SceneMetadata.class);
 			SceneMetadata.Source source = sceneMetadata.getSource();

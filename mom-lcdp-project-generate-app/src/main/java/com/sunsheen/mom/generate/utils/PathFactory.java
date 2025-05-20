@@ -126,4 +126,14 @@ public class PathFactory {
     public static String getProjectBackendConfigPath(String rootPath, String projectName) {
         return rootPath + File.separator + projectName + "-backend" + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "application.yml";
     }
+
+    /**
+     * 获取项目工作目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectWorkPath(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + File.separator;
+    }
 }

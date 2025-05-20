@@ -118,7 +118,7 @@ public class ProjectUtil {
 				continue;
 			}
 			File dotProjectFile = Paths
-					.get(project.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
+					.get(project.getAbsolutePath(), ProjectConstants.DOT_PROJECT)
 					.toFile();
 			if (dotProjectFile.exists()) {
 				String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
@@ -157,9 +157,8 @@ public class ProjectUtil {
 	 * @param baseProject 工程信息实体
 	 * @param <T>
 	 */
-	public static <T extends BaseProjectMetadata> void writeDotProject(String rootPath, T baseProject) {
-		Path path = Paths.get(rootPath, baseProject.getProjectName(), ProjectConstants.DOT_BUSINESS,
-				ProjectConstants.DOT_PROJECT);
+	public static <T extends BaseProjectMetadata> void writeDotProject(String rootPath, T baseProject, String projectName) {
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT);
 		FileUtil.writeString(baseProject, path);
 	}
 
@@ -171,7 +170,7 @@ public class ProjectUtil {
 	 * @return
 	 */
 	public static BaseProjectMetadata readDotProject(String rootPath, String projectName) {
-		Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT);
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT);
 		return FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
 	}
 

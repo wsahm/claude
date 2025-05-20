@@ -14,7 +14,9 @@ import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -76,26 +78,32 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProjectBaseSourceMetadata projectBaseSourceMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectBaseSourceMetadata.class);
         String projectName = projectBaseSourceMetadata.getProjectName();
-        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        // 工程工作空间
+        String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        // 前端工程名
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, frontName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
+        // 将创建工程信息写入 ~/.business/.project文件下
+        ProjectUtil.writeDotProject(rootPath, projectBaseSourceMetadata, projectName);
+        projectBaseSourceMetadata.setProjectName(frontName);
         // 下载所选择的基础资源
         List<BaseSourceDownload> baseSourceDownloads = compileStrategy.downBaseSource(projectBaseSourceMetadata.getBaseSourceDtos());
         // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, projectBaseSourceMetadata);
+        createDirectoriesAndFiles(applicationContext, projectWorkPath, projectBaseSourceMetadata);
         // 加载导入的场景
-        compileStrategy.loadScene(baseSourceDownloads, projectName);
+        compileStrategy.loadScene(baseSourceDownloads, frontName);
         //构建元数据
-        compileStrategy.buildMeta(baseSourceDownloads, projectName, null);
-        // 将创建工程信息写入 ~/.business/.project文件下
-        ProjectUtil.writeDotProject(rootPath, projectBaseSourceMetadata);
+        compileStrategy.buildMeta(baseSourceDownloads, frontName, null);
+
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        OmlUtil.buildOml(applicationContext, projectWorkPath, frontName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, projectBaseSourceMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, projectBaseSourceMetadata.getDescription());
         //初始化本地仓库,初始化提交
-        initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
+        initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
         //添加iam权限类型

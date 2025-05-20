@@ -10,6 +10,8 @@ import com.sunsheen.mom.generate.pojo.metadata.project.ProCreateMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProCreateVo;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -54,12 +56,17 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProCreateMetadata proCreateMetadata = BeanUtil.copyProperties(projectCreateDto, ProCreateMetadata.class);
         String projectName = proCreateMetadata.getProjectName();
-        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        // 工程工作空间
+        String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        // 前端工程名
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, frontName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
+        proCreateMetadata.setProjectName(frontName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, proCreateMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, proCreateMetadata.getDescription());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, proCreateMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
         String cloneUrl = reposDto.getCloneUrl();

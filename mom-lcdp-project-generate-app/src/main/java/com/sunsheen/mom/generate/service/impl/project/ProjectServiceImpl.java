@@ -162,7 +162,7 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful findProjectByCode(String projectName) {
 		File dotProjectFile = Paths
-				.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT).toFile();
+				.get(rootPath, projectName, ProjectConstants.DOT_PROJECT).toFile();
 		if (dotProjectFile.exists()) {
 			BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile, BaseProjectMetadata.class);
 			ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
@@ -201,7 +201,7 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
 		}
 		File dotProjectFile = Paths
-				.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_PROJECT)
+				.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_PROJECT)
 				.toFile();
 		String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
 		ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents,
@@ -217,7 +217,7 @@ public class ProjectServiceImpl implements ProjectService {
 		String oldIamUrl = originProjectBaseSourceMetadata.getIamUrl();
 		String newIamUrl = baseProjectMetadata.getIamUrl();
 		originProjectBaseSourceMetadata.setIamUrl(baseProjectMetadata.getIamUrl());
-		ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata);
+		ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata, projectName);
 		if (StrUtil.isEmpty(oldIamUrl)) {
 			oldIamUrl = globalProperties.getIam().getUrl();
 		}
@@ -225,14 +225,12 @@ public class ProjectServiceImpl implements ProjectService {
 			// IAM地址变更后,需要同步历史权限数据
 			syncIam(projectName, oldIamUrl, newIamUrl);
 		}
-		// 修改对应后端工程
-		projectBackendService.update(baseProjectMetadata);
 		return Restful.builder().msg("工程目录修改成功").build();
 	}
 
 	@Override
 	public Restful build(String projectName) {
-		OmlUtil.buildOml(applicationContext, rootPath, projectName);
+		OmlUtil.buildOml(applicationContext, PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 		return Restful.builder().msg("工程编译成功").build();
 	}
 
@@ -1075,18 +1073,19 @@ public class ProjectServiceImpl implements ProjectService {
 		}catch (Exception e) {
 			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}
+		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		if (ObjectUtil.isNotEmpty(jenkinsService)) {
-			Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
+			Restful<Boolean> restful = jenkinsService.isJobExist(frontName);
 			if (restful.getData()) {
 				jenkinsService.delJob(projectName);
 				logger.info("Jenkins[" + projectName + "]删除成功!");
 			}
 		}
 		if (ObjectUtil.isNotEmpty(repositoryService)) {
-			Restful<Boolean> result = repositoryService.isReposExistInOrg(projectName, gogsProperties.getOrgName());
+			Restful<Boolean> result = repositoryService.isReposExistInOrg(frontName, gogsProperties.getOrgName());
 			if (result.getData()) {
-				repositoryService.delOrgRepos(projectName, gogsProperties.getOrgName());
+				repositoryService.delOrgRepos(frontName, gogsProperties.getOrgName());
 				logger.info("代码仓库[" + projectName + "]删除成功!");
 			}
 		}
@@ -1097,14 +1096,16 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 
 		// 删除后端工程
-		projectBackendService.delete(StringFactory.getProjectBackendName(projectName), creator);
+		projectBackendService.delete(projectName, creator);
 		return Restful.builder().msg("[" + projectName + "]删除成功!").build();
 	}
 
 	@Override
 	public Restful view(String projectName, String type, String nodeCode) {
 		ViewStrategy viewStrategy = applicationContext.getBean(type, ViewStrategy.class);
-		ViewBaseDto viewBaseDto = viewStrategy.view(rootPath, projectName, nodeCode);
+		String workPath = PathFactory.getWebProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		ViewBaseDto viewBaseDto = viewStrategy.view(workPath, frontName, nodeCode);
 		return Restful.<ViewBaseDto>builder().msg("工程视图读取成功").data(viewBaseDto).build();
 	}
 

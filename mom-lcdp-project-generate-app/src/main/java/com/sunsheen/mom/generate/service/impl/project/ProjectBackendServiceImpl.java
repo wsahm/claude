@@ -40,10 +40,7 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.*;
 import com.sunsheen.mom.generate.strategy.*;
-import com.sunsheen.mom.generate.utils.IamUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -155,7 +152,7 @@ public class ProjectBackendServiceImpl implements ProjectBackendService {
 		String oldIamUrl = originProjectBaseSourceMetadata.getIamUrl();
 		String newIamUrl = baseProjectMetadata.getIamUrl();
 		originProjectBaseSourceMetadata.setIamUrl(baseProjectMetadata.getIamUrl());
-		ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata);
+		ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata, projectName);
 		if (StrUtil.isEmpty(oldIamUrl)) {
 			oldIamUrl = globalProperties.getIam().getUrl();
 		}
@@ -203,39 +200,40 @@ public class ProjectBackendServiceImpl implements ProjectBackendService {
 
 	@Override
 	public Restful delete(String projectName, String creator) {
-		File project = Paths.get(globalProperties.getProject().getBackendPath(), projectName).toFile();
-		if (!project.exists()) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
-		}
-		String nowDateProjectName = projectName + "_"
-				+ DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
-		File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
-		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		// 做逻辑删除,执行挪移操作.
-		FileUtil.move(project, recycleBin, true);
-		logger.info("工作空间[" + projectName + "]删除成功!");
-		try {
-			ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
-			DasResponse dasResponse = dasResponseResponseEntity.getBody();
-			if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-				iamApi.delTypeByCode(iamUri, projectName);
-				logger.info("权限类型[" + projectName + "]删除成功!");
+		String workPath = PathFactory.getWebProjectWorkPath(globalProperties.getProject().getRootPath(), projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
+		File project = Paths.get(workPath).toFile();
+		if (project.exists()) {
+			String nowDateProjectName = projectName + "_"
+					+ DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
+			File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
+			// 做逻辑删除,执行挪移操作.
+			FileUtil.move(project, recycleBin, true);
+			URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+			logger.info("工作空间[" + projectName + "]删除成功!");
+			try {
+				ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
+				DasResponse dasResponse = dasResponseResponseEntity.getBody();
+				if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+					iamApi.delTypeByCode(iamUri, projectName);
+					logger.info("权限类型[" + projectName + "]删除成功!");
+				}
+			}catch (Exception e) {
+				logger.warn("删除权限类型异常,{}", e.getMessage());
 			}
-		}catch (Exception e) {
-			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}
 		if (ObjectUtil.isNotEmpty(jenkinsService)) {
-			Restful<Boolean> restful = jenkinsService.isJobExist(projectName);
+			Restful<Boolean> restful = jenkinsService.isJobExist(backendName);
 			if (restful.getData()) {
-				jenkinsService.delJob(projectName);
-				logger.info("Jenkins[" + projectName + "]删除成功!");
+				jenkinsService.delJob(backendName);
+				logger.info("Jenkins[" + backendName + "]删除成功!");
 			}
 		}
 		if (ObjectUtil.isNotEmpty(repositoryService)) {
-			Restful<Boolean> result = repositoryService.isReposExist(projectName);
+			Restful<Boolean> result = repositoryService.isReposExist(backendName);
 			if (result.getData()) {
-				repositoryService.delRepos(projectName);
-				logger.info("代码仓库[" + projectName + "]删除成功!");
+				repositoryService.delRepos(backendName);
+				logger.info("代码仓库[" + backendName + "]删除成功!");
 			}
 		}
 		try {

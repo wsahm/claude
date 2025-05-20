@@ -22,7 +22,9 @@ import com.sunsheen.mom.generate.strategy.impl.template.ApplicationYmlTemplateSt
 import com.sunsheen.mom.generate.strategy.impl.template.BootstrapJavaTemplateStrategy;
 import com.sunsheen.mom.generate.strategy.impl.template.PomXmlTemplateStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -87,33 +89,37 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         ProjectHistoryMetadata projectHistoryMetadata = BeanUtil.copyProperties(projectCreateDto, ProjectHistoryMetadata.class);
         String projectName = projectHistoryMetadata.getProjectName();
-        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        // 工程工作空间
+        String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        // 前端工程名
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, frontName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
         ProjectListVo projectListVo = projectHistoryMetadata.getProjectListVo();
         
-        this.oldProjectName = projectListVo.getProjectName();
+        this.oldProjectName = StringFactory.getProjectFrontName(projectListVo.getProjectName());
         
         String sourceType = projectListVo.getSourceType();
         if (ProjectListVo.SOURCE_TYPE_GOGS.equals(sourceType)) {
             // 从git上拉取
-            repositoryCodeService.clone(rootPath, projectListVo.getProjectName(), true);
+            repositoryCodeService.clone(projectWorkPath, oldProjectName, true);
             // 更改工程名称
-            Path path = Paths.get(rootPath, projectListVo.getProjectName());
-            FileUtil.rename(path, projectName, false);
+            Path path = Paths.get(projectWorkPath, oldProjectName);
+            FileUtil.rename(path, frontName, false);
         } else {
-            Path newPath = Paths.get(rootPath, projectName);
-            Path oldPath = Paths.get(rootPath, projectListVo.getProjectName());
+            Path newPath = Paths.get(projectWorkPath, frontName);
+            Path oldPath = Paths.get(projectWorkPath, oldProjectName);
             FileUtil.copyContent(oldPath, newPath);
         }
         //删除.git文件
-        File gitFile = Paths.get(rootPath, projectName, ProjectConstants.PROJECT_GIT_FOLDER).toFile();
+        File gitFile = Paths.get(projectWorkPath, projectName, ProjectConstants.PROJECT_GIT_FOLDER).toFile();
         FileUtil.del(gitFile);
         //重写~/.business/.project文件
-        ProjectUtil.writeDotProject(rootPath, projectHistoryMetadata);
+        ProjectUtil.writeDotProject(rootPath, projectHistoryMetadata, projectName);
         //重新编译.oml
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        OmlUtil.buildOml(applicationContext, projectWorkPath, frontName);
         //修改Bootstrap.java文件里的包名和付目录的名字
         updBootstrapJava(projectListVo.getProjectName(), projectName);
         //修改application.yml文件
@@ -121,9 +127,9 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //修改pom.xml文件
         updPomXml(projectListVo.getProjectName(), projectName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, projectCreateDto.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, projectCreateDto.getDescription());
         //初始化本地仓库,初始化提交
-        initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
+        initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
         //添加iam权限类型
