@@ -3,6 +3,8 @@ package com.sunsheen.mom.generate.utils;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 
+import cn.hutool.core.util.StrUtil;
+
 import java.io.File;
 
 /**
@@ -116,7 +118,22 @@ public class PathFactory {
     public static String getProjectBackendWork(String rootPath, String projectName) {
         return rootPath + File.separator + projectName + "-backend";
     }
-
+    
+    public static String getProjectBackendCodePath(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + "-backend" + File.separator + "src/main/java";
+    }
+    
+    public static String getProjectBackendPomFile(String rootPath, String projectName) {
+        return getProjectBackendWork(rootPath, projectName) + File.separator + "pom.xml";
+    }
+    
+    public static String getProjectBackendCodeFilePath(String rootPath, String projectName, String className) {
+    	String javaFileName = StrUtil.upperFirst(className) + ".java";
+		String packageName = "com.sunsheen." + projectName + ".component." + className;
+		String packagePath = packageName.replace(".", File.separator);
+		return getProjectBackendCodePath(rootPath, projectName) + File.separator + packagePath + File.separator + javaFileName;
+    }
+    
     /**
      * 获取项目后端配置文件路径
      * @param rootPath
