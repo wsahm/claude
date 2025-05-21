@@ -227,8 +227,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	private void updJavaFile(String projectName, String className, String content) {
 		String packageName = "com.sunsheen." + projectName + ".component." + className;
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
-		FileUtil.writeString(content,
-				PathFactory.getProjectBackendCodeFilePath(backendPath, projectName, className));
+		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(backendPath, projectName, className));
 
 	}
 
@@ -236,25 +235,21 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	public Restful delete(String projectName, String code) {
 		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code).toFile();
+		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
+				code + Constants.SUFFIX_SA_INFO).toFile();
 		ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		// 删文件
-		FileUtil.del(file);
+		FileUtil.del(file.getParent());
 		// 删除.oml文件内容
 		OmlUtil.delete(rootPath, projectName, code);
 		// 删除后端工程中对应文件
-		deleteCode(projectName, serviceAssembleMetadata);
-		pushBackendProject(projectName, "服务装配文件删除");
-		return Restful.builder().msg("服务装配文件[" + code + "]删除成功").build();
-	}
-
-	/**
-	 * @param projectName
-	 * @param serviceAssembleMetadata
-	 */
-	private void deleteCode(String projectName, ServiceAssembleMetadata serviceAssembleMetadata) {
 		String className = serviceAssembleMetadata.getSource().getClassName();
-		FileUtil.del(PathFactory.getProjectBackendCodeFilePath(backendPath, projectName, className));
+		if (StrUtil.isNotEmpty(className)) {
+			FileUtil.del(PathFactory.getProjectBackendCodeFilePath(backendPath, projectName, className));
+			pushBackendProject(projectName, "服务装配文件删除");
+		}
+
+		return Restful.builder().msg("服务装配文件[" + code + "]删除成功").build();
 	}
 
 	@Override
