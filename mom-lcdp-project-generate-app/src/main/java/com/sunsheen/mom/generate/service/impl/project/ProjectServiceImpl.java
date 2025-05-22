@@ -583,7 +583,7 @@ public class ProjectServiceImpl implements ProjectService {
             return;
         }
 		// oml文件中加一个工厂模型
-		OmlUtil.add(rootPath, projectName, ProjectConstants.FACTORY, "工厂模型", "");
+		OmlUtil.add(rootPath, projectName, ProjectConstants.FACTORY_OPERATIONS, "工厂业务运行", "");
 
         for (MrcSceneDto mrcSceneDto : list) {
 			FactoryCreateStrategy strategy = SpringContextUtil.getBean(mrcSceneDto.getType().getCreateStrategyBeanName(), FactoryCreateStrategy.class);

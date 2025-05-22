@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.RegionMetadata;
+import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -29,16 +30,6 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
-		/*File file = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
-		if (!file.exists()) {
-			return null;
-		}
-		String domainData = FileUtil.readUtf8String(file);
-
-		Map<String, DomainMetadata> domainMap = JSONUtil.toBean(domainData,
-				new TypeReference<Map<String, DomainMetadata>>() {
-				}, false);*/
-
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
 		result.setName(projectName);
@@ -47,27 +38,64 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> ref = oml.getReference();
 
+		for (ViewMenuEnums menuEnum : ViewMenuEnums.values()) {
+			Reference reference = ref.get(menuEnum.getKey());
+			// 不存在就创建一个
+			if (Objects.isNull(reference)) {
+				reference = new Reference();
+				reference.setName(menuEnum.getName());
+				reference.setCode(menuEnum.getKey());
+				reference.setBelong("");
+				OmlUtil.add(rootPath, projectName, menuEnum.getKey(), reference);
+				ref.put(menuEnum.getKey(), reference);
+			}
+			if (menuEnum.equals(ViewMenuEnums.ENTERPRISE)) {
+				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
+				treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
+				children.add(treeViewDto);
+			}
+			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
+				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName(),
+						buildChildrenFactoryNode(reference.getCode(), ref));
+				children.add(treeViewDto);
+			}
+			if (menuEnum.equals(ViewMenuEnums.MODEL)) {
+				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
+				treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
+				children.add(treeViewDto);
+			}
+		}
+
+		return result;
+	}
+
+	/**
+	 * 获取传入节点及其所有子节点
+	 *
+	 * @param code
+	 * @param ref
+	 * @return
+	 */
+	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		Set<TreeViewDto> children = new HashSet<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
-			if (key.equals(ProjectConstants.ENTERPRISE)) {
-				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
-				children.add(treeViewDto);
+			String belong = value.getBelong();
+			if (!code.equals(belong)) {
+				continue;
 			}
-			if (key.equals(ProjectConstants.FACTORY)) {
-				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName(),
-						buildFactoryNode(key, ref));
-				children.add(treeViewDto);
+			TreeViewDto treeViewDto = new TreeViewDto();
+			treeViewDto.setCode(key);
+			treeViewDto.setName(value.getName());
+			treeViewDto.setChildren(buildChildrenFactoryNode(key, ref));
+			// 对场景单元做特殊处理，后续根据活动分组
+			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				treeViewDto.setAttachments(Map.of("activity", value.getActivity()));
 			}
-			if (key.equals(ProjectConstants.MODEL)) {
-				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
-				children.add(treeViewDto);
-			}
-
+			children.add(treeViewDto);
 		}
-		return result;
+		return children;
 	}
 
 	/**

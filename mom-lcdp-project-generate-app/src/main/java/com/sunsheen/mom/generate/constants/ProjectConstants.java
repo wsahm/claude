@@ -241,6 +241,8 @@ public class ProjectConstants {
 	public static final String FACTORY = "factory";
 	
 	public static final String MODEL = "model";
+
+	public static final String FACTORY_OPERATIONS = "factoryOperations";
 	
 	/**
 	 * 场景 scene

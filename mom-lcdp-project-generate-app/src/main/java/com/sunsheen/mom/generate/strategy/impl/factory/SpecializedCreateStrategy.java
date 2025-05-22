@@ -50,7 +50,7 @@ public class SpecializedCreateStrategy implements FactoryCreateStrategy {
         meta.setUpdateTime(System.currentTimeMillis());
         meta.setVersion("1.0");
         SpecializedMetadata.Reference reference = new SpecializedMetadata.Reference();
-        reference.setBelong(ProjectConstants.FACTORY);
+        reference.setBelong(ProjectConstants.FACTORY_OPERATIONS);
         SpecializedMetadata.Source source = new SpecializedMetadata.Source();
         source.setSpecializedId(mrcSceneDto.getId());
         source.setSpecializedName(mrcSceneDto.getName());
