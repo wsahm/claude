@@ -7,11 +7,16 @@ import lombok.Data;
  * 工厂模型域文件格式定义
  */
 @Data
-public class RegionMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.Reference, RegionMetadata.Source> {
+public class RegionMetadata extends BaseMetadata<BaseMetadata.Meta, RegionMetadata.Reference, BaseMetadata.Source> {
     @Data
-    public static class Source extends BaseMetadata.Source {
-        private Long regionId;
-        private String regionName;
-        private Integer seq;
+    public static class Reference extends BaseMetadata.Reference {
+        /**
+         * 需求id
+         */
+        private Long reqId;
+        /**
+         * 需求名
+         */
+        private String reqName;
     }
 }

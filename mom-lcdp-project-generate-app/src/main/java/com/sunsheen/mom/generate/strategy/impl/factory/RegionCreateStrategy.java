@@ -49,14 +49,12 @@ public class RegionCreateStrategy implements FactoryCreateStrategy {
         meta.setVersion("1.0");
         RegionMetadata.Reference reference = new RegionMetadata.Reference();
         reference.setBelong(mrcSceneIdMap.get(mrcSceneDto.getPid()));
-        RegionMetadata.Source source = new RegionMetadata.Source();
-        source.setRegionId(mrcSceneDto.getId());
-        source.setRegionName(mrcSceneDto.getName());
-        source.setSeq(mrcSceneDto.getSeq());
+        reference.setReqId(mrcSceneDto.getId());
+        reference.setReqName(mrcSceneDto.getName());
         RegionMetadata metadata = new RegionMetadata();
         metadata.setMeta(meta);
         metadata.setReference(reference);
-        metadata.setSource(source);
+        metadata.setSource(new RegionMetadata.Source());
         // 保存信息文件
         String factoryWork = PathFactory.getProjectFactoryFilePath(rootPath, projectName, code, mrcSceneDto.getType());
         FileUtil.writeString(JSON.toJSONString(metadata), factoryWork, CharsetUtil.CHARSET_UTF_8);

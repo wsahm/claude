@@ -50,6 +50,14 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          */
         private ObjectDataMetadata objectData;
 
+        /**
+         * 需求id
+         */
+        private Long reqId;
+        /**
+         * 需求名
+         */
+        private String reqName;
     }
 
 

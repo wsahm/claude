@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
@@ -48,14 +49,12 @@ public class FactoryCreateStrategy implements com.sunsheen.mom.generate.strategy
         meta.setVersion("1.0");
         FactoryMetadata.Reference reference = new FactoryMetadata.Reference();
         reference.setBelong(mrcSceneIdMap.get(mrcSceneDto.getPid()));
-        FactoryMetadata.Source source = new FactoryMetadata.Source();
-        source.setFactoryId(mrcSceneDto.getId());
-        source.setFactoryName(mrcSceneDto.getName());
-        source.setSeq(mrcSceneDto.getSeq());
+        reference.setReqId(mrcSceneDto.getId());
+        reference.setReqName(mrcSceneDto.getName());
         FactoryMetadata metadata = new FactoryMetadata();
         metadata.setMeta(meta);
         metadata.setReference(reference);
-        metadata.setSource(source);
+        metadata.setSource(new BaseMetadata.Source());
         // 保存信息文件
         String factoryWork = PathFactory.getProjectFactoryFilePath(rootPath, projectName, code, mrcSceneDto.getType());
         FileUtil.writeString(JSON.toJSONString(metadata), factoryWork, CharsetUtil.CHARSET_UTF_8);
