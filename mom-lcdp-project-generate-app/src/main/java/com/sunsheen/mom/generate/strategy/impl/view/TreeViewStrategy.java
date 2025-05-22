@@ -2,12 +2,11 @@ package com.sunsheen.mom.generate.strategy.impl.view;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.RegionMetadata;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -30,7 +29,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+		/*File file = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
 		if (!file.exists()) {
 			return null;
 		}
@@ -38,7 +37,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 		Map<String, DomainMetadata> domainMap = JSONUtil.toBean(domainData,
 				new TypeReference<Map<String, DomainMetadata>>() {
-				}, false);
+				}, false);*/
 
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
@@ -58,10 +57,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (key.equals(ProjectConstants.FACTORY)) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName(),
-						buildFactoryNode(ProjectConstants.FACTORY, ref, domainMap));
-
+						buildFactoryNode(key, ref));
 				children.add(treeViewDto);
-
 			}
 			if (key.equals(ProjectConstants.MODEL)) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
@@ -76,8 +73,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	/**
 	 * 获取工厂业务运行下所有子节点
 	 */
-	private Set<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref,
-			Map<String, DomainMetadata> domainMap) {
+	private Set<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref) {
 		Set<TreeViewDto> res = new HashSet<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
@@ -89,10 +85,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			TreeViewDto treeViewDto = new TreeViewDto();
 			treeViewDto.setCode(key);
 			treeViewDto.setName(value.getName());
-			Set<TreeViewDto> children = key.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)
-					? buildSceneNode(key, ref, domainMap)
-					: key.startsWith(Constants.PROFESSIONAL_CODE_PREFIX_PRO) ? buildFactoryNode(key, ref, domainMap)
-							: new HashSet<>();
+			Set<TreeViewDto> children = key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)
+					? buildSceneNode(key, ref)
+					: key.startsWith(Constants.PROFESSIONAL_CODE_PREFIX_PRO)  || key.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)
+					? buildFactoryNode(key, ref) : new HashSet<>();
 			treeViewDto.setChildren(children);
 			res.add(treeViewDto);
 		}
@@ -125,33 +121,22 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param domainMap
 	 * @return
 	 */
-	private Set<TreeViewDto> buildSceneNode(String code, Map<String, OmlMetadata.Reference> ref,
-			Map<String, DomainMetadata> domainMap) {
+	private Set<TreeViewDto> buildSceneNode(String code, Map<String, OmlMetadata.Reference> ref) {
 		Set<TreeViewDto> res = new HashSet<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			OmlMetadata.Reference value = entry.getValue();
 			String belong = value.getBelong();
 			if (code.equals(belong) && key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-				Map<String, TreeViewDto> domainTreeViewMap = TransformUtil.transformToMap(domainMap);
 				Map<String, TreeViewDto> activityMap = ActivityEnums.findAllEnums().stream()
 						.map(TransformUtil::transform).collect(Collectors.toMap(TreeViewDto::getCode, v -> v));
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
 				treeViewDto.setChildren(buildUnitChildrenNode(key, ref, activityMap));
-				TreeViewDto subDoaminTreeViewDto = getDomainTreeViewDto(treeViewDto, value.getDomain(),
-						domainTreeViewMap);
-				DomainMetadata subDomainMetadata = domainMap.get(value.getDomain());
-				String subDomainBelong = subDomainMetadata.getReference().getBelong();
-				TreeViewDto domainTreeViewDto = getDomainTreeViewDto(subDoaminTreeViewDto, subDomainBelong,
-						domainTreeViewMap);
-				res.add(domainTreeViewDto);
+				res.add(treeViewDto);
 			}
 		}
-		res.addAll(TransformUtil.transform(domainMap));
-		res.forEach(item -> item.setChildren(item.getChildren().stream().map(child -> child.getChildren())
-				.flatMap(Set::stream).collect(Collectors.toSet())));
 		return res;
 
 	}
@@ -179,7 +164,6 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				treeViewDto.setChildren(buildChildrenNode(key, ref));
 				itemChildren.add(treeViewDto);
 				activityViewDto.setChildren(itemChildren);
-
 			}
 		}
 		return activityMap.values().stream().collect(Collectors.toSet());

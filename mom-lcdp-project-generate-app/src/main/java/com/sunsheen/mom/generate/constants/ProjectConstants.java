@@ -477,6 +477,29 @@ public class ProjectConstants {
 	public static final String PROJECT_MANAGER_QUEUE = "project-manager";
 	
 	public static final String MEMORY_LOCK = "memory-lock";
-	
 
+	/**
+	 * 工厂模型专业存放目录
+	 */
+	public static final String FACTORY_SPECIALIZED_DIR = "pro";
+	/**
+	 * 工厂模型工厂存放目录
+	 */
+	public static final String FACTORY_DIR = "factory";
+	/**
+	 * 工厂模型域存放目录
+	 */
+	public static final String FACTORY_REGION_DIR = "region";
+	/**
+	 * 工厂模型计划存放目录
+	 */
+	public static final String FACTORY_SCENE_DIR = "scene";
+	/**
+	 * 创建工厂模型专业物质编码bean的名称
+	 */
+	public static final String FACTORY_SPECIALIZED_CODE_BEAN_NAME = "specialized-code";
+	/**
+	 * 创建工厂模型工厂物质编码bean的名称
+	 */
+	public static final String FACTORY_VIEW_CODE_BEAN_NAME = "factory-code";
 }

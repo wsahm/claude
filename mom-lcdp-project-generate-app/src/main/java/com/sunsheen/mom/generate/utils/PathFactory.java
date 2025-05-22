@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
 
 import java.io.File;
 
@@ -142,5 +143,27 @@ public class PathFactory {
      */
     public static String getProjectBackendConfigPath(String rootPath, String projectName) {
         return rootPath + File.separator + projectName + "-backend" + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "application.yml";
+    }
+
+    /**
+     * 获取项目工厂工作目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectFactoryWork(String rootPath, String projectName) {
+        return getProjectWork(rootPath, projectName) + File.separator + ProjectConstants.BASE_PARENT_FOLDER + ProjectConstants.BIZ + File.separator + ProjectConstants.FACTORY;
+    }
+
+    /**
+     * 获取工厂模型中对于类型文件的存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @param type
+     * @return
+     */
+    public static String getProjectFactoryFilePath(String rootPath, String projectName, String code, MrcSceneTypeEnums type) {
+        return getProjectFactoryWork(rootPath, projectName) + File.separator + type.getDirName() + File.separator + code + File.separator + code + type.getFileSuffix();
     }
 }
