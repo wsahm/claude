@@ -94,9 +94,11 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			// 对场景单元做特殊处理，后续根据活动分组
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-				TreeViewDto view = unitViewStrategy.view(rootPath, projectName, key);
-				view.setAttachments(Map.of("activity", value.getActivity()));
-				children.add(view);
+				Set<TreeViewDto> viewDtos = unitViewStrategy.view(rootPath, projectName, key).getChildren();
+				for (TreeViewDto view : viewDtos) {
+					view.setAttachments(Map.of("activity", Objects.isNull(value.getActivity())? "" : value.getActivity()));
+				}
+				children.addAll(viewDtos);
 				continue;
 			}
 			TreeViewDto treeViewDto = new TreeViewDto();
