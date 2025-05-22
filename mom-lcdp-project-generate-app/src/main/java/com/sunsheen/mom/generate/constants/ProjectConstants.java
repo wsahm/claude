@@ -242,6 +242,8 @@ public class ProjectConstants {
 	
 	public static final String MODEL = "model";
 
+	public static final String UNIT = "unit";
+	
 	public static final String FACTORY_OPERATIONS = "factoryOperations";
 	
 	/**
