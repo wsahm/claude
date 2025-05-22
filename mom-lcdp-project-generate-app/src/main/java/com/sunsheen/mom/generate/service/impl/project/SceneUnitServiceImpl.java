@@ -152,9 +152,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 		// 删除.oml文件内容，code的子孙
 		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
-		// 删除数据模型文件
+		// 删除数据模型引用
 		Set<String> dataModelCodes = ref.getModel();
-		dataModelService.delete(projectName, dataModelCodes);
+		dataModelService.deleteRef(projectName, dataModelCodes, code);
 		// TODO 删除工作流
 		// 删除IAM中权限
 //        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);

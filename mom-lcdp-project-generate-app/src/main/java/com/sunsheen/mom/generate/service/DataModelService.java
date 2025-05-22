@@ -68,5 +68,7 @@ public interface DataModelService {
 	 * @param unitCode
 	 * @return
 	 */
-	Restful<?> delete(String projectName, String code, String unitCode);
+	Restful<?> deleteRef(String projectName, String code, String unitCode);
+	
+	Restful<?> deleteRef(String projectName, Collection<String> codes, String unitCode);
 }

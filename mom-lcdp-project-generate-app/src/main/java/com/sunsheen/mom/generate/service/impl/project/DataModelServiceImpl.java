@@ -397,7 +397,7 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
-	public Restful<?> delete(String projectName, String code, String unitCode) {
+	public Restful<?> deleteRef(String projectName, String code, String unitCode) {
 		// 移除oml中unit的引用
 		OmlUtil.removeReferenceValueByModel(rootPath, projectName, CollUtil.toList(unitCode), code);
 		// 删除dm中对unit引用
@@ -410,11 +410,24 @@ public class DataModelServiceImpl implements DataModelService {
 		FileUtil.writeString(metadata, file);
 		return Restful.builder().msg("数据模型[" + code + "]引用删除成功").build();
 	}
+	
+	 
+
+	@Override
+	public Restful<?> deleteRef(String projectName, Collection<String> codes, String unitCode) {
+		if (CollUtil.isEmpty(codes)) {
+			return Restful.builder().msg("数据模型列表为空").build();
+		}
+		for (String code: codes) {
+			deleteRef(projectName, code, unitCode);
+		}
+		return Restful.builder().msg("数据模型引用删除成功").build();
+	}
 
 	@Override
 	public Restful<?> delete(String projectName, Collection<String> codes) {
 		if (CollUtil.isEmpty(codes)) {
-			return Restful.builder().msg("数据模型列表为空").code(Restful.CODE_ERROR).build();
+			return Restful.builder().msg("数据模型列表为空").build();
 		}
 		for (String code : codes) {
 			DataModelMetadata metadata = delDataModel(projectName, code);
