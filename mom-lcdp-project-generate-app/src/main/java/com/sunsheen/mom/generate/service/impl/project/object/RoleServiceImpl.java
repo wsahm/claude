@@ -66,7 +66,7 @@ public class RoleServiceImpl implements RoleService {
         codes.addAll(roles);
         List<RoleDto.RoleContent> roleContents = new ArrayList<>();
         for (String code : codes) {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, code + Constants.SUFFIX_ROLE_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, code + Constants.SUFFIX_ROLE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             RoleMetadata roleMetadata = JSON.parseObject(text1, RoleMetadata.class);
             BaseMetadata.Meta meta = roleMetadata.getMeta();
@@ -84,7 +84,7 @@ public class RoleServiceImpl implements RoleService {
         String code = roleContent.getCode();
         String parentCode = roleSaveDto.getParentCode();
         String fileName = code + Constants.SUFFIX_ROLE_INFO;
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, fileName).toFile();
         if (file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("角色对象已存在[根据物质编码检测],无法新增").build();
         }
@@ -111,7 +111,7 @@ public class RoleServiceImpl implements RoleService {
         String projectName = roleSaveDto.getProjectName();
         String oldCode = roleSaveDto.getCode();
         String fileName = oldCode + Constants.SUFFIX_ROLE_INFO;
-        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
+        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("角色对象不存在[根据物质编码检测],无法修改").build();
         }
@@ -134,7 +134,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public Restful delete(String projectName, String code, List<String> reference) {
         File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
-                Constants.OBJECT_DIR, code + Constants.SUFFIX_ROLE_INFO).toFile();
+                Constants.MODEL_DIR, code + Constants.SUFFIX_ROLE_INFO).toFile();
         if (file.exists()) {
             //删除文件
             FileUtil.del(file);

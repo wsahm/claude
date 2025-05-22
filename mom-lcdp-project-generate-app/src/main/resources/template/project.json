@@ -75,12 +75,6 @@
 									"files": []
 								},
 								{
-									"code": "object",
-									"name": "对象",
-									"directories": [],
-									"files": []
-								},
-								{
 									"code": "system",
 									"name": "系统配置",
 									"directories": [],

@@ -342,7 +342,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
 			flowDataMetadata.getService().forEach(service -> {
 				String code = service.getCode();
-				Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR,
+				Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR,
 						code + Constants.SUFFIX_SERVICE_INFO);
 				ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);
 				String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;
