@@ -1,3 +1,4 @@
+
 package com.sunsheen.mom.common.pojo.metadata;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -31,14 +32,19 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnit
          * 来源
          */
         private String original;
+        
+        /**
+         * 时序图地址，TODO 结构化
+         */
+        private String url;
 
         /**
-         * 工作流原始数据
+         * 关联结构图数据
          */
         private Flow flow;
 
         /**
-         * 工作流数据
+         * 结构图中节点标识与其对应的数据信息
          */
         private Map<String, ObjectDataMetadata> flowData;
 

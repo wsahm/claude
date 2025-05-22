@@ -210,9 +210,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful get(String projectName, String code) {
-		String belong = OmlUtil.findBelong(rootPath, projectName, code);
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code,
-				code + Constants.SUFFIX_UNIT_INFO).toFile();
+//		String belong = OmlUtil.findBelong(rootPath, projectName, code);
+//		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code,
+//				code + Constants.SUFFIX_UNIT_INFO).toFile();
+		File file = Paths
+				.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, code, code + Constants.SUFFIX_UNIT_INFO)
+				.toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();
 		}
@@ -221,16 +224,17 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 				SceneUnitDto.SceneUnitContent.class);
 		SceneUnitMetadata.Source source = unitMetadata.getSource();
 		unitDto.setFlow(TransformUtil.transformFlowMetadataToDto(source.getFlow()));
+		
 		unitDto.setMainBizObject(source.getMainBizObject());
 		unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
 		unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(rootPath, projectName, source.getFlowData()));
-
-		Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong,
-				belong + Constants.SUFFIX_SCEN_INFO);
-		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
-		ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code))
-				.orElse(new ObjectDataMetadata());
-		unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
+		
+//		Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong,
+//				belong + Constants.SUFFIX_SCEN_INFO);
+//		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
+//		ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code))
+//				.orElse(new ObjectDataMetadata());
+//		unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
 		return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
 	}
 

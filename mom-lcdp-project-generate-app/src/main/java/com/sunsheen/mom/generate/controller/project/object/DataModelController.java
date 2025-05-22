@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "数据模型")
 @RestController
 @RequestMapping("object/data-model")
-@CheckHealth
+//@CheckHealth
 public class DataModelController {
 
 	private final DataModelService dataModelService;
