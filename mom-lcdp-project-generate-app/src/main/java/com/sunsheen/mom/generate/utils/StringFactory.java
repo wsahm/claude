@@ -39,7 +39,7 @@ public class StringFactory {
      * @return
      */
     public static String getProjectDevopsName(String projectName) {
-        return projectName;
+        return getProjectFrontName(projectName);
     }
 
     /**

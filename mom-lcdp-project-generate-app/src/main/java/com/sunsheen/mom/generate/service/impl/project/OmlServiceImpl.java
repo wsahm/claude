@@ -7,6 +7,8 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.OmlService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -28,14 +30,14 @@ public class OmlServiceImpl implements OmlService {
 
     @Override
     public Restful belong(String projectName, String code) {
-        String belong = OmlUtil.findBelong(rootPath, projectName, code);
+        String belong = OmlUtil.findBelong(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName), code);
         return Restful.builder().msg("获取父级物质编码成功").data(belong).build();
     }
 
     @Override
     public Restful pageAll(String projectName) {
         Map<ViewDto, List<ViewDto>> result = new HashMap<>();
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
         Map<String, OmlMetadata.Reference> reference = omlMetadata.getReference();
         for (String key : reference.keySet()) {
             if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {

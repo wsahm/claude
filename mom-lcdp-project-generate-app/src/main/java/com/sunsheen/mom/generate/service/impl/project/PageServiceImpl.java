@@ -5,13 +5,8 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
-import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
-import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
-import com.sunsheen.mom.generate.pojo.dto.PageMenuConfig;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.vo.PageVo;
 import com.sunsheen.mom.generate.service.DevopsService;
@@ -53,7 +48,6 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
-import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class PageServiceImpl implements PageService {
@@ -94,9 +88,11 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful<PageMetadata.Source> get(String projectName, String code) {
-		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.<PageMetadata.Source>builder().msg("[" + code + "]此页面不存在").code(Restful.CODE_ERROR)
@@ -132,7 +128,7 @@ public class PageServiceImpl implements PageService {
 	@Override
 	public Restful list(String projectName) {
 		// 获取项目的oml文件内容
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 		if (Objects.isNull(omlMetadata)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
@@ -153,7 +149,8 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos) {
-		String workPath = PathFactory.getWebProjectWorkPath(rootPath, projectName);
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 判断该文件是否存在
 		if (!FileUtil.exist(workPath)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
@@ -164,13 +161,13 @@ public class PageServiceImpl implements PageService {
 		}
 
 		// 先pull代码
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectWork(rootPath, projectName), projectName);
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectWorkPath(rootPath, projectName), projectName);
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
 
 		List<String> pageMenuList = new ArrayList<>();
-		FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
+		FileUtil.del(Paths.get(workPath, frontName, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
 		// 遍历提交的所有文件
 		for (ProjectPublishDto dto : publishDtos) {
 			// 将文件内容写入到前端传递的目录中
@@ -184,7 +181,7 @@ public class PageServiceImpl implements PageService {
 		}
 
 		// 提交该项目
-		Restful<Commit> restful = repositoryCodeService.push(rootPath + File.separator + projectName, projectName, "前端发布");
+		Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectWorkPath(rootPath, projectName), frontName, "前端发布");
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}
@@ -193,7 +190,8 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful web(String projectName) {
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName));
 		if (Objects.isNull(omlMetadata)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
@@ -216,7 +214,8 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful search(String projectName, String keyword) {
-		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName)).getReference();
 		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
 			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				return false;
@@ -228,7 +227,8 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful findByParentCode(String projectName, String parentCode) {
-		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName)).getReference();
 		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
 			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				return false;
@@ -241,7 +241,7 @@ public class PageServiceImpl implements PageService {
 	@Override
 	public Restful getSystem(String projectName, String code) {
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(
-				Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
+				Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName), ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, code), PageMetadata.class);
 		return Restful.builder().data(pageMetadata).msg("页面[" + code + "]获取成功").build();
 	}
 
@@ -256,7 +256,11 @@ public class PageServiceImpl implements PageService {
 //		String sceneCode = ref.getBelong();
 //		File file = ProjectUtil.createFile(rootPath, projectName, sceneCode, sceneUnitCode,
 //				code + Constants.SUFFIX_PAGE_INFO);
-		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
+
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile());
 		// 将场景信息文件写入到.page.info文件内
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
@@ -273,7 +277,7 @@ public class PageServiceImpl implements PageService {
 		pageMetadata.getSource().setOriginal(OriginalEnums.create.name());
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 写入.oml文件
-		OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
+		OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode());
 		// 通知其他的应用
 //		notificationService(projectName, sceneCode, code, name);
 		return Restful.builder().msg("页面新建[" + name + "]成功").build();
@@ -290,10 +294,14 @@ public class PageServiceImpl implements PageService {
 	public Restful save(PageDto pageSaveDto) {
 		String projectName = pageSaveDto.getProjectName();
 		String code = pageSaveDto.getCode();
+
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
 		PageMetadata.Source pageContentDto = pageSaveDto.getPageDto();
-		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_PAGE_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
@@ -306,7 +314,7 @@ public class PageServiceImpl implements PageService {
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 更新oml文件中该页面的时间戳
-		OmlUtil.updateTimestamp(rootPath, projectName, code, now);
+		OmlUtil.updateTimestamp(frontWork, frontName, code, now);
 //        // 存储页面构件信息
 //        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
 //        List<PageCompMetadata> pageCompMetadata = pm.getComponent();
@@ -377,16 +385,19 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful delete(String projectName, String code) {
-		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code).toFile();
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code).toFile();
 		// 删文件
 		FileUtil.del(file);
 		// 删除与该页面绑定的逻辑流
 		//pageFlowService.deleteByParentCode(projectName, code);
 		// 删除.oml文件内容
-		OmlUtil.delete(rootPath, projectName, code);
+		OmlUtil.delete(frontWork, frontName, code);
 		// 删除iam权限
 //		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
 
@@ -396,13 +407,16 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful rename(String projectName, String code, String name) {
-		OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
 				code + Constants.SUFFIX_PAGE_INFO);
 		// 更改名字
-		ProjectUtil.rename(rootPath, projectName, code, path, name);
+		ProjectUtil.rename(frontWork, frontName, code, path, name);
 		// 修改父级:场景单元内的flow数据
 //		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
 		return Restful.builder().msg("页面重命名成功[" + code + "]").build();

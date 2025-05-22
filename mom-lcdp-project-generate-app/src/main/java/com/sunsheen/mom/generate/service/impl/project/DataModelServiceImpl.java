@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -43,10 +44,6 @@ import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.DataModelUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
@@ -89,7 +86,10 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> find(String projectName, String unitCode) {
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
 		if (StrUtil.isNotEmpty(unitCode)) {
 			OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, unitCode);
 			List<ViewDto> data = Optional.ofNullable(reference.getModel()).orElse(new HashSet<>()).stream()
@@ -110,7 +110,8 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> findDataObject(String projectName, String unitCode) {
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName));
 		if (StrUtil.isNotEmpty(unitCode)) {
 			OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, unitCode);
 			if (reference == null) {
@@ -134,7 +135,8 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> get(String projectName, String code) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
+						StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此数据模型不存在").data(code).build();
@@ -147,8 +149,10 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> upload(String projectName, MultipartFile file, String unitCode) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 获取项目信息
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
 		if (Objects.isNull(omlMetadata)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
@@ -161,13 +165,13 @@ public class DataModelServiceImpl implements DataModelService {
 
 		String code = materialCodeStrategy.getCode();
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful<?> restful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(backendPath, projectName),
-				projectName + "-backend");
+		Restful<?> restful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName),
+				StringFactory.getProjectBackendName(projectName));
 		if (Restful.CODE_OK != restful.getCode()) {
 			return restful;
 		}
 
-		String valid = DataModelUtil.isValid(rootPath, projectName, code, content);
+		String valid = DataModelUtil.isValid(frontWork, frontName, code, content);
 		if (!valid.isEmpty()) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此数据模型数据无效，" + valid).data(code)
 					.build();
@@ -184,7 +188,7 @@ public class DataModelServiceImpl implements DataModelService {
 		// 向.oml中写入该文件
 		add(Collections.singletonList(dataModelMetadata), projectName);
 		code = dataModelMetadata.getMeta().getCode();
-		OmlUtil.addReferenceValueByModel(rootPath, projectName, unitCode, code);
+		OmlUtil.addReferenceValueByModel(frontWork, frontName, unitCode, code);
 
 		return Restful.ok("上传数据模型成功", code);
 	}
@@ -205,7 +209,10 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> search(String projectName, String keyword) {
-		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		Map<String, Reference> referenceMap = OmlUtil.readOml(frontWork, frontName).getReference();
 		List<Reference> list = referenceMap.values().stream().filter(item -> {
 			if (!item.getCode().startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
 				return false;
@@ -221,8 +228,11 @@ public class DataModelServiceImpl implements DataModelService {
 		String code = dataModelDto.getCode();
 		String name = dataModelDto.getName();
 		String parentCode = Constants.MODEL_CODE;
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
 		File file = FileUtil.touch(
-				Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+				Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 						.toFile());
 		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
 
@@ -234,9 +244,9 @@ public class DataModelServiceImpl implements DataModelService {
 		ref.setOriginal(OriginalEnums.create.name());
 		ref.setDataModelMeta(new Reference.DataModelMeta("src.main.resources",
 				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
-		OmlUtil.add(rootPath, projectName, code, ref);
+		OmlUtil.add(frontWork, frontName, code, ref);
 		String unitCode = dataModelDto.getUnit();
-		OmlUtil.addReferenceValueByModel(rootPath, projectName, unitCode, code);
+		OmlUtil.addReferenceValueByModel(frontWork, frontName, unitCode, code);
 
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
 	}
@@ -258,7 +268,10 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata.Reference reference = new DataModelMetadata.Reference();
 		reference.setBelong(parentCode);
 		String unitCode = dataModelDto.getUnit();
-		if (StrUtil.isNotEmpty(unitCode) && OmlUtil.exist(rootPath, dataModelDto.getProjectName(), unitCode)) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, dataModelDto.getProjectName());
+		String frontName = StringFactory.getProjectFrontName(dataModelDto.getProjectName());
+
+		if (StrUtil.isNotEmpty(unitCode) && OmlUtil.exist(frontWork, frontName, unitCode)) {
 			reference.setUnit(CollUtil.toList(unitCode));
 		}
 
@@ -305,16 +318,20 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		String xml = DataModelUtil.changeNamespace(dataModelDto.getSource().getContent(), newCode);
 		dataModelMetadata.getSource().setContent(xml);
+
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
 		String path = Paths
-				.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, newCode + Constants.SUFFIX_DM_INFO)
+				.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, newCode + Constants.SUFFIX_DM_INFO)
 				.toString();
 		FileUtil.writeString(dataModelMetadata, path);
 		OmlMetadata.Reference reference = compileStrategy.compile(path);
 
 		if (reference != null) {
-			OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+			OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
 			omlMetadata.getReference().put(reference.getCode(), reference);
-			OmlUtil.writeOml(omlMetadata, rootPath, projectName);
+			OmlUtil.writeOml(omlMetadata, frontWork, frontName);
 		}
 		return dataModelMetadata;
 	}
@@ -324,7 +341,10 @@ public class DataModelServiceImpl implements DataModelService {
 	 */
 	private DataModelMetadata coverDataModel(DataModelMetadata dataModelMetadata, DataModelDto dataModelDto,
 			String projectName, String code) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		// 组装新数据
 		String newName = dataModelDto.getName();
@@ -335,9 +355,9 @@ public class DataModelServiceImpl implements DataModelService {
 		dataModelMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		FileUtil.writeString(dataModelMetadata, file);
-		OmlUtil.rename(rootPath, projectName, code, oldName, newName);
+		OmlUtil.rename(frontWork, frontName, code, oldName, newName);
 		String xml = dataModelDto.getSource().getContent();
-		OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, code, DataModelUtil.findAllDistinctDataId(xml),
+		OmlUtil.updReferenceByDataIdsAndNamespace(frontWork, frontName, code, DataModelUtil.findAllDistinctDataId(xml),
 				DataModelUtil.findNamespace(xml));
 		return dataModelMetadata;
 	}
@@ -348,14 +368,17 @@ public class DataModelServiceImpl implements DataModelService {
 	private DataModelMetadata checkValue(DataModelDto dataModelDto) {
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
 			throw new CheckException("[" + code + "]此数据模型不存在");
 		}
 		DataModelMetadata dataModelMetadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		String xml = dataModelDto.getSource().getContent();
-		String valid = DataModelUtil.isValid(rootPath, projectName, code, xml);
+		String valid = DataModelUtil.isValid(frontWork, frontName, code, xml);
 		if (!valid.isEmpty()) {
 			throw new CheckException("[" + code + "]此数据模型数据无效，" + valid);
 		}
@@ -376,10 +399,13 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> delete(String projectName, String code) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		if (!file.exists()) {
-			OmlUtil.delete(rootPath, projectName, code);
+			OmlUtil.delete(frontWork, frontName, code);
 			return Restful.builder().msg("数据模型[" + code + "]不存在").code(Restful.CODE_ERROR).build();
 		}
 		DataModelMetadata metadata = delDataModel(projectName, code);
@@ -391,10 +417,12 @@ public class DataModelServiceImpl implements DataModelService {
 
 	@Override
 	public Restful<?> delete(String projectName, String code, String unitCode) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 移除oml中unit的引用
-		OmlUtil.removeReferenceValueByModel(rootPath, projectName, CollUtil.toList(unitCode), code);
+		OmlUtil.removeReferenceValueByModel(frontWork, frontName, CollUtil.toList(unitCode), code);
 		// 删除dm中对unit引用
-		File file = Paths.get(rootPath, projectName, ProjectConstants.MODEL, code, code + Constants.SUFFIX_DM_INFO)
+		File file = Paths.get(frontWork, frontName, ProjectConstants.MODEL, code, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		List<String> units = metadata.getReference().getUnit();
@@ -420,8 +448,10 @@ public class DataModelServiceImpl implements DataModelService {
 	@Override
 	public Restful<?> init(String projectName) {
 		// 从后端工程获取dm初始化到项目工程
-		String actualProjectName = projectName + "-backend";
-		String projectPath = Paths.get(backendPath, actualProjectName).toString();
+		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
+
+		String projectPath = Paths.get(backendWork, backendName).toString();
 		Path path = Paths.get(projectPath, "src", "main", "resources").toAbsolutePath();
 		try {
 			List<Path> paths = findDmFiles(path);
@@ -442,15 +472,18 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	private DataModelMetadata delDataModel(String projectName, String code) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		List<String> unitCodes = metadata.getReference().getUnit();
-		OmlUtil.removeReferenceValueByModel(rootPath, projectName, unitCodes, code);
+		OmlUtil.removeReferenceValueByModel(frontWork, frontName, unitCodes, code);
 		FileUtil.del(file);
 		// 删除与该DM文件绑定的json
 		dataModelJsonService.deleteByParentCode(projectName, code);
-		OmlUtil.delete(rootPath, projectName, code);
+		OmlUtil.delete(frontWork, frontName, code);
 		return metadata;
 	}
 
@@ -466,25 +499,25 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	private void updBackendProject(String projectName, DataModelMetadata dataModelMetadata) {
-		String actualProjectName = projectName + "-backend";
-		File file = findDataModelFile(actualProjectName, dataModelMetadata);
+		File file = findDataModelFile(projectName, dataModelMetadata);
 		FileUtil.writeString(dataModelMetadata.getSource().getContent(), file);
 	}
 
 	private void delBackendProjectDm(String projectName, DataModelMetadata dataModelMetadata) {
-		String actualProjectName = projectName + "-backend";
-		File file = findDataModelFile(actualProjectName, dataModelMetadata);
+		File file = findDataModelFile(projectName, dataModelMetadata);
 		FileUtil.del(file);
 	}
 
 	private void pushBackendProject(String projectName, String msg) {
-		String actualProjectName = projectName + "-backend";
-		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendPath, actualProjectName).toString(),
-				actualProjectName);
+		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
+
+		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+				backendName);
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			throw new BusinessException(pullRestful.getMsg());
 		}
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "",
+		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "",
 				msg);
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
@@ -503,14 +536,19 @@ public class DataModelServiceImpl implements DataModelService {
 			fileName = dataModelMetadata.getMeta().getCode() + ".dm";
 		}
 
-		return Paths.get(backendPath, actualProjectName, path, fileName).toFile();
+		String backendWork = PathFactory.getProjectBackendWork(rootPath, actualProjectName);
+		String backendName = StringFactory.getProjectBackendName(actualProjectName);
+		return Paths.get(backendWork, backendName, path, fileName).toFile();
 	}
 
 	private void add(List<DataModelMetadata> dataModelMetadatas, String projectName) {
-		String basePath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL).toString();
-		List<OmlMetadata.Reference> references = OmlUtil.findChildren(rootPath, projectName, Constants.MODEL_CODE)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		String basePath = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL).toString();
+		List<OmlMetadata.Reference> references = OmlUtil.findChildren(frontWork, frontName, Constants.MODEL_CODE)
 				.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM))
-				.map(item -> OmlUtil.get(rootPath, projectName, item)).toList();
+				.map(item -> OmlUtil.get(frontWork, frontName, item)).toList();
 		dataModelMetadatas.forEach(metadata -> {
 			DataModelMetadata.Meta meta = metadata.getMeta();
 			String path = meta.getPath();
@@ -529,8 +567,8 @@ public class DataModelServiceImpl implements DataModelService {
 					// 覆盖新编码
 					metadata.getMeta().setCode(existCode);
 					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
-					OmlUtil.rename(rootPath, projectName, existCode, metadata.getMeta().getName());
-					OmlUtil.updReferenceByDataIdsAndNamespace(rootPath, projectName, existCode,
+					OmlUtil.rename(frontWork, frontName, existCode, metadata.getMeta().getName());
+					OmlUtil.updReferenceByDataIdsAndNamespace(frontWork, frontName, existCode,
 							DataModelUtil.findAllDistinctDataId(xml), namespace);
 					isExist = true;
 					break;
@@ -550,7 +588,7 @@ public class DataModelServiceImpl implements DataModelService {
 				dataModelMeta.setFileName(fileName);
 				dataModelMeta.setNamespace(namespace);
 				dataModelMeta.setDataIds(dataObjects);
-				OmlUtil.add(rootPath, projectName, code, reference);
+				OmlUtil.add(frontWork, frontName, code, reference);
 			}
 		});
 	}

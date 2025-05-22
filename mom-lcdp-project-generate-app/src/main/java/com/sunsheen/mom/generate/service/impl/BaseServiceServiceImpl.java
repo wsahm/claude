@@ -9,7 +9,9 @@ import com.sunsheen.mom.generate.api.BaseServiceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.BaseServiceService;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -34,7 +36,10 @@ public class BaseServiceServiceImpl implements BaseServiceService {
 
     @Override
     public Restful dataIds(String projectName, String prefix) {
-        BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(frontWork, frontName);
         String serviceUrl = baseProjectMetadata.getServiceUrl();
         if (!serviceUrl.endsWith("/")) {
             serviceUrl = serviceUrl.concat("/");

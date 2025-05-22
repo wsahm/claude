@@ -17,6 +17,8 @@ import com.sunsheen.mom.generate.pojo.vo.DomainVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -44,7 +46,10 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public Restful get(String projectName) {
-        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File domain = Paths.get(frontWork, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         String text = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
         Map<String, Object> map = JSON.parseObject(text, Map.class);
 
@@ -73,16 +78,21 @@ public class DomainServiceImpl implements DomainService {
 
 
     public Restful<String> findBelongDomain(String projectName, String code) {
-        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File domain = Paths.get(frontWork, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         String domainText = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
         Map<String, Object> domainMap = JSON.parseObject(domainText, Map.class);
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         Map<String, OmlMetadata.Reference> reference = omlMetadata.getReference();
         return Restful.<String>builder().data(findBelongDomain(domainMap, reference, code)).build();
     }
 
     public Restful<String> findBelongSubDomain(String projectName, String code) {
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         return Restful.<String>builder().data(findBelongSubDomain(omlMetadata, code)).build();
     }
 

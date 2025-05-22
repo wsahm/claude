@@ -95,8 +95,6 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
-        // 将创建工程信息写入 ~/.business/.project文件下
-        ProjectUtil.writeDotProject(rootPath, baseProjectMetadata, projectName);
         baseProjectMetadata.setProjectName(backendName);
         // 创建工程结构
         createDirectoriesAndFiles(applicationContext, projectWorkPath, baseProjectMetadata);

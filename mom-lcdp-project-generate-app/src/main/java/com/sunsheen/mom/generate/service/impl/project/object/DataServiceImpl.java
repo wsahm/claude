@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -41,18 +43,21 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful getAll(String projectName, String parentCode) {
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
         List<String> codes = new ArrayList<>();
         List<String> roles = new ArrayList<>();
         if (parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-            String sceneCode = OmlUtil.findBelong(rootPath, projectName, parentCode);
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
+            String sceneCode = OmlUtil.findBelong(frontWork, frontName, parentCode);
+            File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
                 return stringFlowDataMap.getOrDefault(parentCode, new ObjectDataMetadata()).getData();
             }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-            File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getObjectData).map(stringFlowDataMap -> {
@@ -63,7 +68,7 @@ public class DataServiceImpl implements DataService {
 
         List<DataDto.DataContent> dataDtos = new ArrayList<>();
         for (String code : codes) {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, code + Constants.SUFFIX_DATA_INFO).toFile();
+            File file1 = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, code + Constants.SUFFIX_DATA_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
             DataMetadata dataMetadata = JSON.parseObject(text1, DataMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
@@ -79,11 +84,14 @@ public class DataServiceImpl implements DataService {
     @Override
     public Restful create(DataDto dataSaveDto) {
         String projectName = dataSaveDto.getProjectName();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
         DataDto.DataContent dataDto = dataSaveDto.getData();
         String code = dataDto.getCode();
         String parentCode = dataSaveDto.getParentCode();
         String fileName = code + Constants.SUFFIX_DATA_INFO;
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
+        File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
         if (file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("数据对象已存在[根据物质编码检测],无法新增").build();
         }
@@ -104,7 +112,7 @@ public class DataServiceImpl implements DataService {
         dataMetadata.setSource(source);
         FileUtil.writeString(JSON.toJSONString(dataMetadata), file, CharsetUtil.CHARSET_UTF_8);
         //更新场景对于数据对象的引用关系
-        ObjectDataUtil.addSceneObject(rootPath, projectName, CollUtil.newArrayList(code), null, parentCode, null);
+        ObjectDataUtil.addSceneObject(frontWork, frontName, CollUtil.newArrayList(code), null, parentCode, null);
         return Restful.builder().msg("新建数据对象成功").build();
     }
 
@@ -113,7 +121,10 @@ public class DataServiceImpl implements DataService {
         String projectName = dataSaveDto.getProjectName();
         String oldCode = dataSaveDto.getCode();
         String fileName = oldCode + Constants.SUFFIX_DATA_INFO;
-        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File oldFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("数据对象不存在[根据物质编码检测],无法修改").build();
         }
@@ -129,14 +140,19 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful findReference(String projectName, String code) {
-        Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER);
         List<ObjectReferenceVo> objectReferenceVos = ObjectDataUtil.findReference(path, code);
         return Restful.builder().msg("检索引用关系成功").data(objectReferenceVos).build();
     }
 
     @Override
     public Restful delete(String projectName, String code, List<String> reference) {
-        File dataFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File dataFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER,
                 Constants.OBJECT_DIR, code + Constants.SUFFIX_DATA_INFO).toFile();
         if (dataFile.exists()) {
             //删除文件
@@ -144,7 +160,7 @@ public class DataServiceImpl implements DataService {
         }
         //剔除此文件所关联的
         if (CollUtil.isNotEmpty(reference)) {
-            ObjectDataUtil.delObjectDataByReference(rootPath, projectName, code, reference);
+            ObjectDataUtil.delObjectDataByReference(frontWork, frontName, code, reference);
         }
         return Restful.builder().msg("数据对象删除成功").build();
     }

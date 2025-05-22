@@ -19,7 +19,6 @@ import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
-import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
@@ -122,8 +121,6 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final String backendPath;
 
-	private final ProjectBackendService projectBackendService;
-
 	private final RepositoryCodeService repositoryCodeService;
 
 	private final RegistryApi registryApi;
@@ -132,7 +129,7 @@ public class ProjectServiceImpl implements ProjectService {
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
-                              BaseSourceApi baseSourceApi, ProjectBackendService projectBackendService, RepositoryCodeService repositoryCodeService, RegistryApi registryApi) {
+                              BaseSourceApi baseSourceApi, RepositoryCodeService repositoryCodeService, RegistryApi registryApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -143,7 +140,6 @@ public class ProjectServiceImpl implements ProjectService {
 		this.notificationService = notificationService;
 		this.baseSourceApi = baseSourceApi;
 		this.backendPath = globalProperties.getProject().getBackendPath();
-        this.projectBackendService = projectBackendService;
         this.repositoryCodeService = repositoryCodeService;
         this.registryApi = registryApi;
     }
@@ -173,6 +169,10 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful create(ProjectCreateDto projectCreateDto) {
+        if (StrUtil.isBlank(projectCreateDto.getLowCodePlatformVersion())) {
+            projectCreateDto.setLowCodePlatformVersion("0.4");
+        }
+
 		CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(),
 				CreateProjectStrategy.class);
 		try {
@@ -181,7 +181,8 @@ public class ProjectServiceImpl implements ProjectService {
 				return restful;
 			}
 			// 创建工程成功后，创建工程对应的后端工程
-			Restful createBackEndResult = projectBackendService.create(projectCreateDto);
+			createProjectStrategy = applicationContext.getBean(StringFactory.getProjectBackendMode(projectCreateDto.getProjectMode()), CreateProjectStrategy.class);
+			Restful createBackEndResult = createProjectStrategy.createProject(projectCreateDto);
 			if (createBackEndResult.getCode()==Restful.CODE_ERROR) {
 				delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
 			}
@@ -286,7 +287,7 @@ public class ProjectServiceImpl implements ProjectService {
 	
 	@Override
 	public Restful<?> initNavigation(String projectName) {
-		File projectFile = Paths.get(rootPath, projectName).toFile();
+		File projectFile = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName)).toFile();
 		if (!projectFile.exists()) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
 		}
@@ -309,17 +310,17 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error("数据源信息不能为空", "");
 		}
 		// 校验工程是否存在
-		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
+		String projectWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		if (!FileUtil.exist(projectWork)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
 		}
 		// 获取后端配置信息
-		String ymlPath = PathFactory.getProjectBackendConfigPath(backendPath, projectName);
+		String ymlPath = PathFactory.getProjectBackendConfigPath(rootPath, projectName);
 		if (!FileUtil.exist(ymlPath)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName), StringFactory.getProjectBackendName(projectName));
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
@@ -344,8 +345,7 @@ public class ProjectServiceImpl implements ProjectService {
 		try {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
 			// 推送最新代码
-			String actualProjectName = projectName + "-backend";
-			Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", "更新数据源信息");
+			Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
 			}
@@ -361,17 +361,17 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error("数据源信息不能为空", "");
 		}
 		// 校验工程是否存在
-		String projectWork = PathFactory.getProjectWork(rootPath, projectName);
+		String projectWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		if (!FileUtil.exist(projectWork)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
 		}
 		// 获取后端配置信息
-		String ymlPath = PathFactory.getProjectBackendConfigPath(backendPath, projectName);
+		String ymlPath = PathFactory.getProjectBackendConfigPath(rootPath, projectName);
 		if (!FileUtil.exist(ymlPath)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(backendPath, projectName), projectName + "-backend");
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName), projectName + "-backend");
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
@@ -417,8 +417,7 @@ public class ProjectServiceImpl implements ProjectService {
 		try {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
 			// 推送最新代码
-			String actualProjectName = projectName + "-backend";
-			Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "", "更新数据源信息");
+			Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
 			}
@@ -569,7 +568,7 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	/**
-	 * @param projectName
+	 * @param projectBaseSourceMetadata
 	 * @param iamUrl
 	 */
 	private void syncIam(ProjectBaseSourceMetadata projectBaseSourceMetadata, String iamUrl) {
@@ -609,7 +608,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 	
 	/**
-	 * @param projectName
+	 * @param projectBaseSourceMetadata
 	 * @param iamUri
 	 */
 	private void addIamType(ProjectBaseSourceMetadata projectBaseSourceMetadata, URI iamUri) {
@@ -1052,7 +1051,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful delete(String projectName, String creator) {
-		File project = Paths.get(globalProperties.getProject().getRootPath(), projectName).toFile();
+		File project = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName)).toFile();
 		if (!project.exists()) {
 			return Restful.<String>builder().code(Restful.CODE_ERROR).data("工作空间[" + projectName + "]不存在!").build();
 		}
@@ -1095,15 +1094,13 @@ public class ProjectServiceImpl implements ProjectService {
 			logger.warn("删除通知异常,{}", e.getMessage());
 		}
 
-		// 删除后端工程
-		projectBackendService.delete(projectName, creator);
 		return Restful.builder().msg("[" + projectName + "]删除成功!").build();
 	}
 
 	@Override
 	public Restful view(String projectName, String type, String nodeCode) {
 		ViewStrategy viewStrategy = applicationContext.getBean(type, ViewStrategy.class);
-		String workPath = PathFactory.getWebProjectWorkPath(rootPath, projectName);
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		ViewBaseDto viewBaseDto = viewStrategy.view(workPath, frontName, nodeCode);
 		return Restful.<ViewBaseDto>builder().msg("工程视图读取成功").data(viewBaseDto).build();
@@ -1111,7 +1108,9 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful<WebConfigDto> web(String projectName) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
+		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.DOT_BUSINESS,
+				ProjectConstants.DOT_WEB).toFile();
 		file = FileUtil.touch(file);
 		WebConfigDto webConfigDto = FileUtil.readJsonToBean(file, WebConfigDto.class);
 		if (webConfigDto == null) {
@@ -1126,7 +1125,9 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful web(WebConfigDto webConfigDto) {
 		String projectName = webConfigDto.getProjectName();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB).toFile();
+		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.DOT_BUSINESS,
+				ProjectConstants.DOT_WEB).toFile();
 		file = FileUtil.touch(file);
 		FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);
 		return Restful.builder().msg("配置工程前端成功").build();
@@ -1135,6 +1136,6 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful web(String projectName, String mode) {
 		WebStrtegy webStrtegy = applicationContext.getBean(mode, WebStrtegy.class);
-		return webStrtegy.getWebData(rootPath, projectName);
+		return webStrtegy.getWebData(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 	}
 }
