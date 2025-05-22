@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.RegionMetadata;
 import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
+import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -27,6 +29,11 @@ import cn.hutool.json.JSONUtil;
 
 @Service(ProjectConstants.TREE_VIEW)
 public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
+
+	@Resource
+	private ViewStrategy<TreeViewDto> unitViewStrategy;
+    @Autowired
+    private String rootPath;
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
@@ -56,7 +63,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName(),
-						buildChildrenFactoryNode(reference.getCode(), ref));
+						buildChildrenFactoryNode(reference.getCode(), ref, projectName));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.MODEL)) {
@@ -76,7 +83,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param ref
 	 * @return
 	 */
-	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref) {
+	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
 		Set<TreeViewDto> children = new HashSet<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
@@ -85,14 +92,17 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			if (!code.equals(belong)) {
 				continue;
 			}
+			// 对场景单元做特殊处理，后续根据活动分组
+			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				TreeViewDto view = unitViewStrategy.view(rootPath, projectName, key);
+				view.setAttachments(Map.of("activity", value.getActivity()));
+				children.add(view);
+				continue;
+			}
 			TreeViewDto treeViewDto = new TreeViewDto();
 			treeViewDto.setCode(key);
 			treeViewDto.setName(value.getName());
-			treeViewDto.setChildren(buildChildrenFactoryNode(key, ref));
-			// 对场景单元做特殊处理，后续根据活动分组
-			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-				treeViewDto.setAttachments(Map.of("activity", value.getActivity()));
-			}
+			treeViewDto.setChildren(buildChildrenFactoryNode(key, ref, projectName));
 			children.add(treeViewDto);
 		}
 		return children;
