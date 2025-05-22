@@ -150,4 +150,11 @@ public class ProjectController {
         return projectService.getDeployableNodes();
     }
 
+    @Operation(summary = "初始化项目工厂结构")
+    @GetMapping("/init-factory-structure")
+    public Restful<?> initFactoryStructure(@RequestParam("projectName") String projectName,
+                                  @RequestParam("mrcSceneId") String mrcSceneId) {
+        return projectService.initFactoryStructure(projectName, mrcSceneId);
+    }
+
 }

@@ -3,6 +3,9 @@ package com.sunsheen.mom.generate.utils;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 
+import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
+
 import java.io.File;
 
 /**
@@ -116,7 +119,22 @@ public class PathFactory {
     public static String getProjectBackendWork(String rootPath, String projectName) {
         return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectBackendName(projectName);
     }
-
+    
+    public static String getProjectBackendCodePath(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + "-backend" + File.separator + "src/main/java";
+    }
+    
+    public static String getProjectBackendPomFile(String rootPath, String projectName) {
+        return getProjectBackendWork(rootPath, projectName) + File.separator + "pom.xml";
+    }
+    
+    public static String getProjectBackendCodeFilePath(String rootPath, String projectName, String className) {
+    	String javaFileName = StrUtil.upperFirst(className) + ".java";
+		String packageName = "com.sunsheen." + projectName + ".component." + className;
+		String packagePath = packageName.replace(".", File.separator);
+		return getProjectBackendCodePath(rootPath, projectName) + File.separator + packagePath + File.separator + javaFileName;
+    }
+    
     /**
      * 获取项目后端配置文件路径
      * @param rootPath
@@ -135,5 +153,27 @@ public class PathFactory {
      */
     public static String getProjectWorkPath(String rootPath, String projectName) {
         return rootPath + File.separator + projectName + File.separator;
+    }
+
+    /**
+     * 获取项目工厂工作目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectFactoryWork(String rootPath, String projectName) {
+        return getProjectWork(rootPath, projectName) + File.separator + ProjectConstants.BASE_PARENT_FOLDER + ProjectConstants.BIZ + File.separator + ProjectConstants.FACTORY;
+    }
+
+    /**
+     * 获取工厂模型中对于类型文件的存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @param type
+     * @return
+     */
+    public static String getProjectFactoryFilePath(String rootPath, String projectName, String code, MrcSceneTypeEnums type) {
+        return getProjectFactoryWork(rootPath, projectName) + File.separator + type.getDirName() + File.separator + code + File.separator + code + type.getFileSuffix();
     }
 }

@@ -27,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.CheckException;
@@ -49,7 +50,6 @@ import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -120,6 +120,10 @@ public class DataModelServiceImpl implements DataModelService {
 			List<DataObject> data = Optional.ofNullable(reference.getModel()).orElse(new HashSet<>()).stream()
 					.map(item -> {
 						OmlMetadata.Reference itemReference = OmlUtil.readOmlReferenceByCode(omlMetadata, item);
+						if (itemReference == null) {
+							log.error(item + "不存在");
+							return new HashSet<DataObject>();
+						}
 						return itemReference.getDataModelMeta().getDataIds();
 					}).flatMap(Set::stream).toList();
 			return Restful.builder().data(data).count(data.size()).build();
@@ -316,6 +320,9 @@ public class DataModelServiceImpl implements DataModelService {
 		String newCode = materialCodeStrategy.getCode();
 		dataModelMetadata.getMeta().setCreateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
+		String originFileName = dataModelMetadata.getMeta().getFileName();
+		dataModelMetadata.getMeta()
+				.setFileName(StrUtil.getContent(originFileName) + "-" + newCode + StrUtil.getSuffix(originFileName));
 		String xml = DataModelUtil.changeNamespace(dataModelDto.getSource().getContent(), newCode);
 		dataModelMetadata.getSource().setContent(xml);
 
@@ -390,7 +397,7 @@ public class DataModelServiceImpl implements DataModelService {
 		if (CollUtil.isEmpty(units) || units.size() == 1 && units.getFirst().equals(dataModelDto.getUnit())) {
 			return dataModelMetadata;
 		}
-		if (!DataModelUpdateEnums.exist(code)) {
+		if (!DataModelUpdateEnums.exist(dataModelDto.getUpdMode())) {
 			throw new CheckException("[" + code + "]此数据模型已被其他模块引用，未选择修改方式（直接修改还是复制新文件修改）");
 		}
 		return dataModelMetadata;

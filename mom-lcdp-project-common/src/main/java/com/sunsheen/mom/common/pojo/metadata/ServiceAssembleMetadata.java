@@ -5,6 +5,7 @@ package com.sunsheen.mom.common.pojo.metadata;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 
@@ -57,6 +58,26 @@ public class ServiceAssembleMetadata
 		private String artifactId;
 
 		private String version;
+
+		@Override
+		public boolean equals(Object obj) {
+			if (this == obj)
+				return true;
+			if (obj == null)
+				return false;
+			if (getClass() != obj.getClass())
+				return false;
+			Maven other = (Maven) obj;
+			return Objects.equals(artifactId, other.artifactId) && Objects.equals(groupId, other.groupId)
+					&& Objects.equals(version, other.version);
+		}
+
+		@Override
+		public int hashCode() {
+			return Objects.hash(artifactId, groupId, version);
+		}
+		
+		
 	}
 
 }

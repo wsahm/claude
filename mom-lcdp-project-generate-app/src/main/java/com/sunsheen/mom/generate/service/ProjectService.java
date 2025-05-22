@@ -140,4 +140,11 @@ public interface ProjectService {
      */
     Restful<List<ManageNodeVo>> getDeployableNodes();
 
+    /**
+     * 初始化项目工厂结构
+     * @param projectName
+     * @param mrcSceneId
+     * @return
+     */
+    Restful<?> initFactoryStructure(String projectName, String mrcSceneId);
 }

@@ -672,4 +672,11 @@ public class OmlUtil {
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
+	public static OmlMetadata.Reference findReferenceByNameAndCodePre(String rootPath, String projectName, String name, String codePre) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+		return omlMetadata.getReference().values().stream()
+				.filter(item -> item.getName().equals(name) && item.getCode().startsWith(codePre)).findFirst()
+				.orElse(null);
+
+	}
 }

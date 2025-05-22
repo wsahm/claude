@@ -49,6 +49,10 @@ public class Constants {
 	 * 专业->工厂->视图文件后缀
 	 */
 	public static final String SUFFIX_PRO_FAC_VIEW_INFO = ".pfv.info";
+	/**
+	 * 专业->工厂->域文件后缀
+	 */
+	public static final String SUFFIX_PRO_FAC_REG_INFO = ".pfr.info";
 
 	/**
 	 * 角色对象文件后缀
@@ -165,6 +169,10 @@ public class Constants {
 	 * 专业->工厂->视图前缀
 	 */
 	public static final String PRO_F_VIEW_CODE_PREFIX_PFV = "PFV";
+	/**
+	 * 专业->工厂->域前缀
+	 */
+	public static final String PRO_FACTORY_REGION_CODE_PREFIX_PFR = "PFR";
 	/**
 	 * 对象目录名字
 	 */

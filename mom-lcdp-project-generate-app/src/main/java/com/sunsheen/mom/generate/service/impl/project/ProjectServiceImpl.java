@@ -12,20 +12,27 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.NumberUtil;
 import cn.hutool.setting.yaml.YamlUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.pojo.Node;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
+import com.sunsheen.mom.generate.api.MomrcApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
+import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import com.sunsheen.mom.generate.service.*;
+import com.sunsheen.mom.generate.strategy.*;
 import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -125,11 +132,15 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final RegistryApi registryApi;
 
+    private final MomrcApi momrcApi;
+
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
                               BaseSourceApi baseSourceApi, RepositoryCodeService repositoryCodeService, RegistryApi registryApi) {
+                              BaseSourceApi baseSourceApi, ProjectBackendService projectBackendService,
+                              RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -142,6 +153,7 @@ public class ProjectServiceImpl implements ProjectService {
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.repositoryCodeService = repositoryCodeService;
         this.registryApi = registryApi;
+        this.momrcApi = momrcApi;
     }
 
 	@Override
@@ -549,7 +561,43 @@ public class ProjectServiceImpl implements ProjectService {
 		return Restful.okWithData(data);
 	}
 
-	/**
+    @Override
+    public Restful<?> initFactoryStructure(String projectName, String mrcSceneId) {
+        ResponseEntity<Restful<List<MrcSceneDto>>> mrcSceneTree = momrcApi.getMrcSceneTree(mrcSceneId);
+        if (!mrcSceneTree.getStatusCode().equals(HttpStatus.OK) || Objects.isNull(mrcSceneTree.getBody())) {
+            return Restful.error("获取场景树失败", null);
+        }
+        if (!NumberUtil.equals(mrcSceneTree.getBody().getCode(), HttpStatus.OK.value())) {
+            return Restful.error("获取场景树失败：" + mrcSceneTree.getBody().getMsg(), null);
+        }
+        List<MrcSceneDto> list = mrcSceneTree.getBody().getData();
+
+        Map<Long, String> mrcSceneIdMap = new HashMap<>();
+        buildMrcSceneTree(list, mrcSceneIdMap, projectName);
+
+        return Restful.ok("初始化成功");
+    }
+
+    /**
+     * 构建专业-->工厂树
+     * @param list
+     */
+    private void buildMrcSceneTree(List<MrcSceneDto> list, Map<Long, String> mrcSceneIdMap, String projectName) {
+        if (Objects.isNull(list) || list.isEmpty()) {
+            return;
+        }
+		// oml文件中加一个工厂模型
+		OmlUtil.add(rootPath, projectName, ProjectConstants.FACTORY_OPERATIONS, "工厂业务运行", "");
+
+        for (MrcSceneDto mrcSceneDto : list) {
+			FactoryCreateStrategy strategy = SpringContextUtil.getBean(mrcSceneDto.getType().getCreateStrategyBeanName(), FactoryCreateStrategy.class);
+			strategy.create(projectName, mrcSceneDto, mrcSceneIdMap);
+
+			buildMrcSceneTree(mrcSceneDto.getChildren(), mrcSceneIdMap, projectName);
+        }
+    }
+
+    /**
 	 * 根据参数的路径获取yml配置的map
 	 * @param dict
 	 * @param paramsPath yml配置的参数路径示例：spring.datasource.url
