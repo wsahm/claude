@@ -159,7 +159,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		FileUtil.del(file);
 
 		// 删除.oml文件内容，code的子孙
-		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
+		List<String> codeList = OmlUtil.delete(frontWork, frontName, code);
 		// 删除数据模型引用
 		Set<String> dataModelCodes = ref.getModel();
 		dataModelService.deleteRef(projectName, dataModelCodes, code);
@@ -221,18 +221,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful get(String projectName, String code) {
-//		String belong = OmlUtil.findBelong(rootPath, projectName, code);
-//		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code,
-//				code + Constants.SUFFIX_UNIT_INFO).toFile();
-		File file = Paths
-				.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, code, code + Constants.SUFFIX_UNIT_INFO)
-				.toFile();
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		String belong = OmlUtil.findBelong(frontWork, frontName, code);
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code,
-				code + Constants.SUFFIX_UNIT_INFO).toFile();
+		File file = Paths
+				.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, code, code + Constants.SUFFIX_UNIT_INFO)
+				.toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();
 		}
@@ -283,12 +277,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful rename(String projectName, String code, String name) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
 		// String belong = OmlUtil.findBelong(rootPath, projectName, code);
-		Path path = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
+		Path path = Paths.get(PathFactory.getProjectWorkPath(frontWork, frontName),
 				StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_UNIT, code,
 				code + Constants.SUFFIX_UNIT_INFO);
 		// 更改名字
-		ProjectUtil.rename(rootPath, projectName, code, path, name);
+		ProjectUtil.rename(frontWork, frontName, code, path, name);
 		// 修改父级:场景内的bizFlow数据
 		// ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
 		return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
@@ -371,8 +368,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
 			flowDataMetadata.getService().forEach(service -> {
 				String code = service.getCode();
-				Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR,
-				Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR,
+				Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR,
 						code + Constants.SUFFIX_SERVICE_INFO);
 				ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);
 				String httpAddr = gatewayUrl + "/" + projectName + "/" + DYNAMIC + "/" + code;

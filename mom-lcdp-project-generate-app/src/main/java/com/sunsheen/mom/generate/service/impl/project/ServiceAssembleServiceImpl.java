@@ -89,10 +89,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
-				code + Constants.SUFFIX_SA_INFO).toFile());
-		
-		File file = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+		File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
 				code, code + Constants.SUFFIX_SA_INFO).toFile());
 
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
@@ -110,8 +107,6 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 写入.oml文件
 		OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode());
-	
-		OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
 
 		return Restful.builder().msg("服务装配文件新建[" + name + "]成功").build();
 	}
@@ -127,7 +122,6 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		ServiceAssembleMetadata.Source source = saveDto.getSource();
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
 				code + Constants.SUFFIX_SA_INFO).toFile();
 		if (!file.exists()) {
@@ -149,9 +143,6 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 更新oml文件中该文件的时间戳
 		OmlUtil.updateTimestamp(frontWork, frontName, code, now);
-		// TODO 保存文件至后端工程
-		return Restful.builder().msg("页面[" + code + "]保存成功").build();
-		OmlUtil.updateTimestamp(rootPath, projectName, code, now);
 		// 保存文件至后端工程
 		updJavaFile(projectName, className, content);
 		updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName);
@@ -162,13 +153,15 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	// TODO 抽取为公共部分
 	private void pushBackendProject(String projectName, String msg) {
-		String actualProjectName = projectName + "-backend";
-		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendPath, actualProjectName).toString(),
-				actualProjectName);
+		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
+
+		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+				backendName);
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			throw new BusinessException(pullRestful.getMsg());
 		}
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendPath, actualProjectName).toString(), "",
+		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "",
 				msg);
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
@@ -180,7 +173,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	 * @param projectName
 	 */
 	private void updPomFile(List<Maven> dependencies, List<Maven> oldDependencies, String projectName) {
-		String pomPath = PathFactory.getProjectBackendPomFile(backendPath, projectName);
+		String pomPath = PathFactory.getProjectBackendPomFile(rootPath, projectName);
 		File pomFile = new File(pomPath);
 		if (!pomFile.exists()) {
 			throw new RuntimeException("pom文件不存在");
@@ -247,7 +240,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	private void updJavaFile(String projectName, String className, String content) {
 		String packageName = "com.sunsheen." + projectName + ".component." + className;
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
-		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(backendPath, projectName, className));
+		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
 
 	}
 
@@ -258,20 +251,17 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code).toFile();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
 				code + Constants.SUFFIX_SA_INFO).toFile();
 		ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		// 删文件
 		FileUtil.del(file.getParent());
 		// 删除.oml文件内容
 		OmlUtil.delete(frontWork, frontName, code);
-		// TODO 删除后端工程中对应文件
-		OmlUtil.delete(rootPath, projectName, code);
 		// 删除后端工程中对应文件
 		String className = serviceAssembleMetadata.getSource().getClassName();
 		if (StrUtil.isNotEmpty(className)) {
-			FileUtil.del(PathFactory.getProjectBackendCodeFilePath(backendPath, projectName, className));
+			FileUtil.del(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
 			pushBackendProject(projectName, "服务装配文件删除");
 		}
 

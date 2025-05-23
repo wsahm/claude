@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
@@ -32,9 +33,11 @@ public class RegionCreateStrategy implements FactoryCreateStrategy {
 
     @Override
     public Restful create(String projectName, MrcSceneDto mrcSceneDto, Map<Long, String> mrcSceneIdMap) {
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
         // 获取物质编码
         String code = strategy.getCode("standard", "");
-        OmlMetadata.Reference oldReference = OmlUtil.findReferenceByNameAndCodePre(rootPath, projectName, mrcSceneDto.getName(), Constants.DOMAIN_CODE_PREFIX_YW);
+        OmlMetadata.Reference oldReference = OmlUtil.findReferenceByNameAndCodePre(frontWork, frontName, mrcSceneDto.getName(), Constants.DOMAIN_CODE_PREFIX_YW);
         if (Objects.nonNull(oldReference)) {
             code = oldReference.getCode();
         }
@@ -59,7 +62,7 @@ public class RegionCreateStrategy implements FactoryCreateStrategy {
         String factoryWork = PathFactory.getProjectFactoryFilePath(rootPath, projectName, code, mrcSceneDto.getType());
         FileUtil.writeString(JSON.toJSONString(metadata), factoryWork, CharsetUtil.CHARSET_UTF_8);
         // 写入.oml文件中
-        OmlUtil.add(rootPath, projectName, code, meta.getName(), reference.getBelong());
+        OmlUtil.add(frontWork, frontName, code, meta.getName(), reference.getBelong());
         return Restful.ok("创建成功");
     }
 }

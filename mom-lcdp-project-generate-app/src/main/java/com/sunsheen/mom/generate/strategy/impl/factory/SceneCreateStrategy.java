@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
@@ -32,10 +33,13 @@ public class SceneCreateStrategy implements FactoryCreateStrategy {
 
     @Override
     public Restful create(String projectName, MrcSceneDto mrcSceneDto, Map<Long, String> mrcSceneIdMap) {
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
         String belong = mrcSceneIdMap.get(mrcSceneDto.getPid());
         // 获取物质编码
         String code = strategy.getCode();
-        OmlMetadata.Reference oldReference = OmlUtil.findReferenceByNameAndCodePre(rootPath, projectName, mrcSceneDto.getName(), Constants.SCENE_CODE_PREFIX_CJ);
+        OmlMetadata.Reference oldReference = OmlUtil.findReferenceByNameAndCodePre(frontWork, frontName, mrcSceneDto.getName(), Constants.SCENE_CODE_PREFIX_CJ);
         if (Objects.nonNull(oldReference)) {
             code = oldReference.getCode();
         }
@@ -65,7 +69,7 @@ public class SceneCreateStrategy implements FactoryCreateStrategy {
         omlReference.setBelong(reference.getBelong());
         omlReference.setName(meta.getName());
         omlReference.setDomain(reference.getBelong());
-        OmlUtil.add(rootPath, projectName, code, omlReference);
+        OmlUtil.add(frontWork, frontName, code, omlReference);
         return Restful.ok("创建成功");
     }
 }

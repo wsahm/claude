@@ -121,7 +121,7 @@ public class PathFactory {
     }
     
     public static String getProjectBackendCodePath(String rootPath, String projectName) {
-        return rootPath + File.separator + projectName + "-backend" + File.separator + "src/main/java";
+        return getProjectBackendWork(rootPath, projectName) + File.separator + "src/main/java";
     }
     
     public static String getProjectBackendPomFile(String rootPath, String projectName) {
@@ -162,7 +162,7 @@ public class PathFactory {
      * @return
      */
     public static String getProjectFactoryWork(String rootPath, String projectName) {
-        return getProjectWork(rootPath, projectName) + File.separator + ProjectConstants.BASE_PARENT_FOLDER + ProjectConstants.BIZ + File.separator + ProjectConstants.FACTORY;
+        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BASE_PARENT_FOLDER + ProjectConstants.BIZ + File.separator + ProjectConstants.FACTORY;
     }
 
     /**

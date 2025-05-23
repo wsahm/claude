@@ -138,9 +138,7 @@ public class ProjectServiceImpl implements ProjectService {
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
                               ApplicationContext applicationContext, NotificationService notificationService,
-                              BaseSourceApi baseSourceApi, RepositoryCodeService repositoryCodeService, RegistryApi registryApi) {
-                              BaseSourceApi baseSourceApi, ProjectBackendService projectBackendService,
-                              RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi) {
+                              BaseSourceApi baseSourceApi, RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -332,7 +330,7 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName), StringFactory.getProjectBackendName(projectName));
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectBackendName(projectName));
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
@@ -587,7 +585,8 @@ public class ProjectServiceImpl implements ProjectService {
             return;
         }
 		// oml文件中加一个工厂模型
-		OmlUtil.add(rootPath, projectName, ProjectConstants.FACTORY_OPERATIONS, "工厂业务运行", "");
+		OmlUtil.add(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName),
+				ProjectConstants.FACTORY_OPERATIONS, "工厂业务运行", "");
 
         for (MrcSceneDto mrcSceneDto : list) {
 			FactoryCreateStrategy strategy = SpringContextUtil.getBean(mrcSceneDto.getType().getCreateStrategyBeanName(), FactoryCreateStrategy.class);

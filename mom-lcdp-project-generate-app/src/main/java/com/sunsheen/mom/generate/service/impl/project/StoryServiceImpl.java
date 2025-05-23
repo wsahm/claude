@@ -5,6 +5,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -44,7 +46,10 @@ public class StoryServiceImpl implements StoryService {
     @Override
     public Restful create(StoryDto storyDto) {
         String projectName = storyDto.getProjectName();
-        File projectFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_STORY).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File projectFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_STORY).toFile();
         if (!projectFile.exists()) {
             projectFile.mkdirs();
         }
@@ -59,7 +64,10 @@ public class StoryServiceImpl implements StoryService {
 
     @Override
     public Restful get(String projectName) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_STORY, STORY_INFO).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_STORY, STORY_INFO).toFile();
         if (!file.exists()) {
             return Restful.builder().count(Restful.CODE_ERROR).msg("[故事地图]不存在").build();
         }

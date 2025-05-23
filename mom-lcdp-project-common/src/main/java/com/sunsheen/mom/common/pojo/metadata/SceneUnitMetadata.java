@@ -1,4 +1,3 @@
-
 package com.sunsheen.mom.common.pojo.metadata;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;

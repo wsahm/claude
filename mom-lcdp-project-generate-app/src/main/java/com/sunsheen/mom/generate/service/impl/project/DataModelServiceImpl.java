@@ -427,10 +427,9 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
-	public Restful<?> delete(String projectName, String code, String unitCode) {
+	public Restful<?> deleteRef(String projectName, String code, String unitCode) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-	public Restful<?> deleteRef(String projectName, String code, String unitCode) {
 		// 移除oml中unit的引用
 		OmlUtil.removeReferenceValueByModel(frontWork, frontName, CollUtil.toList(unitCode), code);
 		// 删除dm中对unit引用
@@ -471,7 +470,7 @@ public class DataModelServiceImpl implements DataModelService {
 	@Override
 	public Restful<?> init(String projectName) {
 		// 从后端工程获取dm初始化到项目工程
-		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String backendName = StringFactory.getProjectBackendName(projectName);
 
 		String projectPath = Paths.get(backendWork, backendName).toString();
@@ -532,7 +531,7 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	private void pushBackendProject(String projectName, String msg) {
-		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String backendName = StringFactory.getProjectBackendName(projectName);
 
 		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
@@ -559,7 +558,7 @@ public class DataModelServiceImpl implements DataModelService {
 			fileName = dataModelMetadata.getMeta().getCode() + ".dm";
 		}
 
-		String backendWork = PathFactory.getProjectBackendWork(rootPath, actualProjectName);
+		String backendWork = PathFactory.getProjectWorkPath(rootPath, actualProjectName);
 		String backendName = StringFactory.getProjectBackendName(actualProjectName);
 		return Paths.get(backendWork, backendName, path, fileName).toFile();
 	}
