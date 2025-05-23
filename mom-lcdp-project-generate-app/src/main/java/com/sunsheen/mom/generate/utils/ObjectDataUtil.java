@@ -43,9 +43,6 @@ public class ObjectDataUtil {
      * @return
      */
     public static List<ObjectReferenceVo> findReference(Path path, String code) {
-//    	Path scenePath = Paths.get(path.toString(), ProjectConstants.FACTORY, ProjectConstants.SCENE);
-//    	Path unitPath = Paths.get(path.toString(), ProjectConstants.UNIT);
-    
         File[] bizFiles = FileUtil.ls(path);
         List<ObjectReferenceVo> objectReferenceVos = new ArrayList<>();
         for (File file : bizFiles) {
@@ -86,7 +83,7 @@ public class ObjectDataUtil {
     public static void delObjectDataByReference(String rootPath, String projectName, String code, List<String> reference) {
         for (String ref : reference) {
             if (ref.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-                Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, ref, ref + Constants.SUFFIX_SCEN_INFO);
+                Path scene = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, ref, ref + Constants.SUFFIX_SCEN_INFO);
                 SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
                 ObjectDataMetadata objectData = sceneMetadata.getSource().getObjectData();
                 ObjectDataMetadata newFlowData = delObjectData(objectData, code);
@@ -96,8 +93,7 @@ public class ObjectDataUtil {
                 sceneMetadata.getSource().setFlowData(delObjectData(flowDataMetadataMap, code));
                 FileUtil.writeString(sceneMetadata, scene);
             } else if (ref.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-                String scene = OmlUtil.findBelong(rootPath, projectName, ref);
-                Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, scene, ref, ref + Constants.SUFFIX_UNIT_INFO);
+                Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, ref, ref + Constants.SUFFIX_UNIT_INFO);
                 SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(unit, SceneUnitMetadata.class);
                 ObjectDataMetadata objectData = sceneUnitMetadata.getReference().getObjectData();
                 ObjectDataMetadata newFlowData = delObjectData(objectData, code);

@@ -34,6 +34,9 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Resource
 	private ViewStrategy<TreeViewDto> unitViewStrategy;
+	
+	@Autowired
+	private String rootPath;
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
@@ -66,7 +69,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName(),
-						buildChildrenFactoryNode(workPath, reference.getCode(), ref, frontName));
+						buildChildrenFactoryNode(reference.getCode(), ref, projectName));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.MODEL)) {
@@ -86,7 +89,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param ref
 	 * @return
 	 */
-	private Set<TreeViewDto> buildChildrenFactoryNode(String rootPath, String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
+	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
 		Set<TreeViewDto> children = new HashSet<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
@@ -107,7 +110,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			TreeViewDto treeViewDto = new TreeViewDto();
 			treeViewDto.setCode(key);
 			treeViewDto.setName(value.getName());
-			treeViewDto.setChildren(buildChildrenFactoryNode(rootPath, key, ref, projectName));
+			treeViewDto.setChildren(buildChildrenFactoryNode(key, ref, projectName));
 			children.add(treeViewDto);
 		}
 		return children;
