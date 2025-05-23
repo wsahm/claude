@@ -517,8 +517,8 @@ public class OmlUtil {
 				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")) {
 			return null;
 		}
-//		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
-		String suffix = fileName.substring(fileName.length() - 10);
+		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
+//		String suffix = fileName.substring(fileName.length() - 10);
 		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
 		if (compileStrategy == null) {
 			return null;
