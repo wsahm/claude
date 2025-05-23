@@ -1120,11 +1120,17 @@ public class ProjectServiceImpl implements ProjectService {
 			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}
 		String frontName = StringFactory.getProjectFrontName(projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
 
 		if (ObjectUtil.isNotEmpty(jenkinsService)) {
 			Restful<Boolean> restful = jenkinsService.isJobExist(frontName);
 			if (restful.getData()) {
-				jenkinsService.delJob(projectName);
+				jenkinsService.delJob(frontName);
+			}
+			// 删除后端jenkins
+			restful = jenkinsService.isJobExist(backendName);
+			if (restful.getData()) {
+				jenkinsService.delJob(backendName);
 				logger.info("Jenkins[" + projectName + "]删除成功!");
 			}
 		}
@@ -1132,6 +1138,10 @@ public class ProjectServiceImpl implements ProjectService {
 			Restful<Boolean> result = repositoryService.isReposExistInOrg(frontName, gogsProperties.getOrgName());
 			if (result.getData()) {
 				repositoryService.delOrgRepos(frontName, gogsProperties.getOrgName());
+			}
+			result = repositoryService.isReposExistInOrg(backendName, gogsProperties.getOrgName());
+			if (result.getData()) {
+				repositoryService.delOrgRepos(backendName, gogsProperties.getOrgName());
 				logger.info("代码仓库[" + projectName + "]删除成功!");
 			}
 		}
