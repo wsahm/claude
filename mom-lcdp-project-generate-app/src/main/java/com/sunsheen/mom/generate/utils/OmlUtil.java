@@ -12,11 +12,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
@@ -517,8 +517,8 @@ public class OmlUtil {
 				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")) {
 			return null;
 		}
-		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
-//		String suffix = fileName.substring(fileName.length() - 10);
+//		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
+		String suffix = fileName.substring(fileName.length() - 10);
 		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
 		if (compileStrategy == null) {
 			return null;
