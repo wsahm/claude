@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.generate.api.PmApi;
@@ -36,7 +39,9 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
-		BaseProjectMetadata metadata  = ProjectUtil.readDotProject(rootPath, projectName);
+		Path path = Paths.get(rootPath, ProjectConstants.DOT_PROJECT);
+		BaseProjectMetadata metadata = FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
+//		BaseProjectMetadata metadata  = ProjectUtil.readDotProject(rootPath, projectName);
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
 		result.setName(metadata.getProjectAsName());
@@ -49,7 +54,8 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
 
-			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && (StrUtil.isBlank(nodeCode) || key.equals(nodeCode))) {
+			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)
+					&& (StrUtil.isBlank(nodeCode) || key.equals(nodeCode))) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
 				Set<TreeViewDto> moduleChldren = new LinkedHashSet<>();
 				treeViewDto.setChildren(moduleChldren);
