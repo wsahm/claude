@@ -43,6 +43,9 @@ public class ObjectDataUtil {
      * @return
      */
     public static List<ObjectReferenceVo> findReference(Path path, String code) {
+//    	Path scenePath = Paths.get(path.toString(), ProjectConstants.FACTORY, ProjectConstants.SCENE);
+//    	Path unitPath = Paths.get(path.toString(), ProjectConstants.UNIT);
+    
         File[] bizFiles = FileUtil.ls(path);
         List<ObjectReferenceVo> objectReferenceVos = new ArrayList<>();
         for (File file : bizFiles) {
@@ -128,7 +131,7 @@ public class ObjectDataUtil {
             writeUnit(objectCodes, serviceType, rootPath, projectName, parentCode);
         } else if (parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
             //场景处理
-            File scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
+            File scene = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             if (sceneMetadata.getSource() == null) {
@@ -184,7 +187,7 @@ public class ObjectDataUtil {
     public static ObjectDataDto transformObjectDataMetadataToDto(String rootPath, String projectName, ObjectDataMetadata flowDataMetadata) {
         ObjectDataDto objectDataDto = new ObjectDataDto();
         List<ServiceDto.ServiceContent> serviceContents = Optional.ofNullable(flowDataMetadata).flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getService())).orElse(new ArrayList<>()).stream().map(service -> {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, service.getCode() + Constants.SUFFIX_SERVICE_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, service.getCode() + Constants.SUFFIX_SERVICE_INFO).toFile();
             ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(file1, ServiceMetadata.class);
             ServiceMetadata.Meta meta = serviceMetadata.getMeta();
             ServiceDto.ServiceContent serviceContent = BeanUtil.copyProperties(meta, ServiceDto.ServiceContent.class);
@@ -197,7 +200,7 @@ public class ObjectDataUtil {
         }).collect(Collectors.toList());
 
         List<RoleDto.RoleContent> roleContentList = Optional.ofNullable(flowDataMetadata).flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getRole())).orElse(Collections.emptyList()).stream().map(role -> {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, role + Constants.SUFFIX_ROLE_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, role + Constants.SUFFIX_ROLE_INFO).toFile();
             RoleMetadata roleMetadata = FileUtil.readJsonToBean(file1, RoleMetadata.class);
             RoleMetadata.Meta meta = roleMetadata.getMeta();
             RoleDto.RoleContent roleContent = BeanUtil.copyProperties(meta, RoleDto.RoleContent.class);
@@ -205,7 +208,7 @@ public class ObjectDataUtil {
         }).collect(Collectors.toList());
 
         List<DataDto.DataContent> dataContents = Optional.ofNullable(flowDataMetadata).flatMap(stringFlowDataMap -> Optional.ofNullable(stringFlowDataMap.getData())).orElse(Collections.emptyList()).stream().map(data -> {
-            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, data + Constants.SUFFIX_DATA_INFO).toFile();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, data + Constants.SUFFIX_DATA_INFO).toFile();
             DataMetadata dataMetadata = FileUtil.readJsonToBean(file1, DataMetadata.class);
             DataMetadata.Meta meta = dataMetadata.getMeta();
             DataDto.DataContent dataContent = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
@@ -305,8 +308,8 @@ public class ObjectDataUtil {
 
 
     private static void writeUnit(List<String> objectCodes, String serviceType, String rootPath, String projectName, String unitCode) {
-        String pc = OmlUtil.findBelong(rootPath, projectName, unitCode);
-        File unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, pc, unitCode, unitCode + Constants.SUFFIX_UNIT_INFO).toFile();
+//        String pc = OmlUtil.findBelong(rootPath, projectName, unitCode);
+        File unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, unitCode + Constants.SUFFIX_UNIT_INFO).toFile();
         String text = FileUtil.readString(unit, CharsetUtil.CHARSET_UTF_8);
         SceneUnitMetadata unitMetadata = JSON.parseObject(text, SceneUnitMetadata.class);
         SceneUnitMetadata.Reference reference = unitMetadata.getReference();

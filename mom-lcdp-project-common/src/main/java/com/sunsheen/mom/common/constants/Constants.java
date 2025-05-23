@@ -5,7 +5,7 @@ public class Constants {
 	public static final String FACTORY_CODE = "factory";
 	public static final String MODEL_CODE = "model";
 	
-	
+	public static final String MODEL_DIR = "model";
 	/**
 	 * 场景文件后缀
 	 */
@@ -173,10 +173,6 @@ public class Constants {
 	 * 专业->工厂->域前缀
 	 */
 	public static final String PRO_FACTORY_REGION_CODE_PREFIX_PFR = "PFR";
-	/**
-	 * 对象目录名字
-	 */
-	public static final String OBJECT_DIR = "object";
 
 	public static final String ZIP = ".zip";
 

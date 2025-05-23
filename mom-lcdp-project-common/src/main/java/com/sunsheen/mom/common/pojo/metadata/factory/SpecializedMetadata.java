@@ -8,11 +8,16 @@ import lombok.Data;
  * 工厂模型专业文件格式定义
  */
 @Data
-public class SpecializedMetadata extends BaseMetadata<BaseMetadata.Meta, BaseMetadata.Reference, SpecializedMetadata.Source> {
+public class SpecializedMetadata extends BaseMetadata<BaseMetadata.Meta, SpecializedMetadata.Reference, BaseMetadata.Source> {
     @Data
-    public static class Source extends BaseMetadata.Source {
-        private Long specializedId;
-        private String specializedName;
-        private Integer seq;
+    public static class Reference extends BaseMetadata.Reference {
+        /**
+         * 需求id
+         */
+        private Long reqId;
+        /**
+         * 需求名
+         */
+        private String reqName;
     }
 }

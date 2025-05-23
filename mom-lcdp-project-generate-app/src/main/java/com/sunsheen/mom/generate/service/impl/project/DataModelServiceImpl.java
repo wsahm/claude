@@ -45,6 +45,10 @@ import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.utils.DataModelUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
@@ -426,6 +430,7 @@ public class DataModelServiceImpl implements DataModelService {
 	public Restful<?> delete(String projectName, String code, String unitCode) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
+	public Restful<?> deleteRef(String projectName, String code, String unitCode) {
 		// 移除oml中unit的引用
 		OmlUtil.removeReferenceValueByModel(frontWork, frontName, CollUtil.toList(unitCode), code);
 		// 删除dm中对unit引用
@@ -440,9 +445,20 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
+	public Restful<?> deleteRef(String projectName, Collection<String> codes, String unitCode) {
+		if (CollUtil.isEmpty(codes)) {
+			return Restful.builder().msg("数据模型列表为空").build();
+		}
+		for (String code: codes) {
+			deleteRef(projectName, code, unitCode);
+		}
+		return Restful.builder().msg("数据模型引用删除成功").build();
+	}
+
+	@Override
 	public Restful<?> delete(String projectName, Collection<String> codes) {
 		if (CollUtil.isEmpty(codes)) {
-			return Restful.builder().msg("数据模型列表为空").code(Restful.CODE_ERROR).build();
+			return Restful.builder().msg("数据模型列表为空").build();
 		}
 		for (String code : codes) {
 			DataModelMetadata metadata = delDataModel(projectName, code);

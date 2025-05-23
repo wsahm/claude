@@ -51,14 +51,12 @@ public class SpecializedCreateStrategy implements FactoryCreateStrategy {
         meta.setVersion("1.0");
         SpecializedMetadata.Reference reference = new SpecializedMetadata.Reference();
         reference.setBelong(ProjectConstants.FACTORY_OPERATIONS);
-        SpecializedMetadata.Source source = new SpecializedMetadata.Source();
-        source.setSpecializedId(mrcSceneDto.getId());
-        source.setSpecializedName(mrcSceneDto.getName());
-        source.setSeq(mrcSceneDto.getSeq());
+        reference.setReqId(mrcSceneDto.getId());
+        reference.setReqName(mrcSceneDto.getName());
         SpecializedMetadata metadata = new SpecializedMetadata();
         metadata.setMeta(meta);
         metadata.setReference(reference);
-        metadata.setSource(source);
+        metadata.setSource(new SpecializedMetadata.Source());
         // 保存信息文件
         String factoryWork = PathFactory.getProjectFactoryFilePath(rootPath, projectName, code, mrcSceneDto.getType());
         FileUtil.writeString(JSON.toJSONString(metadata), factoryWork, CharsetUtil.CHARSET_UTF_8);

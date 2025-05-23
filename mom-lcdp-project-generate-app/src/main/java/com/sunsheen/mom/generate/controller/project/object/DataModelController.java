@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "数据模型")
 @RestController
 @RequestMapping("object/data-model")
-@CheckHealth
+//@CheckHealth
 public class DataModelController {
 
 	private final DataModelService dataModelService;
@@ -83,7 +83,7 @@ public class DataModelController {
 	@Operation(summary = "删除数据模型与场景单元的引用关系")
 	@DeleteMapping("delete-ref")
 	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code, @RequestParam("unit") String unitCode) {
-		return dataModelService.delete(projectName, code, unitCode);
+		return dataModelService.deleteRef(projectName, code, unitCode);
 	}
 
 	@Operation(summary = "初始化数据模型")

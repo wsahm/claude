@@ -242,6 +242,8 @@ public class ProjectConstants {
 	
 	public static final String MODEL = "model";
 
+	public static final String UNIT = "unit";
+	
 	public static final String FACTORY_OPERATIONS = "factoryOperations";
 	
 	/**
@@ -336,7 +338,7 @@ public class ProjectConstants {
 	/**
 	 * src/main/biz/factory/scene目录（工厂业务运行）
 	 */
-	public static final String FACTORY_CJ_PARENT_FOLDER = BIZ_PARENT_FACTORY + SCENE + File.separator;
+	public static final String FACTORY_SCENE_PARENT_FOLDER = BIZ_PARENT_FACTORY + SCENE + File.separator;
 	/**
 	 * src/main/biz/factory/pro目录（工厂业务运行）
 	 */

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import cn.hutool.core.util.StrUtil;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -48,7 +49,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
 
-			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && (StrUtil.isBlank(nodeCode) || key.equals(nodeCode))) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
 				Set<TreeViewDto> moduleChldren = new LinkedHashSet<>();
 				treeViewDto.setChildren(moduleChldren);

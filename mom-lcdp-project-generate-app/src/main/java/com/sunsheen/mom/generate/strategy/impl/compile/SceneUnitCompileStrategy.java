@@ -209,12 +209,12 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 	 * 移动对象文件，临时目录移动至工程目录
 	 */
 	private void moveObjectContent(String tmpPath, String sceneName, String projectName) {
-		Path src = Paths.get(tmpPath, sceneName, Constants.OBJECT_DIR);
+		Path src = Paths.get(tmpPath, sceneName, Constants.MODEL_DIR);
 		if (!FileUtil.exist(src.toFile())) {
 			return;
 		}
 		Path target = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.BIZ,
-				Constants.OBJECT_DIR);
+				Constants.MODEL_DIR);
 		// 移动对象目录
 		FileUtil.moveContent(src, target, true);
 	}

@@ -81,6 +81,8 @@ public class ServiceServiceImpl implements ServiceService {
         List<ServiceDto.ServiceContent> serviceContents = new ArrayList<>();
         for (ObjectDataMetadata.Service service : services) {
             String code = service.getCode();
+            File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    Constants.MODEL_DIR, code + Constants.SUFFIX_SERVICE_INFO).toFile();
             File file1 = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER,
                     Constants.OBJECT_DIR, code + Constants.SUFFIX_SERVICE_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
@@ -112,6 +114,7 @@ public class ServiceServiceImpl implements ServiceService {
         String frontName = StringFactory.getProjectFrontName(projectName);
 
         File file = Paths
+                .get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, fileName)
                 .get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName)
                 .toFile();
         if (file.exists()) {
@@ -149,6 +152,7 @@ public class ServiceServiceImpl implements ServiceService {
         String frontName = StringFactory.getProjectFrontName(projectName);
 
         File oldFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR, fileName).toFile();
+        File oldFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, fileName).toFile();
         if (!oldFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("服务接口不存在[根据物质编码检测],无法修改").build();
         }
@@ -214,6 +218,7 @@ public class ServiceServiceImpl implements ServiceService {
         String frontName = StringFactory.getProjectFrontName(projectName);
 
         File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR,
+        File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR,
                 code + Constants.SUFFIX_SERVICE_INFO).toFile();
         if (file.exists()) {
             // 删除文件

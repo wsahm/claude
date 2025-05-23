@@ -42,6 +42,13 @@ import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
+import com.sunsheen.mom.generate.utils.DomainUtil;
+import com.sunsheen.mom.generate.utils.HttpUtil;
+import com.sunsheen.mom.generate.utils.ObjectDataUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.TmpUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
@@ -152,10 +159,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		FileUtil.del(file);
 
 		// 删除.oml文件内容，code的子孙
-		List<String> codeList = OmlUtil.delete(frontWork, frontName, code);
-		// 删除数据模型文件
+		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
+		// 删除数据模型引用
 		Set<String> dataModelCodes = ref.getModel();
-		dataModelService.delete(frontName, dataModelCodes);
+		dataModelService.deleteRef(projectName, dataModelCodes, code);
 		// TODO 删除工作流
 		// 删除IAM中权限
 //        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
@@ -214,6 +221,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful get(String projectName, String code) {
+//		String belong = OmlUtil.findBelong(rootPath, projectName, code);
+//		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong, code,
+//				code + Constants.SUFFIX_UNIT_INFO).toFile();
+		File file = Paths
+				.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, code, code + Constants.SUFFIX_UNIT_INFO)
+				.toFile();
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
@@ -228,16 +241,17 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 				SceneUnitDto.SceneUnitContent.class);
 		SceneUnitMetadata.Source source = unitMetadata.getSource();
 		unitDto.setFlow(TransformUtil.transformFlowMetadataToDto(source.getFlow()));
+
 		unitDto.setMainBizObject(source.getMainBizObject());
 		unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
-		unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(frontWork, frontName, source.getFlowData()));
+		unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(rootPath, projectName, source.getFlowData()));
 
-		Path scene = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, belong,
-				belong + Constants.SUFFIX_SCEN_INFO);
-		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
-		ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code))
-				.orElse(new ObjectDataMetadata());
-		unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(frontWork, frontName, flowDataMetadata));
+//		Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong,
+//				belong + Constants.SUFFIX_SCEN_INFO);
+//		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
+//		ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code))
+//				.orElse(new ObjectDataMetadata());
+//		unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
 		return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
 	}
 
@@ -357,6 +371,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Optional.ofNullable(source.getFlowData()).get().forEach((s, flowDataMetadata) -> {
 			flowDataMetadata.getService().forEach(service -> {
 				String code = service.getCode();
+				Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR,
 				Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.OBJECT_DIR,
 						code + Constants.SUFFIX_SERVICE_INFO);
 				ServiceMetadata serviceMetadata = FileUtil.readJsonToBean(path, ServiceMetadata.class);

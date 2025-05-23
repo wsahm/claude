@@ -50,6 +50,14 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          */
         private ObjectDataMetadata objectData;
 
+        /**
+         * 需求id
+         */
+        private Long reqId;
+        /**
+         * 需求名
+         */
+        private String reqName;
     }
 
 
@@ -87,7 +95,7 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
         private SceneFlowMetadata bizFlow;
 
         /**
-         * 工作流数据
+         * 结构图中节点与其对应的数据
          */
         private Map<String, ObjectDataMetadata> flowData;
 
@@ -100,6 +108,11 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          * 前置场景
          */
         private Map<String, Object> preScene;
+        
+        /**
+         * 复用等级
+         */
+        private Map<String, Object> reuseLevelData;
 
         /**
          * 对象数据集合
