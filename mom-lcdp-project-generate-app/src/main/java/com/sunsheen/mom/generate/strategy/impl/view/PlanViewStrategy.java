@@ -36,27 +36,25 @@ public class PlanViewStrategy implements ViewStrategy<PlanViewDto> {
 	private static final String SCENE_UNIT = ProjectConstants.SCENE_UNIT;
 	private static final String PAGE = ProjectConstants.PAGE;
 	private static final String PAGE_FLOW = "pageFlow";
-	private final String rootPath;
-
-	public PlanViewStrategy(GlobalProperties globalProperties) {
-		rootPath = globalProperties.getProject().getRootPath();
-	}
 
 	@Override
 	public PlanViewDto view(String rootPath, String projectName, String nodeCode) {
-		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
 		Map<String, OmlMetadata.Reference> ref = oml.getReference();
 
 		if (CharSequenceUtil.isEmpty(nodeCode)) {
 			// 查询出所有场景
-			return getStructureDiagramOnlyScene(ref, projectName, rootPath);
+			return getStructureDiagramOnlyScene(ref, frontName, workPath);
 		}
 
 		if (nodeCode.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 			return new PlanViewDto();
 		}
 
-		return getStructureDiagram(nodeCode, ref, projectName, rootPath);
+		return getStructureDiagram(nodeCode, ref, frontName, workPath);
 	}
 
 	/**

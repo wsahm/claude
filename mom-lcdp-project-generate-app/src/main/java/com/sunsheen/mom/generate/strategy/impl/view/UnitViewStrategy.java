@@ -10,6 +10,8 @@ import java.util.Objects;
 import java.util.Set;
 
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -39,7 +41,10 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
-		Path path = Paths.get(rootPath, ProjectConstants.DOT_PROJECT);
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		Path path = Paths.get(workPath, ProjectConstants.DOT_PROJECT);
 		BaseProjectMetadata metadata = FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
 //		BaseProjectMetadata metadata  = ProjectUtil.readDotProject(rootPath, projectName);
 		TreeViewDto result = new TreeViewDto();
@@ -47,7 +52,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		result.setName(metadata.getProjectAsName());
 		Set<TreeViewDto> children = new HashSet<>();
 		result.setChildren(children);
-		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
 		Map<String, OmlMetadata.Reference> ref = oml.getReference();
 
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
@@ -62,7 +67,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图", buildPageNode(key, ref));
 				moduleChldren.add(pageDto);
 				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型",
-						buildModelNode(value, ref, rootPath, projectName));
+						buildModelNode(value, ref, workPath, frontName));
 				moduleChldren.add(modelDto);
 
 				// 获取属于当前场景单元的流程
