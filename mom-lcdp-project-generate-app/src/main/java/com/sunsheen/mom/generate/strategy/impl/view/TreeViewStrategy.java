@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.RegionMetadata;
 import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,12 +37,15 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
 		result.setName(projectName);
 		Set<TreeViewDto> children = new HashSet<>();
 		result.setChildren(children);
-		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
 		Map<String, OmlMetadata.Reference> ref = oml.getReference();
 
 		for (ViewMenuEnums menuEnum : ViewMenuEnums.values()) {
@@ -51,7 +56,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				reference.setName(menuEnum.getName());
 				reference.setCode(menuEnum.getKey());
 				reference.setBelong("");
-				OmlUtil.add(rootPath, projectName, menuEnum.getKey(), reference);
+				OmlUtil.add(workPath, frontName, menuEnum.getKey(), reference);
 				ref.put(menuEnum.getKey(), reference);
 			}
 			if (menuEnum.equals(ViewMenuEnums.ENTERPRISE)) {
@@ -61,7 +66,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName(),
-						buildChildrenFactoryNode(rootPath, reference.getCode(), ref, projectName));
+						buildChildrenFactoryNode(workPath, reference.getCode(), ref, frontName));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.MODEL)) {

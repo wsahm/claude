@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -35,12 +37,15 @@ public class BlockViewStrategy implements ViewStrategy<BlockViewDto> {
 
     @Override
     public BlockViewDto view(String rootPath, String projectName, String nodeCode) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
         BlockViewDto blockViewDto = new BlockViewDto();
-        OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+        OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
         Map<String, OmlMetadata.Reference> ref = oml.getReference();
 
         // 组装域部分
-        File file = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        File file = Paths.get(workPath, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         if (!file.exists()) {
             return null;
         }

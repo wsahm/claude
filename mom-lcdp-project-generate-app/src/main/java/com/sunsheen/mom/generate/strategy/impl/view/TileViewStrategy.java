@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
@@ -27,7 +29,10 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
 
     @Override
     public TileViewDto view(String rootPath, String projectName, String nodeCode) {
-        OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
         Map<String, OmlMetadata.Reference> ref = oml.getReference();
         TileViewDto tileViewDto = new TileViewDto();
         for (String key : ref.keySet()) {
@@ -45,7 +50,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
                 tileViewDto.addPageFlow(view);
             }
         }
-        File pmlFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_PML_RELATIVE_PATH).toFile();
+        File pmlFile = Paths.get(workPath, frontName, ProjectConstants.DOT_PML_RELATIVE_PATH).toFile();
         if (pmlFile.exists()) {
             String str = FileUtil.readString(pmlFile, StandardCharsets.UTF_8);
             List<ViewDto> list = JSON.parseObject(str, new TypeReference<>() {});
@@ -55,7 +60,7 @@ public class TileViewStrategy implements ViewStrategy<TileViewDto> {
         }
         // 增加system
         // 不存在添加
-        File systemFile = FileUtil.touch(Paths.get(rootPath, projectName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON).toFile());
+        File systemFile = FileUtil.touch(Paths.get(workPath, frontName, ProjectConstants.BIZ_SYSTEM_PARENT_FOLDER, ProjectConstants.SYSTEM_JSON).toFile());
         List<BaseMetadata.Meta> systemList = FileUtil.readJsonToList(systemFile, BaseMetadata.Meta.class);
         for (BaseMetadata.Meta meta : systemList) {
             ViewDto viewDto = new ViewDto();

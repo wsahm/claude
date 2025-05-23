@@ -37,7 +37,7 @@ application:
     secret: 6MN8oN850HGIO0f36MFSNb8RC37O0f3
 mom:
   base-path: E:\mom-work
-  #base-path: E:\sx\code\mom-workspace
+#  base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
   example:
     root-path: ${mom.base-path}/example_workspace
@@ -70,7 +70,7 @@ mom:
       app-type-name: MOM制品
       maven-repository-url: http://maven.hearker.com/repository/maven-releases/
       maven-repository-id: deploy
-      git-credentials-id: ${mom.vcs.gogs.username}
+      git-credentials-id: 8f24e4056078d05992d09017b1ae68b922b23a2d
       registry-url: ${application.registry.address}
       jdk: jdk21
   gateway:
