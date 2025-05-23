@@ -136,7 +136,7 @@ public class SceneServiceImpl implements SceneService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, code,
+		Path path = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, code,
 				code + Constants.SUFFIX_SCEN_INFO);
 		// 更改名字
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
@@ -211,23 +211,23 @@ public class SceneServiceImpl implements SceneService {
 			SceneMetadata.Reference reference = setSceneReference(projectName, sceneMetadata.getReference(), source);
 			sceneMetadata.setReference(reference);
 			// 获取新的物质编码
-			String newCode = sceneCodeStrategy.update(code, reference.getMainBizDomain(),
-					reference.getMainBizObject().substring(3));
-			SceneMetadata.Meta meta = setSceneMeta(newCode, sceneMetadata.getMeta(), sceneContent);
-			sceneMetadata.setMeta(meta);
+//			String newCode = sceneCodeStrategy.update(code, reference.getMainBizDomain(),
+//					reference.getMainBizObject().substring(3));
+//			SceneMetadata.Meta meta = setSceneMeta(newCode, sceneMetadata.getMeta(), sceneContent);
+//			sceneMetadata.setMeta(meta);
 			// 回写场景文件内容
 			FileUtil.writeString(sceneMetadata, path);
 			// 处理子集flowData
 			updSubObjectData(projectName, source.getFlowData());
 			// 物质编码更改后,同步更新oml文件和其关联文件
-			updRelevance(projectName, code, newCode, reference.getBelong());
+//			updRelevance(projectName, code, newCode, reference.getBelong());
 			// 从基础资源库加载场景
 			// Map<String, ObjectDataMetadata> flowDataMetadataMap =
 			// flowSource(source.getBizFlow(), projectName, newCode);
 			// 复写该场景业务活动图中的节点数据，从基础资源库拖拽的场景或场景单元需要
 			// updBizFlow(sceneMetadata, projectName, newCode);
 			// 检查业务活动图里面的子集是否修改了名字
-			bizFlowChildRename(projectName, newCode, source.getBizFlow());
+//			bizFlowChildRename(projectName, newCode, source.getBizFlow());
 			// 加载从基础资源库下载的对象数据
 			// addSceneObject(projectName, flowDataMetadataMap, newCode);
 			// 通知其他应用
@@ -236,7 +236,7 @@ public class SceneServiceImpl implements SceneService {
 			OmlUtil.buildOml(applicationContext, new File(path));
 //			OmlUtil.buildOml(applicationContext, rootPath, projectName);
 
-			return Restful.builder().msg("场景保存成功").data(newCode).build();
+			return Restful.builder().msg("场景保存成功").data(null).build();
 		} catch (RuntimeException e) {
 			// 如果出现报错,直接将未修改前的数据重新写入
 			FileUtil.writeUtf8String(text, path);
@@ -767,7 +767,7 @@ public class SceneServiceImpl implements SceneService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		File file = Paths
-				.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO)
+				.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO)
 				.toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此场景不存在").data(code).build();

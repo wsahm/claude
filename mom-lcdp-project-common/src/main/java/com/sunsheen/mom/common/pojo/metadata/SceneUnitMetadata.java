@@ -22,6 +22,11 @@ public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnit
          * 对象数据
          */
         private ObjectDataMetadata objectData;
+        /**
+         * 数据模型
+         */
+        private List<String> dataModels;
+        
     }
 
     @Data
