@@ -8,6 +8,8 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -133,7 +135,10 @@ public class PageComponentServiceImpl implements PageComponentService {
 
     @Override
     public Restful download(String projectName, String pageCode, String id) {
-        OmlMetadata metadata = OmlUtil.readOml(rootPath, projectName);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
         String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
         String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
         File tmpZip = null;
@@ -142,7 +147,7 @@ public class PageComponentServiceImpl implements PageComponentService {
             if (resource != null && resource.exists()) {
                 try (InputStream inputStream = resource.getInputStream()) {
                     String fileName = resource.getFilename();
-                    tmpZip = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, fileName).toFile();
+                    tmpZip = Paths.get(frontWork, frontName, ProjectConstants.TMP_DIR, fileName).toFile();
                     FileUtil.writeFromStream(inputStream, tmpZip);
                 } catch (IOException e) {
                     throw new DownloadException("从基础资源库下载业务组件失败", e);
@@ -162,8 +167,8 @@ public class PageComponentServiceImpl implements PageComponentService {
                     String flCode = pageFlowMetadata.getMeta().getCode();
                     String flName = pageFlowMetadata.getMeta().getName();
                     //将逻辑流加入OML
-                    OmlUtil.add(rootPath, projectName, flCode, flName, sceneUnitCode);
-                    Path flFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
+                    OmlUtil.add(frontWork, frontName, flCode, flName, sceneUnitCode);
+                    Path flFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER,
                             sceneCode, sceneUnitCode, flCode + Constants.SUFFIX_PFLO_INFO);
                     FileUtil.writeString(pageFlowMetadata, flFile);
                     UpdCodeVo updCodeVo = new UpdCodeVo();
@@ -172,7 +177,7 @@ public class PageComponentServiceImpl implements PageComponentService {
                     pageFlows.add(updCodeVo);
                 }
             }
-            Path page = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + Constants.SUFFIX_PAGE_INFO);
+            Path page = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode, pageCode + Constants.SUFFIX_PAGE_INFO);
             //组装页面文件中的构建信息
             List<String> newFlowCode = pageFlows.stream().map(UpdCodeVo::getNewCode).toList();
             buildPageComponent(page, pageComponentTemp, unzipFile.getName(), newFlowCode);
@@ -228,7 +233,9 @@ public class PageComponentServiceImpl implements PageComponentService {
     private String getDomainCode(PageComponentDto pageComponentDto, String sceneCode) {
         String domainCode = pageComponentDto.getDomainCode();
         if (StrUtil.isEmpty(domainCode)) {
-            domainCode = OmlUtil.getDomain(rootPath, pageComponentDto.getProjectName(), sceneCode);
+            String frontWork = PathFactory.getProjectWorkPath(rootPath, pageComponentDto.getProjectName());
+            String frontName = StringFactory.getProjectFrontName(pageComponentDto.getProjectName());
+            domainCode = OmlUtil.getDomain(frontWork, frontName, sceneCode);
         }
         return domainCode;
     }

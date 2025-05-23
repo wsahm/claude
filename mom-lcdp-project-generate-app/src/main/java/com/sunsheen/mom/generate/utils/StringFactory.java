@@ -39,7 +39,7 @@ public class StringFactory {
      * @return
      */
     public static String getProjectDevopsName(String projectName) {
-        return projectName;
+        return getProjectFrontName(projectName);
     }
 
     /**
@@ -50,5 +50,14 @@ public class StringFactory {
      */
     public static String getJenkinsWebhookTriggerUrl(String jenkinsUrl, String token) {
         return jenkinsUrl + "/generic-webhook-trigger/invoke?token=" + token;
+    }
+
+    /**
+     * 工程前端名称
+     * @param projectName
+     * @return
+     */
+    public static String getProjectFrontName(String projectName) {
+        return projectName + "-front";
     }
 }

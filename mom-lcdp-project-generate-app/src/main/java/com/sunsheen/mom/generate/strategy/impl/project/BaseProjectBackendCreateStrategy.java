@@ -20,7 +20,9 @@ import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -75,7 +77,7 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
         this.iamApi = iamApi;
-        this.rootPath = globalProperties.getProject().getBackendPath();
+        this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;
         this.gogsProperties = gogsProperties;
@@ -85,24 +87,27 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         BaseProjectMetadata baseProjectMetadata = BeanUtil.copyProperties(projectCreateDto, BaseProjectMetadata.class);
         String projectName = baseProjectMetadata.getProjectName();
-        Restful restful = projectExist(repositoryService, jenkinsService, rootPath, projectName);
+        // 工程工作空间
+        String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        // 前端工程名
+        String backendName = StringFactory.getProjectBackendName(projectName);
+        Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, backendName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
         }
+        baseProjectMetadata.setProjectName(backendName);
         // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, baseProjectMetadata);
-        // 将创建工程信息写入 ~/.business/.project文件下
-        ProjectUtil.writeDotProject(rootPath, baseProjectMetadata);
+        createDirectoriesAndFiles(applicationContext, projectWorkPath, baseProjectMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        OmlUtil.buildOml(applicationContext, projectWorkPath, backendName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, backendName, baseProjectMetadata.getDescription());
         //初始化本地仓库,初始化提交
-        initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
+        initRepository(repositoryService, repositoryCodeService, projectWorkPath, backendName, reposDto.getCloneUrl());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
         // 创建一个仓库的网络钩子用于提交代码后自动触发cicd
-        initWebhook(repositoryService, projectName, jenkinsProperties, gogsProperties.getOrgName());
+        initWebhook(repositoryService, backendName, jenkinsProperties, gogsProperties.getOrgName());
         //添加iam权限类型
 //        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //通知消息中心

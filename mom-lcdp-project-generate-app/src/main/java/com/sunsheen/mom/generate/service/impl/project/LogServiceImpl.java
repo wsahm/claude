@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.AppUtil;
@@ -37,7 +39,10 @@ public class LogServiceImpl implements LogService {
 
     @Override
     public Restful list(String projectName, int pageNum, int pageSize) {
-        File file = Paths.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File file = Paths.get(frontWork, frontName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile();
         List<String> data = FileUtil.readUtf8Lines(file);
         CollUtil.reverse(data);
         pageNum = Math.max((pageNum - 1), 0);

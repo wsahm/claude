@@ -10,7 +10,9 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -50,16 +52,21 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
     public Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException {
         BaseProjectMetadata baseProjectMetadata = BeanUtil.copyProperties(projectCreateDto, BaseProjectMetadata.class);
         String projectName = baseProjectMetadata.getProjectName();
-        File projectFile = Paths.get(rootPath, projectName).toFile();
+        // 工程工作空间
+        String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        // 前端工程名
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        File projectFile = Paths.get(projectWorkPath, frontName).toFile();
         if (projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]APP已存在").build();
         }
-        // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, rootPath, baseProjectMetadata);
         // 将创建工程信息写入 ~/.business/.project文件下
-        ProjectUtil.writeDotProject(rootPath, baseProjectMetadata);
+        ProjectUtil.writeDotProject(rootPath, baseProjectMetadata, projectName);
+        baseProjectMetadata.setProjectName(frontName);
+        // 创建工程结构
+        createDirectoriesAndFiles(applicationContext, projectWorkPath, baseProjectMetadata);
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
-        OmlUtil.buildOml(applicationContext, rootPath, projectName);
+        OmlUtil.buildOml(applicationContext, projectWorkPath, frontName);
         //添加iam权限类型
 //        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         logger.info("{}[{}]APP创建成功!", projectName, projectCreateDto.getProjectAsName());

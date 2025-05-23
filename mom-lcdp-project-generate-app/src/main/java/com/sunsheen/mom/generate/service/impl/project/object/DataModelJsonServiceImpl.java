@@ -22,6 +22,8 @@ import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -62,7 +64,8 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 
 	@Override
 	public Restful<?> find(String projectName) {
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName));
 		List<String> dmCodes = OmlUtil.findChildren(omlMetadata.getReference(), Constants.MODEL_CODE).stream()
 				.filter(item -> item.startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)).toList();
 		List<ViewDto> data = dmCodes.stream().map(item -> {
@@ -74,7 +77,8 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 
 	@Override
 	public Restful<?> get(String projectName, String code) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
+		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
+						StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
 				.toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此JSON不存在").data(code).build();
@@ -87,8 +91,10 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 
 	@Override
 	public Restful<?> upload(String projectName, String parentCode, MultipartFile file) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 获取项目信息
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
 		if (Objects.isNull(omlMetadata)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
@@ -115,13 +121,13 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			DataModelJsonMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
 			dataModelMetadata.getSource().setContent(content);
 			File saveFile = FileUtil.touch(
-					Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
+					Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
 							.toFile());
 			// 保存到json.info文件
 			FileUtil.writeString(dataModelMetadata, saveFile);
 			// 如果存在则直接结束
 			if (Objects.nonNull(findReference)) {
-				OmlUtil.updateTimestamp(rootPath, projectName, code, dataModelMetadata.getMeta().getUpdateTime());
+				OmlUtil.updateTimestamp(frontWork, frontName, code, dataModelMetadata.getMeta().getUpdateTime());
 				return Restful.ok("上传数据模型成功", code);
 			}
 			// 不存在则向.oml中写入该文件
@@ -132,7 +138,7 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			ref.setOriginal(OriginalEnums.create.name());
 			Reference.DataModelMeta meta = new Reference.DataModelMeta("src.main.resources", ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), dataModelDto.getName()));
 			ref.setDataModelMeta(meta);
-			OmlUtil.add(rootPath, projectName, code, ref);
+			OmlUtil.add(frontWork, frontName, code, ref);
 
 		}catch (Exception e) {
 			return Restful.error("获取文件内容失败", null);
@@ -143,7 +149,10 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 
 	@Override
 	public Restful<?> search(String projectName, String keyword) {
-		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		Map<String, Reference> referenceMap = OmlUtil.readOml(frontWork, frontName).getReference();
 		List<Reference> list = referenceMap.values().stream().filter(item -> {
 			if (!item.getCode().startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)) {
 				return false;
@@ -155,7 +164,10 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 
 	@Override
 	public Restful<?> getByDmCode(String projectName, String dmCode) {
-		Map<String, Reference> referenceMap = OmlUtil.readOml(rootPath, projectName).getReference();
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		Map<String, Reference> referenceMap = OmlUtil.readOml(frontWork, frontName).getReference();
 		List<Reference> list = referenceMap.values().stream().filter(item -> {
 			if (!item.getCode().startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)) {
 				return false;
@@ -174,7 +186,9 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		DataModelJsonMetadata.Meta meta = BeanUtil.copyProperties(dataModelDto, DataModelJsonMetadata.Meta.class);
 		long dateTime = System.currentTimeMillis();
 		meta.setVersion("1.0");
-		if (!OmlUtil.exist(rootPath, dataModelDto.getProjectName(), dataModelDto.getCode())) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, dataModelDto.getProjectName());
+		String frontName = StringFactory.getProjectFrontName(dataModelDto.getProjectName());
+		if (!OmlUtil.exist(frontWork, frontName, dataModelDto.getCode())) {
 			meta.setCreateTime(dateTime);
 		}
 		meta.setUpdateTime(dateTime);
@@ -193,7 +207,10 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 	public Restful<?> update(DataModelDto dataModelDto) {
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
 				.toFile();
 		if (!file.exists()) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + code + "]此JSON不存在").data(code).build();
@@ -207,33 +224,39 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		dataModelMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		FileUtil.writeString(dataModelMetadata, file);
-		OmlUtil.rename(rootPath, projectName, code, oldName, newName);
+		OmlUtil.rename(frontWork, frontName, code, oldName, newName);
 		return Restful.builder().build();
 	}
 
 	@Override
 	public Restful<?> delete(String projectName, String code) {
-		File file = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_JSON_INFO)
 				.toFile();
 		if (!file.exists()) {
-			OmlUtil.delete(rootPath, projectName, code);
+			OmlUtil.delete(frontWork, frontName, code);
 			return Restful.builder().msg("JSON[" + code + "]不存在").build();
 		}
 		FileUtil.del(file);
-		OmlUtil.delete(rootPath, projectName, code);
+		OmlUtil.delete(frontWork, frontName, code);
 		return Restful.builder().msg("JSON[" + code + "]删除成功").build();
 	}
 
 	@Override
 	public Restful<?> deleteByParentCode(String projectName, String parentCode) {
-		List<String> references = OmlUtil.findChildren(rootPath, projectName, parentCode);
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		List<String> references = OmlUtil.findChildren(frontWork, frontName, parentCode);
 		// 只处理是json的
 		references = references.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)).toList();
 		for (String reference : references) {
 			// 删除对应的info
-			FileUtil.del(Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL, reference + Constants.SUFFIX_DM_JSON_INFO).toFile());
+			FileUtil.del(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, reference + Constants.SUFFIX_DM_JSON_INFO).toFile());
 			// 在oml中删除
-			OmlUtil.delete(rootPath, projectName, reference);
+			OmlUtil.delete(frontWork, frontName, reference);
 		}
 		return Restful.builder().msg("JSON[" + parentCode + "]删除成功").build();
 	}

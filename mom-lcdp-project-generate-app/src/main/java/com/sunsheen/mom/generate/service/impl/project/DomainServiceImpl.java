@@ -18,6 +18,8 @@ import com.sunsheen.mom.generate.pojo.vo.DomainVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -45,50 +47,33 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public Restful get(String projectName) {
-    	List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(rootPath, projectName, Constants.DOMAIN_CODE_PREFIX_YW);
+    	String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+    	List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(frontWork, frontName, Constants.DOMAIN_CODE_PREFIX_YW);
     	List<ViewDto> data=  references.stream().map(item-> {
     		return new ViewDto(item.getCode(), item.getName());
     	}).toList();
     	 return Restful.builder().msg("查询成功").data(data).build();
-//        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
-//        String text = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
-//        Map<String, Object> map = JSON.parseObject(text, Map.class);
-//
-//        List<DomainVo> domainVos = new ArrayList<>();
-//        for (String key : map.keySet()) {
-//            DomainMetadata domainMetadata = JSON.parseObject(map.get(key).toString(), DomainMetadata.class);
-//            BaseMetadata.Meta meta = domainMetadata.getMeta();
-//            DomainVo domainVo = BeanUtil.copyProperties(meta, DomainVo.class);
-//            if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-//                if (!domainVos.contains(domainVo)) {
-//                    domainVos.add(domainVo);
-//                }
-//            } else if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-//                String code = domainMetadata.getReference().getBelong();
-//                DomainVo dv = CollUtil.findOneByField(domainVos, "code", code);
-//                if (dv == null) {
-//                    DomainMetadata dm = JSON.parseObject(map.get(code).toString(), DomainMetadata.class);
-//                    dv = BeanUtil.copyProperties(dm.meta, DomainVo.class);
-//                    domainVos.add(dv);
-//                }
-//                dv.addChild(domainVo);
-//            }
-//        }
-//        return Restful.builder().msg("查询成功").data(domainVos).build();
     }
 
 
     public Restful<String> findBelongDomain(String projectName, String code) {
-        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File domain = Paths.get(frontWork, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         String domainText = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
         Map<String, Object> domainMap = JSON.parseObject(domainText, Map.class);
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         Map<String, OmlMetadata.Reference> reference = omlMetadata.getReference();
         return Restful.<String>builder().data(findBelongDomain(domainMap, reference, code)).build();
     }
 
     public Restful<String> findBelongSubDomain(String projectName, String code) {
-        OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         return Restful.<String>builder().data(findBelongSubDomain(omlMetadata, code)).build();
     }
 

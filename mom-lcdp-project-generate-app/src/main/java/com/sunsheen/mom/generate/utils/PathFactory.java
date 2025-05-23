@@ -20,8 +20,8 @@ public class PathFactory {
      * @return
      */
     public static String getWebProjectWorkPath(String rootPath, String projectName) {
-        return rootPath + File.separator + projectName + File.separator + "src" + File.separator + "main"
-                + File.separator + "web";
+        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName)
+                + File.separator + "src" + File.separator + "main" + File.separator + "web";
     }
     /**
      * 存放页面文件夹路径
@@ -83,7 +83,7 @@ public class PathFactory {
      * @return
      */
     public static String getWebProjectUrl(String url, String projectName, String route) {
-        return url + "/" + projectName + "-front/#/" + route;
+        return url + "/" + StringFactory.getProjectFrontName(projectName) + "/#/" + route;
     }
 
     /**
@@ -95,7 +95,7 @@ public class PathFactory {
      * @return
      */
     public static String getWebProjectPageInfoPath(String rootPath, String projectName, String belong, String code) {
-        return rootPath + File.separator + projectName + File.separator +
+        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName) + File.separator +
                 ProjectConstants.BIZ_PARENT_UNIT + File.separator + belong +
                 File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
     }
@@ -106,8 +106,8 @@ public class PathFactory {
      * @param projectName
      * @return
      */
-    public static String getProjectWork(String rootPath, String projectName) {
-        return rootPath + File.separator + projectName;
+    public static String getProjectFrontWork(String rootPath, String projectName) {
+        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName);
     }
 
     /**
@@ -117,11 +117,11 @@ public class PathFactory {
      * @return
      */
     public static String getProjectBackendWork(String rootPath, String projectName) {
-        return rootPath + File.separator + projectName + "-backend";
+        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectBackendName(projectName);
     }
     
     public static String getProjectBackendCodePath(String rootPath, String projectName) {
-        return rootPath + File.separator + projectName + "-backend" + File.separator + "src/main/java";
+        return getProjectBackendWork(rootPath, projectName) + File.separator + "src/main/java";
     }
     
     public static String getProjectBackendPomFile(String rootPath, String projectName) {
@@ -142,7 +142,17 @@ public class PathFactory {
      * @return
      */
     public static String getProjectBackendConfigPath(String rootPath, String projectName) {
-        return rootPath + File.separator + projectName + "-backend" + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "application.yml";
+        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectBackendName(projectName) + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "application.yml";
+    }
+
+    /**
+     * 获取项目工作目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectWorkPath(String rootPath, String projectName) {
+        return rootPath + File.separator + projectName + File.separator;
     }
 
     /**
@@ -152,7 +162,7 @@ public class PathFactory {
      * @return
      */
     public static String getProjectFactoryWork(String rootPath, String projectName) {
-        return getProjectWork(rootPath, projectName) + File.separator + ProjectConstants.BASE_PARENT_FOLDER + ProjectConstants.BIZ + File.separator + ProjectConstants.FACTORY;
+        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BASE_PARENT_FOLDER + ProjectConstants.BIZ + File.separator + ProjectConstants.FACTORY;
     }
 
     /**

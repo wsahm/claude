@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
@@ -93,7 +95,10 @@ public class FileServerServiceImpl implements FileServerService {
         if (Objects.isNull(file)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("上传文件为空").build();
         }
-        String local = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        String local = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
         UploadFileVo uploadFileVo = saveFile(local, file);
         if (uploadFileVo == null) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("文件上传出错").build();
@@ -112,7 +117,10 @@ public class FileServerServiceImpl implements FileServerService {
         if (StrUtil.isEmpty(fileKey)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey为空").build();
         }
-        String local = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        String local = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
         File file = new File(local, fileKey);
         if (!file.isFile() || !file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("没有[" + fileKey + "]此文件").build();
@@ -137,7 +145,10 @@ public class FileServerServiceImpl implements FileServerService {
         if (StrUtil.isEmpty(fileKey)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("fileKey为空").build();
         }
-        String local = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        String local = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
         File file = new File(local, fileKey);
         if (!file.isFile() || !file.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("没有[" + fileKey + "]此文件").build();
@@ -154,7 +165,10 @@ public class FileServerServiceImpl implements FileServerService {
         if (StrUtil.isEmpty(bucket)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("bucket为空").build();
         }
-        File localBucket = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toFile();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        File localBucket = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toFile();
         if (!localBucket.isDirectory() || !localBucket.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("没有[" + bucket + "]此文件桶").build();
         }
@@ -174,7 +188,10 @@ public class FileServerServiceImpl implements FileServerService {
 
     @Override
     public Restful<File> getProjectFileContent(String projectName, String bucket, String fileKey) {
-        String local = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        String local = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
         File file = new File(local, fileKey);
         return Restful.<File>builder().data(file).build();
     }
