@@ -161,7 +161,7 @@ public class PageServiceImpl implements PageService {
 		}
 
 		// 先pull代码
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectWorkPath(rootPath, projectName), projectName);
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectFrontWork(rootPath, projectName), projectName);
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
@@ -181,7 +181,7 @@ public class PageServiceImpl implements PageService {
 		}
 
 		// 提交该项目
-		Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectWorkPath(rootPath, projectName), frontName, "前端发布");
+		Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectFrontWork(rootPath, projectName), frontName, "前端发布");
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}
