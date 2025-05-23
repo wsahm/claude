@@ -19,7 +19,7 @@ public class SystemController {
         this.systemService = systemService;
     }
 
-    @Operation(summary = "图片上传接口,传入一个文件得到一个“filekey”用于下载")
+    @Operation(summary = "获取系统配置信息")
     @GetMapping("/default-info")
     public Restful getDefaultInfo() {
         return systemService.getDefaultInfo();

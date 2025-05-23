@@ -59,12 +59,12 @@ public class ProjectController {
         return projectService.findProjectByCode(projectName);
     }
 
-    @CheckProjectExist(validated = false)
-    @Operation(summary = "查看历史工程(版本管理仓库和服务器仓库)")
-    @GetMapping("history")
-    public Restful history() {
-        return projectService.history();
-    }
+//    @CheckProjectExist(validated = false)
+//    @Operation(summary = "查看历史工程(版本管理仓库和服务器仓库)")
+//    @GetMapping("history")
+//    public Restful history() {
+//        return projectService.history();
+//    }
 
     @Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
     @CheckProjectExist(validated = false)
@@ -74,12 +74,12 @@ public class ProjectController {
         return projectService.create(projectCreateDto);
     }
 
-    @Log(msg = "修改项目")
-    @Operation(summary = "修改项目")
-    @PutMapping("update")
-    public Restful update(@RequestBody BaseProjectMetadata baseProjectMetadata) {
-        return projectService.update(baseProjectMetadata);
-    }
+//    @Log(msg = "修改项目")
+//    @Operation(summary = "修改项目")
+//    @PutMapping("update")
+//    public Restful update(@RequestBody BaseProjectMetadata baseProjectMetadata) {
+//        return projectService.update(baseProjectMetadata);
+//    }
 
     @Log(msg = "删除项目", validated = false)
     @Operation(summary = "删除项目")
@@ -101,30 +101,30 @@ public class ProjectController {
         return projectService.build(prjectName);
     }
 
-    @Operation(summary = "查看前端配置")
-    @GetMapping("web/{projectName}")
-    public Restful web(@PathVariable("projectName") String projectName) {
-        return projectService.web(projectName);
-    }
+//    @Operation(summary = "查看前端配置")
+//    @GetMapping("web/{projectName}")
+//    public Restful web(@PathVariable("projectName") String projectName) {
+//        return projectService.web(projectName);
+//    }
+//
+//    @Log(msg = "修改前端配置")
+//    @Operation(summary = "修改前端配置")
+//    @PostMapping("web")
+//    public Restful web(@RequestBody WebConfigDto webConfigDto) {
+//        return projectService.web(webConfigDto);
+//    }
 
-    @Log(msg = "修改前端配置")
-    @Operation(summary = "修改前端配置")
-    @PostMapping("web")
-    public Restful web(@RequestBody WebConfigDto webConfigDto) {
-        return projectService.web(webConfigDto);
-    }
-
-    @Operation(summary = "获取前端配置中需要的一些数据")
-    @GetMapping("web/{projectName}/{mode}")
-    public Restful web(@PathVariable("projectName") String projectName, @PathVariable("mode") String mode) {
-        return projectService.web(projectName, mode);
-    }
-    
-    @Operation(summary = "扫描工程信息，注册到IAM中")
-    @PostMapping("/init")
-    public Restful<?> initNavagation(@RequestParam("projectName") String projectName) {
-    	return projectService.initNavigation(projectName);
-    }
+//    @Operation(summary = "获取前端配置中需要的一些数据")
+//    @GetMapping("web/{projectName}/{mode}")
+//    public Restful web(@PathVariable("projectName") String projectName, @PathVariable("mode") String mode) {
+//        return projectService.web(projectName, mode);
+//    }
+//    
+//    @Operation(summary = "扫描工程信息，注册到IAM中")
+//    @PostMapping("/init")
+//    public Restful<?> initNavagation(@RequestParam("projectName") String projectName) {
+//    	return projectService.initNavigation(projectName);
+//    }
 
     @Operation(summary = "项目数据库连接信息上传通用")
     @PostMapping("/save-db-config-common")
@@ -139,16 +139,16 @@ public class ProjectController {
     }
 
     @Operation(summary = "项目发布状态")
-    @GetMapping(value = "/project-publish-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @GetMapping(value = "/publish-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter projectPublishStatus(@RequestParam("projectName") String projectName) {
         return projectService.getProjectPublishStatusStream(projectName);
     }
 
-    @Operation(summary = "获取可部署的节点")
-    @GetMapping("/deployable-nodes")
-    public Restful<List<ManageNodeVo>> getDeployableNodes() {
-        return projectService.getDeployableNodes();
-    }
+//    @Operation(summary = "获取可部署的节点")
+//    @GetMapping("/deployable-nodes")
+//    public Restful<List<ManageNodeVo>> getDeployableNodes() {
+//        return projectService.getDeployableNodes();
+//    }
 
     @Operation(summary = "初始化项目工厂结构")
     @GetMapping("/init-factory-structure")
