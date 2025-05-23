@@ -5,6 +5,8 @@ package com.sunsheen.mom.generate.test;
 
 import org.junit.jupiter.api.Test;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -14,6 +16,12 @@ import java.util.Map;
  */
 public class StrTest {
 
+	@Test
+	public void lastIndexOf() {
+		String code = "test.sds.cc.info";
+		System.out.println(StrUtil.invertedIndexOf(code, "o", 1));
+	}
+	
     @Test
     public void sub1() {
         String pageComponentCode = "21212.21212_1.0.0";

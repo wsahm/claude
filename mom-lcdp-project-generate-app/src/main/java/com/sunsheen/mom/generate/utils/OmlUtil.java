@@ -2,7 +2,14 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationContext;
@@ -93,21 +100,21 @@ public class OmlUtil {
 
 	public static void copy(String rootPath, String projectName, String oldCode, String newCode) {
 		if (oldCode.equals(newCode)) {
-			return ;
+			return;
 		}
 		OmlMetadata metadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> map = metadata.getReference();
 		OmlMetadata.Reference oldReference = map.get(oldCode);
 		if (oldReference == null) {
-			return ;
+			return;
 		}
 		OmlMetadata.Reference newReference = BeanUtil.copyProperties(oldReference, OmlMetadata.Reference.class);
 		newReference.setCode(newCode);
 		map.put(newCode, newReference);
 		writeOml(null, rootPath, projectName);
-		
+
 	}
-	
+
 	/**
 	 * 删除物质编码引用关系
 	 *
@@ -419,7 +426,7 @@ public class OmlUtil {
 	}
 
 	/**
-	 * 构建oml文件
+	 * 构建oml文件，工程下所有
 	 *
 	 * @param applicationContext springboot上下文
 	 * @param rootPath           根目录
@@ -431,9 +438,12 @@ public class OmlUtil {
 		Map<String, OmlMetadata.Reference> result = new HashMap<>();
 		for (File file : FileUtil.ls(path)) {
 			String fileName = file.getName();
-			if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+			if (file.isDirectory()) {
 				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
 			}
+//			if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+
+//			}
 		}
 		OmlMetadata omlMetadata = new OmlMetadata();
 		omlMetadata.setReference(result);
@@ -442,16 +452,44 @@ public class OmlUtil {
 		return omlMetadata;
 	}
 
+//	public static OmlMetadata buildOml(ApplicationContext applicationContext, String rootPath, String projectName) {
+//		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+//		Map<String, OmlMetadata.Reference> result = new HashMap<>();
+//		for (File file : FileUtil.ls(path)) {
+//			String fileName = file.getName();
+//			if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+//				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
+//			}
+//		}
+//		OmlMetadata omlMetadata = new OmlMetadata();
+//		omlMetadata.setReference(result);
+//		String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+//		FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
+//		return omlMetadata;
+//	}
+
 	/**
-	 * 构建oml文件
+	 * 构建oml文件， 指定路径下
 	 *
 	 * @param applicationContext Springboot上下文
-	 * @param path               场景路径
+	 * @param path               文件路径或目录路径
 	 * @return
 	 */
 	public static Map<String, OmlMetadata.Reference> buildOml(ApplicationContext applicationContext, String path) {
-		File[] files = FileUtil.ls(path);
 		Map<String, OmlMetadata.Reference> result = new HashMap<>();
+		File directoryFile = new File(path);
+		if (!directoryFile.exists()) {
+			return result;
+		}
+		if (directoryFile.isFile()) {
+			OmlMetadata.Reference reference = buildOml(applicationContext, directoryFile);
+			if (reference != null) {
+				result.put(reference.getCode(), reference);
+			}
+			return result;
+		}
+		File[] files = FileUtil.ls(path);
+
 		for (File file : files) {
 			if (file.isFile()) {
 				// 文件
@@ -475,11 +513,16 @@ public class OmlUtil {
 	 */
 	public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
 		String fileName = file.getName();
-		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info")) {
+		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info") || fileName.endsWith(".json.info")
+				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")) {
 			return null;
 		}
-		String suffix = fileName.substring(fileName.length() - 10);
+		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
+//		String suffix = fileName.substring(fileName.length() - 10);
 		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+		if (compileStrategy == null) {
+			return null;
+		}
 		return compileStrategy.compile(file.getPath());
 	}
 
@@ -672,7 +715,8 @@ public class OmlUtil {
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
-	public static OmlMetadata.Reference findReferenceByNameAndCodePre(String rootPath, String projectName, String name, String codePre) {
+	public static OmlMetadata.Reference findReferenceByNameAndCodePre(String rootPath, String projectName, String name,
+			String codePre) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		return omlMetadata.getReference().values().stream()
 				.filter(item -> item.getName().equals(name) && item.getCode().startsWith(codePre)).findFirst()

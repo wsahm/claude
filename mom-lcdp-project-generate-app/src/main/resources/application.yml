@@ -36,8 +36,8 @@ application:
   jwt:
     secret: 6MN8oN850HGIO0f36MFSNb8RC37O0f3
 mom:
-  #base-path: ${HEARKEN_DAS_HOME}
-  base-path: E:\sx\code\mom-workspace
+  base-path: E:\mom-work
+  #base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
   example:
     root-path: ${mom.base-path}/example_workspace
@@ -84,7 +84,7 @@ mom:
   iam:
     url: ${mom.gateway.url}/das-iam
   pm:
-    url: http://127.0.0.1:8585/das-pm
+    url: http://172.18.194.144:8585/das-pm
   base-service:
     url: ${mom.gateway.url}/base-service
   task-panel:

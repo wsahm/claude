@@ -85,7 +85,7 @@ public class ProjectUtil {
 	 *
 	 * @param rootPath    工作空间地址
 	 * @param projectName 工程名字
-	 * @param codes       文件地址,由物质编码组成,全路径(场景物质编码/场景单元/文件名字)
+	 * @param codes       文件地址,相对于biz目录的地址
 	 * @return
 	 */
 	public static File createFile(String rootPath, String projectName, String... codes) {

@@ -498,6 +498,11 @@ public class ProjectConstants {
 	 * 工厂模型计划存放目录
 	 */
 	public static final String FACTORY_SCENE_DIR = "scene";
+	
+	/**
+	 * factory/scene
+	 */
+	public static final String BIZ_FACTORY_SCENE_DIR = "factory" + File.separator + FACTORY_SCENE_DIR;
 	/**
 	 * 创建工厂模型专业物质编码bean的名称
 	 */

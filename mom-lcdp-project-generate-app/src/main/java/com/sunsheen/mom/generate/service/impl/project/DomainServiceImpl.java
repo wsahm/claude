@@ -12,6 +12,7 @@ import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.DomainCreateDto;
+import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.DomainVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -44,31 +45,36 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public Restful get(String projectName) {
-        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
-        String text = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
-        Map<String, Object> map = JSON.parseObject(text, Map.class);
-
-        List<DomainVo> domainVos = new ArrayList<>();
-        for (String key : map.keySet()) {
-            DomainMetadata domainMetadata = JSON.parseObject(map.get(key).toString(), DomainMetadata.class);
-            BaseMetadata.Meta meta = domainMetadata.getMeta();
-            DomainVo domainVo = BeanUtil.copyProperties(meta, DomainVo.class);
-            if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-                if (!domainVos.contains(domainVo)) {
-                    domainVos.add(domainVo);
-                }
-            } else if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-                String code = domainMetadata.getReference().getBelong();
-                DomainVo dv = CollUtil.findOneByField(domainVos, "code", code);
-                if (dv == null) {
-                    DomainMetadata dm = JSON.parseObject(map.get(code).toString(), DomainMetadata.class);
-                    dv = BeanUtil.copyProperties(dm.meta, DomainVo.class);
-                    domainVos.add(dv);
-                }
-                dv.addChild(domainVo);
-            }
-        }
-        return Restful.builder().msg("查询成功").data(domainVos).build();
+    	List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(rootPath, projectName, Constants.DOMAIN_CODE_PREFIX_YW);
+    	List<ViewDto> data=  references.stream().map(item-> {
+    		return new ViewDto(item.getCode(), item.getName());
+    	}).toList();
+    	 return Restful.builder().msg("查询成功").data(data).build();
+//        File domain = Paths.get(rootPath, projectName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+//        String text = FileUtil.readString(domain, CharsetUtil.CHARSET_UTF_8);
+//        Map<String, Object> map = JSON.parseObject(text, Map.class);
+//
+//        List<DomainVo> domainVos = new ArrayList<>();
+//        for (String key : map.keySet()) {
+//            DomainMetadata domainMetadata = JSON.parseObject(map.get(key).toString(), DomainMetadata.class);
+//            BaseMetadata.Meta meta = domainMetadata.getMeta();
+//            DomainVo domainVo = BeanUtil.copyProperties(meta, DomainVo.class);
+//            if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+//                if (!domainVos.contains(domainVo)) {
+//                    domainVos.add(domainVo);
+//                }
+//            } else if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
+//                String code = domainMetadata.getReference().getBelong();
+//                DomainVo dv = CollUtil.findOneByField(domainVos, "code", code);
+//                if (dv == null) {
+//                    DomainMetadata dm = JSON.parseObject(map.get(code).toString(), DomainMetadata.class);
+//                    dv = BeanUtil.copyProperties(dm.meta, DomainVo.class);
+//                    domainVos.add(dv);
+//                }
+//                dv.addChild(domainVo);
+//            }
+//        }
+//        return Restful.builder().msg("查询成功").data(domainVos).build();
     }
 
 
