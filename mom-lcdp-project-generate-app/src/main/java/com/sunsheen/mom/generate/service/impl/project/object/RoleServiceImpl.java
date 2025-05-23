@@ -54,14 +54,14 @@ public class RoleServiceImpl implements RoleService {
 
         if (parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             String sceneCode = OmlUtil.findBelong(frontWork, frontName, parentCode);
-            File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, sceneCode, sceneCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getFlowData).map(stringFlowDataMap -> {
                 return stringFlowDataMap.getOrDefault(parentCode, new ObjectDataMetadata()).getRole();
             }).orElse(new ArrayList<>());
         } else if (parentCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-            File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
+            File file = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, parentCode, parentCode + Constants.SUFFIX_SCEN_INFO).toFile();
             String text = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
             SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
             roles = Optional.ofNullable(sceneMetadata).map(SceneMetadata::getSource).map(SceneMetadata.Source::getObjectData).map(stringFlowDataMap -> {
