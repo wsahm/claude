@@ -60,10 +60,10 @@ public class SceneDto {
         @Schema(title = "主业务域")
         private Map<String, Object> mainBizDomain;
 
-        @Schema(title = "业务活动图(新)")
-        private SceneFlowMetadata bizFlow;
+//        @Schema(title = "业务活动图(新)")
+//        private SceneFlowMetadata bizFlow;
 
-        @Schema(title = "业务活动图(旧)")
+        @Schema(title = "业务活动图")
         private Map<String, Object> flow;
 
         @Schema(title = "主业务对象")

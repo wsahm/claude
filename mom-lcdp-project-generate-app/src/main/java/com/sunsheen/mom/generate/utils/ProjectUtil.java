@@ -117,9 +117,7 @@ public class ProjectUtil {
 			if (project.isFile()) {
 				continue;
 			}
-			File dotProjectFile = Paths
-					.get(project.getAbsolutePath(), ProjectConstants.DOT_PROJECT)
-					.toFile();
+			File dotProjectFile = Paths.get(project.getAbsolutePath(), ProjectConstants.DOT_PROJECT).toFile();
 			if (dotProjectFile.exists()) {
 				String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
 				projects.add(JSON.parseObject(contents, BaseProjectMetadata.class));
@@ -157,7 +155,8 @@ public class ProjectUtil {
 	 * @param baseProject 工程信息实体
 	 * @param <T>
 	 */
-	public static <T extends BaseProjectMetadata> void writeDotProject(String rootPath, T baseProject, String projectName) {
+	public static <T extends BaseProjectMetadata> void writeDotProject(String rootPath, T baseProject,
+			String projectName) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT);
 		FileUtil.writeString(baseProject, path);
 	}
@@ -224,18 +223,22 @@ public class ProjectUtil {
 	 */
 	public static void updSceneBizFlow(String rootPath, String projectName, String sceneCode, String code,
 			String name) {
-		Path path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
+		if (StrUtil.isEmpty(sceneCode) || !sceneCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+			return;
+		}
+		Path path = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, sceneCode,
 				sceneCode + Constants.SUFFIX_SCEN_INFO);
 		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
-		Optional.ofNullable(sceneMetadata.getSource().getBizFlow().getNodes()).ifPresent(nodes -> {
-			nodes.entrySet().stream().filter(entry -> entry.getKey().equals(code)).forEach(entry -> {
-				SceneFlowMetadata.Node node = entry.getValue();
-				node.setName(name);
-				entry.setValue(node);
-			});
-			// 将修改后的节点集合重新放回 Optional 对象中
-			sceneMetadata.getSource().getBizFlow().setNodes(nodes);
-		});
+		// TODO 恢复场景单元重命名
+//		Optional.ofNullable(sceneMetadata.getSource().getBizFlow().getNodes()).ifPresent(nodes -> {
+//			nodes.entrySet().stream().filter(entry -> entry.getKey().equals(code)).forEach(entry -> {
+//				SceneFlowMetadata.Node node = entry.getValue();
+//				node.setName(name);
+//				entry.setValue(node);
+//			});
+//			// 将修改后的节点集合重新放回 Optional 对象中
+//			sceneMetadata.getSource().getBizFlow().setNodes(nodes);
+//		});
 		FileUtil.writeString(sceneMetadata, path);
 	}
 

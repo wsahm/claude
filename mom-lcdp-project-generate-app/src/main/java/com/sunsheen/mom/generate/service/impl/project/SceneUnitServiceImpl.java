@@ -10,11 +10,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import com.sunsheen.mom.generate.utils.*;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.SceneUnitException;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -33,6 +33,7 @@ import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -46,7 +47,9 @@ import com.sunsheen.mom.generate.utils.DomainUtil;
 import com.sunsheen.mom.generate.utils.HttpUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.generate.utils.TmpUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 
@@ -93,8 +96,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful list(String projectName) {
-		List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(PathFactory.getProjectWorkPath(rootPath, projectName),
-				StringFactory.getProjectFrontName(projectName),
+		List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(
+				PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName),
 				Constants.SCENE_UNIT_CODE_PREFIX_DY);
 		List<ViewDto> data = references.stream().map(item -> new ViewDto(item.getCode(), item.getName())).toList();
 		return Restful.builder().data(data).build();
@@ -111,7 +114,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		File file = FileUtil.touch(Paths
 				.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, code, code + Constants.SUFFIX_UNIT_INFO)
 				.toFile());
-//        File file = ProjectUtil.createFile(rootPath, projectName, addDto.getParentCode(), code, code + Constants.SUFFIX_UNIT_INFO);
 		// 将信息写入场景单元文件
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
 		long dateTime = DateUtil.current();
@@ -153,7 +155,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		OmlMetadata.Reference ref = OmlUtil.get(frontWork, frontName, code);
-//        String sceneCode = ref.getBelong();
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, code).toFile();
 		// 删文件
 		FileUtil.del(file);
@@ -163,6 +164,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		// 删除数据模型引用
 		Set<String> dataModelCodes = ref.getModel();
 		dataModelService.deleteRef(projectName, dataModelCodes, code);
+		// TODO 删除服务装配
 		// TODO 删除工作流
 		// 删除IAM中权限
 //        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
@@ -201,7 +203,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			meta.setName(sceneUnit.getName());
 			meta.setDescribe(sceneUnit.getDescribe());
 			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
-			notificationService(projectName, unit.getSource());
+//			notificationService(projectName, unit.getSource());
 			return Restful.builder().msg("场景保存成功").build();
 		} catch (RuntimeException e) {
 			// 直接将未修改前的数据重新写入文件
@@ -238,15 +240,34 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 		unitDto.setMainBizObject(source.getMainBizObject());
 		unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
-		unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(rootPath, projectName, source.getFlowData()));
+		unitDto.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(frontWork, frontName, source.getFlowData()));
+		// 组装场景单元本身对象（人机料法环）
+		String belong = unitMetadata.getReference().getBelong();
+		unitDto.setObjectData(findObjectData(frontWork, frontName, belong, code));
 
-//		Path scene = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, belong,
-//				belong + Constants.SUFFIX_SCEN_INFO);
-//		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
-//		ObjectDataMetadata flowDataMetadata = Optional.ofNullable(sceneMetadata.getSource().getFlowData().get(code))
-//				.orElse(new ObjectDataMetadata());
-//		unitDto.setObjectData(ObjectDataUtil.transformObjectDataMetadataToDto(rootPath, projectName, flowDataMetadata));
 		return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
+	}
+
+	/**
+	 * @param frontWork
+	 * @param frontName
+	 * @param belong
+	 * @return
+	 */
+	private ObjectDataDto findObjectData(String frontWork, String frontName, String belong, String unitCode) {
+		if (StrUtil.isEmpty(belong)) {
+			return new ObjectDataDto();
+		}
+		if (belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+			Path scene = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, belong,
+					belong + Constants.SUFFIX_SCEN_INFO);
+			SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
+			ObjectDataMetadata flowDataMetadata = Optional
+					.ofNullable(sceneMetadata.getSource().getFlowData().get(unitCode)).orElse(new ObjectDataMetadata());
+			return ObjectDataUtil.transformObjectDataMetadataToDto(frontWork, frontName, flowDataMetadata);
+
+		}
+		return new ObjectDataDto();
 	}
 
 	@Override
@@ -280,14 +301,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		// String belong = OmlUtil.findBelong(rootPath, projectName, code);
+		 String belong = OmlUtil.findBelong(rootPath, projectName, code);
 		Path path = Paths.get(PathFactory.getProjectWorkPath(frontWork, frontName),
 				StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_UNIT, code,
 				code + Constants.SUFFIX_UNIT_INFO);
 		// 更改名字
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
 		// 修改父级:场景内的bizFlow数据
-		// ProjectUtil.updSceneBizFlow(rootPath, projectName, belong, code, name);
+		 ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
 		return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
 	}
 
@@ -342,15 +363,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		}
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-
-		String biz = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+		String unitBasePath = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER).toString();
+//		String biz = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
 		for (String key : flowDataMetadataMap.keySet()) {
 			ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
 			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				// 更改场景单元
 				String unit = OmlUtil.findBelong(frontWork, frontName, key);
-				String scene = OmlUtil.findBelong(frontWork, frontName, unit);
-				File page = Paths.get(biz, scene, unit, key + Constants.SUFFIX_PAGE_INFO).toFile();
+				File page = Paths.get(unitBasePath, unit, key, key + Constants.SUFFIX_PAGE_INFO).toFile();
 				String text = FileUtil.readString(page, CharsetUtil.CHARSET_UTF_8);
 				PageMetadata pageMetadata = JSON.parseObject(text, PageMetadata.class);
 				PageMetadata.Reference reference = pageMetadata.getReference();

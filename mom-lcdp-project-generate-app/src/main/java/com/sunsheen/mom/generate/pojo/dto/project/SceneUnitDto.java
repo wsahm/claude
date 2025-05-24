@@ -43,13 +43,13 @@ public class SceneUnitDto {
         @Schema(title = "场景单元描述")
         private String describe;
 
-        @Schema(title = "工作流数据")
+        @Schema(title = "结构图数据")
         private Flow flow;
 
         @Schema(title = "主业务对象")
         private Map<String, Object> mainBizObject;
 
-        @Schema(title = "工作流数据")
+        @Schema(title = "场景节点中节点（页面、逻辑流等）与其关联对象数据")
         private Map<String, ObjectDataDto> flowData;
 
         @Schema(title = "对象数据")

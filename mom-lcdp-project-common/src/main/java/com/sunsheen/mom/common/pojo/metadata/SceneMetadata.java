@@ -90,11 +90,6 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
         private Map<String, Object> flow;
 
         /**
-         * 业务活动图数据(新)
-         */
-        private SceneFlowMetadata bizFlow;
-
-        /**
          * 结构图中节点与其对应的数据
          */
         private Map<String, ObjectDataMetadata> flowData;
@@ -121,10 +116,9 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
 
         public Source() {
             arguments = new HashMap<>();
-            associateDomain = new ArrayList();
+            associateDomain = new ArrayList<>();
             mainBizDomain = new HashMap<>();
-            flow = new HashMap();
-            bizFlow = new SceneFlowMetadata();
+            flow = new HashMap<>();
             flowData = new HashMap<>();
             mainBizObject = new HashMap<>();
             preScene = new HashMap<>();

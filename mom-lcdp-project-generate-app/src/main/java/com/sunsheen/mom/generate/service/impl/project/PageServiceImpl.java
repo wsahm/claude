@@ -149,7 +149,7 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos) {
-		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String workPath = PathFactory.getProjectFrontWork(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 判断该文件是否存在
 		if (!FileUtil.exist(workPath)) {
@@ -161,7 +161,7 @@ public class PageServiceImpl implements PageService {
 		}
 
 		// 先pull代码
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectFrontWork(rootPath, projectName), projectName);
+		Restful pullRestful = repositoryCodeService.pull(workPath, projectName);
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}

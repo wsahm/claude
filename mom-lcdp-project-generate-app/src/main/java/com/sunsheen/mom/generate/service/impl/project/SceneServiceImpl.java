@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.sunsheen.mom.generate.utils.*;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -60,6 +59,14 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
+import com.sunsheen.mom.generate.utils.DomainUtil;
+import com.sunsheen.mom.generate.utils.HttpUtil;
+import com.sunsheen.mom.generate.utils.ObjectDataUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.TmpUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
@@ -71,16 +78,16 @@ import cn.hutool.core.util.ZipUtil;
 @Service
 public class SceneServiceImpl implements SceneService {
 
-	private final static String DESCIP = "descip";
+	private static final String DESCIP = "descip";
 
-	private final static String DYNAMIC = "dynamic";
-
-	private final BaseSourceApi baseSourceApi;
+	private static final String DYNAMIC = "dynamic";
 
 	/**
 	 * 无状态的场景匹配正则表达式
 	 */
-	private final static String STATELESS_SCENE_CODE_REGULAR = "CJ\\.0\\.0000\\.0000\\.0000\\.0\\.0000\\.0000\\.0\\.0000\\.[A-Z]{4}";
+	private static final String STATELESS_SCENE_CODE_REGULAR = "CJ\\.0\\.0000\\.0000\\.0000\\.0\\.0000\\.0000\\.0\\.0000\\.[A-Z]{4}";
+
+	private final BaseSourceApi baseSourceApi;
 
 	private final TaskService taskService;
 
@@ -132,6 +139,37 @@ public class SceneServiceImpl implements SceneService {
 	}
 
 	@Override
+	public Restful get(String projectName, String code) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		File file = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, code,
+				code + Constants.SUFFIX_SCEN_INFO).toFile();
+		if (!file.exists()) {
+			return Restful.builder().msg("[" + code + "]此场景不存在").data(code).build();
+		}
+		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
+		SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
+		SceneDto.SceneContent sceneContent = BeanUtil.copyProperties(sceneMetadata.getMeta(),
+				SceneDto.SceneContent.class);
+		SceneMetadata.Source source = Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source());
+		sceneContent.setFlow(source.getFlow());
+		// sceneContent.setBizFlow(source.getBizFlow());
+		sceneContent.setArguments(source.getArguments());
+		sceneContent.setPreScene(source.getPreScene());
+		sceneContent.setAssociateDomain(source.getAssociateDomain());
+		sceneContent.setMainBizDomain(source.getMainBizDomain());
+		sceneContent.setMainBizObject(source.getMainBizObject());
+		sceneContent.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
+		sceneContent
+				.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(frontWork, frontName, source.getFlowData()));
+		ObjectDataDto objectDataDto = ObjectDataUtil.transformObjectDataMetadataToDto(frontWork, frontName,
+				source.getObjectData());
+		sceneContent.setObjectData(objectDataDto);
+		return Restful.builder().msg("读取场景内容成功").data(sceneContent).build();
+	}
+
+	@Override
 	public Restful rename(String projectName, String code, String name) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -159,7 +197,8 @@ public class SceneServiceImpl implements SceneService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 创建场景文件夹和文件
 
-		File sceneInfo = ProjectUtil.createFile(frontWork, frontName, ProjectConstants.BIZ_FACTORY_SCENE_DIR, code, code + Constants.SUFFIX_SCEN_INFO);
+		File sceneInfo = ProjectUtil.createFile(frontWork, frontName, ProjectConstants.BIZ_FACTORY_SCENE_DIR, code,
+				code + Constants.SUFFIX_SCEN_INFO);
 
 		// 将场景信息文件写入到.scen.info文件内
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
@@ -185,7 +224,7 @@ public class SceneServiceImpl implements SceneService {
 		// 写入.oml文件
 
 		OmlUtil.add(frontWork, frontName, code, name, parentCode);
-		//addIamPermissionGroup(projectName, code, name);
+		// addIamPermissionGroup(projectName, code, name);
 		return Restful.builder().msg("场景新建[" + name + "]成功").data(addDto).build();
 	}
 
@@ -197,9 +236,8 @@ public class SceneServiceImpl implements SceneService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		SceneDto.SceneContent sceneContent = sceneDto.getScene();
-		String path = Paths
-				.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO)
-				.toString();
+		String path = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, code,
+				code + Constants.SUFFIX_SCEN_INFO).toString();
 
 		String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
 		try {
@@ -392,46 +430,46 @@ public class SceneServiceImpl implements SceneService {
 	 * @param sceneCode
 	 */
 	private void updBizFlow(SceneMetadata sceneMetadata, String projectName, String sceneCode) {
-		SceneFlowMetadata sceneFlowMetadata = sceneMetadata.getSource().getBizFlow();
-		Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
-		Map<String, SceneFlowMetadata.Line> lineMap = sceneFlowMetadata.getLines();
-		Map<String, String> replaceMap = new HashMap<>();
-		for (Map.Entry<String, SceneFlowMetadata.Node> entry : nodeMap.entrySet()) {
-			String key = entry.getKey();
-			SceneFlowMetadata.Node node = entry.getValue();
-			String original = node.getOriginal();
-			if (!OriginalEnums.base_source.name().equals(original)) {
-				continue;
-			}
-			SceneFlowMetadata.Parameter parameter = node.getParameter();
-			String parameterCode = parameter.getCode();
-			if (key.equals(parameterCode)) {
-				continue;
-			}
-			node.setKey(parameterCode);
-			node.setOpenId(parameterCode);
-			replaceMap.put(key, parameterCode);
-		}
-		for (Map.Entry<String, String> entry : replaceMap.entrySet()) {
-			String oldCode = entry.getKey();
-			String newCode = entry.getValue();
-			nodeMap.put(newCode, nodeMap.remove(oldCode));
-			CompileStrategy<?> compileStrategy = getBeanByCode(oldCode);
-			compileStrategy.delete(projectName, sceneCode, oldCode);
-			compileStrategy.addPermission(projectName, sceneCode, newCode);
-		}
-		// 替换Line中的值
-		for (Map.Entry<String, SceneFlowMetadata.Line> entry : lineMap.entrySet()) {
-			SceneFlowMetadata.Line line = entry.getValue();
-			line.setFrom(getLinePoint(replaceMap, line.getFrom()));
-			line.setTo(getLinePoint(replaceMap, line.getTo()));
-		}
-		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
-		// 回写数据
-		String path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-				sceneCode + Constants.SUFFIX_SCEN_INFO).toString();
-		FileUtil.writeString(sceneMetadata, path);
+//		SceneFlowMetadata sceneFlowMetadata = sceneMetadata.getSource().getBizFlow();
+//		Map<String, SceneFlowMetadata.Node> nodeMap = sceneFlowMetadata.getNodes();
+//		Map<String, SceneFlowMetadata.Line> lineMap = sceneFlowMetadata.getLines();
+//		Map<String, String> replaceMap = new HashMap<>();
+//		for (Map.Entry<String, SceneFlowMetadata.Node> entry : nodeMap.entrySet()) {
+//			String key = entry.getKey();
+//			SceneFlowMetadata.Node node = entry.getValue();
+//			String original = node.getOriginal();
+//			if (!OriginalEnums.base_source.name().equals(original)) {
+//				continue;
+//			}
+//			SceneFlowMetadata.Parameter parameter = node.getParameter();
+//			String parameterCode = parameter.getCode();
+//			if (key.equals(parameterCode)) {
+//				continue;
+//			}
+//			node.setKey(parameterCode);
+//			node.setOpenId(parameterCode);
+//			replaceMap.put(key, parameterCode);
+//		}
+//		for (Map.Entry<String, String> entry : replaceMap.entrySet()) {
+//			String oldCode = entry.getKey();
+//			String newCode = entry.getValue();
+//			nodeMap.put(newCode, nodeMap.remove(oldCode));
+//			CompileStrategy<?> compileStrategy = getBeanByCode(oldCode);
+//			compileStrategy.delete(projectName, sceneCode, oldCode);
+//			compileStrategy.addPermission(projectName, sceneCode, newCode);
+//		}
+//		// 替换Line中的值
+//		for (Map.Entry<String, SceneFlowMetadata.Line> entry : lineMap.entrySet()) {
+//			SceneFlowMetadata.Line line = entry.getValue();
+//			line.setFrom(getLinePoint(replaceMap, line.getFrom()));
+//			line.setTo(getLinePoint(replaceMap, line.getTo()));
+//		}
+//		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+//		String frontName = StringFactory.getProjectFrontName(projectName);
+//		// 回写数据
+//		String path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
+//				sceneCode + Constants.SUFFIX_SCEN_INFO).toString();
+//		FileUtil.writeString(sceneMetadata, path);
 	}
 
 	/**
@@ -752,45 +790,13 @@ public class SceneServiceImpl implements SceneService {
 			}
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 
-				File unitFile = Paths.get(frontWork,  frontName, ProjectConstants.BIZ_PARENT_UNIT, key).toFile();
+				File unitFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, key).toFile();
 				FileUtil.del(unitFile);
 			}
 		}
 		// IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
 
 		return Restful.builder().msg("场景[" + code + "]删除成功").build();
-	}
-
-	@Override
-	public Restful get(String projectName, String code) {
-		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
-
-		File file = Paths
-				.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, code, code + Constants.SUFFIX_SCEN_INFO)
-				.toFile();
-		if (!file.exists()) {
-			return Restful.builder().msg("[" + code + "]此场景不存在").data(code).build();
-		}
-		String content = FileUtil.readString(file, CharsetUtil.CHARSET_UTF_8);
-		SceneMetadata sceneMetadata = JSON.parseObject(content, SceneMetadata.class);
-		SceneDto.SceneContent sceneContent = BeanUtil.copyProperties(sceneMetadata.getMeta(),
-				SceneDto.SceneContent.class);
-		SceneMetadata.Source source = Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source());
-		sceneContent.setFlow(source.getFlow());
-		sceneContent.setBizFlow(source.getBizFlow());
-		sceneContent.setArguments(source.getArguments());
-		sceneContent.setPreScene(source.getPreScene());
-		sceneContent.setAssociateDomain(source.getAssociateDomain());
-		sceneContent.setMainBizDomain(source.getMainBizDomain());
-		sceneContent.setMainBizObject(source.getMainBizObject());
-		sceneContent.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
-		sceneContent.setFlowData(
-				ObjectDataUtil.transformFlowDataMetadataToDto(frontWork, frontName, source.getFlowData()));
-		ObjectDataDto objectDataDto = ObjectDataUtil.transformObjectDataMetadataToDto(frontWork, frontName,
-				source.getObjectData());
-		sceneContent.setObjectData(objectDataDto);
-		return Restful.builder().msg("读取场景内容成功").data(sceneContent).build();
 	}
 
 	/**
@@ -859,8 +865,8 @@ public class SceneServiceImpl implements SceneService {
 
 	private SceneMetadata.Source setSceneSource(SceneMetadata.Source source, SceneDto.SceneContent sceneContent) {
 		source.setArguments(sceneContent.getArguments());
-		source.setBizFlow(sceneContent.getBizFlow());
-		source.setFlow(new HashMap<>());
+//		source.setBizFlow(sceneContent.getBizFlow());
+		source.setFlow(sceneContent.getFlow());
 		source.setFlowData(ObjectDataUtil.transformFlowDataDtoToMetadata(sceneContent.getFlowData()));
 		source.setPreScene(sceneContent.getPreScene());
 		source.setAssociateDomain(sceneContent.getAssociateDomain());
@@ -882,8 +888,10 @@ public class SceneServiceImpl implements SceneService {
 				reference.setBelong(mainBizDomain);
 			}
 		}
-		reference.setBelongDomain(domainService.findBelongDomain(projectName, mainBizDomain).getData());
-		reference.setBelongSubDomain(domainService.findBelongSubDomain(projectName, mainBizDomain).getData());
+		reference.setBelongDomain(mainBizDomain);
+		reference.setBelongSubDomain(mainBizDomain);
+//		reference.setBelongDomain(domainService.findBelongDomain(projectName, mainBizDomain).getData());
+//		reference.setBelongSubDomain(domainService.findBelongSubDomain(projectName, mainBizDomain).getData());
 		reference.setMainBizDomain(mainBizDomain);
 		List<String> associateDomain = source.getAssociateDomain().stream().map(map -> map.get("code"))
 				.filter(Objects::nonNull).map(Object::toString).collect(Collectors.toList());
