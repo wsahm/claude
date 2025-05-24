@@ -3,16 +3,21 @@
  */
 package com.sunsheen.mom.generate.utils;
 
+import java.io.File;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
@@ -119,5 +124,21 @@ public class DataModelUtil {
 		return referMap.values().stream().filter(item -> item.getModel().contains(code))
 				.map(item -> new DataModelReferVo(item.getCode(), item.getName(), ProjectConstants.SCENE_UNIT))
 				.toList();
+	}
+
+	public static void addSceneUnitModel(String rootPath, String projectName, String unitCode, String modelCode) {
+		File unitFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,
+				unitCode + Constants.SCENE_UNIT_CODE_PREFIX_DY).toFile();
+		if (!unitFile.exists()) {
+			return;
+		}
+		SceneUnitMetadata metadata = FileUtil.readJsonToBean(unitFile, SceneUnitMetadata.class);
+		List<String> models = Optional.ofNullable(metadata.getReference().getDataModels()).orElse(new ArrayList<>());
+		if (!models.contains(modelCode)) {
+			models.add(modelCode);
+		}
+		metadata.getReference().setDataModels(models);
+		FileUtil.writeString(metadata, unitFile);
+		OmlUtil.addReferenceValueByModel(rootPath, projectName, unitCode, modelCode);
 	}
 }

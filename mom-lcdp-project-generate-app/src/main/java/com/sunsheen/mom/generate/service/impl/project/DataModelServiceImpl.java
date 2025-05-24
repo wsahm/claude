@@ -259,7 +259,9 @@ public class DataModelServiceImpl implements DataModelService {
 				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
 		OmlUtil.add(frontWork, frontName, code, ref);
 		String unitCode = dataModelDto.getUnit();
-		OmlUtil.addReferenceValueByModel(frontWork, frontName, unitCode, code);
+		//
+		DataModelUtil.addSceneUnitModel(frontWork, frontName, unitCode, code);
+//		OmlUtil.addReferenceValueByModel(frontWork, frontName, unitCode, code);
 
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
 	}
