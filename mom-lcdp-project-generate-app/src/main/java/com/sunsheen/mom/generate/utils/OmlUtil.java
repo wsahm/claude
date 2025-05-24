@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,11 +13,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
@@ -26,7 +28,6 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 
 @Service
@@ -425,6 +426,25 @@ public class OmlUtil {
 		FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
 	}
 
+	public static OmlMetadata updateOml(ApplicationContext applicationContext, String rootPath, String projectName,
+			String type) {
+		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		if (type.equals("dataModel")) {
+			Path modelPath = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_MODEL);
+			File[] modelFiles = FileUtil.ls(modelPath);
+			for (File modelFile : modelFiles) {
+				String fileName = modelFile.getName();
+				if (fileName.endsWith(Constants.SUFFIX_DM_INFO)) {
+					String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
+					CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+					compileStrategy.update(omlMetadata, modelFile.getAbsolutePath());
+				}
+			}
+			OmlUtil.writeOml(omlMetadata, rootPath, projectName);
+		}
+		return omlMetadata;
+	}
+
 	/**
 	 * 构建oml文件，工程下所有
 	 *
@@ -437,13 +457,9 @@ public class OmlUtil {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
 		Map<String, OmlMetadata.Reference> result = new HashMap<>();
 		for (File file : FileUtil.ls(path)) {
-			String fileName = file.getName();
 			if (file.isDirectory()) {
 				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
 			}
-//			if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-
-//			}
 		}
 		OmlMetadata omlMetadata = new OmlMetadata();
 		omlMetadata.setReference(result);
@@ -451,22 +467,6 @@ public class OmlUtil {
 		FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
 		return omlMetadata;
 	}
-
-//	public static OmlMetadata buildOml(ApplicationContext applicationContext, String rootPath, String projectName) {
-//		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-//		Map<String, OmlMetadata.Reference> result = new HashMap<>();
-//		for (File file : FileUtil.ls(path)) {
-//			String fileName = file.getName();
-//			if (fileName.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-//				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
-//			}
-//		}
-//		OmlMetadata omlMetadata = new OmlMetadata();
-//		omlMetadata.setReference(result);
-//		String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-//		FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
-//		return omlMetadata;
-//	}
 
 	/**
 	 * 构建oml文件， 指定路径下
@@ -514,15 +514,13 @@ public class OmlUtil {
 	public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
 		String fileName = file.getName();
 		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info") || fileName.endsWith(".json.info")
-				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")) {
+				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")
+				|| fileName.startsWith("DX.")) {
 			return null;
 		}
 		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
 //		String suffix = fileName.substring(fileName.length() - 10);
 		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
-		if (compileStrategy == null) {
-			return null;
-		}
 		return compileStrategy.compile(file.getPath());
 	}
 

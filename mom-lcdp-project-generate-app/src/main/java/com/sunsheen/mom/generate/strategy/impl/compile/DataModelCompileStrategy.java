@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -15,6 +16,9 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.utils.DataModelUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+
+import cn.hutool.core.collection.CollUtil;
 
 /**
  * @author zhengfan
@@ -43,12 +47,27 @@ public class DataModelCompileStrategy implements CompileStrategy<DataModelMetada
 			dataModelMeta.setDataIds(DataModelUtil.findAllDistinctDataId(xml));
 			dataModelMeta.setNamespace(DataModelUtil.findNamespace(xml));
 			reference.setDataModelMeta(dataModelMeta);
-			dataModelRef.put(reference.getCode(), metadata.getReference().getUnit());
+
 			return reference;
 		} catch (Exception e) {
-			throw new RuntimeException(path + "解析出现问题" + e.getMessage(),e);
+			throw new RuntimeException(path + "解析出现问题" + e.getMessage(), e);
 		}
-		
+
+	}
+
+	@Override
+	public void update(OmlMetadata omlMetadata, String path) {
+		DataModelMetadata metadata = getMetadata(path, DataModelMetadata.class);
+		List<String> units = metadata.getReference().getUnit();
+		if (CollUtil.isEmpty(units)) {
+			return;
+		}
+		String code = metadata.getMeta().getCode();
+		for (String unitCode : units) {
+			OmlMetadata.Reference unitReference = OmlUtil.readOmlReferenceByCode(omlMetadata, unitCode);
+			unitReference.getModel().add(code);
+			omlMetadata.getReference().put(unitCode, unitReference);
+		}
 	}
 
 }

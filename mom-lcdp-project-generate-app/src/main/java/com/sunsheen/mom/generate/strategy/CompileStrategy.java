@@ -19,14 +19,15 @@ import cn.hutool.core.util.CharsetUtil;
 public interface CompileStrategy<T extends BaseMetadata> {
 	
 	/**
-	 * key为数据模型编码，value为引用场景单元
-	 */
-	Map<String, List<String>> dataModelRef = new HashMap<>();
-
-	/**
-	 * 编译接口，构造OML文件时使用
+	 * 编译接口，构造OML文件时使用，用于全局重构
 	 */
 	OmlMetadata.Reference compile(String path);
+	
+	/**
+	 * 部分编译OML文件
+	 * @param path
+	 */
+	default void update(OmlMetadata omlMetadata, String path) {}
 
 	default List<BaseSourceDownload> downBaseSource(List<BaseSourceDownload> baseSourceDownloads) {
 		return null;

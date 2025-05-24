@@ -7,36 +7,14 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import cn.hutool.core.lang.Dict;
-import cn.hutool.core.util.NumberUtil;
-import cn.hutool.setting.yaml.YamlUtil;
-import com.alibaba.fastjson.JSON;
-import com.sunsheen.jfids.das.spring.common.pojo.Node;
-import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
-import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
-import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
-import com.sunsheen.mom.devops.properties.JenkinsProperties;
-import com.sunsheen.mom.generate.api.MomrcApi;
-import com.sunsheen.mom.generate.api.RegistryApi;
-import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
-import com.sunsheen.mom.generate.pojo.dto.project.PublishDto;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
-import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
-import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
-import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
-import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
-import com.sunsheen.mom.generate.service.*;
-import com.sunsheen.mom.generate.strategy.*;
-import com.sunsheen.mom.generate.utils.*;
-import com.sunsheen.mom.version.common.pojo.Commit;
-import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -47,39 +25,68 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.pojo.Node;
 import com.sunsheen.jfids.das.spring.common.utils.CmdUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
+import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
+import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
+import com.sunsheen.mom.generate.api.MomrcApi;
+import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.constants.WebConstants;
 import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
+import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
+import com.sunsheen.mom.generate.pojo.dto.project.PublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
+import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
+import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.NotificationService;
+import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
+import com.sunsheen.mom.generate.utils.IamUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
@@ -89,15 +96,14 @@ import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.lang.Dict;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import cn.hutool.setting.yaml.YamlUtil;
 import cn.hutool.system.SystemUtil;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * @author wutengda
@@ -133,13 +139,12 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final RegistryApi registryApi;
 
-    private final MomrcApi momrcApi;
-
+	private final MomrcApi momrcApi;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-                              ApplicationContext applicationContext, NotificationService notificationService,
-                              BaseSourceApi baseSourceApi, RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi) {
+			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+			ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
+			RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -150,10 +155,10 @@ public class ProjectServiceImpl implements ProjectService {
 		this.notificationService = notificationService;
 		this.baseSourceApi = baseSourceApi;
 		this.backendPath = globalProperties.getProject().getBackendPath();
-        this.repositoryCodeService = repositoryCodeService;
-        this.registryApi = registryApi;
-        this.momrcApi = momrcApi;
-    }
+		this.repositoryCodeService = repositoryCodeService;
+		this.registryApi = registryApi;
+		this.momrcApi = momrcApi;
+	}
 
 	@Override
 	public Restful list(PageProjectDto pageProjectDto) {
@@ -168,8 +173,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful findProjectByCode(String projectName) {
-		File dotProjectFile = Paths
-				.get(rootPath, projectName, ProjectConstants.DOT_PROJECT).toFile();
+		File dotProjectFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT).toFile();
 		if (dotProjectFile.exists()) {
 			BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile, BaseProjectMetadata.class);
 			ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
@@ -180,21 +184,23 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful create(ProjectCreateDto projectCreateDto) {
-        if (StrUtil.isBlank(projectCreateDto.getLowCodePlatformVersion())) {
-            projectCreateDto.setLowCodePlatformVersion("0.4");
-        }
+		if (StrUtil.isBlank(projectCreateDto.getLowCodePlatformVersion())) {
+			projectCreateDto.setLowCodePlatformVersion("0.4");
+		}
 
 		CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(),
 				CreateProjectStrategy.class);
 		try {
 			Restful restful = createProjectStrategy.createProject(projectCreateDto);
-			if (restful.getCode()==Restful.CODE_ERROR) {
+			if (restful.getCode() == Restful.CODE_ERROR) {
 				return restful;
 			}
 			// 创建工程成功后，创建工程对应的后端工程
-			createProjectStrategy = applicationContext.getBean(StringFactory.getProjectBackendMode(projectCreateDto.getProjectMode()), CreateProjectStrategy.class);
+			createProjectStrategy = applicationContext.getBean(
+					StringFactory.getProjectBackendMode(projectCreateDto.getProjectMode()),
+					CreateProjectStrategy.class);
 			Restful createBackEndResult = createProjectStrategy.createProject(projectCreateDto);
-			if (createBackEndResult.getCode()==Restful.CODE_ERROR) {
+			if (createBackEndResult.getCode() == Restful.CODE_ERROR) {
 				delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
 			}
 			return createBackEndResult;
@@ -212,9 +218,7 @@ public class ProjectServiceImpl implements ProjectService {
 		if (!projectFile.exists()) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程不存在").build();
 		}
-		File dotProjectFile = Paths
-				.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_PROJECT)
-				.toFile();
+		File dotProjectFile = Paths.get(projectFile.getAbsolutePath(), ProjectConstants.DOT_PROJECT).toFile();
 		String contents = FileUtil.readString(dotProjectFile, CharsetUtil.CHARSET_UTF_8);
 		ProjectBaseSourceMetadata originProjectBaseSourceMetadata = JSONUtil.toBean(contents,
 				ProjectBaseSourceMetadata.class);
@@ -241,8 +245,15 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public Restful build(String projectName) {
-		OmlUtil.buildOml(applicationContext, PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
+	public Restful build(String projectName, String type) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		if (StrUtil.isEmpty(type)) {
+			OmlUtil.buildOml(applicationContext, frontWork, frontName);
+		} else {
+			OmlUtil.updateOml(applicationContext, frontWork, frontName, type);
+		}
+
 		return Restful.builder().msg("工程编译成功").build();
 	}
 
@@ -301,7 +312,7 @@ public class ProjectServiceImpl implements ProjectService {
 		addPm(projectName);
 		return Restful.builder().msg("工程出码成功").build();
 	}
-	
+
 	@Override
 	public Restful<?> initNavigation(String projectName) {
 		File projectFile = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName)).toFile();
@@ -337,12 +348,13 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectBackendName(projectName));
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectBackendName(projectName));
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
 		Dict dict = YamlUtil.loadByPath(ymlPath);
-		Map<String, Object> database = (Map)((Map) dict.get("hearken")).get("database");
+		Map<String, Object> database = (Map) ((Map) dict.get("hearken")).get("database");
 		// 只保留default配置
 		for (String key : database.keySet()) {
 			if ("default".equals(key)) {
@@ -362,11 +374,12 @@ public class ProjectServiceImpl implements ProjectService {
 		try {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
 			// 推送最新代码
-			Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
+			Restful<Commit> restful = repositoryCodeService
+					.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
 			}
-		}catch (IOException e) {
+		} catch (IOException e) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]配置文件保存失败").build();
 		}
 		return Restful.ok("[" + projectName + "]数据源保存成功");
@@ -388,7 +401,8 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]工程配置文件缺失").build();
 		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
-		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName), projectName + "-backend");
+		Restful pullRestful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName),
+				projectName + "-backend");
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			return pullRestful;
 		}
@@ -399,7 +413,7 @@ public class ProjectServiceImpl implements ProjectService {
 			List<String> keysToRemove = new ArrayList<>();
 			// 删除除了默认配置的数据源信息
 			for (String key : map.keySet()) {
-				Map<String, Object> child = (Map<String, Object>)map.get(key);
+				Map<String, Object> child = (Map<String, Object>) map.get(key);
 				// 判断其是否为数据源信息
 				if (child.isEmpty() || Objects.isNull(child.get("driver-class-name"))) {
 					continue;
@@ -422,7 +436,8 @@ public class ProjectServiceImpl implements ProjectService {
 			// 获取到不同版本需要填写数据库连接信息的路径
 			String[] dbs = config.getDbName().split(" ");
 			for (String db : dbs) {
-				Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.' + StringFactory.getProjectDataSourceName(config.getDataName(), db));
+				Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.'
+						+ StringFactory.getProjectDataSourceName(config.getDataName(), db));
 				DBTypeEnums dbType = config.getType();
 				database.put("driver-class-name", dbType.getDriverClassName());
 				database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), db));
@@ -434,11 +449,12 @@ public class ProjectServiceImpl implements ProjectService {
 		try {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
 			// 推送最新代码
-			Restful<Commit> restful = repositoryCodeService.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
+			Restful<Commit> restful = repositoryCodeService
+					.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
 			}
-		}catch (IOException e) {
+		} catch (IOException e) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]配置文件保存失败").build();
 		}
 		return Restful.ok("[" + projectName + "]数据源保存成功");
@@ -452,7 +468,7 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error("[" + projectName + "]查询Jenkins构建状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
 		}
 		// 拿到返回值中的第一个就是最近的构建
-		if(Objects.isNull(restful.getData())) {
+		if (Objects.isNull(restful.getData())) {
 			return Restful.error("[" + projectName + "]没有构建", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
 		}
 		JenkinsLastBuildDto jenkinsLastBuildDto = restful.getData();
@@ -468,7 +484,8 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		// 如果状态不是成功则直接返回
 		if (!JenkinsBuildStatusEnums.SUCCESS.getStatus().equals(jenkinsLastBuildDto.getResult())) {
-			return Restful.error("[" + projectName + "]构建为通过，状态为：[" + jenkinsLastBuildDto.getResult() + "]", jenkinsLastBuildDto.getResult());
+			return Restful.error("[" + projectName + "]构建为通过，状态为：[" + jenkinsLastBuildDto.getResult() + "]",
+					jenkinsLastBuildDto.getResult());
 		}
 		// 如果是构建成功则去管控中心查看其运行的状态
 		ResponseEntity<EntityDto> response = registryApi.searchApp(projectName);
@@ -478,7 +495,7 @@ public class ProjectServiceImpl implements ProjectService {
 		if (Objects.isNull(response.getBody()) || !response.getBody().getStatus()) {
 			return Restful.error("[" + projectName + "]查询管控中心状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
 		}
-		List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class) ;
+		List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class);
 		if (data.isEmpty()) {
 			return Restful.error("管控中心中没有[" + projectName + "]", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
 		}
@@ -527,7 +544,8 @@ public class ProjectServiceImpl implements ProjectService {
 						sseEmitter.send(Restful.error("应用构建失败", restful.getData()));
 						break;
 					}
-					if (restful.getData().equals(Node.STATUS_STOPPING) || restful.getData().equals(Node.STATUS_EXIT) || restful.getData().equals(Node.STATUS_EXIT_EXP)) {
+					if (restful.getData().equals(Node.STATUS_STOPPING) || restful.getData().equals(Node.STATUS_EXIT)
+							|| restful.getData().equals(Node.STATUS_EXIT_EXP)) {
 						sseEmitter.send(Restful.error("应用已停止", restful.getData()));
 						break;
 					}
@@ -539,12 +557,12 @@ public class ProjectServiceImpl implements ProjectService {
 				}
 			} catch (Exception e) {
 				logger.error("获取应用状态失败，原因：" + e.getMessage());
-                try {
-                    sseEmitter.send(Restful.error("获取应用状态失败", e.getMessage()));
-                } catch (IOException ex) {
+				try {
+					sseEmitter.send(Restful.error("获取应用状态失败", e.getMessage()));
+				} catch (IOException ex) {
 					e.printStackTrace();
-                }
-            }finally {
+				}
+			} finally {
 				sseEmitter.complete();
 				RequestContextHolder.resetRequestAttributes();
 			}
@@ -558,7 +576,8 @@ public class ProjectServiceImpl implements ProjectService {
 		if (!manageNodes.getStatusCode().equals(HttpStatus.OK) || Objects.isNull(manageNodes.getBody())) {
 			return Restful.error("获取节点失败", null);
 		}
-		List<ManageNodeVo> data = JSON.parseArray(JSON.toJSONString(manageNodes.getBody().getData()), ManageNodeVo.class);
+		List<ManageNodeVo> data = JSON.parseArray(JSON.toJSONString(manageNodes.getBody().getData()),
+				ManageNodeVo.class);
 		// 节点管理器名称加上ip区分
 		for (ManageNodeVo node : data) {
 			node.setAppName(node.getIp() + "-" + node.getAppName());
@@ -566,45 +585,48 @@ public class ProjectServiceImpl implements ProjectService {
 		return Restful.okWithData(data);
 	}
 
-    @Override
-    public Restful<?> initFactoryStructure(String projectName, String mrcSceneId) {
-        ResponseEntity<Restful<List<MrcSceneDto>>> mrcSceneTree = momrcApi.getMrcSceneTree(mrcSceneId);
-        if (!mrcSceneTree.getStatusCode().equals(HttpStatus.OK) || Objects.isNull(mrcSceneTree.getBody())) {
-            return Restful.error("获取场景树失败", null);
-        }
-        if (!NumberUtil.equals(mrcSceneTree.getBody().getCode(), HttpStatus.OK.value())) {
-            return Restful.error("获取场景树失败：" + mrcSceneTree.getBody().getMsg(), null);
-        }
-        List<MrcSceneDto> list = mrcSceneTree.getBody().getData();
+	@Override
+	public Restful<?> initFactoryStructure(String projectName, String mrcSceneId) {
+		ResponseEntity<Restful<List<MrcSceneDto>>> mrcSceneTree = momrcApi.getMrcSceneTree(mrcSceneId);
+		if (!mrcSceneTree.getStatusCode().equals(HttpStatus.OK) || Objects.isNull(mrcSceneTree.getBody())) {
+			return Restful.error("获取场景树失败", null);
+		}
+		if (!NumberUtil.equals(mrcSceneTree.getBody().getCode(), HttpStatus.OK.value())) {
+			return Restful.error("获取场景树失败：" + mrcSceneTree.getBody().getMsg(), null);
+		}
+		List<MrcSceneDto> list = mrcSceneTree.getBody().getData();
 
-        Map<Long, String> mrcSceneIdMap = new HashMap<>();
-        buildMrcSceneTree(list, mrcSceneIdMap, projectName);
+		Map<Long, String> mrcSceneIdMap = new HashMap<>();
+		buildMrcSceneTree(list, mrcSceneIdMap, projectName);
 
-        return Restful.ok("初始化成功");
-    }
+		return Restful.ok("初始化成功");
+	}
 
-    /**
-     * 构建专业-->工厂树
-     * @param list
-     */
-    private void buildMrcSceneTree(List<MrcSceneDto> list, Map<Long, String> mrcSceneIdMap, String projectName) {
-        if (Objects.isNull(list) || list.isEmpty()) {
-            return;
-        }
+	/**
+	 * 构建专业-->工厂树
+	 * 
+	 * @param list
+	 */
+	private void buildMrcSceneTree(List<MrcSceneDto> list, Map<Long, String> mrcSceneIdMap, String projectName) {
+		if (Objects.isNull(list) || list.isEmpty()) {
+			return;
+		}
 		// oml文件中加一个工厂模型
-		OmlUtil.add(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName),
-				ProjectConstants.FACTORY_OPERATIONS, "工厂业务运行", "");
+		OmlUtil.add(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.FACTORY_OPERATIONS, "工厂业务运行", "");
 
-        for (MrcSceneDto mrcSceneDto : list) {
-			FactoryCreateStrategy strategy = SpringContextUtil.getBean(mrcSceneDto.getType().getCreateStrategyBeanName(), FactoryCreateStrategy.class);
+		for (MrcSceneDto mrcSceneDto : list) {
+			FactoryCreateStrategy strategy = SpringContextUtil
+					.getBean(mrcSceneDto.getType().getCreateStrategyBeanName(), FactoryCreateStrategy.class);
 			strategy.create(projectName, mrcSceneDto, mrcSceneIdMap);
 
 			buildMrcSceneTree(mrcSceneDto.getChildren(), mrcSceneIdMap, projectName);
-        }
-    }
+		}
+	}
 
-    /**
+	/**
 	 * 根据参数的路径获取yml配置的map
+	 * 
 	 * @param dict
 	 * @param paramsPath yml配置的参数路径示例：spring.datasource.url
 	 * @return
@@ -647,20 +669,19 @@ public class ProjectServiceImpl implements ProjectService {
 	private void addIamPermission(ProjectBaseSourceMetadata projectBaseSourceMetadata, URI iamUri) {
 		String projectName = projectBaseSourceMetadata.getProjectName();
 		OmlMetadata oml = OmlUtil.readOml(rootPath, projectName);
-        Map<String, OmlMetadata.Reference> ref = oml.getReference();
+		Map<String, OmlMetadata.Reference> ref = oml.getReference();
 		for (String key : ref.keySet()) {
-            OmlMetadata.Reference omlRef = ref.get(key);
-            String code = omlRef.getCode();
-            String name = omlRef.getName();
-            if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-                IamUtil.addIamPermissionGroup(globalProperties, iamApi, projectName, code, name);
-                IamUtil.addIamPermission(globalProperties, iamApi, projectName, code);
-            } 
-        }
-		
+			OmlMetadata.Reference omlRef = ref.get(key);
+			String code = omlRef.getCode();
+			String name = omlRef.getName();
+			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+				IamUtil.addIamPermissionGroup(globalProperties, iamApi, projectName, code, name);
+				IamUtil.addIamPermission(globalProperties, iamApi, projectName, code);
+			}
+		}
+
 	}
 
-	
 	/**
 	 * @param projectBaseSourceMetadata
 	 * @param iamUri
@@ -710,7 +731,7 @@ public class ProjectServiceImpl implements ProjectService {
 		IamTypeDto oldIamTypeDto = iamApi.findTypeByCode(oldlUri, projectName).getBody().getData();
 		List<PermissionsDto> permissionsDtos = iamApi.findPermissionByType(oldlUri, oldIamTypeDto.getId()).getBody()
 				.getData();
-		
+
 		// 先判断新的iam中是否有这个权限类型,有的话就删除
 		DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(newUri, projectName).getBody();
 		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
@@ -1117,13 +1138,14 @@ public class ProjectServiceImpl implements ProjectService {
 		FileUtil.move(project, recycleBin, true);
 		logger.info("工作空间[" + projectName + "]删除成功!");
 		try {
-			ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
+			ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri,
+					projectName);
 			DasResponse dasResponse = dasResponseResponseEntity.getBody();
 			if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
 				iamApi.delTypeByCode(iamUri, projectName);
 				logger.info("权限类型[" + projectName + "]删除成功!");
 			}
-		}catch (Exception e) {
+		} catch (Exception e) {
 			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -1154,7 +1176,7 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 		try {
 			notificationService.deleteProject(projectName, creator);
-		}catch (Exception e) {
+		} catch (Exception e) {
 			logger.warn("删除通知异常,{}", e.getMessage());
 		}
 
@@ -1171,8 +1193,8 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful<WebConfigDto> web(String projectName) {
 		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
-				StringFactory.getProjectFrontName(projectName), ProjectConstants.DOT_BUSINESS,
-				ProjectConstants.DOT_WEB).toFile();
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB)
+				.toFile();
 		file = FileUtil.touch(file);
 		WebConfigDto webConfigDto = FileUtil.readJsonToBean(file, WebConfigDto.class);
 		if (webConfigDto == null) {
@@ -1188,8 +1210,8 @@ public class ProjectServiceImpl implements ProjectService {
 	public Restful web(WebConfigDto webConfigDto) {
 		String projectName = webConfigDto.getProjectName();
 		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
-				StringFactory.getProjectFrontName(projectName), ProjectConstants.DOT_BUSINESS,
-				ProjectConstants.DOT_WEB).toFile();
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_WEB)
+				.toFile();
 		file = FileUtil.touch(file);
 		FileUtil.writeString(JSONUtil.toJsonStr(webConfigDto), file, CharsetUtil.CHARSET_UTF_8);
 		return Restful.builder().msg("配置工程前端成功").build();
@@ -1198,6 +1220,7 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful web(String projectName, String mode) {
 		WebStrtegy webStrtegy = applicationContext.getBean(mode, WebStrtegy.class);
-		return webStrtegy.getWebData(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
+		return webStrtegy.getWebData(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName));
 	}
 }

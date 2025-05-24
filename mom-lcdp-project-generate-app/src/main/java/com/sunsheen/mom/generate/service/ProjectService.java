@@ -79,7 +79,7 @@ public interface ProjectService {
      * @param projectName
      * @return
      */
-    Restful build(String projectName);
+    Restful build(String projectName, String type);
 
     /**
      * 获取所有历史工程

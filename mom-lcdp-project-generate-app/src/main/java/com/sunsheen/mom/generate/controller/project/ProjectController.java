@@ -39,22 +39,22 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @CheckHealth
 public class ProjectController {
 
-    private final ProjectService projectService;
+	private final ProjectService projectService;
 
-    public ProjectController(ProjectService projectService) {
-        this.projectService = projectService;
-    }
+	public ProjectController(ProjectService projectService) {
+		this.projectService = projectService;
+	}
 
-    @Operation(summary = "读取工程列表")
-    @GetMapping("list")
-    public Restful list(PageProjectDto pageProjectDto) {
-        return projectService.list(pageProjectDto);
-    }
+	@Operation(summary = "读取工程列表")
+	@GetMapping("list")
+	public Restful list(PageProjectDto pageProjectDto) {
+		return projectService.list(pageProjectDto);
+	}
 
-    @GetMapping("find/{projectName}")
-    public Restful findProjectByCode(@PathVariable("projectName") String projectName) {
-        return projectService.findProjectByCode(projectName);
-    }
+	@GetMapping("find/{projectName}")
+	public Restful findProjectByCode(@PathVariable("projectName") String projectName) {
+		return projectService.findProjectByCode(projectName);
+	}
 
 //    @CheckProjectExist(validated = false)
 //    @Operation(summary = "查看历史工程(版本管理仓库和服务器仓库)")
@@ -63,13 +63,13 @@ public class ProjectController {
 //        return projectService.history();
 //    }
 
-    @Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
-    @CheckProjectExist(validated = false)
-    @Operation(summary = "创建项目")
-    @PostMapping("create")
-    public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
-        return projectService.create(projectCreateDto);
-    }
+	@Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
+	@CheckProjectExist(validated = false)
+	@Operation(summary = "创建项目")
+	@PostMapping("create")
+	public Restful create(@RequestBody ProjectCreateDto projectCreateDto) {
+		return projectService.create(projectCreateDto);
+	}
 
 //    @Log(msg = "修改项目")
 //    @Operation(summary = "修改项目")
@@ -78,31 +78,32 @@ public class ProjectController {
 //        return projectService.update(baseProjectMetadata);
 //    }
 
-    @Log(msg = "删除项目", validated = false)
-    @Operation(summary = "删除项目")
-    @DeleteMapping("delete/{projectName}")
-    public Restful delete(@PathVariable("projectName") String projectName) {
-        return projectService.delete(projectName, "");
-    }
+	@Log(msg = "删除项目", validated = false)
+	@Operation(summary = "删除项目")
+	@DeleteMapping("delete/{projectName}")
+	public Restful delete(@PathVariable("projectName") String projectName) {
+		return projectService.delete(projectName, "");
+	}
 
-    @Operation(summary = "查看工程")
-    @GetMapping("view")
-    public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
-                        @RequestParam(name = "nodeCode", required = false) String nodeCode) {
-        return projectService.view(projectName, type, nodeCode);
-    }
+	@Operation(summary = "查看工程")
+	@GetMapping("view")
+	public Restful view(@RequestParam("projectName") String projectName, @RequestParam("type") String type,
+			@RequestParam(name = "nodeCode", required = false) String nodeCode) {
+		return projectService.view(projectName, type, nodeCode);
+	}
 
-    @Operation(summary = "构建OMl")
-    @PostMapping("build/{projectName}")
-    public Restful build(@PathVariable("projectName") String prjectName) {
-        return projectService.build(prjectName);
-    }
-    
-    @Operation(summary = "全量发布，分为前后端（front, backend）")
-    @PostMapping("publish/{projectName}/{type}")
-    public Restful<?> publish(@RequestBody PublishDto publishDto) {
-    	return projectService.publish(publishDto);
-    }
+	@Operation(summary = "构建OMl")
+	@PostMapping("build/{projectName}")
+	public Restful build(@PathVariable("projectName") String prjectName,
+			@RequestParam(value = "type", required = false) String type) {
+		return projectService.build(prjectName, type);
+	}
+
+	@Operation(summary = "全量发布，分为前后端（front, backend）")
+	@PostMapping("publish/{projectName}/{type}")
+	public Restful<?> publish(@RequestBody PublishDto publishDto) {
+		return projectService.publish(publishDto);
+	}
 
 //    @Operation(summary = "查看前端配置")
 //    @GetMapping("web/{projectName}")
@@ -129,23 +130,25 @@ public class ProjectController {
 //    	return projectService.initNavigation(projectName);
 //    }
 
-    @Operation(summary = "项目数据库连接信息上传通用")
-    @PostMapping("/save-db-config-common")
-    public Restful<?> saveDbConfigCommon(@RequestBody List<DbConfigCommon> configList, @RequestParam("projectName") String projectName) {
-    	return projectService.saveDbConfigCommon(projectName, configList);
-    }
+	@Operation(summary = "项目数据库连接信息上传通用")
+	@PostMapping("/save-db-config-common")
+	public Restful<?> saveDbConfigCommon(@RequestBody List<DbConfigCommon> configList,
+			@RequestParam("projectName") String projectName) {
+		return projectService.saveDbConfigCommon(projectName, configList);
+	}
 
-    @Operation(summary = "项目数据库连接信息上传")
-    @PostMapping("/save-db-config")
-    public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList, @RequestParam("projectName") String projectName) {
-        return projectService.saveDbConfig(projectName, configList);
-    }
+	@Operation(summary = "项目数据库连接信息上传")
+	@PostMapping("/save-db-config")
+	public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList,
+			@RequestParam("projectName") String projectName) {
+		return projectService.saveDbConfig(projectName, configList);
+	}
 
-    @Operation(summary = "项目发布状态")
-    @GetMapping(value = "/publish-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter projectPublishStatus(@RequestParam("projectName") String projectName) {
-        return projectService.getProjectPublishStatusStream(projectName);
-    }
+	@Operation(summary = "项目发布状态")
+	@GetMapping(value = "/publish-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+	public SseEmitter projectPublishStatus(@RequestParam("projectName") String projectName) {
+		return projectService.getProjectPublishStatusStream(projectName);
+	}
 
 //    @Operation(summary = "获取可部署的节点")
 //    @GetMapping("/deployable-nodes")
@@ -153,11 +156,11 @@ public class ProjectController {
 //        return projectService.getDeployableNodes();
 //    }
 
-    @Operation(summary = "初始化项目工厂结构")
-    @GetMapping("/init-factory-structure")
-    public Restful<?> initFactoryStructure(@RequestParam("projectName") String projectName,
-                                  @RequestParam("mrcSceneId") String mrcSceneId) {
-        return projectService.initFactoryStructure(projectName, mrcSceneId);
-    }
+	@Operation(summary = "初始化项目工厂结构")
+	@GetMapping("/init-factory-structure")
+	public Restful<?> initFactoryStructure(@RequestParam("projectName") String projectName,
+			@RequestParam("mrcSceneId") String mrcSceneId) {
+		return projectService.initFactoryStructure(projectName, mrcSceneId);
+	}
 
 }
