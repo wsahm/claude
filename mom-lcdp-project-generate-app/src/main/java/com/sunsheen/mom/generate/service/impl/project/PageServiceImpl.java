@@ -177,7 +177,7 @@ public class PageServiceImpl implements PageService {
 		// 遍历提交的所有文件
 		for (ProjectPublishDto dto : publishDtos) {
 			// 将文件内容写入到前端传递的目录中
-			FileUtil.writeString(dto.getCode(), workPath + File.separator + dto.getPath());
+			FileUtil.writeString(dto.getCode(), Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
 			// 如果文件是.vue则需要注册到menu.js中
 			if (dto.getPath().endsWith(".vue") && dto.getPath().startsWith("src/views/")) {
 				int lastSlash = dto.getPath().lastIndexOf('/');

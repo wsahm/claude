@@ -513,9 +513,8 @@ public class OmlUtil {
 	 */
 	public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
 		String fileName = file.getName();
-		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info") || fileName.endsWith(".json.info")
-				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")
-				|| fileName.startsWith("DX.") || fileName.endsWith(".prof.info") || fileName.endsWith(".pro.info") || fileName.endsWith(".pfr.info")) {
+		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info") || fileName.endsWith("login.page.info")
+				|| fileName.endsWith("main.page.info") || fileName.startsWith("DX.")) {
 			return null;
 		}
 		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));

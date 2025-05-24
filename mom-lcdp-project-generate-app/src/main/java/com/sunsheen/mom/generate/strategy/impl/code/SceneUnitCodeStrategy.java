@@ -30,12 +30,8 @@ public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
 		if (params.length != 2) {
 			throw new IllegalArgumentException("参数数量为2个,第一次参数是父级物质编码,第二个参数是主业务对象的物质编码.");
 		}
-		if (!params[0].startsWith(Constants.SCENE_CODE_PREFIX_CJ) || StrUtil.isEmpty(params[1])) {
-			StringBuilder sb = new StringBuilder(oneCode()).append(".");
-			sb.append(twoCode(params[0])).append(".");
-			sb.append(threeCode(StrUtil.getPrimaryKey())).append(".");
-			sb.append(fourCode());
-			return sb.toString();
+		if (StrUtil.isEmpty(params[1])) {
+			params[1] = StrUtil.getPrimaryKey();
 		}
 		String fullPath = params[0];
 		String bizCode = params[1];
