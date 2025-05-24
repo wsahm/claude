@@ -5,7 +5,6 @@ server:
   max-http-request-header-size: 256KB
 # 应用名称
 spring:
-
   servlet:
     multipart:
       max-file-size: 100MB
@@ -76,6 +75,8 @@ mom:
   gateway:
     #url: 127.0.0.1:9999
     url: http://gateway.das.sunsheen.cn
+  registry:
+    url: ${mom.gateway.url}
   base-source:
     #远程资源库地址
     url:  ${mom.gateway.url}/base-source
@@ -85,8 +86,6 @@ mom:
     url: ${mom.gateway.url}/das-iam
   pm:
     url: http://172.18.194.144:8585/das-pm
-  base-service:
-    url: ${mom.gateway.url}/base-service
   task-panel:
     url: ${mom.gateway.url}/task-manage
   das-app:
