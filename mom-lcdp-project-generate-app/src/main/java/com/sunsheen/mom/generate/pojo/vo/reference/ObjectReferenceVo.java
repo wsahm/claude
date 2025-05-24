@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.pojo.vo;
+package com.sunsheen.mom.generate.pojo.vo.reference;
 
 import lombok.Data;
 

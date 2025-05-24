@@ -1,35 +1,32 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
-import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
+import java.util.List;
+
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.CheckProjectExist;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
+import com.sunsheen.mom.generate.pojo.dto.project.PublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
-import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.service.ProjectService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import java.util.List;
 
 /**
  * @author wutengda
@@ -99,6 +96,12 @@ public class ProjectController {
     @PostMapping("build/{projectName}")
     public Restful build(@PathVariable("projectName") String prjectName) {
         return projectService.build(prjectName);
+    }
+    
+    @Operation(summary = "全量发布，分为前后端（front, backend）")
+    @PostMapping("publish/{projectName}/{type}")
+    public Restful<?> publish(@RequestBody PublishDto publishDto) {
+    	return projectService.publish(publishDto);
     }
 
 //    @Operation(summary = "查看前端配置")

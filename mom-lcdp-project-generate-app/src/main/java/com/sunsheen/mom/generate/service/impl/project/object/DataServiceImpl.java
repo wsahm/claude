@@ -22,7 +22,7 @@ import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
-import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
+import com.sunsheen.mom.generate.pojo.vo.reference.ObjectReferenceVo;
 import com.sunsheen.mom.generate.service.DataService;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;

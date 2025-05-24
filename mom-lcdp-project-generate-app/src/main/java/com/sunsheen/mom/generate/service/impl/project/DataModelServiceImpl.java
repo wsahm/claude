@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -41,6 +40,7 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
+import com.sunsheen.mom.generate.pojo.vo.reference.DataModelReferVo;
 import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
@@ -48,6 +48,7 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -65,8 +66,6 @@ import lombok.extern.slf4j.Slf4j;
 public class DataModelServiceImpl implements DataModelService {
 	private final String rootPath;
 
-	private final String backendPath;
-
 	private final MaterialCodeStrategy materialCodeStrategy;
 
 	private final RepositoryCodeService repositoryCodeService;
@@ -76,12 +75,10 @@ public class DataModelServiceImpl implements DataModelService {
 	private final CompileStrategy<?> compileStrategy;
 
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-			@Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
 			@Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
 			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
 			RepositoryCodeService repositoryCodeService, DataModelJsonService dataModelJsonService) {
 		this.rootPath = rootPath;
-		this.backendPath = backendPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
 		this.dataModelJsonService = dataModelJsonService;
@@ -144,8 +141,8 @@ public class DataModelServiceImpl implements DataModelService {
 	@Override
 	public Restful<?> get(String projectName, String code) {
 		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
-						StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
-				.toFile();
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_MODEL,
+				code + Constants.SUFFIX_DM_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此数据模型不存在").data(code).build();
 		}
@@ -153,6 +150,14 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata.Source source = dataModelMetadata.getSource();
 		source.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
 		return Restful.builder().msg("数据模型[" + code + "]读取成功").data(source).build();
+	}
+
+	@Override
+	public Restful findReference(String projectName, String code) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		List<DataModelReferVo> referVos = DataModelUtil.findReference(frontWork, frontName, code);
+		return Restful.builder().msg("检索引用关系成功").data(referVos).build();
 	}
 
 	@Override
@@ -448,7 +453,7 @@ public class DataModelServiceImpl implements DataModelService {
 		if (CollUtil.isEmpty(codes)) {
 			return Restful.builder().msg("数据模型列表为空").build();
 		}
-		for (String code: codes) {
+		for (String code : codes) {
 			deleteRef(projectName, code, unitCode);
 		}
 		return Restful.builder().msg("数据模型引用删除成功").build();
@@ -539,8 +544,7 @@ public class DataModelServiceImpl implements DataModelService {
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			throw new BusinessException(pullRestful.getMsg());
 		}
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "",
-				msg);
+		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "", msg);
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}

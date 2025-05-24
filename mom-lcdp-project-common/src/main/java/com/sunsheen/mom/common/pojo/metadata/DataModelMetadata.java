@@ -27,6 +27,10 @@ public class DataModelMetadata
 
 	@Data
 	public static class Reference extends BaseMetadata.Reference {
+		/**
+		 * 逐步删除，关联关系应该放父级，统一
+		 */
+		@Deprecated 
 		private List<String> unit;
 	}
 	

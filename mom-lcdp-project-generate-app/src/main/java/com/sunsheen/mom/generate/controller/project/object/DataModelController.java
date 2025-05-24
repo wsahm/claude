@@ -54,7 +54,13 @@ public class DataModelController {
 	public Restful<?> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelService.get(projectName, code);
 	}
-	
+
+	@Operation(summary = "查询此数据模型所有的关联关系")
+	@GetMapping("reference")
+	public Restful findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelService.findReference(projectName, code);
+	}
+
 	@Operation(summary = "数据对象列表")
 	@GetMapping("find-data-object")
 	public Restful<?> findDataId(@RequestParam("projectName") String projectName,
@@ -79,10 +85,11 @@ public class DataModelController {
 	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelService.delete(projectName, code);
 	}
-	
+
 	@Operation(summary = "删除数据模型与场景单元的引用关系")
 	@DeleteMapping("delete-ref")
-	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code, @RequestParam("unit") String unitCode) {
+	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
+			@RequestParam("unit") String unitCode) {
 		return dataModelService.deleteRef(projectName, code, unitCode);
 	}
 

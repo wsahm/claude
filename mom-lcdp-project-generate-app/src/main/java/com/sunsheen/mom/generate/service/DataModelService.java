@@ -71,4 +71,11 @@ public interface DataModelService {
 	Restful<?> deleteRef(String projectName, String code, String unitCode);
 	
 	Restful<?> deleteRef(String projectName, Collection<String> codes, String unitCode);
+
+	/**
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful findReference(String projectName, String code);
 }

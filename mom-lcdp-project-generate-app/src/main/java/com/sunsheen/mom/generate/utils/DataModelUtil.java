@@ -13,8 +13,10 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
+import com.sunsheen.mom.generate.pojo.vo.reference.DataModelReferVo;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.XmlUtil;
@@ -111,4 +113,11 @@ public class DataModelUtil {
 		return !namespaces.contains(namespace) ? "" : "命名空间重复";
 	}
 
+	public static List<DataModelReferVo> findReference(String rootPath, String projectName, String code) {
+		Map<String, OmlMetadata.Reference> referMap = OmlUtil.findReferenceMapStartsWith(rootPath, projectName,
+				Constants.SCENE_UNIT_CODE_PREFIX_DY);
+		return referMap.values().stream().filter(item -> item.getModel().contains(code))
+				.map(item -> new DataModelReferVo(item.getCode(), item.getName(), ProjectConstants.SCENE_UNIT))
+				.toList();
+	}
 }

@@ -21,7 +21,7 @@ import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
-import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
+import com.sunsheen.mom.generate.pojo.vo.reference.ObjectReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.RoleService;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;

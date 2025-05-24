@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
+import com.sunsheen.mom.generate.pojo.dto.project.PublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
@@ -147,4 +148,10 @@ public interface ProjectService {
      * @return
      */
     Restful<?> initFactoryStructure(String projectName, String mrcSceneId);
+
+	/**
+	 * @param publishDto
+	 * @return
+	 */
+	Restful<?> publish(PublishDto publishDto);
 }

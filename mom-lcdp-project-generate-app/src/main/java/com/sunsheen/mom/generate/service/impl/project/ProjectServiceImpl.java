@@ -26,6 +26,7 @@ import com.sunsheen.mom.generate.api.MomrcApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
+import com.sunsheen.mom.generate.pojo.dto.project.PublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
@@ -243,6 +244,12 @@ public class ProjectServiceImpl implements ProjectService {
 	public Restful build(String projectName) {
 		OmlUtil.buildOml(applicationContext, PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 		return Restful.builder().msg("工程编译成功").build();
+	}
+
+	@Override
+	public Restful<?> publish(PublishDto publishDto) {
+		// TODO Auto-generated method stub
+		return null;
 	}
 
 	@Override

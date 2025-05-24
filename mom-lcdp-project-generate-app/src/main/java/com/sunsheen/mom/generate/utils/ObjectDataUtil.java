@@ -25,7 +25,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
-import com.sunsheen.mom.generate.pojo.vo.ObjectReferenceVo;
+import com.sunsheen.mom.generate.pojo.vo.reference.ObjectReferenceVo;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
