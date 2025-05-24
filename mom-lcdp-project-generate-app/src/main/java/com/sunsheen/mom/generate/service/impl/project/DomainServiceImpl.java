@@ -1,32 +1,29 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.StrUtil;
+import java.io.File;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.DomainCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
-import com.sunsheen.mom.generate.pojo.vo.DomainVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
-import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 
 @Service
 public class DomainServiceImpl implements DomainService {

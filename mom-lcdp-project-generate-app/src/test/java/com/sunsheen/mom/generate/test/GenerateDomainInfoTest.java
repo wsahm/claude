@@ -8,8 +8,10 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
-import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
+
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.pojo.metadata.DomainMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.view.BlockViewDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;

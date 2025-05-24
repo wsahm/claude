@@ -1,12 +1,15 @@
 package com.sunsheen.mom.generate.strategy.impl.factory;
 
-import cn.hutool.core.util.CharsetUtil;
+import java.util.Map;
+import java.util.Objects;
+
+import org.springframework.stereotype.Component;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.factory.RegionMetadata;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
@@ -14,11 +17,9 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
-import jakarta.annotation.Resource;
-import org.springframework.stereotype.Component;
 
-import java.util.Map;
-import java.util.Objects;
+import cn.hutool.core.util.CharsetUtil;
+import jakarta.annotation.Resource;
 
 /**
  *
@@ -44,20 +45,20 @@ public class RegionCreateStrategy implements FactoryCreateStrategy {
 
         mrcSceneIdMap.put(mrcSceneDto.getId(), code);
         // 创建保存信息文件
-        RegionMetadata.Meta meta = new RegionMetadata.Meta();
+        DomainMetadata.Meta meta = new DomainMetadata.Meta();
         meta.setCode(code);
         meta.setName(mrcSceneDto.getName());
         meta.setCreateTime(System.currentTimeMillis());
         meta.setUpdateTime(System.currentTimeMillis());
         meta.setVersion("1.0");
-        RegionMetadata.Reference reference = new RegionMetadata.Reference();
+        DomainMetadata.Reference reference = new DomainMetadata.Reference();
         reference.setBelong(mrcSceneIdMap.get(mrcSceneDto.getPid()));
         reference.setReqId(mrcSceneDto.getId());
         reference.setReqName(mrcSceneDto.getName());
-        RegionMetadata metadata = new RegionMetadata();
+        DomainMetadata metadata = new DomainMetadata();
         metadata.setMeta(meta);
         metadata.setReference(reference);
-        metadata.setSource(new RegionMetadata.Source());
+        metadata.setSource(new DomainMetadata.Source());
         // 保存信息文件
         String factoryWork = PathFactory.getProjectFactoryFilePath(rootPath, projectName, code, mrcSceneDto.getType());
         FileUtil.writeString(JSON.toJSONString(metadata), factoryWork, CharsetUtil.CHARSET_UTF_8);

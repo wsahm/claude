@@ -515,7 +515,7 @@ public class OmlUtil {
 		String fileName = file.getName();
 		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info") || fileName.endsWith(".json.info")
 				|| fileName.endsWith("login.page.info") || fileName.endsWith("main.page.info")
-				|| fileName.startsWith("DX.")) {
+				|| fileName.startsWith("DX.") || fileName.endsWith(".prof.info") || fileName.endsWith(".pro.info") || fileName.endsWith(".pfr.info")) {
 			return null;
 		}
 		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));

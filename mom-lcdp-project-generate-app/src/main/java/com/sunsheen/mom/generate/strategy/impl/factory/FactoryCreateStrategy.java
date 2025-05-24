@@ -1,6 +1,10 @@
 package com.sunsheen.mom.generate.strategy.impl.factory;
 
-import cn.hutool.core.util.CharsetUtil;
+import java.util.Map;
+import java.util.Objects;
+
+import org.springframework.stereotype.Component;
+
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
@@ -14,12 +18,9 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
-import jakarta.annotation.Resource;
-import org.springframework.stereotype.Component;
 
-import java.nio.file.Path;
-import java.util.Map;
-import java.util.Objects;
+import cn.hutool.core.util.CharsetUtil;
+import jakarta.annotation.Resource;
 
 /**
  *
@@ -59,7 +60,7 @@ public class FactoryCreateStrategy implements com.sunsheen.mom.generate.strategy
         FactoryMetadata metadata = new FactoryMetadata();
         metadata.setMeta(meta);
         metadata.setReference(reference);
-        metadata.setSource(new BaseMetadata.Source());
+        metadata.setSource(new FactoryMetadata.Source());
         // 保存信息文件
         String factoryWork = PathFactory.getProjectFactoryFilePath(rootPath, projectName, code, mrcSceneDto.getType());
         FileUtil.writeString(JSON.toJSONString(metadata), factoryWork, CharsetUtil.CHARSET_UTF_8);
