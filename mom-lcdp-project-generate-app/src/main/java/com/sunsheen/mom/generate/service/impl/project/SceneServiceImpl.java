@@ -843,11 +843,17 @@ public class SceneServiceImpl implements SceneService {
 		List<String> keys = OmlUtil.delete(frontWork, frontName, code);
 		for (String key : keys) {
 			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-
 				File file = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, key)
 						.toFile();
+				SceneMetadata sceneMetadata = FileUtil.readJsonToBean(file, SceneMetadata.class);
+				String pmDefinitionId = sceneMetadata.getReference().getProcessDefinitionId();
+				if (StrUtil.isNotEmpty(pmDefinitionId)) {
+					pmApi.delDefinitionById(pmDefinitionId);
+				}
+
 				// 删文件
 				FileUtil.del(file);
+
 			}
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 
