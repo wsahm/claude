@@ -1,16 +1,29 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.service.MaterialCodeService;
-import com.sunsheen.mom.generate.strategy.impl.code.*;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.service.MaterialCodeService;
+import com.sunsheen.mom.generate.strategy.impl.code.BizFlowCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.ComponentCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.DataModelCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.DomainCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.FactoryProcessCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.PageCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.PageFlowCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.ServiceAssembleCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.SubDomainCodeStrategy;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = "物质编码")
 @RestController
@@ -76,6 +89,12 @@ public class MaterialCodeController {
 	@GetMapping("service-assemble")
 	public Restful<String> serviceAssemble() {
 		return materialCodeService.getCode(ServiceAssembleCodeStrategy.class.getAnnotation(Service.class).value());
+	}
+	
+	@Operation(summary = "获取工厂业务流程的物质编码")
+	@GetMapping("factory-process")
+	public Restful<String> factoryProcess() {
+		return materialCodeService.getCode(FactoryProcessCodeStrategy.class.getAnnotation(Service.class).value());
 	}
 
 	@Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")

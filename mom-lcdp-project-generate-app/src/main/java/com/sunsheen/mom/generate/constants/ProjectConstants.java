@@ -278,6 +278,10 @@ public class ProjectConstants {
 	 */
 	public static final String SERVICE_ASSEMBLE = "service-assemble";
 	/**
+	 * 工厂业务流程
+	 */
+	public static final String FACTORY_PROCESS = "factory-process";
+	/**
 	 * root-path对应bean名
 	 */
 	public static final String ROOT_PATH = "rootPath";
@@ -494,6 +498,7 @@ public class ProjectConstants {
 	 * 工厂模型工厂存放目录
 	 */
 	public static final String FACTORY_DIR = "factory";
+	
 	/**
 	 * 工厂模型域存放目录
 	 */

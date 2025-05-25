@@ -176,6 +176,11 @@ public class Constants {
 	 * 专业->工厂->域前缀
 	 */
 	public static final String PRO_FACTORY_REGION_CODE_PREFIX_PFR = "PFR";
+	
+	/**
+	 * 专业->工厂-》工厂业务流程前缀
+	 */
+	public static final String PRO_FACTORY_PROCESS_CODE_PREFIX_PFR = "PFP";
 
 	public static final String ZIP = ".zip";
 

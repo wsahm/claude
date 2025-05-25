@@ -77,7 +77,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		ServiceAssembleMetadata.Source source = metadata.getSource();
 		source.setOriginal(Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-		return Restful.<ServiceAssembleMetadata.Source>builder().msg("页面[" + code + "]读取成功").data(source).build();
+		return Restful.<ServiceAssembleMetadata.Source>builder().msg("服务装配[" + code + "]读取成功").data(source).build();
 	}
 
 	@Override
@@ -281,7 +281,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 更改名字
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
 
-		return Restful.builder().msg("页面重命名成功[" + code + "]").build();
+		return Restful.builder().msg("服务装配重命名成功[" + code + "]").build();
 	}
 
 }
