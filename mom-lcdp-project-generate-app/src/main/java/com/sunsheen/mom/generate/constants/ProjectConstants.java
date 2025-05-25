@@ -80,6 +80,8 @@ public class ProjectConstants {
 	 * default-create-definition.json模板文件名字
 	 */
 	public static final String DEFAULT_CREATE_DEFINITION_JSON = "default-create-definition.json";
+	
+	public static final String DEFAULT_NODE_PARAMS_JSON = "default-node-config-params.json";
 
 	/**
 	 * jenkins-component.xml模板文件名字,此模板用于创建部署maven私服的jenkins作业流程
@@ -142,6 +144,8 @@ public class ProjectConstants {
 	 * 后端文件模板存放的目录
 	 */
 	public static final String BACKEND_TEMPLATE_CLASSPATH = TEMPLATE_CLASSPATH + "backend/";
+	
+	public static final String PM_TEMPLATE_CLASSPATH = TEMPLATE_CLASSPATH + "pm/";
 
 	/**
 	 * 默认图标库

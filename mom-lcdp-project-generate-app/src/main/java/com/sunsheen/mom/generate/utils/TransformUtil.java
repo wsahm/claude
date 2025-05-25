@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -9,16 +10,26 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata.Line;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto.LineDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto.NodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.enums.ActivityEnums;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.enums.PmNodeTypeEnums;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.io.resource.ResourceUtil;
 
 public class TransformUtil {
 
@@ -80,7 +91,7 @@ public class TransformUtil {
 //            }
 //        }
 //    }
-	
+
 	public static DataModelMetadata transform(Path path) {
 		File file = path.toFile();
 		String fileName = file.getName();
@@ -150,5 +161,80 @@ public class TransformUtil {
 			result.put(entry.getKey(), treeViewDto);
 		}
 		return result;
+	}
+
+	public static DefinitionDto transform(SceneMetadata sceneMetadata) {
+		SceneFlowMetadata flow = sceneMetadata.getSource().getFlow();
+		String uniqueKey = "newProcess_" + sceneMetadata.getMeta().getCreateTime();
+	
+		DefinitionDto definitionDto = new DefinitionDto();
+		definitionDto.setName(sceneMetadata.getMeta().getName() + "流程");
+		definitionDto.setState(1);
+		definitionDto.setVersion(1);
+		definitionDto.setUniquekey(uniqueKey);
+		definitionDto.setDescription(sceneMetadata.getMeta().getCode()+"场景流程");
+		definitionDto.setParams(null);
+		definitionDto.setId("");
+		DefinitionDto.DefinitionContentDto definitionContentDto = new DefinitionDto.DefinitionContentDto();
+		Map<String, NodeDto> nodes = transformFlowNode(flow.getNodes());
+		Map<String, LineDto> lines = transformFlowLines(flow.getLines(), nodes.keySet());
+		definitionContentDto.setUniquekey(uniqueKey);
+		definitionContentDto.setAreas(new HashMap<>());
+		definitionContentDto.setNodes(nodes);
+		definitionContentDto.setLines(lines);
+		definitionDto.setContent(JSONUtil.toJsonStr(definitionContentDto));
+		return definitionDto;
+	}
+
+	/**
+	 * @param lines
+	 * @return
+	 */
+	private static Map<String, LineDto> transformFlowLines(Map<String, Line> lines, Set<String> nodeKeys) {
+		Map<String, LineDto> res = new HashMap<>();
+		for (Map.Entry<String, SceneFlowMetadata.Line> entry : lines.entrySet()) {
+			String key = entry.getKey();
+			SceneFlowMetadata.Line line = entry.getValue();
+			String fromNodeKey = line.getFrom().getCell();
+			String toNodeKey = line.getTo().getCell();
+			if (!nodeKeys.contains(fromNodeKey) || !nodeKeys.contains(toNodeKey)) {
+				continue;
+			}
+			DefinitionDto.LineDto lineDto = new DefinitionDto.LineDto();
+			lineDto.setFrom(fromNodeKey);
+			lineDto.setTo(toNodeKey);
+			lineDto.setName(line.getLabel());
+			lineDto.setLp("258,99");
+			res.put(key, lineDto);
+		}
+		return res;
+	}
+
+	public static Map<String, NodeDto> transformFlowNode(Map<String, SceneFlowMetadata.Node> nodes) {
+		Map<String, NodeDto> pmNodes = new HashMap<>();
+		DefinitionDto.NodeConfigDto nodeConfigDto = new DefinitionDto.NodeConfigDto();
+		String template = ResourceUtil
+				.readUtf8Str(ProjectConstants.PM_TEMPLATE_CLASSPATH + ProjectConstants.DEFAULT_NODE_PARAMS_JSON);
+		nodeConfigDto.setParams(JSONUtil.toListMap(template));
+		for (Map.Entry<String, SceneFlowMetadata.Node> entry : nodes.entrySet()) {
+			String nodeKey = entry.getKey();
+			SceneFlowMetadata.Node node = entry.getValue();
+			String nodeType = node.getNodeType();
+			if (!PmNodeTypeEnums.exist(nodeType)) {
+				continue;
+			}
+			NodeDto nodeDto = new NodeDto();
+			nodeDto.setKey(nodeKey);
+			nodeDto.setName(node.getData().getName());
+			nodeDto.setType(PmNodeTypeEnums.findEnumByFlowNodeType(nodeType).getPmNodeType());
+			nodeDto.setLeft(node.getPosition().getX());
+			nodeDto.setTop(node.getPosition().getY());
+			if (nodeType.equals(PmNodeTypeEnums.TASK.getSceneFlowNodeType())) {
+				nodeDto.setConfig(nodeConfigDto);
+			}
+
+			pmNodes.put(nodeKey, nodeDto);
+		}
+		return pmNodes;
 	}
 }

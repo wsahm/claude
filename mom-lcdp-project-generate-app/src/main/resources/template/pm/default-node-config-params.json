@@ -1,0 +1,48 @@
+[
+	{
+		"key": "HKPM_WF_TASK_BASE_SEND_MSG_ABLE",
+		"name": "是否发送短信",
+		"value": "0"
+	},
+	{
+		"key": "HKPM_WF_TASK_BASE_SEND_EMAIL_ABLE",
+		"name": "是否发送邮件",
+		"value": "0"
+	},
+	{
+		"key": "HKPM_WF_TASK_BASE_CHANGE_AFTER_PARTICIPANT_ABLE",
+		"name": "是否可改变后续任务的参与者",
+		"value": "0"
+	},
+	{
+		"key": "HKPM_WF_TASK_BASE_JUMP_FREE_ABLE",
+		"name": "是否可自由跳转",
+		"value": "0"
+	},
+	{
+		"key": "HKPM_WF_TASK_BASE_APPIONT_ABLE",
+		"name": "是否可指派",
+		"value": "0"
+	},
+	{
+		"key": "HKPM_WF_TASK_PARTICIPANTS",
+		"name": "参与者",
+		"value": [
+			{
+				"type": 0,
+				"participant": "HKPM_WF_TASK_PARTICIPANTS_STARTOR",
+				"participantName": "HKPM_WF_TASK_PARTICIPANTS_STARTOR"
+			}
+		]
+	},
+	{
+		"key": "HKPM_WF_TASK_ACTION_URL",
+		"name": "表单",
+		"value": "#"
+	},
+	{
+		"key": "HKPM_WF_TASK_TYPE",
+		"name": "类型",
+		"value": 0
+	}
+]

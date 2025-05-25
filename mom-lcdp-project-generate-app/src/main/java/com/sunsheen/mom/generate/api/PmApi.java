@@ -5,7 +5,9 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -22,6 +24,9 @@ public interface PmApi {
 
     @PostMapping(value = "/pm/definition", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<PmResponse> createDefinition(DefinitionDto definitionDto);
+    
+    @PutMapping(value = "/pm/definition", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<PmResponse> updateDefinition(DefinitionDto definitionDto);
 
     /**
      * 新增流程类型
@@ -40,5 +45,11 @@ public interface PmApi {
      */
     @GetMapping("/pm/definition")
     ResponseEntity<PmResponse> getDefinitionByType(@RequestParam("typeId") String typeId);
+    
+    @GetMapping("/pm/definition/{id}")
+    ResponseEntity<PmResponse> getDefinitionById(@PathVariable("id") String id);
+    
+    @GetMapping("/pm/definition/key/{key}")
+    ResponseEntity<PmResponse> getDefinitionByKey(@PathVariable("key") String key);
 
 }

@@ -4,7 +4,7 @@ public class Constants {
 	public static final String ENTERPRISE_CODE = "enterprise";
 	public static final String FACTORY_CODE = "factory";
 	public static final String MODEL_CODE = "model";
-	
+
 	public static final String MODEL_DIR = "model";
 	/**
 	 * 场景文件后缀
@@ -22,7 +22,7 @@ public class Constants {
 	 * 页面逻辑流文件后缀
 	 */
 	public static final String SUFFIX_PFLO_INFO = ".pflo.info";
-	
+
 	/**
 	 * 服务装配文件后缀
 	 */
@@ -55,6 +55,11 @@ public class Constants {
 	public static final String SUFFIX_PRO_FAC_REG_INFO = ".pfr.info";
 
 	/**
+	 * 专业->工厂->工厂业务流程文件后缀
+	 */
+	public static final String SUFFIX_PRO_FAC_PROC_INFO = ".pfp.info";
+
+	/**
 	 * 角色对象文件后缀
 	 */
 	public static final String SUFFIX_ROLE_INFO = ".role.info";
@@ -70,15 +75,14 @@ public class Constants {
 	 * 数据对象文件后缀
 	 */
 	public static final String SUFFIX_DATA_INFO = ".data.info";
-	
+
 	public static final String SUFFIX_DM_INFO = ".dm.info";
 	public static final String SUFFIX_DM_JSON_INFO = ".json.info";
 
 	public static final String SUFFIX_SERVICE_INFO = ".serv.info";
 
 	public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
-	
-	
+
 	/**
 	 * 存放域/子域信息的文件名字
 	 */
@@ -99,8 +103,7 @@ public class Constants {
 	 * 页面逻辑流物质编码的前缀
 	 */
 	public static final String PAGE_FLOW_CODE_PREFIX_PL = "PL";
-	
-	
+
 	/**
 	 * 构件物质编码的前缀
 	 */
@@ -109,7 +112,7 @@ public class Constants {
 	 * 业务逻辑流物质编码的前缀
 	 */
 	public static final String BIZ_FLOW_CODE_PREFIX_BL = "BL";
-	
+
 	/**
 	 * 数据模型物质编码前缀
 	 */
@@ -148,7 +151,7 @@ public class Constants {
 	 * 角色对象物质编码的前缀
 	 */
 	public static final String SERVICE_CODE_PREFIX_DX_V = "DX.V";
-	
+
 	/**
 	 * 管控中心前缀
 	 */

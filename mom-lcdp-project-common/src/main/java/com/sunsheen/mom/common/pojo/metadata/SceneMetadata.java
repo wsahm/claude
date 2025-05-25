@@ -1,13 +1,14 @@
 package com.sunsheen.mom.common.pojo.metadata;
 
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import lombok.Data;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+
+import lombok.Data;
 
 @Data
 public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata.Reference, SceneMetadata.Source> {
@@ -58,6 +59,9 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          * 需求名
          */
         private String reqName;
+        
+        private String processDefinitionId;
+        
     }
 
 
@@ -85,9 +89,11 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
         private Map<String, Object> mainBizDomain;
 
         /**
-         * 业务图活动图数据(老)
+         * 业务图活动图数据
          */
-        private Map<String, Object> flow;
+//        private Map<String, Object> flow;
+        
+        private SceneFlowMetadata flow;
 
         /**
          * 结构图中节点与其对应的数据
@@ -118,7 +124,7 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
             arguments = new HashMap<>();
             associateDomain = new ArrayList<>();
             mainBizDomain = new HashMap<>();
-            flow = new HashMap<>();
+            flow = new SceneFlowMetadata();
             flowData = new HashMap<>();
             mainBizObject = new HashMap<>();
             preScene = new HashMap<>();

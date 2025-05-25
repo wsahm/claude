@@ -39,11 +39,14 @@ import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
+import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
@@ -67,12 +70,12 @@ import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.generate.utils.TmpUtil;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
 
 @Service
@@ -103,11 +106,14 @@ public class SceneServiceImpl implements SceneService {
 
 	private final IamApi iamApi;
 
+	private final PmApi pmApi;
+
 	private final ApplicationContext applicationContext;
 
 	public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService,
 			DomainService domainService, SceneCodeStrategy sceneCodeStrategy,
-			SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, ApplicationContext applicationContext) {
+			SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, PmApi pmApi,
+			ApplicationContext applicationContext) {
 		this.baseSourceApi = baseSourceApi;
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
@@ -116,6 +122,7 @@ public class SceneServiceImpl implements SceneService {
 		this.sceneCodeStrategy = sceneCodeStrategy;
 		this.sceneUnitCodeStrategy = sceneUnitCodeStrategy;
 		this.iamApi = iamApi;
+		this.pmApi = pmApi;
 		this.applicationContext = applicationContext;
 	}
 
@@ -253,10 +260,13 @@ public class SceneServiceImpl implements SceneService {
 //					reference.getMainBizObject().substring(3));
 //			SceneMetadata.Meta meta = setSceneMeta(newCode, sceneMetadata.getMeta(), sceneContent);
 //			sceneMetadata.setMeta(meta);
+			// 更新pm中流程图
+			updPmProcess(sceneMetadata, sceneMetadata.getReference().getProcessDefinitionId());
 			// 回写场景文件内容
 			FileUtil.writeString(sceneMetadata, path);
-			// 处理子集flowData
+			// 处理子集flowData，业务活动图中节点与对象的关联数据
 			updSubObjectData(projectName, source.getFlowData());
+
 			// 物质编码更改后,同步更新oml文件和其关联文件
 //			updRelevance(projectName, code, newCode, reference.getBelong());
 			// 从基础资源库加载场景
@@ -345,33 +355,33 @@ public class SceneServiceImpl implements SceneService {
 	 * 检查业务活动图里面的子集是否修改了名字
 	 */
 	private void bizFlowChildRename(String projectName, String sceneCode, SceneFlowMetadata sceneFlowMetadata) {
-		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
-		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
-		Optional.ofNullable(sceneFlowMetadata.getNodes()).ifPresent(stringNodeMap -> {
-			stringNodeMap.entrySet().stream().forEach(entry -> {
-				String key = entry.getKey();
-				String name = entry.getValue().getName();
-				OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, key);
-				if (ObjectUtil.isEmpty(reference)) {
-					return;
-				}
-				if (!name.equals(reference.getName())) {
-					Path path = null;
-					if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-						path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, key,
-								key + Constants.SUFFIX_UNIT_INFO);
-					} else if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-						path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, key,
-								key + Constants.SUFFIX_UNIT_INFO);
-					}
-					// 更改名字
-					if (path != null) {
-						ProjectUtil.rename(frontWork, frontName, key, path, name);
-					}
-				}
-			});
-		});
+//		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+//		String frontName = StringFactory.getProjectFrontName(projectName);
+//		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+//		Optional.ofNullable(sceneFlowMetadata.getNodes()).ifPresent(stringNodeMap -> {
+//			stringNodeMap.entrySet().stream().forEach(entry -> {
+//				String key = entry.getKey();
+//				String name = entry.getValue().getName();
+//				OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, key);
+//				if (ObjectUtil.isEmpty(reference)) {
+//					return;
+//				}
+//				if (!name.equals(reference.getName())) {
+//					Path path = null;
+//					if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+//						path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, key,
+//								key + Constants.SUFFIX_UNIT_INFO);
+//					} else if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+//						path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, key,
+//								key + Constants.SUFFIX_UNIT_INFO);
+//					}
+//					// 更改名字
+//					if (path != null) {
+//						ProjectUtil.rename(frontWork, frontName, key, path, name);
+//					}
+//				}
+//			});
+//		});
 	}
 
 	/**
@@ -535,28 +545,28 @@ public class SceneServiceImpl implements SceneService {
 	private List<BaseSourceDownload> parseFlowNode(Map<String, SceneFlowMetadata.Node> nodeMap, String projectName,
 			String sceneCode) {
 		List<BaseSourceDownload> baseSourceDownloads = new ArrayList<>();
-		for (Map.Entry<String, SceneFlowMetadata.Node> entry : nodeMap.entrySet()) {
-			SceneFlowMetadata.Node node = entry.getValue();
-			String original = node.getOriginal();
-			if (!OriginalEnums.base_source.name().equals(original)) {
-				continue;
-			}
-			// 组装基础资源库下载数据
-			SceneFlowMetadata.Parameter parameter = node.getParameter();
-			String parameterCode = parameter.getCode();
-			String code = entry.getKey();
-			// 代表资源已下载，处理完成
-			if (parameterCode.equals(code)) {
-				continue;
-			}
-			BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
-			baseSourceDownload.setId(parameter.getId());
-			baseSourceDownload.setSourceCode(parameterCode);
-			baseSourceDownload.setSourceVersion(parameter.getVersion());
-			baseSourceDownload.setSourceType(parameter.getType());
-
-			baseSourceDownloads.add(baseSourceDownload);
-		}
+//		for (Map.Entry<String, SceneFlowMetadata.Node> entry : nodeMap.entrySet()) {
+//			SceneFlowMetadata.Node node = entry.getValue();
+//			String original = node.getOriginal();
+//			if (!OriginalEnums.base_source.name().equals(original)) {
+//				continue;
+//			}
+//			// 组装基础资源库下载数据
+//			SceneFlowMetadata.Parameter parameter = node.getParameter();
+//			String parameterCode = parameter.getCode();
+//			String code = entry.getKey();
+//			// 代表资源已下载，处理完成
+//			if (parameterCode.equals(code)) {
+//				continue;
+//			}
+//			BaseSourceDownload baseSourceDownload = new BaseSourceDownload();
+//			baseSourceDownload.setId(parameter.getId());
+//			baseSourceDownload.setSourceCode(parameterCode);
+//			baseSourceDownload.setSourceVersion(parameter.getVersion());
+//			baseSourceDownload.setSourceType(parameter.getType());
+//
+//			baseSourceDownloads.add(baseSourceDownload);
+//		}
 		return baseSourceDownloads;
 	}
 
@@ -586,6 +596,57 @@ public class SceneServiceImpl implements SceneService {
 				reference.setObjectData(flowDataMetadata);
 				FileUtil.writeString(unitMetadata, unit);
 			}
+		}
+	}
+
+	/**
+	 * @param flow
+	 * @param processDefinitionId
+	 */
+	private void updPmProcess(SceneMetadata sceneMetadata, String id) {
+		SceneFlowMetadata flow = sceneMetadata.getSource().getFlow();
+		if (flow == null) {
+			return;
+		}
+		// 不存在，添加
+		if (StrUtil.isEmpty(id)) {
+			addPmDefinition(sceneMetadata);
+			return;
+		}
+		PmResponse pmResp = pmApi.getDefinitionById(id).getBody();
+		// 不存在，添加
+		if (!pmResp.isSuccess()) {
+			addPmDefinition(sceneMetadata);
+			return;
+		}
+		// 修改
+		updatePmDefinition(sceneMetadata, id);
+	}
+
+	/**
+	 * @param sceneMetadata
+	 */
+	private void updatePmDefinition(SceneMetadata sceneMetadata, String id) {
+		DefinitionDto definitionDto = TransformUtil.transform(sceneMetadata);
+		FileUtil.writeString(definitionDto, "D:\\MOM-LowCodePlatform\\vue版\\test.json");
+		definitionDto.setId(id);
+		ResponseEntity<PmResponse> responseEntity = pmApi.updateDefinition(definitionDto);
+		PmResponse pmResponse = responseEntity.getBody();
+		if (!pmResponse.isSuccess()) {
+			throw new RuntimeException("修改作业流异常");
+		}
+
+	}
+
+	private void addPmDefinition(SceneMetadata sceneMetadata) {
+		DefinitionDto definitionDto = TransformUtil.transform(sceneMetadata);
+		FileUtil.writeString(definitionDto, "D:\\MOM-LowCodePlatform\\vue版\\test.json");
+		ResponseEntity<PmResponse> responseEntity = pmApi.createDefinition(definitionDto);
+		PmResponse pmResponse = responseEntity.getBody();
+		if (pmResponse.isSuccess()) {
+			sceneMetadata.getReference().setProcessDefinitionId(pmResponse.getData().toString());
+		} else {
+			throw new RuntimeException("创建作业流异常");
 		}
 	}
 

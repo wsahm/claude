@@ -180,9 +180,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		SceneUnitDto.SceneUnitContent sceneUnit = sceneUnitDto.getSceneUnit();
-		String parentCode = OmlUtil.findBelong(frontWork, frontName, code);
-		String path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, parentCode, code,
-				code + Constants.SUFFIX_UNIT_INFO).toString();
+		String path = Paths
+				.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, code, code + Constants.SUFFIX_UNIT_INFO)
+				.toString();
 		String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
 		try {
 			SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
@@ -204,7 +204,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			meta.setDescribe(sceneUnit.getDescribe());
 			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
 //			notificationService(projectName, unit.getSource());
-			return Restful.builder().msg("场景保存成功").build();
+			return Restful.builder().msg("场景单元保存成功").build();
 		} catch (RuntimeException e) {
 			// 直接将未修改前的数据重新写入文件
 			FileUtil.writeString(text, path, CharsetUtil.CHARSET_UTF_8);
@@ -301,14 +301,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		 String belong = OmlUtil.findBelong(rootPath, projectName, code);
+		String belong = OmlUtil.findBelong(rootPath, projectName, code);
 		Path path = Paths.get(PathFactory.getProjectWorkPath(frontWork, frontName),
 				StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_UNIT, code,
 				code + Constants.SUFFIX_UNIT_INFO);
 		// 更改名字
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
 		// 修改父级:场景内的bizFlow数据
-		 ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
+		ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
 		return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
 	}
 
