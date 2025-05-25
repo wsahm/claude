@@ -173,7 +173,7 @@ public class PageServiceImpl implements PageService {
 		}
 
 		List<String> pageMenuList = new ArrayList<>();
-		FileUtil.del(Paths.get(workPath, frontName, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
+		FileUtil.del(Paths.get(workPath, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
 		// 遍历提交的所有文件
 		for (ProjectPublishDto dto : publishDtos) {
 			// 将文件内容写入到前端传递的目录中

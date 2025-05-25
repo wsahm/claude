@@ -203,7 +203,7 @@ public class TransformUtil {
 			lineDto.setFrom(fromNodeKey);
 			lineDto.setTo(toNodeKey);
 			lineDto.setName(line.getLabel());
-			lineDto.setLp("258,99");
+			lineDto.setLp("");
 			res.put(key, lineDto);
 		}
 		return res;
