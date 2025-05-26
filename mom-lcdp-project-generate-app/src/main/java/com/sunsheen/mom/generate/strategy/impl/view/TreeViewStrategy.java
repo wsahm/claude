@@ -88,10 +88,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
 		Set<TreeViewDto> children = new HashSet<>();
 		TreeViewDto factoryNode = new TreeViewDto();
+		factoryNode.setCode(Constants.PRO_FACTORY_PROCESS_NODE_CODE);
+		factoryNode.setName("工厂流程节点");
+		factoryNode.setChildren(new HashSet<>());
 		if (code.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)) {
-			factoryNode.setCode(Constants.PRO_FACTORY_PROCESS_NODE_CODE);
-			factoryNode.setName("工厂流程节点");
-			factoryNode.setChildren(new HashSet<>());
 			children.add(factoryNode);
 		}
 
