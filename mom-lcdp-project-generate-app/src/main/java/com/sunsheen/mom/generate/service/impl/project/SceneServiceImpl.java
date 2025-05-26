@@ -281,7 +281,10 @@ public class SceneServiceImpl implements SceneService {
 			// 通知其他应用
 			// notificationService(projectName, newCode, code, flowDataMetadataMap, source);
 			// 重载oml
-			OmlUtil.buildOml(applicationContext, new File(path));
+			OmlMetadata.Reference omlReference = OmlUtil.buildOml(applicationContext, new File(path));
+			if (omlReference != null) {
+				OmlUtil.add(frontWork, frontName, omlReference.getCode(), omlReference);
+			}
 //			OmlUtil.buildOml(applicationContext, rootPath, projectName);
 
 			return Restful.builder().msg("场景保存成功").data(null).build();
