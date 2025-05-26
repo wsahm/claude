@@ -19,11 +19,13 @@ import com.sunsheen.mom.generate.utils.DataModelUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 
 import cn.hutool.core.collection.CollUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
  * @date 2025年5月19日
  */
+@Slf4j
 @Service(Constants.SUFFIX_DM_INFO)
 public class DataModelCompileStrategy implements CompileStrategy<DataModelMetadata> {
 
@@ -65,6 +67,10 @@ public class DataModelCompileStrategy implements CompileStrategy<DataModelMetada
 		String code = metadata.getMeta().getCode();
 		for (String unitCode : units) {
 			OmlMetadata.Reference unitReference = OmlUtil.readOmlReferenceByCode(omlMetadata, unitCode);
+			if (unitReference == null) {
+				log.warn(unitCode + "不存在");
+				continue;
+			}
 			unitReference.getModel().add(code);
 			omlMetadata.getReference().put(unitCode, unitReference);
 		}
