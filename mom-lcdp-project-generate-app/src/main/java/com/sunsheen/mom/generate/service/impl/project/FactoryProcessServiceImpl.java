@@ -105,7 +105,6 @@ public class FactoryProcessServiceImpl implements FactoryProcessService {
 			return Restful.builder().msg("[" + code + "]此工厂业务流程文件不存在").code(Restful.CODE_ERROR).data(code).build();
 		}
 		FactoryProcessMetadata.Source source = saveDto.getSource();
-
 		FactoryProcessMetadata metadata = FileUtil.readJsonToBean(file, FactoryProcessMetadata.class);
 		metadata.setSource(source);
 		long now = System.currentTimeMillis();
@@ -126,7 +125,10 @@ public class FactoryProcessServiceImpl implements FactoryProcessService {
 		String parentCode = OmlUtil.findBelong(frontWork, frontName, code);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY, ProjectConstants.FACTORY_DIR,
 				parentCode, code + Constants.SUFFIX_PRO_FAC_PROC_INFO).toFile();
-//		FactoryProcessMetadata metadata = FileUtil.readJsonToBean(file, FactoryProcessMetadata.class);
+		FactoryProcessMetadata metadata = FileUtil.readJsonToBean(file, FactoryProcessMetadata.class);
+		if ("PFP.XRQE".equals(metadata.getMeta().getCode())) {
+			return Restful.error("测试业务流程为默认流程，不允许操作");
+		}
 		// 删文件
 		FileUtil.del(file);
 		// 删除.oml文件内容

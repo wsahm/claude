@@ -282,6 +282,10 @@ public class ProjectConstants {
 	 */
 	public static final String FACTORY_PROCESS = "factory-process";
 	/**
+	 * 工厂流程节点
+	 */
+	public static final String FACTORY_PROCESS_NODE = "factory-process-node";
+	/**
 	 * root-path对应bean名
 	 */
 	public static final String ROOT_PATH = "rootPath";
