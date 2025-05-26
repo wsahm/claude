@@ -182,6 +182,11 @@ public class Constants {
 	 */
 	public static final String PRO_FACTORY_PROCESS_CODE_PREFIX_PFR = "PFP";
 
+	/**
+	 * 专业->工厂 -> 工厂业务节点
+	 */
+	public static final String PRO_FACTORY_PROCESS_NODE_CODE = "PROCESS_NODE";
+
 	public static final String ZIP = ".zip";
 
 	public static final String LOG = "log";
