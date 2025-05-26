@@ -161,6 +161,25 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
+	public Restful<?> addRef(String projectName, String code, String unitCode) {
+		checkCode(projectName, code);
+
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		DataModelUtil.addSceneUnitModel(workPath, frontName, unitCode, code);
+		return Restful.ok("添加引用成功");
+	}
+
+	private void checkCode(String projectName, String code) {
+		File file = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName),
+				StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_MODEL,
+				code + Constants.SUFFIX_DM_INFO).toFile();
+		if (!file.exists()) {
+			throw new CheckException("数据模型[" + code + "]不存在");
+		}
+	}
+
+	@Override
 	public Restful<?> upload(String projectName, MultipartFile file, String unitCode) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -507,12 +526,14 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
-		List<String> unitCodes = metadata.getReference().getUnit();
-		OmlUtil.removeReferenceValueByModel(frontWork, frontName, unitCodes, code);
 		FileUtil.del(file);
+		// 删除与场景单元的引用
+		List<String> unitCodes = metadata.getReference().getUnit();
+		deleteRef(projectName, unitCodes, code);
 		// 删除与该DM文件绑定的json
 		dataModelJsonService.deleteByParentCode(projectName, code);
 		OmlUtil.delete(frontWork, frontName, code);
+
 		return metadata;
 	}
 

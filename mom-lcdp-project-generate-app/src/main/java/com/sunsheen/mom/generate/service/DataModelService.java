@@ -78,4 +78,13 @@ public interface DataModelService {
 	 * @return
 	 */
 	Restful findReference(String projectName, String code);
+
+	/**
+	 * 增加数据模型与场景单元的引用关系
+	 * @param projectName
+	 * @param code 数据模型code
+	 * @param unitCode 场景单元code
+	 * @return
+	 */
+	Restful<?> addRef(String projectName, String code, String unitCode);
 }

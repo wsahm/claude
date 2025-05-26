@@ -106,4 +106,11 @@ public class DataModelController {
 		return dataModelService.upload(projectName, file, code);
 	}
 
+	@Operation(summary = "增加数据模型与场景单元的引用关系")
+	@PostMapping("add-ref")
+	public Restful<?> addRef(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
+			@RequestParam("unit") String unitCode) {
+		return dataModelService.addRef(projectName, code, unitCode);
+	}
+
 }

@@ -128,7 +128,7 @@ public class DataModelUtil {
 
 	public static void addSceneUnitModel(String rootPath, String projectName, String unitCode, String modelCode) {
 		File unitFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,
-				unitCode + Constants.SCENE_UNIT_CODE_PREFIX_DY).toFile();
+				unitCode + Constants.SUFFIX_UNIT_INFO).toFile();
 		if (!unitFile.exists()) {
 			return;
 		}
