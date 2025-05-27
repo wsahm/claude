@@ -17,9 +17,9 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
@@ -274,6 +274,12 @@ public class ProjectUtil {
 			// 重命名
 			pageFlowMetadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(pageFlowMetadata);
+		} else if (code.startsWith(Constants.SUFFIX_PRO_FAC_PROC_INFO)) {
+			// 工厂业务模型
+			FactoryProcessMetadata metadata = JSON.parseObject(content, FactoryProcessMetadata.class);
+			// 重命名
+			metadata.getMeta().setName(name);
+			content = JSONUtil.toJsonStr(metadata);
 		}
 		// 回写文件
 		FileUtil.writeString(content, path);

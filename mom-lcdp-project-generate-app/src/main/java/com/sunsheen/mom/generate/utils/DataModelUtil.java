@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -140,5 +141,35 @@ public class DataModelUtil {
 		metadata.getReference().setDataModels(models);
 		FileUtil.writeString(metadata, unitFile);
 		OmlUtil.addReferenceValueByModel(rootPath, projectName, unitCode, modelCode);
+	}
+
+	/**
+	 * 删除场景单元中对unit的引用
+	 * 
+	 * @param rootPath
+	 * @param projectName
+	 * @param code
+	 * @param reference
+	 */
+	public static void delModelByReference(String rootPath, String projectName, String code, List<String> reference) {
+		for (String ref : reference) {
+			if (!ref.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				continue;
+			}
+			Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, ref,
+					ref + Constants.SUFFIX_UNIT_INFO);
+			SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(unit, SceneUnitMetadata.class);
+			List<String> dataModels = Optional.ofNullable(sceneUnitMetadata.getReference().getDataModels())
+					.orElse(new ArrayList<>());
+			dataModels.remove(code);
+			sceneUnitMetadata.getReference().setDataModels(dataModels);
+			FileUtil.writeString(sceneUnitMetadata, unit);
+			OmlMetadata.Reference omlReference = OmlUtil.get(rootPath, projectName, ref);
+			if (omlReference != null) {
+				omlReference.getModel().remove(code);
+				OmlUtil.add(rootPath, projectName, code, omlReference);
+			}
+		}
+
 	}
 }

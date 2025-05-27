@@ -41,7 +41,6 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
 import com.sunsheen.mom.generate.pojo.vo.reference.DataModelReferVo;
-import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -70,18 +69,15 @@ public class DataModelServiceImpl implements DataModelService {
 
 	private final RepositoryCodeService repositoryCodeService;
 
-	private final DataModelJsonService dataModelJsonService;
-
 	private final CompileStrategy<?> compileStrategy;
 
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
 			@Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
 			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
-			RepositoryCodeService repositoryCodeService, DataModelJsonService dataModelJsonService) {
+			RepositoryCodeService repositoryCodeService) {
 		this.rootPath = rootPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
-		this.dataModelJsonService = dataModelJsonService;
 		this.compileStrategy = compileStrategy;
 	}
 
@@ -212,7 +208,7 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelDto dataModelDto = builDataModelDto(projectName, unitCode, code, content, file.getOriginalFilename());
 		// 保存到dm.info
 		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
-
+		DataModelUtil.addSceneUnitModel(frontWork, frontName, unitCode, code);
 		// 将文件写到后端工程
 		updBackendProject(projectName, dataModelMetadata);
 		// 后端工程推送
@@ -301,13 +297,6 @@ public class DataModelServiceImpl implements DataModelService {
 
 		DataModelMetadata.Reference reference = new DataModelMetadata.Reference();
 		reference.setBelong(parentCode);
-		String unitCode = dataModelDto.getUnit();
-		String frontWork = PathFactory.getProjectWorkPath(rootPath, dataModelDto.getProjectName());
-		String frontName = StringFactory.getProjectFrontName(dataModelDto.getProjectName());
-
-		if (StrUtil.isNotEmpty(unitCode) && OmlUtil.exist(frontWork, frontName, unitCode)) {
-			reference.setUnit(CollUtil.toList(unitCode));
-		}
 
 		DataModelMetadata.Source source = new DataModelMetadata.Source();
 		source.setOriginal(OriginalEnums.create.name());
@@ -435,7 +424,7 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
-	public Restful<?> delete(String projectName, String code) {
+	public Restful<?> delete(String projectName, String code, List<String> reference) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
@@ -446,9 +435,12 @@ public class DataModelServiceImpl implements DataModelService {
 			return Restful.builder().msg("数据模型[" + code + "]不存在").code(Restful.CODE_ERROR).build();
 		}
 		DataModelMetadata metadata = delDataModel(projectName, code);
+		// 删除场景单元中对数据模型的引用
+		DataModelUtil.delModelByReference(frontWork, frontName, code, reference);
 		// 修改后端工程并提交
 		delBackendProjectDm(projectName, metadata);
 		pushBackendProject(projectName, "dm文件删除推送");
+
 		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
 	}
 
@@ -456,6 +448,8 @@ public class DataModelServiceImpl implements DataModelService {
 	public Restful<?> deleteRef(String projectName, String code, String unitCode) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 删除场景单元中对model的引用
+
 		// 移除oml中unit的引用
 		OmlUtil.removeReferenceValueByModel(frontWork, frontName, CollUtil.toList(unitCode), code);
 		// 删除dm中对unit引用
@@ -478,19 +472,6 @@ public class DataModelServiceImpl implements DataModelService {
 			deleteRef(projectName, code, unitCode);
 		}
 		return Restful.builder().msg("数据模型引用删除成功").build();
-	}
-
-	@Override
-	public Restful<?> delete(String projectName, Collection<String> codes) {
-		if (CollUtil.isEmpty(codes)) {
-			return Restful.builder().msg("数据模型列表为空").build();
-		}
-		for (String code : codes) {
-			DataModelMetadata metadata = delDataModel(projectName, code);
-			delBackendProjectDm(projectName, metadata);
-		}
-		pushBackendProject(projectName, "dm文件删除推送");
-		return Restful.builder().msg("数据模型[" + codes + "]删除成功").build();
 	}
 
 	@Override
@@ -527,12 +508,13 @@ public class DataModelServiceImpl implements DataModelService {
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		FileUtil.del(file);
-		// 删除与场景单元的引用
-		List<String> unitCodes = metadata.getReference().getUnit();
-		deleteRef(projectName, unitCodes, code);
-		// 删除与该DM文件绑定的json
-		dataModelJsonService.deleteByParentCode(projectName, code);
-		OmlUtil.delete(frontWork, frontName, code);
+		List<String> dataObjectCodes = OmlUtil.delete(frontWork, frontName, code);
+		if (CollUtil.isNotEmpty(dataObjectCodes)) {
+			for (String dataObjectCode : dataObjectCodes) {
+				FileUtil.del(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL,
+						dataObjectCode + Constants.SUFFIX_DM_JSON_INFO).toFile());
+			}
+		}
 
 		return metadata;
 	}

@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "数据模型")
 @RestController
 @RequestMapping("object/data-model")
-//@CheckHealth
+@CheckHealth
 public class DataModelController {
 
 	private final DataModelService dataModelService;
@@ -57,7 +57,7 @@ public class DataModelController {
 
 	@Operation(summary = "查询此数据模型所有的关联关系")
 	@GetMapping("reference")
-	public Restful findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+	public Restful<?> findReference(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelService.findReference(projectName, code);
 	}
 
@@ -82,8 +82,15 @@ public class DataModelController {
 
 	@Operation(summary = "删除数据模型")
 	@DeleteMapping("delete")
-	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-		return dataModelService.delete(projectName, code);
+	public Restful<?> delete(@RequestBody DataModelDto dataModelDto) {
+		return dataModelService.delete(dataModelDto.getProjectName(), dataModelDto.getCode(), dataModelDto.getReference());
+	}
+
+	@Operation(summary = "增加数据模型与场景单元的引用关系")
+	@PostMapping("add-ref")
+	public Restful<?> addRef(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
+			@RequestParam("unit") String unitCode) {
+		return dataModelService.addRef(projectName, code, unitCode);
 	}
 
 	@Operation(summary = "删除数据模型与场景单元的引用关系")
@@ -104,13 +111,6 @@ public class DataModelController {
 	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file,
 			@RequestParam(value = "code", required = false) String code) {
 		return dataModelService.upload(projectName, file, code);
-	}
-
-	@Operation(summary = "增加数据模型与场景单元的引用关系")
-	@PostMapping("add-ref")
-	public Restful<?> addRef(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
-			@RequestParam("unit") String unitCode) {
-		return dataModelService.addRef(projectName, code, unitCode);
 	}
 
 }

@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.service;
 
 import java.util.Collection;
+import java.util.List;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,10 +21,8 @@ public interface DataModelService {
 	Restful<?> create(DataModelDto dataModelDto);
 
 	Restful<?> update(DataModelDto dataModelDto);
-
-	Restful<?> delete(String projectName, String code);
 	
-	Restful<?> delete(String projectName, Collection<String> codes);
+	Restful<?> delete(String projectName, String code, List<String> reference);
 	
 	/**
 	 * 从后端已有dm中获取
@@ -77,7 +76,7 @@ public interface DataModelService {
 	 * @param code
 	 * @return
 	 */
-	Restful findReference(String projectName, String code);
+	Restful<?> findReference(String projectName, String code);
 
 	/**
 	 * 增加数据模型与场景单元的引用关系
@@ -87,4 +86,6 @@ public interface DataModelService {
 	 * @return
 	 */
 	Restful<?> addRef(String projectName, String code, String unitCode);
+
+	
 }
