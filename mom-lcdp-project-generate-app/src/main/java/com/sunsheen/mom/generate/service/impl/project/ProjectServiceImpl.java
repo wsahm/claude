@@ -41,6 +41,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -599,6 +600,30 @@ public class ProjectServiceImpl implements ProjectService {
 		Map<Long, String> mrcSceneIdMap = new HashMap<>();
 		buildMrcSceneTree(list, mrcSceneIdMap, projectName);
 
+		return Restful.ok("初始化成功");
+	}
+
+	@Override
+	public Restful<?> changeScene(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(frontWork, frontName,
+				Constants.SCENE_CODE_PREFIX_CJ);
+		if (CollUtil.isEmpty(references)) {
+			return Restful.error("场景不存在");
+		}
+		for (OmlMetadata.Reference reference : references) {
+			String belong = reference.getBelong();
+			if (StrUtil.isNotEmpty(belong) && belong.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+				String factoryCode = OmlUtil.findBelong(frontWork, frontName, belong);
+				String sceneCode = reference.getCode();
+				Path path = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, sceneCode,
+						sceneCode + Constants.SUFFIX_SCEN_INFO);
+				SceneMetadata metadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
+				metadata.getReference().setBelong(factoryCode);
+				FileUtil.writeString(metadata, path);
+			}
+		}
 		return Restful.ok("初始化成功");
 	}
 
@@ -1223,4 +1248,5 @@ public class ProjectServiceImpl implements ProjectService {
 		return webStrtegy.getWebData(PathFactory.getProjectWorkPath(rootPath, projectName),
 				StringFactory.getProjectFrontName(projectName));
 	}
+
 }

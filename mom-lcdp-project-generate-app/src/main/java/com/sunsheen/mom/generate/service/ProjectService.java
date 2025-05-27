@@ -154,4 +154,10 @@ public interface ProjectService {
 	 * @return
 	 */
 	Restful<?> publish(PublishDto publishDto);
+
+	/**
+	 * @param projectName
+	 * @return
+	 */
+	Restful<?> changeScene(String projectName);
 }

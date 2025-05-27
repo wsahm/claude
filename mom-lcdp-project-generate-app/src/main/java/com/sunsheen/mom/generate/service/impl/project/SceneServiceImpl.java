@@ -199,6 +199,9 @@ public class SceneServiceImpl implements SceneService {
 		String code = addDto.getCode();
 		String name = addDto.getName();
 		String parentCode = Optional.ofNullable(addDto.getParentCode()).orElse("");
+		if (!parentCode.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)) {
+			return Restful.error(parentCode + "不是工厂");
+		}
 
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
