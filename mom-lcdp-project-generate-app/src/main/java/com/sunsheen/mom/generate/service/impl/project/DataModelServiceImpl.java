@@ -448,7 +448,6 @@ public class DataModelServiceImpl implements DataModelService {
 	public Restful<?> deleteRef(String projectName, String code, String unitCode) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		// 删除场景单元中对model的引用
 
 		// 移除oml中unit的引用
 		OmlUtil.removeReferenceValueByModel(frontWork, frontName, CollUtil.toList(unitCode), code);

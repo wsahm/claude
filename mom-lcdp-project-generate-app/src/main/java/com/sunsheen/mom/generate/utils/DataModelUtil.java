@@ -152,6 +152,9 @@ public class DataModelUtil {
 	 * @param reference
 	 */
 	public static void delModelByReference(String rootPath, String projectName, String code, List<String> reference) {
+		if (CollUtil.isEmpty(reference)) {
+			return ;
+		}
 		for (String ref : reference) {
 			if (!ref.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 				continue;

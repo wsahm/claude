@@ -65,7 +65,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName(),
-						buildChildrenFactoryNode(reference.getCode(), ref, projectName));
+						buildChildrenFactoryNode(reference.getCode(),ref, projectName));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.MODEL)) {
@@ -87,12 +87,16 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	 */
 	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
 		Set<TreeViewDto> children = new HashSet<>();
-		TreeViewDto factoryNode = new TreeViewDto();
-		factoryNode.setCode(Constants.PRO_FACTORY_PROCESS_NODE_CODE);
-		factoryNode.setName("工厂业务流程");
-		factoryNode.setChildren(new HashSet<>());
+		TreeViewDto factoryNode = buildFactoryProcessNode();
+		TreeViewDto viewNode = buildFactoryViewNode();
+		TreeViewDto modelNode = buildFactoryModelNode();
+		TreeViewDto businessSceneNode = buildFactorySceneNode();
+		// 到工厂级
 		if (code.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)) {
+			children.add(modelNode);
+			children.add(viewNode);
 			children.add(factoryNode);
+			children.add(businessSceneNode);
 		}
 
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
@@ -120,9 +124,57 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				factoryNode.getChildren().add(treeViewDto);
 				continue;
 			}
+			if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+				businessSceneNode.getChildren().add(treeViewDto);
+				continue;
+			}
 			children.add(treeViewDto);
 		}
 		return children;
+	}
+	
+	private TreeViewDto buildFactoryModelNode() {
+		TreeViewDto res = new TreeViewDto();
+		res.setCode("factory-model");
+		res.setName("工厂模型");
+		res.setChildren(new HashSet<>());
+		
+		return res;
+	}
+
+	/**
+	 * @return
+	 */
+	private TreeViewDto buildFactoryViewNode() {
+		TreeViewDto factoryNode = new TreeViewDto();
+		factoryNode.setCode("factory-view");
+		factoryNode.setName("工厂视图");
+		factoryNode.setChildren(new HashSet<>());
+		
+		return factoryNode;
+	}
+
+	/**
+	 * @return
+	 */
+	private TreeViewDto buildFactorySceneNode() {
+		TreeViewDto res = new TreeViewDto();
+		res.setCode("factory-scene");
+		res.setName("工厂场景");
+		res.setChildren(new HashSet<>());
+		return res;
+	}
+
+	/**
+	 * @return
+	 */
+	private TreeViewDto buildFactoryProcessNode() {
+		TreeViewDto factoryNode = new TreeViewDto();
+		factoryNode.setCode(Constants.PRO_FACTORY_PROCESS_NODE_CODE);
+		factoryNode.setName("工厂业务流程");
+		factoryNode.setChildren(new HashSet<>());
+		
+		return factoryNode;
 	}
 
 	/**
