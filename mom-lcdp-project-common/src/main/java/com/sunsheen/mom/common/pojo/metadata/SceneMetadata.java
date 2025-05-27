@@ -14,6 +14,11 @@ import lombok.Data;
 public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata.Reference, SceneMetadata.Source> {
 
 
+	/**
+	 * 场景父级应该是工厂
+	 * @author zhengfan
+	 * @date 2025年5月27日
+	 */
     @Data
     public static class Reference extends BaseMetadata.Reference {
         /**

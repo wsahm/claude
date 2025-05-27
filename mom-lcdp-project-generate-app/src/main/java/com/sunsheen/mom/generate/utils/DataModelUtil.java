@@ -127,6 +127,21 @@ public class DataModelUtil {
 				.toList();
 	}
 
+	public static void replaceSceneUnitModel(String rootPath, String projectName, String unitCode, String oldModeCode, String newModeCode) {
+		File unitFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,
+				unitCode + Constants.SUFFIX_UNIT_INFO).toFile();
+		if (!unitFile.exists()) {
+			return;
+		}
+		SceneUnitMetadata metadata = FileUtil.readJsonToBean(unitFile, SceneUnitMetadata.class);
+		List<String> models = Optional.ofNullable(metadata.getReference().getDataModels()).orElse(new ArrayList<>());
+		models.remove(oldModeCode);
+		models.add(newModeCode);
+		metadata.getReference().setDataModels(models);
+		FileUtil.writeString(metadata, unitFile);
+		OmlUtil.replaceReferenceValueByModel(rootPath, projectName, unitCode, oldModeCode, newModeCode);
+	}
+	
 	public static void addSceneUnitModel(String rootPath, String projectName, String unitCode, String modelCode) {
 		File unitFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,
 				unitCode + Constants.SUFFIX_UNIT_INFO).toFile();

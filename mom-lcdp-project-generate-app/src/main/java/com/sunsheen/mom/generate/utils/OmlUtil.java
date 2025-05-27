@@ -632,35 +632,23 @@ public class OmlUtil {
 			rename(rootPath, projectName, code, newName);
 		}
 	}
-
-	/**
-	 * 
-	 * @param rootPath
-	 * @param projectName
-	 * @param oldUnitCode
-	 * @param newUnitCode
-	 * @param code
-	 */
-	public static void updateModelUnitMapping(String rootPath, String projectName, String oldUnitCode,
-			String newUnitCode, String code) {
-		if (!StrUtil.isAllNotEmpty(oldUnitCode, newUnitCode, code)) {
+	
+	public static void replaceReferenceValueByModel(String rootPath, String projectName, String unitCode, String oldCode, String newCode) {
+		if (StrUtil.isEmpty(unitCode)) {
 			return;
 		}
+
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
-		// 移除旧模块下关联
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, oldUnitCode);
+		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
 		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
-		modelSet.remove(code);
-		// 增加新模块下关联
-		OmlMetadata.Reference newUnitReference = OmlUtil.get(rootPath, projectName, newUnitCode);
-		Set<String> newModelSet = Optional.ofNullable(newUnitReference.getModel()).orElse(new LinkedHashSet<>());
-		newModelSet.add(code);
-		newUnitReference.setModel(modelSet);
-		referenceMap.put(oldUnitCode, reference);
-		referenceMap.put(newUnitCode, newUnitReference);
+		modelSet.remove(oldCode);
+		modelSet.add(newCode);
+		reference.setModel(modelSet);
+		referenceMap.put(unitCode, reference);
 		writeOml(omlMetadata, rootPath, projectName);
 	}
+
 
 	/**
 	 * 向unitCode中添加code

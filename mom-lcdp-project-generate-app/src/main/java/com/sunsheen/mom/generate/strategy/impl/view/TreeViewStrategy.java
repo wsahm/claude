@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -86,7 +87,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @return
 	 */
 	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
-		Set<TreeViewDto> children = new HashSet<>();
+		Set<TreeViewDto> children = new LinkedHashSet<>();
 		TreeViewDto factoryNode = buildFactoryProcessNode();
 		TreeViewDto viewNode = buildFactoryViewNode();
 		TreeViewDto modelNode = buildFactoryModelNode();

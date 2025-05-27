@@ -336,12 +336,16 @@ public class DataModelServiceImpl implements DataModelService {
 	 */
 	private DataModelMetadata addDataModel(DataModelMetadata dataModelMetadata, DataModelDto dataModelDto,
 			String projectName) {
+		String oldCode = dataModelDto.getCode();
 		String newCode = materialCodeStrategy.getCode();
 		dataModelMetadata.getMeta().setCreateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());
 		String originFileName = dataModelMetadata.getMeta().getFileName();
-		dataModelMetadata.getMeta()
-				.setFileName(StrUtil.getContent(originFileName) + "-" + newCode + StrUtil.getSuffix(originFileName));
+		String fileName = StrUtil.getContent(originFileName) + "-" + newCode + StrUtil.getSuffix(originFileName);
+		dataModelMetadata.getMeta().setCode(newCode);
+		dataModelMetadata.getMeta().setName(fileName);
+		dataModelMetadata.getMeta().setFileName(fileName);
+		dataModelMetadata.getReference().setUnit(new ArrayList<>());
 		String xml = DataModelUtil.changeNamespace(dataModelDto.getSource().getContent(), newCode);
 		dataModelMetadata.getSource().setContent(xml);
 
@@ -352,13 +356,11 @@ public class DataModelServiceImpl implements DataModelService {
 				.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, newCode + Constants.SUFFIX_DM_INFO)
 				.toString();
 		FileUtil.writeString(dataModelMetadata, path);
-		OmlMetadata.Reference reference = compileStrategy.compile(path);
 
-		if (reference != null) {
-			OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
-			omlMetadata.getReference().put(reference.getCode(), reference);
-			OmlUtil.writeOml(omlMetadata, frontWork, frontName);
-		}
+		String unitCode = dataModelDto.getUnit();
+		OmlUtil.add(frontWork, frontName, newCode, fileName, Constants.MODEL_CODE);
+		DataModelUtil.replaceSceneUnitModel(frontWork, frontName, unitCode, oldCode, newCode);
+
 		return dataModelMetadata;
 	}
 
