@@ -89,7 +89,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		Set<TreeViewDto> children = new HashSet<>();
 		TreeViewDto factoryNode = new TreeViewDto();
 		factoryNode.setCode(Constants.PRO_FACTORY_PROCESS_NODE_CODE);
-		factoryNode.setName("工厂流程节点");
+		factoryNode.setName("工厂业务流程");
 		factoryNode.setChildren(new HashSet<>());
 		if (code.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)) {
 			children.add(factoryNode);
