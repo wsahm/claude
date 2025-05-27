@@ -453,8 +453,8 @@ public class DataModelServiceImpl implements DataModelService {
 
 		// 移除oml中unit的引用
 		OmlUtil.removeReferenceValueByModel(frontWork, frontName, CollUtil.toList(unitCode), code);
-		// 删除dm中对unit引用
-		File file = Paths.get(frontWork, frontName, ProjectConstants.MODEL, code, code + Constants.SUFFIX_DM_INFO)
+		// TODO 删除dm中对unit引用， 兼容历史，之后删除
+		File file = Paths.get(frontWork, frontName, ProjectConstants.MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		List<String> units = metadata.getReference().getUnit();

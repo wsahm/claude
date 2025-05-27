@@ -125,7 +125,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				factoryNode.getChildren().add(treeViewDto);
 				continue;
 			}
-			if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 				businessSceneNode.getChildren().add(treeViewDto);
 				continue;
 			}
