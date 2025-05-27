@@ -153,7 +153,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	// TODO 抽取为公共部分
 	private void pushBackendProject(String projectName, String msg) {
-		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String backendName = StringFactory.getProjectBackendName(projectName);
 
 		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
