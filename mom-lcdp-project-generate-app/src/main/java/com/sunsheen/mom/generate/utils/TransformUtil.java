@@ -40,10 +40,10 @@ public class TransformUtil {
 	 * @param metadataFlow
 	 * @return
 	 */
-	public static SceneUnitDto.Flow transformFlowMetadataToDto(SceneUnitMetadata.Flow metadataFlow) {
-		SceneUnitDto.Flow dtoFlow = BeanUtil.copyProperties(metadataFlow, SceneUnitDto.Flow.class);
-		return dtoFlow;
-	}
+//	public static SceneUnitDto.Flow transformFlowMetadataToDto(SceneUnitMetadata.Flow metadataFlow) {
+//		SceneUnitDto.Flow dtoFlow = BeanUtil.copyProperties(metadataFlow, SceneUnitDto.Flow.class);
+//		return dtoFlow;
+//	}
 
 	/**
 	 * Flow的dto数据转换为元数据
@@ -51,10 +51,10 @@ public class TransformUtil {
 	 * @param dtoFlow
 	 * @return
 	 */
-	public static SceneUnitMetadata.Flow transformFlowDtoToMetadata(SceneUnitDto.Flow dtoFlow) {
-		SceneUnitMetadata.Flow metadataFlow = BeanUtil.copyProperties(dtoFlow, SceneUnitMetadata.Flow.class);
-		return metadataFlow;
-	}
+//	public static SceneUnitMetadata.Flow transformFlowDtoToMetadata(SceneUnitDto.Flow dtoFlow) {
+//		SceneUnitMetadata.Flow metadataFlow = BeanUtil.copyProperties(dtoFlow, SceneUnitMetadata.Flow.class);
+//		return metadataFlow;
+//	}
 
 	/**
 	 * 转换页面逻辑流的数据

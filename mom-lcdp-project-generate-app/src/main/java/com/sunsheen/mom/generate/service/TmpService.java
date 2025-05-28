@@ -23,4 +23,10 @@ public interface TmpService {
 	 * @return
 	 */
 	Restful<?> copyIamData(String type, String oldIamUrl, String newIamUrl);
+
+	/**
+	 * @param projectName
+	 * @return
+	 */
+	Restful<?> changeSceneUnit(String projectName);
 }

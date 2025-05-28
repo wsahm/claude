@@ -1,13 +1,10 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +28,6 @@ import jakarta.annotation.Resource;
 
 @Service(ProjectConstants.TREE_VIEW)
 public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
-
-	
 
 	@Resource
 	private ViewStrategy<TreeViewDto> unitViewStrategy;
@@ -84,7 +79,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		return result;
 	}
 
-	private List<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
+	private List<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref,
+			String projectName) {
 		List<TreeViewDto> data = buildChildrenFactoryNode(code, ref, projectName);
 		sortByCreateTime(data);
 		return data;
@@ -93,11 +89,19 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	private void sortByCreateTime(List<TreeViewDto> data) {
 		if (CollUtil.isEmpty(data)) {
-			return ;
+			return;
 		}
-		CollUtil.sort(data, (o1, o2) -> Integer
-				.parseInt((o2.getAttachmentLong(CREATE_TIME) - o1.getAttachmentLong(CREATE_TIME)) + ""));
-		for (TreeViewDto item: data) {
+		CollUtil.sort(data, (o1, o2) -> {
+			long sub = o2.getAttachmentLong(CREATE_TIME) - o1.getAttachmentLong(CREATE_TIME);
+			if (sub > 0L) {
+				return 1;
+			}
+			if (sub == 0L) {
+				return 0;
+			}
+			return -1;
+		});
+		for (TreeViewDto item : data) {
 			sortByCreateTime(item.getChildren());
 		}
 	}
@@ -245,7 +249,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	private TreeViewDto getDomainTreeViewDto(TreeViewDto treeViewDto, String code,
 			Map<String, TreeViewDto> domainTreeViewMap) {
 		TreeViewDto doaminTreeViewDto = domainTreeViewMap.get(code);
-		List<TreeViewDto> domainChildren = Optional.ofNullable(doaminTreeViewDto.getChildren()).orElse(new ArrayList<>());
+		List<TreeViewDto> domainChildren = Optional.ofNullable(doaminTreeViewDto.getChildren())
+				.orElse(new ArrayList<>());
 		domainChildren.add(treeViewDto);
 		doaminTreeViewDto.setChildren(domainChildren);
 		return doaminTreeViewDto;

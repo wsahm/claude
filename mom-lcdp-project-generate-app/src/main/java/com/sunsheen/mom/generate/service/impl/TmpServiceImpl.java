@@ -6,7 +6,10 @@ package com.sunsheen.mom.generate.service.impl;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -16,11 +19,14 @@ import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata.FlowChildren;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.TmpService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -29,11 +35,13 @@ import com.sunsheen.mom.generate.utils.StringFactory;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
  * @date 2025年5月28日
  */
+@Slf4j
 @Service
 public class TmpServiceImpl implements TmpService {
 
@@ -69,6 +77,95 @@ public class TmpServiceImpl implements TmpService {
 			}
 		}
 		return Restful.ok("初始化成功");
+	}
+
+	@Override
+	public Restful<?> changeSceneUnit(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+		Map<String, Reference> referenceMap = omlMetadata.getReference();
+		List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(referenceMap,
+				Constants.SCENE_UNIT_CODE_PREFIX_DY);
+		if (CollUtil.isEmpty(references)) {
+			return Restful.error("场景单元不存在");
+		}
+		for (OmlMetadata.Reference reference : references) {
+			String unitCode = reference.getCode();
+			List<String> pageCodes = OmlUtil.findChild(frontWork, frontName, unitCode).stream()
+					.filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)).toList();
+			if (CollUtil.isEmpty(pageCodes)) {
+				continue;
+			}
+			Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, unitCode,
+					unitCode + Constants.SUFFIX_UNIT_INFO);
+			if (!path.toFile().exists()) {
+				log.error(path + "不存在");
+				continue;
+			}
+			SceneUnitMetadata metadata = FileUtil.readJsonToBean(path, SceneUnitMetadata.class);
+			SceneUnitMetadata.Flow flow = Optional.ofNullable(metadata.getSource().getFlow())
+					.orElse(new SceneUnitMetadata.Flow());
+			List<SceneUnitMetadata.FlowChildren> flowChildren = new ArrayList<>();
+			List<SceneUnitMetadata.Edge> edges = new ArrayList<>();
+			flow.setChildren(flowChildren);
+			flow.setEdges(edges);
+
+			for (String pageCode : pageCodes) {
+				OmlMetadata.Reference pageReference = OmlUtil.findReference(referenceMap, pageCode);
+				SceneUnitMetadata.FlowChildren pageChild = transformUnitPageNode(pageReference);
+				flowChildren.add(pageChild);
+				List<String> pageFlowCodes = OmlUtil.findChild(frontWork, frontName, pageCode);
+				if (CollUtil.isEmpty(pageFlowCodes)) {
+					continue;
+				}
+				for (String pageFlowCode : pageFlowCodes) {
+					OmlMetadata.Reference pageFlowReference = OmlUtil.findReference(referenceMap, pageFlowCode);
+					SceneUnitMetadata.FlowChildren pageFlowChild = transformUnitPageFlowNode(pageFlowReference);
+					flowChildren.add(pageFlowChild);
+
+					SceneUnitMetadata.Edge edge = new SceneUnitMetadata.Edge();
+					edge.setSource(pageCode);
+					edge.setTarget(pageFlowCode);
+					edge.setId(pageCode + pageFlowCode);
+					edges.add(edge);
+				}
+			}
+			metadata.getSource().setFlow(flow);
+			FileUtil.writeString(metadata, path);
+		}
+
+		return Restful.builder().build();
+	}
+
+	/**
+	 * @param pageFlowReference
+	 * @return
+	 */
+	private FlowChildren transformUnitPageFlowNode(Reference pageFlowReference) {
+		SceneUnitMetadata.FlowChildren pageFlowChild = new SceneUnitMetadata.FlowChildren();
+		pageFlowChild.setAsName(pageFlowReference.getName());
+		pageFlowChild.setLabel(pageFlowReference.getName());
+		pageFlowChild.setId(pageFlowReference.getCode());
+		pageFlowChild.setShape(ProjectConstants.PAGE_FLOW);
+		pageFlowChild.setWidth(180);
+		pageFlowChild.setHeight(32);
+		return pageFlowChild;
+	}
+
+	/**
+	 * @param pageReference
+	 * @return
+	 */
+	private FlowChildren transformUnitPageNode(Reference pageReference) {
+		SceneUnitMetadata.FlowChildren pageChild = new SceneUnitMetadata.FlowChildren();
+		pageChild.setAsName(pageReference.getName());
+		pageChild.setLabel(pageReference.getName());
+		pageChild.setId(pageReference.getCode());
+		pageChild.setShape(ProjectConstants.PAGE);
+		pageChild.setWidth(160);
+		pageChild.setHeight(140);
+		return pageChild;
 	}
 
 	@Override

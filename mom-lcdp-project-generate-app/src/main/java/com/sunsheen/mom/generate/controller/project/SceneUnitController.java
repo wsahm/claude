@@ -23,7 +23,7 @@ import java.util.Arrays;
 @Tag(name = "场景单元管理")
 @RestController
 @RequestMapping("scene-unit")
-//@CheckHealth
+@CheckHealth
 public class SceneUnitController {
 
     private final SceneUnitService sceneUnitService;
@@ -85,32 +85,32 @@ public class SceneUnitController {
         return sceneUnitService.rename(sceneUnitDto.getProjectName(), sceneUnitDto.getCode(), sceneUnitDto.getName());
     }
 
-    @Operation(summary = "导出场景单元")
-    @GetMapping("/{filename:.+\\.hpk}")
-    public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
-        if (CharSequenceUtil.isEmpty(codes)) {
-            return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
-        }
-        String[] codeArray = codes.split(",");
-        Restful<File> restful = sceneUnitService.zipHpk(filename, Arrays.asList(codeArray));
-        // 创建文件资源
-        Resource resource = new FileSystemResource(restful.getData());
-        // 设置响应头
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
-        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
-        try {
-            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        return ResponseEntity.status(500).body(null);
-    }
-
-    @Operation(summary = "将选中的场景保存到基础资源库中")
-    @GetMapping("/save-to-base-source")
-    public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {
-        return sceneUnitService.saveToBaseSource(filename, code);
-    }
+//    @Operation(summary = "导出场景单元")
+//    @GetMapping("/{filename:.+\\.hpk}")
+//    public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
+//        if (CharSequenceUtil.isEmpty(codes)) {
+//            return ResponseEntity.ok().body(Restful.builder().code(Restful.CODE_ERROR).msg("参数不能为空"));
+//        }
+//        String[] codeArray = codes.split(",");
+//        Restful<File> restful = sceneUnitService.zipHpk(filename, Arrays.asList(codeArray));
+//        // 创建文件资源
+//        Resource resource = new FileSystemResource(restful.getData());
+//        // 设置响应头
+//        HttpHeaders headers = new HttpHeaders();
+//        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+//        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+//        try {
+//            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+//        } catch (IOException e) {
+//            e.printStackTrace();
+//        }
+//        return ResponseEntity.status(500).body(null);
+//    }
+//
+//    @Operation(summary = "将选中的场景保存到基础资源库中")
+//    @GetMapping("/save-to-base-source")
+//    public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {
+//        return sceneUnitService.saveToBaseSource(filename, code);
+//    }
 
 }

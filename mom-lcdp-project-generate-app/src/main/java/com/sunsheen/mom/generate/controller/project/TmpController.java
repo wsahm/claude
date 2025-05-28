@@ -31,6 +31,11 @@ public class TmpController {
 	public Restful<?> initScene(@RequestParam("projectName") String projectName) {
 		return tmpService.changeScene(projectName);
 	}
+	
+	@GetMapping("/init-scene-unit")
+	public Restful<?> initSceneUnit(@RequestParam("projectName") String projectName) {
+		return tmpService.changeSceneUnit(projectName);
+	}
 
 	@GetMapping("copy-iam")
 	public Restful<?> copyIamData(@RequestParam("type") String type, @RequestParam("oldIamUrl") String oldIamUrl,

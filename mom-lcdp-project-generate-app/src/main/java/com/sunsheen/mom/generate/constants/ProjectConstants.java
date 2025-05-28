@@ -9,6 +9,8 @@ import java.nio.file.Paths;
  * 关于工程目录的常量数据信息
  */
 public class ProjectConstants {
+	
+	public static final String CREATE_TIME = "createTime";
 
 	/**
 	 * 工程模式-领域工程

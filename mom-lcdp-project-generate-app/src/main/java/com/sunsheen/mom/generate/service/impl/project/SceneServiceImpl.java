@@ -63,7 +63,6 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
 import com.sunsheen.mom.generate.utils.DomainUtil;
-import com.sunsheen.mom.generate.utils.HttpUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -77,6 +76,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
+import cn.hutool.http.HttpUtil;
 
 @Service
 public class SceneServiceImpl implements SceneService {

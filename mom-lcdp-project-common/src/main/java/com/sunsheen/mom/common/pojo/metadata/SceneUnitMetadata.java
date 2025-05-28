@@ -9,104 +9,113 @@ import java.util.List;
 import java.util.Map;
 
 @Data
-public class SceneUnitMetadata extends BaseMetadata<BaseMetadata.Meta, SceneUnitMetadata.Reference, SceneUnitMetadata.Source> {
+public class SceneUnitMetadata
+		extends BaseMetadata<BaseMetadata.Meta, SceneUnitMetadata.Reference, SceneUnitMetadata.Source> {
 
-    @Data
-    public static class Reference extends BaseMetadata.Reference {
-        /**
-         * 主业务对象的编码
-         */
-        private String mainBizObject;
+	@Data
+	public static class Reference extends BaseMetadata.Reference {
+		/**
+		 * 主业务对象的编码
+		 */
+		private String mainBizObject;
 
-        /**
-         * 对象数据
-         */
-        private ObjectDataMetadata objectData;
-        /**
-         * 数据模型
-         */
-        private List<String> dataModels;
-        
-    }
+		/**
+		 * 对象数据
+		 */
+		private ObjectDataMetadata objectData;
+		/**
+		 * 数据模型
+		 */
+		private List<String> dataModels;
 
-    @Data
-    public static class Source extends BaseMetadata.Source {
+	}
 
-        /**
-         * 来源
-         */
-        private String original;
-        
-        /**
-         * 时序图地址，TODO 结构化
-         */
-        private String url;
+	@Data
+	public static class Source extends BaseMetadata.Source {
 
-        /**
-         * 关联结构图数据
-         */
-        private Flow flow;
+		/**
+		 * 来源
+		 */
+		private String original;
 
-        /**
-         * 结构图中节点标识与其对应的数据信息
-         */
-        private Map<String, ObjectDataMetadata> flowData;
+		/**
+		 * 时序图地址，TODO 结构化
+		 */
+		private String url;
 
-        /**
-         * 主业务对象
-         */
-        private Map<String, Object> mainBizObject;
+		/**
+		 * 关联结构图数据
+		 */
+		private Flow flow;
 
-        public Source() {
-            flow = new Flow();
-            mainBizObject = new HashMap<>();
-            flowData = new HashMap<>();
-        }
-    }
+		/**
+		 * 结构图中节点标识与其对应的数据信息
+		 */
+		private Map<String, ObjectDataMetadata> flowData;
 
+		/**
+		 * 主业务对象
+		 */
+		private Map<String, Object> mainBizObject;
 
-    @Data
-    public static class Flow {
+		public Source() {
+			flow = new Flow();
+			mainBizObject = new HashMap<>();
+			flowData = new HashMap<>();
+		}
+	}
 
-        private Map<String, Object> layoutOptions;
+	@Data
+	public static class Flow {
 
-        private Integer $H;
+		private Map<String, Object> layoutOptions = Map.of("elk.algorithm", "layered");
 
-        private List<FlowChildren> children;
+		private Integer $H;
 
-        private List<Map<String, Object>> edges;
+		private List<FlowChildren> children;
 
-        private Integer x;
+		private List<Edge> edges;
 
-        private Integer width;
+		private Integer x = 0;
 
-        private Integer y;
+		private Integer width = 591;
 
-        private String id;
+		private Integer y = 0;
 
-        private Integer height;
-    }
+		private String id;
 
-    @Data
-    public static class FlowChildren {
+		private Integer height = 1443;
+	}
 
-        private String asName;
+	@Data
+	public static class FlowChildren {
 
-        private String shape;
+		private String asName;
 
-        private Integer $H;
+		private String shape;
 
-        private Integer width;
+		private Integer $H;
 
-        private Integer x;
+		private Integer width;
 
-        private Integer y;
+		private Integer x;
 
-        private String id;
+		private Integer y;
 
-        private String label;
+		private String id;
 
-        private Integer height;
-    }
+		private String label;
+
+		private Integer height;
+	}
+
+	@Data
+	public static class Edge {
+		private String container = "n0";
+		private String id;
+		private String shape = "bpmn-edge";
+		private String source;
+		private String target;
+	}
 
 }

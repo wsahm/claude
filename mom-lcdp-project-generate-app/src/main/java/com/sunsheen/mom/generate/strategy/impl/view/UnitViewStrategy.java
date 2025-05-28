@@ -1,9 +1,6 @@
 package com.sunsheen.mom.generate.strategy.impl.view;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.generate.api.PmApi;
@@ -27,25 +23,27 @@ import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import jakarta.annotation.Resource;
 
 @Service(ProjectConstants.UNIT_VIEW)
 public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
-	@Resource
-	private PmApi pmApi;
+
+	private final PmApi pmApi;
+
+	public UnitViewStrategy(PmApi pmApi) {
+		this.pmApi = pmApi;
+	}
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		Path path = Paths.get(workPath, ProjectConstants.DOT_PROJECT);
-		BaseProjectMetadata metadata = FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
-//		BaseProjectMetadata metadata  = ProjectUtil.readDotProject(rootPath, projectName);
+		BaseProjectMetadata metadata = ProjectUtil.readDotProject(rootPath, projectName);
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
 		result.setName(metadata.getProjectAsName());
@@ -63,10 +61,10 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
 				List<TreeViewDto> moduleChldren = new ArrayList<>();
 				treeViewDto.setChildren(moduleChldren);
-				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图", buildPageNode(key, ref));
+				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图",
+						buildUnitChildrenNode(key, ref, Constants.PAGE_CODE_PREFIX_PG));
 				moduleChldren.add(pageDto);
-				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型",
-						buildModelNode(value, ref, workPath, frontName));
+				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型", buildModelNode(value, ref));
 				moduleChldren.add(modelDto);
 
 				// 获取属于当前场景单元的流程
@@ -74,7 +72,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				moduleChldren.add(processDto);
 
 				TreeViewDto serviceAssembleDto = new TreeViewDto(key + "-SA", "服务装配",
-						buildServiceAssembleNode(key, ref));
+						buildUnitChildrenNode(key, ref, Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA));
 				moduleChldren.add(serviceAssembleDto);
 				children.add(treeViewDto);
 			}
@@ -108,82 +106,37 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param value
 	 * @return
 	 */
-	private List<TreeViewDto> buildModelNode(Reference value, Map<String, OmlMetadata.Reference> ref, String rootPath,
-			String projectName) {
+	private List<TreeViewDto> buildModelNode(Reference value, Map<String, OmlMetadata.Reference> ref) {
 		Set<String> models = value.getModel();
 		List<TreeViewDto> modelChldren = new ArrayList<>();
 		if (CollUtil.isEmpty(models)) {
 			return modelChldren;
 		}
 		for (String modelCode : models) {
-			Reference modelReference = OmlUtil.get(rootPath, projectName, modelCode);
+			Reference modelReference = OmlUtil.findReference(ref, modelCode);
 			if (modelReference == null) {
 				continue;
 			}
 			TreeViewDto child = new TreeViewDto(modelReference.getCode(), modelReference.getName());
-			child.setChildren(buildChildrenNode(modelCode, ref));
+			child.setChildren(ProjectUtil.buildChildrenNode(modelCode, ref));
 			modelChldren.add(child);
 		}
 		return modelChldren;
 	}
 
-	private List<TreeViewDto> buildPageNode(String code, Map<String, OmlMetadata.Reference> ref) {
+	private List<TreeViewDto> buildUnitChildrenNode(String code, Map<String, OmlMetadata.Reference> ref,
+			String prefix) {
 		List<TreeViewDto> children = new ArrayList<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
 			String belong = value.getBelong();
-			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG) && code.equals(belong)) {
+			if (key.startsWith(prefix) && code.equals(belong)) {
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
 				treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
-				children.add(treeViewDto);
-			}
-
-		}
-		return children;
-	}
-
-	private List<TreeViewDto> buildServiceAssembleNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		List<TreeViewDto> children = new ArrayList<>();
-		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
-			String key = entry.getKey();
-			Reference value = entry.getValue();
-			String belong = value.getBelong();
-			if (key.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA) && code.equals(belong)) {
-				TreeViewDto treeViewDto = new TreeViewDto();
-				treeViewDto.setCode(key);
-				treeViewDto.setName(value.getName());
-				treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
-				children.add(treeViewDto);
-			}
-
-		}
-		return children;
-	}
-
-	/**
-	 * 获取传入节点及其所有子节点
-	 * 
-	 * @param code
-	 * @param ref
-	 * @return
-	 */
-	private List<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		List<TreeViewDto> children = new ArrayList<>();
-		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
-			String key = entry.getKey();
-			Reference value = entry.getValue();
-			String belong = value.getBelong();
-			if (code.equals(belong)) {
-				TreeViewDto treeViewDto = new TreeViewDto();
-				treeViewDto.setCode(key);
-				treeViewDto.setName(value.getName());
-				treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
+				treeViewDto.setChildren(ProjectUtil.buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}
 

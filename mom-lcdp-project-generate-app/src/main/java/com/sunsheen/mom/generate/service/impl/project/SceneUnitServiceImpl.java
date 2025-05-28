@@ -44,20 +44,19 @@ import com.sunsheen.mom.generate.service.SceneService;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.DomainUtil;
-import com.sunsheen.mom.generate.utils.HttpUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.generate.utils.TmpUtil;
-import com.sunsheen.mom.generate.utils.TransformUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
+import cn.hutool.http.HttpUtil;
 
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
@@ -154,7 +153,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		OmlMetadata.Reference ref = OmlUtil.get(frontWork, frontName, code);
+		OmlMetadata.Reference ref = OmlUtil.findReference(frontWork, frontName, code);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, code).toFile();
 		// 删文件
 		FileUtil.del(file);
@@ -188,7 +187,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			SceneUnitMetadata unit = JSON.parseObject(text, SceneUnitMetadata.class);
 			// 组装source
 			SceneUnitMetadata.Source source = unit.getSource();
-			source.setFlow(TransformUtil.transformFlowDtoToMetadata(sceneUnit.getFlow()));
+			source.setFlow(sceneUnit.getFlow());
 			source.setFlowData(ObjectDataUtil.transformFlowDataDtoToMetadata(sceneUnit.getFlowData()));
 			source.setMainBizObject(sceneUnit.getMainBizObject());
 			// 修改子集数据
@@ -202,6 +201,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			BaseMetadata.Meta meta = unit.getMeta();
 			meta.setName(sceneUnit.getName());
 			meta.setDescribe(sceneUnit.getDescribe());
+			meta.setUpdateTime(System.currentTimeMillis());
 			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
 //			notificationService(projectName, unit.getSource());
 			return Restful.builder().msg("场景单元保存成功").build();
@@ -236,7 +236,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		SceneUnitDto.SceneUnitContent unitDto = BeanUtil.copyProperties(unitMetadata.getMeta(),
 				SceneUnitDto.SceneUnitContent.class);
 		SceneUnitMetadata.Source source = unitMetadata.getSource();
-		unitDto.setFlow(TransformUtil.transformFlowMetadataToDto(source.getFlow()));
+		unitDto.setFlow(source.getFlow());
 
 		unitDto.setMainBizObject(source.getMainBizObject());
 		unitDto.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
@@ -276,22 +276,27 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
 				StringFactory.getProjectFrontName(projectName));
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		for (String key : referenceMap.keySet()) {
+		List<String> unitChildren = OmlUtil.findChildren(referenceMap, code).stream()
+				.filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)
+						|| item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL))
+				.toList();
+		if (CollUtil.isEmpty(unitChildren)) {
+			return Restful.builder().msg("获取关系数据成功").data(referenceVo).build();
+		}
+		for (String key : unitChildren) {
 			OmlMetadata.Reference reference = referenceMap.get(key);
-			String belong = reference.getBelong();
-			if (code.equals(belong)) {
-				if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-					ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(),
-							reference.getOriginal());
-					view.setPageFlow(reference.getPageFlow());
-					referenceVo.getPage().add(view);
-				} else if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
-					ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(),
-							reference.getOriginal());
-					view.setPageFlow(reference.getPageFlow());
-					referenceVo.getPageFlow().add(view);
-				}
+			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(),
+						reference.getOriginal());
+				view.setPageFlow(reference.getPageFlow());
+				referenceVo.getPage().add(view);
+			} else if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+				ReferenceVo.View view = new ReferenceVo.View(reference.getCode(), reference.getName(),
+						reference.getOriginal());
+				view.setPageFlow(reference.getPageFlow());
+				referenceVo.getPageFlow().add(view);
 			}
+
 		}
 		return Restful.builder().msg("获取关系数据成功").data(referenceVo).build();
 	}
@@ -363,12 +368,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		}
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		String unitBasePath = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER).toString();
-//		String biz = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
+		String unitBasePath = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT).toString();
+
 		for (String key : flowDataMetadataMap.keySet()) {
 			ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+			// 更改页面
 			if (key.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-				// 更改场景单元
 				String unit = OmlUtil.findBelong(frontWork, frontName, key);
 				File page = Paths.get(unitBasePath, unit, key, key + Constants.SUFFIX_PAGE_INFO).toFile();
 				String text = FileUtil.readString(page, CharsetUtil.CHARSET_UTF_8);

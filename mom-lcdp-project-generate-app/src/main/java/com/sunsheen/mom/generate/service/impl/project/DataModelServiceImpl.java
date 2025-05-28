@@ -269,6 +269,7 @@ public class DataModelServiceImpl implements DataModelService {
 		ref.setName(name);
 		ref.setCode(code);
 		ref.setBelong(parentCode);
+		ref.setCreateTime(dataModelMetadata.getMeta().getCreateTime());
 		ref.setOriginal(OriginalEnums.create.name());
 		ref.setDataModelMeta(new Reference.DataModelMeta("src.main.resources",
 				ObjectUtil.defaultIfBlank(dataModelDto.getFileName(), name)));
@@ -580,7 +581,7 @@ public class DataModelServiceImpl implements DataModelService {
 		String basePath = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL).toString();
 		List<OmlMetadata.Reference> references = OmlUtil.findChildren(frontWork, frontName, Constants.MODEL_CODE)
 				.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM))
-				.map(item -> OmlUtil.get(frontWork, frontName, item)).toList();
+				.map(item -> OmlUtil.findReference(frontWork, frontName, item)).toList();
 		dataModelMetadatas.forEach(metadata -> {
 			DataModelMetadata.Meta meta = metadata.getMeta();
 			String path = meta.getPath();

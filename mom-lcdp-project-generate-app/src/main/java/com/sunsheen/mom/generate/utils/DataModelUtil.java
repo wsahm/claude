@@ -182,7 +182,7 @@ public class DataModelUtil {
 			dataModels.remove(code);
 			sceneUnitMetadata.getReference().setDataModels(dataModels);
 			FileUtil.writeString(sceneUnitMetadata, unit);
-			OmlMetadata.Reference omlReference = OmlUtil.get(rootPath, projectName, ref);
+			OmlMetadata.Reference omlReference = OmlUtil.findReference(rootPath, projectName, ref);
 			if (omlReference != null) {
 				omlReference.getModel().remove(code);
 				OmlUtil.add(rootPath, projectName, code, omlReference);

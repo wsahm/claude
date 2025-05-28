@@ -22,6 +22,8 @@ import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -304,5 +306,31 @@ public class ProjectUtil {
 		default:
 			throw new IllegalArgumentException("Unexpected value: " + type);
 		}
+	}
+
+	/**
+	 * 获取传入节点及其所有子节点
+	 * 
+	 * @param code
+	 * @param ref
+	 * @return
+	 */
+	public static List<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		List<TreeViewDto> children = new ArrayList<>();
+		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+			String key = entry.getKey();
+			Reference value = entry.getValue();
+			String belong = value.getBelong();
+			if (code.equals(belong)) {
+				TreeViewDto treeViewDto = new TreeViewDto();
+				treeViewDto.setCode(key);
+				treeViewDto.setName(value.getName());
+				treeViewDto.addAttachment(ProjectConstants.CREATE_TIME, value.getCreateTime());
+				treeViewDto.setChildren(buildChildrenNode(key, ref));
+				children.add(treeViewDto);
+			}
+
+		}
+		return children;
 	}
 }

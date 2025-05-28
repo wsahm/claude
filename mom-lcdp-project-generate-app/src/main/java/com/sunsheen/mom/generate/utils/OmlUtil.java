@@ -42,7 +42,12 @@ public class OmlUtil {
 	 * @param belong      上级物质编码
 	 */
 	public static void add(String rootPath, String projectName, String code, String name, String belong) {
-		add(rootPath, projectName, code, name, belong, OriginalEnums.create.name());
+		add(rootPath, projectName, code, name, belong, System.currentTimeMillis());
+	}
+
+	public static void add(String rootPath, String projectName, String code, String name, String belong,
+			long createTime) {
+		add(rootPath, projectName, code, name, belong, OriginalEnums.create.name(), createTime);
 	}
 
 	/**
@@ -60,6 +65,11 @@ public class OmlUtil {
 		add(rootPath, projectName, code, name, belong, original, new ArrayList<>(), new ArrayList<>());
 	}
 
+	public static void add(String rootPath, String projectName, String code, String name, String belong,
+			String original, long createTime) {
+		add(rootPath, projectName, code, name, belong, original, createTime, new ArrayList<>(), new ArrayList<>());
+	}
+
 	/**
 	 * 添加oml索引信息
 	 *
@@ -74,16 +84,33 @@ public class OmlUtil {
 	 */
 	public static void add(String rootPath, String projectName, String code, String name, String belong,
 			String original, List<String> pageFlow, List<String> service) {
-//        OmlMetadata metadata = readOml(rootPath, projectName);
+		add(rootPath, projectName, code, name, belong, original, System.currentTimeMillis(), pageFlow, service);
+	}
+
+	/**
+	 * 添加oml索引信息
+	 *
+	 * @param rootPath    根目录
+	 * @param projectName 工程名字
+	 * @param code        物质编码
+	 * @param name        汉语名字
+	 * @param belong      上级物质编码
+	 * @param original    来源
+	 * @param createTime  创建时间
+	 * @param pageFlow    页面逻辑流
+	 * @param service     虚服务
+	 */
+	public static void add(String rootPath, String projectName, String code, String name, String belong,
+			String original, long createTime, List<String> pageFlow, List<String> service) {
 		OmlMetadata.Reference ref = new OmlMetadata.Reference();
 		ref.setName(name);
 		ref.setCode(code);
 		ref.setBelong(belong);
+		ref.setCreateTime(createTime);
 		ref.setOriginal(original);
 		ref.setPageFlow(pageFlow);
 		ref.setService(service);
-//        metadata.getReference().put(code, ref);
-//        writeOml(metadata, rootPath, projectName);
+
 		add(rootPath, projectName, code, ref);
 	}
 
@@ -297,10 +324,13 @@ public class OmlUtil {
 	 * @param code        物质编码
 	 * @return
 	 */
-	public static OmlMetadata.Reference get(String rootPath, String projectName, String code) {
+	public static OmlMetadata.Reference findReference(String rootPath, String projectName, String code) {
 		OmlMetadata metadata = readOml(rootPath, projectName);
-		OmlMetadata.Reference ref = metadata.getReference().get(code);
-		return ref;
+		return findReference(metadata.getReference(), code);
+	}
+
+	public static OmlMetadata.Reference findReference(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+		return referenceMap.get(code);
 	}
 
 	/**
@@ -329,7 +359,8 @@ public class OmlUtil {
 	 * @return
 	 */
 	public static String findBelong(String rootPath, String projectName, String code) {
-		return Optional.ofNullable(get(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong).orElse("");
+		return Optional.ofNullable(findReference(rootPath, projectName, code)).map(OmlMetadata.Reference::getBelong)
+				.orElse("");
 	}
 
 	/**
@@ -352,7 +383,7 @@ public class OmlUtil {
 	 * @return
 	 */
 	public static OmlMetadata.Reference findParent(String rootPath, String projectName, String code) {
-		return get(rootPath, projectName, code);
+		return findReference(rootPath, projectName, code);
 	}
 
 	/**
@@ -627,15 +658,16 @@ public class OmlUtil {
 			rename(rootPath, projectName, code, newName);
 		}
 	}
-	
-	public static void replaceReferenceValueByModel(String rootPath, String projectName, String unitCode, String oldCode, String newCode) {
+
+	public static void replaceReferenceValueByModel(String rootPath, String projectName, String unitCode,
+			String oldCode, String newCode) {
 		if (StrUtil.isEmpty(unitCode)) {
 			return;
 		}
 
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+		OmlMetadata.Reference reference = OmlUtil.findReference(rootPath, projectName, unitCode);
 		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
 		modelSet.remove(oldCode);
 		modelSet.add(newCode);
@@ -643,7 +675,6 @@ public class OmlUtil {
 		referenceMap.put(unitCode, reference);
 		writeOml(omlMetadata, rootPath, projectName);
 	}
-
 
 	/**
 	 * 向unitCode中添加code
@@ -660,7 +691,7 @@ public class OmlUtil {
 
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-		OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+		OmlMetadata.Reference reference = OmlUtil.findReference(rootPath, projectName, unitCode);
 		Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
 		modelSet.add(code);
 		reference.setModel(modelSet);
@@ -682,7 +713,7 @@ public class OmlUtil {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
 		for (String unitCode : unitCodes) {
-			OmlMetadata.Reference reference = OmlUtil.get(rootPath, projectName, unitCode);
+			OmlMetadata.Reference reference = OmlUtil.findReference(rootPath, projectName, unitCode);
 			if (reference == null) {
 				continue;
 			}

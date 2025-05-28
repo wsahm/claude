@@ -18,7 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "作业流管理")
 @RestController
 @RequestMapping("pm")
-//@CheckHealth
+@CheckHealth
 public class PmController {
 
     private final PmService pmService;
