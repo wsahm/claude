@@ -203,6 +203,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			meta.setDescribe(sceneUnit.getDescribe());
 			meta.setUpdateTime(System.currentTimeMillis());
 			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
+			OmlUtil.updateTimestamp(frontWork, frontName, code, meta.getUpdateTime());
 //			notificationService(projectName, unit.getSource());
 			return Restful.builder().msg("场景单元保存成功").build();
 		} catch (RuntimeException e) {

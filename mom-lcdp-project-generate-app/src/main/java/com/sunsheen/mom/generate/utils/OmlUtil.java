@@ -62,7 +62,7 @@ public class OmlUtil {
 	 */
 	public static void add(String rootPath, String projectName, String code, String name, String belong,
 			String original) {
-		add(rootPath, projectName, code, name, belong, original, new ArrayList<>(), new ArrayList<>());
+		add(rootPath, projectName, code, name, belong, original, System.currentTimeMillis());
 	}
 
 	public static void add(String rootPath, String projectName, String code, String name, String belong,
@@ -122,6 +122,11 @@ public class OmlUtil {
 	 */
 	public static void add(String rootPath, String projectName, String code, OmlMetadata.Reference reference) {
 		OmlMetadata metadata = readOml(rootPath, projectName);
+		OmlMetadata.Reference oldReference = findReference(metadata.getReference(), code);
+		if (oldReference != null) {
+			reference.setCreateTime(oldReference.getCreateTime());
+			reference.setUpdateTime(oldReference.getUpdateTime());
+		}
 		metadata.getReference().put(code, reference);
 		writeOml(metadata, rootPath, projectName);
 	}
