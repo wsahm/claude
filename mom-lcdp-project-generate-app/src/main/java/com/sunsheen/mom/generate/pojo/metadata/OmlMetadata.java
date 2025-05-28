@@ -85,9 +85,9 @@ public class OmlMetadata {
 		 */
 		private List<String> service;
 		/**
-		 * 更新时间戳
+		 * 创建时间戳
 		 */
-		private String updateTimestamp = String.valueOf(System.currentTimeMillis());
+		private long createTime;
 
 		public Reference() {
 			pageFlow = new ArrayList<>();

@@ -596,8 +596,9 @@ public class DataModelServiceImpl implements DataModelService {
 				String existFileName = reference.getDataModelMeta().getFileName();
 				String existCode = reference.getCode();
 				if (path.equals(existPath) && fileName.equals(existFileName)) {
-					// 覆盖新编码
+					// 覆盖新编码与创建时间
 					metadata.getMeta().setCode(existCode);
+					metadata.getMeta().setCreateTime(reference.getCreateTime());
 					FileUtil.writeString(metadata, Paths.get(basePath, existCode + Constants.SUFFIX_DM_INFO));
 					OmlUtil.rename(frontWork, frontName, existCode, metadata.getMeta().getName());
 					OmlUtil.updReferenceByDataIdsAndNamespace(frontWork, frontName, existCode,
@@ -614,7 +615,7 @@ public class DataModelServiceImpl implements DataModelService {
 				reference.setName(meta.getName());
 				reference.setBelong(Constants.MODEL_CODE);
 				reference.setOriginal(OriginalEnums.create.name());
-				reference.setUpdateTimestamp(String.valueOf(System.currentTimeMillis()));
+				reference.setCreateTime(metadata.getMeta().getCreateTime());
 				OmlMetadata.Reference.DataModelMeta dataModelMeta = reference.getDataModelMeta();
 				dataModelMeta.setPath(path);
 				dataModelMeta.setFileName(fileName);

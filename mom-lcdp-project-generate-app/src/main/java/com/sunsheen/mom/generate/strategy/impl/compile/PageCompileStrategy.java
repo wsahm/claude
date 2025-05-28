@@ -33,12 +33,13 @@ public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
 
     @Override
     public OmlMetadata.Reference compile(String path) {
-        PageMetadata pageMetadata = getMetadata(path, PageMetadata.class);
+        PageMetadata metadata = getMetadata(path, PageMetadata.class);
         OmlMetadata.Reference reference = new OmlMetadata.Reference();
-        reference.setCode(pageMetadata.getMeta().getCode());
-        reference.setName(pageMetadata.getMeta().getName());
-        reference.setBelong(pageMetadata.getReference().getBelong());
-        reference.setOriginal(Optional.ofNullable(pageMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
+        reference.setCode(metadata.getMeta().getCode());
+        reference.setName(metadata.getMeta().getName());
+        reference.setBelong(metadata.getReference().getBelong());
+        reference.setCreateTime(metadata.getMeta().getCreateTime());
+        reference.setOriginal(Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
 //        List<PageCompMetadata> pageComp = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
 //        for (PageCompMetadata p : pageComp) {
 //            List<String> pf = p.getReference().getPageFlow();

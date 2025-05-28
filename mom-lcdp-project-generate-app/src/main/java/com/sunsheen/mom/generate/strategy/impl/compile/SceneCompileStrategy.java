@@ -57,18 +57,19 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 
 	@Override
 	public OmlMetadata.Reference compile(String path) {
-		SceneMetadata sceneMetadata = getMetadata(path, SceneMetadata.class);
+		SceneMetadata metadata = getMetadata(path, SceneMetadata.class);
 		OmlMetadata.Reference reference = new OmlMetadata.Reference();
-		reference.setCode(sceneMetadata.getMeta().getCode());
-		reference.setName(sceneMetadata.getMeta().getName());
+		reference.setCode(metadata.getMeta().getCode());
+		reference.setName(metadata.getMeta().getName());
+		reference.setCreateTime(metadata.getMeta().getCreateTime());
 		reference.setOriginal(
-				Optional.ofNullable(sceneMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-		String belong = sceneMetadata.getReference().getBelong();
+				Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
+		String belong = metadata.getReference().getBelong();
 		if (StrUtil.isEmpty(belong)) {
-			belong = sceneMetadata.getReference().getMainBizDomain();
+			belong = metadata.getReference().getMainBizDomain();
 		}
 		reference.setBelong(belong);
-		reference.setPre(sceneMetadata.getReference().getPreScene());
+		reference.setPre(metadata.getReference().getPreScene());
 		return reference;
 	}
 

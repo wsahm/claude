@@ -28,6 +28,10 @@ public class TreeViewDto extends ViewBaseDto {
 		}
 		attachments.put(key, value);
 	}
+	
+	public long getAttachmentLong(String key) {
+		return Long.parseLong(attachments.getOrDefault(key, "0").toString());
+	}
 
 	@Override
 	public boolean equals(Object obj) {

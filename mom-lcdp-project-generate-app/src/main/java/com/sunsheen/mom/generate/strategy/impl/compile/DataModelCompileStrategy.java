@@ -37,6 +37,7 @@ public class DataModelCompileStrategy implements CompileStrategy<DataModelMetada
 			reference.setCode(metadata.getMeta().getCode());
 			reference.setName(metadata.getMeta().getName());
 			reference.setBelong(metadata.getReference().getBelong());
+			reference.setCreateTime(metadata.getMeta().getCreateTime());
 			reference.setOriginal(
 					Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
 			OmlMetadata.Reference.DataModelMeta dataModelMeta = reference.getDataModelMeta();

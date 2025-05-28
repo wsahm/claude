@@ -58,17 +58,18 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 
 	@Override
 	public OmlMetadata.Reference compile(String path) {
-		SceneUnitMetadata sceneUnitMetadata = getMetadata(path, SceneUnitMetadata.class);
+		SceneUnitMetadata metadata = getMetadata(path, SceneUnitMetadata.class);
 		OmlMetadata.Reference reference = new OmlMetadata.Reference();
-		reference.setCode(sceneUnitMetadata.getMeta().getCode());
-		reference.setName(sceneUnitMetadata.getMeta().getName());
+		reference.setCode(metadata.getMeta().getCode());
+		reference.setName(metadata.getMeta().getName());
+		reference.setCreateTime(metadata.getMeta().getCreateTime());
 		reference.setOriginal(
-				Optional.ofNullable(sceneUnitMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-		String belong = sceneUnitMetadata.getReference().getBelong();
+				Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
+		String belong = metadata.getReference().getBelong();
 		if (StrUtil.isEmpty(belong)) {
 			belong = Paths.get(path).getParent().getParent().getFileName().toString();
 		}
-		reference.setModel(Optional.ofNullable(sceneUnitMetadata.getReference().getDataModels())
+		reference.setModel(Optional.ofNullable(metadata.getReference().getDataModels())
 				.orElse(new ArrayList<>()).stream().collect(Collectors.toSet()));
 		reference.setBelong(belong);
 		return reference;

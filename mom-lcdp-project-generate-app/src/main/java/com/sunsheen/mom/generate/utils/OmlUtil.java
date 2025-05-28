@@ -537,7 +537,6 @@ public class OmlUtil {
 		if (Objects.isNull(reference)) {
 			return;
 		}
-		reference.setUpdateTimestamp(timestamp + "");
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
@@ -568,7 +567,6 @@ public class OmlUtil {
 		OmlMetadata.Reference reference = referenceMap.get(oldCode);
 		reference.setCode(newCode);
 		reference.setBelong(parentCode);
-		reference.setUpdateTimestamp(System.currentTimeMillis() + "");
 		referenceMap.put(newCode, reference);
 		referenceMap.remove(oldCode);
 		writeOml(omlMetadata, rootPath, projectName);
@@ -596,7 +594,6 @@ public class OmlUtil {
 		if (CollUtil.isNotEmpty(service)) {
 			omlMetadata.getReference().get(code).setService(new ArrayList<>(service));
 		}
-		omlMetadata.getReference().get(code).setUpdateTimestamp(System.currentTimeMillis() + "");
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
@@ -613,7 +610,6 @@ public class OmlUtil {
 		if (StrUtil.isNotEmpty(namespace)) {
 			dataModelMeta.setNamespace(namespace);
 		}
-		omlMetadata.getReference().get(code).setUpdateTimestamp(System.currentTimeMillis() + "");
 		writeOml(omlMetadata, rootPath, projectName);
 	}
 
@@ -621,7 +617,6 @@ public class OmlUtil {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
 		OmlMetadata.Reference reference = referenceMap.get(code);
-		reference.setUpdateTimestamp(System.currentTimeMillis() + "");
 		reference.setName(name);
 		referenceMap.put(code, reference);
 		writeOml(omlMetadata, rootPath, projectName);

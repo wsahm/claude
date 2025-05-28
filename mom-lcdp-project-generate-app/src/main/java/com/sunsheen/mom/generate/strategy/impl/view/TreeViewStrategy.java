@@ -24,14 +24,17 @@ import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.generate.utils.TransformUtil;
 
+import cn.hutool.core.collection.CollUtil;
 import jakarta.annotation.Resource;
 
 @Service(ProjectConstants.TREE_VIEW)
 public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
+	private static final String CREATE_TIME = "createTime";
+
 	@Resource
 	private ViewStrategy<TreeViewDto> unitViewStrategy;
-	
+
 	@Autowired
 	private String rootPath;
 
@@ -66,7 +69,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName(),
-						buildChildrenFactoryNode(reference.getCode(),ref, projectName));
+						buildFactoryNode(reference.getCode(), ref, projectName));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.MODEL)) {
@@ -79,6 +82,18 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		return result;
 	}
 
+	private Set<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
+		Set<TreeViewDto> data = buildChildrenFactoryNode(code, ref, projectName);
+		sortByCreateTime(data);
+		return data;
+
+	}
+
+	private void sortByCreateTime(Set<TreeViewDto> data) {
+		CollUtil.sort(data, (o1, o2) -> Integer
+				.parseInt((o2.getAttachmentLong(CREATE_TIME) - o1.getAttachmentLong(CREATE_TIME)) + ""));
+	}
+
 	/**
 	 * 获取传入节点及其所有子节点
 	 *
@@ -86,7 +101,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param ref
 	 * @return
 	 */
-	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref, String projectName) {
+	private Set<TreeViewDto> buildChildrenFactoryNode(String code, Map<String, OmlMetadata.Reference> ref,
+			String projectName) {
 		Set<TreeViewDto> children = new LinkedHashSet<>();
 		TreeViewDto factoryNode = buildFactoryProcessNode();
 		TreeViewDto viewNode = buildFactoryViewNode();
@@ -114,7 +130,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 				Set<TreeViewDto> viewDtos = unitViewStrategy.view(rootPath, projectName, key).getChildren();
 				for (TreeViewDto view : viewDtos) {
-					view.setAttachments(Map.of("activity", Objects.isNull(value.getActivity())? "" : value.getActivity()));
+					view.setAttachments(
+							Map.of("activity", Objects.isNull(value.getActivity()) ? "" : value.getActivity()));
 				}
 				children.addAll(viewDtos);
 				continue;
@@ -122,6 +139,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			TreeViewDto treeViewDto = new TreeViewDto();
 			treeViewDto.setCode(key);
 			treeViewDto.setName(value.getName());
+			treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
 			treeViewDto.setChildren(buildChildrenFactoryNode(key, ref, projectName));
 			// 对工厂业务流程做特殊处理
 			if (key.startsWith(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR)) {
@@ -134,15 +152,16 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			children.add(treeViewDto);
 		}
+
 		return children;
 	}
-	
+
 	private TreeViewDto buildFactoryModelNode() {
 		TreeViewDto res = new TreeViewDto();
 		res.setCode("factory-model");
 		res.setName("工厂模型");
 		res.setChildren(new HashSet<>());
-		
+
 		return res;
 	}
 
@@ -154,7 +173,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		factoryNode.setCode("factory-view");
 		factoryNode.setName("工厂视图");
 		factoryNode.setChildren(new HashSet<>());
-		
+
 		return factoryNode;
 	}
 
@@ -177,7 +196,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		factoryNode.setCode(Constants.PRO_FACTORY_PROCESS_NODE_CODE);
 		factoryNode.setName("工厂业务流程");
 		factoryNode.setChildren(new HashSet<>());
-		
+
 		return factoryNode;
 	}
 
@@ -196,10 +215,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			TreeViewDto treeViewDto = new TreeViewDto();
 			treeViewDto.setCode(key);
 			treeViewDto.setName(value.getName());
-			Set<TreeViewDto> children = key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)
-					? buildSceneNode(key, ref)
-					: key.startsWith(Constants.PROFESSIONAL_CODE_PREFIX_PRO)  || key.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)
-					? buildFactoryNode(key, ref) : new HashSet<>();
+			Set<TreeViewDto> children = key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW) ? buildSceneNode(key, ref)
+					: key.startsWith(Constants.PROFESSIONAL_CODE_PREFIX_PRO)
+							|| key.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF) ? buildFactoryNode(key, ref)
+									: new HashSet<>();
 			treeViewDto.setChildren(children);
 			res.add(treeViewDto);
 		}
@@ -268,7 +287,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			if (code.equals(belong) && key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 				String activity = value.getActivity();
 				TreeViewDto activityViewDto = activityMap.getOrDefault(activity, new TreeViewDto());
-				Set<TreeViewDto> itemChildren = Optional.ofNullable(activityViewDto.getChildren()).orElse(new HashSet<>());
+				Set<TreeViewDto> itemChildren = Optional.ofNullable(activityViewDto.getChildren())
+						.orElse(new HashSet<>());
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
