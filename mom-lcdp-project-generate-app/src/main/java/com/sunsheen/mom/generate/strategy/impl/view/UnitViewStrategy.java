@@ -2,8 +2,8 @@ package com.sunsheen.mom.generate.strategy.impl.view;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,7 +49,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
 		result.setName(metadata.getProjectAsName());
-		Set<TreeViewDto> children = new HashSet<>();
+		List<TreeViewDto> children = new ArrayList<>();
 		result.setChildren(children);
 		OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
 		Map<String, OmlMetadata.Reference> ref = oml.getReference();
@@ -61,7 +61,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)
 					&& (StrUtil.isBlank(nodeCode) || key.equals(nodeCode))) {
 				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
-				Set<TreeViewDto> moduleChldren = new LinkedHashSet<>();
+				List<TreeViewDto> moduleChldren = new ArrayList<>();
 				treeViewDto.setChildren(moduleChldren);
 				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图", buildPageNode(key, ref));
 				moduleChldren.add(pageDto);
@@ -89,7 +89,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param type 作业流类型
 	 * @return
 	 */
-	private Set<TreeViewDto> buildProcessNode(String type) {
+	private List<TreeViewDto> buildProcessNode(String type) {
 		ResponseEntity<PmResponse> response = pmApi.getDefinitionByType(type);
 		PmResponse body = response.getBody();
 		if (Objects.isNull(body) || body.getStatus() != 1) {
@@ -97,7 +97,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		}
 		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()),
 				ProcessDefinitionDto.class);
-		Set<TreeViewDto> processChildren = new HashSet<>();
+		List<TreeViewDto> processChildren = new ArrayList<>();
 		for (ProcessDefinitionDto dto : dtos) {
 			processChildren.add(new TreeViewDto(dto.getId(), dto.getName()));
 		}
@@ -108,10 +108,10 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param value
 	 * @return
 	 */
-	private Set<TreeViewDto> buildModelNode(Reference value, Map<String, OmlMetadata.Reference> ref, String rootPath,
+	private List<TreeViewDto> buildModelNode(Reference value, Map<String, OmlMetadata.Reference> ref, String rootPath,
 			String projectName) {
 		Set<String> models = value.getModel();
-		Set<TreeViewDto> modelChldren = new HashSet<>();
+		List<TreeViewDto> modelChldren = new ArrayList<>();
 		if (CollUtil.isEmpty(models)) {
 			return modelChldren;
 		}
@@ -127,8 +127,8 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		return modelChldren;
 	}
 
-	private Set<TreeViewDto> buildPageNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		Set<TreeViewDto> children = new HashSet<>();
+	private List<TreeViewDto> buildPageNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		List<TreeViewDto> children = new ArrayList<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
@@ -137,6 +137,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
+				treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
 				treeViewDto.setChildren(buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}
@@ -145,8 +146,8 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		return children;
 	}
 
-	private Set<TreeViewDto> buildServiceAssembleNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		Set<TreeViewDto> children = new HashSet<>();
+	private List<TreeViewDto> buildServiceAssembleNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		List<TreeViewDto> children = new ArrayList<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
@@ -155,6 +156,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
+				treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
 				treeViewDto.setChildren(buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}
@@ -170,8 +172,8 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 	 * @param ref
 	 * @return
 	 */
-	private Set<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		Set<TreeViewDto> children = new HashSet<>();
+	private List<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
+		List<TreeViewDto> children = new ArrayList<>();
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
 			Reference value = entry.getValue();
@@ -180,6 +182,7 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				TreeViewDto treeViewDto = new TreeViewDto();
 				treeViewDto.setCode(key);
 				treeViewDto.setName(value.getName());
+				treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
 				treeViewDto.setChildren(buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}

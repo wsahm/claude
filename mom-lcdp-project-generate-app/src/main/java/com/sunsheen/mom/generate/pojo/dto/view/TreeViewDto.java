@@ -1,9 +1,9 @@
 package com.sunsheen.mom.generate.pojo.dto.view;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -20,7 +20,7 @@ public class TreeViewDto extends ViewBaseDto {
 
 	private Map<String, Object> attachments;
 
-	private Set<TreeViewDto> children;
+	private List<TreeViewDto> children;
 
 	public void addAttachment(String key, Object value) {
 		if (attachments == null) {
@@ -30,6 +30,9 @@ public class TreeViewDto extends ViewBaseDto {
 	}
 	
 	public long getAttachmentLong(String key) {
+		if (attachments == null) {
+			return 0L;
+		}
 		return Long.parseLong(attachments.getOrDefault(key, "0").toString());
 	}
 
@@ -61,7 +64,7 @@ public class TreeViewDto extends ViewBaseDto {
 	 * @param name
 	 * @param children
 	 */
-	public TreeViewDto(String code, String name, Set<TreeViewDto> children) {
+	public TreeViewDto(String code, String name, List<TreeViewDto> children) {
 		super();
 		this.code = code;
 		this.name = name;
