@@ -952,14 +952,15 @@ public class SceneServiceImpl implements SceneService {
 			SceneMetadata.Source source) {
 		reference.setPreScene(source.getPreScene().getOrDefault("code", "").toString());
 		String mainBizDomain = source.getMainBizDomain().getOrDefault("code", "").toString();
+		String belong = reference.getBelong();
 		// 顶级场景需要根据主业务域更新belong,子场景不需要
-		if (StrUtil.isEmpty(reference.getBelong())) {
+		if (StrUtil.isEmpty(belong)) {
 			reference.setBelong(mainBizDomain);
 		} else {
-			String belong = reference.getBelong();
-			if (!belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-				reference.setBelong(mainBizDomain);
-			}
+			reference.setBelong(belong);
+//			if (!belong.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+//				reference.setBelong(mainBizDomain);
+//			}
 		}
 		reference.setBelongDomain(mainBizDomain);
 		reference.setBelongSubDomain(mainBizDomain);
