@@ -2,8 +2,10 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -117,7 +119,7 @@ public class TransformUtil {
 		TreeViewDto treeViewDto = new TreeViewDto();
 		treeViewDto.setCode(enums.name());
 		treeViewDto.setName(enums.name());
-		treeViewDto.setChildren(new HashSet<>());
+		treeViewDto.setChildren(new ArrayList<>());
 		return treeViewDto;
 	}
 
@@ -126,7 +128,7 @@ public class TransformUtil {
 		DomainMetadata.Meta meta = metadata.getMeta();
 		viewDto.setCode(meta.getCode());
 		viewDto.setName(meta.getName());
-		viewDto.setChildren(new HashSet<>());
+		viewDto.setChildren(new ArrayList<>());
 		return viewDto;
 	}
 
@@ -143,7 +145,7 @@ public class TransformUtil {
 			} else if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
 				TreeViewDto domainDto = viewMap.getOrDefault(domainMetadata.getReference().getBelong(),
 						new TreeViewDto());
-				Set<TreeViewDto> children = Optional.ofNullable(domainDto.getChildren()).orElse(new HashSet<>());
+				List<TreeViewDto> children = Optional.ofNullable(domainDto.getChildren()).orElse(new ArrayList<>());
 				children.add(treeViewDto);
 				domainDto.setChildren(children);
 			}
