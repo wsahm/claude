@@ -1,17 +1,18 @@
 package com.sunsheen.mom.generate.service;
 
+import java.util.List;
+
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
 import com.sunsheen.mom.generate.pojo.dto.project.PublishDto;
-import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import java.util.List;
 
 /**
  * @author wutengda
@@ -155,9 +156,4 @@ public interface ProjectService {
 	 */
 	Restful<?> publish(PublishDto publishDto);
 
-	/**
-	 * @param projectName
-	 * @return
-	 */
-	Restful<?> changeScene(String projectName);
 }

@@ -24,4 +24,10 @@ public class SystemController {
     public Restful getDefaultInfo() {
         return systemService.getDefaultInfo();
     }
+    
+    @Operation(summary = "获取MOM导航信息信息")
+    @GetMapping("navigation")
+    public Restful<?> navigation() {
+    	return systemService.navigation("admin");
+    }
 }

@@ -5,4 +5,10 @@ import com.sunsheen.mom.common.pojo.Restful;
 public interface SystemService {
 
     Restful getDefaultInfo();
+
+	/**
+	 * @param string
+	 * @return
+	 */
+	Restful<?> navigation(String string);
 }

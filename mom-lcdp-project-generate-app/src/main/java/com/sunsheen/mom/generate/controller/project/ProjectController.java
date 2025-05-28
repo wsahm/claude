@@ -163,9 +163,6 @@ public class ProjectController {
 		return projectService.initFactoryStructure(projectName, mrcSceneId);
 	}
 
-	@GetMapping("/init-scene")
-	public Restful<?> initScene(@RequestParam("projectName") String projectName) {
-		return projectService.changeScene(projectName);
-	}
+	
 
 }
