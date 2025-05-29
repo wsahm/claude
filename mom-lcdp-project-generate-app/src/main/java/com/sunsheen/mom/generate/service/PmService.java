@@ -12,4 +12,11 @@ public interface PmService {
 	 * @return
 	 */
 	Restful findDefinitionByType(String typeId);
+
+	/**
+	 * @param projectName
+	 * @param unitCode
+	 * @return
+	 */
+	Restful findDefinition(String projectName, String unitCode);
 }

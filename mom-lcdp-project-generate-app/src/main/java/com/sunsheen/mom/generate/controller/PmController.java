@@ -21,20 +21,22 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @CheckHealth
 public class PmController {
 
-    private final PmService pmService;
+	private final PmService pmService;
 
-    public PmController(PmService pmService) {
-        this.pmService = pmService;
-    }
+	public PmController(PmService pmService) {
+		this.pmService = pmService;
+	}
 
-    @Operation(summary = "新增作业流定义")
-    @PostMapping("definition")
-    public Restful createDefinition(@RequestBody DefinitionDto definitionDto) {
-        return pmService.createDefinition(definitionDto);
-    }
-    
-    @GetMapping("definition")
-    public Restful findDefinition(@RequestParam("typeId") String typeId) {
-        return pmService.findDefinitionByType(typeId);
-    }
+	@Operation(summary = "新增作业流定义")
+	@PostMapping("definition")
+	public Restful createDefinition(@RequestBody DefinitionDto definitionDto) {
+		return pmService.createDefinition(definitionDto);
+	}
+
+	@Operation(summary = "获取作业流定义")
+	@GetMapping("definition")
+	public Restful findDefinition(@RequestParam("projectName") String projectName,
+			@RequestParam(value = "unitCode", required = false) String unitCode) {
+		return pmService.findDefinition(projectName, unitCode);
+	}
 }
