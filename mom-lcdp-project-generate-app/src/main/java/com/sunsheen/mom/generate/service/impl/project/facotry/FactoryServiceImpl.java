@@ -70,4 +70,12 @@ public class FactoryServiceImpl implements FactoryService {
 		return Restful.builder().msg("工厂新建[" + name + "]成功").build();
 	}
 
+	@Override
+	public Restful rename(String projectName, String code, String name) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	
+	
 }

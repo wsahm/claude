@@ -12,6 +12,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
 import com.sunsheen.mom.generate.service.FactoryService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,6 +39,13 @@ public class FactoryController {
 	@PostMapping("create")
 	public Restful<?> create(@RequestBody AddDto addDto) {
 		return factoryService.create(addDto);
+	}
+	
+	@Log(msg = "重命名工厂")
+	@Operation(summary = "工厂重命名")
+	@PostMapping("/rename")
+	public Restful rename(@RequestBody RenameDto renameDto) {
+		return factoryService.rename(renameDto.getProjectName(), renameDto.getCode(), renameDto.getName());
 	}
 
 }

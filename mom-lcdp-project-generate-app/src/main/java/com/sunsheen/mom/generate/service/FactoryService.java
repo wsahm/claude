@@ -14,4 +14,12 @@ public interface FactoryService {
 	
 	Restful<?> create(AddDto addDto);
 
+	/**
+	 * @param projectName
+	 * @param code
+	 * @param name
+	 * @return
+	 */
+	Restful rename(String projectName, String code, String name);
+
 }
