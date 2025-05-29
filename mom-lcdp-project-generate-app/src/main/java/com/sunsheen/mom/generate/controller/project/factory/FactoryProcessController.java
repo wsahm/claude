@@ -1,4 +1,4 @@
-package com.sunsheen.mom.generate.controller.project;
+package com.sunsheen.mom.generate.controller.project.factory;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
@@ -21,7 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "工厂业务流程管理")
 @RestController
 @RequestMapping("factory-process")
-//@CheckHealth
+@CheckHealth
 public class FactoryProcessController {
 
 	private final FactoryProcessService factoryService;

@@ -193,8 +193,6 @@ public class PageFlowServiceImpl implements PageFlowService {
 		if (StrUtil.isNotEmpty(newName) && !oldName.equals(newName)) {
 			OmlUtil.rename(frontWork, frontName, code, newName);
 		}
-		// 更新该页面逻辑流更新时间
-		OmlUtil.updateTimestamp(frontWork, frontName, code, now);
 		return Restful.builder().msg("页面逻辑流[" + code + "]保存成功").build();
 //        //解析逻辑流构件关系
 //        PageFlowMetadata pfm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source));

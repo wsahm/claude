@@ -1,0 +1,43 @@
+/**
+ *
+ */
+package com.sunsheen.mom.generate.controller.project.factory;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.annotation.Log;
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.service.FactoryService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+/**
+ * @author zhengfan
+ * @date 2025年5月29日
+ */
+@Tag(name = "工厂管理")
+@RestController
+@RequestMapping("factory")
+@CheckHealth
+public class FactoryController {
+	
+	private final FactoryService factoryService;
+	
+	public FactoryController(FactoryService factoryService) {
+		this.factoryService = factoryService;
+	}
+	
+	@Log(msg = "新建工厂")
+	@Operation(summary = "新建工厂")
+	@PostMapping("create")
+	public Restful<?> create(@RequestBody AddDto addDto) {
+		return factoryService.create(addDto);
+	}
+
+}

@@ -125,7 +125,6 @@ public class OmlUtil {
 		OmlMetadata.Reference oldReference = findReference(metadata.getReference(), code);
 		if (oldReference != null) {
 			reference.setCreateTime(oldReference.getCreateTime());
-			reference.setUpdateTime(oldReference.getUpdateTime());
 		}
 		metadata.getReference().put(code, reference);
 		writeOml(metadata, rootPath, projectName);
@@ -557,23 +556,6 @@ public class OmlUtil {
 //		String suffix = fileName.substring(fileName.length() - 10);
 		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
 		return compileStrategy.compile(file.getPath());
-	}
-
-	/**
-	 * 更新物质的修改时间戳
-	 * 
-	 * @param rootPath
-	 * @param projectName
-	 * @param code
-	 */
-	public static void updateTimestamp(String rootPath, String projectName, String code, long timestamp) {
-		OmlMetadata omlMetadata = readOml(rootPath, projectName);
-		OmlMetadata.Reference reference = omlMetadata.getReference().get(code);
-		// 没有该物质编码的记录则直接返回
-		if (Objects.isNull(reference)) {
-			return;
-		}
-		writeOml(omlMetadata, rootPath, projectName);
 	}
 
 	/**

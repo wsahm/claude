@@ -9,7 +9,6 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
@@ -30,7 +29,7 @@ import jakarta.annotation.Resource;
 public class FactoryCreateStrategy implements com.sunsheen.mom.generate.strategy.FactoryCreateStrategy {
     @Resource
     private String rootPath;
-    @Resource(name = ProjectConstants.FACTORY_VIEW_CODE_BEAN_NAME)
+    @Resource(name = ProjectConstants.FACTORY)
     private MaterialCodeStrategy strategy;
 
     @Override

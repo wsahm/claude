@@ -268,6 +268,7 @@ public class ProjectConstants {
 	public static final String PAGE = "page";
 	
 	public static final String DATA_MODEL = "data-model";
+	
 	public static final String DATA_MODEL_JSON = "data-model-json";
 
 	/**
@@ -526,4 +527,6 @@ public class ProjectConstants {
 	 * 创建工厂模型工厂物质编码bean的名称
 	 */
 	public static final String FACTORY_VIEW_CODE_BEAN_NAME = "factory-code";
+	
+	
 }

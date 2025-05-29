@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.strategy.impl.code.BizFlowCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.ComponentCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.DataModelCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.DomainCodeStrategy;
+import com.sunsheen.mom.generate.strategy.impl.code.FactoryCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.FactoryProcessCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.PageCodeStrategy;
@@ -35,6 +36,12 @@ public class MaterialCodeController {
 
 	public MaterialCodeController(MaterialCodeService materialCodeService) {
 		this.materialCodeService = materialCodeService;
+	}
+	
+	@Operation(summary = "获取工厂的物质编码")
+	@GetMapping("factory")
+	public Restful<String> factory() {
+		return materialCodeService.getCode(FactoryCodeStrategy.class.getAnnotation(Service.class).value());
 	}
 
 	@Operation(summary = "获取域的物质编码")

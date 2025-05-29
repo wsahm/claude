@@ -1,7 +1,7 @@
 /**
  *
  */
-package com.sunsheen.mom.generate.service.impl.project;
+package com.sunsheen.mom.generate.service.impl.project.facotry;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -111,8 +111,6 @@ public class FactoryProcessServiceImpl implements FactoryProcessService {
 		metadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);
-		// 更新oml文件中该文件的时间戳
-		OmlUtil.updateTimestamp(frontWork, frontName, code, now);
 
 		return Restful.builder().msg("工厂业务流程[" + code + "]保存成功").build();
 	}

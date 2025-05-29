@@ -88,11 +88,6 @@ public class OmlMetadata {
 		 * 创建时间戳
 		 */
 		private long createTime;
-		
-		/**
-		 * 修改时间戳
-		 */
-		private long updateTime;
 
 		public Reference() {
 			pageFlow = new ArrayList<>();

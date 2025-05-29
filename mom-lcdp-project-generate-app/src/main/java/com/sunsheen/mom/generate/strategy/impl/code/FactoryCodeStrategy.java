@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 /**
  * 工厂模型专业的物质编码
  */
-@Service(ProjectConstants.FACTORY_VIEW_CODE_BEAN_NAME)
-public class FactoryViewCodeStrategy implements MaterialCodeStrategy {
+@Service(ProjectConstants.FACTORY)
+public class FactoryCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = Constants.PRO_FACTORY_CODE_PREFIX_PROF;
 

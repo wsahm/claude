@@ -141,8 +141,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		serviceAssembleMetadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
-		// 更新oml文件中该文件的时间戳
-		OmlUtil.updateTimestamp(frontWork, frontName, code, now);
+		
 		// 保存文件至后端工程
 		updJavaFile(projectName, className, content);
 		updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName);

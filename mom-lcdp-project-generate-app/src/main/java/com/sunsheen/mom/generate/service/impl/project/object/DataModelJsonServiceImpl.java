@@ -127,7 +127,6 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			FileUtil.writeString(dataModelMetadata, saveFile);
 			// 如果存在则直接结束
 			if (Objects.nonNull(findReference)) {
-				OmlUtil.updateTimestamp(frontWork, frontName, code, dataModelMetadata.getMeta().getUpdateTime());
 				return Restful.ok("上传数据模型成功", code);
 			}
 			// 不存在则向.oml中写入该文件
