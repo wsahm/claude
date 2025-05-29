@@ -4,7 +4,7 @@
 package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.StringWriter;
 import java.util.List;
 
 import javax.xml.transform.OutputKeys;
@@ -15,6 +15,8 @@ import javax.xml.transform.stream.StreamResult;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.XmlUtil;
@@ -81,16 +83,18 @@ public class MavenUtil {
 	
 	public static void writeDocumentToFile(Document doc, File outputFile) throws Exception {
 		TransformerFactory transformerFactory = TransformerFactory.newInstance();
-		Transformer transformer = transformerFactory.newTransformer();
-
-		// 设置输出属性
-		transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-		transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "4");
-		transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
-
-		// 写入文件
-		try (FileOutputStream output = new FileOutputStream(outputFile)) {
-			transformer.transform(new DOMSource(doc), new StreamResult(output));
-		}
+        Transformer transformer = transformerFactory.newTransformer();
+        
+        // 禁用自动缩进
+        transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+        
+        // 先写入 StringWriter
+        StringWriter writer = new StringWriter();
+        transformer.transform(new DOMSource(doc), new StreamResult(writer));
+        
+        // 手动调整换行（可选）
+        String xmlContent = writer.toString()
+            .replaceAll("(?m)^[ \t]*\r?\n", ""); // 删除空行
+        FileUtil.writeString(xmlContent, outputFile);
 	}
 }
