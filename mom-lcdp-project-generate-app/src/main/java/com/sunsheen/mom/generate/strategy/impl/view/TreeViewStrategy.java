@@ -195,7 +195,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 	private TreeViewDto buildFactorySceneNode() {
 		TreeViewDto res = new TreeViewDto();
 		res.setCode("factory-scene");
-		res.setName("工厂场景");
+		res.setName("业务场景");
 		res.setChildren(new ArrayList<>());
 		return res;
 	}
