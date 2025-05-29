@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -150,11 +151,11 @@ public class ProjectController {
 		return projectService.getProjectPublishStatusStream(projectName);
 	}
 
-//    @Operation(summary = "获取可部署的节点")
-//    @GetMapping("/deployable-nodes")
-//    public Restful<List<ManageNodeVo>> getDeployableNodes() {
-//        return projectService.getDeployableNodes();
-//    }
+    @Operation(summary = "获取可部署的节点")
+    @GetMapping("/deployable-nodes")
+    public Restful<List<ManageNodeVo>> getDeployableNodes() {
+        return projectService.getDeployableNodes();
+    }
 
 	@Operation(summary = "初始化项目工厂结构")
 	@GetMapping("/init-factory-structure")
