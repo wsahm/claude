@@ -133,9 +133,10 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful list(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 获取项目的oml文件内容
-		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
-				StringFactory.getProjectFrontName(projectName));
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
 		if (Objects.isNull(omlMetadata)) {
 			return Restful.error("项目[" + projectName + "]不存在", null);
 		}
@@ -149,7 +150,7 @@ public class PageServiceImpl implements PageService {
 				list.add(pageDto);
 			}
 		});
-
+		FileUtil.writeString(list, Paths.get(frontWork,frontName, ProjectConstants.WEB_PARENT_FOLDER,"page-code-name.json"));
 		return Restful.okWithData(list);
 	}
 
@@ -177,7 +178,8 @@ public class PageServiceImpl implements PageService {
 		// 遍历提交的所有文件
 		for (ProjectPublishDto dto : publishDtos) {
 			// 将文件内容写入到前端传递的目录中
-			FileUtil.writeString(dto.getCode(), Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
+			FileUtil.writeString(dto.getCode(),
+					Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
 			// 如果文件是.vue则需要注册到menu.js中
 			if (dto.getPath().endsWith(".vue") && dto.getPath().startsWith("src/views/")) {
 				int lastSlash = dto.getPath().lastIndexOf('/');
@@ -323,7 +325,7 @@ public class PageServiceImpl implements PageService {
 		pageMetadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
-		
+
 //        // 存储页面构件信息
 //        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
 //        List<PageCompMetadata> pageCompMetadata = pm.getComponent();

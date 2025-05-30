@@ -376,6 +376,11 @@ public class ProjectConstants {
 	 * biz下的system目录在项目中的相对地址
 	 */
 	public static final String BIZ_SYSTEM_PARENT_FOLDER = BASE_PARENT_FOLDER + BIZ_SYSTEM;
+	
+	/**
+	 * src/main/web
+	 */
+	public static final String WEB_PARENT_FOLDER = BASE_PARENT_FOLDER +  WEB;
 	/**
 	 * web/src/pages目录在项目中的相对地址即src/main/web/src/pages
 	 */
