@@ -21,6 +21,7 @@ import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.SpecializedMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
@@ -277,15 +278,21 @@ public class ProjectUtil {
 			// 重命名
 			pageFlowMetadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(pageFlowMetadata);
-		} else if (code.startsWith(Constants.SUFFIX_PRO_FAC_PROC_INFO)) {
+		} else if (code.startsWith(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR)) {
 			// 工厂业务模型
 			FactoryProcessMetadata metadata = JSON.parseObject(content, FactoryProcessMetadata.class);
 			// 重命名
 			metadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(metadata);
-		} else if (code.startsWith(Constants.SUFFIX_PRO_FAC_INFO)) {
+		} else if (code.startsWith(Constants.PRO_FACTORY_CODE_PREFIX_PROF)) {
 			// 工厂模型
 			FactoryMetadata metadata = JSON.parseObject(content, FactoryMetadata.class);
+			// 重命名
+			metadata.getMeta().setName(name);
+			content = JSONUtil.toJsonStr(metadata);
+		} else if (code.startsWith(Constants.PROFESSIONAL_CODE_PREFIX_PRO)) {
+			// 专业模型
+			SpecializedMetadata metadata = JSON.parseObject(content, SpecializedMetadata.class);
 			// 重命名
 			metadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(metadata);
