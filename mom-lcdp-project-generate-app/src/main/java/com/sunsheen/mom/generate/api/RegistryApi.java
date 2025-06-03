@@ -37,11 +37,11 @@ public interface RegistryApi {
     /**
      * 过滤服务数据
      *
-     * @param appCode
+     * @param group
      * @return
      */
     @GetMapping(value = "/das-registry/service/providers/json/mom")
-    ResponseEntity<DasResponse> getProviders(@RequestParam("appCode") String appCode);
+    ResponseEntity<DasResponse> getProviders(@RequestParam("group") String group);
 
     /**
      * 获取管理节点
