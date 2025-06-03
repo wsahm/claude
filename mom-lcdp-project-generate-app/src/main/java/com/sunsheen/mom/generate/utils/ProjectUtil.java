@@ -19,6 +19,7 @@ import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.FactoryMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
@@ -279,6 +280,12 @@ public class ProjectUtil {
 		} else if (code.startsWith(Constants.SUFFIX_PRO_FAC_PROC_INFO)) {
 			// 工厂业务模型
 			FactoryProcessMetadata metadata = JSON.parseObject(content, FactoryProcessMetadata.class);
+			// 重命名
+			metadata.getMeta().setName(name);
+			content = JSONUtil.toJsonStr(metadata);
+		} else if (code.startsWith(Constants.SUFFIX_PRO_FAC_INFO)) {
+			// 工厂模型
+			FactoryMetadata metadata = JSON.parseObject(content, FactoryMetadata.class);
 			// 重命名
 			metadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(metadata);

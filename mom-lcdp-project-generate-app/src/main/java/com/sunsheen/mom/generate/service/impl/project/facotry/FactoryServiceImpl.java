@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.service.impl.project.facotry;
 import java.io.File;
 import java.nio.file.Paths;
 
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -72,8 +73,12 @@ public class FactoryServiceImpl implements FactoryService {
 
 	@Override
 	public Restful rename(String projectName, String code, String name) {
-		// TODO Auto-generated method stub
-		return null;
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY,
+				ProjectConstants.FACTORY_DIR, code, code + Constants.SUFFIX_PRO_FAC_INFO).toFile());
+		ProjectUtil.rename(frontWork, frontName, code, file.toPath(), name);
+		return Restful.builder().msg("工厂重命名成功[" + code + "]").build();
 	}
 
 	
