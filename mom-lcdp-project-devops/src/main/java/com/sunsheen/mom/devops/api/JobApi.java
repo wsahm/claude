@@ -65,6 +65,17 @@ public interface JobApi {
 	 */
 	@PostMapping(value = "/createItem", consumes = "application/xml;charset=utf-8")
 	ResponseEntity<String> createJob(@RequestParam("name") String name, @RequestBody String xml);
+	/**
+	 * 创建任务
+	 *
+	 * @param name 任务名称
+	 * @param xml  xml文件
+	 * @param viewName 视图名称
+	 * @return
+	 */
+	@PostMapping(value = "/view/{viewName}/createItem", consumes = "application/xml;charset=utf-8")
+	ResponseEntity<String> createJob(@RequestParam("name") String name, @RequestBody String xml,
+										 @PathVariable("viewName") String viewName);
 
 	/**
 	 * 复制作业
@@ -192,5 +203,6 @@ public interface JobApi {
 	 */
 	@GetMapping("/queue/api/json")
 	ResponseEntity<String> getQueue(@RequestParam("tree") String tree);
+
 
 }
