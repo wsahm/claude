@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.generate.strategy.impl.code.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -9,19 +10,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.service.MaterialCodeService;
-import com.sunsheen.mom.generate.strategy.impl.code.BizFlowCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.ComponentCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.DataModelCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.DomainCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.FactoryCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.FactoryProcessCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.PageCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.PageFlowCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.ServiceAssembleCodeStrategy;
-import com.sunsheen.mom.generate.strategy.impl.code.SubDomainCodeStrategy;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,6 +30,12 @@ public class MaterialCodeController {
 	@GetMapping("factory")
 	public Restful<String> factory() {
 		return materialCodeService.getCode(FactoryCodeStrategy.class.getAnnotation(Service.class).value());
+	}
+
+	@Operation(summary = "获取专业的物质编码")
+	@GetMapping("specialized")
+	public Restful<String> specialized() {
+		return materialCodeService.getCode(SpecializedCodeStrategy.class.getAnnotation(Service.class).value());
 	}
 
 	@Operation(summary = "获取域的物质编码")

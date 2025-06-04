@@ -42,4 +42,9 @@ public class TmpController {
 			@RequestParam("newIamUrl") String newIamUrl) {
 		return tmpService.copyIamData(type, oldIamUrl, newIamUrl);
 	}
+
+	@GetMapping("update-data")
+	public Restful<?> updateData(@RequestParam("projectName") String projectName) {
+		return tmpService.updateData(projectName);
+	}
 }

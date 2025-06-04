@@ -20,10 +20,10 @@ application:
   registry:
     address: 172.18.130.105:8999
     client:
-      enabled: false
+      enabled: true
   profile:
     code: ${project-name}
-    group: das
+    group: das,${project-name}
 
 #添加核格作用域下面的配置，优先级高于spring下的datasource配置
 hearken:

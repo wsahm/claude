@@ -66,7 +66,7 @@ public class SpecializedServiceImpl implements SpecializedService {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY,
-                ProjectConstants.FACTORY_DIR, code, code + Constants.SUFFIX_PRO_INFO).toFile());
+                ProjectConstants.FACTORY_SPECIALIZED_DIR, code, code + Constants.SUFFIX_PRO_INFO).toFile());
         ProjectUtil.rename(frontWork, frontName, code, file.toPath(), name);
         return Restful.builder().msg("专业[" + code + "]重命名成功").build();
     }

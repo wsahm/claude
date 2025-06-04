@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -71,11 +72,11 @@ public class DataServiceImpl implements DataService {
         for (String code : codes) {
             File file1 = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR, code + Constants.SUFFIX_DATA_INFO).toFile();
             String text1 = FileUtil.readString(file1, CharsetUtil.CHARSET_UTF_8);
-            DataMetadata dataMetadata = JSON.parseObject(text1, DataMetadata.class);
+            DataModelJsonMetadata dataMetadata = JSON.parseObject(text1, DataModelJsonMetadata.class);
             BaseMetadata.Meta meta = dataMetadata.getMeta();
             DataDto.DataContent dataDto = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
-            DataMetadata.Source source = dataMetadata.getSource();
-            List<DataDto.Attribute> attributes = BeanUtil.copyToList(source.getAttribute(), DataDto.Attribute.class);
+            DataModelJsonMetadata.Source source = dataMetadata.getSource();
+            List<DataDto.Attribute> attributes = JSON.parseArray(source.getContent(), DataDto.Attribute.class);
             dataDto.setAttributes(attributes);
             dataDtos.add(dataDto);
         }
@@ -99,14 +100,14 @@ public class DataServiceImpl implements DataService {
 
         long dateTime = DateUtil.current();
         //组装meta
-        DataMetadata.Meta meta = BeanUtil.copyProperties(dataDto, DataMetadata.Meta.class);
+        DataModelJsonMetadata.Meta meta = BeanUtil.copyProperties(dataDto, DataModelJsonMetadata.Meta.class);
         meta.setVersion("1.0");
         meta.setCreateTime(dateTime);
         meta.setUpdateTime(dateTime);
         //组装source
-        DataMetadata.Source source = new DataMetadata.Source();
-        source.setAttribute(BeanUtil.copyToList(dataDto.getAttributes(), DataMetadata.Attribute.class));
-        DataMetadata dataMetadata = new DataMetadata();
+        DataModelJsonMetadata.Source source = new DataModelJsonMetadata.Source();
+        source.setContent(JSON.toJSONString(dataDto.getAttributes()));
+        DataModelJsonMetadata dataMetadata = new DataModelJsonMetadata();
         dataMetadata.setModelVersion("1.0");
         dataMetadata.setMeta(meta);
         dataMetadata.setReference(new BaseMetadata.Reference());
@@ -130,22 +131,22 @@ public class DataServiceImpl implements DataService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("数据对象不存在[根据物质编码检测],无法修改").build();
         }
         String text = FileUtil.readString(oldFile, CharsetUtil.CHARSET_UTF_8);
-        DataMetadata dataMetadata = JSON.parseObject(text, DataMetadata.class);
+        DataModelJsonMetadata dataMetadata = JSON.parseObject(text, DataModelJsonMetadata.class);
         dataMetadata.getMeta().setName(dataSaveDto.getData().getName());
         dataMetadata.getMeta().setDescribe(dataSaveDto.getData().getDescribe());
         dataMetadata.getMeta().setUpdateTime(DateUtil.current());
-        dataMetadata.getSource().setAttribute(BeanUtil.copyToList(dataSaveDto.getData().getAttributes(), DataMetadata.Attribute.class));
+        dataMetadata.getSource().setContent(JSON.toJSONString(dataSaveDto.getData().getAttributes()));
         FileUtil.writeString(JSON.toJSONString(dataMetadata), oldFile, CharsetUtil.CHARSET_UTF_8);
         return Restful.builder().msg("修改数据对象成功").build();
     }
 
     @Override
-    public Restful findReference(String projectName, String code) {
+    public Restful<List<ObjectReferenceVo>> findReference(String projectName, String code) {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER);
         List<ObjectReferenceVo> objectReferenceVos = ObjectDataUtil.findReference(path, code);
-        return Restful.builder().msg("检索引用关系成功").data(objectReferenceVos).build();
+        return Restful.ok("检索引用关系成功", objectReferenceVos);
     }
 
     @Override

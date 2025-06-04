@@ -22,6 +22,9 @@ public class ObjectCodeStrategy implements MaterialCodeStrategy {
             throw new IllegalArgumentException("参数数量为1个,参数是对象类型");
         }
         String type = params[0];
+        if ("data".equals(type)) {
+            return Constants.DATA_MODEL_JSON_PREFIX_DM + "." + threeCode();
+        }
         StringBuilder sb = new StringBuilder(oneCode()).append(".");
         sb.append(twoCode(type)).append(".");
         sb.append(threeCode());

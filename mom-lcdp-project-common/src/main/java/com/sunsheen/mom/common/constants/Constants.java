@@ -71,13 +71,13 @@ public class Constants {
 	 * 服务组件的后缀
 	 */
 	public static final String SUFFIX_SCOM_INFO = ".scom.info";
-	/**
-	 * 数据对象文件后缀
-	 */
-	public static final String SUFFIX_DATA_INFO = ".data.info";
 
 	public static final String SUFFIX_DM_INFO = ".dm.info";
 	public static final String SUFFIX_DM_JSON_INFO = ".json.info";
+	/**
+	 * 数据对象文件后缀
+	 */
+	public static final String SUFFIX_DATA_INFO = SUFFIX_DM_JSON_INFO;
 
 	public static final String SUFFIX_SERVICE_INFO = ".serv.info";
 
@@ -146,7 +146,7 @@ public class Constants {
 	/**
 	 * 数据对象物质编码的前缀
 	 */
-	public static final String DATA_CODE_PREFIX_DX_D = "DX.D";
+	public static final String DATA_CODE_PREFIX_DX_D = DATA_MODEL_JSON_PREFIX_DM;
 	/**
 	 * 角色对象物质编码的前缀
 	 */

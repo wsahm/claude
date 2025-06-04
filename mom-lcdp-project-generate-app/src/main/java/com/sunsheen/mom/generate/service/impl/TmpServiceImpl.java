@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.service.impl;
 
+import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -11,6 +12,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import cn.hutool.core.bean.BeanUtil;
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.generate.pojo.vo.reference.ObjectReferenceVo;
+import com.sunsheen.mom.generate.service.DataService;
+import com.sunsheen.mom.generate.service.MaterialCodeService;
+import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
+import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -49,11 +60,17 @@ public class TmpServiceImpl implements TmpService {
 
 	private final IamApi iamApi;
 
-	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi) {
+	private final DataService dataService;
+
+	private final MaterialCodeService  materialCodeService;
+
+	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi, DataService dataService, MaterialCodeService materialCodeService) {
 
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.iamApi = iamApi;
-	}
+        this.dataService = dataService;
+        this.materialCodeService = materialCodeService;
+    }
 
 	@Override
 	public Restful<?> changeScene(String projectName) {
@@ -136,6 +153,83 @@ public class TmpServiceImpl implements TmpService {
 		}
 
 		return Restful.builder().build();
+	}
+
+	@Override
+	public Restful<?> updateData(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		File dataFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR).toFile();
+		File[] files = FileUtil.ls(dataFile.getPath());
+		for (File file : files) {
+			if (file.isDirectory()) {
+				continue;
+			}
+			String fileName = file.getName();
+			if (!fileName.startsWith("DX.D")) {
+				continue;
+			}
+			String code = fileName.substring(0, fileName.length() - 10);
+			String newCode = materialCodeService.getCode(ObjectCodeStrategy.class.getAnnotation(Service.class).value(), "data").getData();
+			DataMetadata dataMetadata = FileUtil.readJsonToBean(file, DataMetadata.class);
+			DataModelJsonMetadata dataModelJsonMetadata = BeanUtil.copyProperties(dataMetadata, DataModelJsonMetadata.class);
+			dataModelJsonMetadata.getMeta().setCode(newCode);
+			dataModelJsonMetadata.getSource().setContent(JSON.toJSONString(dataMetadata.getSource().getAttribute()));
+			FileUtil.writeString(dataModelJsonMetadata, file);
+
+			FileUtil.rename(file, newCode + Constants.SUFFIX_DM_JSON_INFO, false);
+
+			List<ObjectReferenceVo> data = dataService.findReference(projectName, code).getData();
+			for (ObjectReferenceVo item : data) {
+				delObjectDataByReference(frontWork, frontName, code, CollUtil.newArrayList(item.getCode()));
+				ObjectDataUtil.addSceneObject(frontWork, frontName, CollUtil.newArrayList(newCode), null, item.getCode(), null);
+			}
+		}
+		return null;
+	}
+
+	public static void delObjectDataByReference(String rootPath, String projectName, String code,
+												List<String> reference) {
+		for (String ref : reference) {
+			if (ref.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+				Path scene = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, ref,
+						ref + Constants.SUFFIX_SCEN_INFO);
+				SceneMetadata sceneMetadata = FileUtil.readJsonToBean(scene, SceneMetadata.class);
+				ObjectDataMetadata objectData = sceneMetadata.getSource().getObjectData();
+				ObjectDataMetadata newFlowData = delObjectData(objectData, code);
+				sceneMetadata.getSource().setObjectData(newFlowData);
+				sceneMetadata.getReference().setObjectData(newFlowData);
+				Map<String, ObjectDataMetadata> flowDataMetadataMap = sceneMetadata.getSource().getFlowData();
+				sceneMetadata.getSource().setFlowData(delObjectData(flowDataMetadataMap, code));
+				FileUtil.writeString(sceneMetadata, scene);
+			} else if (ref.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				Path unit = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_UNIT, ref,
+						ref + Constants.SUFFIX_UNIT_INFO);
+				SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(unit, SceneUnitMetadata.class);
+				ObjectDataMetadata objectData = sceneUnitMetadata.getReference().getObjectData();
+				ObjectDataMetadata newFlowData = delObjectData(objectData, code);
+				sceneUnitMetadata.getReference().setObjectData(newFlowData);
+				Map<String, ObjectDataMetadata> flowDataMetadataMap = sceneUnitMetadata.getSource().getFlowData();
+				sceneUnitMetadata.getSource().setFlowData(delObjectData(flowDataMetadataMap, code));
+				FileUtil.writeString(sceneUnitMetadata, unit);
+			}
+		}
+	}
+
+	private static ObjectDataMetadata delObjectData(ObjectDataMetadata flowDataMetadata, String code) {
+		if (code.startsWith("DX.D")) {
+			List<String> newData = flowDataMetadata.getData().stream().filter(data -> !code.equals(data)).toList();
+			flowDataMetadata.setData(newData);
+		}
+		return flowDataMetadata;
+	}
+	private static Map<String, ObjectDataMetadata> delObjectData(Map<String, ObjectDataMetadata> flowDataMetadataMap,
+																 String code) {
+		for (String key : flowDataMetadataMap.keySet()) {
+			ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
+			delObjectData(flowDataMetadata, code);
+		}
+		return flowDataMetadataMap;
 	}
 
 	/**

@@ -29,4 +29,6 @@ public interface TmpService {
 	 * @return
 	 */
 	Restful<?> changeSceneUnit(String projectName);
+
+    Restful<?> updateData(String projectName);
 }
