@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
@@ -49,13 +50,15 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final GogsProperties gogsProperties;
 
+    private final JenkinsViewService jenkinsViewService;
+
     public BaseProjectCreateStrategy(ApplicationContext applicationContext,
                                      GlobalProperties globalProperties,
                                      @Nullable RepositoryCodeService repositoryCodeService,
                                      @Nullable RepositoryService repositoryService,
                                      @Nullable JenkinsService jenkinsService,
                                      IamApi iamApi, NotificationService notificationService,
-                                     JenkinsProperties jenkinsProperties, GogsProperties gogsProperties) {
+                                     JenkinsProperties jenkinsProperties, GogsProperties gogsProperties, JenkinsViewService jenkinsViewService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
@@ -66,6 +69,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;
         this.gogsProperties = gogsProperties;
+        this.jenkinsViewService = jenkinsViewService;
     }
 
     @Override
@@ -92,7 +96,8 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
+        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(),
+                projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         // 创建一个仓库的网络钩子用于提交代码后自动触发cicd
         initWebhook(repositoryService, frontName, jenkinsProperties, gogsProperties.getOrgName());
         //添加iam权限类型

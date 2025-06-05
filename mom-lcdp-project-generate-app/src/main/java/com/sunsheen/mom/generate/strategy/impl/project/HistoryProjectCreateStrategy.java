@@ -7,10 +7,11 @@ import cn.hutool.core.util.CharsetUtil;
 import com.sunsheen.jfids.das.spring.common.exception.DasException;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectHistoryMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
@@ -68,13 +69,17 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
     
     private String oldProjectName;
 
+    private final JenkinsProperties jenkinsProperties;
+
+    private final JenkinsViewService jenkinsViewService;
+
     public HistoryProjectCreateStrategy(GlobalProperties globalProperties,
                                         @Nullable RepositoryCodeService repositoryCodeService,
                                         ApplicationContext applicationContext,
                                         @Nullable RepositoryService repositoryService,
                                         @Nullable JenkinsService jenkinsService,
                                         IamApi iamApi,
-                                        NotificationService notificationService) {
+                                        NotificationService notificationService, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
         this.repositoryService = repositoryService;
@@ -83,6 +88,8 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         this.notificationService = notificationService;
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.jenkinsProperties = jenkinsProperties;
+        this.jenkinsViewService = jenkinsViewService;
     }
 
     @Override
@@ -131,7 +138,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
+        initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         //添加iam权限类型
         addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知

@@ -1,27 +1,18 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
-import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
-import com.sunsheen.mom.generate.strategy.TemplateStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -30,13 +21,6 @@ import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
-import java.nio.file.Paths;
-import java.util.Objects;
 
 /**
  * 创建基础工程
@@ -64,13 +48,15 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
 
     private final GogsProperties gogsProperties;
 
+    private final JenkinsViewService jenkinsViewService;
+
     public BaseProjectBackendCreateStrategy(ApplicationContext applicationContext,
                                             GlobalProperties globalProperties,
                                             @Nullable RepositoryCodeService repositoryCodeService,
                                             @Nullable RepositoryService repositoryService,
                                             @Nullable JenkinsService jenkinsService,
                                             IamApi iamApi, NotificationService notificationService,
-                                            JenkinsProperties jenkinsProperties, GogsProperties gogsProperties) {
+                                            JenkinsProperties jenkinsProperties, GogsProperties gogsProperties, JenkinsViewService jenkinsViewService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
@@ -81,6 +67,7 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;
         this.gogsProperties = gogsProperties;
+        this.jenkinsViewService = jenkinsViewService;
     }
 
     @Override
@@ -105,7 +92,8 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, backendName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
+        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(),
+                projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         // 创建一个仓库的网络钩子用于提交代码后自动触发cicd
         initWebhook(repositoryService, backendName, jenkinsProperties, gogsProperties.getOrgName());
         //添加iam权限类型

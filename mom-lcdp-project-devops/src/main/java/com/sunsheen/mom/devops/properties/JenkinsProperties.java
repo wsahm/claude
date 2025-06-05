@@ -33,6 +33,10 @@ public class JenkinsProperties {
         private String registryUrl;
 
         private String jdk;
+        /**
+         * 工程创建在那个视图下
+         */
+        private String viewName;
     }
 
 }

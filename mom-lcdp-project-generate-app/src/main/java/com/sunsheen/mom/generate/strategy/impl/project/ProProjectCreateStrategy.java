@@ -3,7 +3,9 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProCreateMetadata;
@@ -40,16 +42,22 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
 
     private final String rootPath;
 
+    private final JenkinsProperties jenkinsProperties;
+
+    private final JenkinsViewService jenkinsViewService;
+
     public ProProjectCreateStrategy(@Nullable RepositoryService repositoryService,
                                     ApplicationContext applicationContext,
                                     @Nullable JenkinsService jenkinsService,
                                     @Nullable GogsProperties gogsProperties,
-                                    @Qualifier(ProjectConstants.ROOT_PATH) String rootPath) {
+                                    @Qualifier(ProjectConstants.ROOT_PATH) String rootPath, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
         this.repositoryService = repositoryService;
         this.applicationContext = applicationContext;
         this.jenkinsService = jenkinsService;
         this.gogsProperties = gogsProperties;
         this.rootPath = rootPath;
+        this.jenkinsProperties = jenkinsProperties;
+        this.jenkinsViewService = jenkinsViewService;
     }
 
     @Override
@@ -68,7 +76,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
         //初始化版本管理
         ReposDto reposDto = createRepos(repositoryService, frontName, proCreateMetadata.getDescription());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, proCreateMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
+        initJenkinsJob(applicationContext, jenkinsService, proCreateMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         String cloneUrl = reposDto.getCloneUrl();
         ProCreateVo proCreateVo = new ProCreateVo();
         proCreateVo.setGitCloneUrl(cloneUrl);
@@ -79,7 +87,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
     }
 
     @Override
-    public void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, ProCreateMetadata projectCreateDto, String cloneUrl, String deployNodes) {
+    public void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, ProCreateMetadata projectCreateDto, String cloneUrl, String deployNodes, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
         String beanName = ProjectConstants.JENKINS_XML;
         String path = ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML;
         if (COMPONENT.equals(projectCreateDto.getType())) {

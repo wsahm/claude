@@ -18,14 +18,15 @@ import java.util.Objects;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import cn.hutool.core.io.resource.ClassPathResource;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsCreateViewEnums;
+import com.sunsheen.mom.devops.pojo.view.CreateViewDto;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import org.springframework.context.ApplicationContext;
-import org.springframework.http.MediaType;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -45,7 +46,6 @@ import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
-import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
@@ -86,11 +86,24 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         return Restful.builder().build();
     }
 
-    default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl, String deployNodes) {
+    default void initJenkinsJob(ApplicationContext applicationContext, JenkinsService jenkinsService, T projectCreateDto, String cloneUrl,
+                                String deployNodes, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
         String template = ResourceUtil.readUtf8Str(ProjectConstants.TEMPLATE_CLASSPATH + ProjectConstants.JENKINS_XML);
         TemplateStrategy templateStrategy = applicationContext.getBean(ProjectConstants.JENKINS_XML, TemplateStrategy.class);
         template = templateStrategy.replace(template, projectCreateDto, cloneUrl, deployNodes);
-        jenkinsService.createJob(projectCreateDto.getProjectName(), template);
+        // 如果没有配置viewName，则直接创建在默认view中
+        if (StrUtil.isBlank(jenkinsProperties.getParams().getViewName())) {
+            jenkinsService.createJob(projectCreateDto.getProjectName(), template);
+            return;
+        }
+        // 设置了这创建在对应的view中
+        // 先创建view
+        CreateViewDto createViewDto = new CreateViewDto();
+        createViewDto.setName(jenkinsProperties.getParams().getViewName());
+        createViewDto.setMode(JenkinsCreateViewEnums.LIST_VIEW);
+        jenkinsViewService.createView(createViewDto);
+        // 然后创建job
+        jenkinsViewService.createJob(projectCreateDto.getProjectName(), template, jenkinsProperties.getParams().getViewName());
     }
 
     default void initRepository(RepositoryService repositoryService, RepositoryCodeService repositoryCodeService, String rootPath, String projectName, String cloneUrl) {

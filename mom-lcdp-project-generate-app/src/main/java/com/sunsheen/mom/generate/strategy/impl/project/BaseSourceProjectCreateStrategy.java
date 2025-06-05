@@ -3,7 +3,9 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
@@ -55,13 +57,17 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final NotificationService notificationService;
 
+    private final JenkinsProperties jenkinsProperties;
+
+    private final JenkinsViewService jenkinsViewService;
+
     public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
                                            @Nullable RepositoryService repositoryService,
                                            @Nullable RepositoryCodeService repositoryCodeService,
                                            @Nullable JenkinsService jenkinsService,
                                            IamApi iamApi,
                                            NotificationService notificationService,
-                                           @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy) {
+                                           @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
 
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
@@ -72,6 +78,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
         this.notificationService = notificationService;
+        this.jenkinsProperties = jenkinsProperties;
+        this.jenkinsViewService = jenkinsViewService;
     }
 
     @Override
@@ -105,7 +113,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes());
+        initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         //添加iam权限类型
         addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知

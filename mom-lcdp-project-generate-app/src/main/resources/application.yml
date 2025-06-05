@@ -72,6 +72,7 @@ mom:
       git-credentials-id: 8f24e4056078d05992d09017b1ae68b922b23a2d
       registry-url: ${application.registry.address}
       jdk: jdk21
+      view-name: MOM
   gateway:
     #url: 127.0.0.1:9999
     url: http://gateway.das.sunsheen.cn
