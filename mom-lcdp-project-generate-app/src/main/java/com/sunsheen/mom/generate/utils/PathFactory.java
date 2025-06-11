@@ -176,4 +176,41 @@ public class PathFactory {
     public static String getProjectFactoryFilePath(String rootPath, String projectName, String code, MrcSceneTypeEnums type) {
         return getProjectFactoryWork(rootPath, projectName) + File.separator + type.getDirName() + File.separator + code + File.separator + code + type.getFileSuffix();
     }
+
+    /**
+     * 获取工厂模型中业务流程文件的存放路径
+     * @param frontWork
+     * @param frontName
+     * @param parentCode
+     * @param code
+     * @return
+     */
+    public static String getProjectFactoryProcessInfoPath(String frontWork, String frontName, String parentCode, String code) {
+        return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
+                + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_PROC_INFO;
+    }
+
+    /**
+     * 场景单元的info文件的路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitInfoPath(String rootPath, String projectName, String code) {
+        String frontWork = getProjectFrontWork(rootPath, projectName);
+        return frontWork + File.separator + ProjectConstants.BIZ_PARENT_UNIT + code + File.separator + code + Constants.SUFFIX_UNIT_INFO;
+    }
+
+    /**
+     * 获取场景的info文件路径
+     * @param rootPath
+     * @param projectName
+     * @param sceneCode
+     * @return
+     */
+    public static String getProjectSceneInfoPath(String rootPath, String projectName, String sceneCode) {
+        String frontWork = getProjectFrontWork(rootPath, projectName);
+        return frontWork + File.separator + ProjectConstants.FACTORY_SCENE_PARENT_FOLDER + sceneCode + File.separator + sceneCode + Constants.SUFFIX_SCEN_INFO;
+    }
 }

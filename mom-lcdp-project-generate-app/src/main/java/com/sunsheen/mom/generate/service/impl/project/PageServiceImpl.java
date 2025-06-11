@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -43,10 +44,6 @@ import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.service.PageService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
@@ -290,6 +287,8 @@ public class PageServiceImpl implements PageService {
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 写入.oml文件
 		OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode());
+		// 找到其上一级，在上一级的结构图中加入该页面节点
+		ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
 		// 通知其他的应用
 //		notificationService(projectName, sceneCode, code, name);
 		return Restful.builder().msg("页面新建[" + name + "]成功").build();
@@ -406,9 +405,15 @@ public class PageServiceImpl implements PageService {
 		// 删文件
 		FileUtil.del(file);
 		// 删除与该页面绑定的逻辑流
-		// pageFlowService.deleteByParentCode(projectName, code);
+//		 pageFlowService.deleteByParentCode(projectName, code);
+		// 找到页面下的页面逻辑流
+		List<String> children = OmlUtil.findChildren(frontWork, frontName, code);
+		// 删除该页面逻辑流
+		ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, children);
 		// 删除.oml文件内容
 		OmlUtil.delete(frontWork, frontName, code);
+		// 删除页面则删除父级中的结构图中的节点
+		ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, code);
 		// 删除iam权限
 //		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
 
@@ -427,8 +432,8 @@ public class PageServiceImpl implements PageService {
 				code + Constants.SUFFIX_PAGE_INFO);
 		// 更改名字
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
-		// 修改父级:场景单元内的flow数据
-//		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
+		// 修改父级场景单元结构图中的节点名称
+		ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnitCode, code, name);
 		return Restful.builder().msg("页面重命名成功[" + code + "]").build();
 	}
 

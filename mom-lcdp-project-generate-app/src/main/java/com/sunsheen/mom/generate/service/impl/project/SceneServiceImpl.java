@@ -845,6 +845,9 @@ public class SceneServiceImpl implements SceneService {
 	public Restful delete(String projectName, String code) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 删除父级的引用
+		ProjectUtil.removeSceneBelongReference(frontWork, frontName, code);
+
 		// 删除.oml文件内容
 		List<String> keys = OmlUtil.delete(frontWork, frontName, code);
 		for (String key : keys) {
@@ -868,6 +871,7 @@ public class SceneServiceImpl implements SceneService {
 			}
 		}
 		// IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+
 
 		return Restful.builder().msg("场景[" + code + "]删除成功").build();
 	}

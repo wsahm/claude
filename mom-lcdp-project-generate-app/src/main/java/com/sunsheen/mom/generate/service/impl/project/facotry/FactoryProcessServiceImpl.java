@@ -50,8 +50,7 @@ public class FactoryProcessServiceImpl implements FactoryProcessService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		String parentCode = OmlUtil.findBelong(frontWork, frontName, code);
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY, ProjectConstants.FACTORY_DIR,
-				parentCode, code + Constants.SUFFIX_PRO_FAC_PROC_INFO).toFile();
+		File file = Paths.get(PathFactory.getProjectFactoryProcessInfoPath(frontWork, frontName, parentCode, code)).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此工厂业务流程文件不存在").code(Restful.CODE_ERROR).data(null).build();
 		}

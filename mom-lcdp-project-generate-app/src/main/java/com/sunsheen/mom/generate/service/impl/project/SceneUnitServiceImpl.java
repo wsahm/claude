@@ -168,6 +168,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		// 删除IAM中权限
 //        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
 
+		// 删除场景状态图中的单元节点
+		ProjectUtil.delSceneNode(rootPath, projectName, ref.getBelong(), code);
+
 		return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
 	}
 
@@ -315,6 +318,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
 		// 修改父级:场景内的bizFlow数据
 		ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
+		// 修改场景的状态图中的节点名称
+		ProjectUtil.renameSceneNode(rootPath, projectName, belong, code, name);
 		return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
 	}
 

@@ -8,8 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -28,8 +27,6 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -134,6 +131,8 @@ public class PageFlowServiceImpl implements PageFlowService {
 		flowMetadata.getSource().setOriginal(OriginalEnums.create.name());
 		FileUtil.writeString(flowMetadata, file);
 		OmlUtil.add(frontWork, frontName, code, name, parentCode);
+		// 将页面逻辑流写到场景单元的结构图中
+		ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, addDto, unitCode);
 //        //创建场景文件夹和文件
 //        OmlMetadata.Reference ref = OmlUtil.get(rootPath, projectName, addDto.getParentCode());
 //        File file = ProjectUtil.createFile(rootPath, projectName, ref.getBelong(), addDto.getParentCode(), code + Constants.SUFFIX_PFLO_INFO);
@@ -226,6 +225,8 @@ public class PageFlowServiceImpl implements PageFlowService {
 		FileUtil.del(file);
 		// 删除.oml文件内容
 		OmlUtil.delete(frontWork, frontName, code);
+		// 删除场景单元结构图中对应的页面逻辑流
+		 ProjectUtil.delSceneUnitNode(rootPath, projectName, unitCode, code);
 		// 逻辑流被删除了,需要将页面里面的引用关系也删除
 //		delPageComponent(file, code);
 		return Restful.builder().msg("页面逻辑流[" + code + "]删除成功").build();
@@ -239,10 +240,16 @@ public class PageFlowServiceImpl implements PageFlowService {
 		List<String> references = OmlUtil.findChildren(frontWork, frontName, parentCode);
 		// 只处理是json的
 		references = references.stream().filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
+		// 找到该父级的父级
+		String sceneUnitCode = OmlUtil.findBelong(frontWork, frontName, parentCode);
 		for (String reference : references) {
 			// 删除对应的info
 			FileUtil.del(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT,
 					reference + Constants.SUFFIX_PFLO_INFO).toFile());
+			// 删除场景单元结构图中对应的页面逻辑流, 只有sceneUnitCode是场景单元时才做这个操作
+			if (sceneUnitCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, reference);
+			}
 			// 在oml中删除
 			OmlUtil.delete(frontWork, frontName, reference);
 		}
@@ -298,8 +305,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 				code + Constants.SUFFIX_PFLO_INFO);
 		// 更改名字
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
-		// 修改父级:场景单元内的flow数据
-//		ProjectUtil.updUnitSourceFlow(rootPath, projectName, sceneCode, sceneUnitCode, code, name);
+		// 修改场景单元中页面逻辑流的名称
+		ProjectUtil.renameSceneUnitNode(rootPath, projectName, unitCode, code, name);
+
 		return Restful.builder().msg("页面逻辑流重命名成功[" + code + "]").build();
 	}
 	
