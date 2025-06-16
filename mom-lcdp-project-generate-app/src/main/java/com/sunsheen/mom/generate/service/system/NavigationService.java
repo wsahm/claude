@@ -6,8 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public interface NavigationService {
     /**
      * 获取当前用户菜单
-     * @param type
      * @return
      */
-    Restful<?> list(String type);
+    Restful<?> list();
 }

@@ -3,12 +3,14 @@ package com.sunsheen.mom.system.service.impl;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.system.api.IamFeignClient;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import jakarta.annotation.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -65,8 +67,8 @@ public class IamSystemPermissionServiceImpl implements SystemPermissionService {
     }
 
     @Override
-    public Restful<?> findTypeAll() {
-        ResponseEntity<DasResponse> entity = iamFeignClient.findTypeAll();
+    public Restful<List<IamTypeDto>> findTypeAll() {
+        ResponseEntity<DasResponse<List<IamTypeDto>>> entity = iamFeignClient.findTypeAll();
         if (!entity.getStatusCode().is2xxSuccessful() || Objects.isNull(entity.getBody())) {
             return Restful.error("获取权限类型失败");
         }

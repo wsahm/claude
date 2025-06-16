@@ -2,11 +2,14 @@ package com.sunsheen.mom.system.api;
 
 
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * iam接口
@@ -67,6 +70,6 @@ public interface IamFeignClient {
      * 获取所有权限类型
      */
     @GetMapping(value = "/type/find-all")
-    ResponseEntity<DasResponse> findTypeAll();
+    ResponseEntity<DasResponse<List<IamTypeDto>>> findTypeAll();
 
 }

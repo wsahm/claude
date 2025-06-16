@@ -18,7 +18,7 @@ public class NavigationController {
     private NavigationService navigationService;
 
     @GetMapping
-    public Restful<?> list(@RequestParam("type") String type) {
-        return navigationService.list(type);
+    public Restful<?> list() {
+        return navigationService.list();
     }
 }

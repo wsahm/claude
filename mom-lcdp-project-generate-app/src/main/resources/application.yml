@@ -110,7 +110,7 @@ mom:
   momrc:
     url: http://momrc.it.sunsheen.cn
   navigation:
-    menu-list:
+    menu-list: mom-navagation-menu
 
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:

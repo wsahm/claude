@@ -1,7 +1,10 @@
 package com.sunsheen.mom.system.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
+
+import java.util.List;
 
 /**
  * 权限相关
@@ -40,6 +43,6 @@ public interface SystemPermissionService {
      * 获取全部权限类型
      * @return
      */
-    Restful<?> findTypeAll();
+    Restful<List<IamTypeDto>> findTypeAll();
 
 }
