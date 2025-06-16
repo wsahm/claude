@@ -147,7 +147,7 @@ public class ProjectController {
 
 	@Operation(summary = "项目发布状态")
 	@GetMapping(value = "/publish-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	public SseEmitter projectPublishStatus(@RequestParam("projectName") String projectName) {
+	public SseEmitter projectPublishStatus(@RequestParam("projectName") String projectName) throws InterruptedException {
 		return projectService.getProjectPublishStatusStream(projectName);
 	}
 

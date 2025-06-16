@@ -134,7 +134,7 @@ public interface ProjectService {
      * @param projectName
      * @return
      */
-    SseEmitter getProjectPublishStatusStream(String projectName);
+    SseEmitter getProjectPublishStatusStream(String projectName) throws InterruptedException;
 
     /**
      * 获取可部署的节点

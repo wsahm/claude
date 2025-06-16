@@ -5,9 +5,11 @@ import com.sunsheen.mom.generate.service.system.PermissionService;
 import com.sunsheen.mom.system.pojo.PermissionGroupDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "权限管理")
 @RestController
 @RequestMapping("/permission")
 public class PermissionController {

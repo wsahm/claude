@@ -4,12 +4,14 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.system.UserService;
 import com.sunsheen.mom.system.pojo.IamLoginDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "用户管理")
 @RestController
 @RequestMapping("/user")
 public class UserController {

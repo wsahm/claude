@@ -510,7 +510,8 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public SseEmitter getProjectPublishStatusStream(String projectName) {
+	public SseEmitter getProjectPublishStatusStream(String projectName) throws InterruptedException {
+		Thread.sleep(5000L);
 		SseEmitter sseEmitter = new SseEmitter(-1L);
 		ExecutorService executorService = Executors.newSingleThreadExecutor();
 		RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
