@@ -1,0 +1,58 @@
+package com.sunsheen.mom.system.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.system.api.IamFeignClient;
+import com.sunsheen.mom.system.pojo.PermissionGroupDto;
+import com.sunsheen.mom.system.service.SystemNavigationService;
+import com.sunsheen.mom.common.utils.JWTPayload;
+import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+public class IamSystemNavigationServiceImpl implements SystemNavigationService {
+    @Resource
+    private IamFeignClient iamFeignClient;
+    @Value("${mom.navigation.menu-list:''}")
+    private String typeCodes;
+    @Value("${application.jwt.secret:''}")
+    private String secret;
+    @Override
+    public Restful<?> list(String type, String token) {
+        JWTPayload payload = TokenUtil.parse(token, secret);
+        String account = payload.getAccount();
+        List<String> menu = new ArrayList<>();
+        if (StrUtil.isNotEmpty(type)) {
+            menu.add(type);
+        } else {
+            String[] typeCodeArray = typeCodes.split(",");
+            menu.addAll(Arrays.asList(typeCodeArray));
+        }
+        List<PermissionGroupDto.PermissionGroup> result = new ArrayList<>();
+        for (String typeCode : menu) {
+            ResponseEntity<DasResponse> entity = iamFeignClient.getNavigationData(typeCode, account);
+            if (!entity.getStatusCode().is2xxSuccessful() || Objects.isNull(entity.getBody())) {
+                return Restful.error("获取菜单信息失败");
+            }
+            if (!entity.getBody().getStatus()) {
+                return Restful.error("获取菜单信息失败，" + entity.getBody().getMsg());
+            }
+            List<PermissionGroupDto.PermissionGroup> item = BeanUtil.copyToList((List<?>)entity.getBody().getData(), PermissionGroupDto.PermissionGroup.class) ;
+            if (CollUtil.isNotEmpty(item)) {
+                result.addAll(item);
+            }
+        }
+        return Restful.ok("", result);
+    }
+}

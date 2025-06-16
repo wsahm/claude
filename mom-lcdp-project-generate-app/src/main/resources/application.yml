@@ -109,6 +109,8 @@ mom:
     - DAS-MANAGER-SPRING-APP
   momrc:
     url: http://momrc.it.sunsheen.cn
+  navigation:
+    menu-list:
 
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:

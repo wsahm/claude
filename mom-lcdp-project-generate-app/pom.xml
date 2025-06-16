@@ -26,6 +26,11 @@
             <artifactId>mom-lcdp-project-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.sunsheen.mom</groupId>
+            <artifactId>mom-lcdp-project-system-iam-impl</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>com.sunsheen.jfids.das.spring</groupId>
