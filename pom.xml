@@ -18,7 +18,8 @@
 		<module>mom-lcdp-project-client</module>
         <module>mom-lcdp-project-system-api</module>
 		<module>mom-lcdp-project-system-iam-impl</module>
-	</modules>
+        <module>mom-lcdp-project-tj-sdk</module>
+    </modules>
 
 	<properties>
 		<mom.version>0.2.0</mom.version>

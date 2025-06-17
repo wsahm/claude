@@ -1,0 +1,70 @@
+package com.sunsheen.mom.tj.sdk.api;
+
+import com.sunsheen.mom.tj.sdk.config.FeignConfig;
+import com.sunsheen.mom.tj.sdk.pojo.Result;
+import com.sunsheen.mom.tj.sdk.pojo.dto.CreateScenarioResultDto;
+import com.sunsheen.mom.tj.sdk.pojo.dto.PageDto;
+import com.sunsheen.mom.tj.sdk.pojo.dto.QuerySpecialResultDto;
+import com.sunsheen.mom.tj.sdk.pojo.dto.ScenarioDto;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 调用宁夏应急后端接口
+ * @author ws
+ */
+@FeignClient(name = "ias", url = "${mom.tj.url:${mom.gateway.url}}", configuration = FeignConfig.class)
+public interface TjApi {
+    /**
+     * 查询专题
+     */
+    @PostMapping("/app/conf/query")
+    ResponseEntity<Result<List<QuerySpecialResultDto>>> querySpecial(@RequestBody Map<String, Object> map);
+    /**
+     * 登出
+     * @return
+     */
+    @PostMapping("/ias/system/logout")
+    ResponseEntity<Result<String>> logout();
+    /**
+     * 创建场景
+     * @return
+     */
+    @PostMapping("/ias/app/conf/service/insert")
+    ResponseEntity<Result<CreateScenarioResultDto>> createScenario(@RequestBody ScenarioDto dto);
+    /**
+     * 删除场景
+     * @return
+     */
+    @PostMapping("/ias/app/conf/service/delete")
+    ResponseEntity<Result<String>> deleteScenario(@RequestBody ScenarioDto dto);
+    /**
+     * 修改场景
+     * @return
+     */
+    @PostMapping("/ias/app/conf/service/update")
+    ResponseEntity<Result<String>> updateScenario(@RequestBody ScenarioDto dto);
+    /**
+     * 查询场景
+     * @return
+     */
+    @GetMapping("/ias/app/conf/service/getInfoById")
+    ResponseEntity<Result<?>> queryScenarioById(@RequestParam("id") String id);
+    /**
+     * 修改页面
+     */
+    @PostMapping("/ias/page/update")
+    ResponseEntity<Result<String>> updatePage(@RequestBody PageDto dto);
+    /**
+     * 查询页面
+     */
+    @GetMapping("ias/page/query")
+    ResponseEntity<Result<List<PageDto>>> queryPage(@RequestParam("page_id") String pageId);
+}

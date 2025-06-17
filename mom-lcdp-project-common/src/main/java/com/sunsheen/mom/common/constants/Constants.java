@@ -59,6 +59,7 @@ public class Constants {
 	 */
 	public static final String SUFFIX_PRO_FAC_PROC_INFO = ".pfp.info";
 
+
 	/**
 	 * 角色对象文件后缀
 	 */
@@ -181,6 +182,10 @@ public class Constants {
 	 * 专业->工厂-》工厂业务流程前缀
 	 */
 	public static final String PRO_FACTORY_PROCESS_CODE_PREFIX_PFR = "PFP";
+	/**
+	 * 专业->工厂-》工厂业务流程前缀
+	 */
+	public static final String PRO_FACTORY_VIEW_CODE_PREFIX_PFR = "PFV";
 
 	/**
 	 * 专业->工厂 -> 工厂业务节点

@@ -285,6 +285,10 @@ public class ProjectConstants {
 	 */
 	public static final String FACTORY_PROCESS = "factory-process";
 	/**
+	 * 工厂视图
+	 */
+	public static final String FACTORY_VIEW= "factory-view";
+	/**
 	 * 工厂流程节点
 	 */
 	public static final String FACTORY_PROCESS_NODE = "factory-process-node";

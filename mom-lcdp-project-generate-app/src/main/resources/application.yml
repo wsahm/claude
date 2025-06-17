@@ -38,6 +38,7 @@ mom:
   base-path: E:\mom-work
 #  base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
+  wait-time: 3 #获取项目发布状态前置等待时间
   example:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000
@@ -111,7 +112,13 @@ mom:
     url: http://momrc.it.sunsheen.cn
   navigation:
     menu-list: mom-navagation-menu
-
+  tj:
+    url: http://172.18.194.144:8888
+    username: zdc
+#    加密后的密码
+    password: 100200
+#    创建的场景在那个专题下
+    special: mom
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:
   swagger-ui:

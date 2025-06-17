@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -141,6 +142,11 @@ public class ProjectServiceImpl implements ProjectService {
 	private final RegistryApi registryApi;
 
 	private final MomrcApi momrcApi;
+	/**
+	 * 获取项目发布状态前置等待时间
+	 */
+	@Value("${mom.wait-time:2}")
+	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
 			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
@@ -511,7 +517,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public SseEmitter getProjectPublishStatusStream(String projectName) throws InterruptedException {
-		Thread.sleep(5000L);
+		Thread.sleep(waitTime * 1000L);
 		SseEmitter sseEmitter = new SseEmitter(-1L);
 		ExecutorService executorService = Executors.newSingleThreadExecutor();
 		RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();

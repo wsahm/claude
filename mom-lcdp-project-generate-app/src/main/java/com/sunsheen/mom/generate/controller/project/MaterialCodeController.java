@@ -97,6 +97,12 @@ public class MaterialCodeController {
 	public Restful<String> factoryProcess() {
 		return materialCodeService.getCode(FactoryProcessCodeStrategy.class.getAnnotation(Service.class).value());
 	}
+	@Operation(summary = "获取工厂视图的物质编码")
+	@GetMapping("factory-view")
+	public Restful<String> factoryView() {
+		return materialCodeService.getCode(FactoryViewCodeStrategy.class.getAnnotation(Service.class).value());
+	}
+
 
 	@Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")
 	@GetMapping("object")
