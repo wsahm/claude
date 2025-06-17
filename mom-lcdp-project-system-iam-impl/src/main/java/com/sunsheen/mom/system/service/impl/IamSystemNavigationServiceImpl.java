@@ -39,7 +39,7 @@ public class IamSystemNavigationServiceImpl implements SystemNavigationService {
             String[] typeCodeArray = typeCodes.split(",");
             menu.addAll(Arrays.asList(typeCodeArray));
         }
-        List<PermissionGroupDto.PermissionGroup> result = new ArrayList<>();
+        List<Object> result = new ArrayList<>();
         for (String typeCode : menu) {
             ResponseEntity<DasResponse> entity = iamFeignClient.getNavigationData(typeCode, account);
             if (!entity.getStatusCode().is2xxSuccessful() || Objects.isNull(entity.getBody())) {
@@ -48,10 +48,7 @@ public class IamSystemNavigationServiceImpl implements SystemNavigationService {
             if (!entity.getBody().getStatus()) {
                 return Restful.error("获取菜单信息失败，" + entity.getBody().getMsg());
             }
-            List<PermissionGroupDto.PermissionGroup> item = BeanUtil.copyToList((List<?>)entity.getBody().getData(), PermissionGroupDto.PermissionGroup.class) ;
-            if (CollUtil.isNotEmpty(item)) {
-                result.addAll(item);
-            }
+            result.addAll((List<?>)entity.getBody().getData());
         }
         return Restful.ok("", result);
     }

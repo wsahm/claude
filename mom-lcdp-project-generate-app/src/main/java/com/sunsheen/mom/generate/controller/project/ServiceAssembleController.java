@@ -23,45 +23,45 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 //@CheckHealth
 public class ServiceAssembleController {
 
-	private final ServiceAssembleService assembleService;
+    private final ServiceAssembleService assembleService;
 
-	public ServiceAssembleController(ServiceAssembleService assembleService) {
-		this.assembleService = assembleService;
-	}
+    public ServiceAssembleController(ServiceAssembleService assembleService) {
+        this.assembleService = assembleService;
+    }
 
-	@Operation(summary = "获取服务装配内容")
-	@GetMapping("get")
-	public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-		return assembleService.get(projectName, code);
-	}
+    @Operation(summary = "获取服务装配内容")
+    @GetMapping("get")
+    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return assembleService.get(projectName, code);
+    }
 
-	@Log(msg = "新建服务装配")
-	@Operation(summary = "新建服务装配")
-	@PostMapping("create")
-	public Restful create(@RequestBody AddDto addDto) {
-		return assembleService.create(addDto);
-	}
+    @Log(msg = "新建服务装配")
+    @Operation(summary = "新建服务装配")
+    @PostMapping("create")
+    public Restful create(@RequestBody AddDto addDto) {
+        return assembleService.create(addDto);
+    }
 
-	@Log(msg = "保存服务装配")
-	@Operation(summary = "保存服务装配")
-	@PostMapping("save")
-	public Restful save(@RequestBody ServiceAssembleDto serviceAssembleDto) {
-		return assembleService.save(serviceAssembleDto);
-	}
+    @Log(msg = "保存服务装配")
+    @Operation(summary = "保存服务装配")
+    @PostMapping("save")
+    public Restful save(@RequestBody ServiceAssembleDto serviceAssembleDto) {
+        return assembleService.save(serviceAssembleDto);
+    }
 
-	@Log(msg = "删除服务装配")
-	@Operation(summary = "删除服务装配")
-	@DeleteMapping("delete")
-	public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-		return assembleService.delete(projectName, code);
-	}
+    @Log(msg = "删除服务装配")
+    @Operation(summary = "删除服务装配")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return assembleService.delete(projectName, code);
+    }
 
-	@Log(msg = "保存系统服务装配")
-	@Operation(summary = "服务装配重命名")
-	@PostMapping("/rename")
-	public Restful rename(@RequestBody ServiceAssembleDto serviceAssembleDto) {
-		return assembleService.rename(serviceAssembleDto.getProjectName(), serviceAssembleDto.getCode(),
-				serviceAssembleDto.getName());
-	}
+    @Log(msg = "保存系统服务装配")
+    @Operation(summary = "服务装配重命名")
+    @PostMapping("/rename")
+    public Restful rename(@RequestBody ServiceAssembleDto serviceAssembleDto) {
+        return assembleService.rename(serviceAssembleDto.getProjectName(), serviceAssembleDto.getCode(),
+                serviceAssembleDto.getName());
+    }
 
 }
