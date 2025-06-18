@@ -15,7 +15,8 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
 	int countByResourceType_Code(String name);
 
-	List<Resource> findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(String typeCode, String domain, String id);
+	List<Resource> findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(String typeCode, String domain,
+			String id);
 
 	List<Resource> findAllByResourceType_codeAndCodeStartingWith(String typeCode, String domain);
 
@@ -25,7 +26,8 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
 	Page<Resource> findAllByResourceType_codeOrderByUpdateTimeDesc(String name, PageRequest page);
 
-	Page<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc(String name, String code, PageRequest page);
+	Page<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc(String name, String code,
+			PageRequest page);
 
 	List<Resource> findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc(String name, String code);
 
@@ -35,7 +37,9 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
 	List<Resource> findByComponentParentId(String pid);
 
+	List<Resource> findByBucket(String bucket);
+
 	List<Resource> findByNameLike(String name);
 
-	List<Resource> findByBucket(String bucket);
+	List<Resource> findAllByNameLikeOrderByUpdateTimeDesc(String name);
 }
