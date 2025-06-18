@@ -61,7 +61,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.ENTERPRISE)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
-				treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
+				treeViewDto.setChildren(buildEnterpriseChildrenNode(reference.getCode(), ref));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {
@@ -77,6 +77,26 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		}
 
 		return result;
+	}
+
+	/**
+	 * 获取企业运营管控的子节点
+	 * @param code
+	 * @param ref
+	 * @return
+	 */
+	private List<TreeViewDto> buildEnterpriseChildrenNode(String code, Map<String, Reference> ref) {
+		List<TreeViewDto> children = new ArrayList<>();
+		ref.forEach((key, value) -> {
+			if (!key.startsWith(Constants.PRO_F_VIEW_CODE_PREFIX_PFV)) {
+				return;
+			}
+			TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
+			treeViewDto.addAttachment(CREATE_TIME, value.getCreateTime());
+			treeViewDto.addAttachment("belong", value.getBelong());
+			children.add(treeViewDto);
+		});
+		return children;
 	}
 
 	private List<TreeViewDto> buildFactoryNode(String code, Map<String, OmlMetadata.Reference> ref,
