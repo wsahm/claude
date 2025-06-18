@@ -33,7 +33,7 @@
 		<version.spring-cloud>4.1.0</version.spring-cloud>
 		<version.hutool-all>5.8.32</version.hutool-all>
 		<version.fastjson>2.0.26</version.fastjson>
-		<version.druid>1.2.9</version.druid>
+		<version.druid>1.2.24</version.druid>
 		<version.springdoc-openapi-starter-webmvc-ui>2.2.0</version.springdoc-openapi-starter-webmvc-ui>
 		<version.svnkit>1.10.11</version.svnkit>
 		<!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
