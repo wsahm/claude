@@ -1,16 +1,31 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.springframework.context.ApplicationContext;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.HotCount;
-import com.sunsheen.mom.base.source.repository.HotCountRepository;
-import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
+import com.sunsheen.mom.base.source.repository.HotCountRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
@@ -18,14 +33,12 @@ import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import cn.hutool.core.collection.CollUtil;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +63,8 @@ public class ResourceServiceImpl implements ResourceService {
 		}
 		Resource resource = resourceRepository.findById(id).get();
 		List<String> objectType = Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList();
-		List<Reference> references = referenceRepository.findByResource_resourceType_codeInAndParent(objectType, resource);
+		List<Reference> references = referenceRepository.findByResource_resourceType_codeInAndParent(objectType,
+				resource);
 		List<Reference> parent = referenceRepository.findByResource(resource);
 		List<String> role = new ArrayList<>();
 		List<String> data = new ArrayList<>();
@@ -67,7 +81,7 @@ public class ResourceServiceImpl implements ResourceService {
 				role.add(code);
 			}
 		}
-		//处理用户
+		// 处理用户
 		IamAccountDto iamAccountDto = findUser(resource.getId());
 		ObjectDataMetadata objectDataMetadata = new ObjectDataMetadata();
 		objectDataMetadata.setService(service);
@@ -96,6 +110,41 @@ public class ResourceServiceImpl implements ResourceService {
 	}
 
 	@Override
+	public Restful<?> find(ComponentLimitDto limitDto) {
+		String type = limitDto.getType();
+		Integer page = limitDto.getPage();
+		Integer limit = limitDto.getLimit();
+		String name = limitDto.getName();
+
+		Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
+			List<Predicate> list = new ArrayList<>();
+			if (StrUtil.isNotEmpty(type)) {
+				list.add(criteriaBuilder.equal(root.get("bucket"), type));
+			}
+
+			if (StrUtil.isNotEmpty(name)) {
+				list.add(criteriaBuilder.like(root.get("name"), "%" + name + '%'));
+			}
+			// 转数组
+			return criteriaBuilder.and(list.toArray(new Predicate[list.size()]));
+		};
+		String sortField = StrUtil.isNotEmpty(limitDto.getOrder()) ? limitDto.getOrder() : "updateTime";
+		Sort sort = Sort.by(sortField).ascending();
+		if (StrUtil.isNotEmpty(limitDto.getSort()) && "desc".equals(limitDto.getSort())) {
+			sort = Sort.by(sortField).descending();
+		}
+		if (page != null && limit != null) {
+			Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, sort);
+			Page<Resource> res = resourceRepository.findAll(specification, pageable);
+			return Restful.builder().data(res.getContent()).count(Integer.parseInt(res.getTotalElements() + ""))
+					.build();
+		}
+		List<Resource> resources = resourceRepository.findAll(specification, sort);
+		return Restful.builder().data(resources).count(resources.size()).build();
+	}
+	
+	
+	@Override
 	public Restful findChildren(String id, List<String> skip) {
 		if (!resourceRepository.existsById(id)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("此资源不存在").build();
@@ -114,7 +163,8 @@ public class ResourceServiceImpl implements ResourceService {
 		Resource resource = resourceRepository.findById(id).get();
 		String bucket = resource.getBucket();
 		if (StrUtil.isEmpty(bucket) || !applicationContext.containsBean("download" + bucket)) {
-			return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("打包成功").msg("[" + resource.getName() + "]此数据不支持下载").build();
+			return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("打包成功")
+					.msg("[" + resource.getName() + "]此数据不支持下载").build();
 		}
 		DownloadStrategy downloadStrategy = applicationContext.getBean("download" + bucket, DownloadStrategy.class);
 		DownloadVo downloadVo = downloadStrategy.download(id);
@@ -143,7 +193,7 @@ public class ResourceServiceImpl implements ResourceService {
 		List<Reference> references = findChildrenByDeletable(List.of(resource));
 		List<Reference> delRef = referenceRepository.findByResource(resource);
 		references.addAll(delRef);
-		//删除关联关系
+		// 删除关联关系
 		referenceRepository.deleteAll(references);
 		List<Resource> delResources = new ArrayList<>();
 		for (Reference reference : references) {
@@ -155,7 +205,7 @@ public class ResourceServiceImpl implements ResourceService {
 		}
 		delResources.add(resource);
 		resourceRepository.deleteAll(delResources);
-		//删除资源
+		// 删除资源
 		for (Resource del : delResources) {
 			storageStrategy.removeFile(del.getBucket(), del.getCode(), del.getVersion(), del.getFileName());
 		}
@@ -165,7 +215,9 @@ public class ResourceServiceImpl implements ResourceService {
 	@Override
 	public Restful<?> enable(String id, String enable) {
 		Optional<Resource> optional = resourceRepository.findById(id);
-		if (optional.isEmpty()) {return Restful.builder().msg("没有该资源！").build();}
+		if (optional.isEmpty()) {
+			return Restful.builder().msg("没有该资源！").build();
+		}
 		Resource resource = optional.get();
 		if ("Y".equals(enable) || "N".equals(enable)) {
 			resource.setEnabled(enable);
@@ -182,7 +234,9 @@ public class ResourceServiceImpl implements ResourceService {
 	 */
 	private List<Reference> findChildrenByDeletable(List<Resource> resources) {
 		List<Reference> result = new ArrayList<>();
-		if (CollUtil.isEmpty(resources)) {return result;}
+		if (CollUtil.isEmpty(resources)) {
+			return result;
+		}
 		List<Reference> references = referenceRepository.findByParentIn(resources);
 		result.addAll(references);
 		result.addAll(findChildrenByDeletable(references.stream().map(Reference::getResource).toList()));
@@ -226,4 +280,7 @@ public class ResourceServiceImpl implements ResourceService {
 			}
 		}).filter(Objects::nonNull).collect(Collectors.toList());
 	}
+
+	
+
 }
