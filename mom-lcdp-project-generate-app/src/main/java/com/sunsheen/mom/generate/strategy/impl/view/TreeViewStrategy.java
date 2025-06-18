@@ -158,6 +158,16 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				factoryNode.getChildren().add(treeViewDto);
 				continue;
 			}
+			// 工厂视图
+			if (key.startsWith(Constants.PRO_FACTORY_VIEW_CODE_PREFIX_PFR)) {
+				viewNode.getChildren().add(treeViewDto);
+				continue;
+			}
+			// 工厂模型
+			if (key.startsWith(Constants.PRO_FACTORY_MODEL_CODE_PREFIX_PFR)) {
+				modelNode.getChildren().add(treeViewDto);
+				continue;
+			}
 			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 				businessSceneNode.getChildren().add(treeViewDto);
 				continue;

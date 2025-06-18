@@ -14,6 +14,10 @@ public class FactoryViewMetadata extends BaseMetadata<BaseMetadata.Meta, Factory
          * 对应的场景id
          */
         private String viewId;
+        /**
+         * 对应的页面id
+         */
+        private String pageId;
     }
     
     @Data

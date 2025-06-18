@@ -1,17 +1,23 @@
 package com.sunsheen.mom.generate.service;
 
-import com.sunsheen.mom.generate.pojo.dto.project.FactoryModelDto;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryModelDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryProcessDto;
 
 /**
- * @author wanfulin
+ * 工厂模型服务
+ * @author ws
  * @date 2024.11.28
  */
 public interface FactoryModelService {
+	Restful get(String projectName, String code);
 
+	Restful create(AddDto addDto);
 
-	void add(FactoryModelDto factoryModelDto);
+	Restful save(FactoryModelDto saveDto);
 
-	String find(String key);
+	Restful delete(String projectName, String code);
 
-	void delete(String key);
+	Restful rename(String projectName, String code, String name);
 }

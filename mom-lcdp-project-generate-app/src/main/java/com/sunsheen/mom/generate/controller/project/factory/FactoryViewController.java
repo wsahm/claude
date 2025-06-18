@@ -1,9 +1,18 @@
 package com.sunsheen.mom.generate.controller.project.factory;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.annotation.Log;
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryProcessDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryViewDto;
+import com.sunsheen.mom.generate.pojo.vo.FactoryViewVo;
+import com.sunsheen.mom.generate.service.FactoryViewService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.annotation.Resource;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * @author ws
@@ -13,5 +22,39 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("factory-view")
 public class FactoryViewController {
+    @Resource
+    private FactoryViewService factoryViewService;
+    @Operation(summary = "获取工厂视图内容")
+    @GetMapping("get")
+    public Restful<FactoryViewVo> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return factoryViewService.get(projectName, code);
+    }
 
+    @Log(msg = "新建工厂视图")
+    @Operation(summary = "新建工厂视图")
+    @PostMapping("create")
+    public Restful create(@RequestBody AddDto addDto) {
+        return factoryViewService.create(addDto);
+    }
+
+    @Log(msg = "保存工厂视图")
+    @Operation(summary = "保存工厂视图")
+    @PostMapping("save")
+    public Restful save(@RequestBody FactoryViewDto saveDto) {
+        return factoryViewService.save(saveDto);
+    }
+
+    @Log(msg = "删除工厂视图")
+    @Operation(summary = "删除工厂视图")
+    @DeleteMapping("delete")
+    public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return factoryViewService.delete(projectName, code);
+    }
+
+    @Log(msg = "工厂视图重命名")
+    @Operation(summary = "工厂视图重命名")
+    @PostMapping("/rename")
+    public Restful rename(@RequestBody RenameDto renameDto) {
+        return factoryViewService.rename(renameDto.getProjectName(), renameDto.getCode(), renameDto.getName());
+    }
 }
