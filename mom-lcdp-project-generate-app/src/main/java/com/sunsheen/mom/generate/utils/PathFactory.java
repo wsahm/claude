@@ -189,6 +189,18 @@ public class PathFactory {
         return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
                 + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_PROC_INFO;
     }
+    /**
+     * 获取工厂模型中工厂视图文件的存放路径
+     * @param frontWork
+     * @param frontName
+     * @param parentCode
+     * @param code
+     * @return
+     */
+    public static String getProjectFactoryViewInfoPath(String frontWork, String frontName, String parentCode, String code) {
+        return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
+                + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_VIEW_INFO;
+    }
 
     /**
      * 场景单元的info文件的路径

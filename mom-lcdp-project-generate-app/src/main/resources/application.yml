@@ -35,8 +35,8 @@ application:
   jwt:
     secret: 6MN8oN850HGIO0f36MFSNb8RC37O0f3
 mom:
-  base-path: E:\mom-work
-#  base-path: E:\sx\code\mom-workspace
+#  base-path: E:\mom-work
+  base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
   wait-time: 3 #获取项目发布状态前置等待时间
   example:
@@ -113,7 +113,7 @@ mom:
   navigation:
     menu-list: mom-navagation-menu
   tj:
-    url: http://172.18.194.144:8888
+    url: http://127.0.0.1:8088
     username: zdc
 #    加密后的密码
     password: 100200

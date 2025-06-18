@@ -33,6 +33,12 @@
         </dependency>
 
         <dependency>
+            <groupId>com.sunsheen.mom</groupId>
+            <artifactId>mom-lcdp-project-tj-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
             <groupId>com.sunsheen.jfids.das.spring</groupId>
             <artifactId>hearken-das-spring-registry-client-starter</artifactId>
             <exclusions>
