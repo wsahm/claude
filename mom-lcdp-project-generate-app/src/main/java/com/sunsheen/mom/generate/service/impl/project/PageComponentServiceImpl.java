@@ -141,7 +141,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 	public Restful find() {
 		ResponseEntity<Restful<List<PageComponentVo>>> response = baseSourceApi.findPageComponent();
 		Restful<List<PageComponentVo>> componentDto = response.getBody();
-		return Restful.builder().msg(componentDto.getMsg()).data(componentDto.getData()).build();
+		return componentDto;
 	}
 
 	@Override

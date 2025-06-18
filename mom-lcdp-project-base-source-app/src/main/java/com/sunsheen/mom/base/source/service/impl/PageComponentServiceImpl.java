@@ -26,6 +26,7 @@ import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.PageComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
@@ -51,7 +52,8 @@ public class PageComponentServiceImpl implements PageComponentService {
 	@Override
 	public Restful findAll() {
 		List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name()).stream().filter(r -> !"page_base_component".equals(r.getTypeComponent())).toList();
-		return Restful.builder().data(getComponentVos(resources)).build();
+		List<PageComponentVo> data = TransformUtil.transform(resources);
+		return Restful.builder().data(data).count(data.size()).build();
 	}
 
 	@Override
@@ -72,36 +74,12 @@ public class PageComponentServiceImpl implements PageComponentService {
 			leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name());
 		}
 		int count = leaf.size();
-		List<PageComponentVo> pageComponentVos = getComponentVos(leaf);
+		List<PageComponentVo> pageComponentVos = TransformUtil.transform(leaf);
 		pageComponentVos = pageComponentVos.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
 		return Restful.<List<PageComponentVo>>builder().count(leaf.size()).data(pageComponentVos).build();
 	}
 
-	private List<PageComponentVo> getComponentVos(List<Resource> resources) {
-		List<PageComponentVo> pageComponentVos = new ArrayList<>(resources.size());
-		for (Resource resource : resources) {
-			PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
-			pageComponentVo.setResourceType(resource.getResourceType().getCode());
-			if (!"page_base_component".equals(resource.getTypeComponent())) {
-				String icon = resource.getIcon();
-				String fileName = resource.getFileName();
-				File file = storageStrategy.getFile(BucketEnums.ICON.toString(), icon);
-				if (file.exists()) {
-					byte[] fileBytes = FileUtil.readBytes(file);
-					pageComponentVo.setIcon(Base64.encode(fileBytes));
-					File pageComponentFile = storageStrategy.getFile(BucketEnums.PAGE_COMPONENT_BUCKET.toString(), resource.getCode(), resource.getVersion(), fileName);
-					if (pageComponentFile.exists()) {
-						PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
-						PageComponentsMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
-//						pageComponentVo.setProjectName(pageComponentsTreeMetadata.getProjectName());
-						pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
-					}
-				}
-			}
-			pageComponentVos.add(pageComponentVo);
-		}
-		return pageComponentVos;
-	}
+	
 
 	@Override
 	public Restful<?> findDetails(String id) {

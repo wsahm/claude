@@ -674,6 +674,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		types.add(ResourceTypeEnums.domain.name());
 		types.add(ResourceTypeEnums.subDomain.name());
 		List<ResourceType> resourceType = resourceTypeService.findByCodeIn(types);
+		// 域和子域列表
 		List<Resource> parentResource = resourceRepository.findAllByResourceTypeIn(resourceType);
 		List<Reference> saveRef = new ArrayList<>();
 		parentResource.addAll(resources);
@@ -722,7 +723,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		int index = StrUtil.invertedIndexOf(fileName, ".", 2);
 		
 		// 11是固定后缀的长度
-		if (fileName.length() < 11) {
+		if (index == -1) {
 			return null;
 		}
 		String suffix = fileName.substring(index);

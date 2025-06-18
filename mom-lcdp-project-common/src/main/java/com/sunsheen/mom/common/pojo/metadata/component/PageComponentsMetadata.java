@@ -6,9 +6,6 @@ package com.sunsheen.mom.common.pojo.metadata.component;
 import java.util.List;
 import java.util.Map;
 
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata.Type;
-
 import lombok.Data;
 
 /**

@@ -1,0 +1,67 @@
+/**
+ * 
+ */
+package com.sunsheen.mom.base.source.utils;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsMetadata;
+import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.codec.Base64;
+
+/**
+ * @Date 2025年6月18日
+ * @Author zhengfan
+ */
+public class TransformUtil {
+	private static StorageStrategy storageStrategy;
+	
+	private static StorageStrategy getStorageStrategy() {
+		if (storageStrategy != null) {
+			return storageStrategy;
+		}
+		return SpringContextUtil.getBean(StorageStrategy.class);
+	}
+	
+	public static List<PageComponentVo> transform(List<Resource> resources) {
+		List<PageComponentVo> pageComponentVos = new ArrayList<>(resources.size());
+		for (Resource resource : resources) {
+			PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
+			pageComponentVo.setResourceType(resource.getResourceType().getCode());
+			if (!"page_base_component".equals(resource.getTypeComponent())) {
+				String icon = resource.getIcon();
+				String fileName = resource.getFileName();
+				File file = getStorageStrategy().getFile(BucketEnums.ICON.toString(), icon);
+				if (file.exists()) {
+					byte[] fileBytes = FileUtil.readBytes(file);
+					pageComponentVo.setIcon(Base64.encode(fileBytes));
+					File pageComponentFile = getStorageStrategy().getFile(BucketEnums.PAGE_COMPONENT_BUCKET.toString(), resource.getCode(), resource.getVersion(), fileName);
+					if (pageComponentFile.exists()) {
+						// 采用hutool代码将会无法读取
+						PageCombineComponentMetadata pageCombineComponentMetadata = JSONObject.parseObject(FileUtil.readString(pageComponentFile), PageCombineComponentMetadata.class);
+						
+//						PageCombineComponentMetadata pageCombineComponentMetadata = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
+						PageComponentsMetadata pageComponentsTreeMetadata = pageCombineComponentMetadata.getSource().getPageComponentsMetadata();
+//						pageComponentVo.setProjectName(pageComponentsTreeMetadata.getProjectName());
+						pageComponentVo.setContent(JSON.toJSONString(pageComponentsTreeMetadata));
+					}
+				}
+			}
+			pageComponentVos.add(pageComponentVo);
+		}
+		return pageComponentVos;
+	}
+
+}
