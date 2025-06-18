@@ -58,6 +58,10 @@ public class Constants {
 	 * 专业->工厂->工厂业务流程文件后缀
 	 */
 	public static final String SUFFIX_PRO_FAC_PROC_INFO = ".pfp.info";
+	/**
+	 * 专业->工厂->工厂模型文件后缀
+	 */
+	public static final String SUFFIX_PRO_FAC_MODEL_INFO = ".pfm.info";
 
 
 	/**
@@ -186,6 +190,10 @@ public class Constants {
 	 * 专业->工厂-》工厂视图前缀
 	 */
 	public static final String PRO_FACTORY_VIEW_CODE_PREFIX_PFR = "PFV";
+	/**
+	 * 专业->工厂-》工厂模型前缀
+	 */
+	public static final String PRO_FACTORY_MODEL_CODE_PREFIX_PFR = "PFM";
 
 	/**
 	 * 专业->工厂 -> 工厂业务节点

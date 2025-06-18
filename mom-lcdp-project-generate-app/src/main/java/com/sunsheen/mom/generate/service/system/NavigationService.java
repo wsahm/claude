@@ -9,4 +9,18 @@ public interface NavigationService {
      * @return
      */
     Restful<?> list();
+
+    /**
+     * 保存临时菜单
+     * @param data
+     * @return
+     */
+    Restful<?> saveTemporary(Object data);
+
+    /**
+     * 获取临时菜单
+     * @return
+     */
+    Restful<?> getTemporary();
+
 }

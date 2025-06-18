@@ -190,6 +190,18 @@ public class PathFactory {
                 + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_PROC_INFO;
     }
     /**
+     * 获取工厂模型文件的存放路径
+     * @param frontWork
+     * @param frontName
+     * @param parentCode
+     * @param code
+     * @return
+     */
+    public static String getProjectFactoryModelInfoPath(String frontWork, String frontName, String parentCode, String code) {
+        return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
+                + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_MODEL_INFO;
+    }
+    /**
      * 获取工厂模型中工厂视图文件的存放路径
      * @param frontWork
      * @param frontName
@@ -224,5 +236,13 @@ public class PathFactory {
     public static String getProjectSceneInfoPath(String rootPath, String projectName, String sceneCode) {
         String frontWork = getProjectFrontWork(rootPath, projectName);
         return frontWork + File.separator + ProjectConstants.FACTORY_SCENE_PARENT_FOLDER + sceneCode + File.separator + sceneCode + Constants.SUFFIX_SCEN_INFO;
+    }
+
+    /**
+     * 获取临时导航栏文件路径
+     * @return
+     */
+    public static String getTemporaryNavigationFilePath(String rootPath) {
+        return rootPath + File.separator + "navigation" + File.separator + "temporary.json";
     }
 }

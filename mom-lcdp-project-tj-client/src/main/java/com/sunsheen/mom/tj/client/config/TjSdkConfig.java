@@ -31,7 +31,7 @@ public class TjSdkConfig {
             tjSystemService.login();
         }catch (Throwable e) {
             e.printStackTrace();
-            log.error("登录失败，{}", e.getMessage());
+            log.error("宁夏应急系统登录失败，{}", e.getMessage());
         }
 
     }

@@ -12,10 +12,7 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.*;
-import com.sunsheen.mom.common.pojo.metadata.factory.FactoryMetadata;
-import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
-import com.sunsheen.mom.common.pojo.metadata.factory.FactoryViewMetadata;
-import com.sunsheen.mom.common.pojo.metadata.factory.SpecializedMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.*;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -296,6 +293,12 @@ public class ProjectUtil {
 		} else if (code.startsWith(Constants.PRO_FACTORY_VIEW_CODE_PREFIX_PFR)) {
 			// 工厂视图
 			FactoryViewMetadata metadata = JSON.parseObject(content, FactoryViewMetadata.class);
+			// 重命名
+			metadata.getMeta().setName(name);
+			content = JSONUtil.toJsonStr(metadata);
+		} else if (code.startsWith(Constants.PRO_FACTORY_MODEL_CODE_PREFIX_PFR)) {
+			// 工厂视图
+			FactoryModelMetadata metadata = JSON.parseObject(content, FactoryModelMetadata.class);
 			// 重命名
 			metadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(metadata);
