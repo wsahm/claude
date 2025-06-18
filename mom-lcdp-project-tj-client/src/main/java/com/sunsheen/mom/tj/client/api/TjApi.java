@@ -68,4 +68,15 @@ public interface TjApi {
      */
     @GetMapping("ias/page/query")
     ResponseEntity<Result<List<PageDto>>> queryPage(@RequestParam("page_id") String pageId);
+
+    /**
+     * 获取登录用户信息
+     */
+    @GetMapping("/ias/system/user/getUserInfo")
+    ResponseEntity<Result<?>> getUserInfo();
+    /**
+     * 校验session
+     */
+    @GetMapping("/ias/system/nonce/checkAuth")
+    ResponseEntity<Result<?>> checkAuth();
 }

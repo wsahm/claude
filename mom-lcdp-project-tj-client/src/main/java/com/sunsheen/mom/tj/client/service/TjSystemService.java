@@ -18,4 +18,10 @@ public interface TjSystemService {
      * @return
      */
     Restful<?> logout();
+
+    /**
+     * 校验权限
+     * @return
+     */
+    Restful<Boolean> checkAuth();
 }
