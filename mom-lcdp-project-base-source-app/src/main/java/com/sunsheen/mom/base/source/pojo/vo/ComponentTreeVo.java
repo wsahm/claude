@@ -1,0 +1,24 @@
+package com.sunsheen.mom.base.source.pojo.vo;
+
+import lombok.Data;
+
+import java.util.List;
+
+@Data
+public class ComponentTreeVo {
+
+	private String id;
+
+	private String name;
+
+	private Integer num;
+
+	private Integer componentCount;
+
+	private Boolean isLeaf;
+
+	private String parentId;
+
+	private List<ComponentTreeVo> children;
+
+}

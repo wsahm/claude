@@ -1,0 +1,82 @@
+package com.sunsheen.mom.base.source.controller;
+
+import com.sunsheen.jfids.das.spring.registry.client.annotation.Security;
+import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.service.ResourceService;
+import com.sunsheen.mom.common.pojo.Restful;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.util.List;
+
+@Tag(name = "资源管理")
+@RestController
+@RequestMapping("resource")
+@RequiredArgsConstructor
+public class ResourceController {
+
+	private final ResourceService resourceService;
+
+	@Operation(summary = "根据id查询资源详情")
+	@GetMapping("find/{id}")
+	public Restful findAll(@PathVariable("id") String id) {
+		return resourceService.find(id);
+	}
+
+	@Operation(summary = "根据ID查询所有子节点")
+	@GetMapping("find-children/{id}")
+	public Restful findChildren(@PathVariable("id") String id, @RequestParam(value = "skip", required = false) List<String> skip) {
+		return resourceService.findChildren(id, skip);
+	}
+
+	@Security
+	@Operation(summary = "删除资源")
+	@DeleteMapping("delete/{id}")
+	public Restful delete(@PathVariable("id") String id) {
+		return resourceService.delete(id);
+	}
+
+	@Security
+	@Operation(summary = "批量删除资源")
+	@DeleteMapping("delete-list")
+	public Restful<?> deleteList(@RequestBody List<String> list) {
+		list.forEach(resourceService::delete);
+		return Restful.builder().msg("删除成功").build();
+	}
+
+	@Operation(summary = "下载")
+	@GetMapping("download/{id}")
+	public ResponseEntity download(@PathVariable("id") String id) {
+		Restful<DownloadVo> fileRestful = resourceService.zipHpk(id);
+		if (fileRestful.getCode() == Restful.CODE_ERROR) {
+			return ResponseEntity.status(500).body(fileRestful.getMsg());
+		}
+		DownloadVo downloadVo = fileRestful.getData();
+		// 创建文件资源
+		Resource resource = new FileSystemResource(downloadVo.getFile());
+		// 设置响应头
+		HttpHeaders headers = new HttpHeaders();
+		headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + downloadVo.getFileName());
+		headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+		try {
+			return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		return ResponseEntity.status(500).body("内部错误,下载失败");
+	}
+
+	@Operation(summary = "启用/禁用该资源")
+	@PostMapping("/enable")
+	public Restful<?> enable(@RequestParam("id") String id, @RequestParam("enable") String enable) {
+		return resourceService.enable(id, enable);
+	}
+}

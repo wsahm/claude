@@ -36,6 +36,9 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
         
         private Map<String, Object> pageConfig;
         
+        /**
+         * 存储页面中组件类型与其对应的标识列表
+         */
         private List<Type> types;
 
     }
