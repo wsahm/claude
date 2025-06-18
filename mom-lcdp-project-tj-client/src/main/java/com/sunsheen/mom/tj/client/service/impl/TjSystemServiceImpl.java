@@ -77,4 +77,15 @@ public class TjSystemServiceImpl implements TjSystemService {
         }
         return Restful.okWithData(true);
     }
+
+    @Override
+    public Restful<String> getSessionId() {
+        // 先校验
+        Restful<Boolean> restful = checkAuth();
+        if (!restful.isSuccess()) {
+            login();
+        }
+        // 获取sessionId
+        return Restful.okWithData(SessionManager.getSession());
+    }
 }

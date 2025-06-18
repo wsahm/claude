@@ -24,4 +24,9 @@ public interface TjSystemService {
      * @return
      */
     Restful<Boolean> checkAuth();
+
+    /**
+     * 获取访问sessionId
+     */
+    Restful<String> getSessionId();
 }
