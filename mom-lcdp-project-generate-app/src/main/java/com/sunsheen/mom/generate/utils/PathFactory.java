@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
 
 import java.io.File;
+import java.nio.file.Paths;
 
 /**
  * 路径构建工厂
@@ -191,6 +192,18 @@ public class PathFactory {
     }
 
     /**
+     * 场景单元文件夹路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitPath(String rootPath, String projectName, String code) {
+    	String frontWork = getProjectFrontWork(rootPath, projectName);
+    	return frontWork + File.separator + ProjectConstants.BIZ_PARENT_UNIT + code;
+    }
+    
+    /**
      * 场景单元的info文件的路径
      * @param rootPath
      * @param projectName
@@ -198,8 +211,7 @@ public class PathFactory {
      * @return
      */
     public static String getProjectSceneUnitInfoPath(String rootPath, String projectName, String code) {
-        String frontWork = getProjectFrontWork(rootPath, projectName);
-        return frontWork + File.separator + ProjectConstants.BIZ_PARENT_UNIT + code + File.separator + code + Constants.SUFFIX_UNIT_INFO;
+    	return Paths.get(getProjectSceneUnitPath(rootPath, projectName, code), code + Constants.SUFFIX_UNIT_INFO).toString();
     }
 
     /**
