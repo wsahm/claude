@@ -156,4 +156,10 @@ public interface ProjectService {
 	 */
 	Restful<?> publish(PublishDto publishDto);
 
+    /**
+     * 获取Jenkins构建日志
+     * @param projectName
+     * @return
+     */
+    SseEmitter getJobConsoleText(String projectName);
 }

@@ -3,8 +3,6 @@
  */
 package com.sunsheen.mom.generate.pojo.dto.project.node;
 
-import com.sunsheen.mom.common.pojo.metadata.factory.FactoryModelMetadata;
-import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -34,6 +32,9 @@ public class FactoryModelDto {
 	@Schema(title = "创建人")
 	private String creator;
 
-	@Schema(title = "内容json")
-	private String content;
+
+	public FactoryModelDto(String projectName, String code) {
+		this.projectName = projectName;
+		this.code = code;
+	}
 }

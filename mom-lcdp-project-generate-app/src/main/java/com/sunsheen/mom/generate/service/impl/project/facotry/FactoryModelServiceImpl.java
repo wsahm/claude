@@ -5,15 +5,11 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
-import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryModelMetadata;
-import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryModelDto;
-import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryProcessDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -23,8 +19,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.generate.service.FactoryModelService;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Optional;
@@ -54,7 +52,7 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 		FactoryModelMetadata metadata = FileUtil.readJsonToBean(file, FactoryModelMetadata.class);
 		FactoryModelMetadata.Source source = metadata.getSource();
 		source.setOriginal(Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-		return Restful.builder().msg("工厂模型[" + code + "]读取成功").data(source).build();
+		return Restful.builder().msg("工厂模型[" + code + "]读取成功").data(metadata).build();
 	}
 
 	@Override
@@ -87,7 +85,7 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 	}
 
 	@Override
-	public Restful save(FactoryModelDto saveDto) {
+	public Restful save(FactoryModelDto saveDto, MultipartFile contentFile) throws IOException {
 		String projectName = saveDto.getProjectName();
 		String code = saveDto.getCode();
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
@@ -99,11 +97,15 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 			return Restful.builder().msg("[" + code + "]此工厂模型文件不存在").code(Restful.CODE_ERROR).data(code).build();
 		}
 		FactoryModelMetadata metadata = FileUtil.readJsonToBean(file, FactoryModelMetadata.class);
-		metadata.getSource().setContent(saveDto.getContent());
 		long now = System.currentTimeMillis();
 		metadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);
+		// 读取文件内容
+		String content = new String(contentFile.getBytes());
+		// 保存工厂模型内容
+		String contentPath = PathFactory.getProjectFactoryModelContentPath(frontWork, frontName, parentCode, code);
+		FileUtil.writeString(content, contentPath, CharsetUtil.CHARSET_UTF_8);
 
 		return Restful.builder().msg("工厂模型[" + code + "]保存成功").build();
 	}
@@ -133,5 +135,20 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
 
 		return Restful.builder().msg("工厂模型重命名成功[" + code + "]").build();
+	}
+
+	@Override
+	public String getContent(String projectName, String code) {
+		return FileUtil.readString(getContentFile(projectName, code));
+	}
+
+	@Override
+	public File getContentFile(String projectName, String code) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		String parentCode = OmlUtil.findBelong(frontWork, frontName, code);
+		String contentPath = PathFactory.getProjectFactoryModelContentPath(frontWork, frontName, parentCode, code);
+		return new File(contentPath);
 	}
 }

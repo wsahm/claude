@@ -19,9 +19,5 @@ public class FactoryModelMetadata extends BaseMetadata<BaseMetadata.Meta, Factor
     @Data
 	public static class Source extends BaseMetadata.Source {
 		private String original;
-		/**
-		 * 模型内容
-		 */
-		private String content;
 	}
 }

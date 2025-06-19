@@ -203,6 +203,18 @@ public class PathFactory {
                 + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_MODEL_INFO;
     }
     /**
+     * 获取工厂模型文件内容的存放路径
+     * @param frontWork
+     * @param frontName
+     * @param parentCode
+     * @param code
+     * @return
+     */
+    public static String getProjectFactoryModelContentPath(String frontWork, String frontName, String parentCode, String code) {
+        return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
+                + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_MODEL_CONTENT_INFO;
+    }
+    /**
      * 获取工厂模型中工厂视图文件的存放路径
      * @param frontWork
      * @param frontName
@@ -213,6 +225,18 @@ public class PathFactory {
     public static String getProjectFactoryViewInfoPath(String frontWork, String frontName, String parentCode, String code) {
         return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
                 + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_VIEW_INFO;
+    }
+
+    /**
+     * 获取企业运营管控视图文件的存放路径
+     * @param frontWork
+     * @param frontName
+     * @param code
+     * @return
+     */
+    public static String getProjectOperationViewInfoPath(String frontWork, String frontName, String code) {
+        return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_ENTERPRISE + File.separator + "view"
+                + File.separator + code + File.separator + code + Constants.SUFFIX_PRO_ENT_VIEW_INFO;
     }
 
     /**

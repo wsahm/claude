@@ -5,9 +5,8 @@ import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
-import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryProcessDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryViewDto;
-import com.sunsheen.mom.generate.pojo.vo.FactoryViewVo;
+import com.sunsheen.mom.generate.pojo.vo.TjViewVo;
 import com.sunsheen.mom.generate.service.FactoryViewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,7 +25,7 @@ public class FactoryViewController {
     private FactoryViewService factoryViewService;
     @Operation(summary = "获取工厂视图内容")
     @GetMapping("get")
-    public Restful<FactoryViewVo> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+    public Restful<TjViewVo> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return factoryViewService.get(projectName, code);
     }
 

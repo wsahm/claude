@@ -164,6 +164,11 @@ public class ProjectController {
 		return projectService.initFactoryStructure(projectName, mrcSceneId);
 	}
 
+	@Operation(summary = "获取Jenkins构建日志")
+	@GetMapping("/get-job-console-text")
+	public SseEmitter getJobConsoleText(@RequestParam("projectName") String projectName) {
+		return projectService.getJobConsoleText(projectName);
+	}
 	
 
 }

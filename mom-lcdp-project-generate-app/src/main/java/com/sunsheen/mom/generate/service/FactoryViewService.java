@@ -2,9 +2,8 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryProcessDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryViewDto;
-import com.sunsheen.mom.generate.pojo.vo.FactoryViewVo;
+import com.sunsheen.mom.generate.pojo.vo.TjViewVo;
 
 /**
  * 工厂视图
@@ -12,7 +11,7 @@ import com.sunsheen.mom.generate.pojo.vo.FactoryViewVo;
  */
 public interface FactoryViewService {
 
-	Restful<FactoryViewVo> get(String projectName, String code);
+	Restful<TjViewVo> get(String projectName, String code);
 
 	Restful create(AddDto addDto);
 

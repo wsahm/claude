@@ -13,7 +13,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
-import com.sunsheen.mom.generate.pojo.vo.FactoryViewVo;
+import com.sunsheen.mom.generate.pojo.vo.TjViewVo;
 import com.sunsheen.mom.generate.service.FactoryViewService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -52,7 +52,7 @@ public class FactoryViewServiceImpl implements FactoryViewService {
     }
 
 	@Override
-	public Restful<FactoryViewVo> get(String projectName, String code) {
+	public Restful<TjViewVo> get(String projectName, String code) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
@@ -71,7 +71,7 @@ public class FactoryViewServiceImpl implements FactoryViewService {
 		if (!pageRestful.isSuccess()) {
 			return Restful.error(pageRestful.getMsg());
 		}
-		FactoryViewVo vo = FactoryViewVo.builder().scenario(viewRestful.getData()).page(pageRestful.getData()).build();
+		TjViewVo vo = TjViewVo.builder().scenario(viewRestful.getData()).page(pageRestful.getData()).build();
 		return Restful.okWithData(vo);
 	}
 

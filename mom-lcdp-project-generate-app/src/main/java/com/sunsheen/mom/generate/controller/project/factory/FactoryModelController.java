@@ -11,7 +11,18 @@ import com.sunsheen.mom.generate.service.FactoryModelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 
 /**
  * @author ws
@@ -25,10 +36,30 @@ public class FactoryModelController {
 	@Resource
 	private FactoryModelService factoryModelService;
 
-    @Operation(summary = "获取工厂模型内容")
+    @Operation(summary = "获取工厂模型信息")
     @GetMapping("get")
     public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return factoryModelService.get(projectName, code);
+    }
+    @Operation(summary = "获取工厂模型内容")
+    @GetMapping("get-content")
+    public ResponseEntity<?> getContent(@RequestParam("projectName") String projectName, @RequestParam("code") String code) throws FileNotFoundException {
+        File file = factoryModelService.getContentFile(projectName, code);
+        // 2. 创建 InputStreamResource
+        InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
+
+        // 3. 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + file.getName());
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        headers.add(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate");
+        headers.add(HttpHeaders.PRAGMA, "no-cache");
+        headers.add(HttpHeaders.EXPIRES, "0");
+        // 4. 返回响应实体
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentLength(file.length())
+                .body(resource);
     }
 
     @Log(msg = "新建工厂模型")
@@ -41,8 +72,11 @@ public class FactoryModelController {
     @Log(msg = "保存工厂模型")
     @Operation(summary = "保存工厂模型")
     @PostMapping("save")
-    public Restful save(@RequestBody FactoryModelDto saveDto) {
-        return factoryModelService.save(saveDto);
+    public Restful save(@RequestParam("projectName") String projectName,
+                        @RequestParam("code") String code,
+                        @RequestParam("file") MultipartFile file) throws IOException {
+        FactoryModelDto saveDto = new FactoryModelDto(projectName, code);
+        return factoryModelService.save(saveDto, file);
     }
 
     @Log(msg = "删除工厂模型")

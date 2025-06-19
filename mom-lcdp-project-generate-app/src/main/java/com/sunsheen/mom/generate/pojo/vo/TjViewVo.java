@@ -9,7 +9,7 @@ import lombok.Data;
  */
 @Data
 @Builder
-public class FactoryViewVo {
+public class TjViewVo {
     /**
      * 场景
      */

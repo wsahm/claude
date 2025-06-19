@@ -297,6 +297,10 @@ public class ProjectConstants {
 	 */
 	public static final String FACTORY_PROCESS_NODE = "factory-process-node";
 	/**
+	 * 企业运营管控视图
+	 */
+	public static final String ENTERPRISE_VIEW= "enterprise-view";
+	/**
 	 * root-path对应bean名
 	 */
 	public static final String ROOT_PATH = "rootPath";

@@ -5,6 +5,8 @@ server:
   max-http-request-header-size: 256KB
 # 应用名称
 spring:
+  jackson:
+    max-string-length: 50000000
   servlet:
     multipart:
       max-file-size: 100MB
@@ -35,8 +37,8 @@ application:
   jwt:
     secret: 6MN8oN850HGIO0f36MFSNb8RC37O0f3
 mom:
-  base-path: E:\mom-work
-#  base-path: E:\sx\code\mom-workspace
+#  base-path: E:\mom-work
+  base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
   wait-time: 3 #获取项目发布状态前置等待时间
   example:

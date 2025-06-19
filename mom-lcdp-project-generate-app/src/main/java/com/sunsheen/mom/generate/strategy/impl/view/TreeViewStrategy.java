@@ -61,7 +61,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			}
 			if (menuEnum.equals(ViewMenuEnums.ENTERPRISE)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
-				treeViewDto.setChildren(buildEnterpriseChildrenNode(reference.getCode(), ref));
+				treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
 				children.add(treeViewDto);
 			}
 			if (menuEnum.equals(ViewMenuEnums.FACTORY_OPERATIONS)) {

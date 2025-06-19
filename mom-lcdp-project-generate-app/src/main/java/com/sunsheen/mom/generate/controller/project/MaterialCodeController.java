@@ -108,6 +108,12 @@ public class MaterialCodeController {
 		return materialCodeService.getCode(FactoryModelCodeStrategy.class.getAnnotation(Service.class).value());
 	}
 
+	@Operation(summary = "获取企业运营管控视图的物质编码")
+	@GetMapping("enterprise-view")
+	public Restful<String> enterpriseView() {
+		return materialCodeService.getCode(EnterpriseViewCodeStrategy.class.getAnnotation(Service.class).value());
+	}
+
 	@Operation(summary = "获取对象(人,机,料,法,环,外部服务,内部服务,数据对象)的物质编码")
 	@GetMapping("object")
 	public Restful<String> object(@RequestParam("type") String type) {

@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
+import com.sunsheen.mom.generate.service.DevopsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -142,6 +144,7 @@ public class ProjectServiceImpl implements ProjectService {
 	private final RegistryApi registryApi;
 
 	private final MomrcApi momrcApi;
+	private final DevopsService devopsService;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -149,9 +152,9 @@ public class ProjectServiceImpl implements ProjectService {
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-			ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
-			RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi) {
+							  @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+							  ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
+							  RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi, DevopsService devopsService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -165,6 +168,7 @@ public class ProjectServiceImpl implements ProjectService {
 		this.repositoryCodeService = repositoryCodeService;
 		this.registryApi = registryApi;
 		this.momrcApi = momrcApi;
+		this.devopsService = devopsService;
 	}
 
 	@Override
@@ -268,6 +272,11 @@ public class ProjectServiceImpl implements ProjectService {
 	public Restful<?> publish(PublishDto publishDto) {
 		// TODO Auto-generated method stub
 		return null;
+	}
+
+	@Override
+	public SseEmitter getJobConsoleText(String projectName) {
+		return devopsService.getJobConsole(projectName);
 	}
 
 	@Override
@@ -471,48 +480,53 @@ public class ProjectServiceImpl implements ProjectService {
 	public Restful<?> getProjectPublishStatus(String projectName) {
 		// 先查询Jenkins构建状态
 		Restful<JenkinsLastBuildDto> restful = jenkinsService.getLastBuild(projectName);
+		ProjectPublishStatusVo.ProjectPublishStatusVoBuilder builder = ProjectPublishStatusVo.builder();
 		if (restful.getCode() == Restful.CODE_ERROR) {
-			return Restful.error("[" + projectName + "]查询Jenkins构建状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+			return Restful.error("[" + projectName + "]查询Jenkins构建状态失败", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		// 拿到返回值中的第一个就是最近的构建
 		if (Objects.isNull(restful.getData())) {
-			return Restful.error("[" + projectName + "]没有构建", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+			return Restful.error("[" + projectName + "]没有构建", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		JenkinsLastBuildDto jenkinsLastBuildDto = restful.getData();
 		// 判断其状态
 		if (JenkinsBuildStatusEnums.AWAIT.getStatus().equals(jenkinsLastBuildDto.getResult())) {
-			return Restful.error(restful.getMsg(), jenkinsLastBuildDto.getResult());
+			return Restful.error(restful.getMsg(), builder.status(jenkinsLastBuildDto.getResult()).progress(5).build());
 		}
 		if (StrUtil.isEmpty(jenkinsLastBuildDto.getResult()) && jenkinsLastBuildDto.getStatus()) {
-			return Restful.error("[" + projectName + "]构建中", JenkinsBuildStatusEnums.BUILD.getStatus());
+			// 计算构建进度
+			 long duration = jenkinsLastBuildDto.getDuration();
+			 long estimatedDuration = jenkinsLastBuildDto.getEstimatedDuration();
+			 int progress =  Math.min((int) (duration * 75 / estimatedDuration), 75) + 5;
+			return Restful.error("[" + projectName + "]构建中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
 		}
 		if (jenkinsLastBuildDto.getStatus()) {
-			return Restful.error("[" + projectName + "]构建后置处理中", JenkinsBuildStatusEnums.BUILD.getStatus());
+			return Restful.error("[" + projectName + "]构建后置处理中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(80).build());
 		}
 		// 如果状态不是成功则直接返回
 		if (!JenkinsBuildStatusEnums.SUCCESS.getStatus().equals(jenkinsLastBuildDto.getResult())) {
-			return Restful.error("[" + projectName + "]构建为通过，状态为：[" + jenkinsLastBuildDto.getResult() + "]",
-					jenkinsLastBuildDto.getResult());
+			return Restful.error("[" + projectName + "]构建为不通过，状态为：[" + jenkinsLastBuildDto.getResult() + "]",
+					builder.status(jenkinsLastBuildDto.getResult()).progress(0).build());
 		}
 		// 如果是构建成功则去管控中心查看其运行的状态
 		ResponseEntity<EntityDto> response = registryApi.searchApp(projectName);
 		if (!response.getStatusCode().equals(HttpStatus.OK)) {
-			return Restful.error("[" + projectName + "]查询管控中心状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+			return Restful.error("[" + projectName + "]查询管控中心状态失败", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		if (Objects.isNull(response.getBody()) || !response.getBody().getStatus()) {
-			return Restful.error("[" + projectName + "]查询管控中心状态失败", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+			return Restful.error("[" + projectName + "]查询管控中心状态失败", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class);
 		if (data.isEmpty()) {
-			return Restful.error("管控中心中没有[" + projectName + "]", JenkinsBuildStatusEnums.UNKNOWN.getStatus());
+			return Restful.error("管控中心中没有[" + projectName + "]", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		// 取第一条
 		Node node = data.getFirst();
 		// 判断其状态
 		if (!node.getStatus().equals(Node.STATUS_RUNNING)) {
-			return Restful.error("管控中心中[" + projectName + "]状态为：[" + node.getStatus() + "]", node.getStatus());
+			return Restful.error("管控中心中[" + projectName + "]状态为：[" + node.getStatus() + "]", builder.status(node.getStatus()).progress(90).build());
 		}
-		return Restful.okWithData(null);
+		return Restful.ok("应用已发布", builder.progress(100).build());
 	}
 
 	@Override
@@ -530,7 +544,7 @@ public class ProjectServiceImpl implements ProjectService {
 					Restful<?> restful = this.getProjectPublishStatus(StringFactory.getProjectDevopsName(projectName));
 					// 返回为 ok 则结束循环
 					if (restful.getCode() == Restful.CODE_OK) {
-						sseEmitter.send(Restful.ok("应用已发布"));
+						sseEmitter.send(restful);
 						break;
 					}
 					// 未知状态则进行三次重试
@@ -561,7 +575,7 @@ public class ProjectServiceImpl implements ProjectService {
 						sseEmitter.send(restful);
 						continue;
 					}
-					sseEmitter.send(Restful.error("应用发布中", Node.STATUS_RUNNING));
+					sseEmitter.send(Restful.error("应用发布中", restful.getData()));
 				}
 			} catch (Exception e) {
 				logger.error("获取应用状态失败，原因：" + e.getMessage());

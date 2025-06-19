@@ -62,6 +62,10 @@ public class Constants {
 	 * 专业->工厂->工厂模型文件后缀
 	 */
 	public static final String SUFFIX_PRO_FAC_MODEL_INFO = ".pfm.info";
+	/**
+	 * 专业->工厂->工厂模型文件后缀
+	 */
+	public static final String SUFFIX_PRO_FAC_MODEL_CONTENT_INFO = ".pfm.content.info";
 
 
 	/**
@@ -211,4 +215,12 @@ public class Constants {
 	public static final String IAM_LOGIN_URL = "/das-iam/sso/login";
 
 	public static final String IAM_NO_SECRET_LOGIN_URL = "/das-iam/sso/no-secret-login";
+	/**
+	 * 企业运营管控视图文件后缀
+	 */
+	public static final String SUFFIX_PRO_ENT_VIEW_INFO = ".pev.info";
+	/**
+	 * 企业运营管控视图前缀
+	 */
+	public static final String PRO_ENTERPRISE_VIEW_CODE_PREFIX_PFR = "PEV";
 }

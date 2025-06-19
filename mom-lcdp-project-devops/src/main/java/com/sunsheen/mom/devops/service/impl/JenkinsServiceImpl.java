@@ -226,7 +226,7 @@ public class JenkinsServiceImpl implements JenkinsService {
 			// 先去等待队列中查询是否有该构建在等待
 			List<String> list = findAwaitQueueByJobName(jobName);
 			if (!list.isEmpty()) {
-				return Restful.ok("构建等待中", new JenkinsLastBuildDto(null, JenkinsBuildStatusEnums.AWAIT.getStatus(), true));
+				return Restful.ok("构建等待中", new JenkinsLastBuildDto(JenkinsBuildStatusEnums.AWAIT.getStatus(), true));
 			}
 
 			ResponseEntity<String> response = jobApi.lastBuild(jobName);
@@ -236,6 +236,8 @@ public class JenkinsServiceImpl implements JenkinsService {
 			JSONObject entries = JSONUtil.parseObj(response.getBody());
 			Boolean status = entries.getBool("building", false);
 			String result = entries.getStr("result", "");
+			Long duration = entries.getLong("duration", 0L);
+			Long estimatedDuration = entries.getLong("estimatedDuration", 0L);
 			List<String> commitIds = new ArrayList<>();
 			List<JSONObject> actions = entries.getBeanList("actions", JSONObject.class);
 			if (Objects.nonNull(actions)) {
@@ -246,7 +248,7 @@ public class JenkinsServiceImpl implements JenkinsService {
 					}
 				});
 			}
-			return Restful.okWithData(new JenkinsLastBuildDto(commitIds, result, status));
+			return Restful.okWithData(new JenkinsLastBuildDto(commitIds, result, status, duration, estimatedDuration));
 		}catch (Exception e) {
 			return Restful.error("获取失败, 原因" + e.getMessage(), null);
 		}
