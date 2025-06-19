@@ -113,7 +113,7 @@ mom:
   navigation:
     menu-list: mom-navagation-menu
   tj:
-    url: http://172.18.194.144:8888
+    url: http://172.18.194.144:8088
     username: zdc
 #    加密后的密码
     password: 100200

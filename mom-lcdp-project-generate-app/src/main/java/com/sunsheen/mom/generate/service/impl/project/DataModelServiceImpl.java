@@ -459,7 +459,9 @@ public class DataModelServiceImpl implements DataModelService {
 				.toFile();
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		List<String> units = metadata.getReference().getUnit();
-		units.remove(unitCode);
+		if (CollUtil.isNotEmpty(units)) {
+			units.remove(unitCode);
+		}
 		metadata.getReference().setUnit(units);
 		FileUtil.writeString(metadata, file);
 		return Restful.builder().msg("数据模型[" + code + "]引用删除成功").build();

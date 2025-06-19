@@ -52,7 +52,7 @@ public class FactoryModelController {
         return factoryModelService.delete(projectName, code);
     }
 
-    @Log(msg = "保存工厂模型")
+    @Log(msg = "工厂模型重命名")
     @Operation(summary = "工厂模型重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody RenameDto renameDto) {
