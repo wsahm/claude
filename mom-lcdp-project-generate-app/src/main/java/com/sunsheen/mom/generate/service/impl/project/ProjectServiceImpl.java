@@ -494,14 +494,12 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error(restful.getMsg(), builder.status(jenkinsLastBuildDto.getResult()).progress(5).build());
 		}
 		if (StrUtil.isEmpty(jenkinsLastBuildDto.getResult()) && jenkinsLastBuildDto.getStatus()) {
-			// 计算构建进度
-			 long duration = jenkinsLastBuildDto.getDuration();
-			 long estimatedDuration = jenkinsLastBuildDto.getEstimatedDuration();
-			 int progress =  Math.min((int) (duration * 75 / estimatedDuration), 75) + 5;
+			int progress =  calBuildProgress(jenkinsLastBuildDto);
 			return Restful.error("[" + projectName + "]构建中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
 		}
 		if (jenkinsLastBuildDto.getStatus()) {
-			return Restful.error("[" + projectName + "]构建后置处理中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(80).build());
+			int progress =  calBuildProgress(jenkinsLastBuildDto);
+			return Restful.error("[" + projectName + "]构建后置处理中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
 		}
 		// 如果状态不是成功则直接返回
 		if (!JenkinsBuildStatusEnums.SUCCESS.getStatus().equals(jenkinsLastBuildDto.getResult())) {
@@ -527,6 +525,22 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error("管控中心中[" + projectName + "]状态为：[" + node.getStatus() + "]", builder.status(node.getStatus()).progress(90).build());
 		}
 		return Restful.ok("应用已发布", builder.progress(100).build());
+	}
+
+	/**
+	 * 估算构建进度
+	 * @param jenkinsLastBuildDto
+	 * @return
+	 */
+	private int calBuildProgress(JenkinsLastBuildDto jenkinsLastBuildDto) {
+		// 计算构建进度
+		long estimatedDuration = jenkinsLastBuildDto.getEstimatedDuration();
+		// 构建运行时间
+		long duration = System.currentTimeMillis() - jenkinsLastBuildDto.getTimestamp();
+		if (jenkinsLastBuildDto.getTimestamp().equals(0L)) {
+			duration = 0L;
+		}
+		return Math.min((int) (duration * 75 / estimatedDuration), 75) + 5;
 	}
 
 	@Override

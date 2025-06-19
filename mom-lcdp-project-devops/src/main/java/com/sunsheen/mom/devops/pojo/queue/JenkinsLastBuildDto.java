@@ -28,6 +28,10 @@ public class JenkinsLastBuildDto {
      * 预计持续时间
      */
     private Long estimatedDuration = 0L;
+    /**
+     * 构建开始时间
+     */
+    private Long timestamp = 0L;
 
     public JenkinsLastBuildDto(String result, Boolean status) {
         this.result = result;

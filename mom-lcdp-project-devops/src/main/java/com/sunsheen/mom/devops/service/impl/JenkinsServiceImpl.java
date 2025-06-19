@@ -238,6 +238,7 @@ public class JenkinsServiceImpl implements JenkinsService {
 			String result = entries.getStr("result", "");
 			Long duration = entries.getLong("duration", 0L);
 			Long estimatedDuration = entries.getLong("estimatedDuration", 0L);
+			Long timestamp = entries.getLong("timestamp", 0L);
 			List<String> commitIds = new ArrayList<>();
 			List<JSONObject> actions = entries.getBeanList("actions", JSONObject.class);
 			if (Objects.nonNull(actions)) {
@@ -248,7 +249,7 @@ public class JenkinsServiceImpl implements JenkinsService {
 					}
 				});
 			}
-			return Restful.okWithData(new JenkinsLastBuildDto(commitIds, result, status, duration, estimatedDuration));
+			return Restful.okWithData(new JenkinsLastBuildDto(commitIds, result, status, duration, estimatedDuration, timestamp));
 		}catch (Exception e) {
 			return Restful.error("获取失败, 原因" + e.getMessage(), null);
 		}
