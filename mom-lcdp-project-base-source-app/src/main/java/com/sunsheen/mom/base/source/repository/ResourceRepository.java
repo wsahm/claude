@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -35,11 +36,17 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 
 	Page<Resource> findAllByResourceType_code(String name, PageRequest page);
 
-	List<Resource> findByComponentParentId(String pid);
+//	List<Resource> findByComponentParentId(String pid);
 
 	List<Resource> findByBucket(String bucket);
 
 	List<Resource> findByNameLike(String name);
 
 	List<Resource> findAllByNameLikeOrderByUpdateTimeDesc(String name);
+
+	/**
+	 * @param name
+	 * @return
+	 */
+	Collection<Resource> findAllByBucketOrderByUpdateTimeDesc(String name);
 }

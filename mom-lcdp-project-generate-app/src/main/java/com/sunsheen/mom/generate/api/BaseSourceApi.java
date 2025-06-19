@@ -44,7 +44,7 @@ public interface BaseSourceApi {
     ResponseEntity<Restful> uploadResource(ResourceUploadDto resourceUploadDto);
     
     @PostMapping(value = "/resource-review/upload-no-approve", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<Restful> uploadNoApprove(ResourceUploadDto resourceUploadDto);
+    ResponseEntity<Restful<?>> uploadNoApprove(ResourceUploadDto resourceUploadDto);
 
     @GetMapping(value = "/page-flow/find", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Restful> flowList();

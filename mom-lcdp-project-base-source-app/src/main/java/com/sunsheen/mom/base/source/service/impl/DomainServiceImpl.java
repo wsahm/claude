@@ -19,7 +19,6 @@ import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DomainReferenceVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
@@ -273,7 +272,7 @@ public class DomainServiceImpl implements DomainService {
 		return references.stream().flatMap(reference -> {
 			Resource subResource = reference.getResource();
 			String typeCode = subResource.getResourceType().getCode();
-			if (ObjectTypeEnums.data.name().equals(typeCode) || ObjectTypeEnums.service.name().equals(typeCode) || ObjectTypeEnums.role.name().equals(typeCode)) {
+			if (ResourceTypeEnums.data.name().equals(typeCode) || ResourceTypeEnums.service.name().equals(typeCode) || ResourceTypeEnums.role.name().equals(typeCode)) {
 				return null;
 			}
 			if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {

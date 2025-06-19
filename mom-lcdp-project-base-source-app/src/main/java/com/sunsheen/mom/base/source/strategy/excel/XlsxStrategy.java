@@ -71,13 +71,13 @@ public class XlsxStrategy implements ExcelStrategy {
 							resource.setCode(row.getCell(0).getStringCellValue().replace("XXXX", getRandomCode()));
 						}
 						resource.setBucket(bucket);
-						resource.setTypeComponent(null == row.getCell(2)? null : row.getCell(2).getStringCellValue());
+//						resource.setTypeComponent(null == row.getCell(2)? null : row.getCell(2).getStringCellValue());
 						resource.setName(name);
-						resource.setParameterAndReturn(null == row.getCell(4)? null : row.getCell(4).getStringCellValue().replace('，', ','));
+//						resource.setParameterAndReturn(null == row.getCell(4)? null : row.getCell(4).getStringCellValue().replace('，', ','));
 						resource.setIcon(null == row.getCell(5)? null : row.getCell(5).getStringCellValue());
 						resource.setDescription(null == row.getCell(6)? null : row.getCell(6).getStringCellValue());
-						resource.setWhenToUse(null == row.getCell(7)? null : row.getCell(7).getStringCellValue());
-						resource.setComponentParentId(null == row.getCell(8)? null : row.getCell(8).getStringCellValue());
+//						resource.setWhenToUse(null == row.getCell(7)? null : row.getCell(7).getStringCellValue());
+//						resource.setComponentParentId(null == row.getCell(8)? null : row.getCell(8).getStringCellValue());
 						resource.setResourceType(resourceType);
 						resource.setCreator("developer");
 						resource.setCreateTime(System.currentTimeMillis());

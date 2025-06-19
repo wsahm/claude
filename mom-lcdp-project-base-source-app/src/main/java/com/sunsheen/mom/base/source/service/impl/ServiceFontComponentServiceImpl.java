@@ -54,7 +54,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        componentTreeVo.setChildren(findChildren("-1", resourceRepository.findAllByResourceType_code(BucketEnums.SERVICE_FONT_BUCKET.toString())));
+        componentTreeVo.setChildren(findChildren("-1", resourceRepository.findAllByResourceType_code(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString())));
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
         return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
@@ -62,7 +62,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
 
     @Override
     public Restful findAll() {
-        List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(BucketEnums.SERVICE_FONT_BUCKET.toString());
+        List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
         return Restful.builder().data(getComponentVos(resources)).build();
     }
     private List<PageComponentVo> getComponentVos(List<Resource> resources) {
@@ -87,9 +87,9 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
                 leaf = leaf.stream().filter(r -> r.getName().contains(vagueName)).toList();
             }
         } else if (StrUtil.isNotEmpty(vagueName)) {
-            leaf = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + vagueName + '%', BucketEnums.SERVICE_FONT_BUCKET.toString());
+            leaf = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + vagueName + '%', BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
         } else {
-            leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(BucketEnums.SERVICE_FONT_BUCKET.toString());
+            leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
         }
         int count = leaf.size();
         List<PageComponentVo> pageComponentVos = getComponentVos(leaf);
@@ -102,7 +102,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         Optional<Resource> serviceFont = resourceRepository.findById(id);
         if (serviceFont.isEmpty()) {return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("下载失败").msg("该构件不存在!").build();}
         Resource Font = serviceFont.get();
-        String bucket = BucketEnums.SERVICE_FONT_BUCKET.toString();
+        String bucket = BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString();
         if (StrUtil.isEmpty(bucket) || !applicationContext.containsBean("download" + bucket)) {
             return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("打包失败").msg("[" + Font.getName() + "]此数据不支持下载").build();
         }
@@ -117,7 +117,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         Optional<Resource> resource = resourceRepository.findById(id);
         if (resource.isEmpty()) {return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();}
         Resource Resource = resource.get();
-        storageStrategy.removeFile(BucketEnums.SERVICE_FONT_BUCKET.toString(), Resource.getFileName());
+        storageStrategy.removeFile(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString(), Resource.getFileName());
         resourceRepository.deleteById(id);
         return Restful.ok("删除成功");
     }
@@ -144,19 +144,19 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
 
     @Override
     public String findTree() throws JsonProcessingException {
-        List<Resource> resources=resourceRepository.findByBucket(BucketEnums.SERVICE_FONT_BUCKET.toString());
+        List<Resource> resources=resourceRepository.findByBucket(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
         List<String> jsonList = new ArrayList<>();
         ObjectMapper objectMapper = new ObjectMapper();
-        for (Resource resource : resources) {
-            if (resource.getServiceTree() != null && !resource.getServiceTree().isEmpty()) {
-                try {
-                    String json = objectMapper.writeValueAsString(new Object[]{resource.getServiceTree()});
-                    jsonList.add(json);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        }
+//        for (Resource resource : resources) {
+//            if (resource.getServiceTree() != null && !resource.getServiceTree().isEmpty()) {
+//                try {
+//                    String json = objectMapper.writeValueAsString(new Object[]{resource.getServiceTree()});
+//                    jsonList.add(json);
+//                } catch (Exception e) {
+//                    e.printStackTrace();
+//                }
+//            }
+//        }
         String finalJsonArray = objectMapper.writeValueAsString(jsonList);
         return finalJsonArray;
     }
@@ -176,9 +176,11 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
         hotCountRepository.save(hotCount);
     }
     private List<Resource> findLeaf(String pid) {
-        List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, BucketEnums.SERVICE_FONT_BUCKET.toString());
+        List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
         if (children.isEmpty()) {
-            return resourceRepository.findByComponentParentId(pid);
+        	// TODO
+        	return null;
+//            return resourceRepository.findByComponentParentId(pid);
         } else {
             List<Resource> result = new ArrayList<>();
             for (ComponentGroup c : children) {
@@ -196,7 +198,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
                 ComponentTreeVo componentTreeVo = new ComponentTreeVo();
                 componentTreeVo.setId(r.getId());
                 componentTreeVo.setName(r.getName());
-                componentTreeVo.setParentId(r.getComponentParentId());
+//                componentTreeVo.setParentId(r.getComponentParentId());
                 componentTreeVo.setNum(0);
                 componentTreeVo.setComponentCount(1);
                 componentTreeVo.setIsLeaf(true);

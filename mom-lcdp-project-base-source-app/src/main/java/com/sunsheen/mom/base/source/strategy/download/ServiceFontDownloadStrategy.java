@@ -39,7 +39,7 @@ public class ServiceFontDownloadStrategy implements DownloadStrategy {
 
         //创建临时目录
         File tmpFile = createTemp(baseSourceProperties.getTmpPath(), resource.getCode());
-        File file1 = storageStrategy.getFile("temp",BucketEnums.SERVICE_FONT_BUCKET.toString(), resource.getFileName());
+        File file1 = storageStrategy.getFile("temp",BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString(), resource.getFileName());
         String[] list = file1.list();
         if (list != null) {
             for (String str : list) {

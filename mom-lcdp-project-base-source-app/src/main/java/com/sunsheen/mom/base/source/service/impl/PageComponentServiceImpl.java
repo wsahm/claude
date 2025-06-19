@@ -51,7 +51,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 
 	@Override
 	public Restful findAll() {
-		List<Resource> resources = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name()).stream().filter(r -> !"page_base_component".equals(r.getTypeComponent())).toList();
+		List<Resource> resources = resourceRepository.findAllByBucketOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name()).stream().filter(r -> !ResourceTypeEnums.pageBaseComponent.name().equals(r.getResourceType().getCode())).toList();
 		List<PageComponentVo> data = TransformUtil.transform(resources);
 		return Restful.builder().data(data).count(data.size()).build();
 	}
@@ -86,8 +86,9 @@ public class PageComponentServiceImpl implements PageComponentService {
 		Optional<Resource> optional = resourceRepository.findById(id);
 		if (optional.isEmpty()) {return Restful.builder().msg("没有该页面组件！").build();}
 		Resource resource = optional.get();
+		
 		PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
-		if (!"page_base_component".equals(resource.getTypeComponent())) {
+		if (!ResourceTypeEnums.pageBaseComponent.name().equals(resource.getResourceType().getCode())) {
 			File file = storageStrategy.getFile(BucketEnums.ICON.toString(), resource.getIcon());
 			pageComponentVo.setIcon(Base64.encode(FileUtil.readBytes(file)));
 			File pageComponentFile = storageStrategy.getFile(BucketEnums.PAGE_COMPONENT_BUCKET.toString(), resource.getCode(), resource.getVersion(), resource.getFileName());
@@ -115,7 +116,8 @@ public class PageComponentServiceImpl implements PageComponentService {
 	private List<Resource> findLeaf(String pid) {
 		List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "page");
 		if (children.isEmpty()) {
-			return resourceRepository.findByComponentParentId(pid);
+			return null;
+//			return resourceRepository.findByComponentParentId(pid);
 		} else {
 			List<Resource> result = new ArrayList<>();
 			for (ComponentGroup c : children) {
@@ -129,12 +131,12 @@ public class PageComponentServiceImpl implements PageComponentService {
 		List<ComponentTreeVo> result = new ArrayList<>();
 		List<ComponentGroup> children = componentGroupRepository.findByPidAndType(pid, "page");
 		if (children.isEmpty()) {
-			List<Resource> pageComponent = resources.stream().filter(r -> r.getComponentParentId() != null && r.getComponentParentId().equals(pid)).toList();
+			List<Resource> pageComponent = resources.stream().filter(r -> r.getResourceType().getId().equals(pid)).toList();
 			for (Resource r : pageComponent) {
 				ComponentTreeVo componentTreeVo = new ComponentTreeVo();
 				componentTreeVo.setId(r.getId());
 				componentTreeVo.setName(r.getName());
-				componentTreeVo.setParentId(r.getComponentParentId());
+				componentTreeVo.setParentId(pid);
 				componentTreeVo.setNum(0);
 				componentTreeVo.setComponentCount(1);
 				componentTreeVo.setIsLeaf(true);
@@ -164,7 +166,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 		resource.setName(Optional.ofNullable(name).orElse(resource.getName()));
 		resource.setDescription(Optional.ofNullable(description).orElse(resource.getDescription()));
 		resourceRepository.save(resource);
-		if (!"page_base_component".equals(resource.getTypeComponent())) {
+		if (!ResourceTypeEnums.pageBaseComponent.name().equals(resource.getResourceType().getCode())) {
 			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 			try {
 				String str = FileUtils.readFileToString(file, "UTF-8");

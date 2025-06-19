@@ -1,7 +1,6 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,7 +21,7 @@ import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.HotCount;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceInfoVo;
 import com.sunsheen.mom.base.source.repository.HotCountRepository;
@@ -62,7 +61,7 @@ public class ResourceServiceImpl implements ResourceService {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("此资源不存在").build();
 		}
 		Resource resource = resourceRepository.findById(id).get();
-		List<String> objectType = Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList();
+		List<String> objectType = ResourceTypeEnums.findAllByPid(ResourceTypeEnums.object).stream().map(ResourceTypeEnums::name).toList();
 		List<Reference> references = referenceRepository.findByResource_resourceType_codeInAndParent(objectType,
 				resource);
 		List<Reference> parent = referenceRepository.findByResource(resource);
@@ -72,12 +71,12 @@ public class ResourceServiceImpl implements ResourceService {
 		for (Reference reference : references) {
 			String code = reference.getResource().getCode();
 			String typeCode = reference.getResource().getResourceType().getCode();
-			if (ObjectTypeEnums.data.name().equals(typeCode)) {
+			if (ResourceTypeEnums.data.name().equals(typeCode)) {
 				data.add(code);
-			} else if (ObjectTypeEnums.service.name().equals(typeCode)) {
+			} else if (ResourceTypeEnums.service.name().equals(typeCode)) {
 				ObjectDataMetadata.Service service1 = new ObjectDataMetadata.Service(code, null);
 				service.add(service1);
-			} else if (ObjectTypeEnums.role.name().equals(typeCode)) {
+			} else if (ResourceTypeEnums.role.name().equals(typeCode)) {
 				role.add(code);
 			}
 		}
@@ -252,14 +251,14 @@ public class ResourceServiceImpl implements ResourceService {
 			Resource subResource = reference.getResource();
 			String code = subResource.getCode();
 			String typeCode = subResource.getResourceType().getCode();
-			if (ObjectTypeEnums.data.name().equals(typeCode)) {
+			if (ResourceTypeEnums.data.name().equals(typeCode)) {
 				data.add(code);
 				return null;
-			} else if (ObjectTypeEnums.service.name().equals(typeCode)) {
+			} else if (ResourceTypeEnums.service.name().equals(typeCode)) {
 				ObjectDataMetadata.Service service1 = new ObjectDataMetadata.Service(code, null);
 				service.add(service1);
 				return null;
-			} else if (ObjectTypeEnums.role.name().equals(typeCode)) {
+			} else if (ResourceTypeEnums.role.name().equals(typeCode)) {
 				role.add(code);
 				return null;
 			} else {

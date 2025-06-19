@@ -63,78 +63,95 @@ public class PageComponentServiceImpl implements PageComponentService {
 
 	@Override
 	public Restful upload(PageComponentDto pageComponentDto) {
-
 		String projectName = pageComponentDto.getProjectName();
-		String pageCode = pageComponentDto.getPageCode();
 		String code = pageComponentDto.getCode();
 		String name = pageComponentDto.getName();
 
-		List<PageComponentsMetadata.Script> pageFlows = pageComponentDto.getComponent().getScripts();
-		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
-		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
-		String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
-
-		String sceneUnitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, sceneUnitCode);
 		File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
 		try {
-			Path component = Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PCOM_INFO);
-			PageCombineComponentMetadata pageCombineComponentMetadata = new PageCombineComponentMetadata();
-			// 组装元数据
-			BaseCompMetadata.Meta meta = new BaseCompMetadata.Meta();
-			meta.setCode(code);
-			meta.setName(name);
-			meta.setIcon(pageComponentDto.getImg());
-			long now = System.currentTimeMillis();
-			meta.setCreateTime(now);
-			meta.setUpdateTime(now);
-			// 组装关系
-			BaseMetadata.Reference reference = new BaseMetadata.Reference();
-			reference.setBelong("");
-			// 组装资源
-			PageCombineComponentMetadata.Source source = new PageCombineComponentMetadata.Source();
-			source.setPageComponentsMetadata(pageComponentDto.getComponent());
-			pageCombineComponentMetadata.setMeta(meta);
-			pageCombineComponentMetadata.setReference(reference);
-			pageCombineComponentMetadata.setSource(source);
-			// 将构件内容写入文件
-			FileUtil.writeString(pageCombineComponentMetadata, component);
-			// 复制页面逻辑流文件
-			for (PageComponentsMetadata.Script script : pageFlows) {
-				String pageFlow = script.getPath();
-				File file = Paths.get(sceneUnitPath, pageCode, pageFlow + Constants.SUFFIX_PFLO_INFO).toFile();
-				if (file.exists()) {
-					FileUtil.copy(file.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
-					Path copyFile = Paths.get(temp.getAbsolutePath(), pageFlow + Constants.SUFFIX_PFLO_INFO);
-					PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(copyFile, PageFlowMetadata.class);
-					pageFlowMetadata.getReference().setBelong(code);
-					FileUtil.writeString(pageFlowMetadata, copyFile);
-				}
-			}
-			// 处理实现上传的组件图片
-			String storePath = globalProperties.getFileServer().getStorePath(ProjectConstants.ICON_UPLOAD);
-			Path img = Paths.get(storePath, pageComponentDto.getImg());
-			FileUtil.move(img, temp.toPath(), true);
 			// 压缩
-			File zip = ZipUtil.zip(temp);
+			File zip = zipFile(temp, pageComponentDto);
 			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
 			resourceUploadDto.setType(pageComponentDto.getType());
 			resourceUploadDto.setFile(zip);
 			resourceUploadDto.setName(name);
-			ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
-			Restful baseSourceResponse = baseSourceResponseResponse.getBody();
+			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
 			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
 				return Restful.builder().msg("上传成功").build();
 			} else {
 				throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
 			}
 		} catch (Exception e) {
-			throw new UploadException("上传失败", e);
+			throw new UploadException("上传失败" + e.getMessage(), e);
 		} finally {
 			// 清空tmp目录
 			FileUtil.clean(temp.getParentFile());
 		}
 
+	}
+
+	private File zipFile(File temp, PageComponentDto pageComponentDto) {
+		String projectName = pageComponentDto.getProjectName();
+		String pageCode = pageComponentDto.getPageCode();
+		String code = pageComponentDto.getCode();
+		List<PageComponentsMetadata.Script> pageFlows = pageComponentDto.getComponent().getScripts();
+		
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
+		String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
+
+		String sceneUnitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, sceneUnitCode);
+		Path component = Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PCOM_INFO);
+		PageCombineComponentMetadata pageCombineComponentMetadata = transform(pageComponentDto);
+		
+		// 将构件内容写入文件
+		FileUtil.writeString(pageCombineComponentMetadata, component);
+		// 复制页面逻辑流文件
+		for (PageComponentsMetadata.Script script : pageFlows) {
+			String pageFlow = script.getPath();
+			File file = Paths.get(sceneUnitPath, pageCode, pageFlow + Constants.SUFFIX_PFLO_INFO).toFile();
+			if (file.exists()) {
+				FileUtil.copy(file.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+				Path copyFile = Paths.get(temp.getAbsolutePath(), pageFlow + Constants.SUFFIX_PFLO_INFO);
+				PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(copyFile, PageFlowMetadata.class);
+				pageFlowMetadata.getReference().setBelong(code);
+				FileUtil.writeString(pageFlowMetadata, copyFile);
+			}
+		}
+		// 处理实现上传的组件图片
+		String storePath = globalProperties.getFileServer().getStorePath(ProjectConstants.ICON_UPLOAD);
+		Path img = Paths.get(storePath, pageComponentDto.getImg());
+		FileUtil.move(img, temp.toPath(), true);
+		// 压缩
+		File zip = ZipUtil.zip(temp);
+		return zip;
+	}
+
+	/**
+	 * @return
+	 */
+	private PageCombineComponentMetadata transform(PageComponentDto pageComponentDto) {
+		PageCombineComponentMetadata pageCombineComponentMetadata = new PageCombineComponentMetadata();
+		// 组装元数据
+		BaseCompMetadata.Meta meta = new BaseCompMetadata.Meta();
+		meta.setCode(pageComponentDto.getCode());
+		meta.setName(pageComponentDto.getName());
+		meta.setIcon(pageComponentDto.getImg());
+		long now = System.currentTimeMillis();
+		meta.setCreateTime(now);
+		meta.setUpdateTime(now);
+		// 组装关系
+		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		reference.setBelong("");
+		// 组装资源
+		PageCombineComponentMetadata.Source source = new PageCombineComponentMetadata.Source();
+		source.setPageComponentsMetadata(pageComponentDto.getComponent());
+		pageCombineComponentMetadata.setMeta(meta);
+		pageCombineComponentMetadata.setReference(reference);
+		pageCombineComponentMetadata.setSource(source);
+		return pageCombineComponentMetadata;
 	}
 
 	@Override

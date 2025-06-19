@@ -13,6 +13,7 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsMetadata;
@@ -40,7 +41,7 @@ public class TransformUtil {
 		for (Resource resource : resources) {
 			PageComponentVo pageComponentVo = BeanUtil.copyProperties(resource, PageComponentVo.class);
 			pageComponentVo.setResourceType(resource.getResourceType().getCode());
-			if (!"page_base_component".equals(resource.getTypeComponent())) {
+			if (!ResourceTypeEnums.pageBaseComponent.name().equals(resource.getResourceType().getCode())) {
 				String icon = resource.getIcon();
 				String fileName = resource.getFileName();
 				File file = getStorageStrategy().getFile(BucketEnums.ICON.toString(), icon);

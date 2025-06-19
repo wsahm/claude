@@ -1,14 +1,29 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+import org.hibernate.annotations.Comment;
+
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import jakarta.persistence.*;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Data;
-import org.hibernate.annotations.Comment;
 
 @Data
 @Entity
-@Table(name = "mom_resource", uniqueConstraints = {@UniqueConstraint(columnNames = {"code", "version"})})
+@Table(name = "mom_resource", uniqueConstraints = { @UniqueConstraint(columnNames = { "code", "version" }) })
 public class Resource {
 
 	@Id
@@ -24,7 +39,7 @@ public class Resource {
 	private String name;
 
 	// 描述
-	@Column(name = "description")
+	@Column(name = "description", length = 500)
 	private String description;
 
 	// 存储路径
@@ -35,7 +50,7 @@ public class Resource {
 	@Column(name = "file_name", length = 128)
 	private String fileName;
 
-	//类型
+	// 类型
 	@ManyToOne
 	@JoinColumn(name = "resource_type")
 	private ResourceType resourceType;
@@ -48,7 +63,7 @@ public class Resource {
 	@Column(name = "icon")
 	private String icon;
 
-	//所有者的id
+	// 所有者的id
 	@Column(name = "creator", length = 32)
 	private String creator;
 
@@ -66,34 +81,100 @@ public class Resource {
 	@Column(name = "enabled", columnDefinition = "varchar(8) default 'Y'")
 	private String enabled;
 
-	@Comment("构件类型")
-	@Column(name = "type_component")
-	private String typeComponent;
-
-	@Comment("参数及返回值")
-	@Column(name = "parameter_and_return")
-	private String parameterAndReturn;
-
-	@Comment("仅构件使用的双亲id")
-	@Column(name = "component_parent_id")
-	private String componentParentId;
-
-	@Comment("仅页面构件使用的<何时使用>")
-	@Column(name = "when_to_use")
-	private String whenToUse;
+	@Comment("扩展字段")
+	@Column(name = "attachments", length = 2000)
+	private String attachmentsValue;
 
 	@Comment("资源来源")
 	@Column(name = "origin", length = 16)
 	private String origin = ResourceOriginEnums.WEB.getValue();
 
-	@Comment("服务装配树")
-	@Column(name = "service_tree")
-	private String ServiceTree;
-	//此字段不会加入数据库,此字段算是临时使用
-	//表示父级的物质编码
+	// 此字段不会加入数据库,此字段算是临时使用
+	// 表示父级的物质编码
 	@Transient
 	private String belong;
 
 	@Transient
+	private Map<String, Object> attachments;
+
+	@Transient
 	private ObjectDataMetadata objectDataMetadata;
+
+	public String getAttachmentsValue() {
+		return JSONUtil.toJsonStr(getAttachments());
+	}
+
+	public Map<String, Object> getAttachments() {
+		if (Objects.nonNull(attachments)) {
+			return attachments;
+		}
+		if (StrUtil.isNotEmpty(attachmentsValue)) {
+			attachments = JSONUtil.toMap(attachmentsValue);
+			return attachments;
+		}
+		return new HashMap<>();
+	}
+
+	public void setAttachments(Map<String, Object> attachments) {
+		this.attachments = attachments == null ? new HashMap<>() : attachments;
+	}
+
+	public void setAttachment(String key, String value) {
+		if (attachments == null) {
+			attachments = getAttachments();
+		}
+		attachments.put(key, value);
+	}
+
+	public void setAttachmentIfAbsent(String key, String value) {
+		if (attachments == null) {
+			attachments = getAttachments();
+		}
+		if (!attachments.containsKey(key)) {
+			attachments.put(key, value);
+		}
+	}
+
+	public void addAttachments(Map<String, String> attachments) {
+		if (attachments == null) {
+			return;
+		}
+		if (this.attachments == null) {
+			this.attachments = getAttachments();
+		}
+		this.attachments.putAll(attachments);
+	}
+
+	public void addAttachmentsIfAbsent(Map<String, String> attachments) {
+		if (attachments == null) {
+			return;
+		}
+		for (Map.Entry<String, String> entry : attachments.entrySet()) {
+			setAttachmentIfAbsent(entry.getKey(), entry.getValue());
+		}
+	}
+
+	public Object getAttachment(String key) {
+		return getAttachments().get(key);
+	}
+
+//	@Comment("构件类型")
+//	@Column(name = "type_component")
+//	private String typeComponent;
+
+//	@Comment("参数及返回值")
+//	@Column(name = "parameter_and_return")
+//	private String parameterAndReturn;
+
+//	@Comment("仅构件使用的双亲id")
+//	@Column(name = "component_parent_id")
+//	private String componentParentId;
+
+//	@Comment("仅页面构件使用的<何时使用>")
+//	@Column(name = "when_to_use")
+//	private String whenToUse;
+
+//	@Comment("服务装配树")
+//	@Column(name = "service_tree")
+//	private String ServiceTree;
 }

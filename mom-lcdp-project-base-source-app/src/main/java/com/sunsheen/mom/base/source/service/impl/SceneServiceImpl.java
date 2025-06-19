@@ -7,7 +7,6 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,7 +23,6 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ObjectData;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
@@ -143,7 +141,7 @@ public class SceneServiceImpl implements SceneService {
 			sceneDetailsVo.setBelong(parents.get(0).getResource().getName());
 		}
 		sceneDetailsVo.setObjectData(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
-				Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
+				ResourceTypeEnums.findAllByPid(ResourceTypeEnums.object).stream().map(ResourceTypeEnums::name).toList(), resource)));
 		if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
 			sceneDetailsVo.setUploader(BaseSourceConstants.DEFAULT_USER);
 		} else {
@@ -206,15 +204,15 @@ public class SceneServiceImpl implements SceneService {
 		for (Reference reference : references) {
 			Resource resource = reference.getResource();
 			String typeCode = resource.getResourceType().getCode();
-			if (ObjectTypeEnums.data.name().equals(typeCode)) {
+			if (ResourceTypeEnums.data.name().equals(typeCode)) {
 				DataMetadata dataMetadata = new DataMetadata();
 				dataMetadata.meta = getMeta(resource);
 				data.add(dataMetadata);
-			} else if (ObjectTypeEnums.service.name().equals(typeCode)) {
+			} else if (ResourceTypeEnums.service.name().equals(typeCode)) {
 				ServiceMetadata serviceMetadata = new ServiceMetadata();
 				serviceMetadata.meta = getServiceMeta(resource);
 				service.add(serviceMetadata);
-			} else if (ObjectTypeEnums.role.name().equals(typeCode)) {
+			} else if (ResourceTypeEnums.role.name().equals(typeCode)) {
 				RoleMetadata roleMetadata = new RoleMetadata();
 				roleMetadata.meta = getMeta(resource);
 				role.add(roleMetadata);

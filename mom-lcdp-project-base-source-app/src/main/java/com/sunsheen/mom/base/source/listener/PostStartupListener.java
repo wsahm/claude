@@ -25,7 +25,6 @@ import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
@@ -62,13 +61,12 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 
 	@Override
 	public void onApplicationEvent(ApplicationReadyEvent event) {
-		//初始化存储目录
+		// 初始化存储目录
 		mkBucket();
-		//初始化资源类型,一级类型
+		// 初始化资源类型
 		loadResourceType();
-		//添加数据对象的二级类型
-		loadObjectType();
-		//同步域信息
+
+		// 同步域信息
 		loadDomain();
 		// 上传默认icon
 		uploadIcon();
@@ -101,25 +99,32 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 	}
 
 	private void uploadIcon() {
-		storageStrategy.uploadFile(ResourceUtil.getStream("classpath:icon/"+ BaseSourceConstants.DEFAULT_ICON_NAME), BucketEnums.ICON.toString(), BaseSourceConstants.DEFAULT_ICON_NAME);
-	}
-
-	/**
-	 * 初始化数据对象类型,二级类型
-	 */
-	private void loadObjectType() {
-		for (ObjectTypeEnums objectTypeEnums : ObjectTypeEnums.values()) {
-			resourceTypeService.findByCodeAndNameOrAdd(objectTypeEnums.name(), objectTypeEnums.getValue(), ResourceTypeEnums.object.name());
-		}
+		storageStrategy.uploadFile(ResourceUtil.getStream("classpath:icon/" + BaseSourceConstants.DEFAULT_ICON_NAME),
+				BucketEnums.ICON.toString(), BaseSourceConstants.DEFAULT_ICON_NAME);
 	}
 
 	/**
 	 * 初始化资源类型,一级类型
 	 */
 	private void loadResourceType() {
-		for (ResourceTypeEnums resourceTypeEnums : ResourceTypeEnums.values()) {
-			resourceTypeService.findByCodeAndNameOrAdd(resourceTypeEnums.name(), resourceTypeEnums.getValue());
+		recursiveResourceType("");
+	}
+
+	/**
+	 * @param resourceTypeEnums
+	 */
+	private void recursiveResourceType(String belong) {
+
+		List<ResourceTypeEnums> parenTypeEnums = ResourceTypeEnums.findAllByPid(belong);
+		if (CollUtil.isEmpty(parenTypeEnums)) {
+			return;
 		}
+		for (ResourceTypeEnums resourceTypeEnums : parenTypeEnums) {
+			resourceTypeService.findByCodeAndNameOrAdd(resourceTypeEnums.name(), resourceTypeEnums.getValue(),
+					resourceTypeEnums.getBelong());
+			recursiveResourceType(resourceTypeEnums.name());
+		}
+
 	}
 
 	/**
@@ -154,7 +159,8 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 		for (DomainMetadata domainMetadata : domainMetadataList) {
 			boolean flag = true;
 			for (Resource resource : domainList) {
-				if (domainMetadata.getMeta().getCode().equals(resource.getCode()) && domainMetadata.getMeta().getVersion().equals(resource.getVersion())) {
+				if (domainMetadata.getMeta().getCode().equals(resource.getCode())
+						&& domainMetadata.getMeta().getVersion().equals(resource.getVersion())) {
 					flag = false;
 					break;
 				}
@@ -177,17 +183,19 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 				resource.setCreateTime(now);
 				resource.setUpdateTime(now);
 				resource.setBucket(BucketEnums.DOMAIN_BUCKET.toString());
-				resource.setBelong(Optional.ofNullable(domainMetadata.getReference()).orElse(new DomainMetadata.Reference()).getBelong());
+				resource.setBelong(Optional.ofNullable(domainMetadata.getReference())
+						.orElse(new DomainMetadata.Reference()).getBelong());
 				notStorage.add(resource);
-				//将数据写入文件系统
+				// 将数据写入文件系统
 				storageStrategy.uploadFile(StreamUtil.getStreamFromString(JSON.toJSONString(domainMetadata)),
-						BucketEnums.DOMAIN_BUCKET.toString(), resourceCode, resource.getVersion(), resource.getFileName());
+						BucketEnums.DOMAIN_BUCKET.toString(), resourceCode, resource.getVersion(),
+						resource.getFileName());
 			}
 		}
 		if (CollUtil.isEmpty(notStorage)) {
 			return;
 		}
-		//存储元数据
+		// 存储元数据
 		resourceRepository.saveAll(notStorage);
 		List<Reference> references = new ArrayList<>();
 		List<Resource> allDomainResource = resourceRepository.findAllByResourceTypeIn(resourceTypes);
@@ -206,7 +214,7 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 			}
 			references.add(reference);
 		}
-		//存储关系数据
+		// 存储关系数据
 		referenceService.save(references);
 	}
 }

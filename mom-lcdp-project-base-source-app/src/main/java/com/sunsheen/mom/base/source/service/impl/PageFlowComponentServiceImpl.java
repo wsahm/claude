@@ -75,9 +75,9 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 		resource.setDescription(pageFlowComponent.getExplain());
 		resource.setEnabled("1");
 		resource.setCreator("developer");
-		resource.setWhenToUse(pageFlowComponent.getExplain());
+//		resource.setWhenToUse(pageFlowComponent.getExplain());
 		resource.setVersion("1.00");
-		resource.setComponentParentId(pageFlowComponent.getParentId());
+//		resource.setComponentParentId(pageFlowComponent.getParentId());
 		resource.setBucket(ResourceTypeEnums.pageFlowComponent.name());
 		resource.setBelong(pageFlowComponent.getParentId());
 		resource.setUpdateTime(StrUtil.isBlank(pageFlowComponent.getUpdateTime())? System.currentTimeMillis() : Long.parseLong(pageFlowComponent.getUpdateTime()));

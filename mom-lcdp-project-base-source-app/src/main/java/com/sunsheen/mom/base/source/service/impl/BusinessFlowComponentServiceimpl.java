@@ -52,7 +52,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 			PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
 			pageFlowComponentVo.setResource(r);
 			pageFlowComponentVo.setMethodName(r.getName());
-			pageFlowComponentVo.handlerBusinessFlowComponent(r.getParameterAndReturn());
+//			pageFlowComponentVo.handlerBusinessFlowComponent(r.getParameterAndReturn());
 			result.add(pageFlowComponentVo);
 		}
 		return Restful.<List<PageFlowComponentVo>>builder().count(count).data(result).build();
@@ -108,7 +108,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 		PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
 		pageFlowComponentVo.setResource(resource);
 		pageFlowComponentVo.setMethodName(resource.getName());
-		pageFlowComponentVo.handlerBusinessFlowComponent(resource.getParameterAndReturn());
+//		pageFlowComponentVo.handlerBusinessFlowComponent(resource.getParameterAndReturn());
 		return Restful.<PageFlowComponentVo>builder().data(pageFlowComponentVo).build();
 	}
 

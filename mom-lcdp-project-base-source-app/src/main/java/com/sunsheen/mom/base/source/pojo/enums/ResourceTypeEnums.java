@@ -1,5 +1,11 @@
 package com.sunsheen.mom.base.source.pojo.enums;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import lombok.Getter;
+
+@Getter
 public enum ResourceTypeEnums {
 
 	domain("域"),
@@ -16,6 +22,8 @@ public enum ResourceTypeEnums {
 
 	object("对象"),
 
+	serviceAssemble("服务装配"),
+
 	pageComponent("页面组件"),
 
 	pageFlowComponent("页面逻辑流构件"),
@@ -24,15 +32,42 @@ public enum ResourceTypeEnums {
 
 	businessFlowComponent("业务逻辑流构件"),
 
-	ServiceFont("服务装配");
+	pageBaseComponent("页面基础组件", pageComponent.name()),
+
+	pageCombineComponent("页面组合组件", pageComponent.name()),
+
+	data("数据对象", object.name()),
+
+	service("服务", object.name()),
+
+	role("角色", object.name());
 
 	private String value;
 
+	private String belong;
+
 	ResourceTypeEnums(String value) {
-		this.value = value;
+		this(value, "");
 	}
 
-	public String getValue() {
-		return this.value;
+	ResourceTypeEnums(String value, String belong) {
+		this.value = value;
+		this.belong = belong;
+	}
+	
+	public static List<ResourceTypeEnums> findAllByPid(ResourceTypeEnums enums) {
+		return findAllByPid(enums.name());
+	}
+
+	public static List<ResourceTypeEnums> findAllByPid(String belong) {
+		List<ResourceTypeEnums> res = new ArrayList<>();
+		ResourceTypeEnums[] resourceTypeEnums = ResourceTypeEnums.values();
+		for (ResourceTypeEnums enums : resourceTypeEnums) {
+
+			if (enums.getBelong().equals(belong)) {
+				res.add(enums);
+			}
+		}
+		return res;
 	}
 }

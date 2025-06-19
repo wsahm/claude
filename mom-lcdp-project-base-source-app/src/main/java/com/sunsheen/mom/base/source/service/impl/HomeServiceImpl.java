@@ -1,12 +1,22 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.HotCount;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.MaterialCodeEnums;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.StatisticsVo;
 import com.sunsheen.mom.base.source.repository.HotCountRepository;
@@ -17,18 +27,14 @@ import com.sunsheen.mom.base.source.service.HomeService;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.BaseLimitDto;
-import jakarta.persistence.criteria.*;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -55,7 +61,7 @@ public class HomeServiceImpl implements HomeService {
             statisticsVo.setCount(count);
             return statisticsVo;
         }).toList());
-        statisticsVos.addAll(Arrays.stream(ObjectTypeEnums.values()).map(objectTypeEnums -> {
+        statisticsVos.addAll(ResourceTypeEnums.findAllByPid(ResourceTypeEnums.object).stream().map(objectTypeEnums -> {
             int count = resourceRepository.countByResourceType_Code(objectTypeEnums.name());
             StatisticsVo statisticsVo = new StatisticsVo();
             statisticsVo.setCode(objectTypeEnums.name());

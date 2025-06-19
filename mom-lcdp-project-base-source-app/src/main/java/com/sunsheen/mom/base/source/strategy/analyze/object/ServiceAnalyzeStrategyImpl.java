@@ -9,7 +9,7 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.strategy.AnalyzeStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.constants.Constants;
@@ -37,7 +37,7 @@ public class ServiceAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resource.setBucket(BucketEnums.SERVICE_BUCKET.toString());
 		resource.setVersion(version);
 		ResourceType resourceType = new ResourceType();
-		resourceType.setCode(ObjectTypeEnums.service.name());
+		resourceType.setCode(ResourceTypeEnums.service.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
 		//挪移入库

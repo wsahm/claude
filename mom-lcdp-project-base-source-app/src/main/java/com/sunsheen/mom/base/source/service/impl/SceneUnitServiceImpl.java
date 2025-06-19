@@ -1,27 +1,17 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import com.alibaba.fastjson.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.base.source.pojo.entity.Reference;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
-import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
-import com.sunsheen.mom.base.source.repository.ReferenceRepository;
-import com.sunsheen.mom.base.source.service.IamService;
-import com.sunsheen.mom.base.source.strategy.StorageStrategy;
-import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
-import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
-import com.sunsheen.mom.base.source.repository.ResourceRepository;
-import com.sunsheen.mom.base.source.service.SceneUnitService;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import jakarta.persistence.criteria.Predicate;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import static com.sunsheen.mom.base.source.service.impl.SceneServiceImpl.getObjectDataMetadata;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,11 +20,28 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.IamService;
+import com.sunsheen.mom.base.source.service.SceneUnitService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 
-import static com.sunsheen.mom.base.source.service.impl.SceneServiceImpl.getObjectDataMetadata;
+import cn.hutool.core.bean.BeanUtil;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -85,12 +92,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		if (optional.isEmpty()) {
 			return Restful.<SceneUnitDetailsVo>builder().msg("没有该场景单元！").build();
 		}
+		
 		Resource resource = optional.get();
 		SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
 		sceneUnitDetailsVo.setPages(referenceRepository.findByParent(resource).stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.page.name().equals(r.getBucket())).toList());
-
 		sceneUnitDetailsVo.setObjectData(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
-				Arrays.stream(ObjectTypeEnums.values()).map(ObjectTypeEnums::name).toList(), resource)));
+				ResourceTypeEnums.findAllByPid(ResourceTypeEnums.object).stream().map(ResourceTypeEnums::name).toList(), resource)));
 		if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
 			sceneUnitDetailsVo.setUploader(BaseSourceConstants.DEFAULT_USER);
 		} else {

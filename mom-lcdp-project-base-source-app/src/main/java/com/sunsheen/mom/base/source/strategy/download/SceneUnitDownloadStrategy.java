@@ -16,7 +16,6 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.enums.ObjectTypeEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
@@ -71,7 +70,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 				File filePath = Paths.get(tmpFile.getPath(), sceneUnitCode, resource.getFileName()).toFile();
 				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-			} else if (ObjectTypeEnums.data.name().equals(resourceCode) || ObjectTypeEnums.service.name().equals(resourceCode) || ObjectTypeEnums.role.name().equals(resourceCode)) {
+			} else if (ResourceTypeEnums.data.name().equals(resourceCode) || ResourceTypeEnums.service.name().equals(resourceCode) || ResourceTypeEnums.role.name().equals(resourceCode)) {
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 				File filePath = Paths.get(tmpFile.getPath(), Constants.MODEL_DIR, resource.getFileName()).toFile();
 				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
