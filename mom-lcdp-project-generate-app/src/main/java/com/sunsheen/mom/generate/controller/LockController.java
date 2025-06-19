@@ -33,7 +33,7 @@ public class LockController {
 	 */
 	@GetMapping("get")
 	public Restful<Boolean> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
-			@RequestParam("account") String account, @RequestParam("timestamp") String timestamp) {
+			@RequestParam("account") String account, @RequestParam("timestamp") long timestamp) {
 		return lockService.getLock(projectName, code, account, timestamp);
 	}
 

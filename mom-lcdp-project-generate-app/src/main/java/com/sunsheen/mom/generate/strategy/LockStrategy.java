@@ -9,7 +9,7 @@ package com.sunsheen.mom.generate.strategy;
  */
 public interface LockStrategy {
 
-	boolean getLock(String projectName, String code, String account, String timestamp);
+	boolean getLock(String projectName, String code, String account, long timestamp);
 
 	boolean release(String projectName, String code, String account);
 }

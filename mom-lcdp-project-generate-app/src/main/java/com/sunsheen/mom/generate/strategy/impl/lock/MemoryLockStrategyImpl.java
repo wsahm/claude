@@ -17,7 +17,7 @@ import com.sunsheen.mom.generate.utils.LockUtil;
 public class MemoryLockStrategyImpl implements LockStrategy {
 
 	@Override
-	public synchronized boolean getLock(String projectName, String code, String account, String timestamp) {
+	public synchronized boolean getLock(String projectName, String code, String account, long timestamp) {
 		if (LockUtil.getLock(projectName, code, account, timestamp)) {
 			LockUtil.put(projectName, code, account);
 			return true;
