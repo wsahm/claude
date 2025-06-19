@@ -1,15 +1,15 @@
 package com.sunsheen.mom.base.source.repository;
 
-import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collection;
-import java.util.List;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 
 @Repository
 public interface ResourceRepository extends JpaRepository<Resource, String>, JpaSpecificationExecutor<Resource> {
@@ -48,5 +48,12 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 	 * @param name
 	 * @return
 	 */
-	Collection<Resource> findAllByBucketOrderByUpdateTimeDesc(String name);
+	List<Resource> findAllByBucketOrderByUpdateTimeDesc(String name);
+
+	/**
+	 * @param string
+	 * @param name
+	 * @return
+	 */
+	List<Resource> findAllByNameLikeAndBucketOrderByUpdateTimeDesc(String string, String name);
 }

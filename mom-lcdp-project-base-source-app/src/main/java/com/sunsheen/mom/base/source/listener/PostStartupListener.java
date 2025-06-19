@@ -65,7 +65,6 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 		mkBucket();
 		// 初始化资源类型
 		loadResourceType();
-
 		// 同步域信息
 		loadDomain();
 		// 上传默认icon

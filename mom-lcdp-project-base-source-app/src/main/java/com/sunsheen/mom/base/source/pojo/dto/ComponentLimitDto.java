@@ -10,8 +10,10 @@ import lombok.Data;
 @Data
 public class ComponentLimitDto extends BaseLimitDto {
 
-	private String type;
+	private String bucket;
+	
+	private String code;
 
 	private String id;
-
+	
 }

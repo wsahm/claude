@@ -110,7 +110,7 @@ public class ResourceServiceImpl implements ResourceService {
 
 	@Override
 	public Restful<?> find(ComponentLimitDto limitDto) {
-		String type = limitDto.getType();
+		String type = limitDto.getBucket();
 		Integer page = limitDto.getPage();
 		Integer limit = limitDto.getLimit();
 		String name = limitDto.getName();
