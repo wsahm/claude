@@ -94,21 +94,34 @@ public class ValidatorLockExistAspect {
 		// code是null则对整个项目加锁
         String code = getParams(validator.codeKey(), joinPoint, 1);
         // 当前用户
-        String accountId = JWTUtil.getAccountId();
-        // 加锁
+        String account = JWTUtil.getJwtPayload().getAccount();
         Object bean = SpringContextUtils.getBean(validator.strategy());
         if (!(bean instanceof LockStrategy lockStrategy)) {
             log.error("锁策略：{}不存在，加锁失败按照无锁执行", validator.strategy());
             return joinPoint.proceed(joinPoint.getArgs());
         }
-        boolean lock = lockStrategy.isLocked(projectName, code, accountId);
-		if (!lock) {
-            Restful<Boolean> restful = Restful.<Boolean>builder().code(Restful.CODE_ERROR).msg("未获得锁").build();
-            response.setContentType(RESPONSE_CONTENT_TYPE);
-            response.getWriter().write(JSONUtil.toJsonStr(restful));
-            return null;
+		// 判断是否占有该锁
+        boolean isLock = lockStrategy.isLocked(projectName, code, account);
+		if (isLock) {
+			// 占有就执行业务
+            return joinPoint.proceed(joinPoint.getArgs());
         }
-		return joinPoint.proceed(joinPoint.getArgs());
+		// 没有占有则尝试加锁
+		boolean lock = lockStrategy.getLock(projectName, code, account, System.currentTimeMillis());
+		if (!lock) {
+			// 加锁失败则返回没有获得锁
+			Restful<Boolean> restful = Restful.<Boolean>builder().code(Restful.CODE_ERROR).msg("未获得锁").build();
+			response.setContentType(RESPONSE_CONTENT_TYPE);
+			response.getWriter().write(JSONUtil.toJsonStr(restful));
+			return null;
+		}
+		// 加锁成功则执行目标方法
+		try {
+			return joinPoint.proceed(joinPoint.getArgs());
+		}finally {
+			// 执行完成后释放锁
+			lockStrategy.release(projectName, code, account);
+		}
     }
 
 	/**

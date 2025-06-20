@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.controller;
 
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,7 @@ import com.sunsheen.mom.generate.service.LockService;
  * @author zhengfan
  * @date 2025年5月14日
  */
+@Tag(name = "锁管理")
 @RestController
 @RequestMapping("/lock")
 public class LockController {
@@ -32,6 +34,7 @@ public class LockController {
 	 * @param projectName
 	 * @return
 	 */
+	@Operation(summary = "获取锁")
 	@GetMapping("get")
 	public Restful<Boolean> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		String accountId = JWTUtil.getAccountId();
@@ -44,6 +47,7 @@ public class LockController {
 	 * @param code
 	 * @return
 	 */
+	@Operation(summary = "释放锁")
 	@DeleteMapping("release")
 	public Restful<Boolean> release(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		String accountId = JWTUtil.getAccountId();
