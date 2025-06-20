@@ -92,13 +92,6 @@ public class PageController {
     }
 
     @ValidatorLock
-    @Operation(summary = "复制页面")
-    @PostMapping("copy")
-    public Restful copy(@RequestBody PageDto pageDto) {
-        return pageService.copy(pageDto);
-    }
-
-    @ValidatorLock
     @Log(msg = "保存系统页面")
     @Operation(summary = "页面重命名")
     @PostMapping("/rename")

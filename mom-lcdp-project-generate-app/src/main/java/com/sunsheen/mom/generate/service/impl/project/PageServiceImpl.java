@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
+import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
@@ -239,7 +241,7 @@ public class PageServiceImpl implements PageService {
 		String unitCode = OmlUtil.findBelong(frontWork, frontName, code);
 		String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, unitCode);
 		File pageDirectoryFile = Paths.get(unitPath, code).toFile();
-		FileUtil.copy(FileUtil.ls(pageDirectoryFile), temp);
+		FileUtil.copy(FileUtil.ls(pageDirectoryFile.toPath()), temp);
 		return ZipUtil.zip(temp);
 	}
 
@@ -391,42 +393,6 @@ public class PageServiceImpl implements PageService {
 //        // 写入文件
 //        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		return Restful.builder().msg("页面[" + code + "]保存成功").build();
-	}
-
-	@Override
-	public Restful copy(PageDto pageDto) {
-//        String projectName = pageDto.getProjectName();
-//        String code = pageDto.getCode();
-//        String sourcePageUnitCode = OmlUtil.findBelong(rootPath, projectName, code);
-//        String sourcePageSceneCode = OmlUtil.findBelong(rootPath, projectName, sourcePageUnitCode);
-//        CopyTargetDto copyTarget = pageDto.getCopyTarget();
-//        String sceneCode = copyTarget.getSceneCode();
-//        String unitCode = copyTarget.getUnitCode();
-//        Path sourcePage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sourcePageSceneCode, sourcePageUnitCode, code + Constants.SUFFIX_PAGE_INFO);
-//        String targetCode = pageCodeStrategy.getCode();
-//        Path targetPage = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, unitCode, targetCode + Constants.SUFFIX_PAGE_INFO);
-//        FileUtil.copy(sourcePage, targetPage);
-//        //复制完成后,修改元数据
-//        PageMetadata pageMetadata = FileUtil.readJsonToBean(targetPage, PageMetadata.class);
-//        pageMetadata.getMeta().setCode(targetCode);
-//        pageMetadata.getMeta().setName(pageMetadata.getMeta().getName() + "_副本");
-//        //修改父级引用关系
-//        pageMetadata.getReference().setBelong(unitCode);
-//        //通过场景和场景单元判断是否在同一个场景单元下,如果不在同一个场景下,就需要复制页面关联的页面逻辑流
-//        if (!sourcePageUnitCode.equals(unitCode) || !sourcePageSceneCode.equals(sceneCode)) {
-//            //复制页面关联的页面逻辑流
-//            List<PageCompMetadata> pageCompMetadata = pageMetadata.getComponent();
-//            for (PageCompMetadata pcm : pageCompMetadata) {
-//                List<String> pageFlows = pcm.getReference().getPageFlow();
-//                List<String> newPageFlows = ProjectUtil.copyPageFlow(pageFlowCodeStrategy, rootPath, projectName, sourcePage.getParent().toString(), targetPage.getParent().toString(), pageFlows);
-//                pcm.getReference().setPageFlow(newPageFlows);
-//            }
-//        }
-//        //写入文件
-//        FileUtil.writeString(pageMetadata, targetPage);
-//        //写入oml文件
-//        OmlUtil.add(rootPath, projectName, targetCode, pageMetadata.getMeta().getName(), unitCode);
-		return Restful.builder().msg("页面复制成功").build();
 	}
 
 	@Override

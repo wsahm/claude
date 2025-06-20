@@ -100,6 +100,20 @@ public class PathFactory {
                 ProjectConstants.BIZ_PARENT_UNIT + File.separator + belong +
                 File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
     }
+    /**
+     * 页面逻辑流信息文件路径
+     * @param rootPath
+     * @param projectName
+     * @param pagePath 页面code
+     * @param code 页面code
+     * @param unitCode 业务单元code
+     * @return
+     */
+    public static String getWebProjectPageFlowInfoPath(String rootPath, String projectName, String pagePath, String code, String unitCode) {
+        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName) + File.separator +
+                ProjectConstants.BIZ_PARENT_UNIT + File.separator + unitCode + File.separator + pagePath +
+                File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
+    }
 
     /**
      * 获取项目工作目录
