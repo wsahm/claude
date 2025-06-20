@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.annotation.Lock;
 import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -64,6 +65,7 @@ public class ProjectController {
 //        return projectService.history();
 //    }
 
+	@Lock
 	@Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
 	@CheckProjectExist(validated = false)
 	@Operation(summary = "创建项目")
@@ -79,6 +81,7 @@ public class ProjectController {
 //        return projectService.update(baseProjectMetadata);
 //    }
 
+	@Lock
 	@Log(msg = "删除项目", validated = false)
 	@Operation(summary = "删除项目")
 	@DeleteMapping("delete/{projectName}")
@@ -93,6 +96,7 @@ public class ProjectController {
 		return projectService.view(projectName, type, nodeCode);
 	}
 
+	@Lock
 	@Operation(summary = "构建OMl")
 	@PostMapping("build/{projectName}")
 	public Restful build(@PathVariable("projectName") String prjectName,
@@ -100,6 +104,7 @@ public class ProjectController {
 		return projectService.build(prjectName, type);
 	}
 
+	@Lock
 	@Operation(summary = "全量发布，分为前后端（front, backend）")
 	@PostMapping("publish/{projectName}/{type}")
 	public Restful<?> publish(@RequestBody PublishDto publishDto) {
@@ -131,6 +136,7 @@ public class ProjectController {
 //    	return projectService.initNavigation(projectName);
 //    }
 
+	@Lock
 	@Operation(summary = "项目数据库连接信息上传通用")
 	@PostMapping("/save-db-config-common")
 	public Restful<?> saveDbConfigCommon(@RequestBody List<DbConfigCommon> configList,
@@ -138,6 +144,7 @@ public class ProjectController {
 		return projectService.saveDbConfigCommon(projectName, configList);
 	}
 
+	@Lock
 	@Operation(summary = "项目数据库连接信息上传")
 	@PostMapping("/save-db-config")
 	public Restful<?> saveDbConfig(@RequestBody List<DbConfig> configList,
@@ -157,6 +164,7 @@ public class ProjectController {
         return projectService.getDeployableNodes();
     }
 
+	@Lock
 	@Operation(summary = "初始化项目工厂结构")
 	@GetMapping("/init-factory-structure")
 	public Restful<?> initFactoryStructure(@RequestParam("projectName") String projectName,

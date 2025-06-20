@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.generate.annotation.Lock;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,6 +57,7 @@ public class PageFlowController {
 		return pageFlowService.get(projectName, code);
 	}
 
+	@Lock
 	@Log(msg = "新建页面逻辑流")
 	@Operation(summary = "新建页面逻辑流")
 	@PostMapping("create")
@@ -63,6 +65,7 @@ public class PageFlowController {
 		return pageFlowService.create(addDto);
 	}
 
+	@Lock
 	@Log(msg = "保存页面逻辑流")
 	@Operation(summary = "保存页面逻辑流")
 	@PostMapping("save")
@@ -70,6 +73,7 @@ public class PageFlowController {
 		return pageFlowService.save(pageFlowDto);
 	}
 
+	@Lock
 	@Log(msg = "删除页面逻辑流")
 	@Operation(summary = "删除页面逻辑流")
 	@DeleteMapping("delete")
@@ -77,12 +81,14 @@ public class PageFlowController {
 		return pageFlowService.delete(projectName, code);
 	}
 
+	@Lock
 	@Operation(summary = "复制页面逻辑流")
 	@PostMapping("copy")
 	public Restful copy(@RequestBody PageFlowDto pageFlowDto) {
 		return pageFlowService.copy(pageFlowDto);
 	}
 
+	@Lock
 	@Log(msg = "页面逻辑流重命名")
 	@Operation(summary = "页面逻辑流重命名")
 	@PostMapping("/rename")

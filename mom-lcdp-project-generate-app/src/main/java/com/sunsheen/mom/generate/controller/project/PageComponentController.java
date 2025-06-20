@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.annotation.Lock;
 import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
 import com.sunsheen.mom.generate.service.PageComponentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,7 @@ public class PageComponentController {
         this.pageComponentService = pageComponentService;
     }
 
+    @Lock
     @Operation(summary = "上传页面业务组件")
     @PostMapping(value = "upload")
     public Restful upload(@RequestBody PageComponentDto pageComponentDto) {

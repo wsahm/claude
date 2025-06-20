@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 
+import com.sunsheen.mom.generate.annotation.Lock;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -54,6 +55,7 @@ public class SceneController {
         return sceneService.get(projectName, code);
     }
 
+    @Lock
     @Log(msg = "新建场景")
     @Operation(summary = "新建场景")
     @PostMapping("create")
@@ -61,6 +63,7 @@ public class SceneController {
         return sceneService.create(addDto);
     }
 
+    @Lock
     @Log(msg = "保存场景")
     @Operation(summary = "保存场景")
     @PostMapping("save")
@@ -68,6 +71,7 @@ public class SceneController {
         return sceneService.save(sceneDto);
     }
 
+    @Lock
     @Log(msg = "删除场景")
     @Operation(summary = "删除场景")
     @DeleteMapping("delete")
@@ -75,6 +79,7 @@ public class SceneController {
         return sceneService.delete(projectName, code);
     }
 
+    @Lock
     @Log(msg = "重命名场景")
     @Operation(summary = "场景重命名")
     @PostMapping("/rename")

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.generate.annotation.Lock;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,7 +48,7 @@ public class PageController {
     public Restful search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
         return pageService.search(projectName, keyword);
     }
-    
+
     @Operation(summary = "根据父级code查询")
     @GetMapping("/find/{projectName}/{parentCode}")
     public Restful getByParentCode(@PathVariable("projectName") String projectName, @PathVariable("parentCode") String parentCode) {
@@ -66,13 +67,15 @@ public class PageController {
         return pageService.find(projectName, code, type);
     }
 
+    @Lock
     @Log(msg = "新建页面")
     @Operation(summary = "新建页面")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
         return pageService.create(addDto);
     }
-    
+
+    @Lock
     @Log(msg = "保存页面")
     @Operation(summary = "保存页面")
     @PostMapping("save")
@@ -80,22 +83,22 @@ public class PageController {
         return pageService.save(pageDto);
     }
 
+    @Lock
     @Log(msg = "删除页面")
     @Operation(summary = "删除页面")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageService.delete(projectName, code);
     }
-    
-    
 
-
+    @Lock
     @Operation(summary = "复制页面")
     @PostMapping("copy")
     public Restful copy(@RequestBody PageDto pageDto) {
         return pageService.copy(pageDto);
     }
 
+    @Lock
     @Log(msg = "保存系统页面")
     @Operation(summary = "页面重命名")
     @PostMapping("/rename")
@@ -109,6 +112,7 @@ public class PageController {
         return pageService.getSystem(projectName, code);
     }
 
+    @Lock
     @Log(msg = "保存系统页面")
     @Operation(summary = "保存系统页面")
     @PostMapping("/system/save")
@@ -116,6 +120,7 @@ public class PageController {
         return pageService.saveSystem(pageDto);
     }
 
+    @Lock
     @Operation(summary = "页面发布")
     @PostMapping("/publish/{projectName}")
     public Restful<?> publish(@PathVariable("projectName") String projectName, @RequestBody List<ProjectPublishDto> publishDtos) {

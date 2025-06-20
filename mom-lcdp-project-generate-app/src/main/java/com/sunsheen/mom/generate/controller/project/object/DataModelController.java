@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.project.object;
 
+import com.sunsheen.mom.generate.annotation.Lock;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -68,24 +69,28 @@ public class DataModelController {
 		return dataModelService.findDataObject(projectName, unitCode);
 	}
 
+	@Lock
 	@Operation(summary = "创建数据模型")
 	@PostMapping("create")
 	public Restful<?> create(@RequestBody DataModelDto dataSaveDto) {
 		return dataModelService.create(dataSaveDto);
 	}
 
+	@Lock
 	@Operation(summary = "修改数据模型")
 	@PutMapping("update")
 	public Restful<?> update(@RequestBody DataModelDto dataSaveDto) {
 		return dataModelService.update(dataSaveDto);
 	}
 
+	@Lock
 	@Operation(summary = "删除数据模型")
 	@DeleteMapping("delete")
 	public Restful<?> delete(@RequestBody DataModelDto dataModelDto) {
 		return dataModelService.delete(dataModelDto.getProjectName(), dataModelDto.getCode(), dataModelDto.getReference());
 	}
 
+	@Lock
 	@Operation(summary = "增加数据模型与场景单元的引用关系")
 	@PostMapping("add-ref")
 	public Restful<?> addRef(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
@@ -93,6 +98,7 @@ public class DataModelController {
 		return dataModelService.addRef(projectName, code, unitCode);
 	}
 
+	@Lock
 	@Operation(summary = "删除数据模型与场景单元的引用关系")
 	@DeleteMapping("delete-ref")
 	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
@@ -106,6 +112,7 @@ public class DataModelController {
 		return dataModelService.init(projectName);
 	}
 
+	@Lock
 	@Operation(summary = "上传DM文件")
 	@PostMapping("upload")
 	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file,

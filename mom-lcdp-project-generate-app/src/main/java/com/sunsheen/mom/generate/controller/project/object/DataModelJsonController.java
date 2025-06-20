@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.project.object;
 
+import com.sunsheen.mom.generate.annotation.Lock;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,17 +62,21 @@ public class DataModelJsonController {
 		return dataModelJsonService.get(projectName, code);
 	}
 
+	@Lock
 	@Operation(summary = "修改JSON")
 	@PutMapping("update")
 	public Restful<?> update(@RequestBody DataModelDto dataSaveDto) {
 		return dataModelJsonService.update(dataSaveDto);
 	}
 
+	@Lock
 	@Operation(summary = "删除JSON")
 	@DeleteMapping("delete")
 	public Restful<?> delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return dataModelJsonService.delete(projectName, code);
 	}
+
+	@Lock
 	@Operation(summary = "上传JSON文件")
 	@PostMapping("upload")
 	public Restful<?> upload(@RequestParam("projectName") String projectName,

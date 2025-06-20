@@ -3,10 +3,8 @@
  */
 package com.sunsheen.mom.generate.controller.project;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import com.sunsheen.mom.generate.annotation.Lock;
+import org.springframework.web.bind.annotation.*;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.TmpService;
@@ -46,5 +44,11 @@ public class TmpController {
 	@GetMapping("update-data")
 	public Restful<?> updateData(@RequestParam("projectName") String projectName) {
 		return tmpService.updateData(projectName);
+	}
+	@Lock
+	@GetMapping("/test-lock/{projectName}/{code}")
+	public Restful<?> testLock(@PathVariable("projectName") String projectName, @PathVariable("code") String code) throws InterruptedException {
+		Thread.sleep(10000L);
+		return Restful.ok("");
 	}
 }

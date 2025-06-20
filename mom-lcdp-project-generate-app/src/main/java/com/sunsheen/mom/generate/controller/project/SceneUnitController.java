@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.annotation.Lock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
@@ -57,6 +58,7 @@ public class SceneUnitController {
         return sceneUnitService.findCodeByType(projectName, code, type);
     }
 
+    @Lock
     @Log(msg = "新增场景单元")
     @Operation(summary = "新建场景单元")
     @PostMapping("create")
@@ -64,6 +66,7 @@ public class SceneUnitController {
         return sceneUnitService.create(addDto);
     }
 
+    @Lock
     @Log(msg = "保存场景单元")
     @Operation(summary = "保存场景单元")
     @PostMapping("save")
@@ -71,6 +74,7 @@ public class SceneUnitController {
         return sceneUnitService.save(sceneUnitDto);
     }
 
+    @Lock
     @Log(msg = "删除场景单元")
     @Operation(summary = "删除场景单元")
     @DeleteMapping("delete")
@@ -78,6 +82,7 @@ public class SceneUnitController {
         return sceneUnitService.delete(projectName, code);
     }
 
+    @Lock
     @Log(msg = "重命名了场景单元")
     @Operation(summary = "场景单元重命名")
     @PostMapping("/rename")
