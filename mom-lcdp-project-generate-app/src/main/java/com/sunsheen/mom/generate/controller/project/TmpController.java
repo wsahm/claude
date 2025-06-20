@@ -51,4 +51,9 @@ public class TmpController {
 		Thread.sleep(20000L);
 		return Restful.ok("");
 	}
+
+	@GetMapping("update-sa-dir")
+	public Restful<?> updateSaDir(@RequestParam("projectName") String projectName) {
+		return tmpService.updateSaDir(projectName);
+	}
 }

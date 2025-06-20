@@ -30,7 +30,7 @@ public class LockUtil {
 		put(projectName + SEPERATOR + code, account);
 	}
 
-	public static void put(String key, String value) {
+	public static synchronized void put(String key, String value) {
 		LOCK_MAP.put(key, value);
 		LOCK_EXPIRE_MAP.put(key, System.currentTimeMillis() + LOCK_TIMEOUT);
 	}

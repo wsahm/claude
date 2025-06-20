@@ -42,7 +42,7 @@ mom:
   factory-model-path: ${mom.base-path}/factory_model
   wait-time: 3 #获取项目发布状态前置等待时间
   lock:
-    enable: true
+    enable: false
   example:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000

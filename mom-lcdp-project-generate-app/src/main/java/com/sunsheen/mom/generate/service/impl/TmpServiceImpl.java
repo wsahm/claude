@@ -188,6 +188,26 @@ public class TmpServiceImpl implements TmpService {
 		return null;
 	}
 
+	@Override
+	public Restful<?> updateSaDir(String projectName) {
+		String path = PathFactory.getProjectBackendCodePath(rootPath, projectName);
+		String packageName = "com.sunsheen." + projectName + ".component";
+		String packagePath = packageName.replace(".", File.separator);
+		path += File.separator +  packagePath;
+
+		for (File file : FileUtil.ls(path)) {
+			if (!file.isDirectory()) {
+				continue;
+			}
+			for (File l : FileUtil.ls(file.toPath())) {
+				// 将该文件夹下的全部文件移动到path下
+				FileUtil.move(l, new File(path), true);
+			}
+			FileUtil.del(file);
+		}
+		return Restful.ok("");
+	}
+
 	public static void delObjectDataByReference(String rootPath, String projectName, String code,
 												List<String> reference) {
 		for (String ref : reference) {

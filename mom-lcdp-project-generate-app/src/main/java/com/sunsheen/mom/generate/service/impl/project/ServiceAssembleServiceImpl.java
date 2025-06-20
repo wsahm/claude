@@ -248,7 +248,6 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String packageName = "com.sunsheen." + projectName + ".component." + className;
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
 		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
-
 	}
 
 	@Override

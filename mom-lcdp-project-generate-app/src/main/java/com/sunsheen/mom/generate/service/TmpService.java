@@ -31,4 +31,11 @@ public interface TmpService {
 	Restful<?> changeSceneUnit(String projectName);
 
     Restful<?> updateData(String projectName);
+
+	/**
+	 * 将现在的服务装配中的所有文件都提到component下
+	 * @param projectName
+	 * @return
+	 */
+    Restful<?> updateSaDir(String projectName);
 }
