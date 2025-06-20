@@ -23,8 +23,8 @@ public class LockServiceImpl implements LockService {
 	}
 
 	@Override
-	public Restful<Boolean> getLock(String projectName, String code, String account, long timestamp) {
-		boolean isLock = lockStrategy.getLock(projectName, code, account, timestamp);
+	public Restful<Boolean> getLock(String projectName, String code, String account) {
+		boolean isLock = lockStrategy.getLock(projectName, code, account, System.currentTimeMillis());
 		return Restful.<Boolean>builder().data(isLock).build();
 	}
 
@@ -32,6 +32,15 @@ public class LockServiceImpl implements LockService {
 	public Restful<Boolean> release(String projectName, String code, String account) {
 		boolean isSuccess = lockStrategy.release(projectName, code, account);
 		return Restful.<Boolean>builder().data(isSuccess).build();
+	}
+
+	@Override
+	public Restful<Boolean> extend(String projectName, String code) {
+		boolean extend = lockStrategy.extend(projectName, code);
+		if (!extend) {
+			return Restful.error("锁不存在", false);
+		}
+		return Restful.okWithData(true);
 	}
 
 }

@@ -7,16 +7,17 @@ import cn.hutool.json.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.utils.TokenUtil;
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.strategy.LockStrategy;
 import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.*;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -32,33 +33,36 @@ import java.util.Objects;
 @Slf4j
 @Component
 @Aspect
-public class LockAspect {
-	private static final String PROJECT_NAME = "projectName";
-	private static final String CODE = "code";
-	private static final String PARENT_CODE = "parentCode";
-
+public class ValidatorLockExistAspect {
 	private static final String RESPONSE_CONTENT_TYPE = "application/json;charset=UTF-8";
+
+	@Value("${mom.lock.enable:false}")
+	private Boolean enableLock;
 
 	/**
 	 * 切点，方法上有注解或者类上有注解 拦截类或者是方法上标注注解的方法
 	 */
-	@Pointcut(value = "@annotation(com.sunsheen.mom.generate.annotation.Lock) || @within(com.sunsheen.mom.generate.annotation.Lock)")
+	@Pointcut(value = "@annotation(com.sunsheen.mom.generate.annotation.ValidatorLock) || @within(com.sunsheen.mom.generate.annotation.ValidatorLock)")
 	public void pointCut() {
 	}
 
 	@Around("pointCut()")
 	public Object before(ProceedingJoinPoint joinPoint) throws Throwable {
+		// 判断是否开启锁
+		if (!enableLock) {
+			return joinPoint.proceed();
+		}
 		// 获取方法上的注解
 		MethodSignature methodSignature = (MethodSignature) joinPoint.getSignature();
 		Method method = methodSignature.getMethod();
 
-		Lock validator = method.getAnnotation(Lock.class);
+		ValidatorLock validator = method.getAnnotation(ValidatorLock.class);
 		// 方法上没有注解则不加锁
 		if (Objects.nonNull(validator)) {
 			return handlerLock(joinPoint, validator);
 		}
 		// 获取类上注解
-		Lock classValidator = AnnotationUtils.findAnnotation(joinPoint.getTarget().getClass(), Lock.class);
+		ValidatorLock classValidator = AnnotationUtils.findAnnotation(joinPoint.getTarget().getClass(), ValidatorLock.class);
 		// 类上无注解或者值为false，放行
 		if (Objects.isNull(classValidator)) {
 			return joinPoint.proceed(joinPoint.getArgs());
@@ -66,7 +70,7 @@ public class LockAspect {
 		return handlerLock(joinPoint, classValidator);
 	}
 
-	private Object handlerLock(ProceedingJoinPoint joinPoint, Lock validator) throws Throwable {
+	private Object handlerLock(ProceedingJoinPoint joinPoint, ValidatorLock validator) throws Throwable {
         // 如果注解为null，则直接放行
         if (Objects.isNull(validator)) {
             return joinPoint.proceed(joinPoint.getArgs());
@@ -79,7 +83,7 @@ public class LockAspect {
         }
         HttpServletResponse response = requestAttributes.getResponse();
         // 从请求参数中获取工程名和物质编码
-        String projectName = getParams(PROJECT_NAME, joinPoint, 0);
+        String projectName = getParams(validator.projectNameKey(), joinPoint, 0);
 		// 项目名是null则拦截
 		if (StrUtil.isBlank(projectName)) {
 			Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR).msg("未传递工程名或者物质编码").build();
@@ -88,11 +92,7 @@ public class LockAspect {
 			return null;
 		}
 		// code是null则对整个项目加锁
-        String code = getParams(CODE, joinPoint, 1);
-		// 如果code没有则尝试使用父级的code
-		if (StrUtil.isBlank(code)) {
-			code = getParams(PARENT_CODE, joinPoint, 1);
-		}
+        String code = getParams(validator.codeKey(), joinPoint, 1);
         // 当前用户
         String accountId = JWTUtil.getAccountId();
         // 加锁
@@ -101,21 +101,14 @@ public class LockAspect {
             log.error("锁策略：{}不存在，加锁失败按照无锁执行", validator.strategy());
             return joinPoint.proceed(joinPoint.getArgs());
         }
-        boolean lock = lockStrategy.getLock(projectName, code, accountId, validator.timestamp());
+        boolean lock = lockStrategy.isLocked(projectName, code, accountId);
 		if (!lock) {
-            Restful<Boolean> restful = Restful.<Boolean>builder().code(Restful.CODE_ERROR).msg("其它用户正在操作").build();
+            Restful<Boolean> restful = Restful.<Boolean>builder().code(Restful.CODE_ERROR).msg("未获得锁").build();
             response.setContentType(RESPONSE_CONTENT_TYPE);
             response.getWriter().write(JSONUtil.toJsonStr(restful));
             return null;
         }
-        try {
-            return joinPoint.proceed(joinPoint.getArgs());
-        }catch (Exception e) {
-            log.error("执行业务失败");
-            throw e;
-        }finally {
-            lockStrategy.release(projectName, code, accountId);
-        }
+		return joinPoint.proceed(joinPoint.getArgs());
     }
 
 	/**

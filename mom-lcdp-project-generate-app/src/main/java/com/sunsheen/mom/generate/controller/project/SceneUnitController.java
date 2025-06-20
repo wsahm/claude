@@ -1,25 +1,15 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import cn.hutool.core.text.CharSequenceUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.io.File;
-import java.io.IOException;
-import java.util.Arrays;
 
 @Tag(name = "场景单元管理")
 @RestController
@@ -58,7 +48,7 @@ public class SceneUnitController {
         return sceneUnitService.findCodeByType(projectName, code, type);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "新增场景单元")
     @Operation(summary = "新建场景单元")
     @PostMapping("create")
@@ -66,7 +56,7 @@ public class SceneUnitController {
         return sceneUnitService.create(addDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存场景单元")
     @Operation(summary = "保存场景单元")
     @PostMapping("save")
@@ -74,7 +64,7 @@ public class SceneUnitController {
         return sceneUnitService.save(sceneUnitDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "删除场景单元")
     @Operation(summary = "删除场景单元")
     @DeleteMapping("delete")
@@ -82,7 +72,7 @@ public class SceneUnitController {
         return sceneUnitService.delete(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "重命名了场景单元")
     @Operation(summary = "场景单元重命名")
     @PostMapping("/rename")

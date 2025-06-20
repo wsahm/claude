@@ -11,8 +11,29 @@ import com.sunsheen.mom.common.pojo.Restful;
  */
 public interface LockService {
 
-	Restful<Boolean> getLock(String projectName, String code, String account, long timestamp);
+	/**
+	 * 获取锁
+	 * @param projectName
+	 * @param code
+	 * @param account
+	 * @return
+	 */
+	Restful<Boolean> getLock(String projectName, String code, String account);
 
+	/**
+	 * 释放锁
+	 * @param projectName
+	 * @param code
+	 * @param account
+	 * @return
+	 */
 	Restful<Boolean> release(String projectName, String code, String account);
 
+	/**
+	 * 延长锁过期时间
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful<Boolean> extend(String projectName, String code);
 }

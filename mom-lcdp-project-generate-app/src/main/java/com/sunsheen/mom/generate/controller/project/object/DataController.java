@@ -2,7 +2,7 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
 import com.sunsheen.mom.generate.service.DataService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,14 +27,14 @@ public class DataController {
         return dataService.getAll(projectName, parentCode);
     }
 
-    @Lock
+    @ValidatorLock
     @Operation(summary = "创建数据对象")
     @PostMapping("create")
     public Restful create(@RequestBody DataDto dataSaveDto) {
         return dataService.create(dataSaveDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Operation(summary = "修改数据对象")
     @PutMapping("update")
     public Restful update(@RequestBody DataDto dataSaveDto) {
@@ -47,7 +47,7 @@ public class DataController {
         return dataService.findReference(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Operation(summary = "删除数据对象")
     @DeleteMapping("delete")
     public Restful delete(@RequestBody DataDto dataDto) {

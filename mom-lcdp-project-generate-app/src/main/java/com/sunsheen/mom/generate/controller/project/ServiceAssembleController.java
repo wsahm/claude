@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +36,7 @@ public class ServiceAssembleController {
         return assembleService.get(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "新建服务装配")
     @Operation(summary = "新建服务装配")
     @PostMapping("create")
@@ -44,7 +44,7 @@ public class ServiceAssembleController {
         return assembleService.create(addDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存服务装配")
     @Operation(summary = "保存服务装配")
     @PostMapping("save")
@@ -52,7 +52,7 @@ public class ServiceAssembleController {
         return assembleService.save(serviceAssembleDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "删除服务装配")
     @Operation(summary = "删除服务装配")
     @DeleteMapping("delete")
@@ -60,7 +60,7 @@ public class ServiceAssembleController {
         return assembleService.delete(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存系统服务装配")
     @Operation(summary = "服务装配重命名")
     @PostMapping("/rename")

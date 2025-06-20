@@ -3,7 +3,7 @@ package com.sunsheen.mom.generate.controller.project.enterprise;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
@@ -31,7 +31,7 @@ public class EnterpriseViewController {
         return enterpriseViewService.get(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "新建工厂视图")
     @Operation(summary = "新建工厂视图")
     @PostMapping("create")
@@ -41,7 +41,7 @@ public class EnterpriseViewController {
         return enterpriseViewService.create(addDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存工厂视图")
     @Operation(summary = "保存工厂视图")
     @PostMapping("save")
@@ -49,7 +49,7 @@ public class EnterpriseViewController {
         return enterpriseViewService.save(saveDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "删除工厂视图")
     @Operation(summary = "删除工厂视图")
     @DeleteMapping("delete")
@@ -57,7 +57,7 @@ public class EnterpriseViewController {
         return enterpriseViewService.delete(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "工厂视图重命名")
     @Operation(summary = "工厂视图重命名")
     @PostMapping("/rename")

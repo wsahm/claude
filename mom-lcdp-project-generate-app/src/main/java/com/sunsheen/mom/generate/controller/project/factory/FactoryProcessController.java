@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.controller.project.factory;
 
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,7 +38,7 @@ public class FactoryProcessController {
 		return factoryService.get(projectName, code);
 	}
 
-	@Lock
+	@ValidatorLock
 	@Log(msg = "新建工厂业务流程")
 	@Operation(summary = "新建工厂业务流程")
 	@PostMapping("create")
@@ -46,7 +46,7 @@ public class FactoryProcessController {
 		return factoryService.create(addDto);
 	}
 
-	@Lock
+	@ValidatorLock
 	@Log(msg = "保存工厂业务流程")
 	@Operation(summary = "保存工厂业务流程")
 	@PostMapping("save")
@@ -54,7 +54,7 @@ public class FactoryProcessController {
 		return factoryService.save(saveDto);
 	}
 
-	@Lock
+	@ValidatorLock
 	@Log(msg = "删除工厂业务流程")
 	@Operation(summary = "删除工厂业务流程")
 	@DeleteMapping("delete")
@@ -62,7 +62,7 @@ public class FactoryProcessController {
 		return factoryService.delete(projectName, code);
 	}
 
-	@Lock
+	@ValidatorLock
 	@Log(msg = "保存系统工厂业务流程")
 	@Operation(summary = "工厂业务流程重命名")
 	@PostMapping("/rename")

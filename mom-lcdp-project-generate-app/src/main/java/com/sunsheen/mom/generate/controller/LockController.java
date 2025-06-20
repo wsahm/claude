@@ -3,6 +3,8 @@
  */
 package com.sunsheen.mom.generate.controller;
 
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,21 +28,38 @@ public class LockController {
 	}
 
 	/**
-	 * TODO 之后换为token
-	 * 
+	 * 获取锁
 	 * @param projectName
 	 * @return
 	 */
 	@GetMapping("get")
-	public Restful<Boolean> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
-			@RequestParam("account") String account, @RequestParam("timestamp") long timestamp) {
-		return lockService.getLock(projectName, code, account, timestamp);
+	public Restful<Boolean> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		String accountId = JWTUtil.getAccountId();
+		return lockService.getLock(projectName, code, accountId);
 	}
 
+	/**
+	 * 释放锁
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
 	@DeleteMapping("release")
-	public Restful<Boolean> release(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
-			@RequestParam("account") String account) {
-		return lockService.release(projectName, code, account);
+	public Restful<Boolean> release(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		String accountId = JWTUtil.getAccountId();
+		return lockService.release(projectName, code, accountId);
+	}
+
+	/**
+	 * 延长锁过期时间
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	@Operation(summary = "延长锁过期时间")
+	@GetMapping("extend")
+	public Restful<Boolean> extend(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return lockService.extend(projectName, code);
 	}
 
 }

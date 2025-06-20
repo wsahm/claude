@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.controller.project.specialized;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
@@ -24,7 +24,7 @@ public class SpecializedController {
     @Resource
     private SpecializedService specializedService;
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "新建专业")
     @Operation(summary = "新建专业")
     @PostMapping("create")
@@ -32,7 +32,7 @@ public class SpecializedController {
         return specializedService.create(addDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "重命名专业")
     @Operation(summary = "专业重命名")
     @PostMapping("/rename")

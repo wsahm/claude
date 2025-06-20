@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,7 +67,7 @@ public class PageController {
         return pageService.find(projectName, code, type);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "新建页面")
     @Operation(summary = "新建页面")
     @PostMapping("create")
@@ -75,7 +75,7 @@ public class PageController {
         return pageService.create(addDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存页面")
     @Operation(summary = "保存页面")
     @PostMapping("save")
@@ -83,7 +83,7 @@ public class PageController {
         return pageService.save(pageDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "删除页面")
     @Operation(summary = "删除页面")
     @DeleteMapping("delete")
@@ -91,14 +91,14 @@ public class PageController {
         return pageService.delete(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Operation(summary = "复制页面")
     @PostMapping("copy")
     public Restful copy(@RequestBody PageDto pageDto) {
         return pageService.copy(pageDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存系统页面")
     @Operation(summary = "页面重命名")
     @PostMapping("/rename")
@@ -112,7 +112,7 @@ public class PageController {
         return pageService.getSystem(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存系统页面")
     @Operation(summary = "保存系统页面")
     @PostMapping("/system/save")
@@ -120,7 +120,7 @@ public class PageController {
         return pageService.saveSystem(pageDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Operation(summary = "页面发布")
     @PostMapping("/publish/{projectName}")
     public Restful<?> publish(@PathVariable("projectName") String projectName, @RequestBody List<ProjectPublishDto> publishDtos) {

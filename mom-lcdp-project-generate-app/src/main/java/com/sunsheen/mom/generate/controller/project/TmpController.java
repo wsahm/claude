@@ -3,7 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import org.springframework.web.bind.annotation.*;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -45,10 +45,10 @@ public class TmpController {
 	public Restful<?> updateData(@RequestParam("projectName") String projectName) {
 		return tmpService.updateData(projectName);
 	}
-	@Lock
+	@ValidatorLock
 	@GetMapping("/test-lock/{projectName}/{code}")
 	public Restful<?> testLock(@PathVariable("projectName") String projectName, @PathVariable("code") String code) throws InterruptedException {
-		Thread.sleep(10000L);
+		Thread.sleep(20000L);
 		return Restful.ok("");
 	}
 }

@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.utils;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
@@ -14,6 +15,7 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
  */
 public class LockUtil {
 	public static final String SEPERATOR = "-";
+	public static final int LOCK_TIMEOUT = 1000 * 60 * 5;
 	/**
 	 * key为文件，value为操作者
 	 */
@@ -30,7 +32,7 @@ public class LockUtil {
 
 	public static void put(String key, String value) {
 		LOCK_MAP.put(key, value);
-		LOCK_EXPIRE_MAP.put(key, System.currentTimeMillis() + 30 * 60 * 1000L);
+		LOCK_EXPIRE_MAP.put(key, System.currentTimeMillis() + LOCK_TIMEOUT);
 	}
 
 	public static void remove(String projectName, String code) {
@@ -83,6 +85,20 @@ public class LockUtil {
 		long now = timeStamp;
 		long exp = LOCK_EXPIRE_MAP.getOrDefault(projectName + SEPERATOR + code, 0L);
 		return exp > now;
+	}
+
+	/**
+	 * 给锁续时
+	 */
+	public static synchronized boolean extend(String projectName, String code) {
+		String exist = get(projectName, code);
+		// 锁不存在返回false
+		if (Objects.isNull(exist)) {
+			return false;
+		}
+		// 续时
+		LOCK_EXPIRE_MAP.put(projectName + SEPERATOR + code, System.currentTimeMillis() + LOCK_TIMEOUT);
+		return true;
 	}
 
 }

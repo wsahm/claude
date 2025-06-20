@@ -3,7 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.project.factory;
 
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,7 +35,7 @@ public class FactoryController {
 		this.factoryService = factoryService;
 	}
 
-	@Lock
+	@ValidatorLock
 	@Log(msg = "新建工厂")
 	@Operation(summary = "新建工厂")
 	@PostMapping("create")
@@ -43,7 +43,7 @@ public class FactoryController {
 		return factoryService.create(addDto);
 	}
 
-	@Lock
+	@ValidatorLock
 	@Log(msg = "重命名工厂")
 	@Operation(summary = "工厂重命名")
 	@PostMapping("/rename")

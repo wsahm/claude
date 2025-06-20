@@ -2,17 +2,15 @@ package com.sunsheen.mom.generate.controller.project.factory;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.annotation.Lock;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryModelDto;
-import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryProcessDto;
 import com.sunsheen.mom.generate.service.FactoryModelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -63,7 +61,7 @@ public class FactoryModelController {
                 .body(resource);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "新建工厂模型")
     @Operation(summary = "新建工厂模型")
     @PostMapping("create")
@@ -71,7 +69,7 @@ public class FactoryModelController {
         return factoryModelService.create(addDto);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "保存工厂模型")
     @Operation(summary = "保存工厂模型")
     @PostMapping("save")
@@ -82,7 +80,7 @@ public class FactoryModelController {
         return factoryModelService.save(saveDto, file);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "删除工厂模型")
     @Operation(summary = "删除工厂模型")
     @DeleteMapping("delete")
@@ -90,7 +88,7 @@ public class FactoryModelController {
         return factoryModelService.delete(projectName, code);
     }
 
-    @Lock
+    @ValidatorLock
     @Log(msg = "工厂模型重命名")
     @Operation(summary = "工厂模型重命名")
     @PostMapping("/rename")
