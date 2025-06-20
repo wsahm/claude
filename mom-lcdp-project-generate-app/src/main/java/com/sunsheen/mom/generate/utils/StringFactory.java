@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.util.StrUtil;
+
 /**
  * 字符串拼接工厂
  * @author wensong
@@ -59,5 +61,9 @@ public class StringFactory {
      */
     public static String getProjectFrontName(String projectName) {
         return projectName + "-front";
+    }
+    
+    public static String getJavaFileName(String className) {
+    	return StrUtil.upperFirst(className) + ".java";
     }
 }

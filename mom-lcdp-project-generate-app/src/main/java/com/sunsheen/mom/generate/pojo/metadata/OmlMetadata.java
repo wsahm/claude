@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.pojo.metadata;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,7 @@ public class OmlMetadata {
 			pageFlow = new ArrayList<>();
 			service = new ArrayList<>();
 			dataModelMeta = new Reference.DataModelMeta();
+			model = new HashSet<>();
 		}
 
 		public void addPageFlow(List<String> pageFlow) {

@@ -130,11 +130,12 @@ public class PathFactory {
     }
     
     public static String getProjectBackendCodeFilePath(String rootPath, String projectName, String className) {
-    	String javaFileName = StrUtil.upperFirst(className) + ".java";
+    	String javaFileName = StringFactory.getJavaFileName(className);
 		String packageName = "com.sunsheen." + projectName + ".component." + className;
 		String packagePath = packageName.replace(".", File.separator);
 		return getProjectBackendCodePath(rootPath, projectName) + File.separator + packagePath + File.separator + javaFileName;
     }
+    
     
     /**
      * 获取项目后端配置文件路径

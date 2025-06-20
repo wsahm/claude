@@ -136,6 +136,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		List<Maven> oldDependencies = Optional.ofNullable(serviceAssembleMetadata.getSource())
 				.orElse(new ServiceAssembleMetadata.Source()).getDependencies();
+		String oldClassName = Optional.ofNullable(serviceAssembleMetadata.getSource())
+				.orElse(new ServiceAssembleMetadata.Source()).getClassName();
 		serviceAssembleMetadata.setSource(source);
 		long now = System.currentTimeMillis();
 		serviceAssembleMetadata.getMeta().setUpdateTime(now);
@@ -143,7 +145,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		
 		// 保存文件至后端工程
-		updJavaFile(projectName, className, content);
+		updJavaFile(projectName, className, oldClassName, content);
 		updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName);
 		pushBackendProject(projectName, "服务装配代码推送");
 
@@ -236,7 +238,13 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	 * @param projectName
 	 * @param className
 	 */
-	private void updJavaFile(String projectName, String className, String content) {
+	private void updJavaFile(String projectName, String className,String oldClassName,  String content) {
+		if (!className.equals(oldClassName)) {
+			// 重命名文件
+			String oldFilePath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, oldClassName);
+			FileUtil.rename(oldFilePath, StringFactory.getJavaFileName(className), true);
+		}
+		
 		String packageName = "com.sunsheen." + projectName + ".component." + className;
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
 		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
