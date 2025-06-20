@@ -71,4 +71,11 @@ public interface PageService {
      * @return
      */
     Restful findByParentCode(String projectName, String parentCode);
+
+	/**
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful<?> upload(PageDto pageDto);
 }

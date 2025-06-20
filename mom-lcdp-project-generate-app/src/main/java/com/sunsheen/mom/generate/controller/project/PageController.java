@@ -1,7 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
-import com.sunsheen.mom.generate.annotation.ValidatorLock;
-import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import java.util.List;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,14 +14,14 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.service.PageService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import java.util.List;
 
 @Tag(name = "页面管理")
 @RestController
@@ -105,20 +105,26 @@ public class PageController {
     public Restful rename(@RequestBody PageDto pageDto) {
         return pageService.rename(pageDto.getProjectName(), pageDto.getCode(), pageDto.getName());
     }
-
-    @Operation(summary = "读取system下页面")
-    @GetMapping("/system/get")
-    public Restful getSystem(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-        return pageService.getSystem(projectName, code);
+    
+    @Operation(summary = "上传页面")
+    @PostMapping("/upload")
+    public Restful<?> upload(@RequestBody PageDto pageDto) {
+    	return pageService.upload(pageDto);
     }
 
-    @ValidatorLock
-    @Log(msg = "保存系统页面")
-    @Operation(summary = "保存系统页面")
-    @PostMapping("/system/save")
-    public Restful saveSystem(@RequestBody PageDto pageDto) {
-        return pageService.saveSystem(pageDto);
-    }
+//    @Operation(summary = "读取system下页面")
+//    @GetMapping("/system/get")
+//    public Restful getSystem(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+//        return pageService.getSystem(projectName, code);
+//    }
+//
+//    @ValidatorLock
+//    @Log(msg = "保存系统页面")
+//    @Operation(summary = "保存系统页面")
+//    @PostMapping("/system/save")
+//    public Restful saveSystem(@RequestBody PageDto pageDto) {
+//        return pageService.saveSystem(pageDto);
+//    }
 
     @ValidatorLock
     @Operation(summary = "页面发布")

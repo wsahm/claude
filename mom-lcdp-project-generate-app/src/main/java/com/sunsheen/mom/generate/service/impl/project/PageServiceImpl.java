@@ -18,15 +18,18 @@ import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
@@ -35,6 +38,7 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.PageVo;
@@ -50,6 +54,7 @@ import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.ZipUtil;
 
 @Service
 public class PageServiceImpl implements PageService {
@@ -69,6 +74,8 @@ public class PageServiceImpl implements PageService {
 	private final RepositoryCodeService repositoryCodeService;
 
 	private final DevopsService devopsService;
+	
+	private final BaseSourceApi baseSourceApi;
 
 	private final PageFlowService pageFlowService;
 
@@ -77,7 +84,7 @@ public class PageServiceImpl implements PageService {
 			@Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
 			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
 			GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
-			PageFlowService pageFlowService) {
+			PageFlowService pageFlowService, BaseSourceApi baseSourceApi) {
 		this.rootPath = rootPath;
 		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
@@ -87,6 +94,7 @@ public class PageServiceImpl implements PageService {
 		this.repositoryCodeService = repositoryCodeService;
 		this.devopsService = devopsService;
 		this.pageFlowService = pageFlowService;
+		this.baseSourceApi = baseSourceApi;
 	}
 
 	@Override
@@ -147,7 +155,8 @@ public class PageServiceImpl implements PageService {
 				list.add(pageDto);
 			}
 		});
-		FileUtil.writeString(list, Paths.get(frontWork,frontName, ProjectConstants.WEB_PARENT_FOLDER,"page-code-name.json"));
+		FileUtil.writeString(list,
+				Paths.get(frontWork, frontName, ProjectConstants.WEB_PARENT_FOLDER, "page-code-name.json"));
 		return Restful.okWithData(list);
 	}
 
@@ -190,6 +199,48 @@ public class PageServiceImpl implements PageService {
 			throw new BusinessException(restful.getMsg());
 		}
 		return Restful.ok("发布成功");
+	}
+
+	@Override
+	public Restful<?> upload(PageDto pageDto) {
+		String projectName = pageDto.getProjectName();
+		String code = pageDto.getCode();
+
+		File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
+		try {
+			File zip = zipFile(temp, projectName, code);
+			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+			resourceUploadDto.setType("page");
+			resourceUploadDto.setFile(zip);
+			resourceUploadDto.setName(pageDto.getName());
+			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+				return Restful.builder().msg("上传成功").build();
+			} else {
+				throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
+			}
+		} finally {
+			// 清空tmp目录
+			FileUtil.clean(temp.getParentFile());
+		}
+
+	}
+
+	/**
+	 * @param temp
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	private File zipFile(File temp, String projectName, String code) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		String unitCode = OmlUtil.findBelong(frontWork, frontName, code);
+		String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, unitCode);
+		File pageDirectoryFile = Paths.get(unitPath, code).toFile();
+		FileUtil.copy(FileUtil.ls(pageDirectoryFile), temp);
+		return ZipUtil.zip(temp);
 	}
 
 	@Override
