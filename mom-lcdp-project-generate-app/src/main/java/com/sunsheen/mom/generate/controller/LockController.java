@@ -37,8 +37,8 @@ public class LockController {
 	@Operation(summary = "获取锁")
 	@GetMapping("get")
 	public Restful<Boolean> get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-		String accountId = JWTUtil.getAccountId();
-		return lockService.getLock(projectName, code, accountId);
+		String account = JWTUtil.getJwtPayload().getAccount();
+		return lockService.getLock(projectName, code, account);
 	}
 
 	/**
@@ -50,8 +50,8 @@ public class LockController {
 	@Operation(summary = "释放锁")
 	@DeleteMapping("release")
 	public Restful<Boolean> release(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-		String accountId = JWTUtil.getAccountId();
-		return lockService.release(projectName, code, accountId);
+		String account = JWTUtil.getJwtPayload().getAccount();
+		return lockService.release(projectName, code, account);
 	}
 
 	/**
