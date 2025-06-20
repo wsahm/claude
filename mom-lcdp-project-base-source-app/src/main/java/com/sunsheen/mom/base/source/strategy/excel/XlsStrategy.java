@@ -1,14 +1,10 @@
 package com.sunsheen.mom.base.source.strategy.excel;
 
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.mom.base.source.pojo.entity.ComponentGroup;
-import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
-import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
-import com.sunsheen.mom.base.source.repository.ResourceRepository;
-import com.sunsheen.mom.base.source.service.ResourceTypeService;
-import com.sunsheen.mom.base.source.strategy.ExcelStrategy;
-import lombok.RequiredArgsConstructor;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import org.apache.poi.hssf.usermodel.HSSFCell;
 import org.apache.poi.hssf.usermodel.HSSFRow;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
@@ -18,10 +14,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.ResourceTypeService;
+import com.sunsheen.mom.base.source.strategy.ExcelStrategy;
+
+import lombok.RequiredArgsConstructor;
 
 @Service("Excel_XLS")
 @RequiredArgsConstructor
@@ -29,7 +29,6 @@ public class XlsStrategy implements ExcelStrategy {
 
 	private final ResourceRepository resourceRepository;
 
-	private final ComponentGroupRepository componentGroupRepository;
 
 	private final ResourceTypeService resourceTypeService;
 
@@ -52,12 +51,13 @@ public class XlsStrategy implements ExcelStrategy {
 					if (null == resourceTypeBucket) { continue;	}
 					String bucket = resourceTypeBucket.toString();
 					if ("ComponentGroup".equals(bucket)) {
-						ComponentGroup componentGroup = new ComponentGroup();
-						componentGroup.setId(null == row.getCell(9)? null : row.getCell(9).getStringCellValue());
-						componentGroup.setName(null == row.getCell(3)? null : row.getCell(3).getStringCellValue());
-						componentGroup.setPid(null == row.getCell(8)? null : row.getCell(8).getStringCellValue());
-						componentGroup.setType(null == row.getCell(2)? null : row.getCell(2).getStringCellValue());
-						componentGroupRepository.save(componentGroup);
+						// TODO 向ResourceType中添加
+//						ComponentGroup componentGroup = new ComponentGroup();
+//						componentGroup.setId(null == row.getCell(9)? null : row.getCell(9).getStringCellValue());
+//						componentGroup.setName(null == row.getCell(3)? null : row.getCell(3).getStringCellValue());
+//						componentGroup.setPid(null == row.getCell(8)? null : row.getCell(8).getStringCellValue());
+//						componentGroup.setType(null == row.getCell(2)? null : row.getCell(2).getStringCellValue());
+//						componentGroupRepository.save(componentGroup);
 						continue;
 					}
 					ResourceType resourceType = typeMap.get(bucket);

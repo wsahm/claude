@@ -40,7 +40,10 @@ public enum ResourceTypeEnums {
 
 	service("服务", object.name()),
 
-	role("角色", object.name());
+	role("角色", object.name()),
+
+	pageFlowBaseComponent("页面逻辑流基础构件", pageFlowComponent.name()),
+	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name());
 
 	private String value;
 
@@ -54,7 +57,7 @@ public enum ResourceTypeEnums {
 		this.value = value;
 		this.belong = belong;
 	}
-	
+
 	public static List<ResourceTypeEnums> findAllByPid(ResourceTypeEnums enums) {
 		return findAllByPid(enums.name());
 	}

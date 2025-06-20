@@ -1,29 +1,31 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
-import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
-import com.sunsheen.mom.base.source.pojo.entity.ComponentGroup;
-import com.sunsheen.mom.base.source.pojo.entity.HotCount;
-import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
-import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
-import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
-import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
-import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
-import com.sunsheen.mom.base.source.repository.HotCountRepository;
-import com.sunsheen.mom.base.source.service.BusinessComponentService;
-import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
-import com.sunsheen.mom.base.source.strategy.StorageStrategy;
-import com.sunsheen.mom.common.pojo.Restful;
-import jakarta.annotation.Resource;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
+import com.sunsheen.mom.base.source.pojo.entity.HotCount;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
+import com.sunsheen.mom.base.source.repository.HotCountRepository;
+import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
+import com.sunsheen.mom.base.source.service.BusinessComponentService;
+import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.common.pojo.Restful;
+
+import jakarta.annotation.Resource;
 
 /**
  * @author wanfulin
@@ -33,7 +35,7 @@ import java.util.Random;
 public class BusinessComponentServiceImpl implements BusinessComponentService {
 
 	@Resource
-	private ComponentGroupRepository componentGroupRepository;
+	private ResourceTypeRepository resourceTypeRepository;
 
 	@Resource
 	private BusinessComponentRepository businessComponentRepository;
@@ -56,13 +58,13 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(convertComponent(componentGroupRepository.findByType(ResourceTypeEnums.businessComponent.name())));
+		componentTreeVo.setChildren(convertComponent(resourceTypeRepository.findByParent_code(ResourceTypeEnums.businessComponent.name())));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
 	}
 
-	private List<ComponentTreeVo> convertComponent(List<ComponentGroup> componentGroups) {
+	private List<ComponentTreeVo> convertComponent(List<ResourceType> componentGroups) {
 		return componentGroups.stream().map(c -> {
 			ComponentTreeVo componentTreeVo1 = new ComponentTreeVo();
 			componentTreeVo1.setName(c.getName());

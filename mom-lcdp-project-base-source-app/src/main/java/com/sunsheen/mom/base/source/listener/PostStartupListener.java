@@ -20,14 +20,12 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StreamUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
-import com.sunsheen.mom.base.source.pojo.entity.ComponentGroup;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
-import com.sunsheen.mom.base.source.repository.ComponentGroupRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.ReferenceService;
 import com.sunsheen.mom.base.source.service.ResourceTypeService;
@@ -57,7 +55,7 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 
 	private final StorageStrategy storageStrategy;
 
-	private final ComponentGroupRepository componentGroupRepository;
+//	private final ComponentGroupRepository componentGroupRepository;
 
 	@Override
 	public void onApplicationEvent(ApplicationReadyEvent event) {
@@ -73,28 +71,28 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 	}
 
 	private void initComponentGroup() {
-		List<ComponentGroup> groups = new ArrayList<>();
-		ComponentGroup componentGroup = new ComponentGroup();
-		componentGroup.setPid("-1");
-		componentGroup.setId("1000");
-		componentGroup.setName("页面组合构件");
-		componentGroup.setType("page");
-		groups.add(new ComponentGroup(componentGroup));
-		componentGroup.setId("2000");
-		componentGroup.setName("页面基础构件");
-		groups.add(new ComponentGroup(componentGroup));
-		componentGroup.setId("3000");
-		componentGroup.setName("页面逻辑流基础构件");
-		componentGroup.setType("pageflow");
-		groups.add(new ComponentGroup(componentGroup));
-		componentGroup.setId("4000");
-		componentGroup.setName("页面逻辑流系统构件");
-		groups.add(new ComponentGroup(componentGroup));
-		componentGroup.setId("5000");
-		componentGroup.setName("业务基础构件");
-		componentGroup.setType("businessComponent");
-		groups.add(new ComponentGroup(componentGroup));
-		componentGroupRepository.saveAll(groups);
+//		List<ComponentGroup> groups = new ArrayList<>();
+//		ComponentGroup componentGroup = new ComponentGroup();
+//		componentGroup.setPid("-1");
+//		componentGroup.setId("1000");
+//		componentGroup.setName("页面组合构件");
+//		componentGroup.setType("page");
+//		groups.add(new ComponentGroup(componentGroup));
+//		componentGroup.setId("2000");
+//		componentGroup.setName("页面基础构件");
+//		groups.add(new ComponentGroup(componentGroup));
+//		componentGroup.setId("3000");
+//		componentGroup.setName("页面逻辑流基础构件");
+//		componentGroup.setType("pageflow");
+//		groups.add(new ComponentGroup(componentGroup));
+//		componentGroup.setId("4000");
+//		componentGroup.setName("页面逻辑流系统构件");
+//		groups.add(new ComponentGroup(componentGroup));
+//		componentGroup.setId("5000");
+//		componentGroup.setName("业务基础构件");
+//		componentGroup.setType("businessComponent");
+//		groups.add(new ComponentGroup(componentGroup));
+//		componentGroupRepository.saveAll(groups);
 	}
 
 	private void uploadIcon() {
