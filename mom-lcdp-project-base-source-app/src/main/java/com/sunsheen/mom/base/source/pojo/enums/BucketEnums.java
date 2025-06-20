@@ -4,12 +4,24 @@ import lombok.Getter;
 
 @Getter
 public enum BucketEnums {
-	TEMP_BUCKET("temp"), DOMAIN_BUCKET("domain"), SCENE_BUCKET("scene"), PAGE_BUCKET("page"), SERVICE_BUCKET("service"),
-	PAGE_FLOW_BUCKET("pageFlow"), SCENE_UNIT_BUCKET("sceneUnit"), ROLE_BUCKET("role"), DATA_BUCKET("data"),
-
-	SERVICE_ASSEMBLE_BUCKET("serviceAssemble"), PAGE_COMPONENT_BUCKET("pageComponent"),
+	TEMP_BUCKET("temp"), DOMAIN_BUCKET("domain"), SCENE_BUCKET("scene"), SCENE_UNIT_BUCKET("sceneUnit"),
+	/**
+	 * 开发的页面
+	 */
+	PAGE_BUCKET("page"),
+	/**
+	 * 开发的逻辑流
+	 */
+	PAGE_FLOW_BUCKET("pageFlow"), SERVICE_BUCKET("service"), ROLE_BUCKET("role"), DATA_BUCKET("data"),
+	/**
+	 * 开发页面中的组件
+	 */
+	PAGE_COMPONENT_BUCKET("pageComponent"), SERVICE_ASSEMBLE_BUCKET("serviceAssemble"),
+	/**
+	 * 低代码平台本身组件
+	 */
 	PAGE_FLOW_COMPONENT_BUCKET("pageFlowComponent"), BUSINESS_FLOW_COMPONENT_BUCKET("businessFlowComponent"),
-	ICON("icon"), BUSINESS_COMPONENT_BUCKET("businessComponent");
+	BUSINESS_COMPONENT_BUCKET("businessComponent"), ICON("icon");
 
 	private final String value;
 
