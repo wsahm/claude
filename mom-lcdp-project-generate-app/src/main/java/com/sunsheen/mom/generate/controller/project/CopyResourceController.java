@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.CopyResourceDto;
 import com.sunsheen.mom.generate.service.CopyResourceService;
 import com.sunsheen.mom.generate.strategy.impl.copy.CopyPageStrategy;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ public class CopyResourceController {
     @Resource
     private CopyResourceService copyResourceService;
 
+    @Operation(summary = "复制页面")
     @PostMapping("copy-page")
     public Restful<?> copyPage(CopyResourceDto copyResourceDto) {
         return copyResourceService.copy(copyResourceDto, CopyPageStrategy.class);

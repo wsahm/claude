@@ -1,8 +1,10 @@
 package com.sunsheen.mom.generate.pojo.dto.project;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * 复制资源的参数
@@ -10,6 +12,8 @@ import lombok.Data;
  */
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class CopyResourceDto {
     @Schema(title = "新资源的物质编码")
     private String code;

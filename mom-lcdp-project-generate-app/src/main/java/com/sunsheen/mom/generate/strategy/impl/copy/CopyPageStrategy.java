@@ -10,6 +10,7 @@ import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.CopyResourceDto;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.strategy.CopyResourceStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.PageFlowCodeStrategy;
@@ -47,7 +48,7 @@ public class CopyPageStrategy implements CopyResourceStrategy {
         // 获取待复制页面的父级
         String belong = OmlUtil.findBelong(workPath, frontName, copyResourceDto.getCopyCode());
         // 读取待复制的页面信息
-        String pageInfoPath = PathFactory.getWebProjectPageInfoPath(workPath, frontName, belong, copyResourceDto.getCopyCode());
+        String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, copyResourceDto.getProjectName(), belong, copyResourceDto.getCopyCode());
         PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
         // 修改页面基础信息
         BaseMetadata.Meta meta = pageMetadata.getMeta();
@@ -58,7 +59,7 @@ public class CopyPageStrategy implements CopyResourceStrategy {
         meta.setCreateTime(System.currentTimeMillis());
         meta.setUpdateTime(System.currentTimeMillis());
         // 写到新的页面信息文件
-        String newPath = PathFactory.getWebProjectPageInfoPath(workPath, frontName, copyResourceDto.getParentCode(), copyResourceDto.getCode());
+        String newPath = PathFactory.getWebProjectPageInfoPath(rootPath, copyResourceDto.getProjectName(), copyResourceDto.getParentCode(), copyResourceDto.getCode());
         FileUtil.writeString(JSON.toJSONString(pageMetadata), newPath);
         // 保存到oml文件中
         OmlUtil.add(workPath, frontName, copyResourceDto.getCode(), copyResourceDto.getName(), copyResourceDto.getParentCode());
@@ -69,12 +70,13 @@ public class CopyPageStrategy implements CopyResourceStrategy {
             // 获取新的页面逻辑流code
             MaterialCodeStrategy codeStrategy = applicationContext.getBean(ProjectConstants.PAGE_FLOW, MaterialCodeStrategy.class);
             String code = codeStrategy.getCode();
+            OmlMetadata.Reference reference = OmlUtil.findReference(workPath, frontName, childCode);
             // 组装复制页面逻辑流参数
             CopyResourceDto pageFlowDto = CopyResourceDto.builder().copyCode(childCode)
                     .code(code)
                     .projectName(copyResourceDto.getProjectName())
                     .parentCode(copyResourceDto.getCode())
-                    .name(childCode)
+                    .name(reference.getName())
                     .describe("")
                     .creator(copyResourceDto.getCreator())
                     .build();

@@ -43,7 +43,7 @@ public class CopyPageFlowStrategy implements CopyResourceStrategy {
         String pageCode = OmlUtil.findBelong(workPath, frontName, copyResourceDto.getCopyCode());
         String unitCode = OmlUtil.findBelong(workPath, frontName, pageCode);
         // 读取待复制的页面逻辑流信息
-        String pageFlowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(workPath, frontName, pageCode, copyResourceDto.getCopyCode(), unitCode);
+        String pageFlowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, copyResourceDto.getProjectName(), pageCode, copyResourceDto.getCopyCode(), unitCode);
         PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(pageFlowInfoPath), PageFlowMetadata.class);
         // 修改页面逻辑流基础信息
         BaseMetadata.Meta meta = pageFlowMetadata.getMeta();
@@ -55,7 +55,7 @@ public class CopyPageFlowStrategy implements CopyResourceStrategy {
         meta.setUpdateTime(System.currentTimeMillis());
         // 写到新的页面逻辑流信息文件
         String newUnitCode = OmlUtil.findBelong(workPath, frontName, copyResourceDto.getParentCode());
-        String newPath = PathFactory.getWebProjectPageFlowInfoPath(workPath, frontName, copyResourceDto.getParentCode(), copyResourceDto.getCode(), newUnitCode);
+        String newPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, copyResourceDto.getProjectName(), copyResourceDto.getParentCode(), copyResourceDto.getCode(), newUnitCode);
         FileUtil.writeString(JSON.toJSONString(pageFlowMetadata), newPath);
         // 保存到oml文件中
         OmlUtil.add(workPath, frontName, copyResourceDto.getCode(), copyResourceDto.getName(), copyResourceDto.getParentCode());

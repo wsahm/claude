@@ -112,7 +112,7 @@ public class PathFactory {
     public static String getWebProjectPageFlowInfoPath(String rootPath, String projectName, String pagePath, String code, String unitCode) {
         return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName) + File.separator +
                 ProjectConstants.BIZ_PARENT_UNIT + File.separator + unitCode + File.separator + pagePath +
-                File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
+                File.separator + code + Constants.SUFFIX_PFLO_INFO;
     }
 
     /**
