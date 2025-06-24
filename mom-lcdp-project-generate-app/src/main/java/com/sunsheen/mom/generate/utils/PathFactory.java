@@ -96,9 +96,20 @@ public class PathFactory {
      * @return
      */
     public static String getWebProjectPageInfoPath(String rootPath, String projectName, String belong, String code) {
+        return getWebProjectPageDirPath(rootPath, projectName, belong, code) + code + Constants.SUFFIX_PAGE_INFO;
+    }
+    /**
+     * 存放页面信息文件目录
+     * @param rootPath
+     * @param projectName
+     * @param belong 父级code
+     * @param code 页面code
+     * @return
+     */
+    public static String getWebProjectPageDirPath(String rootPath, String projectName, String belong, String code) {
         return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName) + File.separator +
                 ProjectConstants.BIZ_PARENT_UNIT + File.separator + belong +
-                File.separator + code + File.separator + code + Constants.SUFFIX_PAGE_INFO;
+                File.separator + code + File.separator ;
     }
     /**
      * 页面逻辑流信息文件路径
@@ -296,4 +307,5 @@ public class PathFactory {
     public static String getTemporaryNavigationFilePath(String rootPath) {
         return rootPath + File.separator + "navigation" + File.separator + "temporary.json";
     }
+
 }

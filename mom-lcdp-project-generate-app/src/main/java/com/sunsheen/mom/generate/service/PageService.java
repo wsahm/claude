@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
@@ -76,4 +77,21 @@ public interface PageService {
 	 * @return
 	 */
 	Restful<?> upload(PageDto pageDto);
+
+
+    /**
+     * 将资源库中指定的页面复制到当前工程的指定场景单元中
+     * @param projectName
+     * @param pageId 需要复制的页面id
+     * @param parentCode 复制到那个场景单元下
+     * @return
+     */
+    Restful<?> copyBaseSource(String projectName, String pageId, String parentCode);
+
+    /**
+     * 查询资源库中的页面
+     * @param dto
+     * @return
+     */
+    Restful<?> findBaseSource();
 }

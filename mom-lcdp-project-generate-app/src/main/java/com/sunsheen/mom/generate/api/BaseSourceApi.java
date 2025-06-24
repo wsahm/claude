@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
+import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
@@ -57,4 +58,26 @@ public interface BaseSourceApi {
 
 	@GetMapping("/page-flow-component/find-base-js")
 	Resource findBaseJs();
+
+    /**
+     * 获取资源详细信息
+     * @param id
+     * @return
+     */
+    @GetMapping("/resource/find/{id}")
+    ResponseEntity<Restful> findResource(@PathVariable("id") String id);
+
+    /**
+     * 获取页面详情
+     * @param id
+     * @return
+     */
+    @GetMapping("/page/info/{id}")
+    ResponseEntity<Restful<PageResourceVo>> findByPageId(@PathVariable("id") String is);
+    /**
+     * 查找页面
+     * @return
+     */
+    @GetMapping("/page/find")
+    ResponseEntity<Restful<?>> find();
 }

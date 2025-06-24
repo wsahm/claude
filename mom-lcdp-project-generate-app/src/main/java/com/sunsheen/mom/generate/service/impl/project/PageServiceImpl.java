@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -11,10 +12,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
-import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.generate.utils.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -58,6 +62,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
 
+@Slf4j
 @Service
 public class PageServiceImpl implements PageService {
 
@@ -81,12 +86,16 @@ public class PageServiceImpl implements PageService {
 
 	private final PageFlowService pageFlowService;
 
+	private final MaterialCodeStrategy materialCodeStrategy;
+
+
 	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
-			@Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
-			@Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
-			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
-			GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
-			PageFlowService pageFlowService, BaseSourceApi baseSourceApi) {
+                           @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
+                           @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
+                           @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
+                           GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
+                           PageFlowService pageFlowService, BaseSourceApi baseSourceApi,
+						   @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy) {
 		this.rootPath = rootPath;
 		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
@@ -97,7 +106,8 @@ public class PageServiceImpl implements PageService {
 		this.devopsService = devopsService;
 		this.pageFlowService = pageFlowService;
 		this.baseSourceApi = baseSourceApi;
-	}
+        this.materialCodeStrategy = materialCodeStrategy;
+    }
 
 	@Override
 	public Restful<PageMetadata.Source> get(String projectName, String code) {
@@ -227,6 +237,70 @@ public class PageServiceImpl implements PageService {
 			FileUtil.clean(temp.getParentFile());
 		}
 
+	}
+
+	@Override
+	public Restful<?> copyBaseSource(String projectName, String pageId, String parentCode) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 生成页面的物质编码
+		String code = materialCodeStrategy.getCode();
+		try {
+			// 查询页面信息
+			ResponseEntity<Restful<PageResourceVo>> response = baseSourceApi.findByPageId(pageId);
+			if (Objects.isNull(response.getBody()) || !response.getBody().isSuccess()) {
+				return Restful.error("页面[" + pageId + "]不存在", null);
+			}
+			PageResourceVo data = response.getBody().getData();
+			// 从基础资源库中下载对应的页面
+			Resource resource = baseSourceApi.downloadFile(pageId);
+			if (Objects.isNull(resource) || !resource.exists()) {
+				return Restful.error("基础资源[" + pageId + "]不存在", null);
+			}
+			// 从输出流中获取到文件信息
+			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
+			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
+			// 修改文件内容
+			String pageInfoPath = path + data.getCode() + Constants.SUFFIX_PAGE_INFO;
+			PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+			pageMetadata.getMeta().setCode(code);
+			// 重命名文件
+			FileUtil.rename(pageInfoPath, path + code + Constants.SUFFIX_PAGE_INFO, true);
+			// 保存到oml中
+			OmlUtil.add(workPath, frontName, code, pageMetadata.getMeta().getName(), parentCode);
+			// 保存页面逻辑流
+			List<PageMetadata.Script> scripts = pageMetadata.getSource().getScripts();
+			for (PageMetadata.Script script : scripts) {
+				// 获取到页面逻辑流的内容
+				String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, code, script.getPath(), parentCode);
+				PageFlowMetadata flowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
+				flowMetadata.getMeta().setCode(script.getFunctionName());
+				flowMetadata.getReference().setBelong(code);
+				// 生成新的页面逻辑流code
+				String flowCode = pageFlowCodeStrategy.getCode();
+				flowMetadata.getMeta().setCode(flowCode);
+				FileUtil.writeString(flowMetadata, flowInfoPath);
+				// 重命名
+				FileUtil.rename(flowInfoPath, PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, code, flowCode, parentCode), true);
+				// 添加到oml中
+				OmlUtil.add(workPath, frontName, flowCode, flowMetadata.getMeta().getName(), code);
+				// 修改script的信息
+				script.setPath(flowCode);
+				script.setFunctionName(flowCode.replace(".", "_"));
+			}
+			// 修改页面文件内容
+			FileUtil.writeString(JSON.toJSONString(pageMetadata), PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code));
+			return Restful.ok("复制成功");
+		}catch (Exception e) {
+			log.error("复制基础资源失败", e);
+			return Restful.error("基础资源[" + pageId + "]下载失败", null);
+		}
+
+	}
+
+	@Override
+	public Restful<?> findBaseSource() {
+		return baseSourceApi.find().getBody();
 	}
 
 	/**
