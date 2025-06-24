@@ -287,9 +287,17 @@ public class PageServiceImpl implements PageService {
 				// 修改script的信息
 				script.setPath(flowCode);
 				script.setFunctionName(flowCode.replace(".", "_"));
+				// 添加到场景的结构图中
+				AddDto addDto = AddDto.builder().projectName(projectName).name(flowMetadata.getMeta()
+						.getName()).code(flowCode).parentCode(code).build();
+				ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, addDto, parentCode);
 			}
 			// 修改页面文件内容
 			FileUtil.writeString(JSON.toJSONString(pageMetadata), PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code));
+			// 添加到父级的结构图中
+			AddDto addDto = AddDto.builder().projectName(projectName).name(pageMetadata.getMeta()
+					.getName()).code(code).parentCode(parentCode).build();
+			ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
 			return Restful.ok("复制成功");
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
