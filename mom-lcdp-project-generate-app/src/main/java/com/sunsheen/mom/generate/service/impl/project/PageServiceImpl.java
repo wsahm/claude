@@ -268,6 +268,10 @@ public class PageServiceImpl implements PageService {
 			FileUtil.rename(pageInfoPath, path + code + Constants.SUFFIX_PAGE_INFO, true);
 			// 保存到oml中
 			OmlUtil.add(workPath, frontName, code, pageMetadata.getMeta().getName(), parentCode);
+			// 添加到父级的结构图中
+			AddDto addDto = AddDto.builder().projectName(projectName).name(pageMetadata.getMeta()
+					.getName()).code(code).parentCode(parentCode).build();
+			ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
 			// 保存页面逻辑流
 			List<PageMetadata.Script> scripts = pageMetadata.getSource().getScripts();
 			for (PageMetadata.Script script : scripts) {
@@ -288,16 +292,12 @@ public class PageServiceImpl implements PageService {
 				script.setPath(flowCode);
 				script.setFunctionName(flowCode.replace(".", "_"));
 				// 添加到场景的结构图中
-				AddDto addDto = AddDto.builder().projectName(projectName).name(flowMetadata.getMeta()
+				AddDto flowAddDto = AddDto.builder().projectName(projectName).name(flowMetadata.getMeta()
 						.getName()).code(flowCode).parentCode(code).build();
-				ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, addDto, parentCode);
+				ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, flowAddDto, parentCode);
 			}
 			// 修改页面文件内容
 			FileUtil.writeString(JSON.toJSONString(pageMetadata), PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code));
-			// 添加到父级的结构图中
-			AddDto addDto = AddDto.builder().projectName(projectName).name(pageMetadata.getMeta()
-					.getName()).code(code).parentCode(parentCode).build();
-			ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
 			return Restful.ok("复制成功");
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
