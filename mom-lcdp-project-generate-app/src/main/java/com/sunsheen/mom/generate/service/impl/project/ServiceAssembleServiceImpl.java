@@ -245,7 +245,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			FileUtil.rename(oldFilePath, StringFactory.getJavaFileName(className), true);
 		}
 		
-		String packageName = "com.sunsheen." + projectName + ".component." + className;
+		String packageName = "com.sunsheen." + projectName + ".component";
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
 		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
 	}
