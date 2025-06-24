@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -103,6 +104,18 @@ public class PageController {
     @PostMapping("/upload")
     public Restful<?> upload(@RequestBody PageDto pageDto) {
     	return pageService.upload(pageDto);
+    }
+
+    @Operation(summary = "将资源库中指定的页面复制到当前工程的指定场景单元中")
+    @PostMapping("/base-source/copy")
+    public Restful<?> copyBaseSource(@RequestParam("projectName") String projectName, @RequestParam("pageId") String pageId, @RequestParam("parentCode") String parentCode) {
+        return pageService.copyBaseSource(projectName, pageId, parentCode);
+    }
+
+    @Operation(summary = "查询资源库中的页面")
+    @GetMapping("/base-source/find")
+    public Restful<?> findBaseSource() {
+        return pageService.findBaseSource();
     }
 
 //    @Operation(summary = "读取system下页面")

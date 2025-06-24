@@ -53,9 +53,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 	@Override
 	public Restful findAll() {
 		List<Resource> resources = resourceRepository
-				.findAllByBucketOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name()).stream()
-				.filter(r -> !ResourceTypeEnums.pageBaseComponent.name().equals(r.getResourceType().getCode()))
-				.toList();
+				.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name());
 		List<PageComponentVo> data = TransformUtil.transform(resources);
 		return Restful.builder().data(data).count(data.size()).build();
 	}

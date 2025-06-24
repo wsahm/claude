@@ -1,0 +1,109 @@
+package com.sunsheen.mom.base.source.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
+import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.service.IamService;
+import com.sunsheen.mom.base.source.service.PageService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.TransformUtil;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
+import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PageServiceImpl implements PageService {
+    private final ResourceRepository resourceRepository;
+    private final IamService iamService;
+    private final StorageStrategy storageStrategy;
+    @Override
+    public Restful findAll() {
+        List<Resource> resources = resourceRepository
+                .findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.page.name());
+        List<PageResourceVo> data = BeanUtil.copyToList(resources, PageResourceVo.class);
+        return Restful.builder().data(data).count(data.size()).build();
+    }
+    @Override
+    public Restful findAll(ResourceLimitDto resourceLimitDto) {
+        int page = Math.max(resourceLimitDto.getPage() - 1, 0);
+        int limit = resourceLimitDto.getLimit();
+        String name = resourceLimitDto.getName();
+        String code = resourceLimitDto.getCode();
+        String type = resourceLimitDto.getType();
+        Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
+            // 查询条件的集合
+            List<Predicate> list = new ArrayList<>();
+            if (StrUtil.isNotEmpty(name)) {
+                list.add(criteriaBuilder.like(root.get("name"), "%" + name + "%"));
+            }
+            if (StrUtil.isNotEmpty(code)) {
+                list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
+            }
+            if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
+                list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
+            } else {
+                list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
+            }
+            list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.page.name()));
+            // 转数组
+            return criteriaBuilder.and(list.toArray(new Predicate[0]));
+        };
+        Pageable pageable = PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "createTime"));
+        Page<Resource> resources = resourceRepository.findAll(specification, pageable);
+        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
+
+    @Override
+    public Restful<PageResourceVo> findById(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.error("没有该页面！");
+        }
+        Resource resource = optional.get();
+        PageResourceVo vo = BeanUtil.copyProperties(resource, PageResourceVo.class);
+       if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+           vo.setUploader(BaseSourceConstants.DEFAULT_USER);
+        } else {
+           vo.setUploader(iamService.getUserById(resource.getCreator()).getName());
+        }
+
+        // 从文件中获取
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        try {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            vo.setMainBizObject(JSON.parseObject(str, SceneMetadata.class).getSource().getMainBizObject());
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+            throw new RuntimeException(e);
+        }
+        return Restful.okWithData(vo);
+    }
+}
