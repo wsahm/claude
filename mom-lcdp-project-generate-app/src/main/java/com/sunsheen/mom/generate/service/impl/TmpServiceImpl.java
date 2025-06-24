@@ -200,6 +200,11 @@ public class TmpServiceImpl implements TmpService {
 				continue;
 			}
 			for (File l : FileUtil.ls(file.toPath())) {
+				String[] split = l.getName().split("\\.");
+				//修改文件中的包名
+				String content = FileUtil.readString(file);
+				content = content.replaceAll("com.sunsheen." + projectName + ".component." + split[0], packageName);
+				FileUtil.writeString(content, l);
 				// 将该文件夹下的全部文件移动到path下
 				FileUtil.move(l, new File(path), true);
 			}
