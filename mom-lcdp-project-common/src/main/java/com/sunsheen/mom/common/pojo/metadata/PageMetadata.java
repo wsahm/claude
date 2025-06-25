@@ -6,7 +6,9 @@ import java.util.Map;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * 页面文件格式定义
@@ -44,6 +46,8 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
     }
     
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class Script {
     	private String functionName;
     	private String path;

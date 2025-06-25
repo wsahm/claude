@@ -681,6 +681,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		parentResource.addAll(resources);
 		for (Resource resource : resources) {
 			if (ObjectUtil.isNotEmpty(resource.getResourceType().getParent())
+					&& !ResourceTypeEnums.data.name().equals(resource.getResourceType().getCode())
 					&& ResourceTypeEnums.object.name().equals(resource.getResourceType().getParent().getCode())) {
 				continue;
 			}

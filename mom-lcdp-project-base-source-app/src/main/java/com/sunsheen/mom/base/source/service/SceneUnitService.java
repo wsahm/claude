@@ -18,4 +18,11 @@ public interface SceneUnitService {
 	Restful<List<SceneMetadata>> findAllDetails();
 
 	Restful<?> findByTree(ResourceLimitDto resourceLimitDto);
+
+	/**
+	 * 查询所有场景单元
+	 * @return
+	 */
+	Restful findAll();
+
 }

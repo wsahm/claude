@@ -5,12 +5,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
@@ -115,8 +110,8 @@ public class PageServiceImpl implements PageService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
-				code + Constants.SUFFIX_PAGE_INFO).toFile();
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(pageInfoPath);
 		if (!file.exists()) {
 			return Restful.<PageMetadata.Source>builder().msg("[" + code + "]此页面不存在").code(Restful.CODE_ERROR)
 					.data(null).build();
@@ -260,44 +255,7 @@ public class PageServiceImpl implements PageService {
 			// 从输出流中获取到文件信息
 			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
 			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
-			// 修改文件内容
-			String pageInfoPath = path + data.getCode() + Constants.SUFFIX_PAGE_INFO;
-			PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
-			pageMetadata.getMeta().setCode(code);
-			// 重命名文件
-			FileUtil.rename(pageInfoPath, path + code + Constants.SUFFIX_PAGE_INFO, true);
-			// 保存到oml中
-			OmlUtil.add(workPath, frontName, code, pageMetadata.getMeta().getName(), parentCode);
-			// 添加到父级的结构图中
-			AddDto addDto = AddDto.builder().projectName(projectName).name(pageMetadata.getMeta()
-					.getName()).code(code).parentCode(parentCode).build();
-			ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
-			// 保存页面逻辑流
-			List<PageMetadata.Script> scripts = pageMetadata.getSource().getScripts();
-			for (PageMetadata.Script script : scripts) {
-				// 获取到页面逻辑流的内容
-				String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, code, script.getPath(), parentCode);
-				PageFlowMetadata flowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
-				flowMetadata.getMeta().setCode(script.getFunctionName());
-				flowMetadata.getReference().setBelong(code);
-				// 生成新的页面逻辑流code
-				String flowCode = pageFlowCodeStrategy.getCode();
-				flowMetadata.getMeta().setCode(flowCode);
-				FileUtil.writeString(flowMetadata, flowInfoPath);
-				// 重命名
-				FileUtil.rename(flowInfoPath, PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, code, flowCode, parentCode), true);
-				// 添加到oml中
-				OmlUtil.add(workPath, frontName, flowCode, flowMetadata.getMeta().getName(), code);
-				// 修改script的信息
-				script.setPath(flowCode);
-				script.setFunctionName(flowCode.replace(".", "_"));
-				// 添加到场景的结构图中
-				AddDto flowAddDto = AddDto.builder().projectName(projectName).name(flowMetadata.getMeta()
-						.getName()).code(flowCode).parentCode(code).build();
-				ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, flowAddDto, parentCode);
-			}
-			// 修改页面文件内容
-			FileUtil.writeString(JSON.toJSONString(pageMetadata), PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code));
+			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>());
 			return Restful.ok("复制成功");
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
@@ -404,8 +362,8 @@ public class PageServiceImpl implements PageService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
-				code, code + Constants.SUFFIX_PAGE_INFO).toFile());
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(pageInfoPath);
 		// 将场景信息文件写入到.page.info文件内
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
 		long dateTime = DateUtil.current();
@@ -447,8 +405,8 @@ public class PageServiceImpl implements PageService {
 		PageMetadata.Source pageContentDto = pageSaveDto.getPageDto();
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
-				code + Constants.SUFFIX_PAGE_INFO).toFile();
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(pageInfoPath);
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此页面不存在").data(code).build();
 		}
@@ -527,10 +485,10 @@ public class PageServiceImpl implements PageService {
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
-		Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
-				code + Constants.SUFFIX_PAGE_INFO);
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(pageInfoPath);
 		// 更改名字
-		ProjectUtil.rename(frontWork, frontName, code, path, name);
+		ProjectUtil.rename(frontWork, frontName, code, file.toPath(), name);
 		// 修改父级场景单元结构图中的节点名称
 		ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnitCode, code, name);
 		return Restful.builder().msg("页面重命名成功[" + code + "]").build();

@@ -3,11 +3,7 @@ package com.sunsheen.mom.base.source.strategy.download;
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import org.springframework.stereotype.Service;
 
@@ -48,8 +44,54 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 	private final BaseSourceProperties baseSourceProperties;
 
 	public final StorageStrategy storageStrategy;
-
 	@Override
+	public DownloadVo download(String id) {
+		Resource parent = resourceRepository.findById(id).get();
+		List<Reference> references = findChildren(referenceRepository, parent);
+		List<Resource> resources = new ArrayList<>(references.stream().map(Reference::getResource).toList());
+		resources.add(parent);
+		//创建临时目录
+		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), parent.getCode());
+		for (Resource resource : resources) {
+			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
+			// 如果是页面则放在page目录下
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.page.name())) {
+				filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
+			}
+			// 如果是服务装配放在sa目录下
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name())) {
+				filePath = Paths.get(tmpFile.getPath(), "sa", resource.getCode(), resource.getFileName()).toFile();
+			}
+			// 如果是作业流则放在pm
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pm.name())) {
+				filePath = Paths.get(tmpFile.getPath(), "pm", resource.getFileName()).toFile();
+			}
+			// 如果是数据模型则放在model目录下
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.dataModel.name())) {
+				filePath = Paths.get(tmpFile.getPath(), "model", resource.getCode(), resource.getFileName()).toFile();
+			}
+			// 如果是页面逻辑流则找到和父级页面放在同一个目录
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pageFlow.name())) {
+				filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
+			}
+			// 如果是数据模型json则找到和父级数据模型放在同一个目录
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.data.name())) {
+				filePath = Paths.get(tmpFile.getPath(), "model", resource.getBelong(), resource.getFileName()).toFile();
+			}
+
+			FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+		}
+		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
+		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
+		DownloadVo downloadVo = new DownloadVo();
+		downloadVo.setFileName(file.getName());
+		downloadVo.setFile(file);
+		FileClearTask.path.push(baseSourceProperties.getTmpPath());
+		return downloadVo;
+	}
+
+/*	@Override
 	public DownloadVo download(String id) {
 		Optional<Resource> optional = resourceRepository.findById(id);
 		if (optional.isEmpty()) {
@@ -80,7 +122,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 		File zipFile = ZipUtil.zip(tmpFile.getAbsolutePath(), Paths.get(baseSourceProperties.getTmpPath(), sceneUnitCode + ".hpk").toString());
 		FileClearTask.path.push(baseSourceProperties.getTmpPath());
 		return new DownloadVo(zipFile.getName(), zipFile);
-	}
+	}*/
 
 	private void writeSelf(String tmpPath, Resource resource) {
 		File sceneInfo = Paths.get(tmpPath, resource.getCode(), resource.getFileName()).toFile();
@@ -93,6 +135,9 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 		List<Reference> reference = referenceRepository.findByResource(resource);
 		if (CollUtil.isNotEmpty(reference)) {
 			Resource domain = reference.getFirst().getParent();
+			if (Objects.isNull(domain)) {
+				return;
+			}
 			Path domainInfo = Paths.get(tmpPath, Constants.DOMAIN_FILENAME);
 			File domainFile = storageStrategy.getFile(domain.getBucket(), domain.getCode(), domain.getVersion(), domain.getFileName());
 			String domainStr = IoUtil.read(FileUtil.getInputStream(domainFile), CharsetUtil.CHARSET_UTF_8);

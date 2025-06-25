@@ -1,9 +1,9 @@
 package com.sunsheen.mom.generate.utils;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 
-import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.generate.pojo.enums.MrcSceneTypeEnums;
 
 import java.io.File;
@@ -308,4 +308,103 @@ public class PathFactory {
         return rootPath + File.separator + "navigation" + File.separator + "temporary.json";
     }
 
+    /**
+     * 获取场景单元临时文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitTmpPath(String rootPath, String projectName, String code) {
+        return getProjectSceneUnitPath(rootPath, projectName, code) + File.separator + "tmp" + File.separator;
+    }
+
+    /**
+     * 获取场景单元页面临时文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitPageTmpPath(String rootPath, String projectName, String code) {
+        return getProjectSceneUnitTmpPath(rootPath, projectName, code) + File.separator + "page" + File.separator;
+    }
+    /**
+     * 获取场景单元服务装配临时文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitAssembleTmpPath(String rootPath, String projectName, String code) {
+        return getProjectSceneUnitTmpPath(rootPath, projectName, code) + File.separator + "sa" + File.separator;
+    }
+    /**
+     * 获取场景单元数据模型临时文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitDataModelTmpPath(String rootPath, String projectName, String code) {
+        return getProjectSceneUnitTmpPath(rootPath, projectName, code) + File.separator + "model" + File.separator;
+    }
+    /**
+     * 获取数据模型信息文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectDataModelInfoPath(String rootPath, String projectName, String code) {
+        String frontWork = getProjectFrontWork(rootPath, projectName);
+        return frontWork + File.separator + ProjectConstants.BIZ_PARENT_MODEL + code + Constants.SUFFIX_DM_INFO;
+    }
+    /**
+     * 获取数据模型信息文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectDataModelJsonInfoPath(String rootPath, String projectName, String code) {
+        String frontWork = getProjectFrontWork(rootPath, projectName);
+        return frontWork + File.separator + ProjectConstants.BIZ_PARENT_MODEL + code + Constants.SUFFIX_DM_JSON_INFO;
+    }
+
+    /**
+     * 获取场景单元作业流临时文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitTaskTmpPath(String rootPath, String projectName, String code) {
+        return getProjectSceneUnitTmpPath(rootPath, projectName, code) + File.separator + "pm" + File.separator;
+    }
+
+    /**
+     * 后端dm文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param path 相对路径使用.分隔，例如：src.main
+     * @param name
+     * @return
+     */
+    public static String getProjectBackendDataModelPath(String rootPath, String projectName, String path, String name) {
+        String realPath = path.replace(".", File.separator);
+        return getProjectBackendWork(rootPath, projectName) + File.separator + realPath + File.separator + name ;
+    }
+
+    /**
+     * 服务装配info文件路径
+     * @param rootPath
+     * @param projectName
+     * @param unitCode
+     * @param code
+     * @return
+     */
+    public static String getProjectSceneUnitAssembleInfoPath(String rootPath, String projectName, String unitCode, String code) {
+        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BIZ_PARENT_UNIT + unitCode + File.separator + code + Constants.SUFFIX_SA_INFO;
+    }
 }

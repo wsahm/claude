@@ -28,6 +28,16 @@ public interface RepositoryCodeService {
     Restful<Commit> push(String projectPath, String repositoryName, String commitMsg);
 
     /**
+     * 推送指定文件
+     * @param projectPath
+     * @param repositoryName
+     * @param commitMsg
+     * @param filePaths
+     * @return
+     */
+    Restful<Commit> push(String projectPath, String repositoryName, String commitMsg, List<String> filePaths);
+
+    /**
      * 当前所在分支
      * 
      * @param projectPath

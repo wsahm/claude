@@ -108,6 +108,28 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	}
 
 	@Override
+	public Restful push(String projectPath, String repositoryName, String commitMsg, List<String> filePaths) {
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
+		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+			for (String filePath : filePaths) {
+				GitUtil.add(git, filePath);
+				GitUtil.addU(git, filePath);
+			}
+			RevCommit revCommit = GitUtil.commit(git, commitMsg);
+			Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
+			if (!MiscUtils.isPushSuccess(pushResults)) {
+				log.error("{} 代码推送失败", repositoryName);
+				return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败").build();
+			}
+			Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
+			return Restful.builder().code(Restful.CODE_OK).data(commit).msg("推送成功").build();
+		} catch (IOException | GitAPIException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常  " + e.getMessage()).build();
+		}
+	}
+
+	@Override
 	public Restful clone(String rootPath, String repositoryName, boolean isForce) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
 		String projectPath = Paths.get(rootPath, repositoryName).toString();

@@ -24,7 +24,10 @@ public interface DownloadStrategy {
 		List<Reference> result = new ArrayList<>(references);
 		for (Reference reference : references) {
 			Resource resource = reference.getResource();
+			resource.setBelong(parent.getCode());
 			if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
+					|| ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode())
+					|| ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())
 					|| ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
 					|| ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())
 					|| ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {

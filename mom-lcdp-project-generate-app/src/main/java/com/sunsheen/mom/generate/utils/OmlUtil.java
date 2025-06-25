@@ -233,6 +233,17 @@ public class OmlUtil {
 	public static List<String> findChild(String rootPath, String projectName, String code) {
 		OmlMetadata omlMetadata = readOml(rootPath, projectName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		return findChild(referenceMap, code);
+	}
+
+	/**
+	 * 查询子节点
+	 *
+	 * @param referenceMap    数据
+	 * @param code        物质编码
+	 * @return
+	 */
+	public static List<String> findChild(Map<String, OmlMetadata.Reference> referenceMap, String code) {
 		List<String> keys = new ArrayList<>();
 		for (String key : referenceMap.keySet()) {
 			if (key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)

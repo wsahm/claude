@@ -12,8 +12,6 @@ import lombok.Data;
 
 @Data
 public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata.Reference, SceneMetadata.Source> {
-
-
 	/**
 	 * 场景父级应该是工厂
 	 * @author zhengfan

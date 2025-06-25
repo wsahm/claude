@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -198,6 +199,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		int count = resources.size();
 		resources = resources.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
 		return Restful.builder().count(count).data(resources).build();
+	}
+
+	@Override
+	public Restful findAll() {
+		List<Resource> resources = resourceRepository
+				.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.sceneUnit.name());
+		return Restful.builder().data(resources).count(resources.size()).build();
 	}
 
 	private List<Resource> getResourceByParent(List<Resource> subDomain, String type) {

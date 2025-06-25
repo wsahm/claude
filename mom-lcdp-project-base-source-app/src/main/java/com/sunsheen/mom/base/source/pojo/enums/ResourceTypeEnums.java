@@ -42,6 +42,9 @@ public enum ResourceTypeEnums {
 
 	role("角色", object.name()),
 
+	dataModel("数据模型"),
+	pm("作业流"),
+
 	pageFlowBaseComponent("页面逻辑流基础构件", pageFlowComponent.name()),
 	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name());
 

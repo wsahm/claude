@@ -145,9 +145,10 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		
 		// 保存文件至后端工程
-		updJavaFile(projectName, className, oldClassName, content);
-		updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName);
-		pushBackendProject(projectName, "服务装配代码推送");
+		ProjectUtil.updJavaFile(projectName, className, oldClassName, content, rootPath);
+		ProjectUtil.updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName, rootPath);
+		// 推送代码另外写一个接口
+//		pushBackendProject(projectName, "服务装配代码推送");
 
 		return Restful.builder().msg("服务装配[" + code + "]保存成功").build();
 	}
@@ -167,87 +168,6 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}
-	}
-
-	/**
-	 * @param dependencies
-	 * @param projectName
-	 */
-	private void updPomFile(List<Maven> dependencies, List<Maven> oldDependencies, String projectName) {
-		String pomPath = PathFactory.getProjectBackendPomFile(rootPath, projectName);
-		File pomFile = new File(pomPath);
-		if (!pomFile.exists()) {
-			throw new RuntimeException("pom文件不存在");
-		}
-		removeDenpendencies(pomFile, oldDependencies);
-		addDependencies(pomFile, dependencies);
-
-	}
-
-	/**
-	 * @param pomFile
-	 * @param dependencies
-	 */
-	private void addDependencies(File pomFile, List<Maven> dependencies) {
-		for (Maven maven : dependencies) {
-			String groupId = maven.getGroupId();
-			String artifactId = maven.getArtifactId();
-			String version = maven.getVersion();
-			if (MavenUtil.hasCoordinate(pomFile, groupId, artifactId, version)) {
-				continue;
-			}
-			String dependencyStr = "<dependency>\n" + "	<groupId>" + groupId + "</groupId>\n" + "	<artifactId>"
-					+ artifactId + "</artifactId>\n" + "	<version>" + version + "</version>\n" + "</dependency>";
-			String pomStr = FileUtil.readString(pomFile);
-			pomStr = pomStr.replace("<dependencies>", "<dependencies>\n" + dependencyStr);
-			FileUtil.writeString(pomStr, pomFile);
-		}
-
-	}
-
-	private static void removeDenpendencies(File pomFile, List<Maven> depencies) {
-		if (CollUtil.isEmpty(depencies)) {
-			return;
-		}
-		try {
-			Document doc = XmlUtil.readXML(pomFile);
-			Element docuElement = doc.getDocumentElement();
-			// 2. 获取dependencies元素及其所有dependency子元素
-			Element dependenciesElement = XmlUtil.getElement(docuElement, "dependencies");
-			if (dependenciesElement == null) {
-				return; // 如果没有dependencies节点，直接返回
-			}
-			List<Element> dependencyElements = XmlUtil.getElements(dependenciesElement, "dependency");
-			for (Maven maven : depencies) {
-				String groupId = maven.getGroupId();
-				String artifactId = maven.getArtifactId();
-				String version = maven.getVersion();
-				Element removeElement = MavenUtil.findMatchingDependency(docuElement, dependencyElements, groupId,
-						artifactId, version);
-				if (removeElement != null) {
-					dependenciesElement.removeChild(removeElement);
-				}
-			}
-			MavenUtil.writeDocumentToFile(doc, pomFile);
-		} catch (Exception e) {
-			throw new RuntimeException("解析 pom.xml 失败", e);
-		}
-	}
-
-	/**
-	 * @param projectName
-	 * @param className
-	 */
-	private void updJavaFile(String projectName, String className,String oldClassName,  String content) {
-		if (!className.equals(oldClassName)) {
-			// 重命名文件
-			String oldFilePath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, oldClassName);
-			FileUtil.rename(oldFilePath, StringFactory.getJavaFileName(className), true);
-		}
-		
-		String packageName = "com.sunsheen." + projectName + ".component";
-		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
-		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
 	}
 
 	@Override
@@ -288,6 +208,18 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		ProjectUtil.rename(frontWork, frontName, code, path, name);
 
 		return Restful.builder().msg("服务装配重命名成功[" + code + "]").build();
+	}
+
+	@Override
+	public Restful push(String projectName, String code) {
+		return null;
+	}
+
+	@Override
+	public Restful saveAndPush(ServiceAssembleDto serviceAssembleDto) {
+		save(serviceAssembleDto);
+		pushBackendProject(serviceAssembleDto.getProjectName(), "服务装配代码推送");
+		return Restful.ok("");
 	}
 
 }

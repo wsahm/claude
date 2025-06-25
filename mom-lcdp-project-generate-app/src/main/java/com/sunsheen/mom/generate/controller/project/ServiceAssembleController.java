@@ -45,10 +45,18 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
+    @Log(msg = "保存并发布服务装配")
+    @Operation(summary = "保存并发布服务装配")
+    @PostMapping("save")
+    public Restful saveAndPush(@RequestBody ServiceAssembleDto serviceAssembleDto) {
+        return assembleService.saveAndPush(serviceAssembleDto);
+    }
+
+    @ValidatorLock
     @Log(msg = "保存服务装配")
     @Operation(summary = "保存服务装配")
-    @PostMapping("save")
-    public Restful save(@RequestBody ServiceAssembleDto serviceAssembleDto) {
+    @PostMapping("save-no-push")
+    public Restful saveNoPush(@RequestBody ServiceAssembleDto serviceAssembleDto) {
         return assembleService.save(serviceAssembleDto);
     }
 
@@ -61,12 +69,20 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存系统服务装配")
+    @Log(msg = "服务装配重命名")
     @Operation(summary = "服务装配重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody ServiceAssembleDto serviceAssembleDto) {
         return assembleService.rename(serviceAssembleDto.getProjectName(), serviceAssembleDto.getCode(),
                 serviceAssembleDto.getName());
+    }
+
+    @ValidatorLock
+    @Log(msg = "发布单个服务装配")
+    @Operation(summary = "发布单个服务装配")
+    @GetMapping("/push")
+    public Restful push(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return assembleService.push(projectName, code);
     }
 
 }

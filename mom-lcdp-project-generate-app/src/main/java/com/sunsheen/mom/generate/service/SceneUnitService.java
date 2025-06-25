@@ -23,7 +23,13 @@ public interface SceneUnitService {
 
     Restful<File> zipHpk(String filename, List<String> codes);
 
-	Restful<?> saveToBaseSource(String filename, String code);
+	/**
+	 * 将选中的场景保存到基础资源库中
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful<?> saveToBaseSource(String projectName, String code);
 
 	/**
 	 * @param projectName
@@ -38,4 +44,19 @@ public interface SceneUnitService {
 	 * @return
 	 */
 	Restful findCodeByType(String projectName, String code, String type);
+
+	/**
+	 * 获取基础资源库中全部的场景单元
+	 * @return
+	 */
+	Restful<?> listBaseSource();
+
+	/**
+	 * 下载场景单元
+	 * @param projectName
+	 * @param unitId
+	 * @param parentCode
+	 * @return
+	 */
+	Restful<?> downloadBaseSourceUnit(String projectName, String unitId, String parentCode);
 }

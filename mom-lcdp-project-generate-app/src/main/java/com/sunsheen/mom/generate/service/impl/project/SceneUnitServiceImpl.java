@@ -1,15 +1,26 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.exception.UploadException;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
+import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
+import com.sunsheen.mom.generate.service.*;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
@@ -39,10 +50,6 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.DataModelService;
-import com.sunsheen.mom.generate.service.SceneService;
-import com.sunsheen.mom.generate.service.SceneUnitService;
-import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.utils.DomainUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -58,6 +65,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.http.HttpUtil;
 
+@Slf4j
 @Service
 public class SceneUnitServiceImpl implements SceneUnitService {
 
@@ -81,8 +89,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	private final PmApi pmApi;
 
+	private final MaterialCodeStrategy materialCodeStrategy;
+    private final MaterialCodeStrategy pageFlowCodeStrategy;
+    private final MaterialCodeStrategy pageCodeStrategy;
+
 	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi,
-			BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi, DataModelService dataModelService) {
+                                BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi, DataModelService dataModelService,
+                                @Qualifier("scene-unit") MaterialCodeStrategy materialCodeStrategy,
+                                @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageFlowCodeStrategy,
+                                @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageCodeStrategy) {
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
 		this.rootPath = globalProperties.getProject().getRootPath();
@@ -91,7 +106,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		this.sceneService = sceneService;
 		this.dataModelService = dataModelService;
 		this.pmApi = pmApi;
-	}
+        this.materialCodeStrategy = materialCodeStrategy;
+        this.pageFlowCodeStrategy = pageFlowCodeStrategy;
+        this.pageCodeStrategy = pageCodeStrategy;
+    }
 
 	@Override
 	public Restful list(String projectName) {
@@ -146,6 +164,64 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String unitCode = ProjectUtil.getUnitCodeByType(PathFactory.getProjectWorkPath(rootPath, projectName),
 				StringFactory.getProjectFrontName(projectName), type, code);
 		return Restful.builder().data(unitCode).build();
+	}
+
+	@Override
+	public Restful<?> listBaseSource() {
+		return baseSourceApi.sceneUnitList().getBody();
+	}
+
+	@Override
+	public Restful<?> downloadBaseSourceUnit(String projectName, String unitId, String parentCode) {
+		// 生成新的场景单元物质编码
+		String code = materialCodeStrategy.getCode(parentCode, "");
+		// 下载场景单元
+		Resource resource = baseSourceApi.downloadFile(unitId);
+		if (Objects.isNull(resource) || !resource.exists()) {
+			return Restful.error("基础资源[" + unitId + "]不存在", null);
+		}
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 临时存放路径
+		String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
+		try {
+			// 解压到临时路径中
+			ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
+			// 处理场景单元的info
+			File file = Arrays.stream(FileUtil.ls(tmpPath)).filter(item -> {
+				if (item.isDirectory()) {
+					return false;
+				}
+				return item.getName().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY);
+			}).findFirst().orElseThrow(() -> new DasException("未找到场景单元文件"));
+			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			metadata.getMeta().setCode(code);
+			RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
+			// 保存到oml
+			OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
+			// 保存info
+			String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
+			// 处理解压场景单元中的页面
+			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata);
+			// 页面中修改了场景单元的结构图需要重新读取
+			metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			// 处理解压场景单元中的服务装配
+            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath, resourceVo);
+			// 处理解压场景单元中的数据模型
+			ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata, resourceVo);
+			// 处理解压场景单元中的作业流
+			ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata);
+			// 重新写入
+			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
+			return Restful.ok("下载成功", resourceVo);
+		}catch (Exception e) {
+			FileUtil.del(new File(tmpPath).getParent());
+			log.error("下载基础资源[" + unitId + "]失败", e);
+			return Restful.error("下载基础资源[" + unitId + "]失败", null);
+		}finally {
+			FileUtil.del(new File(tmpPath));
+		}
 	}
 
 	@Override
@@ -357,15 +433,33 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	}
 
 	@Override
-	public Restful<?> saveToBaseSource(String filename, String code) {
+	public Restful<?> saveToBaseSource(String projectName, String code) {
 		if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 			return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();
 		}
-		String projectName = filename.substring(0, filename.indexOf("."));
-		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
-				StringFactory.getProjectFrontName(projectName));
-		String sceneCode = OmlUtil.readOmlReferenceByCode(omlMetadata, code).getBelong();
-		return sceneService.saveToBaseSource(filename, sceneCode);
+		File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
+		// 获取场景单元信息
+		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+		SceneMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneMetadata.class);
+		try {
+			// 压缩场景单元文件
+			File zip = ProjectUtil.sceneZipFile(temp, projectName, code, rootPath, pmApi);
+			// 组装资源上传信息
+			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+			resourceUploadDto.setType("sceneUnit");
+			resourceUploadDto.setFile(zip);
+			resourceUploadDto.setName(metadata.getMeta().getName());
+			// 上传
+			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+				return Restful.builder().msg("场景单元上传成功").build();
+			}
+			throw new UploadException("场景单元上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
+		} finally {
+			// 清空tmp目录
+			FileUtil.clean(temp.getParentFile());
+		}
 	}
 
 	private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {

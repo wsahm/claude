@@ -20,4 +20,20 @@ public interface ServiceAssembleService {
 	Restful delete(String projectName, String code);
 
 	Restful rename(String projectName, String code, String name);
+
+	/**
+	 * 发布单个服务装配
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful push(String projectName, String code);
+
+	/**
+	 * 保存并发布服务装配
+	 * @param serviceAssembleDto
+	 * @return
+	 */
+	Restful saveAndPush(ServiceAssembleDto serviceAssembleDto);
+
 }

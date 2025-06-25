@@ -8,6 +8,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
@@ -99,6 +100,10 @@ public class PageComponentServiceImpl implements PageComponentService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
+		// 判断页面是否存在
+		if (Objects.isNull(metadata.getReference().get(pageCode))) {
+			throw new UploadException("页面[" + pageCode + "]不存在");
+		}
 		String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
 
 		String sceneUnitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, sceneUnitCode);

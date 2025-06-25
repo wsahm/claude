@@ -2,6 +2,7 @@ package com.sunsheen.mom.version.svn.service;
 
 import cn.hutool.core.io.FileUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.svn.constants.SvnConstants;
 import com.sunsheen.mom.version.svn.properties.SvnProperties;
@@ -70,6 +71,11 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
             log.error(e.getMessage(), e);
             return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常").build();
         }
+    }
+
+    @Override
+    public Restful<Commit> push(String projectPath, String repositoryName, String commitMsg, List<String> filePaths) {
+        return null;
     }
 
     @Override

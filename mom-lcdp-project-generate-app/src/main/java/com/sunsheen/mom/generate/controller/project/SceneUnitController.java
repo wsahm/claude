@@ -102,10 +102,23 @@ public class SceneUnitController {
 //        return ResponseEntity.status(500).body(null);
 //    }
 //
-//    @Operation(summary = "将选中的场景保存到基础资源库中")
-//    @GetMapping("/save-to-base-source")
-//    public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {
-//        return sceneUnitService.saveToBaseSource(filename, code);
-//    }
+    @Operation(summary = "将选中的场景单元保存到基础资源库中")
+    @GetMapping("/save-to-base-source")
+    public Restful<?> saveToBaseSource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return sceneUnitService.saveToBaseSource(projectName, code);
+    }
+
+    @Operation(summary = "获取基础资源库中全部的场景单元")
+    @GetMapping("/list-base-source")
+    public Restful<?> listBaseSource() {
+        return sceneUnitService.listBaseSource();
+    }
+
+    @Operation(summary = "下载场景单元")
+    @GetMapping("/download-base-source-unit")
+    public Restful<?> downloadBaseSourceUnit(@RequestParam("projectName") String projectName, @RequestParam("unitId") String unitId,
+                                             @RequestParam("parentCode") String parentCode) {
+    	return sceneUnitService.downloadBaseSourceUnit(projectName, unitId, parentCode);
+    }
 
 }

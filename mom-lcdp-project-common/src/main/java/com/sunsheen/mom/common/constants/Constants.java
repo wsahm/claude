@@ -65,7 +65,7 @@ public class Constants {
 	/**
 	 * 专业->工厂->工厂模型文件后缀
 	 */
-	public static final String SUFFIX_PRO_FAC_MODEL_CONTENT_INFO = ".pfm.content.info";
+	public static final String SUFFIX_PRO_FAC_MODEL_CONTENT_INFO = ".pfm.content.gz";
 
 
 	/**
@@ -83,6 +83,8 @@ public class Constants {
 
 	public static final String SUFFIX_DM_INFO = ".dm.info";
 	public static final String SUFFIX_DM_JSON_INFO = ".json.info";
+
+	public static final String SUFFIX_PM_JSON = ".pm.info";
 	/**
 	 * 数据对象文件后缀
 	 */

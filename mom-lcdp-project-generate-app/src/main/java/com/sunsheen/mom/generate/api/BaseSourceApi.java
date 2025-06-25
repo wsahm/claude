@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.api;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
@@ -52,6 +53,9 @@ public interface BaseSourceApi {
 
 	@GetMapping("/scene-unit/find-all")
 	ResponseEntity<Restful<List<SceneMetadata>>> findAllSceneUnit();
+
+    @GetMapping("/scene-unit/list")
+    ResponseEntity<Restful> sceneUnitList();
 
 	@GetMapping("/page-flow-component/find-all")
 	ResponseEntity<Restful<?>> findAllPageFlowComponent();

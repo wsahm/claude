@@ -101,11 +101,9 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 		metadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);
-		// 读取文件内容
-		String content = new String(contentFile.getBytes());
 		// 保存工厂模型内容
 		String contentPath = PathFactory.getProjectFactoryModelContentPath(frontWork, frontName, parentCode, code);
-		FileUtil.writeString(content, contentPath, CharsetUtil.CHARSET_UTF_8);
+		FileUtil.writeFromStream(contentFile.getInputStream(), contentPath);
 
 		return Restful.builder().msg("工厂模型[" + code + "]保存成功").build();
 	}

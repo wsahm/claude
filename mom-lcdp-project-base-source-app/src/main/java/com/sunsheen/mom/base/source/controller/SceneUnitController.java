@@ -22,7 +22,13 @@ public class SceneUnitController {
 
 	public final SceneUnitService sceneUnitService;
 
-	@Operation(summary = "查询所有的场景单元")
+	@Operation(summary = "查询所有场景单元")
+	@GetMapping("list")
+	public Restful list() {
+		return sceneUnitService.findAll();
+	}
+
+	@Operation(summary = "分页查询所有的场景单元")
 	@GetMapping("find")
 	public Restful findAll(ResourceLimitDto resourceLimitDto) {
 		return sceneUnitService.findAll(resourceLimitDto);
