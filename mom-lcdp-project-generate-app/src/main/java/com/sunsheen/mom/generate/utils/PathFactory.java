@@ -407,4 +407,14 @@ public class PathFactory {
     public static String getProjectSceneUnitAssembleInfoPath(String rootPath, String projectName, String unitCode, String code) {
         return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BIZ_PARENT_UNIT + unitCode + File.separator + code + Constants.SUFFIX_SA_INFO;
     }
+
+    /**
+     * 获取工程中存储服务装配构件的文件路径
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectComponentInfoPath(String rootPath, String projectName) {
+        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.DOT_BUSINESS + File.separator + ProjectConstants.DOT_COMPONENT;
+    }
 }

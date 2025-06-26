@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.sunsheen.jfids.das.spring.common.pojo.ServiceProvider;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -172,7 +173,7 @@ public class ServiceServiceImpl implements ServiceService {
 	}
 
 	@Override
-	public Restful getDasService(String projectName) {
+	public Restful<List<DasServiceProviderDto>> getDasService(String projectName) {
 		String appCode = projectName + "-backend";
 		String regex = "http://(\\d+\\.\\d+\\.\\d+\\.\\d+):(\\d+)";
 		// String newBaseUrl = globalProperties.getGateway().getUrl();
@@ -194,9 +195,9 @@ public class ServiceServiceImpl implements ServiceService {
 					result.add(dasServiceProviderDto);
 				}
 			}
-			return Restful.builder().msg("获取服务成功").data(result).build();
+			return Restful.ok("获取服务成功", result);
 		}
-		return Restful.builder().code(Restful.CODE_ERROR).msg("获取服务失败").build();
+		return Restful.error("获取服务失败");
 	}
 
 	@Override

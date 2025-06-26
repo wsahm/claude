@@ -36,4 +36,10 @@ public interface ServiceAssembleService {
 	 */
 	Restful saveAndPush(ServiceAssembleDto serviceAssembleDto);
 
+	/**
+	 * 获取工程下的服务构件
+	 * @param projectName
+	 * @return
+	 */
+	Restful componentList(String projectName);
 }

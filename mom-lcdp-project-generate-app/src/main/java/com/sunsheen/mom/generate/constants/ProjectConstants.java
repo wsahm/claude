@@ -102,6 +102,8 @@ public class ProjectConstants {
 
 	public static final String DOT_PML = ".pml";
 
+	public static final String DOT_COMPONENT = ".component";
+
 	/**
 	 * 工程中.oml的相对路径
 	 */

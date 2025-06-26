@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.api;
 
+import com.sunsheen.jfids.das.spring.common.pojo.ServiceProvider;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -13,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
+
+import java.util.List;
 
 @FeignClient(name = "das", url = "${mom.registry.url:${mom.gateway.url}}")
 public interface RegistryApi {

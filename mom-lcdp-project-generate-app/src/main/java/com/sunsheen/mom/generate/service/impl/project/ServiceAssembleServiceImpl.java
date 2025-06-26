@@ -6,9 +6,13 @@ package com.sunsheen.mom.generate.service.impl.project;
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.pojo.dto.das.DasServiceProviderDto;
+import com.sunsheen.mom.generate.pojo.dto.HearkenComponentItem;
+import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
+import com.sunsheen.mom.generate.service.ServiceService;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
@@ -56,11 +60,15 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	private final RepositoryCodeService repositoryCodeService;
 
-	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService) {
+	private final ServiceService serviceService;
+
+	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
+									  ServiceService serviceService) {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.repositoryCodeService = repositoryCodeService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
-	}
+        this.serviceService = serviceService;
+    }
 
 	@Override
 	public Restful get(String projectName, String code) {
@@ -219,7 +227,124 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	public Restful saveAndPush(ServiceAssembleDto serviceAssembleDto) {
 		save(serviceAssembleDto);
 		pushBackendProject(serviceAssembleDto.getProjectName(), "服务装配代码推送");
+		// 推送后将类名和其下的节点构建树
+		saveComponent(serviceAssembleDto);
 		return Restful.ok("");
+	}
+
+	@Override
+	public Restful componentList(String projectName) {
+		// 获取之前的组件
+		String componentInfoPath = PathFactory.getProjectComponentInfoPath(rootPath, projectName);
+		// 不存在就初始化一下
+		if (!FileUtil.exist(componentInfoPath)) {
+			FileUtil.writeString("[]", componentInfoPath);
+			return Restful.okWithData(new ArrayList<>());
+		}
+		// 存在就读取
+		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath), HearkenComponentItem.class);
+		// 检查这些组件接口在hkdas中是否存在如果不存在则不显示
+		Restful<List<DasServiceProviderDto>> restful = serviceService.getDasService(projectName);
+		if (!restful.isSuccess()) {
+			return Restful.error("服务接口不存在");
+		}
+		// 获取到组件名和组件的映射
+		Map<String, DasServiceProviderDto.ApiInfo> map = new HashMap<>();
+		Map<String, String> addressMap = new HashMap<>();
+		for (DasServiceProviderDto providerDto : restful.getData()) {
+			for (DasServiceProviderDto.ApiInfo apiInfo : providerDto.getComponent()) {
+				int end = apiInfo.getInterfaceName().lastIndexOf(".");
+				int start = apiInfo.getInterfaceName().lastIndexOf("/");
+				String componentName = apiInfo.getInterfaceName().substring(start + 1, end);
+				map.put(componentName, apiInfo);
+				addressMap.put(componentName, "http://" + providerDto.getIp() + ":" + providerDto.getPort());
+			}
+		}
+		// 判断对应的组件接口是否存在
+		List<HearkenComponentTreeVo> list = componentItemList.stream()
+				.filter(item -> Objects.nonNull(map.get(item.getComponentName())))
+				.map(item -> {
+					// 修改item中的组件地址
+					String address = addressMap.get(item.getComponentName());
+					String url = map.get(item.getComponentName()).getInterfaceName();
+					item.getComponent().setUrl(address + url);
+					// 修改mom值
+					item.getComponent().setMemo(map.get(item.getComponentName()).getName());
+					HearkenComponentTreeVo vo = new HearkenComponentTreeVo();
+					vo.setData(item);
+					vo.setName(item.getComponentName());
+					return vo;
+				})
+				.toList();
+		HearkenComponentTreeVo vo = new HearkenComponentTreeVo();
+		vo.setName("服务构件");
+		vo.setChildren(list);
+
+		return Restful.okWithData(List.of(vo));
+	}
+
+	/**
+	 * 保存工程下所以的服务装配
+	 * @param serviceAssembleDto
+	 */
+	private void saveComponent(ServiceAssembleDto serviceAssembleDto) {
+		// 获取之前的组件
+		String componentInfoPath = PathFactory.getProjectComponentInfoPath(rootPath, serviceAssembleDto.getProjectName());
+		// 不存在就初始化一下
+		if (!FileUtil.exist(componentInfoPath)) {
+			FileUtil.writeString("[]", componentInfoPath);
+		}
+		// 读取
+		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath), HearkenComponentItem.class);
+		// 构建一个新的组件
+		HearkenComponentItem componentItem = new HearkenComponentItem();
+		componentItem.setDirname("服务构件");
+		componentItem.setId(serviceAssembleDto.getCode());
+		// 组件信息
+		HearkenComponentItem.Component component = new HearkenComponentItem.Component();
+		component.setName(serviceAssembleDto.getSource().getClassName());
+		component.setDisplay(serviceAssembleDto.getSource().getDispaly());
+		componentItem.setComponent(component);
+		componentItem.setComponentName(component.getName());
+		// 设置组件的参数与返回值
+		List<HearkenComponentItem.Param> componentParams = new ArrayList<>();
+		List<HearkenComponentItem.Return> componentReturns = new ArrayList<>();
+		for (ServiceAssembleMetadata.Node node : serviceAssembleDto.getSource().getFlow().getNodes()) {
+			// 是参数
+			if (node.getType().equals(ServiceAssembleMetadata.NodeTypeEnum.PARAM.getType())) {
+				Object param = node.getData().get("param");
+				if (Objects.isNull(param)) {
+					continue;
+				}
+				List<ServiceAssembleMetadata.Param> params = JSON.parseArray(JSON.toJSONString(param), ServiceAssembleMetadata.Param.class);
+				for (ServiceAssembleMetadata.Param item : params) {
+					HearkenComponentItem.Param saveParam = new HearkenComponentItem.Param();
+					saveParam.setName(item.getName());
+					saveParam.setType(item.getType());
+					componentParams.add(saveParam);
+				}
+			}
+			// 是返回值
+			if (node.getType().equals(ServiceAssembleMetadata.NodeTypeEnum.RETURN.getType())) {
+				Object param = node.getData().get("return");
+				if (Objects.isNull(param)) {
+					continue;
+				}
+				List<ServiceAssembleMetadata.Param> params = JSON.parseArray(JSON.toJSONString(param), ServiceAssembleMetadata.Param.class);
+				for (ServiceAssembleMetadata.Param item : params) {
+					HearkenComponentItem.Return saveParam = new HearkenComponentItem.Return();
+					saveParam.setName(item.getName());
+					saveParam.setType(item.getType());
+					componentReturns.add(saveParam);
+				}
+			}
+		}
+		componentItem.setParams(componentParams);
+		componentItem.setReturns(componentReturns);
+		// 保存组件
+		componentItemList = componentItemList.stream().filter(item -> !item.getId().equals(serviceAssembleDto.getCode())).collect(Collectors.toList());
+		componentItemList.add(componentItem);
+		FileUtil.writeString(componentItemList, componentInfoPath);
 	}
 
 }

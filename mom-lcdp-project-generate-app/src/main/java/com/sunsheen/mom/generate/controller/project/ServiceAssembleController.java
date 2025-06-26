@@ -85,4 +85,10 @@ public class ServiceAssembleController {
         return assembleService.push(projectName, code);
     }
 
+    @Operation(summary = "获取工程下的服务构件")
+    @GetMapping("component-list")
+    public Restful componentList(@RequestParam("projectName") String projectName) {
+        return assembleService.componentList(projectName);
+    }
+
 }

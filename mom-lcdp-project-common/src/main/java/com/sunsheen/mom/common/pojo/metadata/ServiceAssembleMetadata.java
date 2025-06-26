@@ -9,7 +9,9 @@ import java.util.Objects;
 
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 
 /**
  * @author zhengfan
@@ -34,7 +36,7 @@ public class ServiceAssembleMetadata
 		/**
 		 * 服务装配图数据
 		 */
-		private Map<String, Object> flow;
+		private Flow flow;
 		/**
 		 * 生成的代码
 		 */
@@ -48,6 +50,8 @@ public class ServiceAssembleMetadata
 		 * 类名
 		 */
 		private String className;
+
+		private String dispaly;
 
 	}
 
@@ -78,6 +82,55 @@ public class ServiceAssembleMetadata
 		}
 		
 		
+	}
+
+	@Data
+	public static class Flow {
+		private Object edges;
+		private List<Node> nodes;
+		private Object position;
+		private Object viewport;
+		private Double zoom;
+	}
+
+	@Data
+	public static class Node {
+		private String id;
+		private Boolean initialized;
+		private Object position;
+		private String type;
+		private Map<String, Object> data;
+	}
+
+	@Data
+	public static class Param {
+		private Long id;
+		private String dataId;
+		private String dataNodeId;
+		private String handleColor;
+		private String name;
+		private String nodeId;
+		private Boolean popoverVisible;
+		private String type;
+	}
+
+
+	@Getter
+	@AllArgsConstructor
+	public enum NodeTypeEnum {
+		/**
+		 * 组件
+		 */
+		COMPONENT("component"),
+		/**
+		 * 参数
+		 */
+		PARAM("param"),
+		/**
+		 * 返回值
+		 */
+		RETURN("return");
+		private String type;
 	}
 
 }

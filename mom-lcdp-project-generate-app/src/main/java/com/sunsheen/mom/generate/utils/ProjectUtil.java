@@ -1214,7 +1214,9 @@ public class ProjectUtil {
 		if (!className.equals(oldClassName)) {
 			// 重命名文件
 			String oldFilePath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, oldClassName);
-			FileUtil.rename(oldFilePath, StringFactory.getJavaFileName(className), true);
+			if (FileUtil.exist(oldFilePath)) {
+				FileUtil.rename(oldFilePath, StringFactory.getJavaFileName(className), true);
+			}
 		}
 
 		String packageName = "com.sunsheen." + projectName + ".component";
