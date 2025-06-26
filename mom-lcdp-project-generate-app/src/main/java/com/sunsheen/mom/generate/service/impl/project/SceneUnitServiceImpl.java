@@ -172,7 +172,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	}
 
 	@Override
-	public Restful<?> downloadBaseSourceUnit(String projectName, String unitId, String parentCode) {
+	public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(String projectName, String unitId, String parentCode) {
 		// 生成新的场景单元物质编码
 		String code = materialCodeStrategy.getCode(parentCode, "");
 		// 下载场景单元

@@ -6,6 +6,7 @@ import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -116,8 +117,8 @@ public class SceneUnitController {
 
     @Operation(summary = "下载场景单元")
     @GetMapping("/download-base-source-unit")
-    public Restful<?> downloadBaseSourceUnit(@RequestParam("projectName") String projectName, @RequestParam("unitId") String unitId,
-                                             @RequestParam("parentCode") String parentCode) {
+    public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(@RequestParam("projectName") String projectName, @RequestParam("unitId") String unitId,
+                                                                @RequestParam("parentCode") String parentCode) {
     	return sceneUnitService.downloadBaseSourceUnit(projectName, unitId, parentCode);
     }
 

@@ -3,7 +3,9 @@
  */
 package com.sunsheen.mom.generate.controller.project.object;
 
+import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -118,6 +120,14 @@ public class DataModelController {
 	public Restful<?> upload(@RequestParam("projectName") String projectName, @RequestParam("file") MultipartFile file,
 			@RequestParam(value = "code", required = false) String code) {
 		return dataModelService.upload(projectName, file, code);
+	}
+
+	@ValidatorLock
+	@Log(msg = "重命名数据模型")
+	@Operation(summary = "重命名数据模型")
+	@PostMapping("/rename")
+	public Restful rename(@RequestBody DataModelDto dto) {
+		return dataModelService.rename(dto.getProjectName(), dto.getCode(), dto.getName(), dto.getFileName());
 	}
 
 }

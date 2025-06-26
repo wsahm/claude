@@ -323,6 +323,12 @@ public class ProjectUtil {
 			// 重命名
 			metadata.getMeta().setName(name);
 			content = JSONUtil.toJsonStr(metadata);
+		} else if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+			// 企业运营管控视图
+			DataModelMetadata metadata = JSON.parseObject(content, DataModelMetadata.class);
+			// 重命名
+			metadata.getMeta().setName(name);
+			content = JSONUtil.toJsonStr(metadata);
 		}
 		// 回写文件
 		FileUtil.writeString(content, path);
@@ -1011,23 +1017,18 @@ public class ProjectUtil {
         oldNewCodeMap.put(oldCode, newCode);
         // 保存到oml中
         OmlUtil.add(workPath, frontName, newCode, metadata.getMeta().getName(), unitCode);
+		// 写到对应的文件中
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unitCode, newCode);
+		FileUtil.writeString(metadata, infoPath);
 
 		// 保存到后端
 		String className = metadata.getSource().getClassName();
 		String backendAssemblePath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
 		if (FileUtil.exist(backendAssemblePath)) {
-			// 存在代表冲突
-			// 重命名类名
-			String content = metadata.getSource().getContent().replaceAll(className, className + "Copy");
-			metadata.getSource().setContent(content);
-
-			className = className + "Copy";
-			metadata.getSource().setClassName(className);
+			// 存在代表冲突，有冲突则直接不写到后端去，当用户保存后再写
 			resource.getServiceRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, className));
+			return;
 		}
-		// 写到对应的文件中
-		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unitCode, newCode);
-		FileUtil.writeString(metadata, infoPath);
 		// 写到后端文件中
 		ProjectUtil.updJavaFile(projectName, className, className, metadata.getSource().getContent(), rootPath);
 		ProjectUtil.updPomFile(metadata.getSource().getDependencies(), null, projectName, rootPath);
@@ -1121,26 +1122,23 @@ public class ProjectUtil {
 			OmlUtil.add(workPath, frontName, jsonCode, jsonMetadata.getMeta().getName(), newCode);
 			FileUtil.writeString(jsonMetadata, PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, jsonCode));
 		}
-		// 保存到后端配置中
-		String backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getName());
-		File file = new File(backendDmPath);
-		if (FileUtil.exist(backendDmPath)) {
-			// 存在就代表保存时会冲突需要重命名并且告诉用户
-			metadata.getMeta().setName(file.getName() + "-副本.dm");
-			// 保存到后端存储dm文件目录下
-			backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getName());
-			resource.getDataModelRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, metadata.getMeta().getName()));
-		}
 		// 保存info文件
 		FileUtil.writeString(metadata, infoPath);
-		// 保存到后端存储dm文件目录下
-		FileUtil.writeString(metadata.getSource().getContent(), backendDmPath);
+		// 保存到后端配置中
+		String backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getName());
+		if (FileUtil.exist(backendDmPath)) {
+			// 存在就代表保存时会冲突，冲突后不保存到后端用户修改后再保存
+			resource.getDataModelRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, metadata.getMeta().getName()));
+		}
 		// 校验其命名空间是否重复
 		String valid = DataModelUtil.isValid(workPath, frontName, newCode, metadata.getSource().getContent());
 		if (!valid.isEmpty()) {
 			resource.getDataModelNamespaceRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, metadata.getMeta().getName()));
 		}
-
+		if (valid.isEmpty() && !FileUtil.exist(backendDmPath)) {
+			// 保存到后端存储dm文件目录下
+			FileUtil.writeString(metadata.getSource().getContent(), backendDmPath);
+		}
 	}
 
 	/**

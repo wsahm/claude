@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 
 import java.io.File;
 import java.util.List;
@@ -58,5 +59,5 @@ public interface SceneUnitService {
 	 * @param parentCode
 	 * @return
 	 */
-	Restful<?> downloadBaseSourceUnit(String projectName, String unitId, String parentCode);
+	Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(String projectName, String unitId, String parentCode);
 }

@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,11 +45,6 @@ import com.sunsheen.mom.generate.pojo.vo.reference.DataModelReferVo;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.DataModelUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.StringFactory;
-import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
@@ -164,6 +160,37 @@ public class DataModelServiceImpl implements DataModelService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		DataModelUtil.addSceneUnitModel(workPath, frontName, unitCode, code);
 		return Restful.ok("添加引用成功");
+	}
+
+	@Override
+	public Restful rename(String projectName, String code, String name, String fileName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
+		File file = new File(infoPath);
+		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+
+		if (StrUtil.isNotBlank(fileName) && !fileName.equals(metadata.getMeta().getFileName())) {
+			String newModelPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), fileName);
+			// 校验名称是否重复
+			if (FileUtil.exist(newModelPath)) {
+				return Restful.error("名称重复请修改");
+			}
+			// 修改dm文件在后端的名称
+			String modelPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getName());
+			// 如果不存在则直接创建一个
+			if (!FileUtil.exist(modelPath)) {
+				FileUtil.writeString(metadata.getSource().getContent(), newModelPath);
+			}else  {
+				// 存在则修改文件名称
+				FileUtil.rename(modelPath, newModelPath, true);
+			}
+		}
+		// 更改名字
+		ProjectUtil.rename(workPath, frontName, code, file.toPath(), name);
+
+		pushBackendProject(projectName, "DM文件重命名推送");
+		return Restful.builder().msg("数据模型重命名成功[" + code + "]").build();
 	}
 
 	private void checkCode(String projectName, String code) {
@@ -380,6 +407,13 @@ public class DataModelServiceImpl implements DataModelService {
 		String oldName = dataModelMetadata.getMeta().getName();
 		if (StrUtil.isNotEmpty(newName)) {
 			dataModelMetadata.getMeta().setName(newName);
+		}
+		// 重命名
+		if (!newName.equals(oldName)) {
+			Restful restful = rename(projectName, code, newName, dataModelDto.getFileName());
+			if (!restful.isSuccess()) {
+				return null;
+			}
 		}
 		dataModelMetadata.getMeta().setUpdateTime(System.currentTimeMillis());
 		dataModelMetadata.setSource(dataModelDto.getSource());

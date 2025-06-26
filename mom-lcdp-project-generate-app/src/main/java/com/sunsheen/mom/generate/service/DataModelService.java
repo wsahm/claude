@@ -87,5 +87,16 @@ public interface DataModelService {
 	 */
 	Restful<?> addRef(String projectName, String code, String unitCode);
 
-	
+
+	/**
+	 * 重命名数据模型
+	 *
+	 * @param projectName
+	 * @param code
+	 * @param name
+	 * @param fileName
+	 * @return
+	 */
+	Restful rename(String projectName, String code, String name, String fileName);
+
 }
