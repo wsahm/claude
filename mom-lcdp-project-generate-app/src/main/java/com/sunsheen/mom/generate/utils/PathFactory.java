@@ -405,7 +405,7 @@ public class PathFactory {
      * @return
      */
     public static String getProjectSceneUnitAssembleInfoPath(String rootPath, String projectName, String unitCode, String code) {
-        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BIZ_PARENT_UNIT + unitCode + File.separator + code + Constants.SUFFIX_SA_INFO;
+        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BIZ_PARENT_UNIT + unitCode + File.separator + code + File.separator + code + Constants.SUFFIX_SA_INFO;
     }
 
     /**
