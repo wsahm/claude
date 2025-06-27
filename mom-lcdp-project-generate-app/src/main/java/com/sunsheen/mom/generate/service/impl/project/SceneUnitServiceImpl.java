@@ -386,12 +386,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		String belong = OmlUtil.findBelong(rootPath, projectName, code);
-		Path path = Paths.get(PathFactory.getProjectWorkPath(frontWork, frontName),
-				StringFactory.getProjectFrontName(projectName), ProjectConstants.BIZ_PARENT_UNIT, code,
-				code + Constants.SUFFIX_UNIT_INFO);
+		String belong = OmlUtil.findBelong(frontWork, frontName, code);
+		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
 		// 更改名字
-		ProjectUtil.rename(frontWork, frontName, code, path, name);
+		ProjectUtil.rename(frontWork, frontName, code, Paths.get(unitInfoPath), name);
 		// 修改父级:场景内的bizFlow数据
 		ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
 		// 修改场景的状态图中的节点名称

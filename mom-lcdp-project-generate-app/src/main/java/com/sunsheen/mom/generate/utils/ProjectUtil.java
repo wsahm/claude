@@ -241,6 +241,9 @@ public class ProjectUtil {
 		}
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, sceneCode,
 				sceneCode + Constants.SUFFIX_SCEN_INFO);
+		if (!FileUtil.exist(path.toFile())) {
+			return;
+		}
 		SceneMetadata sceneMetadata = FileUtil.readJsonToBean(path, SceneMetadata.class);
 		// TODO 恢复场景单元重命名
 //		Optional.ofNullable(sceneMetadata.getSource().getBizFlow().getNodes()).ifPresent(nodes -> {
@@ -639,6 +642,9 @@ public class ProjectUtil {
 		if (code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && sceneCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 			// 获取场景信息
 			String infoPathStr = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneCode);
+			if (!FileUtil.exist(infoPathStr)) {
+				return;
+			}
 			SceneMetadata metadata = FileUtil.readJsonToBean(new File(infoPathStr), SceneMetadata.class);
 			SceneMetadata.Source source = Optional.ofNullable(metadata.getSource()).orElse(new SceneMetadata.Source());
 			//场景状态图
@@ -675,6 +681,9 @@ public class ProjectUtil {
 		if (code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY) && sceneCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 			// 获取场景信息
 			String infoPathStr = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneCode);
+			if (!FileUtil.exist(infoPathStr)) {
+				return;
+			}
 			SceneMetadata metadata = FileUtil.readJsonToBean(new File(infoPathStr), SceneMetadata.class);
 			SceneMetadata.Source source = Optional.ofNullable(metadata.getSource()).orElse(new SceneMetadata.Source());
 			//场景状态图

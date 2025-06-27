@@ -409,7 +409,7 @@ public class DataModelServiceImpl implements DataModelService {
 			dataModelMetadata.getMeta().setName(newName);
 		}
 		// 重命名
-		if (!newName.equals(oldName)) {
+		if (StrUtil.isNotBlank(newName) && !newName.equals(oldName)) {
 			Restful restful = rename(projectName, code, newName, dataModelDto.getFileName());
 			if (!restful.isSuccess()) {
 				return null;
@@ -491,6 +491,9 @@ public class DataModelServiceImpl implements DataModelService {
 		// TODO 删除dm中对unit引用， 兼容历史，之后删除
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 				.toFile();
+		if (!file.exists()) {
+			return Restful.builder().msg("数据模型[" + code + "]不存在").code(Restful.CODE_ERROR).build();
+		}
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 		List<String> units = metadata.getReference().getUnit();
 		if (CollUtil.isNotEmpty(units)) {
