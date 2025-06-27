@@ -135,6 +135,7 @@
                 <version>${version.spring-boot}</version>
                 <configuration>
                     <executable>false</executable>
+                    <classifier>exec</classifier>
                 </configuration>
                 <executions>
                     <execution>
