@@ -1212,6 +1212,18 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 		}
 		try {
+			// 下线hkdas上的应用
+			registryApi.appStopByAppCode(frontName);
+			registryApi.appStopByAppCode(backendName);
+			// 删除应用
+			registryApi.delAppByAppCode(frontName);
+			registryApi.delAppByAppCode(backendName);
+		}catch (Exception e) {
+			logger.error("下线应用失败，请手动在HKDAS下线");
+		}
+
+
+		try {
 			notificationService.deleteProject(projectName, creator);
 		} catch (Exception e) {
 			logger.warn("删除通知异常,{}", e.getMessage());

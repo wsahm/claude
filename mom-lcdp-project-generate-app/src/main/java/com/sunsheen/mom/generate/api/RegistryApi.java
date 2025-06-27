@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.api;
 
-import com.sunsheen.jfids.das.spring.common.pojo.ServiceProvider;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -15,7 +14,6 @@ import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 
-import java.util.List;
 
 @FeignClient(name = "das", url = "${mom.registry.url:${mom.gateway.url}}")
 public interface RegistryApi {
@@ -109,4 +107,15 @@ public interface RegistryApi {
      */
     @GetMapping("/das-registry/node/applications/search?page=1&limit=10")
     ResponseEntity<EntityDto> searchApp(@RequestParam("appCode") String appCode);
+
+    /**
+     * 下线应用
+     */
+    @PostMapping("/das-registry/app/stop-by-app-code")
+    ResponseEntity<String> appStopByAppCode(@RequestParam("appCode") String appCode);
+    /**
+     * 删除应用
+     */
+    @DeleteMapping("/das-registry/app/delete-by-app-code")
+    ResponseEntity<String> delAppByAppCode(@RequestParam("appCode") String appCode);
 }
