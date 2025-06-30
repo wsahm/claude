@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -29,6 +30,8 @@ public class OmlMetadata {
 	}
 
 	@Data
+	@Builder
+	@AllArgsConstructor
 	public static class Reference {
 		/**
 		 * 自己的物质编码

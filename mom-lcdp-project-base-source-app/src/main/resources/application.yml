@@ -37,7 +37,7 @@ mom:
   gateway:
     url: http://gateway.das.sunsheen.cn
   iam:
-    url: http://iam.das.sunsheen.cn
+    url: http://172.18.194.144:10000/das-iam/
 
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:

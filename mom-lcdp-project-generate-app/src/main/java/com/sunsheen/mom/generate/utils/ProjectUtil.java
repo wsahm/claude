@@ -863,6 +863,9 @@ public class ProjectUtil {
 		Map<String, String> oldNewCodeMap = new HashMap<>();
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitPageTmpPath(rootPath, projectName, unitCode);
+		if (!FileUtil.exist(tmpPath)) {
+			return;
+		}
 		for (File file : FileUtil.ls(tmpPath)) {
 			//  不是目录则跳过 不是页面目录跳过
 			if (!file.isDirectory() || !file.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
@@ -988,6 +991,9 @@ public class ProjectUtil {
     public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath, RepeatBaseResourceVo resource) {
         // 存放临时页面的目录
         String tmpPath = PathFactory.getProjectSceneUnitAssembleTmpPath(rootPath, projectName, unitCode);
+		if (!FileUtil.exist(tmpPath)) {
+			return;
+		}
         for (File file : FileUtil.ls(tmpPath)) {
             // 不是目录跳过
             if (!file.isDirectory()) {
@@ -1051,6 +1057,9 @@ public class ProjectUtil {
 	public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata, RepeatBaseResourceVo resource) {
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitDataModelTmpPath(rootPath, projectName, unitCode);
+		if (!FileUtil.exist(tmpPath)) {
+			return;
+		}
 		Map<String, String> oldNewCodeMap = new HashMap<>();
 		for (File file : FileUtil.ls(tmpPath)) {
 			// 不是目录跳过
@@ -1245,6 +1254,9 @@ public class ProjectUtil {
 	public static void copyTmpToSceneUnitTask(PmApi pmApi, String projectName, String unitCode, String rootPath, SceneUnitMetadata unitMetadata) {
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitTaskTmpPath(rootPath, projectName, unitCode);
+		if (!FileUtil.exist(tmpPath)) {
+			return;
+		}
 		for (File file : FileUtil.ls(tmpPath)) {
 			// 跳过非作业流文件
 			if (!file.isFile() || !file.getName().endsWith(Constants.SUFFIX_PM_JSON)) {

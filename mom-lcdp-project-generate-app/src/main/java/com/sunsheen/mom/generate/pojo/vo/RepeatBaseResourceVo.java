@@ -26,6 +26,11 @@ public class RepeatBaseResourceVo {
      */
     @Schema(description = "重复的服务装配")
     private List<RepeatBaseResourceItem> serviceRepeatList = new ArrayList<>();
+    /**
+     * 场景单元code
+     */
+    @Schema(description = "场景单元code")
+    private String code;
 
     @Data
     @NoArgsConstructor

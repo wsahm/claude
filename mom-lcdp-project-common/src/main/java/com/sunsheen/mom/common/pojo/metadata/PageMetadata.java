@@ -54,6 +54,8 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
     }
     
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class Type {
     	private String type;
     	

@@ -197,6 +197,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
 			metadata.getMeta().setCode(code);
 			RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
+			resourceVo.setCode(code);
 			// 保存到oml
 			OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
 			// 保存info

@@ -9,23 +9,32 @@ public enum DomainEnums {
     //专业
     profession("P"),
     //计划运行管理
-    plan("JHYX"),
+    plan("JHYX", "计划域"),
     //生产运行管理
-    manufacture("SCYX"),
+    manufacture("SCYX", "生产域"),
     //物流运行管理
-    logistics("WLYX"),
+    logistics("WLYX", "物流域"),
     //资源运行管理
-    resource("ZYYX"),
+    resource("ZYYX", "资源域"),
     //质量运行管理
-    quality("ZLYX");
+    quality("ZLYX", "质量域");
 
     private String value;
+    private String label;
 
     DomainEnums(String value) {
         this.value = value;
     }
+    DomainEnums(String value, String label) {
+        this.value = value;
+        this.label = label;
+    }
 
     public String getValue() {
         return this.value;
+    }
+
+    public String getLabel() {
+        return this.label;
     }
 }

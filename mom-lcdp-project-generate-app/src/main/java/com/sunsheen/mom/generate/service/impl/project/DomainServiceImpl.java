@@ -2,9 +2,14 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
+import com.sunsheen.mom.generate.pojo.enums.code.DomainEnums;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -32,9 +37,12 @@ public class DomainServiceImpl implements DomainService {
 
     private final String rootPath;
 
-    public DomainServiceImpl(GlobalProperties globalProperties) {
+    private final MaterialCodeStrategy materialCodeStrategy;
+
+    public DomainServiceImpl(GlobalProperties globalProperties,@Qualifier("domain-code") MaterialCodeStrategy materialCodeStrategy) {
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.materialCodeStrategy = materialCodeStrategy;
     }
 
     @Override
@@ -51,9 +59,37 @@ public class DomainServiceImpl implements DomainService {
     	List<ViewDto> data=  references.stream().map(item-> {
     		return new ViewDto(item.getCode(), item.getName());
     	}).toList();
-    	 return Restful.builder().msg("查询成功").data(data).build();
+        if (data.isEmpty()) {
+            return Restful.builder().msg("查询成功").data(initDomain(projectName)).build();
+        }
+        return Restful.builder().msg("查询成功").data(data).build();
     }
 
+    /**
+     * 初始化域包括：生产域、计划域、资源域、质量域和物流域
+     * @return
+     */
+    private List<ViewDto> initDomain(String projectName) {
+        List<ViewDto> list = new ArrayList<>();
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        for (DomainEnums value : DomainEnums.values()) {
+            if (StrUtil.isBlank(value.getLabel())) {
+                continue;
+            }
+            String code = materialCodeStrategy.getCode(DomainEnums.standard.name(), value.name());
+            OmlMetadata.Reference production = OmlMetadata.Reference.builder()
+                    .code(code)
+                    .name(value.getLabel())
+                    .belong(ViewMenuEnums.FACTORY_OPERATIONS.getKey())
+                    .build();
+            omlMetadata.getReference().put(code, production);
+            list.add(new ViewDto(code, value.getLabel()));
+        }
+        OmlUtil.writeOml(omlMetadata, workPath, frontName);
+        return list;
+    }
 
     public Restful<String> findBelongDomain(String projectName, String code) {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);

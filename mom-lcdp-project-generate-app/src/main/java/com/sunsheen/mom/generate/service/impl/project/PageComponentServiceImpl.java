@@ -6,10 +6,10 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -172,7 +172,6 @@ public class PageComponentServiceImpl implements PageComponentService {
 
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(pageCode).getBelong();
-		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
 		File tmpZip = null;
 		try {
 			Resource resource = baseSourceApi.downloadFile(id);
@@ -199,9 +198,9 @@ public class PageComponentServiceImpl implements PageComponentService {
 					String flCode = pageFlowMetadata.getMeta().getCode();
 					String flName = pageFlowMetadata.getMeta().getName();
 					// 将逻辑流加入OML
-					OmlUtil.add(frontWork, frontName, flCode, flName, sceneUnitCode);
-					Path flFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-							sceneUnitCode, flCode + Constants.SUFFIX_PFLO_INFO);
+					OmlUtil.add(frontWork, frontName, flCode, flName, pageCode);
+					Path flFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
+							pageCode, flCode + Constants.SUFFIX_PFLO_INFO);
 					FileUtil.writeString(pageFlowMetadata, flFile);
 					UpdCodeVo updCodeVo = new UpdCodeVo();
 					updCodeVo.setNewCode(flCode);
@@ -209,7 +208,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 					pageFlows.add(updCodeVo);
 				}
 			}
-			Path page = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, sceneUnitCode,
+			Path page = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, pageCode,
 					pageCode + Constants.SUFFIX_PAGE_INFO);
 			// 组装页面文件中的构建信息
 			List<String> newFlowCode = pageFlows.stream().map(UpdCodeVo::getNewCode).toList();
@@ -238,30 +237,44 @@ public class PageComponentServiceImpl implements PageComponentService {
 	 */
 	private void buildPageComponent(Path pagePath, String pageComponentTemp, String pageComponentCode,
 			List<String> pageFlows) {
-//        Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + Constants.SUFFIX_PCOM_INFO);
-//        PageCombineComponentMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
-//        //组装构件元数据
-//        PageCompMetadata.Meta meta = new PageCompMetadata.Meta();
-//        meta.setCode(component.getMeta().getCode());
-//        meta.setName(component.getMeta().getName());
-//        long dateTime = new Date().getTime();
-//        meta.setUpdateTime(dateTime);
-//        meta.setCreateTime(dateTime);
-//        meta.setVersion("1.0.0");
-//        //组装页面组件与逻辑流的引用关系
-//        PageCompMetadata.Reference reference = new PageCompMetadata.Reference();
-//        reference.setPageFlow(pageFlows);
-//        //组装构件
-//        PageCompMetadata pageCompMetadata = new PageCompMetadata();
-//        pageCompMetadata.setMeta(meta);
-//        pageCompMetadata.setReference(reference);
-//        //将下载的页面逻辑流加入到页面的引用关系里
-//        PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
-//        List<PageCompMetadata> pageCompMetadataList = pageMetadata.getComponent();
-//        Optional.ofNullable(pageCompMetadataList).orElse(new ArrayList<>()).add(pageCompMetadata);
-//        pageMetadata.setComponent(pageCompMetadataList);
-//        //回写页面文件内容
-//        FileUtil.writeString(pageMetadata, pagePath);
+        Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + Constants.SUFFIX_PCOM_INFO);
+        PageCombineComponentMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
+        //将下载的页面逻辑流加入到页面的引用关系里
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(pagePath, PageMetadata.class);
+		for (String pageFlow : pageFlows) {
+			PageMetadata.Script script = new PageMetadata.Script();
+			script.setPath(pageFlow);
+			script.setFunctionName(pageFlow.replace(".", "_"));
+			if (pageMetadata.getSource().getScripts() == null) {
+				pageMetadata.getSource().setScripts(new ArrayList<>());
+			}
+			pageMetadata.getSource().getScripts().add(script);
+		}
+		// 页面相关的内容由前端写
+		/*// 设置页面的内容
+		if (pageMetadata.getSource().getPage() == null) {
+			pageMetadata.getSource().setPage(new ArrayList<>());
+		}
+		pageMetadata.getSource().getPage().addAll(component.getSource().getPageComponentsMetadata().getPage());
+		// 设置types
+		if (pageMetadata.getSource().getTypes() == null) {
+			pageMetadata.getSource().setTypes(new ArrayList<>());
+		}
+		component.getSource().getPageComponentsMetadata().getPage().forEach(page -> {
+			String componentType = page.getOrDefault("componentType", "").toString();
+			PageMetadata.Type pageType = pageMetadata.getSource().getTypes().stream().filter(type -> type.getType().equals(componentType)).findFirst().orElseGet(() -> {
+				PageMetadata.Type type = new PageMetadata.Type(componentType, new ArrayList<>());
+				pageMetadata.getSource().getTypes().add(type);
+				return type;
+			});
+			Object props = page.get("props");
+			if (Objects.nonNull(props) && props instanceof Map) {
+				String id = ((Map<?, ?>)props).get("id").toString();
+				pageType.getKeys().add(id);
+			}
+		});*/
+        //回写页面文件内容
+        FileUtil.writeString(pageMetadata, pagePath);
 	}
 
 	private String getDomainCode(PageComponentDto pageComponentDto, String sceneCode) {
