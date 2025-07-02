@@ -350,8 +350,8 @@ public class ProjectServiceImpl implements ProjectService {
 		List<QueryRefInfoVo> vos = new ArrayList<>();
 		for (String code : child) {
 			Reference reference = metadata.getReference().get(code);
-			StringBuilder copyCodePath = new StringBuilder(codePath + " => " + code);
-			StringBuilder copyNamePath = new StringBuilder(namePath + " => " + reference.getName());
+			StringBuilder copyCodePath = new StringBuilder(codePath + "=>" + code);
+			StringBuilder copyNamePath = new StringBuilder(namePath + "=>" + reference.getName());
 			// 创建vo
 			QueryRefInfoVo vo = new QueryRefInfoVo();
 			vo.setProjectName(projectName);
