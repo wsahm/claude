@@ -6,6 +6,8 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -46,7 +48,7 @@ public class PageFlowDownloadStrategy implements DownloadStrategy {
 		for (Resource resource : resources) {
 			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
-			FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+			copyFile(file, filePath, resource);
 		}
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);

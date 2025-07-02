@@ -8,6 +8,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -52,6 +54,29 @@ public interface DownloadStrategy {
 				FileUtil.clean(tmp);
 			}), 60, TimeUnit.SECONDS);
 		}
+	}
+
+	/**
+	 * 复制文件
+	 * @param src
+	 * @param target
+	 * @param resource
+	 */
+	default void copyFile(String src, String target, Resource resource) {
+		copyFile(new File(src), new File(target), resource);
+	}
+	default void copyFile(String src, File target, Resource resource) {
+		copyFile(new File(src), target, resource);
+	}
+	default void copyFile(File src, String target, Resource resource) {
+		copyFile(src, new File(target), resource);
+	}
+	default void copyFile(File src, File target, Resource resource) {
+		String content = FileUtil.readString(src);
+		JSONObject jsonObject = JSON.parseObject(content);
+		// 修改版本
+		jsonObject.getJSONObject("reference").put("baseResourceVersion", resource.getVersion());
+		FileUtil.writeString(jsonObject, target);
 	}
 
 

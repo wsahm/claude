@@ -2,17 +2,12 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
+import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -56,6 +51,12 @@ public class ProjectController {
 	@GetMapping("find/{projectName}")
 	public Restful findProjectByCode(@PathVariable("projectName") String projectName) {
 		return projectService.findProjectByCode(projectName);
+	}
+
+	@Operation(summary = "根据项目名获取项目信息")
+	@GetMapping("/find-by-names")
+	public Restful findProjectByNames(@RequestParam("projectNames") List<String> projectNames) {
+		return projectService.findProjectByNames(projectNames);
 	}
 
 //    @CheckProjectExist(validated = false)
@@ -177,6 +178,11 @@ public class ProjectController {
 	public SseEmitter getJobConsoleText(@RequestParam("projectName") String projectName) {
 		return projectService.getJobConsoleText(projectName);
 	}
-	
+
+	@Operation(summary = "获取项目中引用了基础库构件的物质的树形信息")
+	@PostMapping("/get-material-tree")
+	public Restful<List<QueryRefInfoVo>> getMaterialTree(@RequestBody List<QueryRefInfoDto> queryRefInfoDtos) {
+		return projectService.getMaterialTree(queryRefInfoDtos);
+	}
 
 }

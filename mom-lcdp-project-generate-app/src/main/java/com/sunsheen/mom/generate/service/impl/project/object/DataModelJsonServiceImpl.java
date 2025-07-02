@@ -12,6 +12,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
@@ -52,15 +53,18 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 
 	private final RepositoryCodeService repositoryCodeService;
 
+	private final BaseSourceApi baseSourceApi;
+
 	public DataModelJsonServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
                                     @Qualifier(ProjectConstants.BACKEND_PATH) String backendPath,
                                     @Qualifier(ProjectConstants.DATA_MODEL_JSON) MaterialCodeStrategy materialCodeStrategy,
-                                    RepositoryCodeService repositoryCodeService) {
+                                    RepositoryCodeService repositoryCodeService, BaseSourceApi baseSourceApi) {
 		this.rootPath = rootPath;
 		this.backendPath = backendPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
-	}
+        this.baseSourceApi = baseSourceApi;
+    }
 
 	@Override
 	public Restful<?> find(String projectName) {
@@ -238,8 +242,13 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			OmlUtil.delete(frontWork, frontName, code);
 			return Restful.builder().msg("JSON[" + code + "]不存在").build();
 		}
+		DataModelJsonMetadata metadata = FileUtil.readJsonToBean(file, DataModelJsonMetadata.class);
 		FileUtil.del(file);
-		OmlUtil.delete(frontWork, frontName, code);
+		List<String> codes = OmlUtil.delete(frontWork, frontName, code);
+		// 如果删除的数据模型结构中的引用版本不为空代表该数据模型结构是下载基础资源库中的，需要删除引用关系
+		if (StrUtil.isNotBlank(metadata.getReference().getBaseResourceVersion())) {
+			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
+		}
 		return Restful.builder().msg("JSON[" + code + "]删除成功").build();
 	}
 

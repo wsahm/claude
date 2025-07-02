@@ -70,6 +70,10 @@ public class BaseMetadata<T0 extends BaseMetadata.Meta, T1 extends BaseMetadata.
          * 直属,只到父级别
          */
         public String belong;
+        /**
+         * 在基础资源库中的版本
+         */
+        private String baseResourceVersion;
     }
 
 

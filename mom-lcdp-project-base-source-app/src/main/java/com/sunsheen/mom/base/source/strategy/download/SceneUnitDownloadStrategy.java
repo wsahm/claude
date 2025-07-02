@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
+import com.alibaba.fastjson.JSONObject;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -79,8 +80,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.data.name())) {
 				filePath = Paths.get(tmpFile.getPath(), "model", resource.getBelong(), resource.getFileName()).toFile();
 			}
-
-			FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+			copyFile(file, filePath, resource);
 		}
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);

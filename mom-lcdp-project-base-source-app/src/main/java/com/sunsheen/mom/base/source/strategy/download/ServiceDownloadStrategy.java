@@ -32,6 +32,7 @@ public class ServiceDownloadStrategy implements DownloadStrategy {
 		}
 		Resource service = optional.get();
 		File file = storageStrategy.getFile(service.getBucket(), service.getCode(), service.getVersion(), service.getFileName());
+		copyFile(file, file, service);
 		return new DownloadVo(file.getName(), file);
 	}
 }

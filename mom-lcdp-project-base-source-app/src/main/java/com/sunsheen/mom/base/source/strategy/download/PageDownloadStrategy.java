@@ -2,6 +2,8 @@ package com.sunsheen.mom.base.source.strategy.download;
 
 
 import cn.hutool.core.util.ZipUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
@@ -44,7 +46,8 @@ public class PageDownloadStrategy implements DownloadStrategy {
 		for (Resource resource : resources) {
 			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
-			FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+
+			copyFile(file, filePath, resource);
 		}
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);

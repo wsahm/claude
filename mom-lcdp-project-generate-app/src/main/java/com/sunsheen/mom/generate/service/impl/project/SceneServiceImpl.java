@@ -441,7 +441,6 @@ public class SceneServiceImpl implements SceneService {
 	/**
 	 * 复写节点数据
 	 * 
-	 * @param bizFlow
 	 * @param projectName
 	 * @param sceneCode
 	 */
@@ -605,10 +604,6 @@ public class SceneServiceImpl implements SceneService {
 		}
 	}
 
-	/**
-	 * @param flow
-	 * @param processDefinitionId
-	 */
 	private void updPmProcess(SceneMetadata sceneMetadata, String id) {
 		SceneFlowMetadata flow = sceneMetadata.getSource().getFlow();
 		if (flow == null) {
@@ -862,10 +857,12 @@ public class SceneServiceImpl implements SceneService {
 
 				// 删文件
 				FileUtil.del(file);
-
+				// 如果删除的场景中的引用版本不为空代表该场景是下载基础资源库中的，需要删除引用关系
+				if (StrUtil.isNotBlank(sceneMetadata.getReference().getBaseResourceVersion())) {
+					baseSourceApi.deleteProjectReferenceRecord(projectName, keys);
+				}
 			}
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-
 				File unitFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, key).toFile();
 				FileUtil.del(unitFile);
 			}

@@ -10,6 +10,7 @@ import java.util.*;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.UploadException;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
@@ -184,6 +185,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 临时存放路径
 		String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
+		RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
+		resourceVo.setCode(code);
+		// 记录引用关系
+		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
 		try {
 			// 解压到临时路径中
 			ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
@@ -195,27 +200,30 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 				return item.getName().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY);
 			}).findFirst().orElseThrow(() -> new DasException("未找到场景单元文件"));
 			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			// 设置引用关系
+			ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+					.refCode(code)
+					.resourceCode(metadata.getMeta().getCode())
+					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+			refItems.add(refItem);
 			metadata.getMeta().setCode(code);
-			RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
-			resourceVo.setCode(code);
 			// 保存到oml
 			OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
 			// 保存info
 			String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
 			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
 			// 处理解压场景单元中的页面
-			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata);
+			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata, refItems);
 			// 页面中修改了场景单元的结构图需要重新读取
 			metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
 			// 处理解压场景单元中的服务装配
-            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath, resourceVo);
+            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath, resourceVo, refItems);
 			// 处理解压场景单元中的数据模型
-			ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata, resourceVo);
+			ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata, resourceVo, refItems);
 			// 处理解压场景单元中的作业流
-			ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata);
+			ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata, refItems);
 			// 重新写入
 			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
-			return Restful.ok("下载成功", resourceVo);
 		}catch (Exception e) {
 			FileUtil.del(new File(tmpPath).getParent());
 			log.error("下载基础资源[" + unitId + "]失败", e);
@@ -223,6 +231,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		}finally {
 			FileUtil.del(new File(tmpPath));
 		}
+		// 增加工程引用该场景单元的记录
+		try{
+			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+		}catch (Exception e) {
+			log.error("增加工程引用[{}]场景单元的记录失败", unitId, e);
+		}
+
+		return Restful.ok("下载成功", resourceVo);
 	}
 
 	@Override
@@ -232,6 +248,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 		OmlMetadata.Reference ref = OmlUtil.findReference(frontWork, frontName, code);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, code).toFile();
+		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+		SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
 		// 删文件
 		FileUtil.del(file);
 
@@ -247,6 +265,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 		// 删除场景状态图中的单元节点
 		ProjectUtil.delSceneNode(rootPath, projectName, ref.getBelong(), code);
+		// 如果删除的场景单元中的引用版本不为空代表该场景单元是下载基础资源库中的，需要删除引用关系
+		if (StrUtil.isNotBlank(metadata.getReference().getBaseResourceVersion())) {
+			baseSourceApi.deleteProjectReferenceRecord(projectName, codeList);
+		}
 
 		return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
 	}

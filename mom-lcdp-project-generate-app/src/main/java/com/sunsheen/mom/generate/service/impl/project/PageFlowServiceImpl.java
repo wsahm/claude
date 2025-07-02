@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -40,13 +42,16 @@ public class PageFlowServiceImpl implements PageFlowService {
 
 	private final MaterialCodeStrategy pageFlowCodeStrategy;
 
+	private final BaseSourceApi baseSourceApi;
+
 	public PageFlowServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-			@Qualifier(Constants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy,
-			@Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy) {
+                               @Qualifier(Constants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy,
+                               @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy, BaseSourceApi baseSourceApi) {
 		this.compileStrategy = compileStrategy;
 		this.pageFlowCodeStrategy = pageFlowCodeStrategy;
 		this.rootPath = rootPath;
-	}
+        this.baseSourceApi = baseSourceApi;
+    }
 
 	@Override
 	public Restful find(String projectName) {
@@ -221,14 +226,19 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String unitCode = OmlUtil.findBelong(frontWork, frontName, pageCode);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile();
+		PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
 		// 删文件
 		FileUtil.del(file);
 		// 删除.oml文件内容
-		OmlUtil.delete(frontWork, frontName, code);
+		List<String> codes = OmlUtil.delete(frontWork, frontName, code);
 		// 删除场景单元结构图中对应的页面逻辑流
 		 ProjectUtil.delSceneUnitNode(rootPath, projectName, unitCode, code);
 		// 逻辑流被删除了,需要将页面里面的引用关系也删除
 //		delPageComponent(file, code);
+		// 如果删除的页面逻辑流中的引用版本不为空代表该页面逻辑流是下载基础资源库中的，需要删除引用关系
+		if (StrUtil.isNotBlank(pageFlowMetadata.getReference().getBaseResourceVersion())) {
+			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
+		}
 		return Restful.builder().msg("页面逻辑流[" + code + "]删除成功").build();
 	}
 

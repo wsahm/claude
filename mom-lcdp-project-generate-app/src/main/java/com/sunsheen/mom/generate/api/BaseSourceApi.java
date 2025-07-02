@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.api;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
@@ -84,4 +85,20 @@ public interface BaseSourceApi {
      */
     @GetMapping("/page/find")
     ResponseEntity<Restful<?>> find();
+
+    /**
+     * 插入项目引用记录
+     */
+    @PostMapping("/project-reference-record/insert")
+    ResponseEntity<Restful<?>> insertProjectReferenceRecord(@RequestBody ProjectReferenceRecordDto dto);
+    /**
+     * 删除项目引用记录
+     */
+    @DeleteMapping("/project-reference-record/delete")
+    ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName, @RequestParam("code") String code);
+    /**
+     * 删除项目引用记录
+     */
+    @DeleteMapping("/project-reference-record/delete-by-codes")
+    ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName, @RequestParam("codes") List<String> codes);
 }

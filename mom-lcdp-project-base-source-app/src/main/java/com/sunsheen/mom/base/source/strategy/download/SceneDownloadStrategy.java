@@ -57,17 +57,17 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 			if (ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())) {
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 				File filePath = Paths.get(tmpFile.getPath(), sceneCode, resource.getCode(), resource.getFileName()).toFile();
-				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+				copyFile(file, filePath, resource);
 			} else if (ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.pageFlow.name().equals(resource.getResourceType().getCode())) {
 				Resource parent = reference.getParent();
 				String sceneUnitCode = parent.getCode();
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 				File filePath = Paths.get(tmpFile.getPath(), sceneCode, sceneUnitCode, resource.getFileName()).toFile();
-				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+				copyFile(file, filePath, resource);
 			} else if (ResourceTypeEnums.data.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.service.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.role.name().equals(resource.getResourceType().getCode())) {
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 				File filePath = Paths.get(tmpFile.getPath(), Constants.MODEL_DIR, resource.getFileName()).toFile();
-				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
+				copyFile(file, filePath, resource);
 			}
 		}
 		writeDomain(tmpFile.getAbsolutePath(), scene);
@@ -86,7 +86,7 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 	private void writeScene(String tmpPath, Resource sceneResource) {
 		File sceneInfo = Paths.get(tmpPath, sceneResource.getCode(), sceneResource.getFileName()).toFile();
 		File sceneFile = storageStrategy.getFile(sceneResource.getBucket(), sceneResource.getCode(), sceneResource.getVersion(), sceneResource.getFileName());
-		FileUtil.writeFromStream(FileUtil.getInputStream(sceneFile), sceneInfo);
+		copyFile(sceneFile, sceneInfo, sceneResource);
 	}
 
 	private void writeDomain(String tmpPath, Resource sceneResource) {
@@ -98,6 +98,7 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 			File domainFile = storageStrategy.getFile(domain.getBucket(), domain.getCode(), domain.getVersion(), domain.getFileName());
 			String domainStr = IoUtil.read(FileUtil.getInputStream(domainFile), CharsetUtil.CHARSET_UTF_8);
 			DomainMetadata domainMetadata = JSON.parseObject(domainStr, DomainMetadata.class);
+			domainMetadata.getMeta().setVersion(domain.getVersion());
 			Map<String, DomainMetadata> map = new HashMap<>();
 			map.put(domain.getCode(), domainMetadata);
 			FileUtil.writeString(map, domainInfo);

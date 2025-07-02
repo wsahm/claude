@@ -3,12 +3,10 @@ package com.sunsheen.mom.generate.service.impl.project;
 import java.io.File;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
-import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
-import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.generate.utils.*;
 import lombok.extern.slf4j.Slf4j;
@@ -236,10 +234,10 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful<?> copyBaseSource(String projectName, String pageId, String parentCode) {
-		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
 		// 生成页面的物质编码
 		String code = materialCodeStrategy.getCode();
+		// 记录引用关系
+		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
 		try {
 			// 查询页面信息
 			ResponseEntity<Restful<PageResourceVo>> response = baseSourceApi.findByPageId(pageId);
@@ -255,13 +253,18 @@ public class PageServiceImpl implements PageService {
 			// 从输出流中获取到文件信息
 			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
 			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
-			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>());
-			return Restful.ok("复制成功");
+			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>(), refItems);
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
 			return Restful.error("基础资源[" + pageId + "]下载失败", null);
 		}
-
+		// 增加工程引用该页面的记录
+		try{
+			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+		}catch (Exception e) {
+			log.error("增加工程引用[{}]页面的记录失败", pageId, e);
+		}
+		return Restful.ok("复制成功", code);
 	}
 
 	@Override
@@ -459,6 +462,7 @@ public class PageServiceImpl implements PageService {
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 //		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code).toFile();
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
 		// 删文件
 		FileUtil.del(file);
 		// 删除与该页面绑定的逻辑流
@@ -468,11 +472,15 @@ public class PageServiceImpl implements PageService {
 		// 删除该页面逻辑流
 		ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, children);
 		// 删除.oml文件内容
-		OmlUtil.delete(frontWork, frontName, code);
+		List<String> codes = OmlUtil.delete(frontWork, frontName, code);
 		// 删除页面则删除父级中的结构图中的节点
 		ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, code);
 		// 删除iam权限
 //		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+		// 如果删除的页面中的引用版本不为空代表该页面是下载基础资源库中的，需要删除引用关系
+		if (StrUtil.isNotBlank(pageMetadata.getReference().getBaseResourceVersion())) {
+			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
+		}
 
 		return Restful.builder().msg("页面[" + code + "]删除成功").build();
 	}

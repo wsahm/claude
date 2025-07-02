@@ -32,6 +32,7 @@ public class ObjectDataDownloadStrategy implements DownloadStrategy {
 		}
 		Resource objectData = optional.get();
 		File file = storageStrategy.getFile(objectData.getBucket(), objectData.getCode(), objectData.getVersion(), objectData.getFileName());
+		copyFile(file, file, objectData);
 		return new DownloadVo(file.getName(), file);
 	}
 }

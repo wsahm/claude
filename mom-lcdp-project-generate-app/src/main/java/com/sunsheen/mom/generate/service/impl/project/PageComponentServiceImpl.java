@@ -8,8 +8,9 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +44,7 @@ import com.sunsheen.mom.generate.utils.StringFactory;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 
+@Slf4j
 @Service
 public class PageComponentServiceImpl implements PageComponentService {
 
@@ -190,6 +192,8 @@ public class PageComponentServiceImpl implements PageComponentService {
 			String pageComponentTemp = unzipFile.getAbsolutePath();
 			File[] files = FileUtil.ls(pageComponentTemp);
 			List<UpdCodeVo> pageFlows = new ArrayList<>();
+			// 记录引用关系
+			List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
 			for (File file : files) {
 				String fileName = file.getName();
 				if (fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
@@ -206,13 +210,26 @@ public class PageComponentServiceImpl implements PageComponentService {
 					updCodeVo.setNewCode(flCode);
 					updCodeVo.setOldCode(fileName.replace(Constants.SUFFIX_PFLO_INFO, ""));
 					pageFlows.add(updCodeVo);
+					// 设置引用关系
+					ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+							.refCode(flCode)
+							.resourceCode(updCodeVo.getOldCode())
+							.resourceVersion(pageFlowMetadata.getReference().getBaseResourceVersion()).build();
+					refItems.add(refItem);
 				}
 			}
 			Path page = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, pageCode,
 					pageCode + Constants.SUFFIX_PAGE_INFO);
 			// 组装页面文件中的构建信息
 			List<String> newFlowCode = pageFlows.stream().map(UpdCodeVo::getNewCode).toList();
-			buildPageComponent(page, pageComponentTemp, unzipFile.getName(), newFlowCode);
+			buildPageComponent(page, pageComponentTemp, unzipFile.getName(), newFlowCode, refItems, pageCode);
+
+			// 增加工程引用该页面组合组件的记录
+			try{
+				baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+			}catch (Exception e) {
+				log.error("增加工程引用[{}]组合组件的记录失败", id, e);
+			}
 			return Restful.builder().msg("下载成功").data(pageFlows).build();
 		} catch (Exception e) {
 			throw new DownloadException("导入页面构件中的页面逻辑流失败", e);
@@ -236,7 +253,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 	 * 组装页面文件中的构建信息
 	 */
 	private void buildPageComponent(Path pagePath, String pageComponentTemp, String pageComponentCode,
-			List<String> pageFlows) {
+									List<String> pageFlows, List<ProjectReferenceRecordDto.RefItem> refItems, String pageCode) {
         Path pageComponentFile = Paths.get(pageComponentTemp, pageComponentCode + Constants.SUFFIX_PCOM_INFO);
         PageCombineComponentMetadata component = FileUtil.readJsonToBean(pageComponentFile, PageCombineComponentMetadata.class);
         //将下载的页面逻辑流加入到页面的引用关系里
@@ -275,6 +292,12 @@ public class PageComponentServiceImpl implements PageComponentService {
 		});*/
         //回写页面文件内容
         FileUtil.writeString(pageMetadata, pagePath);
+		// 这里记录的是页面使用了该构件
+		ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+				.refCode(pageCode)
+				.resourceCode(component.getMeta().getCode())
+				.resourceVersion(component.getReference().getBaseResourceVersion()).build();
+		refItems.add(refItem);
 	}
 
 	private String getDomainCode(PageComponentDto pageComponentDto, String sceneCode) {

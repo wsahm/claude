@@ -44,11 +44,12 @@ public class ServiceFontDownloadStrategy implements DownloadStrategy {
         if (list != null) {
             for (String str : list) {
                 File filePath = Paths.get(tmpFile.getPath(), str).toFile();
-                FileUtil.writeFromStream(FileUtil.getInputStream(file1 + File.separator + str), filePath);
+                copyFile(file1 + File.separator + str, filePath, resource);
             }
         } else {
             File filePath = Paths.get(tmpFile.getPath(), file1.getName()).toFile();
             FileUtil.writeFromStream(FileUtil.getInputStream(file1), filePath);
+            copyFile(file1, filePath, resource);
         }
 
         File file = Paths.get(baseSourceProperties.getTmpPath(), resource.getCode(), resource.getFileName()).toFile();

@@ -14,7 +14,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
+import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
+import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
 import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
 import com.sunsheen.mom.generate.service.DevopsService;
 import org.slf4j.Logger;
@@ -277,6 +282,91 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public SseEmitter getJobConsoleText(String projectName) {
 		return devopsService.getJobConsole(projectName);
+	}
+
+	@Override
+	public Restful findProjectByNames(List<String> projectNames) {
+		List<ProjectListVo> vos = new ArrayList<>();
+		for (String projectName : projectNames) {
+			File dotProjectFile = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT).toFile();
+			if (dotProjectFile.exists()) {
+				BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile,
+						BaseProjectMetadata.class);
+				ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
+				vos.add(projectListVo);
+			}
+		}
+		return Restful.okWithData(vos);
+	}
+
+	@Override
+	public Restful<List<QueryRefInfoVo>> getMaterialTree(List<QueryRefInfoDto> queryRefInfoDtos) {
+		// 按照项目分组
+		Map<String, List<QueryRefInfoDto>> projectGroup = queryRefInfoDtos.stream().collect(Collectors.groupingBy(QueryRefInfoDto::getProjectName));
+		// 每个项目分开处理
+		List<QueryRefInfoVo> vos = new ArrayList<>();
+		projectGroup.forEach((projectName, queryRefInfoDtoList) -> {
+			// 读取项目的.project文件
+			String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+			String frontName = StringFactory.getProjectFrontName(projectName);
+			File dotProjectFile = Paths.get(workPath, ProjectConstants.DOT_PROJECT).toFile();
+			if (!dotProjectFile.exists()) {
+				return;
+			}
+			BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile,
+					BaseProjectMetadata.class);
+			// 读取项目的oml文件
+			OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+			QueryRefInfoVo vo = new QueryRefInfoVo();
+			vo.setProjectName(projectName);
+			vo.setCode(projectName);
+			vo.setName(projectBaseSource.getProjectAsName());
+			vo.setCodePath(projectName);
+			vo.setNamePath(projectBaseSource.getProjectAsName());
+			// 记录路径
+			StringBuilder codePath = new StringBuilder(projectName);
+			StringBuilder namePath = new StringBuilder(projectBaseSource.getProjectAsName());
+			// 获取code与对象的映射
+			Map<String, QueryRefInfoDto> map = queryRefInfoDtoList.stream().collect(Collectors.toMap(QueryRefInfoDto::getCode, Function.identity()));
+			vo.setChild(getMaterialTree(map, ProjectConstants.FACTORY_OPERATIONS, projectName, codePath, namePath, omlMetadata));
+			vos.add(vo);
+		});
+		return Restful.okWithData(vos);
+	}
+
+	/**
+	 *
+	 * @param map
+	 * @param parent
+	 * @param projectName
+	 * @param codePath
+	 * @param namePath
+	 * @param metadata
+	 * @return
+	 */
+	private List<QueryRefInfoVo> getMaterialTree(Map<String, QueryRefInfoDto> map, String parent, String projectName,
+												 StringBuilder codePath, StringBuilder namePath, OmlMetadata metadata) {
+		List<String> child = OmlUtil.findChild(metadata.getReference(), parent);
+		List<QueryRefInfoVo> vos = new ArrayList<>();
+		for (String code : child) {
+			Reference reference = metadata.getReference().get(code);
+			StringBuilder copyCodePath = new StringBuilder(codePath + " => " + code);
+			StringBuilder copyNamePath = new StringBuilder(namePath + " => " + reference.getName());
+			// 创建vo
+			QueryRefInfoVo vo = new QueryRefInfoVo();
+			vo.setProjectName(projectName);
+			vo.setCodePath(copyCodePath.toString());
+			vo.setNamePath(copyNamePath.toString());
+			vo.setName(reference.getName());
+			vo.setCode(code);
+			// 获取子级
+			vo.setChild(getMaterialTree(map, code, projectName, copyCodePath, copyNamePath, metadata));
+			// 如果该code在map中或者存在子级则添加到vos中
+			if (map.containsKey(code) || !vo.getChild().isEmpty()) {
+				vos.add(vo);
+			}
+		}
+		return vos;
 	}
 
 	@Override

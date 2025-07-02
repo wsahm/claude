@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -67,15 +68,18 @@ public class DataModelServiceImpl implements DataModelService {
 
 	private final CompileStrategy<?> compileStrategy;
 
+	private final BaseSourceApi baseSourceApi;
+
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-			@Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
-			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
-			RepositoryCodeService repositoryCodeService) {
+                                @Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
+                                @Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
+                                RepositoryCodeService repositoryCodeService, BaseSourceApi baseSourceApi) {
 		this.rootPath = rootPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
 		this.compileStrategy = compileStrategy;
-	}
+        this.baseSourceApi = baseSourceApi;
+    }
 
 	@Override
 	public Restful<?> find(String projectName, String unitCode) {
@@ -555,6 +559,10 @@ public class DataModelServiceImpl implements DataModelService {
 				FileUtil.del(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL,
 						dataObjectCode + Constants.SUFFIX_DM_JSON_INFO).toFile());
 			}
+		}
+		// 如果删除的数据模型中的引用版本不为空代表该数据模型是下载基础资源库中的，需要删除引用关系
+		if (StrUtil.isNotBlank(metadata.getReference().getBaseResourceVersion())) {
+			baseSourceApi.deleteProjectReferenceRecord(projectName, dataObjectCodes);
 		}
 
 		return metadata;

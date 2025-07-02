@@ -2,6 +2,8 @@ package com.sunsheen.mom.generate.service;
 
 import java.util.List;
 
+import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
+import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -162,4 +164,18 @@ public interface ProjectService {
      * @return
      */
     SseEmitter getJobConsoleText(String projectName);
+
+    /**
+     * 根据项目名获取项目信息
+     * @param projectNames
+     * @return
+     */
+    Restful findProjectByNames(List<String> projectNames);
+
+    /**
+     * 获取项目中引用了基础库构件的物质的树形信息
+     * @param queryRefInfoDtos
+     * @return
+     */
+    Restful<List<QueryRefInfoVo>> getMaterialTree(List<QueryRefInfoDto> queryRefInfoDtos);
 }

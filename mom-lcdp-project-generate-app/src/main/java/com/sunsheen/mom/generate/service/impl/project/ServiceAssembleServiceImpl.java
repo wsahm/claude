@@ -10,6 +10,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.pojo.dto.das.DasServiceProviderDto;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.HearkenComponentItem;
 import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
 import com.sunsheen.mom.generate.service.ServiceService;
@@ -62,12 +63,15 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	private final ServiceService serviceService;
 
+	private final BaseSourceApi baseSourceApi;
+
 	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-									  ServiceService serviceService) {
+                                      ServiceService serviceService, BaseSourceApi baseSourceApi) {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.repositoryCodeService = repositoryCodeService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.serviceService = serviceService;
+        this.baseSourceApi = baseSourceApi;
     }
 
 	@Override
@@ -191,12 +195,16 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 删文件
 		FileUtil.del(file.getParent());
 		// 删除.oml文件内容
-		OmlUtil.delete(frontWork, frontName, code);
+		List<String> codes = OmlUtil.delete(frontWork, frontName, code);
 		// 删除后端工程中对应文件
 		String className = serviceAssembleMetadata.getSource().getClassName();
 		if (StrUtil.isNotEmpty(className)) {
 			FileUtil.del(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
 			pushBackendProject(projectName, "服务装配文件删除");
+		}
+		// 如果删除的服务装配中的引用版本不为空代表该服务装配是下载基础资源库中的，需要删除引用关系
+		if (StrUtil.isNotBlank(serviceAssembleMetadata.getReference().getBaseResourceVersion())) {
+			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
 		}
 
 		return Restful.builder().msg("服务装配文件[" + code + "]删除成功").build();

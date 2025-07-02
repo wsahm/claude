@@ -3,6 +3,8 @@ package com.sunsheen.mom.base.source.strategy.download;
 import java.io.File;
 import java.nio.file.Paths;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -41,7 +43,8 @@ public class BusinessFlowDownloadStrategy implements DownloadStrategy {
 		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), businessComponent.getCode());
 		File file1 = storageStrategy.getFile(ResourceTypeEnums.businessFlowComponent.name(), businessComponent.getOrigin(), businessComponent.getFileName());
 		File filePath = Paths.get(tmpFile.getPath(), file1.getName()).toFile();
-		FileUtil.writeFromStream(FileUtil.getInputStream(file1), filePath);
+
+		copyFile(file1, filePath, businessComponent);
 
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), businessComponent.getCode() + ".zip").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);

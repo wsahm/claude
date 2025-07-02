@@ -3,6 +3,8 @@ package com.sunsheen.mom.base.source.strategy.download;
 import java.io.File;
 import java.nio.file.Paths;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -46,11 +48,21 @@ public class BusinessComponentDownloadStrategy implements DownloadStrategy {
 		if (list != null) {
 			for (String str : list) {
 				File filePath = Paths.get(tmpFile.getPath(), str).toFile();
-				FileUtil.writeFromStream(FileUtil.getInputStream(file1 + File.separator + str), filePath);
+				// 读文件内容
+				String content = FileUtil.readString(file1 + File.separator + str);
+				JSONObject jsonObject = JSON.parseObject(content);
+				// 修改版本
+				jsonObject.getJSONObject("meta").put("version", businessComponent.getVersion());
+				FileUtil.writeString(jsonObject, filePath);
 			}
 		} else {
 			File filePath = Paths.get(tmpFile.getPath(), file1.getName()).toFile();
-			FileUtil.writeFromStream(FileUtil.getInputStream(file1), filePath);
+			// 读文件内容
+			String content = FileUtil.readString(file1);
+			JSONObject jsonObject = JSON.parseObject(content);
+			// 修改版本
+			jsonObject.getJSONObject("meta").put("version", businessComponent.getVersion());
+			FileUtil.writeString(jsonObject, filePath);
 		}
 
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), businessComponent.getCode() + ".zip").toString();
