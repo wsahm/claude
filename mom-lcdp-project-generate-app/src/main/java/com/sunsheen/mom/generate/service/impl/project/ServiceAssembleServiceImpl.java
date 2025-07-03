@@ -150,6 +150,15 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 				.orElse(new ServiceAssembleMetadata.Source()).getDependencies();
 		String oldClassName = Optional.ofNullable(serviceAssembleMetadata.getSource())
 				.orElse(new ServiceAssembleMetadata.Source()).getClassName();
+
+		// 校验新的类名是否重复
+		if(!className.equals(oldClassName)) {
+			String classPath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
+			if (!FileUtil.exist(classPath)) {
+				Restful.error("类名重复");
+			}
+		}
+
 		serviceAssembleMetadata.setSource(source);
 		long now = System.currentTimeMillis();
 		serviceAssembleMetadata.getMeta().setUpdateTime(now);
