@@ -145,6 +145,15 @@ public class PathFactory {
     public static String getProjectBackendWork(String rootPath, String projectName) {
         return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectBackendName(projectName);
     }
+    /**
+     * 获取项目后端打包后的target目录
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectBackendWorkTargetPath(String rootPath, String projectName) {
+        return getProjectBackendWork(rootPath, projectName) + File.separator + "target";
+    }
     
     public static String getProjectBackendCodePath(String rootPath, String projectName) {
         return getProjectBackendWork(rootPath, projectName) + File.separator + "src/main/java";

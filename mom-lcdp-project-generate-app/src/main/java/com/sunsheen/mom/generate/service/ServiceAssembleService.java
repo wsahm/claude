@@ -42,4 +42,11 @@ public interface ServiceAssembleService {
 	 * @return
 	 */
 	Restful componentList(String projectName);
+
+	/**
+	 * 服务装配仿真打包
+	 * @param projectName
+	 * @return
+	 */
+    Restful packageAssemble(String projectName);
 }

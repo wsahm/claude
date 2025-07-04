@@ -4,11 +4,13 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import cn.hutool.system.SystemUtil;
 import com.sunsheen.mom.common.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.HearkenComponentItem;
@@ -16,6 +18,7 @@ import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
 import com.sunsheen.mom.generate.service.ServiceService;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -54,6 +57,7 @@ import cn.hutool.core.util.XmlUtil;
  * @author zhengfan
  * @date 2025年5月16日
  */
+@Slf4j
 @Service
 public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	private final String rootPath;
@@ -298,6 +302,45 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		vo.setChildren(list);
 
 		return Restful.okWithData(List.of(vo));
+	}
+
+	@Override
+	public Restful packageAssemble(String projectName) {
+		// 拿到后端工程目录
+		String backendWork = PathFactory.getProjectBackendWork(rootPath, projectName);
+		if (!FileUtil.exist(backendWork)) {
+			return Restful.error("工程不存在");
+		}
+		// 创建 ProcessBuilder
+		ProcessBuilder builder = new ProcessBuilder();
+		builder.directory(new File(backendWork));
+		// 判断运行环境
+		if (SystemUtil.getOsInfo().isWindows()) {
+			builder.command("cmd.exe", "/c", "mvn clean package");
+		}else {
+			builder.command("/bin/bash", "-c", "mvn clean package");
+		}
+        try {
+			// 接收打包日志
+			File file = new File(backendWork + "/build/package-err.log");
+			FileUtil.writeString("", file);
+			builder.redirectError(file);
+			File infoFile = new File(backendWork + "/build/package-info.log");
+			FileUtil.writeString("", infoFile);
+			builder.redirectOutput(infoFile);
+			// 开始执行
+			Process process = builder.start();
+			// 等待执行完成
+			int result = process.waitFor();
+			if (result != 0) {
+				return Restful.error("打包失败，程序退出码为：" + result);
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			log.error("打包失败", e);
+			return Restful.error("打包失败", e.getMessage());
+        }
+        return Restful.ok("打包成功");
 	}
 
 	/**

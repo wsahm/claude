@@ -91,4 +91,10 @@ public class ServiceAssembleController {
         return assembleService.componentList(projectName);
     }
 
+    @Operation(summary = "服务装配仿真打包")
+    @GetMapping("package")
+    public Restful packageAssemble(@RequestParam("projectName") String projectName) {
+        return assembleService.packageAssemble(projectName);
+    }
+
 }
