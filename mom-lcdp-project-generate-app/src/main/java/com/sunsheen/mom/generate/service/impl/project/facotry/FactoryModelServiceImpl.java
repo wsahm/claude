@@ -5,12 +5,14 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryModelMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryModelDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -25,6 +27,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -148,5 +151,13 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 		String parentCode = OmlUtil.findBelong(frontWork, frontName, code);
 		String contentPath = PathFactory.getProjectFactoryModelContentPath(frontWork, frontName, parentCode, code);
 		return new File(contentPath);
+	}
+
+	@Override
+	public Restful list(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		List<OmlMetadata.Reference> list = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.PRO_FACTORY_MODEL_CODE_PREFIX_PFR);
+		return Restful.okWithData(list);
 	}
 }

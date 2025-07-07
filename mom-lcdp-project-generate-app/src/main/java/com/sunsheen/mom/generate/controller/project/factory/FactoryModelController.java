@@ -96,6 +96,12 @@ public class FactoryModelController {
         return factoryModelService.rename(renameDto.getProjectName(), renameDto.getCode(), renameDto.getName());
     }
 
+    @Operation(summary = "获取全部工厂模型信息")
+    @GetMapping("list")
+    public Restful list(@RequestParam("projectName") String projectName) {
+        return factoryModelService.list(projectName);
+    }
+
 }
 
 

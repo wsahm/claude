@@ -38,4 +38,11 @@ public interface FactoryModelService {
 	 * @param code
 	 */
 	File getContentFile(String projectName, String code);
+
+	/**
+	 * 获取全部工厂模型信息
+	 * @param projectName
+	 * @return
+	 */
+	Restful list(String projectName);
 }
