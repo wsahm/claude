@@ -426,4 +426,14 @@ public class PathFactory {
     public static String getProjectComponentInfoPath(String rootPath, String projectName) {
         return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.DOT_BUSINESS + File.separator + ProjectConstants.DOT_COMPONENT;
     }
+
+    /**
+     * 获取临时文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     */
+    public static String getProjectTmpPath(String rootPath, String projectName, String code) {
+        return getProjectWorkPath(rootPath, projectName) + File.separator + ProjectConstants.TMP_DIR + File.separator + code + File.separator;
+    }
 }

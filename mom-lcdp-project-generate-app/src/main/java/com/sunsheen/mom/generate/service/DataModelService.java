@@ -99,4 +99,27 @@ public interface DataModelService {
 	 */
 	Restful rename(String projectName, String code, String name, String fileName);
 
+	/**
+	 *
+	 * 上传数据模型到基础资源库
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	Restful uploadToResource(String projectName, String code);
+
+	/**
+	 * 查询资源库中的数据模型
+	 * @return
+	 */
+	Restful<?> listBaseSource();
+
+	/**
+	 * 下载基础资源库中的数据模型
+	 * @param projectName
+	 * @param dataModelId
+	 * @param parentCode
+	 * @return
+	 */
+	Restful<?> downloadBaseSourceDataModel(String projectName, String dataModelId, String parentCode);
 }

@@ -4,24 +4,34 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
-import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import cn.hutool.core.util.ZipUtil;
 import cn.hutool.system.SystemUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
+import com.sunsheen.mom.common.exception.UploadException;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasServiceProviderDto;
+import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.HearkenComponentItem;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.ServiceService;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -39,19 +49,15 @@ import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ServiceAssembleService;
-import com.sunsheen.mom.generate.utils.MavenUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.XmlUtil;
 
 /**
  * @author zhengfan
@@ -69,13 +75,17 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	private final BaseSourceApi baseSourceApi;
 
+	private final MaterialCodeStrategy materialCodeStrategy;
+
 	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-                                      ServiceService serviceService, BaseSourceApi baseSourceApi) {
+                                      ServiceService serviceService, BaseSourceApi baseSourceApi,
+									  @Qualifier("service-assemble") MaterialCodeStrategy materialCodeStrategy) {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.repositoryCodeService = repositoryCodeService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.serviceService = serviceService;
         this.baseSourceApi = baseSourceApi;
+        this.materialCodeStrategy = materialCodeStrategy;
     }
 
 	@Override
@@ -341,6 +351,86 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			return Restful.error("打包失败", e.getMessage());
         }
         return Restful.ok("打包成功");
+	}
+
+	@Override
+	public Restful uploadToResource(String projectName, String code) {
+		// 校验服务装配是否存在
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		String belong = OmlUtil.findBelong(workPath, frontName, code);
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, belong, code);
+		if (!FileUtil.exist(infoPath)) {
+			return Restful.error("服务装配[" + code + "]不存在");
+		}
+		ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
+		// 组装模型信息
+		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
+		try {
+			FileUtil.writeString(metadata, tmpFile.getAbsolutePath() + File.separator + code + Constants.SUFFIX_SA_INFO);
+			File zip = ZipUtil.zip(tmpFile);
+			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+			resourceUploadDto.setType("serviceAssemble");
+			resourceUploadDto.setFile(zip);
+			resourceUploadDto.setName(metadata.getMeta().getName());
+			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+				return Restful.ok("上传成功");
+			}
+			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
+		} finally {
+			// 清空tmp目录
+			FileUtil.clean(tmpFile.getAbsolutePath());
+		}
+	}
+
+	@Override
+	public Restful<?> listBaseSource() {
+		return baseSourceApi.serviceAssembleList().getBody();
+	}
+
+	@Override
+	public Restful<?> downloadBaseSource(String projectName, String serviceId, String parentCode) {
+		// 下载数据模型
+		Resource resource = baseSourceApi.downloadFile(serviceId);
+		if (Objects.isNull(resource) || !resource.exists()) {
+			return Restful.error("基础资源[" + serviceId + "]不存在", null);
+		}
+		// 生成新的模型代码
+		String code = materialCodeStrategy.getCode();
+		// 临时存放路径
+		String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, code);
+		File tmpFile = FileUtil.mkdir(tmpPath);
+		// 记录引用关系
+		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+		RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
+		try {
+			// 解压到临时路径中
+			ZipUtil.unzip(resource.getInputStream(), tmpFile, StandardCharsets.UTF_8);
+			Map<String, String> oldNewCodeMap = new HashMap<>();
+
+			for (File file : FileUtil.ls(tmpFile)) {
+				if (file.isDirectory() || !file.getName().startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
+					continue;
+				}
+				ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
+				ProjectUtil.copyTmpToAssemble(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap, resourceVo, refItems);
+			}
+		}catch (Exception e) {
+			log.error("下载基础资源[{}]失败", serviceId, e);
+			return Restful.error("下载基础资源[" + serviceId + "]失败", null);
+		} finally {
+			FileUtil.del(tmpFile.getParent());
+		}
+
+		// 增加工程引用该数据模型的记录
+		try{
+			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+		}catch (Exception e) {
+			log.error("增加工程引用[{}]页面的记录失败", serviceId, e);
+		}
+		return Restful.ok("下载成功", resourceVo);
 	}
 
 	/**

@@ -1,7 +1,10 @@
 package com.sunsheen.mom.generate.websocket;
 
+import cn.hutool.core.util.RuntimeUtil;
 import cn.hutool.system.SystemUtil;
+import com.sunsheen.jfids.das.spring.common.Const;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.ProcessUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
@@ -18,6 +21,8 @@ import java.io.InputStreamReader;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 服务装配运行处理类
@@ -35,6 +40,9 @@ public class ServiceAssembleRunHandler{
             5L, TimeUnit.MINUTES,
             new ArrayBlockingQueue<>(100),
             new ThreadPoolExecutor.CallerRunsPolicy());
+
+    private static final Pattern PORT_PATTERN = Pattern.compile("(Tomcat|Netty) started on port (\\d+)");
+    private static final Pattern CONTEXT_PATTERN = Pattern.compile("with context path '([^']*)'");
 
     @OnOpen
     public void onOpen(Session session, @PathParam("projectName") String projectName) {
@@ -117,8 +125,30 @@ public class ServiceAssembleRunHandler{
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(process.getInputStream()))) {
                     String line;
+                    String port = "未知端口";
+                    String contextPath = "";
+                    boolean addressInfoSent = false;
                     while ((line = reader.readLine()) != null) {
                         sendMessage(session, line);
+                        // 匹配端口和上下文路径
+                        // 提取端口
+                        Matcher portMatcher = PORT_PATTERN.matcher(line);
+                        if (portMatcher.find()) {
+                            port = portMatcher.group(2);
+                        }
+
+                        // 提取上下文路径
+                        Matcher contextMatcher = CONTEXT_PATTERN.matcher(line);
+                        if (contextMatcher.find()) {
+                            contextPath = contextMatcher.group(1);
+                        }
+                        if ("未知端口".equals(port) || "".equals(contextPath) || addressInfoSent) {
+                            continue;
+                        }
+                        // 获取本机ip
+                        String address = Const.PROVIDER_ADDRESS;
+                        sendMessage(session, "[INFO] 服务访问地址: #{http://" + address + ":" + port + contextPath + "}");
+                        addressInfoSent = true;
                     }
                     // 进程正常结束
                     int exitCode = process.waitFor();
@@ -160,6 +190,13 @@ public class ServiceAssembleRunHandler{
             Thread.currentThread().interrupt();
             log.warn("等待进程终止时被中断，强制结束: sessionId={}", sessionId);
             process.destroyForcibly();
+            try {
+                process.getOutputStream().close();
+                process.getErrorStream().close();
+                process.getInputStream().close();
+            }catch (IOException ioException) {
+                log.error("关闭进程流时出错", ioException);
+            }
         }
     }
 

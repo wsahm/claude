@@ -130,4 +130,28 @@ public class DataModelController {
 		return dataModelService.rename(dto.getProjectName(), dto.getCode(), dto.getName(), dto.getFileName());
 	}
 
+	@ValidatorLock
+	@Log(msg = "上传数据模型到基础资源库")
+	@Operation(summary = "上传数据模型到基础资源库")
+	@PostMapping("/upload-to-resource")
+	public Restful uploadToResource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelService.uploadToResource(projectName, code);
+	}
+
+	@Operation(summary = "查询资源库中的数据模型")
+	@GetMapping("/list-base-source")
+	public Restful<?> listBaseSource() {
+		return dataModelService.listBaseSource();
+	}
+
+	@ValidatorLock
+	@Log(msg = "下载基础资源库中的数据模型")
+	@Operation(summary = "下载基础资源库中的数据模型")
+	@GetMapping("/download-base-source")
+	public Restful<?> downloadBaseSourceDataModel(@RequestParam("projectName") String projectName,
+											 @RequestParam("dataModelId") String dataModelId,
+											 @RequestParam("parentCode") String parentCode) {
+		return dataModelService.downloadBaseSourceDataModel(projectName, dataModelId, parentCode);
+	}
+
 }

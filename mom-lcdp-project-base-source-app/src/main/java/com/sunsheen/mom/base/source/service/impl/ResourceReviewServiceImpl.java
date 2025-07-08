@@ -242,12 +242,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
 				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
 						resourceReview.getOrigin());
-			} else if (BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString().equals(resourceCode)) {
-				File file = storageStrategy.getFile(BucketEnums.TEMP_BUCKET.toString(),
-						BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString(), resourceReview.getFileName());
-				storageServiceFontComponent(file, resourceReview.getName(), resourceCode, resourceReview.getFileName(),
-						resourceReview.getOrigin(), resourceReview.getCreator(), resourceReview.getType());
-			} else {
+			}else {
 				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user,
 						resourceReview.getOrigin());
 			}

@@ -96,9 +96,23 @@ public interface BaseSourceApi {
      */
     @DeleteMapping("/project-reference-record/delete")
     ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName, @RequestParam("code") String code);
+
     /**
      * 删除项目引用记录
      */
     @DeleteMapping("/project-reference-record/delete-by-codes")
     ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName, @RequestParam("codes") List<String> codes);
+
+    /**
+     * 获取数据模型全部数据
+     */
+    @GetMapping("/data-model/list")
+    ResponseEntity<Restful<?>> dataModelList();
+
+    /**
+     * 获取服务装配全部数据
+     */
+    @GetMapping("/serviceFont-component/find")
+    ResponseEntity<Restful<?>> serviceAssembleList();
+
 }

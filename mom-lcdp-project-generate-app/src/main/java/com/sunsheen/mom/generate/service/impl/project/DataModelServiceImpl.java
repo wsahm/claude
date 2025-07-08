@@ -5,24 +5,26 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import cn.hutool.core.util.ZipUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
+import com.sunsheen.mom.common.exception.UploadException;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -195,6 +197,125 @@ public class DataModelServiceImpl implements DataModelService {
 
 		pushBackendProject(projectName, "DM文件重命名推送");
 		return Restful.builder().msg("数据模型重命名成功[" + code + "]").build();
+	}
+
+	@Override
+	public Restful uploadToResource(String projectName, String code) {
+		// 校验模型是否存在
+		String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
+		if (!FileUtil.exist(infoPath)) {
+			return Restful.error("数据模型[" + code + "]不存在");
+		}
+		DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelMetadata.class);
+		// 组装模型信息
+		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
+		try {
+			File zip = zipFile(tmpFile, projectName, code);
+			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+			resourceUploadDto.setType("dataModel");
+			resourceUploadDto.setFile(zip);
+			resourceUploadDto.setName(metadata.getMeta().getName());
+			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+				return Restful.ok("上传成功");
+			}
+			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
+		} finally {
+			// 清空tmp目录
+			FileUtil.clean(tmpFile.getPath());
+		}
+	}
+
+	@Override
+	public Restful<?> listBaseSource() {
+		return baseSourceApi.dataModelList().getBody();
+	}
+
+	@Override
+	public Restful<?> downloadBaseSourceDataModel(String projectName, String dataModelId, String parentCode) {
+		// 下载数据模型
+		Resource resource = baseSourceApi.downloadFile(dataModelId);
+		if (Objects.isNull(resource) || !resource.exists()) {
+			return Restful.error("基础资源[" + dataModelId + "]不存在", null);
+		}
+		// 生成新的模型代码
+		String code = materialCodeStrategy.getCode();
+		// 临时存放路径
+		String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, code);
+		// 记录引用关系
+		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+		RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
+		try {
+			// 解压到临时路径中
+			ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
+			Map<String, String> oldNewCodeMap = new HashMap<>();
+			for (File file : FileUtil.ls(tmpPath)) {
+				if (file.isDirectory() || !file.getName().startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+					continue;
+				}
+				DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
+				ProjectUtil.copyTmpToDataModel(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap, resourceVo, refItems);
+			}
+			// 修改数据模型引用关系
+			String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+			String frontName = StringFactory.getProjectFrontName(projectName);
+			// 修改其oml文件的引用
+			OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+			Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+			OmlMetadata.Reference reference = OmlUtil.findReference(referenceMap, parentCode);
+			Set<String> modelSet = Optional.ofNullable(reference.getModel()).orElse(new LinkedHashSet<>());
+			// 修改场景单元中对数据模型的引用
+			String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, parentCode);
+			SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+			List<String> dataModels = Optional.ofNullable(metadata.getReference().getDataModels()).orElse(new ArrayList<>());
+			oldNewCodeMap.forEach((k, v) -> {
+				modelSet.add(v);
+				dataModels.add(v);
+			});
+			reference.setModel(modelSet);
+			referenceMap.put(parentCode, reference);
+			OmlUtil.writeOml(omlMetadata, workPath, frontName);
+			// 保存场景单元
+			metadata.getReference().setDataModels(dataModels);
+			FileUtil.writeString(metadata, unitInfoPath);
+		}catch (Exception e) {
+            log.error("下载基础资源[{}]失败", dataModelId, e);
+			return Restful.error("下载基础资源[" + dataModelId + "]失败", null);
+		} finally {
+			FileUtil.del(tmpPath);
+		}
+
+		// 增加工程引用该数据模型的记录
+		try{
+			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+		}catch (Exception e) {
+			log.error("增加工程引用[{}]页面的记录失败", dataModelId, e);
+		}
+		return Restful.ok("下载成功", resourceVo);
+	}
+
+	/**
+	 * 压缩模型文件的全部内容
+	 * @param tmpFile
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+	private File zipFile(File tmpFile, String projectName, String code) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		DataModelMetadata modelMetadata = FileUtil.readJsonToBean(new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code)), DataModelMetadata.class);
+		modelMetadata.getReference().setBelong("");
+		// copy数据模型到临时目录下
+		FileUtil.writeString(modelMetadata, tmpFile + File.separator + code + Constants.SUFFIX_DM_INFO);
+		// 找到该模型下的json
+		List<String> child = OmlUtil.findChild(workPath, frontName, code);
+		for (String json : child) {
+			// copy到临时目录下
+			FileUtil.copy(new File(PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, json)), tmpFile, true);
+		}
+		return ZipUtil.zip(tmpFile);
 	}
 
 	private void checkCode(String projectName, String code) {

@@ -49,4 +49,27 @@ public interface ServiceAssembleService {
 	 * @return
 	 */
     Restful packageAssemble(String projectName);
+
+	/**
+	 * 上传服务装配到基础资源库
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+    Restful uploadToResource(String projectName, String code);
+
+	/**
+	 * 查询资源库中的服务装配
+	 * @return
+	 */
+	Restful<?> listBaseSource();
+
+	/**
+	 * 下载基础资源库中的服务装配
+	 * @param projectName
+	 * @param serviceId
+	 * @param parentCode
+	 * @return
+	 */
+	Restful<?> downloadBaseSource(String projectName, String serviceId, String parentCode);
 }

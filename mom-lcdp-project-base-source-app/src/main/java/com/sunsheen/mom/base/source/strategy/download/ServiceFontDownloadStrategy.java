@@ -2,7 +2,12 @@ package com.sunsheen.mom.base.source.strategy.download;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
+import cn.hutool.core.util.ZipUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -36,34 +41,17 @@ public class ServiceFontDownloadStrategy implements DownloadStrategy {
     @Override
     public DownloadVo download(String id) {
         com.sunsheen.mom.base.source.pojo.entity.Resource resource = resourceRepository.findById(id).get();
-
         //创建临时目录
         File tmpFile = createTemp(baseSourceProperties.getTmpPath(), resource.getCode());
-        File file1 = storageStrategy.getFile("temp",BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString(), resource.getFileName());
-        String[] list = file1.list();
-        if (list != null) {
-            for (String str : list) {
-                File filePath = Paths.get(tmpFile.getPath(), str).toFile();
-                copyFile(file1 + File.separator + str, filePath, resource);
-            }
-        } else {
-            File filePath = Paths.get(tmpFile.getPath(), file1.getName()).toFile();
-            FileUtil.writeFromStream(FileUtil.getInputStream(file1), filePath);
-            copyFile(file1, filePath, resource);
-        }
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
 
-        File file = Paths.get(baseSourceProperties.getTmpPath(), resource.getCode(), resource.getFileName()).toFile();
-        String fileName = file.getName();
-        String newFileName = fileName + ".json";
-
-        // 使用新的文件名构造一个新的文件对象
-        File newFile = new File(file.getParent(), newFileName);
-
-        // 重命名文件，添加后缀
-        file.renameTo(newFile);
+        copyFile(file, filePath, resource);
+        String zipFile = Paths.get(baseSourceProperties.getTmpPath(), resource.getCode() + ".hpk").toString();
+        File zip = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
         DownloadVo downloadVo = new DownloadVo();
-        downloadVo.setFileName(newFile.getName());
-        downloadVo.setFile(newFile);
+        downloadVo.setFileName(zip.getName());
+        downloadVo.setFile(zip);
         FileClearTask.path.push(baseSourceProperties.getTmpPath());
         return downloadVo;
     }

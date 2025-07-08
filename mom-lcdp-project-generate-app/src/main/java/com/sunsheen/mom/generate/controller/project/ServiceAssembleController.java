@@ -97,4 +97,28 @@ public class ServiceAssembleController {
         return assembleService.packageAssemble(projectName);
     }
 
+    @ValidatorLock
+    @Log(msg = "上传服务装配到基础资源库")
+    @Operation(summary = "上传服务装配到基础资源库")
+    @PostMapping("/upload-to-resource")
+    public Restful uploadToResource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return assembleService.uploadToResource(projectName, code);
+    }
+
+    @Operation(summary = "查询资源库中的服务装配")
+    @GetMapping("/list-base-source")
+    public Restful<?> listBaseSource() {
+        return assembleService.listBaseSource();
+    }
+
+    @ValidatorLock
+    @Log(msg = "下载基础资源库中的服务装配")
+    @Operation(summary = "下载基础资源库中的服务装配")
+    @GetMapping("/download-base-source")
+    public Restful<?> downloadBaseSource(@RequestParam("projectName") String projectName,
+                                                  @RequestParam("serviceId") String serviceId,
+                                                  @RequestParam("parentCode") String parentCode) {
+        return assembleService.downloadBaseSource(projectName, serviceId, parentCode);
+    }
+
 }
