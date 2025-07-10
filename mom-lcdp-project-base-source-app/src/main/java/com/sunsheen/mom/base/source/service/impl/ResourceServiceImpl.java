@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.base.source.service.RecommendService;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -38,6 +39,7 @@ import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import cn.hutool.core.collection.CollUtil;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -54,6 +56,8 @@ public class ResourceServiceImpl implements ResourceService {
 	private final ApplicationContext applicationContext;
 
 	public final IamService iamService;
+
+	private final RecommendService recommendService;
 
 	@Override
 	public Restful find(String id) {
@@ -187,11 +191,14 @@ public class ResourceServiceImpl implements ResourceService {
 	}
 
 	@Override
+	@Transactional
 	public Restful delete(String id) {
 		Resource resource = resourceRepository.findById(id).get();
 		List<Reference> references = findChildrenByDeletable(List.of(resource));
 		List<Reference> delRef = referenceRepository.findByResource(resource);
 		references.addAll(delRef);
+		// 删除关键字
+		recommendService.deleteByResourceId(resource.getId());
 		// 删除关联关系
 		referenceRepository.deleteAll(references);
 		List<Resource> delResources = new ArrayList<>();
