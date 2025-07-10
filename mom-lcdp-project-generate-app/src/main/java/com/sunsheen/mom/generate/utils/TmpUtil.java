@@ -24,7 +24,12 @@ public class TmpUtil {
         File tmp = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR).toFile();
         ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
         scheduledExecutorService.schedule((() -> {
-            FileUtil.clean(tmp);
+        	try {
+        		FileUtil.clean(tmp);
+			} finally {
+				scheduledExecutorService.shutdown();
+			}
+            
         }), 60, TimeUnit.SECONDS);
     }
 
