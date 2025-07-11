@@ -26,7 +26,7 @@ import jakarta.annotation.Resource;
  * @author fxl
  * @date 2025.1.21
  */
-@Service("download" + BaseSourceConstants.SERVICE_FONT_BUCKET)
+@Service("download" + BaseSourceConstants.SERVICE_FONT_BUCKET + "1")
 public class ServiceFontDownloadStrategy implements DownloadStrategy {
 
     @Resource

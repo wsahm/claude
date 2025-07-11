@@ -52,14 +52,14 @@ public class ResourceController {
 		return resourceService.findChildren(id, skip);
 	}
 
-	@Security
+//	@Security
 	@Operation(summary = "删除资源")
 	@DeleteMapping("delete/{id}")
 	public Restful delete(@PathVariable("id") String id) {
 		return resourceService.delete(id);
 	}
 
-	@Security
+//	@Security
 	@Operation(summary = "批量删除资源")
 	@DeleteMapping("delete-list")
 	public Restful<?> deleteList(@RequestBody List<String> list) {

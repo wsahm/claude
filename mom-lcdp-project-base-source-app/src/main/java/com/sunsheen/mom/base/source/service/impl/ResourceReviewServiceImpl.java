@@ -21,6 +21,10 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
+import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
+import com.sunsheen.mom.base.source.service.*;
+import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import org.dom4j.Document;
 import org.dom4j.DocumentException;
 import org.dom4j.Element;
@@ -61,10 +65,6 @@ import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
 import com.sunsheen.mom.base.source.repository.PageFlowComponentRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceReviewRepository;
-import com.sunsheen.mom.base.source.service.IamService;
-import com.sunsheen.mom.base.source.service.ReferenceService;
-import com.sunsheen.mom.base.source.service.ResourceReviewService;
-import com.sunsheen.mom.base.source.service.ResourceTypeService;
 import com.sunsheen.mom.base.source.strategy.AnalyzeStrategy;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.ExcelStrategy;
@@ -76,7 +76,7 @@ import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.ObjectUtil;
+import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.json.JSONUtil;
 import jakarta.persistence.criteria.Predicate;
@@ -107,6 +107,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private final BusinessComponentRepository businessComponentRepository;
 
 	public final IamService iamService;
+
+	private final BusinessComponentService businessComponentService;
 
 	@Override
 	public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
@@ -236,13 +238,13 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
 				storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
 						resourceReview.getOrigin());
-			} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode)) {
+			} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode) || ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
 				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
-						resourceReview.getOrigin());
+						resourceReview.getOrigin(), user);
 			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
 				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
 						resourceReview.getOrigin());
-			}else {
+			} else {
 				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user,
 						resourceReview.getOrigin());
 			}
@@ -404,23 +406,55 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		}
 	}
 
-	public void storageBusinessComponent(String bucket, String type, String fileName, String origin) {
+	public void storageBusinessComponent(String bucket, String type, String fileName, String origin, Account user) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
-		String tmpPath = baseSourceProperties.getTmpPath();
-		File tempFile = Paths.get(tmpPath).toFile();
-		File outFile = ZipUtil.unzip(storagePath, tempFile);
-		try (Stream<Path> paths1 = Files.walk(Paths.get(outFile.toURI()));
-				Stream<Path> paths2 = Files.walk(Paths.get(outFile.toURI())).filter(Files::isRegularFile)) {
-			Path txtPath = paths1.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".txt")).toList()
-					.getFirst();
-			String code = readBusinessTxt(txtPath, origin);
-			paths2.forEach(p -> storageStrategy.uploadFile(FileUtil.getInputStream(p),
-					BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, p.getFileName().toString()));
-			FileUtil.del(outFile);
-		} catch (IOException e) {
-			log.info(e.getMessage(), e);
-			throw new RuntimeException(e);
+
+		// 解析jar包得到全部的接口
+		BusinessComponentDto data = ComponentUtil.analyze(storagePath);
+		// jar包入库
+		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), type, fileName);
+		// 组装保存参数
+		List<Resource> resources = new ArrayList<>();
+		for (BusinessComponentItem item : data.getComponents()) {
+			BusinessComponentItem.Component component = item.getComponent();
+
+			Resource resource = new Resource();
+			resource.setId(StrUtil.getPrimaryKey());
+			// 类名
+			String className = item.getClassname().substring(item.getClassname().lastIndexOf(".") + 1);
+			resource.setCode(type + "-" + className);
+			resource.setName(ObjectUtil.defaultIfBlank(component.getDisplay(), component.getMemo(), component.getName()));
+			resource.setDescription(item.getComponent().getMemo());
+			resource.setFileName(fileName);
+			resource.setBucket(type);
+			resource.setCreateTime(System.currentTimeMillis());
+			resource.setUpdateTime(System.currentTimeMillis());
+			resource.setOrigin(origin);
+			// 版本
+			resource.setVersion(data.getVersion());
+			// 类型
+			ResourceType resourceType = new ResourceType();
+			resourceType.setCode(type);
+			resource.setResourceType(resourceType);
+			// 所有者
+			resource.setCreator(user.getId());
+			resource.setEnabled("Y");
+			// todo 图标
+//			resource.setIcon();
+			// 额外参数
+			resource.setAttachment("Qualifier", JSON.toJSONString(item.getQualifier()));
+			resource.setAttachment("Component", JSON.toJSONString(item.getComponent()));
+			resource.setAttachment("Params", JSON.toJSONString(item.getParams()));
+			resource.setAttachment("Returns", JSON.toJSONString(item.getReturns()));
+			resource.setAttachment("Maven", JSON.toJSONString(item.getMaven()));
+			// 分类
+			resource.setAttachment("type", item.getDirname());
+			resource.setAttachmentsValue(JSON.toJSONString(resource.getAttachments()));
+
+			resources.add(resource);
 		}
+		// 保存
+		addResource(user, resources, origin);
 	}
 
 	private String readBusinessTxt(Path path, String origin) {

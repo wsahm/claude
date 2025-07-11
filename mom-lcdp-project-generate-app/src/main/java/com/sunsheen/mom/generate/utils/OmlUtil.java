@@ -218,7 +218,8 @@ public class OmlUtil {
 	public static OmlMetadata.Reference findReferenceByParentCodeAndFileName(
 			Map<String, OmlMetadata.Reference> referenceMap, String parentCode, String fileName) {
 		return referenceMap.values().stream().filter(
-				item -> item.getBelong().equals(parentCode) && item.getDataModelMeta().getFileName().equals(fileName))
+				item -> Objects.nonNull(item.getBelong()) && item.getBelong().equals(parentCode)
+						&& fileName.equals(item.getDataModelMeta().getFileName()))
 				.findFirst().orElse(null);
 	}
 

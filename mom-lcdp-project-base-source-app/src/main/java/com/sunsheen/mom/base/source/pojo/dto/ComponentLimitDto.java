@@ -15,5 +15,7 @@ public class ComponentLimitDto extends BaseLimitDto {
 	private String code;
 
 	private String id;
+
+	private String type;
 	
 }

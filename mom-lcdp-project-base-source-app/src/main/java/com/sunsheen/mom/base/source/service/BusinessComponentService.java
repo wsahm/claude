@@ -1,11 +1,14 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
 
+import java.io.File;
 import java.util.List;
 
 /**
@@ -17,13 +20,9 @@ public interface BusinessComponentService {
 
 	Restful<ComponentTreeVo> tree();
 
-	Restful<List<BusinessComponent>> findAll(ComponentLimitDto limitDto);
+	Restful<?> findAll(ComponentLimitDto limitDto);
 
-	Restful<DownloadVo> zipHpk(String id);
+	Restful<?> find(String id);
 
-	Restful<?> delete(String id);
-
-	Restful<?> update(BusinessComponent businessComponent);
-
-	Restful<BusinessComponent> find(String id);
+	Restful<?> update(ResourceVo resource);
 }
