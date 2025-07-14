@@ -22,6 +22,7 @@ import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
 import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
 import com.sunsheen.mom.generate.service.DevopsService;
+import com.sunsheen.mom.generate.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -88,11 +89,6 @@ import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
-import com.sunsheen.mom.generate.utils.IamUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -515,7 +511,7 @@ public class ProjectServiceImpl implements ProjectService {
 		Dict dict = YamlUtil.loadByPath(ymlPath);
 		// 删除数据源信息留下默认的
 		for (ServiceVersionEnums version : ServiceVersionEnums.values()) {
-			Map<String, Object> map = getYmlConfigByParamsPath(dict, version.getYmlConfigPath());
+			Map<String, Object> map = YmlUtil.getYmlConfigByParamsPath(dict, version.getYmlConfigPath());
 			List<String> keysToRemove = new ArrayList<>();
 			// 删除除了默认配置的数据源信息
 			for (String key : map.keySet()) {
@@ -535,14 +531,13 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 		}
 		// 在项目的描述文件中找到使用低代码平台的版本
-		BaseProjectMetadata projectInfo = ProjectUtil.readDotProject(rootPath, projectName);
-		ServiceVersionEnums serviceVersion = ServiceVersionEnums.fromCode(projectInfo.getLowCodePlatformVersion());
+		ServiceVersionEnums serviceVersion = ProjectUtil.getProjectServiceVersion(rootPath, projectName);
 
 		for (DbConfig config : configList) {
 			// 获取到不同版本需要填写数据库连接信息的路径
 			String[] dbs = config.getDbName().split(" ");
 			for (String db : dbs) {
-				Map<String, Object> database = getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.'
+				Map<String, Object> database = YmlUtil.getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.'
 						+ StringFactory.getProjectDataSourceName(config.getDataName(), db));
 				DBTypeEnums dbType = config.getType();
 				database.put("driver-class-name", dbType.getDriverClassName());
@@ -749,25 +744,6 @@ public class ProjectServiceImpl implements ProjectService {
 
 			buildMrcSceneTree(mrcSceneDto.getChildren(), mrcSceneIdMap, projectName);
 		}
-	}
-
-	/**
-	 * 根据参数的路径获取yml配置的map
-	 * 
-	 * @param dict
-	 * @param paramsPath yml配置的参数路径示例：spring.datasource.url
-	 * @return
-	 */
-	private Map<String, Object> getYmlConfigByParamsPath(Map<String, Object> dict, String paramsPath) {
-		String[] keys = paramsPath.split("\\.");
-		Map<String, Object> currentMap = dict;
-		for (String key : keys) {
-			if (!currentMap.containsKey(key)) {
-				currentMap.put(key, new HashMap<>());
-			}
-			currentMap = (Map) currentMap.get(key);
-		}
-		return currentMap;
 	}
 
 	/**

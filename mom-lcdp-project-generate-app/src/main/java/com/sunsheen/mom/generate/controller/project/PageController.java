@@ -93,7 +93,7 @@ public class PageController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存系统页面")
+    @Log(msg = "页面重命名")
     @Operation(summary = "页面重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody PageDto pageDto) {

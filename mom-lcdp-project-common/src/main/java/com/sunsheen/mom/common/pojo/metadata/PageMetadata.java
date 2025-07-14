@@ -3,6 +3,7 @@ package com.sunsheen.mom.common.pojo.metadata;
 import java.util.List;
 import java.util.Map;
 
+import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 
@@ -15,7 +16,6 @@ import lombok.NoArgsConstructor;
  */
 @Data
 public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.Reference, PageMetadata.Source> {
-
 
     @Data
     public static class Reference extends BaseMetadata.Reference {
@@ -46,6 +46,25 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
          * css内容
          */
         private String cssContent;
+
+        private List<TableConfig> tableConfigs;
+
+        private PageModeEnums mode;
+    }
+
+    @Data
+    public static class TableConfig {
+        private String tableId;
+        private String tableName;
+        private List<Field> fields;
+    }
+    @Data
+    public static class Field {
+        private String name;
+        private String type;
+        private String description;
+        private boolean isRequire;
+        private Long length;
     }
     
     @Data

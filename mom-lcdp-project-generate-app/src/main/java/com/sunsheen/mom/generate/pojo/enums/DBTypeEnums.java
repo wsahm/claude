@@ -2,10 +2,13 @@ package com.sunsheen.mom.generate.pojo.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Getter
 @AllArgsConstructor
@@ -45,5 +48,46 @@ public enum DBTypeEnums {
     @JsonValue
     public String getType() {
         return type;
+    }
+
+    public static DBTypeEnums getByDialect(String dialect) {
+        return Arrays.stream(DBTypeEnums.values())
+                .filter(e -> e.dialect.equalsIgnoreCase(dialect))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("无效的Dialect：" + dialect));
+    }
+
+    public static DbConfig extractFromJdbcUrl(String dialect, String jdbcUrl) {
+        DBTypeEnums dbType = getByDialect(dialect);
+        String template = dbType.getUrl();
+        // 获取三个占位符的位置索引
+        int firstIndex = template.indexOf("%s");
+        int secondIndex = template.indexOf("%s", firstIndex + 2);
+        int thirdIndex = template.indexOf("%s", secondIndex + 2);
+
+        // 从模板中提取三段关键分隔符
+        String prefix = template.substring(0, firstIndex);
+        String suffix1 = template.substring(firstIndex + 2, secondIndex);
+        String suffix2 = template.substring(secondIndex + 2, thirdIndex);
+
+        // 构造正则表达式(关键部分进行转义)
+        String regex = "^" + Pattern.quote(prefix)
+                + "([^?;:/']+)"  // 第1组 - host
+                + Pattern.quote(suffix1)
+                + "([^?;:/']+)"  // 第2组 - port
+                + Pattern.quote(suffix2)
+                + "([^?;:/']+)"  // 第3组 - database
+                + ".*";           // 忽略后续参数
+
+        Matcher matcher = Pattern.compile(regex).matcher(jdbcUrl);
+        if (matcher.find() && matcher.groupCount() >= 3) {
+            DbConfig dbConfig = new DbConfig();
+            dbConfig.setHost(matcher.group(1));
+            dbConfig.setPort(matcher.group(2));
+            dbConfig.setDbName(matcher.group(3));
+            return dbConfig;
+        } else {
+            throw new IllegalArgumentException("URL格式不匹配: " + jdbcUrl + "\n模板: " + template);
+        }
     }
 }
