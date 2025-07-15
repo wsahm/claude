@@ -15,7 +15,10 @@ import lombok.NoArgsConstructor;
  * 页面文件格式定义
  */
 @Data
-public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.Reference, PageMetadata.Source> {
+public class PageMetadata extends BaseMetadata<PageMetadata.Meta, PageMetadata.Reference, PageMetadata.Source> {
+    @Data
+    public static class Meta extends BaseMetadata.Meta {
+    }
 
     @Data
     public static class Reference extends BaseMetadata.Reference {
@@ -48,7 +51,9 @@ public class PageMetadata extends BaseMetadata<BaseMetadata.Meta, PageMetadata.R
         private String cssContent;
 
         private List<TableConfig> tableConfigs;
-
+        /**
+         * 页面开发模式
+         */
         private PageModeEnums mode;
     }
 

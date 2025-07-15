@@ -8,6 +8,8 @@ public enum BucketEnums {
 	DOMAIN_BUCKET("domain"),
 	SCENE_BUCKET("scene"),
 	SCENE_UNIT_BUCKET("sceneUnit"),
+	MRC_PROJECT_EXPECTATIONS("MrcProjectExpectations"),
+	MRC_CONTROL_VIEW_UNIT("MrcControlViewUnit"),
 	SPECIALIZED_BUCKET("specialized"),
 	/**
 	 * 开发的页面
@@ -17,6 +19,9 @@ public enum BucketEnums {
 	 * 开发的逻辑流
 	 */
 	PAGE_FLOW_BUCKET("pageFlow"),
+	/**
+	 * 对象服务
+	 */
 	SERVICE_BUCKET("service"),
 	ROLE_BUCKET("role"),
 	DATA_BUCKET("data"),
@@ -25,6 +30,10 @@ public enum BucketEnums {
 	 */
 	PAGE_COMPONENT_BUCKET("pageComponent"),
 	SERVICE_ASSEMBLE_BUCKET("serviceAssemble"),
+	/**
+	 * 服务
+	 */
+	ASSEMBLE_BUCKET("assemble"),
 	/**
 	 * 低代码平台本身组件
 	 */

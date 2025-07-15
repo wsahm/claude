@@ -323,7 +323,10 @@ public class ProjectServiceImpl implements ProjectService {
 			StringBuilder codePath = new StringBuilder(projectName);
 			StringBuilder namePath = new StringBuilder(projectBaseSource.getProjectAsName());
 			// 获取code与对象的映射
-			Map<String, QueryRefInfoDto> map = queryRefInfoDtoList.stream().collect(Collectors.toMap(QueryRefInfoDto::getCode, Function.identity()));
+			Map<String, QueryRefInfoDto> map = queryRefInfoDtoList.stream().collect(Collectors.toMap(
+					(item) -> item.getProjectName() + "-" + item.getCode(),
+					Function.identity(),
+					(first, second) -> first));
 			vo.setChild(getMaterialTree(map, ProjectConstants.FACTORY_OPERATIONS, projectName, codePath, namePath, omlMetadata));
 			vos.add(vo);
 		});
@@ -358,7 +361,7 @@ public class ProjectServiceImpl implements ProjectService {
 			// 获取子级
 			vo.setChild(getMaterialTree(map, code, projectName, copyCodePath, copyNamePath, metadata));
 			// 如果该code在map中或者存在子级则添加到vos中
-			if (map.containsKey(code) || !vo.getChild().isEmpty()) {
+			if (map.containsKey(projectName + "-" + code) || !vo.getChild().isEmpty()) {
 				vos.add(vo);
 			}
 		}

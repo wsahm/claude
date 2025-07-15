@@ -30,5 +30,6 @@ public class BaseSourceConstants {
 	public final static String BUSINESS_FLOW_COMPONENT_BUCKET = "businessFlowComponent";
 	public final static String BUSINESS_COMPONENT_BUCKET = "businessComponent";
 	public final static String SERVICE_FONT_BUCKET = "serviceAssemble";
+	public final static String ASSEMBLE_BUCKET = "assemble";
 	public final static String DATA_MODEL_BUCKET = "model";
 }

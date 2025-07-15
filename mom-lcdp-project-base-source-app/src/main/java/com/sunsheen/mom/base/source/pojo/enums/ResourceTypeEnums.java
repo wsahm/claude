@@ -16,6 +16,8 @@ public enum ResourceTypeEnums {
 
 	sceneUnit("场景单元"),
 
+	mrcProjectExpectations("期望"),
+
 	page("页面"),
 
 	pageFlow("页面逻辑流"),
@@ -38,12 +40,15 @@ public enum ResourceTypeEnums {
 
 	data("数据对象", object.name()),
 
-	service("服务", object.name()),
+	service("对象服务", object.name()),
 
 	role("角色", object.name()),
 
 	dataModel("数据模型"),
+
 	pm("作业流"),
+
+	assemble("服务"),
 
 	pageFlowBaseComponent("页面逻辑流基础构件", pageFlowComponent.name()),
 	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name());

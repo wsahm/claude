@@ -61,7 +61,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 				filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
 			}
 			// 如果是服务装配放在sa目录下
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name())) {
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())) {
 				filePath = Paths.get(tmpFile.getPath(), "sa", resource.getCode(), resource.getFileName()).toFile();
 			}
 			// 如果是作业流则放在pm
@@ -90,39 +90,6 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 		FileClearTask.path.push(baseSourceProperties.getTmpPath());
 		return downloadVo;
 	}
-
-/*	@Override
-	public DownloadVo download(String id) {
-		Optional<Resource> optional = resourceRepository.findById(id);
-		if (optional.isEmpty()) {
-			return null;
-		}
-		Resource sceneUnit = optional.get();
-		String sceneUnitCode = sceneUnit.getCode();
-		List<Resource> data = new ArrayList<>(findChildren(referenceRepository, sceneUnit).stream().map(Reference::getResource).toList());
-
-		// 创建临时目录
-		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), sceneUnitCode);
-		writeSelf(tmpFile.getAbsolutePath(), sceneUnit);
-		writeDomain(tmpFile.getAbsolutePath(), sceneUnit);
-
-		for (Resource resource : data) {
-			String resourceCode = resource.getResourceType().getCode();
-			if (ResourceTypeEnums.page.name().equals(resourceCode) || ResourceTypeEnums.pageFlow.name().equals(resourceCode)) {
-				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-				File filePath = Paths.get(tmpFile.getPath(), sceneUnitCode, resource.getFileName()).toFile();
-				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-			} else if (ResourceTypeEnums.data.name().equals(resourceCode) || ResourceTypeEnums.service.name().equals(resourceCode) || ResourceTypeEnums.role.name().equals(resourceCode)) {
-				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-				File filePath = Paths.get(tmpFile.getPath(), Constants.MODEL_DIR, resource.getFileName()).toFile();
-				FileUtil.writeFromStream(FileUtil.getInputStream(file), filePath);
-			}
-		}
-
-		File zipFile = ZipUtil.zip(tmpFile.getAbsolutePath(), Paths.get(baseSourceProperties.getTmpPath(), sceneUnitCode + ".hpk").toString());
-		FileClearTask.path.push(baseSourceProperties.getTmpPath());
-		return new DownloadVo(zipFile.getName(), zipFile);
-	}*/
 
 	private void writeSelf(String tmpPath, Resource resource) {
 		File sceneInfo = Paths.get(tmpPath, resource.getCode(), resource.getFileName()).toFile();
