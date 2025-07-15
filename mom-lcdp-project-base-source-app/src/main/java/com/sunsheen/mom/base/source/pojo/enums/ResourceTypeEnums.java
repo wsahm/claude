@@ -16,6 +16,8 @@ public enum ResourceTypeEnums {
 
 	sceneUnit("场景单元"),
 
+	mrcProjectExpectations("期望"),
+
 	page("页面"),
 
 	pageFlow("页面逻辑流"),

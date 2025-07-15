@@ -8,6 +8,8 @@ public enum BucketEnums {
 	DOMAIN_BUCKET("domain"),
 	SCENE_BUCKET("scene"),
 	SCENE_UNIT_BUCKET("sceneUnit"),
+	MRC_PROJECT_EXPECTATIONS("MrcProjectExpectations"),
+	MRC_CONTROL_VIEW_UNIT("MrcControlViewUnit"),
 	/**
 	 * 开发的页面
 	 */
