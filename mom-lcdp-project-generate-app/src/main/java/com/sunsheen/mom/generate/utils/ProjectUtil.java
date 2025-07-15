@@ -26,6 +26,7 @@ import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.*;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -185,6 +186,17 @@ public class ProjectUtil {
 	public static BaseProjectMetadata readDotProject(String rootPath, String projectName) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT);
 		return FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
+	}
+
+	/**
+	 * 在项目的描述文件中找到使用低代码平台的版本
+	 * @param rootPath
+	 * @param projectName
+	 * @return
+	 */
+	public static ServiceVersionEnums getProjectServiceVersion(String rootPath, String projectName) {
+		BaseProjectMetadata projectInfo = ProjectUtil.readDotProject(rootPath, projectName);
+		return ServiceVersionEnums.fromCode(projectInfo.getLowCodePlatformVersion());
 	}
 
 	/**

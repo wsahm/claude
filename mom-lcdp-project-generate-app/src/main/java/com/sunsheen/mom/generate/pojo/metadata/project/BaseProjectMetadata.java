@@ -39,5 +39,7 @@ public class BaseProjectMetadata extends BaseMetadata {
     @Schema(description = "项目使用的低代码平台版本")
     private String lowCodePlatformVersion = "0.4";
 
+    @Schema(description = "项目使用的数据源")
+    private String dbName;
 
 }

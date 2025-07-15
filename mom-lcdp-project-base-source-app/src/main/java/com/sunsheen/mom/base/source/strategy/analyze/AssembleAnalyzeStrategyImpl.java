@@ -9,7 +9,6 @@ import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.strategy.AnalyzeStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +17,7 @@ import java.io.File;
 
 @Service(Constants.SUFFIX_SA_INFO)
 @RequiredArgsConstructor
-public class ServiceAssembleAnalyzeStrategyImpl implements AnalyzeStrategy {
+public class AssembleAnalyzeStrategyImpl implements AnalyzeStrategy {
 
 	public final StorageStrategy storageStrategy;
 
@@ -31,7 +30,7 @@ public class ServiceAssembleAnalyzeStrategyImpl implements AnalyzeStrategy {
 		String code = metadata.getMeta().getCode();
 		String belong = metadata.getReference().getBelong();
 		String describe = metadata.getMeta().getDescribe();
-		String version = version(storageStrategy, BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString(), code, file);
+		String version = version(storageStrategy, BucketEnums.ASSEMBLE_BUCKET.toString(), code, file);
 		Resource resource = buildResource(fileName, name, code, describe);
 		resource.setBucket(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
 		resource.setVersion(version);
@@ -40,7 +39,7 @@ public class ServiceAssembleAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
 		//挪移入库
-		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString(), code, version, fileName);
+		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.ASSEMBLE_BUCKET.toString(), code, version, fileName);
 		return resource;
 	}
 }

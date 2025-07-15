@@ -6,8 +6,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.*;
 
+import com.sunsheen.mom.generate.api.CloudBeaverApi;
+import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
+import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
+import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
+import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
+import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
+import com.sunsheen.mom.generate.service.ProjectDBService;
 import com.sunsheen.mom.generate.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -81,6 +88,10 @@ public class PageServiceImpl implements PageService {
 
 	private final MaterialCodeStrategy materialCodeStrategy;
 
+	private final ProjectDBService projectDBService;
+
+	private final CloudBeaverApi cloudBeaverApi;
+
 
 	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
@@ -88,7 +99,8 @@ public class PageServiceImpl implements PageService {
                            @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
                            GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
                            PageFlowService pageFlowService, BaseSourceApi baseSourceApi,
-						   @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy) {
+                           @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy,
+						   ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi) {
 		this.rootPath = rootPath;
 		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
@@ -100,6 +112,8 @@ public class PageServiceImpl implements PageService {
 		this.pageFlowService = pageFlowService;
 		this.baseSourceApi = baseSourceApi;
         this.materialCodeStrategy = materialCodeStrategy;
+        this.projectDBService = projectDBService;
+        this.cloudBeaverApi = cloudBeaverApi;
     }
 
 	@Override
@@ -351,7 +365,7 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
-	public Restful create(AddDto addDto) {
+	public Restful create(PageAddDto addDto) {
 		String projectName = addDto.getProjectName();
 		String code = addDto.getCode();
 		String name = addDto.getName();
@@ -368,11 +382,12 @@ public class PageServiceImpl implements PageService {
 		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
 		File file = new File(pageInfoPath);
 		// 将场景信息文件写入到.page.info文件内
-		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
+		PageMetadata.Meta meta = BeanUtil.copyProperties(addDto, PageMetadata.Meta.class);
 		long dateTime = DateUtil.current();
 		meta.setVersion("1.0");
 		meta.setCreateTime(dateTime);
 		meta.setUpdateTime(dateTime);
+
 		PageMetadata.Reference reference = new PageMetadata.Reference();
 		reference.setBelong(addDto.getParentCode());
 		PageMetadata pageMetadata = new PageMetadata();
@@ -380,6 +395,7 @@ public class PageServiceImpl implements PageService {
 		pageMetadata.setReference(reference);
 		pageMetadata.setSource(new PageMetadata.Source());
 		pageMetadata.getSource().setOriginal(OriginalEnums.create.name());
+		pageMetadata.getSource().setMode(addDto.getMode());
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		// 写入.oml文件
 		OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode());
@@ -415,9 +431,30 @@ public class PageServiceImpl implements PageService {
 		}
 
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
+		// 不允许修改开发模式
+		pageContentDto.setMode(pageMetadata.getSource().getMode());
 		pageMetadata.setSource(pageContentDto);
 		long now = System.currentTimeMillis();
 		pageMetadata.getMeta().setUpdateTime(now);
+		if (pageMetadata.getSource().getMode().equals(PageModeEnums.GENERATE_DB)) {
+			// 获取项目选择的数据库
+			ProjectDBDto dbDto = projectDBService.getProjectDB(projectName).getData();
+			List<CreateDatabaseParamsDto> list = new ArrayList<>();
+			for (PageMetadata.TableConfig tableConfig : pageContentDto.getTableConfigs()) {
+				CreateDatabaseParamsDto dto = BeanUtil.copyProperties(tableConfig, CreateDatabaseParamsDto.class);
+				dto.setPersistenceUnit(dbDto.getCode());
+				list.add(dto);
+			}
+			// 调用保存或者修改接口
+			Result<List<Result.TableInfoResult<CreateDatabaseParamsDto>>> result = cloudBeaverApi.manage(list).getBody();
+			if (Objects.isNull(result) || !result.isSuccess()) {
+				return Restful.error("创建表失败");
+			}
+			List<PageMetadata.TableConfig> tableConfigs = result.getResults().stream().map(info -> {
+                return BeanUtil.copyProperties(info.getTableInfo(), PageMetadata.TableConfig.class);
+			}).toList();
+			pageMetadata.getSource().setTableConfigs(tableConfigs);
+		}
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 
