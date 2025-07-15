@@ -35,7 +35,7 @@ public class MrcProjectExpectationsImpl implements AnalyzeStrategy {
         resource.setBucket(BucketEnums.MRC_PROJECT_EXPECTATIONS.toString());
         resource.setVersion(version);
         ResourceType resourceType = new ResourceType();
-        resourceType.setCode(ResourceTypeEnums.dataModel.name());
+        resourceType.setCode(ResourceTypeEnums.mrcProjectExpectations.name());
         resource.setResourceType(resourceType);
         resource.setBelong(belong);
         //挪移入库
