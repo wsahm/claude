@@ -23,7 +23,7 @@ import java.io.File;
  * Description:
  *
  */
-@Service(Constants.SUFFIX_PRO_INFO)
+@Service(Constants.MRCSPECIALIZED_INFO)
 @RequiredArgsConstructor
 public class SpecializedAnalyzeStrategyImpl implements AnalyzeStrategy {
 
@@ -43,7 +43,7 @@ public class SpecializedAnalyzeStrategyImpl implements AnalyzeStrategy {
         resource.setBucket(BucketEnums.SPECIALIZED_BUCKET.toString());
         resource.setVersion(version);
         ResourceType resourceType = new ResourceType();
-        resourceType.setCode(ResourceTypeEnums.page.name());
+        resourceType.setCode(ResourceTypeEnums.mrcSpecialized.name());
         resource.setResourceType(resourceType);
         resource.setBelong(belong);
         //挪移入库

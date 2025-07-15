@@ -98,6 +98,7 @@ public class Constants {
 	 * 需求采集
 	 */
 	public static final String MRC_INFO = ".mrc.info";
+	public static final String MRCSPECIALIZED_INFO = ".mrcspecialized.info";
 
 	/**
 	 * 存放域/子域信息的文件名字

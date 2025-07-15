@@ -18,6 +18,8 @@ public enum ResourceTypeEnums {
 
 	mrcProjectExpectations("期望"),
 
+	mrcSpecialized("专业"),
+
 	page("页面"),
 
 	pageFlow("页面逻辑流"),

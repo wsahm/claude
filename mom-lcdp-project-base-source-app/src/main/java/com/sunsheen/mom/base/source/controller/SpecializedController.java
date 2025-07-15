@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "资源管理")
 @RestController
-@RequestMapping("scene")
+@RequestMapping("specialized")
 @RequiredArgsConstructor
 public class SpecializedController {
 
