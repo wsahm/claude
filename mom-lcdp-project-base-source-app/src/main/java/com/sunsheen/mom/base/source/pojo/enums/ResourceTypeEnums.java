@@ -20,6 +20,8 @@ public enum ResourceTypeEnums {
 
 	mrcSpecialized("专业"),
 
+	mrcFactory("工厂"),
+
 	page("页面"),
 
 	pageFlow("页面逻辑流"),

@@ -99,6 +99,7 @@ public class Constants {
 	 */
 	public static final String MRC_INFO = ".mrc.info";
 	public static final String MRCSPECIALIZED_INFO = ".mrcspecialized.info";
+	public static final String MRCFACTORY_INFO = ".mrcfactory.info";
 
 	/**
 	 * 存放域/子域信息的文件名字

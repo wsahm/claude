@@ -11,6 +11,7 @@ public enum BucketEnums {
 	MRC_PROJECT_EXPECTATIONS("MrcProjectExpectations"),
 	MRC_CONTROL_VIEW_UNIT("MrcControlViewUnit"),
 	SPECIALIZED_BUCKET("mrcSpecialized"),
+	FACTORY_BUCKET("mrcFactory"),
 	/**
 	 * 开发的页面
 	 */
