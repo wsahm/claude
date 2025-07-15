@@ -8,6 +8,7 @@ public enum BucketEnums {
 	DOMAIN_BUCKET("domain"),
 	SCENE_BUCKET("scene"),
 	SCENE_UNIT_BUCKET("sceneUnit"),
+	SPECIALIZED_BUCKET("specialized"),
 	/**
 	 * 开发的页面
 	 */
