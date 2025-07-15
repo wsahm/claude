@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,7 +18,7 @@ public interface PageService {
 
     Restful saveSystem(PageDto pageDto);
 
-    Restful create(AddDto addDto);
+    Restful create(PageAddDto addDto);
 
     Restful save(PageDto pageDto);
 

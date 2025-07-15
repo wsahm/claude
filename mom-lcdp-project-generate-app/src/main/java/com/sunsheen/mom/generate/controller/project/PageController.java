@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import java.util.List;
 
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -72,7 +73,7 @@ public class PageController {
     @Log(msg = "新建页面")
     @Operation(summary = "新建页面")
     @PostMapping("create")
-    public Restful create(@RequestBody AddDto addDto) {
+    public Restful create(@RequestBody PageAddDto addDto) {
         return pageService.create(addDto);
     }
 

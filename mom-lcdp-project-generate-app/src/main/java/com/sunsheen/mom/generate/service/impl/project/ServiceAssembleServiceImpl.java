@@ -370,7 +370,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			FileUtil.writeString(metadata, tmpFile.getAbsolutePath() + File.separator + code + Constants.SUFFIX_SA_INFO);
 			File zip = ZipUtil.zip(tmpFile);
 			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
-			resourceUploadDto.setType("serviceAssemble");
+			resourceUploadDto.setType("assemble");
 			resourceUploadDto.setFile(zip);
 			resourceUploadDto.setName(metadata.getMeta().getName());
 			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
