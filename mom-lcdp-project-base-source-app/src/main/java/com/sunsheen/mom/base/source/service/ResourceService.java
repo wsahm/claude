@@ -23,4 +23,11 @@ public interface ResourceService {
 	 * @return
 	 */
 	Restful<?> find(ComponentLimitDto limitDto);
+
+	/**
+	 * 获取所有子资源类型id
+	 * @param id
+	 * @return
+	 */
+	Restful<List<String>> getAllChildResourceTypeIds(String id);
 }

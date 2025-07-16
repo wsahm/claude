@@ -22,5 +22,6 @@ public class CreateDatabaseParamsDto {
         private String description;
         private String isRequire;
         private String length;
+        private String componentType;
     }
 }

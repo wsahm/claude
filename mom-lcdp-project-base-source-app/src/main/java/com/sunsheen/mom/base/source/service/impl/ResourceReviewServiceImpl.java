@@ -434,6 +434,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resource.setCreateTime(System.currentTimeMillis());
 			resource.setUpdateTime(System.currentTimeMillis());
 			resource.setOrigin(origin);
+
+			String[] types = item.getDirname().split("/");
+			if (types.length > 0) {
+				resource.setBelong(typeIdMap.get(types[types.length - 1]));
+			}
 			// 版本
 			resource.setVersion(data.getVersion());
 			// 类型
@@ -457,6 +462,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		}
 		// 保存
 		addResource(user, resources, origin);
+		// 存储资源元数据的关系
+		addReference(resources);
 	}
 
 	/**
@@ -466,7 +473,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	 */
 	private Map<String, String> handlerBusinessComponentType(BusinessComponentDto data, Account user, String origin) {
 		// 获取所有域和子域信息
-		List<ResourceType> resourceType = resourceTypeService.findByCodeIn(Arrays.asList(ResourceTypeEnums.domain.name(), ResourceTypeEnums.subDomain.name()));
+		List<ResourceType> resourceType = resourceTypeService.findByCodeIn(Arrays.asList(ResourceTypeEnums.domain.name(), ResourceTypeEnums.subDomain.name(), ResourceTypeEnums.componentType.name()));
 		List<Resource> domain = resourceRepository.findAllByResourceTypeIn(resourceType);
 		Map<String, Resource> resourceMap = domain.stream().collect(Collectors.toMap(Resource::getName, Function.identity(), (k1, k2) -> k1));
 
@@ -489,15 +496,20 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				if (i == 1 && !validateDomain(resourceMap, type, ResourceTypeEnums.subDomain.name(), err, idMap)) {
 					continue;
 				}
-				// 其它的当作分类存入
+				if (resourceMap.containsKey(type)) {
+					idMap.put(type, resourceMap.get(type).getCode());
+					continue;
+				}
 				Resource resource = new Resource();
 				resource.setId(StrUtil.getPrimaryKey());
-				idMap.put(type, resource.getId());
 				resource.setCode(ComponentUtil.getCode(BaseSourceConstants.COMPONENT_TYPE_CODE_PREFIX));
+				idMap.put(type, resource.getCode());
 				resource.setName(type);
 				resource.setCreateTime(System.currentTimeMillis());
 				resource.setUpdateTime(System.currentTimeMillis());
-				resource.setBelong(idMap.get(types[i-1]));
+				if (i > 0) {
+					resource.setBelong(idMap.get(types[i-1]));
+				}
 
 				ResourceType resourceType1 = new ResourceType();
 				resourceType1.setCode(ResourceTypeEnums.componentType.name());
@@ -514,7 +526,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			throw new DasException("域 [" + String.join(",", err) + "] 不存在");
 		}
 		// 没有错误就保存
-		resourceRepository.saveAll(resources);
+		addResource(user, resources, origin);
+		addReference(resources);
 		return idMap;
 	}
 	private boolean validateDomain(Map<String, Resource> resourceMap, String type, String resourceType, List<String> err, Map<String, String> idMap) {
@@ -525,8 +538,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			idMap.put(type, "");
 			return false;
 		}
+		if (idMap.containsKey(type)) {
+			return false;
+		}
 		// 存在则记录id
-		idMap.put(type, resource.getId());
+		idMap.put(type, resource.getCode());
 		return true;
 	}
 
@@ -777,6 +793,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		List<String> types = new ArrayList<>();
 		types.add(ResourceTypeEnums.domain.name());
 		types.add(ResourceTypeEnums.subDomain.name());
+		types.add(ResourceTypeEnums.componentType.name());
 		List<ResourceType> resourceType = resourceTypeService.findByCodeIn(types);
 		// 域和子域列表
 		List<Resource> parentResource = resourceRepository.findAllByResourceTypeIn(resourceType);

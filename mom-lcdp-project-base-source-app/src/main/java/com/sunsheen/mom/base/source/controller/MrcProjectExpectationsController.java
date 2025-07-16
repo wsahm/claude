@@ -35,6 +35,13 @@ public class MrcProjectExpectationsController {
 		return mrcProjectExpectationsService.findAll(resourceLimitDto);
 	}
 
+	@Operation(summary = "分页查询所有的管控视图")
+	@GetMapping("find")
+	public Restful findAllControlView(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findAllControlView(resourceLimitDto);
+	}
+
+
 //	@Operation(summary = "通过id查询某一场景单元的详细信息")
 //	@GetMapping("find-details/{id}")
 //	public Restful<SceneUnitDetailsVo> findById(@PathVariable("id") String id) {

@@ -145,8 +145,24 @@ public class ResourceServiceImpl implements ResourceService {
 		List<Resource> resources = resourceRepository.findAll(specification, sort);
 		return Restful.builder().data(resources).count(resources.size()).build();
 	}
-	
-	
+
+	@Override
+	public Restful<List<String>> getAllChildResourceTypeIds(String id) {
+		List<String> result = new ArrayList<>();
+		result.add(id);
+
+		// 查询直接子节点
+		Resource resource = new Resource();
+		resource.setId(id);
+		List<Reference> children = referenceRepository.findByParent(resource);
+		for (Reference child : children) {
+			// 递归获取子节点的后代
+			result.addAll(getAllChildResourceTypeIds(child.getResource().getId()).getData());
+		}
+		return Restful.okWithData(result);
+	}
+
+
 	@Override
 	public Restful findChildren(String id, List<String> skip) {
 		if (!resourceRepository.existsById(id)) {

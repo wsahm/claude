@@ -102,6 +102,10 @@ public class Constants {
 	public static final String MRCFACTORY_INFO = ".mrcfactory.info";
 	public static final String MRCFACTORYREGION_INFO = ".mrcfactoryregion.info";
 	public static final String MRCFACTORYSCENE_INFO = ".mrcfactoryscene.info";
+	/**
+	 * 管控视图
+	 */
+	public static final String MRCCONTROLVIEW_INFO = ".mrcControlView.info";
 
 	/**
 	 * 需求采集-视图单元

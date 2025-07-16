@@ -3,7 +3,6 @@ package com.sunsheen.mom.base.source.utils;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.PropsUtil;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.system.bizass.annotation.BixComponentPackage;
 import com.sunsheen.jfids.system.bizass.annotation.Component;
 import com.sunsheen.jfids.system.bizass.annotation.Params;
@@ -12,13 +11,15 @@ import com.sunsheen.jfids.system.bizass.core.ABaseComponent;
 import com.sunsheen.mom.base.source.constants.MicroServiceConst;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.query.ReferenceIdProjection;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
-import com.sunsheen.mom.common.pojo.Restful;
 import io.github.classgraph.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -168,47 +169,22 @@ public class ComponentUtil {
         }
     }
 
-    public static List<ComponentTreeVo> convertComponent(ResourceRepository resourceRepository, String typeEnum, ResourceTypeRepository resourceTypeRepository) {
-        List<com.sunsheen.mom.base.source.pojo.entity.Resource> list = resourceRepository.findAllByResourceType_code(typeEnum);
+    public static List<ComponentTreeVo> convertComponent(ResourceRepository resourceRepository, String typeEnum,
+                                                         ResourceTypeRepository resourceTypeRepository, ReferenceRepository referenceRepository) {
+        List<Resource> list = resourceRepository.findAllByResourceType_code(typeEnum);
         List<ResourceType> resourceType = resourceTypeRepository.findByCodeIn(Arrays.asList(ResourceTypeEnums.domain.name(), ResourceTypeEnums.subDomain.name(), ResourceTypeEnums.componentType.name()));
         List<Resource> componentTypes = resourceRepository.findAllByResourceTypeIn(resourceType);
         Map<String, Resource> componentTypeMap = componentTypes.stream().collect(Collectors.toMap(Resource::getId, Function.identity(), (k1, k2) -> k1));
 
+        List<ReferenceIdProjection> projectionList = referenceRepository.findProjectionsByResourceTypeCode(Arrays.asList(ResourceTypeEnums.domain.name(),
+                ResourceTypeEnums.subDomain.name(),
+                typeEnum,
+                ResourceTypeEnums.componentType.name()));
+        Map<String, List<ReferenceIdProjection>> referenceGroup = projectionList.stream().collect(Collectors.groupingBy(ReferenceIdProjection::getResourceId));
+
         List<ComponentTreeVo> vo = new ArrayList<>();
-        for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : list) {
-            // 按照上传时的构件类型进行分组
-            String type = resource.getAttachment("type").toString();
-            ComponentTreeVo treeVo = null;
-            if (StrUtil.isBlank(type)) {
-                treeVo = children(resource, "-1");
-                vo.add(treeVo);
-                continue;
-            }
-            String[] types = type.split("/");
-            for (int i = 0; i < types.length; i++) {
-                String item = types[i];
-                Optional<ComponentTreeVo> first = i == 0 ?vo.stream().filter(v -> v.getName().equals(item)).findFirst()
-                        : treeVo.getChildren().stream().filter(v -> v.getName().equals(item)).findFirst();
-                if (first.isEmpty()) {
-                    ComponentTreeVo componentTreeVo = new ComponentTreeVo();
-                    componentTreeVo.setName(item);
-                    componentTreeVo.setIsLeaf(false);
-                    componentTreeVo.setId(item);
-                    componentTreeVo.setNum(0);
-                    componentTreeVo.setComponentCount(0);
-                    componentTreeVo.setParentId(i == 0 ? "-1": types[i - 1]);
-                    componentTreeVo.setChildren(new ArrayList<>());
-                    if (i == 0) {
-                        vo.add(componentTreeVo);
-                    }else {
-                        treeVo.getChildren().add(componentTreeVo);
-                    }
-                    treeVo = componentTreeVo;
-                    continue;
-                }
-                treeVo = first.get();
-            }
-            treeVo.getChildren().add(children(resource, treeVo.getId()));
+        for (Resource resource : list) {
+            tree(resource, vo, componentTypeMap, referenceGroup);
         }
         // 处理数量
         for (ComponentTreeVo treeVo : vo) {
@@ -216,24 +192,60 @@ public class ComponentUtil {
         }
         return vo;
     }
+
+    private static List<ComponentTreeVo> tree(Resource resource, List<ComponentTreeVo> vos,
+                                        Map<String, Resource> componentTypeMap, Map<String, List<ReferenceIdProjection>> referenceGroup) {
+        if (Objects.isNull(resource)) {
+            return null;
+        }
+        List<ComponentTreeVo> children = new ArrayList<>();
+        for (ReferenceIdProjection reference : referenceGroup.get(resource.getId())) {
+            Resource belong = componentTypeMap.get(reference.getParentId());
+            List<ComponentTreeVo> tree = tree(belong, vos, componentTypeMap, referenceGroup);
+            ComponentTreeVo vo = new ComponentTreeVo();
+            if (Objects.isNull(tree) || tree.isEmpty()) {
+                Optional<ComponentTreeVo> optional = vos.stream().filter(v -> v.getId().equals(resource.getId())).findFirst();
+                if (optional.isPresent()) {
+                    vo = optional.get();
+                }else {
+                    vos.add(vo);
+                }
+            }
+            if (Objects.nonNull(tree) && !tree.isEmpty()) {
+                Optional<ComponentTreeVo> first = tree.getFirst().getChildren().stream().filter(item -> item.getId().equals(resource.getId())).findFirst();
+                if (first.isPresent()) {
+                    vo = first.get();
+                }
+            }
+            vo.setName(resource.getName());
+            vo.setId(resource.getId());
+            vo.setParentId(resource.getBelong());
+            if (Objects.isNull(vo.getChildren())) {
+                vo.setChildren(new ArrayList<>());
+            }
+            vo.setIsLeaf(!ResourceTypeEnums.componentType.name().equals(resource.getResourceType().getCode()));
+            vo.setNum(vo.getIsLeaf() ? 1 : 0);
+            vo.setComponentCount(vo.getIsLeaf() ? 1 : 0);
+            if (Objects.nonNull(tree) && !tree.isEmpty()) {
+                for (ComponentTreeVo treeVo : tree) {
+                    Optional<ComponentTreeVo> first = treeVo.getChildren().stream().filter(item -> item.getId().equals(resource.getId())).findFirst();
+                    if (first.isPresent()) {
+                        continue;
+                    }
+                    treeVo.getChildren().add(vo);
+                }
+            }
+            children.add(vo);
+        }
+        return children;
+    }
+
     public static  void handlerChildrenCount(ComponentTreeVo treeVo) {
-        if (Objects.isNull(treeVo.getChildren())) {
+        if (Objects.isNull(treeVo.getChildren()) || treeVo.getChildren().isEmpty()) {
             return;
         }
         treeVo.getChildren().forEach(ComponentUtil::handlerChildrenCount);
         treeVo.setNum(treeVo.getChildren().stream().mapToInt(ComponentTreeVo::getNum).sum());
         treeVo.setComponentCount(treeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
-    }
-
-    public static  ComponentTreeVo children(com.sunsheen.mom.base.source.pojo.entity.Resource resource, String typeId) {
-        ComponentTreeVo componentTreeVo1 = new ComponentTreeVo();
-        componentTreeVo1.setName(resource.getName());
-        componentTreeVo1.setIsLeaf(true);
-        componentTreeVo1.setId(resource.getId());
-        componentTreeVo1.setParentId(typeId);
-        componentTreeVo1.setChildren(null);
-        componentTreeVo1.setComponentCount(1);
-        componentTreeVo1.setNum(1);
-        return componentTreeVo1;
     }
 }

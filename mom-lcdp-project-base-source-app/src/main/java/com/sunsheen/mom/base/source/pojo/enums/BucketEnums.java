@@ -8,8 +8,18 @@ public enum BucketEnums {
 	DOMAIN_BUCKET("domain"),
 	SCENE_BUCKET("scene"),
 	SCENE_UNIT_BUCKET("sceneUnit"),
+	/**
+	 * 期望
+	 */
 	MRC_PROJECT_EXPECTATIONS("MrcProjectExpectations"),
+	/**
+	 * 视图单元
+	 */
 	MRC_CONTROL_VIEW_UNIT("MrcControlViewUnit"),
+	/**
+	 * 视图
+	 */
+	MRC_CONTROL_VIEW("MrcControlView"),
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
 	MRC_FACTORY_BUCKET("mrcFactory"),
 	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),

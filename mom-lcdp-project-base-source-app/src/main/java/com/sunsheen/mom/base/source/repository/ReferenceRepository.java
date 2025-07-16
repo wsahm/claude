@@ -2,6 +2,8 @@ package com.sunsheen.mom.base.source.repository;
 
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.query.ReferenceIdProjection;
+import org.apache.poi.ss.formula.functions.T;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Set;
+import java.util.zip.ZipFile;
 
 @Repository
 public interface ReferenceRepository extends JpaRepository<Reference, String>, JpaSpecificationExecutor<Reference> {
@@ -44,4 +47,15 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
         SELECT * FROM reference_tree
         """, nativeQuery = true)
 	List<Reference> findNestedChildren(@Param("parentId") String parentId);
+
+	@Query("""
+		SELECT NEW com.sunsheen.mom.base.source.pojo.query.ReferenceIdProjection(
+			rf.id,
+			rf.resource.id,
+			rf.parent.id)
+			FROM Reference rf left join Resource rs on rs.id = rf.resource.id
+			left join ResourceType rt on rs.resourceType.id = rt.id
+			WHERE rt.code in (:resources)
+		""")
+	List<ReferenceIdProjection> findProjectionsByResourceTypeCode(@Param("resources")List<String> resources);
 }
