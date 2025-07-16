@@ -7,13 +7,12 @@ import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
@@ -211,6 +210,22 @@ public class TmpServiceImpl implements TmpService {
 			FileUtil.del(file);
 		}
 		return Restful.ok("");
+	}
+
+	@Override
+	public Restful<?> initPageMode(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		List<Reference> references = OmlUtil.findReferencesStartsWith(frontWork, frontName, Constants.PAGE_CODE_PREFIX_PG);
+		for (Reference reference : references) {
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode());
+			PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+			if (Objects.isNull(pageMetadata.getSource().getMode())) {
+				pageMetadata.getSource().setMode(PageModeEnums.ORDINARY);
+				FileUtil.writeString(pageMetadata, pageInfoPath);
+			}
+		}
+		return Restful.ok("初始化成功");
 	}
 
 	public static void delObjectDataByReference(String rootPath, String projectName, String code,

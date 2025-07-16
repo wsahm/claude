@@ -32,4 +32,12 @@ public class BaseSourceConstants {
 	public final static String SERVICE_FONT_BUCKET = "serviceAssemble";
 	public final static String ASSEMBLE_BUCKET = "assemble";
 	public final static String DATA_MODEL_BUCKET = "model";
+	/**
+	 * 构件类型code前缀
+	 */
+	public final static String COMPONENT_TYPE_CODE_PREFIX = "CMT";
+	/**
+	 * 服务构件code前缀
+	 */
+	public final static String SERVICE_ASSEMBLE_CODE_PREFIX = "SC";
 }

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.utils;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.PropsUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
@@ -11,9 +12,12 @@ import com.sunsheen.jfids.system.bizass.core.ABaseComponent;
 import com.sunsheen.mom.base.source.constants.MicroServiceConst;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.github.classgraph.*;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -22,10 +26,17 @@ import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 public class ComponentUtil {
+    public static final String CAPITAL_LETTER_26 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    public static String getCode(String prefix) {
+        return prefix + "." + RandomUtil.randomString(CAPITAL_LETTER_26, 4);
+    }
     /**
      * @param res
      * @param jarFile
@@ -157,8 +168,12 @@ public class ComponentUtil {
         }
     }
 
-    public static List<ComponentTreeVo> convertComponent(ResourceRepository resourceRepository, String typeEnum) {
+    public static List<ComponentTreeVo> convertComponent(ResourceRepository resourceRepository, String typeEnum, ResourceTypeRepository resourceTypeRepository) {
         List<com.sunsheen.mom.base.source.pojo.entity.Resource> list = resourceRepository.findAllByResourceType_code(typeEnum);
+        List<ResourceType> resourceType = resourceTypeRepository.findByCodeIn(Arrays.asList(ResourceTypeEnums.domain.name(), ResourceTypeEnums.subDomain.name(), ResourceTypeEnums.componentType.name()));
+        List<Resource> componentTypes = resourceRepository.findAllByResourceTypeIn(resourceType);
+        Map<String, Resource> componentTypeMap = componentTypes.stream().collect(Collectors.toMap(Resource::getId, Function.identity(), (k1, k2) -> k1));
+
         List<ComponentTreeVo> vo = new ArrayList<>();
         for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : list) {
             // 按照上传时的构件类型进行分组

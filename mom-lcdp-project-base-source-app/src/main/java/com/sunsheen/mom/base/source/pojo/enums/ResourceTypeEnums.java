@@ -18,6 +18,8 @@ public enum ResourceTypeEnums {
 
 	mrcProjectExpectations("期望"),
 
+	mrcSpecialized("专业"),
+
 	mrcControlViewUnit("视图单元"),
 
 	page("页面"),
@@ -27,6 +29,8 @@ public enum ResourceTypeEnums {
 	object("对象"),
 
 	serviceAssemble("服务装配"),
+
+	componentType("构件分类"),
 
 	pageComponent("页面组件"),
 

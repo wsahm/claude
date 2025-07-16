@@ -98,6 +98,7 @@ public class Constants {
 	 * 需求采集-期望
 	 */
 	public static final String MRC_INFO = ".mrc.info";
+	public static final String MRCSPECIALIZED_INFO = ".mrcspecialized.info";
 
 	/**
 	 * 需求采集-视图单元
