@@ -38,4 +38,11 @@ public interface TmpService {
 	 * @return
 	 */
     Restful<?> updateSaDir(String projectName);
+
+	/**
+	 * 初始化页面模式
+	 * @param projectName
+	 * @return
+	 */
+    Restful<?> initPageMode(String projectName);
 }

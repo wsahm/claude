@@ -54,6 +54,8 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 
 	@Resource
 	private ResourceRepository resourceRepository;
+	@Resource
+	private ResourceTypeRepository resourceTypeRepository;
 
 	@Override
 	public Restful<ComponentTreeVo> tree() {
@@ -62,7 +64,7 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.serviceAssemble.name()));
+		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.serviceAssemble.name(), resourceTypeRepository));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();

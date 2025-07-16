@@ -22,7 +22,7 @@ public enum PageModeEnums {
         return Arrays.stream(PageModeEnums.values())
                 .filter(e -> e.code.equalsIgnoreCase(code))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("无效的页面开发模式：" + code));
+                .orElse(ORDINARY);
     }
 
     @JsonValue

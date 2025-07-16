@@ -17,14 +17,17 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.service.*;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
+import com.sunsheen.mom.common.exception.DasException;
 import org.dom4j.Document;
 import org.dom4j.DocumentException;
 import org.dom4j.Element;
@@ -411,6 +414,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 		// 解析jar包得到全部的接口
 		BusinessComponentDto data = ComponentUtil.analyze(storagePath);
+		// 接口类型入库
+		Map<String, String> typeIdMap = handlerBusinessComponentType(data, user, origin);
 		// jar包入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), type, fileName);
 		// 组装保存参数
@@ -421,8 +426,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			Resource resource = new Resource();
 			resource.setId(StrUtil.getPrimaryKey());
 			// 类名
-			String className = item.getClassname().substring(item.getClassname().lastIndexOf(".") + 1);
-			resource.setCode(type + "-" + className);
+			resource.setCode(ComponentUtil.getCode(BaseSourceConstants.SERVICE_ASSEMBLE_CODE_PREFIX));
 			resource.setName(ObjectUtil.defaultIfBlank(component.getDisplay(), component.getMemo(), component.getName()));
 			resource.setDescription(item.getComponent().getMemo());
 			resource.setFileName(fileName);
@@ -447,8 +451,6 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resource.setAttachment("Params", JSON.toJSONString(item.getParams()));
 			resource.setAttachment("Returns", JSON.toJSONString(item.getReturns()));
 			resource.setAttachment("Maven", JSON.toJSONString(item.getMaven()));
-			// 分类
-			resource.setAttachment("type", item.getDirname());
 			resource.setAttachmentsValue(JSON.toJSONString(resource.getAttachments()));
 
 			resources.add(resource);
@@ -456,6 +458,78 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 保存
 		addResource(user, resources, origin);
 	}
+
+	/**
+	 * 接口类型入库
+	 * @param data
+	 * @param user
+	 */
+	private Map<String, String> handlerBusinessComponentType(BusinessComponentDto data, Account user, String origin) {
+		// 获取所有域和子域信息
+		List<ResourceType> resourceType = resourceTypeService.findByCodeIn(Arrays.asList(ResourceTypeEnums.domain.name(), ResourceTypeEnums.subDomain.name()));
+		List<Resource> domain = resourceRepository.findAllByResourceTypeIn(resourceType);
+		Map<String, Resource> resourceMap = domain.stream().collect(Collectors.toMap(Resource::getName, Function.identity(), (k1, k2) -> k1));
+
+		Map<String, String> idMap = new HashMap<>();
+		List<String> err = new ArrayList<>();
+		List<Resource> resources = new ArrayList<>();
+		for (BusinessComponentItem component : data.getComponents()) {
+			String[] types = component.getDirname().split("/");
+			for (int i = 0; i < types.length; i++) {
+				String type = types[i];
+				// 之前处理了就不在处理
+				if (idMap.containsKey(type)) {
+					continue;
+				}
+				// 第一个分类为域
+				if (i == 0 && !validateDomain(resourceMap, type, ResourceTypeEnums.domain.name(), err, idMap)) {
+					continue;
+				}
+				// 第二个分类为子域
+				if (i == 1 && !validateDomain(resourceMap, type, ResourceTypeEnums.subDomain.name(), err, idMap)) {
+					continue;
+				}
+				// 其它的当作分类存入
+				Resource resource = new Resource();
+				resource.setId(StrUtil.getPrimaryKey());
+				idMap.put(type, resource.getId());
+				resource.setCode(ComponentUtil.getCode(BaseSourceConstants.COMPONENT_TYPE_CODE_PREFIX));
+				resource.setName(type);
+				resource.setCreateTime(System.currentTimeMillis());
+				resource.setUpdateTime(System.currentTimeMillis());
+				resource.setBelong(idMap.get(types[i-1]));
+
+				ResourceType resourceType1 = new ResourceType();
+				resourceType1.setCode(ResourceTypeEnums.componentType.name());
+				resource.setResourceType(resourceType1);
+
+				resource.setEnabled("Y");
+				resource.setCreator(user.getId());
+				resource.setOrigin(origin);
+				resources.add(resource);
+			}
+		}
+		// 存在错误则报错
+		if (!err.isEmpty()) {
+			throw new DasException("域 [" + String.join(",", err) + "] 不存在");
+		}
+		// 没有错误就保存
+		resourceRepository.saveAll(resources);
+		return idMap;
+	}
+	private boolean validateDomain(Map<String, Resource> resourceMap, String type, String resourceType, List<String> err, Map<String, String> idMap) {
+		Resource resource = resourceMap.get(type);
+		// 不存在或者不是域则报错
+		if (Objects.isNull(resource) || resourceType.equals(resource.getResourceType().getCode())) {
+			err.add(type);
+			idMap.put(type, "");
+			return false;
+		}
+		// 存在则记录id
+		idMap.put(type, resource.getId());
+		return true;
+	}
+
 
 	private String readBusinessTxt(Path path, String origin) {
 		try {
