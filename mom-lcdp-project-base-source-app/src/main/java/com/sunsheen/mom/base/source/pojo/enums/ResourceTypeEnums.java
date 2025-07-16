@@ -20,6 +20,8 @@ public enum ResourceTypeEnums {
 
 	mrcSpecialized("专业"),
 
+	mrcControlViewUnit("视图单元"),
+
 	mrcFactory("工厂"),
 
 	mrcFactoryRegion("业务域"),
