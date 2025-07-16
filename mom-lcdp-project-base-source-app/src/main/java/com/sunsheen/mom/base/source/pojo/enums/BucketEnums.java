@@ -12,6 +12,7 @@ public enum BucketEnums {
 	MRC_CONTROL_VIEW_UNIT("MrcControlViewUnit"),
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
 	MRC_FACTORY_BUCKET("mrcFactory"),
+	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),
 	/**
 	 * 开发的页面
 	 */
