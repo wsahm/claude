@@ -11,6 +11,8 @@ public interface MrcProjectExpectationsService {
 
 	Restful findAll(ResourceLimitDto resourceLimitDto);
 
+    Restful findAllControlView(ResourceLimitDto resourceLimitDto);
+
 //	Restful<SceneUnitDetailsVo> findById(String id);
 //
 //	Restful<?> editSceneUnit(String id, String name, String description);
