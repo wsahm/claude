@@ -1,46 +1,26 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import cn.hutool.core.util.ZipUtil;
-import com.sunsheen.jfids.das.spring.common.utils.PropsUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.jfids.system.bizass.annotation.BixComponentPackage;
-import com.sunsheen.jfids.system.bizass.annotation.Component;
-import com.sunsheen.jfids.system.bizass.annotation.Params;
-import com.sunsheen.jfids.system.bizass.annotation.Returns;
-import com.sunsheen.jfids.system.bizass.core.ABaseComponent;
-import com.sunsheen.mom.base.source.constants.MicroServiceConst;
-import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
-import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
-import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
-import com.sunsheen.mom.base.source.repository.HotCountRepository;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
-import com.sunsheen.mom.base.source.service.BusinessComponentService;
+import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.service.ServiceComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
-import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
-import io.github.classgraph.*;
 import jakarta.annotation.Resource;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * @author wanfulin
@@ -56,6 +36,10 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 	private ResourceRepository resourceRepository;
 	@Resource
 	private ResourceTypeRepository resourceTypeRepository;
+	@Resource
+	private ResourceService resourceService;
+	@Resource
+	private ReferenceRepository referenceRepository;
 
 	@Override
 	public Restful<ComponentTreeVo> tree() {
@@ -64,7 +48,7 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.serviceAssemble.name(), resourceTypeRepository));
+		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.serviceAssemble.name(), resourceTypeRepository, referenceRepository));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
@@ -77,14 +61,18 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 		String vagueName = limitDto.getName();
 		Specification<com.sunsheen.mom.base.source.pojo.entity.Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
 			List<Predicate> list = new ArrayList<>();
-			list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.serviceAssemble.name()));
+			Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.serviceAssemble.name());
+			list.add(typeCode);
+			if (StrUtil.isNotEmpty(limitDto.getType())) {
+				List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
+				Predicate predicate = root.get("id").in(data);
+				list.add(predicate);
+			}
 			if (StrUtil.isNotEmpty(vagueName)) {
 				list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));
 			}
 			if (StrUtil.isNotEmpty(limitDto.getId())) {
-				Predicate predicate = criteriaBuilder.or(criteriaBuilder.equal(root.get("id"), limitDto.getId()),
-						criteriaBuilder.like(root.get("attachmentsValue"), "%" + limitDto.getId() + "%"));
-				list.add(predicate);
+				list.add(criteriaBuilder.equal(root.get("id"), limitDto.getId()));
 			}
 			return criteriaBuilder.and(list.toArray(new Predicate[0]));
 		};

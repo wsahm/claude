@@ -3,8 +3,11 @@ package com.sunsheen.mom.base.source.service.impl;
 import java.util.*;
 
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
+import com.sunsheen.mom.base.source.service.ReferenceService;
+import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -36,6 +39,10 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 	private ResourceRepository resourceRepository;
 	@Resource
 	private ResourceTypeRepository resourceTypeRepository;
+	@Resource
+	private ResourceService resourceService;
+	@Resource
+	private ReferenceRepository referenceRepository;
 
 	@Override
 	public Restful<ComponentTreeVo> tree() {
@@ -44,7 +51,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.businessComponent.name(), resourceTypeRepository));
+		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.businessComponent.name(), resourceTypeRepository, referenceRepository));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
@@ -57,14 +64,19 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		String vagueName = limitDto.getName();
 		Specification<com.sunsheen.mom.base.source.pojo.entity.Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
 			List<Predicate> list = new ArrayList<>();
-			list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.businessComponent.name()));
+			Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.businessComponent.name());
+			if (StrUtil.isNotEmpty(limitDto.getType())) {
+				List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
+				Predicate predicate = root.get("resourceType").get("id").in(data);
+				list.add(criteriaBuilder.or(typeCode, predicate));
+			}else {
+				list.add(typeCode);
+			}
 			if (StrUtil.isNotEmpty(vagueName)) {
 				list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));
 			}
 			if (StrUtil.isNotEmpty(limitDto.getId())) {
-				Predicate predicate = criteriaBuilder.or(criteriaBuilder.equal(root.get("id"), limitDto.getId()),
-						criteriaBuilder.like(root.get("attachmentsValue"), "%" + limitDto.getId() + "%"));
-				list.add(predicate);
+				list.add(criteriaBuilder.equal(root.get("id"), limitDto.getId()));
 			}
 			return criteriaBuilder.and(list.toArray(new Predicate[0]));
 		};
