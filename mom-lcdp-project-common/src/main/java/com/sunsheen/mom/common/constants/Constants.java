@@ -95,9 +95,14 @@ public class Constants {
 	public static final String SUFFIX_DOMAIN_INFO = ".domn.info";
 
 	/**
-	 * 需求采集
+	 * 需求采集-期望
 	 */
 	public static final String MRC_INFO = ".mrc.info";
+
+	/**
+	 * 需求采集-视图单元
+	 */
+	public static final String MRC_CONTROL_VIEW_UNIT = ".mrccontrolviewunit.info";
 
 	/**
 	 * 存放域/子域信息的文件名字
