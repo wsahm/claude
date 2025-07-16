@@ -18,6 +18,8 @@ public enum ResourceTypeEnums {
 
 	mrcProjectExpectations("期望"),
 
+	mrcControlView("管控视图"),
+
 	mrcSpecialized("专业"),
 
 	mrcControlViewUnit("视图单元"),
