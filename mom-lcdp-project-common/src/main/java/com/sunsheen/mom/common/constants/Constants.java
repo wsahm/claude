@@ -125,6 +125,11 @@ public class Constants {
 	public static final String MRC_CONTROL_VIEW_UNIT = ".mrccontrolviewunit.info";
 
 	/**
+	 * 需求采集-角色
+	 */
+	public static final String MRC_ROLE = ".mrcRole.info";
+
+	/**
 	 * 存放域/子域信息的文件名字
 	 */
 	public static final String DOMAIN_FILENAME = "domain.domn.info";

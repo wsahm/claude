@@ -20,6 +20,10 @@ public enum BucketEnums {
 	 * 视图
 	 */
 	MRC_CONTROL_VIEW("MrcControlView"),
+	/**
+	 * 数据采集-角色
+	 */
+	MRC_ROLE("mrcRole"),
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
 	MRC_FACTORY_BUCKET("mrcFactory"),
 	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),

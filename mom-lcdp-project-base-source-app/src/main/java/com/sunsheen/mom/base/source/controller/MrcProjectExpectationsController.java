@@ -41,6 +41,12 @@ public class MrcProjectExpectationsController {
 		return mrcProjectExpectationsService.findAllControlView(resourceLimitDto);
 	}
 
+	@Operation(summary = "分页查询所有的角色")
+	@GetMapping("find")
+	public Restful findAllMrcRole(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findAllMrcRole(resourceLimitDto);
+	}
+
 
 //	@Operation(summary = "通过id查询某一场景单元的详细信息")
 //	@GetMapping("find-details/{id}")
