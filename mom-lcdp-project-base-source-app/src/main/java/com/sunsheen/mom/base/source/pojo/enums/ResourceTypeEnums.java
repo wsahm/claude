@@ -30,6 +30,8 @@ public enum ResourceTypeEnums {
 
 	serviceAssemble("服务装配"),
 
+	componentType("构件分类"),
+
 	pageComponent("页面组件"),
 
 	pageFlowComponent("页面逻辑流构件"),

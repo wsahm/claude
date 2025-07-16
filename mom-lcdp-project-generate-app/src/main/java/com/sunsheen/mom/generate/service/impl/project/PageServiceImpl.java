@@ -436,7 +436,7 @@ public class PageServiceImpl implements PageService {
 		pageMetadata.setSource(pageContentDto);
 		long now = System.currentTimeMillis();
 		pageMetadata.getMeta().setUpdateTime(now);
-		if (pageMetadata.getSource().getMode().equals(PageModeEnums.GENERATE_DB)) {
+		if (PageModeEnums.GENERATE_DB.equals(pageMetadata.getSource().getMode())) {
 			// 获取项目选择的数据库
 			ProjectDBDto dbDto = projectDBService.getProjectDB(projectName).getData();
 			List<CreateDatabaseParamsDto> list = new ArrayList<>();
@@ -497,9 +497,9 @@ public class PageServiceImpl implements PageService {
 
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-//		String sceneCode = metadata.getReference().get(sceneUnitCode).getBelong();
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code).toFile();
-		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
 		// 删文件
 		FileUtil.del(file);
 		// 删除与该页面绑定的逻辑流

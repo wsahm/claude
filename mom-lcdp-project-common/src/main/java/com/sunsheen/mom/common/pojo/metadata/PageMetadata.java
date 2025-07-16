@@ -54,7 +54,7 @@ public class PageMetadata extends BaseMetadata<PageMetadata.Meta, PageMetadata.R
         /**
          * 页面开发模式
          */
-        private PageModeEnums mode;
+        private PageModeEnums mode = PageModeEnums.ORDINARY;
     }
 
     @Data

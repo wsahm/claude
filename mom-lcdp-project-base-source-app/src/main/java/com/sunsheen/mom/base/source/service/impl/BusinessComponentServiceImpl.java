@@ -4,6 +4,7 @@ import java.util.*;
 
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -33,6 +34,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 
 	@Resource
 	private ResourceRepository resourceRepository;
+	@Resource
+	private ResourceTypeRepository resourceTypeRepository;
 
 	@Override
 	public Restful<ComponentTreeVo> tree() {
@@ -41,7 +44,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.businessComponent.name()));
+		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.businessComponent.name(), resourceTypeRepository));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();

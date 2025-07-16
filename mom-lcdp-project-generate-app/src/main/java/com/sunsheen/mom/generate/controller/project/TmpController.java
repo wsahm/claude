@@ -56,4 +56,9 @@ public class TmpController {
 	public Restful<?> updateSaDir(@RequestParam("projectName") String projectName) {
 		return tmpService.updateSaDir(projectName);
 	}
+
+	@GetMapping("init-page-mode")
+	public Restful<?> initPageMode(@RequestParam("projectName") String projectName) {
+		return tmpService.initPageMode(projectName);
+	}
 }
