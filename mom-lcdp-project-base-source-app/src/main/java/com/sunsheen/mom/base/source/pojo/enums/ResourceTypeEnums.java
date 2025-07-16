@@ -22,6 +22,10 @@ public enum ResourceTypeEnums {
 
 	mrcControlViewUnit("视图单元"),
 
+	mrcFactory("工厂"),
+
+	mrcFactoryRegion("业务域"),
+
 	page("页面"),
 
 	pageFlow("页面逻辑流"),

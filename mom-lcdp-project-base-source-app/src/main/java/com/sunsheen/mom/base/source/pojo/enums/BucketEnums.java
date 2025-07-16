@@ -10,7 +10,9 @@ public enum BucketEnums {
 	SCENE_UNIT_BUCKET("sceneUnit"),
 	MRC_PROJECT_EXPECTATIONS("MrcProjectExpectations"),
 	MRC_CONTROL_VIEW_UNIT("MrcControlViewUnit"),
-	SPECIALIZED_BUCKET("mrcSpecialized"),
+	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
+	MRC_FACTORY_BUCKET("mrcFactory"),
+	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),
 	/**
 	 * 开发的页面
 	 */
