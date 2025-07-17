@@ -78,7 +78,9 @@ public interface CreateProjectBackendStrategy<T extends BaseMetadata> extends Cr
             InputStream inputStream = ResourceUtil.getStreamSafe(ProjectConstants.BACKEND_TEMPLATE_CLASSPATH + fileNode.getCode());
             if (inputStream != null) {
                 String template = IoUtil.read(inputStream, CharsetUtil.CHARSET_UTF_8);
-                TemplateStrategy templateStrategy = applicationContext.getBean(fileNode.getCode(), TemplateStrategy.class);
+                // 如果配置了策略则使用策略，没有则使用code充当策略
+                String strategy = StrUtil.isBlank(fileNode.getStrategy()) ? fileNode.getCode() : fileNode.getStrategy();
+                TemplateStrategy templateStrategy = applicationContext.getBean(strategy, TemplateStrategy.class);
                 template = templateStrategy.replace(template, projectCreateDto);
                 FileUtil.writeString(template, file, CharsetUtil.CHARSET_UTF_8);
             }

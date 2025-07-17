@@ -165,7 +165,7 @@ public class PathFactory {
     
     public static String getProjectBackendCodeFilePath(String rootPath, String projectName, String className) {
     	String javaFileName = StringFactory.getJavaFileName(className);
-		String packageName = "com.sunsheen." + projectName + ".component";
+		String packageName = "com.sunsheen.mom." + PackageUtil.sanitizePackageName(StringFactory.getProjectBackendName(projectName)) + ".component";
 		String packagePath = packageName.replace(".", File.separator);
 		return getProjectBackendCodePath(rootPath, projectName) + File.separator + packagePath + File.separator + javaFileName;
     }
