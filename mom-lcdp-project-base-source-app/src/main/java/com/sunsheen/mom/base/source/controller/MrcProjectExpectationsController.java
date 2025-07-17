@@ -36,13 +36,13 @@ public class MrcProjectExpectationsController {
 	}
 
 	@Operation(summary = "分页查询所有的管控视图")
-	@GetMapping("find")
+	@GetMapping("findControlView")
 	public Restful findAllControlView(ResourceLimitDto resourceLimitDto) {
 		return mrcProjectExpectationsService.findAllControlView(resourceLimitDto);
 	}
 
 	@Operation(summary = "分页查询所有的角色")
-	@GetMapping("find")
+	@GetMapping("findMrcRole")
 	public Restful findAllMrcRole(ResourceLimitDto resourceLimitDto) {
 		return mrcProjectExpectationsService.findAllMrcRole(resourceLimitDto);
 	}
