@@ -98,6 +98,11 @@ public class Constants {
 	 * 需求采集-期望
 	 */
 	public static final String MRC_INFO = ".mrc.info";
+
+	/**
+	 * 需求采集-业务对象
+	 */
+	public static final String MRC_BUSINESS_GATHER = ".mrcBusinessGather.info";
 	/**
 	 * 需求采集-专业
 	 */

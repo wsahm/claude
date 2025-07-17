@@ -24,6 +24,10 @@ public enum BucketEnums {
 	 * 数据采集-角色
 	 */
 	MRC_ROLE("mrcRole"),
+	/**
+	 * 	数据采集-业务对象
+	 */
+	MRC_BUSINESS_GATHER("mrcBusinessGather"),
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
 	MRC_FACTORY_BUCKET("mrcFactory"),
 	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),
