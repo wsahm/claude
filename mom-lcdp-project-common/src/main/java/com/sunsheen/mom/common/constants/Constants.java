@@ -98,9 +98,22 @@ public class Constants {
 	 * 需求采集-期望
 	 */
 	public static final String MRC_INFO = ".mrc.info";
+	/**
+	 * 需求采集-专业
+	 */
 	public static final String MRCSPECIALIZED_INFO = ".mrcspecialized.info";
+	/**
+	 * 需求采集-工厂
+	 */
 	public static final String MRCFACTORY_INFO = ".mrcfactory.info";
+	/**
+	 * 需求采集-业务域
+	 */
 	public static final String MRCFACTORYREGION_INFO = ".mrcfactoryregion.info";
+	/**
+	 * 需求采集-业务场景
+	 */
+	public static final String MRCFACTORYSCENE_INFO = ".mrcfactoryscene.info";
 	/**
 	 * 管控视图
 	 */

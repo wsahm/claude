@@ -27,6 +27,7 @@ public enum BucketEnums {
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
 	MRC_FACTORY_BUCKET("mrcFactory"),
 	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),
+	MRC_FACTORY_SCENE_BUCKET("mrcFactoryScene"),
 	/**
 	 * 开发的页面
 	 */
