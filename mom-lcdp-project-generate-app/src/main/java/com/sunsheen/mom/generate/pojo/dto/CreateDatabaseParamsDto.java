@@ -14,6 +14,11 @@ public class CreateDatabaseParamsDto {
     private String tableName;
     private List<Field> fields;
     private String tableId;
+    /**
+     * 所属场景单元编码
+     */
+    private String code;
+    private String projectName;
 
     @Data
     public static class Field {

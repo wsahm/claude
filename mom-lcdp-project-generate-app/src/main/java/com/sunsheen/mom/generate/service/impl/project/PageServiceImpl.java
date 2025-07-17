@@ -443,12 +443,14 @@ public class PageServiceImpl implements PageService {
 			for (PageMetadata.TableConfig tableConfig : pageContentDto.getTableConfigs()) {
 				CreateDatabaseParamsDto dto = BeanUtil.copyProperties(tableConfig, CreateDatabaseParamsDto.class);
 				dto.setPersistenceUnit(dbDto.getCode());
+				dto.setProjectName(projectName);
+				dto.setCode(sceneUnitCode);
 				list.add(dto);
 			}
 			// 调用保存或者修改接口
 			Result<List<Result.TableInfoResult<CreateDatabaseParamsDto>>> result = cloudBeaverApi.manage(list).getBody();
 			if (Objects.isNull(result) || !result.isSuccess()) {
-				return Restful.error("创建表失败");
+				return Restful.error("创建表失败，原因：" + result.getMessage());
 			}
 			List<PageMetadata.TableConfig> tableConfigs = result.getResults().stream().map(info -> {
                 return BeanUtil.copyProperties(info.getTableInfo(), PageMetadata.TableConfig.class);
