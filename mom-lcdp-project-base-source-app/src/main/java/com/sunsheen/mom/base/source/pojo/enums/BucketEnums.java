@@ -24,10 +24,26 @@ public enum BucketEnums {
 	 * 数据采集-角色
 	 */
 	MRC_ROLE("mrcRole"),
+	/**
+	 * 专业
+	 */
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
+	/**
+	 * 工厂
+	 */
 	MRC_FACTORY_BUCKET("mrcFactory"),
+	/**
+	 * 业务域
+	 */
 	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),
+	/**
+	 * 业务场景
+	 */
 	MRC_FACTORY_SCENE_BUCKET("mrcFactoryScene"),
+	/**
+	 * 场景连线图
+	 */
+	MRC_FACTORY_SCENE_LINE("mrcFactorySceneLine"),
 	/**
 	 * 开发的页面
 	 */
