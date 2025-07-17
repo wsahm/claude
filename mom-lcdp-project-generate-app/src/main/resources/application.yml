@@ -44,7 +44,7 @@ mom:
   lock:
     enable: false
   cloudbeaver:
-    url: http://192.168.5.5:8881/mom-cloudbeaver-expand
+    url: http://172.18.194.144:8881/mom-cloudbeaver-expand
   example:
     root-path: ${mom.base-path}/example_workspace
     project-name: jenkins0000
