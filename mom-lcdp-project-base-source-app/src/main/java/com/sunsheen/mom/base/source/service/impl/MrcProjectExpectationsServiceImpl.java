@@ -90,4 +90,20 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcBusinessGather.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
         return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
     }
+
+    @Override
+    public Restful findDocGather(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcDocGather.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
+
+    @Override
+    public Restful findControlIndex(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlIndex.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
 }

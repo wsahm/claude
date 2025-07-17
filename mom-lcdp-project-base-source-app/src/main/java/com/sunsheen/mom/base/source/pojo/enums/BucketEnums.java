@@ -28,6 +28,14 @@ public enum BucketEnums {
 	 * 	数据采集-业务对象
 	 */
 	MRC_BUSINESS_GATHER("mrcBusinessGather"),
+	/**
+	 * 数据采集-业务文档
+	 */
+	MRC_DOC_GATHER("mrcDocGather"),
+	/**
+	 * 数据采集-管控指标
+	 */
+	MRC_CONTROL_INDEX("mrcControlIndex"),
 	MRC_SPECIALIZED_BUCKET("mrcSpecialized"),
 	MRC_FACTORY_BUCKET("mrcFactory"),
 	MRC_FACTORY_REGION_BUCKET("mrcFactoryRegion"),

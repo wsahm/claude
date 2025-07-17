@@ -17,6 +17,10 @@ public interface MrcProjectExpectationsService {
 
     Restful findAllBusinessGather(ResourceLimitDto resourceLimitDto);
 
+    Restful findDocGather(ResourceLimitDto resourceLimitDto);
+
+    Restful findControlIndex(ResourceLimitDto resourceLimitDto);
+
 //	Restful<SceneUnitDetailsVo> findById(String id);
 //
 //	Restful<?> editSceneUnit(String id, String name, String description);
