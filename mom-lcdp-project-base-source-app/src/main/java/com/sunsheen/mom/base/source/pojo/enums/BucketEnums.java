@@ -45,6 +45,14 @@ public enum BucketEnums {
 	 */
 	MRC_FACTORY_SCENE_LINE("mrcFactorySceneLine"),
 	/**
+	 * 场景状态图
+	 */
+	MRC_FACTORY_SCENE_NODE("mrcFactorySceneNode"),
+	/**
+	 * 场景单元
+	 */
+	MRC_SCENE_UNITS("mrcSceneUnits"),
+	/**
 	 * 开发的页面
 	 */
 	PAGE_BUCKET("page"),

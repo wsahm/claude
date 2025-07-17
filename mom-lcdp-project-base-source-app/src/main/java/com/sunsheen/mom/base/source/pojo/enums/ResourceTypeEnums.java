@@ -34,6 +34,10 @@ public enum ResourceTypeEnums {
 
 	mrcFactorySceneLine("场景连线图"),
 
+	mrcFactorySceneNode("场景状态图"),
+
+	mrcSceneUnits("场景单元"),
+
 	page("页面"),
 
 	pageFlow("页面逻辑流"),
