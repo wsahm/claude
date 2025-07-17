@@ -1299,7 +1299,7 @@ public class ProjectUtil {
 			}
 		}
 
-		String packageName = "com.sunsheen." + projectName + ".component";
+		String packageName = "com.sunsheen.mom." + PackageUtil.sanitizePackageName(StringFactory.getProjectBackendName(projectName)) + ".component";
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
 		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
 	}

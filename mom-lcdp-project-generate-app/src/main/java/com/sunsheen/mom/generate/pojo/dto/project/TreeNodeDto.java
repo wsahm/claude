@@ -49,6 +49,10 @@ public class TreeNodeDto {
          * 磁盘上存储的文件名(物质编码)
          */
         private String code;
+        /**
+         * 替换模板使用的策略
+         */
+        private String strategy;
     }
 
 }

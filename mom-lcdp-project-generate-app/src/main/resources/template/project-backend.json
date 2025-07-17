@@ -132,7 +132,103 @@
 														{
 															"code": "${package-name}",
 															"name": "${package-name}",
-															"directories": [],
+															"directories": [
+																{
+																	"code": "controller",
+																	"name": "controller",
+																	"directories": [],
+																	"files": [
+																		{
+																			"code": "ProcessController.java",
+																			"name": "流程控制器",
+																			"strategy": "Bootstrap.java"
+																		}
+																	]
+																},
+																{
+																	"code": "service",
+																	"name": "service",
+																	"directories": [
+																		{
+																			"code": "impl",
+																			"name": "impl",
+																			"directories": [],
+																			"files": [
+																				{
+																					"code": "ProcessServiceImpl.java",
+																					"name": "流程服务实现",
+																					"strategy": "Bootstrap.java"
+																				}
+																			]
+																		}
+																	],
+																	"files": [
+																		{
+																			"code": "ProcessService.java",
+																			"name": "流程服务",
+																			"strategy": "Bootstrap.java"
+																		}
+																	]
+																},
+																{
+																	"code": "api",
+																	"name": "api",
+																	"directories": [],
+																	"files": [
+																		{
+																			"code": "PmApi.java",
+																			"name": "流程接口",
+																			"strategy": "Bootstrap.java"
+																		}
+																	]
+																},
+																{
+																	"code": "config",
+																	"name": "config",
+																	"directories": [],
+																	"files": [
+																		{
+																			"code": "FeignConfig.java",
+																			"name": "feign配置",
+																			"strategy": "Bootstrap.java"
+																		}
+																	]
+																},
+																{
+																	"code": "pojo",
+																	"name": "pojo",
+																	"directories": [
+																		{
+																			"code": "dto",
+																			"name": "dto",
+																			"directories": [],
+																			"files": [
+																				{
+																					"code": "InvokeSaveDataComponentDto.java",
+																					"name": "保存数据所需参数",
+																					"strategy": "Bootstrap.java"
+																				},
+																				{
+																					"code": "LaunchProcessDto.java",
+																					"name": "启动流程所需参数",
+																					"strategy": "Bootstrap.java"
+																				},
+																				{
+																					"code": "PmInstanceDto.java",
+																					"name": "调用PM启动流程所需参数",
+																					"strategy": "Bootstrap.java"
+																				},
+																				{
+																					"code": "PmResponse.java",
+																					"name": "PM返回对象",
+																					"strategy": "Bootstrap.java"
+																				}
+																			]
+																		}
+																	],
+																	"files": []
+																}
+															],
 															"files": [
 																{
 																	"code": "Bootstrap.java",
