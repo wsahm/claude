@@ -18,6 +18,12 @@ public enum ResourceTypeEnums {
 
 	mrcProjectExpectations("期望"),
 
+	mrcBusinessGather("业务对象"),
+
+	mrcDocGather("业务文档"),
+
+	mrcControlIndex("管控指标"),
+
 	mrcRole("角色"),
 
 	mrcControlView("管控视图"),

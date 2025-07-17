@@ -47,6 +47,24 @@ public class MrcProjectExpectationsController {
 		return mrcProjectExpectationsService.findAllMrcRole(resourceLimitDto);
 	}
 
+	@Operation(summary = "分页查询所有的业务对象")
+	@GetMapping("findBusinessGather")
+	public Restful findAllBusinessGather(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findAllBusinessGather(resourceLimitDto);
+	}
+
+	@Operation(summary = "分页查询所有的业务文档")
+	@GetMapping("findDocGather")
+	public Restful findDocGather(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findDocGather(resourceLimitDto);
+	}
+
+	@Operation(summary = "分页查询所有的管控指标")
+	@GetMapping("findControlIndex")
+	public Restful findControlIndex(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findControlIndex(resourceLimitDto);
+	}
+
 
 //	@Operation(summary = "通过id查询某一场景单元的详细信息")
 //	@GetMapping("find-details/{id}")

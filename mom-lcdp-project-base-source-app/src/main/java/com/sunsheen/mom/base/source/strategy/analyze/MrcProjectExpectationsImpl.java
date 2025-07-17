@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 
-@Service(Constants.MRC_INFO)
+@Service(Constants.MRC_BUSINESS_GATHER)
 @RequiredArgsConstructor
 public class MrcProjectExpectationsImpl implements AnalyzeStrategy {
 
@@ -30,16 +30,16 @@ public class MrcProjectExpectationsImpl implements AnalyzeStrategy {
         String code = metadata.getMeta().getCode();
         String belong = metadata.getReference().getBelong();
         String describe = metadata.getMeta().getDescribe();
-        String version = version(storageStrategy, BucketEnums.MRC_PROJECT_EXPECTATIONS.toString(), code, file);
+        String version = version(storageStrategy, BucketEnums.MRC_BUSINESS_GATHER.toString(), code, file);
         Resource resource = buildResource(fileName, name, code, describe);
-        resource.setBucket(BucketEnums.MRC_PROJECT_EXPECTATIONS.toString());
+        resource.setBucket(BucketEnums.MRC_BUSINESS_GATHER.toString());
         resource.setVersion(version);
         ResourceType resourceType = new ResourceType();
-        resourceType.setCode(ResourceTypeEnums.mrcProjectExpectations.name());
+        resourceType.setCode(ResourceTypeEnums.mrcBusinessGather.name());
         resource.setResourceType(resourceType);
         resource.setBelong(belong);
         //挪移入库
-        storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.MRC_PROJECT_EXPECTATIONS.toString(), code, version, fileName);
+        storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.MRC_BUSINESS_GATHER.toString(), code, version, fileName);
         return resource;
     }
 }
