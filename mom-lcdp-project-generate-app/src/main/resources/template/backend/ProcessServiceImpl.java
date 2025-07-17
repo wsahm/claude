@@ -28,7 +28,9 @@ public class ProcessServiceImpl implements ProcessService {
     @MultiTransactional
     public void launchProcess(LaunchProcessDto dto) {
         InvokeSaveDataComponentDto componentDto = new InvokeSaveDataComponentDto();
-        componentDto.setDataId(dto.getDataId());
+        String dataId = dto.getDataId();
+        String handlerDataId = dataId.substring(0, 1).toUpperCase() + dataId.substring(1);
+        componentDto.setDataId(handlerDataId);
         componentDto.setData(dto.getData());
         // 先保存数据
         Object run = savaData.run(BeanUtil.copyProperties(componentDto, Map.class));
