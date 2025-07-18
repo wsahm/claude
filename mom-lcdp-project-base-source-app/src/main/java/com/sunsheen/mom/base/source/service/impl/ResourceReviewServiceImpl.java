@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.base.source.api.ComponentLibApi;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.service.*;
@@ -34,6 +36,7 @@ import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -112,6 +115,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	public final IamService iamService;
 
 	private final BusinessComponentService businessComponentService;
+
+	private final ComponentLibApi componentLibApi;
 
 	@Override
 	public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
@@ -411,6 +416,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	public void storageBusinessComponent(String bucket, String type, String fileName, String origin, Account user) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
+		try {
+			componentLibApi.save(storagePath);
+		}catch (Exception e) {
+			log.error("上传构件到组件库失败，原因：{}", e.getMessage());
+		}
 
 		// 解析jar包得到全部的接口
 		BusinessComponentDto data = ComponentUtil.analyze(storagePath);
