@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Objects;
 
 @Data
@@ -14,6 +15,13 @@ public class ViewDto {
     private String code;
 
     private String name;
+
+    private List<ViewDto> children;
+
+    public ViewDto(String code, String name) {
+        this.code = code;
+        this.name = name;
+    }
 
     @Override
     public boolean equals(Object o) {

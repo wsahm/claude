@@ -1,11 +1,15 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import cn.hutool.core.bean.BeanUtil;
+import com.sunsheen.jfids.das.spring.common.utils.ResourceUtil;
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
 import com.sunsheen.mom.generate.pojo.enums.code.DomainEnums;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
@@ -26,7 +30,7 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 
-import cn.hutool.core.io.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 
@@ -108,6 +112,64 @@ public class DomainServiceImpl implements DomainService {
         String frontName = StringFactory.getProjectFrontName(projectName);
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         return Restful.<String>builder().data(findBelongSubDomain(omlMetadata, code)).build();
+    }
+
+    @Override
+    public Restful tree(String projectName) throws IOException {
+        File resourceFile = ResourceUtil.getResourceAsFile(ProjectConstants.DOMAIN_TEMPLATE_CLASSPATH);
+        Map map = FileUtil.readJsonToBean(resourceFile, Map.class);
+        List<DomainMetadata> domainMetadatas = new ArrayList<>();
+        for (Object item : map.values()) {
+            DomainMetadata metadata = BeanUtil.toBean(item, DomainMetadata.class);
+            domainMetadatas.add(metadata);
+        }
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+        // 构建树形结构
+        List<ViewDto> viewDtos = new ArrayList<>();
+        for (DomainMetadata metadata : domainMetadatas) {
+            // 当前域是否存在oml中，不存在则添加
+            if (!referenceMap.containsKey(metadata.getMeta().getCode())) {
+                OmlMetadata.Reference production = OmlMetadata.Reference.builder()
+                        .code(metadata.getMeta().getCode())
+                        .name(metadata.getMeta().getName())
+                        .belong(ViewMenuEnums.FACTORY_OPERATIONS.getKey())
+                        .build();
+                referenceMap.put(metadata.getMeta().getCode(), production);
+            }
+            // 域作为根节点
+            if (!metadata.getMeta().getCode().startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+                continue;
+            }
+            ViewDto dto = new ViewDto();
+            dto.setCode(metadata.getMeta().getCode());
+            dto.setName(metadata.getMeta().getName());
+            dto.setChildren(handlerTree(metadata.getMeta().getCode(), domainMetadatas));
+            viewDtos.add(dto);
+        }
+        // 更新oml
+        OmlUtil.writeOml(omlMetadata, frontWork, frontName);
+        return Restful.okWithData(viewDtos);
+    }
+
+    private List<ViewDto> handlerTree(String code, List<DomainMetadata> domainMetadatas) {
+        if (domainMetadatas == null || domainMetadatas.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ViewDto> viewDtos = new ArrayList<>();
+        for (DomainMetadata metadata : domainMetadatas) {
+            if (!code.equals(metadata.getReference().getBelong())) {
+                continue;
+            }
+            ViewDto dto = new ViewDto();
+            dto.setCode(metadata.getMeta().getCode());
+            dto.setName(metadata.getMeta().getName());
+            dto.setChildren(handlerTree(metadata.getMeta().getCode(), domainMetadatas));
+            viewDtos.add(dto);
+        }
+        return viewDtos;
     }
 
     private String findBelongSubDomain(OmlMetadata omlMetadata, String code) {

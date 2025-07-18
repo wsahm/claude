@@ -130,6 +130,19 @@ public class Constants {
 	 */
 	public static final String MRCFACTORYSCENE_INFO = ".mrcfactoryscene.info";
 	/**
+	 * 需求采集-场景连线图
+	 */
+	public static final String MRCFACTORYSCENELINE_INFO = ".mrcfactorysceneline.info";
+	/**
+	 * 需求采集-场景状态图
+	 */
+	public static final String MRCFACTORYSCENENODE_INFO = ".mrcfactoryscenenode.info";
+
+	/**
+	 * 需求采集-场景单元
+	 */
+	public static final String MRCSCENEUNITS_INFO = ".mrcsceneunits.info";
+	/**
 	 * 管控视图
 	 */
 	public static final String MRCCONTROLVIEW_INFO = ".mrccontrolview.info";
