@@ -145,6 +145,10 @@ public class ProjectConstants {
 	 */
 	public static final String TEMPLATE_CLASSPATH = CLASSPATH_PATH + "template/";
 	/**
+	 * 默认域文件存放的文件
+	 */
+	public static final String DOMAIN_TEMPLATE_CLASSPATH = TEMPLATE_CLASSPATH + "domain.domn.info";
+	/**
 	 * 后端文件模板存放的目录
 	 */
 	public static final String BACKEND_TEMPLATE_CLASSPATH = TEMPLATE_CLASSPATH + "backend/";
