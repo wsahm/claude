@@ -116,15 +116,16 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public Restful tree(String projectName) throws IOException {
-        File resourceFile = ResourceUtil.getResourceAsFile(ProjectConstants.DOMAIN_TEMPLATE_CLASSPATH);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        File resourceFile = Paths.get(frontWork, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         Map map = FileUtil.readJsonToBean(resourceFile, Map.class);
         List<DomainMetadata> domainMetadatas = new ArrayList<>();
         for (Object item : map.values()) {
             DomainMetadata metadata = BeanUtil.toBean(item, DomainMetadata.class);
             domainMetadatas.add(metadata);
         }
-        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
+
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         // 构建树形结构
