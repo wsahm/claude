@@ -132,7 +132,7 @@ public class Constants {
 	/**
 	 * 管控视图
 	 */
-	public static final String MRCCONTROLVIEW_INFO = ".mrcControlView.info";
+	public static final String MRCCONTROLVIEW_INFO = ".mrccontrolview.info";
 
 	/**
 	 * 需求采集-视图单元
@@ -142,7 +142,7 @@ public class Constants {
 	/**
 	 * 需求采集-角色
 	 */
-	public static final String MRC_ROLE = ".mrcRole.info";
+	public static final String MRC_ROLE = ".mrcrole.info";
 
 	/**
 	 * 存放域/子域信息的文件名字
