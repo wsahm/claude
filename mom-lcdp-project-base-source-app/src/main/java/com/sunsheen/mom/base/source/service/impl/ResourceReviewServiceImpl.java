@@ -428,6 +428,17 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		Map<String, String> typeIdMap = handlerBusinessComponentType(data, user, origin);
 		// jar包入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), type, fileName);
+		// 获取全部类型
+		ResourceType resourceType = resourceTypeService.findByCode(type);
+		// 获取全部type类型的资源
+		List<Resource> list = resourceRepository.findAllByResourceType_code(type);
+		Map<String, String> classnameMap = list.stream().collect(Collectors.toMap(r -> {
+			Object classname = r.getAttachment("classname");
+			if (Objects.isNull(classname)) {
+				return "";
+			}
+			return classname.toString();
+		}, Resource::getId, (first, second) -> first));
 		// 组装保存参数
 		List<Resource> resources = new ArrayList<>();
 		for (BusinessComponentItem item : data.getComponents()) {
@@ -435,6 +446,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 			Resource resource = new Resource();
 			resource.setId(StrUtil.getPrimaryKey());
+			if (classnameMap.containsKey(item.getClassname())) {
+				resource.setId(classnameMap.get(item.getClassname()));
+			}
 			// 类名
 			resource.setCode(ComponentUtil.getCode(BaseSourceConstants.SERVICE_ASSEMBLE_CODE_PREFIX));
 			resource.setName(ObjectUtil.defaultIfBlank(component.getDisplay(), component.getMemo(), component.getName()));
@@ -452,26 +466,23 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			// 版本
 			resource.setVersion(data.getVersion());
 			// 类型
-			ResourceType resourceType = new ResourceType();
-			resourceType.setCode(type);
 			resource.setResourceType(resourceType);
 			// 所有者
 			resource.setCreator(user.getId());
 			resource.setEnabled("Y");
-			// todo 图标
-//			resource.setIcon();
 			// 额外参数
 			resource.setAttachment("Qualifier", JSON.toJSONString(item.getQualifier()));
 			resource.setAttachment("Component", JSON.toJSONString(item.getComponent()));
 			resource.setAttachment("Params", JSON.toJSONString(item.getParams()));
 			resource.setAttachment("Returns", JSON.toJSONString(item.getReturns()));
 			resource.setAttachment("Maven", JSON.toJSONString(item.getMaven()));
+			resource.setAttachment("classname", item.getClassname());
 			resource.setAttachmentsValue(JSON.toJSONString(resource.getAttachments()));
 
 			resources.add(resource);
 		}
 		// 保存
-		addResource(user, resources, origin);
+		resourceRepository.saveAll(resources);
 		// 存储资源元数据的关系
 		addReference(resources);
 	}
