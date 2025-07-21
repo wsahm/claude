@@ -20,8 +20,8 @@ public class ProcessController {
     @PostMapping("/launch-process")
     public Restful<?> launchProcess(@RequestBody LaunchProcessDto dto) {
         try {
-            processService.launchProcess(dto);
-            return Restful.success();
+            String id = processService.launchProcess(dto);
+            return Restful.success(id);
         }catch (Exception e) {
             e.printStackTrace();
             return Restful.error(e.getMessage());
