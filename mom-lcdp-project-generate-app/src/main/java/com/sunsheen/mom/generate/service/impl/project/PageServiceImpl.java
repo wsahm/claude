@@ -439,14 +439,7 @@ public class PageServiceImpl implements PageService {
 		if (PageModeEnums.GENERATE_DB.equals(pageMetadata.getSource().getMode())) {
 			// 获取项目选择的数据库
 			ProjectDBDto dbDto = projectDBService.getProjectDB(projectName).getData();
-			List<CreateDatabaseParamsDto> list = new ArrayList<>();
-			for (PageMetadata.TableConfig tableConfig : pageContentDto.getTableConfigs()) {
-				CreateDatabaseParamsDto dto = BeanUtil.copyProperties(tableConfig, CreateDatabaseParamsDto.class);
-				dto.setPersistenceUnit(dbDto.getCode());
-				dto.setProjectName(projectName);
-				dto.setCode(sceneUnitCode);
-				list.add(dto);
-			}
+			List<CreateDatabaseParamsDto> list = transformCreateDatabaseParams(pageContentDto.getTableConfigs(), projectName, dbDto, sceneUnitCode);
 			log.info("调用创建表接口的参数: {}", JSON.toJSONString(list));
 			// 调用保存或者修改接口
 			Result<List<Result.TableInfoResult<CreateDatabaseParamsDto>>> result = cloudBeaverApi.manage(list).getBody();
@@ -477,6 +470,31 @@ public class PageServiceImpl implements PageService {
 //        // 写入文件
 //        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		return Restful.builder().msg("页面[" + code + "]保存成功").build();
+	}
+
+	/**
+	 * 转换创建数据库参数
+	 * @param tableConfigs
+	 * @param projectName
+	 * @param dbDto
+	 * @param sceneUnitCode
+	 * @return
+	 */
+	private List<CreateDatabaseParamsDto> transformCreateDatabaseParams(List<PageMetadata.TableConfig> tableConfigs, String projectName,
+																		ProjectDBDto dbDto, String sceneUnitCode) {
+		if (Objects.isNull(tableConfigs) || tableConfigs.isEmpty()) {
+			return new ArrayList<>();
+		}
+		List<CreateDatabaseParamsDto> list = new ArrayList<>();
+		for (PageMetadata.TableConfig tableConfig : tableConfigs) {
+			CreateDatabaseParamsDto dto = BeanUtil.toBean(tableConfig, CreateDatabaseParamsDto.class);
+			dto.setPersistenceUnit(dbDto.getCode());
+			dto.setProjectName(projectName);
+			dto.setCode(sceneUnitCode);
+			dto.setFromTables(transformCreateDatabaseParams(tableConfig.getFromTables(), projectName, dbDto, sceneUnitCode));
+			list.add(dto);
+		}
+		return list;
 	}
 
 	@Override

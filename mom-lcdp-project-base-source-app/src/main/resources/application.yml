@@ -37,7 +37,7 @@ mom:
   gateway:
     url: http://gateway.das.sunsheen.cn
   iam:
-    url: http://172.18.194.144:10000/das-iam/
+    url: http://portal.it.sunsheen.cn/das-iam/
   project-generate:
     url: http://127.0.0.1:8081/project-manager-vue/
   component-lib:

@@ -65,12 +65,11 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		Specification<com.sunsheen.mom.base.source.pojo.entity.Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
 			List<Predicate> list = new ArrayList<>();
 			Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.businessComponent.name());
+			list.add(typeCode);
 			if (StrUtil.isNotEmpty(limitDto.getType())) {
 				List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
-				Predicate predicate = root.get("resourceType").get("id").in(data);
-				list.add(criteriaBuilder.or(typeCode, predicate));
-			}else {
-				list.add(typeCode);
+				Predicate predicate = root.get("id").in(data);
+				list.add(predicate);
 			}
 			if (StrUtil.isNotEmpty(vagueName)) {
 				list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));

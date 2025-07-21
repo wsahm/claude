@@ -725,6 +725,7 @@ public class ProjectUtil {
 		// 场景单元的目录
 		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
 		String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
+		FileUtil.mkdir(tmpPath);
 		try {
 			// copy场景单元下的页面
 			copySceneUnitPageToTmp(projectName, code, rootPath);
@@ -901,13 +902,17 @@ public class ProjectUtil {
      * @param oldNewCodeMap
      */
     public static void replaceSceneUnitNode(SceneUnitMetadata metadata, Map<String, String> oldNewCodeMap) {
-        for (SceneUnitMetadata.FlowChildren child : metadata.getSource().getFlow().getChildren()) {
-            child.setId(oldNewCodeMap.get(child.getId()));
-        }
-        for (SceneUnitMetadata.Edge edge : metadata.getSource().getFlow().getEdges()) {
-            edge.setSource(oldNewCodeMap.get(edge.getSource()));
-            edge.setTarget(oldNewCodeMap.get(edge.getTarget()));
-        }
+		if (Objects.nonNull(metadata.getSource().getFlow()) && Objects.nonNull(metadata.getSource().getFlow().getChildren())) {
+			for (SceneUnitMetadata.FlowChildren child : metadata.getSource().getFlow().getChildren()) {
+				child.setId(oldNewCodeMap.get(child.getId()));
+			}
+		}
+        if (Objects.nonNull(metadata.getSource().getFlow()) && Objects.nonNull(metadata.getSource().getFlow().getEdges())) {
+			for (SceneUnitMetadata.Edge edge : metadata.getSource().getFlow().getEdges()) {
+				edge.setSource(oldNewCodeMap.get(edge.getSource()));
+				edge.setTarget(oldNewCodeMap.get(edge.getTarget()));
+			}
+		}
     }
 
     /**

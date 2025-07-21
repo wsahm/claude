@@ -74,7 +74,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 				filePath = Paths.get(tmpFile.getPath(), "model", resource.getCode(), resource.getFileName()).toFile();
 			}
 			// 如果是页面逻辑流则找到和父级页面放在同一个目录
-			if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.name())) {
+			if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())) {
 				filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
 			}
 			// 如果是数据模型json则找到和父级数据模型放在同一个目录

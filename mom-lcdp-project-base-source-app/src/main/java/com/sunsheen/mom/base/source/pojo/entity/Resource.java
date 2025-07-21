@@ -31,7 +31,7 @@ public class Resource {
 	private String id;
 
 	// 物质编码
-	@Column(name = "code", length = 64)
+	@Column(name = "code", length = 128)
 	private String code;
 
 	// 名称
