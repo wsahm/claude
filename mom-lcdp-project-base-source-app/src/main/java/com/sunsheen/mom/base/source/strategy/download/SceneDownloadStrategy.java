@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -58,7 +59,7 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 				File filePath = Paths.get(tmpFile.getPath(), sceneCode, resource.getCode(), resource.getFileName()).toFile();
 				copyFile(file, filePath, resource);
-			} else if (ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.pageFlow.name().equals(resource.getResourceType().getCode())) {
+			} else if (ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode()) || BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.name().equals(resource.getBucket())) {
 				Resource parent = reference.getParent();
 				String sceneUnitCode = parent.getCode();
 				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());

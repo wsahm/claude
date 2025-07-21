@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
@@ -58,6 +59,8 @@ public class ResourceServiceImpl implements ResourceService {
 	public final IamService iamService;
 
 	private final RecommendService recommendService;
+
+	private final ProjectReferenceRecordService projectReferenceRecordService;
 
 	@Override
 	public Restful find(String id) {
@@ -217,6 +220,8 @@ public class ResourceServiceImpl implements ResourceService {
 		recommendService.deleteByResourceId(resource.getId());
 		// 删除关联关系
 		referenceRepository.deleteAll(references);
+		// 删除构件溯源
+		projectReferenceRecordService.deleteByResourceId(resource.getId());
 		List<Resource> delResources = new ArrayList<>();
 		for (Reference reference : references) {
 			Resource res = reference.getResource();

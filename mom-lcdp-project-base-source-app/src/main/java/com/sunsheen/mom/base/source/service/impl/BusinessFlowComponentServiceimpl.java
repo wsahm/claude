@@ -30,7 +30,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 
 	@Override
 	public Restful<List<PageFlowComponentVo>> findAll(ComponentLimitDto limitDto) {
-		int page = Math.max(limitDto.getPage() - 1, 0);
+		/*int page = Math.max(limitDto.getPage() - 1, 0);
 		int limit = limitDto.getLimit();
 		String pid = limitDto.getId();
 		String vagueName = limitDto.getName();
@@ -54,8 +54,8 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 			pageFlowComponentVo.setMethodName(r.getName());
 //			pageFlowComponentVo.handlerBusinessFlowComponent(r.getParameterAndReturn());
 			result.add(pageFlowComponentVo);
-		}
-		return Restful.<List<PageFlowComponentVo>>builder().count(count).data(result).build();
+		}*/
+		return Restful.<List<PageFlowComponentVo>>builder().count(0).data(null).build();
 	}
 
 	@Override
@@ -73,7 +73,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 
 	private List<ComponentTreeVo> findChildren(String pid) {
 		List<ComponentTreeVo> result = new ArrayList<>();
-		List<Resource> children = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.name());
+		/*List<Resource> children = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.name());
 		for (Resource c : children) {
 			ComponentTreeVo componentTreeVo = new ComponentTreeVo();
 			componentTreeVo.setId(c.getId());
@@ -84,7 +84,7 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 			componentTreeVo.setIsLeaf(CollUtil.isEmpty(componentTreeVo.getChildren()));
 			componentTreeVo.setComponentCount(componentTreeVo.getIsLeaf()? 1 : componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 			result.add(componentTreeVo);
-		}
+		}*/
 		return result;
 	}
 
@@ -102,32 +102,32 @@ public class BusinessFlowComponentServiceimpl implements BusinessFlowComponentSe
 
 	@Override
 	public Restful<PageFlowComponentVo> findDetails(String id) {
-		Optional<Resource> byId = resourceRepository.findById(id);
+		/*Optional<Resource> byId = resourceRepository.findById(id);
 		if (byId.isEmpty()) {return Restful.<PageFlowComponentVo>builder().msg("没有该页面逻辑流组件！").build();}
 		Resource resource = byId.get();
 		PageFlowComponentVo pageFlowComponentVo = new PageFlowComponentVo();
 		pageFlowComponentVo.setResource(resource);
-		pageFlowComponentVo.setMethodName(resource.getName());
+		pageFlowComponentVo.setMethodName(resource.getName());*/
 //		pageFlowComponentVo.handlerBusinessFlowComponent(resource.getParameterAndReturn());
-		return Restful.<PageFlowComponentVo>builder().data(pageFlowComponentVo).build();
+		return Restful.<PageFlowComponentVo>builder().data(null).build();
 	}
 
 	@Override
 	public Restful<List<Resource>> findAll() {
-		List<Resource> all = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.name());
-		return Restful.<List<Resource>>builder().data(all).count(all.size()).build();
+//		List<Resource> all = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.name());
+		return Restful.<List<Resource>>builder().data(null).count(0).build();
 	}
 
 	@Override
 	public Restful<?> delete(String id) {
-		Optional<Resource> optionalBusinessComponent = resourceRepository.findById(id);
+		/*Optional<Resource> optionalBusinessComponent = resourceRepository.findById(id);
 		if (optionalBusinessComponent.isEmpty()) {return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();}
 		Resource r = optionalBusinessComponent.get();
 		resourceRepository.deleteById(id);
 		List<Resource> byBucket = resourceRepository.findByBucket(ResourceTypeEnums.businessFlowComponent.getValue()).stream().filter(re -> re.getFileName().equals(r.getFileName())).toList();
 		if (byBucket.isEmpty()) {
 			storageStrategy.removeFile(ResourceTypeEnums.businessFlowComponent.name(), r.getOrigin(), r.getFileName());
-		}
+		}*/
 		return Restful.ok("删除成功");
 	}
 }

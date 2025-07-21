@@ -133,4 +133,9 @@ public class ProjectReferenceRecordServiceImpl implements ProjectReferenceRecord
         projectReferenceRecordRepository.deleteByProjectNameAndRefCodes(projectName, codes);
         return Restful.ok("删除成功");
     }
+
+    @Override
+    public void deleteByResourceId(String resourceId) {
+        projectReferenceRecordRepository.deleteByResource_Id(resourceId);
+    }
 }

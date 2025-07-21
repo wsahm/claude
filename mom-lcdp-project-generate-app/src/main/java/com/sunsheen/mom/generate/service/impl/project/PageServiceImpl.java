@@ -447,9 +447,11 @@ public class PageServiceImpl implements PageService {
 				dto.setCode(sceneUnitCode);
 				list.add(dto);
 			}
+			log.info("调用创建表接口的参数: {}", JSON.toJSONString(list));
 			// 调用保存或者修改接口
 			Result<List<Result.TableInfoResult<CreateDatabaseParamsDto>>> result = cloudBeaverApi.manage(list).getBody();
 			if (Objects.isNull(result) || !result.isSuccess()) {
+				log.error("创建表失败，原因：{}", result.getMessage());
 				return Restful.error("创建表失败，原因：" + result.getMessage());
 			}
 			List<PageMetadata.TableConfig> tableConfigs = result.getResults().stream().map(info -> {

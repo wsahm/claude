@@ -42,7 +42,8 @@ public class PageComponentAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resource.setVersion(version);
 		resource.setIcon(icon);
 		ResourceType resourceType = new ResourceType();
-		resourceType.setCode(ResourceTypeEnums.pageComponent.name());
+		// 处理页面构件子类型
+		resourceType.setCode(resource.getCode().contains("COCP")?ResourceTypeEnums.pageCombineComponent.name():ResourceTypeEnums.pageBaseComponent.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
 		//挪移入库

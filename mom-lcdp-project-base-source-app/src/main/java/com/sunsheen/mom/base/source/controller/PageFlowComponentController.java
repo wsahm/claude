@@ -29,7 +29,7 @@ public class PageFlowComponentController {
 
 	@Operation(summary = "查询所有页面逻辑流")
 	@GetMapping("find-all")
-	public Restful<List<PageFlowComponent>> findAll() {
+	public Restful<?> findAll() {
 		return pageFlowComponentService.findAll();
 	}
 
@@ -41,7 +41,7 @@ public class PageFlowComponentController {
 
 	@Operation(summary = "查询页面逻辑流构件详情")
 	@GetMapping("find-details")
-	public Restful<PageFlowComponentVo> findDetails(@RequestParam("id") String id) {
+	public Restful<?> findDetails(@RequestParam("id") String id) {
 		return pageFlowComponentService.findDetails(id);
 	}
 

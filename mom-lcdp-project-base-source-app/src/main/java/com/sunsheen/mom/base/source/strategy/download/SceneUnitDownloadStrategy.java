@@ -6,6 +6,7 @@ import java.nio.file.Paths;
 import java.util.*;
 
 import com.alibaba.fastjson.JSONObject;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -73,7 +74,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 				filePath = Paths.get(tmpFile.getPath(), "model", resource.getCode(), resource.getFileName()).toFile();
 			}
 			// 如果是页面逻辑流则找到和父级页面放在同一个目录
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pageFlow.name())) {
+			if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.name())) {
 				filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
 			}
 			// 如果是数据模型json则找到和父级数据模型放在同一个目录

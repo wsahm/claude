@@ -243,15 +243,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 入库
 		String resourceCode = resourceReview.getType().getCode();
 		if (ResourceReview.STATE_AGREE.equals(state)) {
-			if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
-				storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
-						resourceReview.getOrigin());
-			} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode) || ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
+			if (ResourceTypeEnums.businessComponent.name().equals(resourceCode) || ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
 				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
 						resourceReview.getOrigin(), user);
-			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
-				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
-						resourceReview.getOrigin());
 			} else {
 				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user,
 						resourceReview.getOrigin());
@@ -379,7 +373,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private void readLibXml(File file, String origin, String originFileName) {
 		Resource resource = new Resource();
 		resource.setOrigin(origin);
-		resource.setBucket(ResourceTypeEnums.businessFlowComponent.name());
+//		resource.setBucket(ResourceTypeEnums.businessFlowComponent.name());
 		resource.setEnabled("Y");
 		resource.setFileName(originFileName);
 		resource.setVersion("1.00");
@@ -794,12 +788,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				}
 				resource.setCreator(account);
 			}
-			if (ResourceTypeEnums.pageComponent.name().equals(resource.getBucket())
-					&& resource.getCode().contains("COCP")) {
-				resource.setResourceType(resourceTypeMap.get(ResourceTypeEnums.pageCombineComponent.name()));
-//				resource.setTypeComponent("page_combine_component");
-//				resource.setComponentParentId("1000");
-			}
+
 			saveResource.add(resource);
 
 		}
