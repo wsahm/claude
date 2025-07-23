@@ -32,4 +32,10 @@ public interface ProjectReferenceRecordRepository extends JpaRepository<ProjectR
     @Transactional
     @Query(value = "delete from mom_project_reference_record where project_name = :projectName and ref_code in :codes", nativeQuery = true)
     void deleteByProjectNameAndRefCodes(@Param("projectName") String projectName,@Param("codes") List<String> codes);
+
+    /**
+     * 根据资源ID删除
+     * @param resourceId
+     */
+    void deleteByResource_Id(String resourceId);
 }

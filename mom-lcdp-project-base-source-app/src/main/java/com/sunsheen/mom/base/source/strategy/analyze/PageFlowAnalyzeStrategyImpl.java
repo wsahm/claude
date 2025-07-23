@@ -32,16 +32,17 @@ public class PageFlowAnalyzeStrategyImpl implements AnalyzeStrategy {
 		String code = pageFlowMetadata.getMeta().getCode();
 		String belong = pageFlowMetadata.getReference().getBelong();
 		String describe = pageFlowMetadata.getMeta().getDescribe();
-		String version = version(storageStrategy, BucketEnums.PAGE_FLOW_BUCKET.toString(), code, file);
+		String version = version(storageStrategy, BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), code, file);
 		Resource resource = buildResource(fileName, name, code, describe);
-		resource.setBucket(BucketEnums.PAGE_FLOW_BUCKET.toString());
+		resource.setBucket(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString());
 		resource.setVersion(version);
 		ResourceType resourceType = new ResourceType();
-		resourceType.setCode(ResourceTypeEnums.pageFlow.name());
+
+		resourceType.setCode(code.contains("BASE")?ResourceTypeEnums.pageFlowBaseComponent.name():ResourceTypeEnums.pageFlowSystemComponent.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
 		//挪移入库
-		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PAGE_FLOW_BUCKET.toString(), code, version, fileName);
+		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), code, version, fileName);
 		return resource;
 	}
 }

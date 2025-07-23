@@ -8,9 +8,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -43,6 +45,10 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
             SELECT r.id, r.resource, r.parent
             FROM mom_reference r
             INNER JOIN reference_tree rt ON r.parent = rt.resource
+            left join mom_resource rs on r.resouce = rs.id
+            left join mom_resource_type rt on rs.resource_type = rt.id
+            where rt.code = :typeCode
+            limit 1 offset 5
         )
         SELECT * FROM reference_tree
         """, nativeQuery = true)
@@ -58,4 +64,22 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
 			WHERE rt.code in (:resources)
 		""")
 	List<ReferenceIdProjection> findProjectionsByResourceTypeCode(@Param("resources")List<String> resources);
+
+	@Transactional
+	@Modifying
+	@Query("DELETE FROM Reference r WHERE r.resource.id IN :deleteRefIds")
+	void deleteAllByResourceIdIn(@Param("deleteRefIds") List<String> deleteRefIds);
+
+	/**
+	 * 找到父级为空的并且资源类型为typeCode的引用
+	 * @param typeCode
+	 * @return
+	 */
+	@Query("""
+		SELECT rf FROM Reference rf
+		left join Resource r on r.id = rf.resource.id
+		left join ResourceType rt on r.resourceType.id = rt.id
+		WHERE rf.parent.id is null and rt.code = :typeCode
+		""")
+	List<Reference> findByParentIdIsNullAndResourceTypeCode(@Param("typeCode") String typeCode);
 }

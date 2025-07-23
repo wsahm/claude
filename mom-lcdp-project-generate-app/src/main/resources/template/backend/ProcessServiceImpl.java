@@ -2,7 +2,7 @@ package com.sunsheen.mom.${package-name}.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.${package-name}.api.PmApi;
-import com.sunsheen.mom.${package-name}.pojo.dto.InvokeSaveDataComponentDto;
+import com.sunsheen.mom.${package-name}.pojo.dto.InvokeDataComponentDto;
 import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
 import com.sunsheen.mom.${package-name}.pojo.dto.PmInstanceDto;
 import com.sunsheen.mom.${package-name}.pojo.dto.PmResponse;
@@ -27,7 +27,8 @@ public class ProcessServiceImpl implements ProcessService {
     @Override
     @MultiTransactional
     public void launchProcess(LaunchProcessDto dto) {
-        InvokeSaveDataComponentDto componentDto = new InvokeSaveDataComponentDto();
+        InvokeDataComponentDto componentDto = new InvokeDataComponentDto();
+        // 对首字母转大写
         String dataId = dto.getDataId();
         String handlerDataId = dataId.substring(0, 1).toUpperCase() + dataId.substring(1);
         componentDto.setDataId(handlerDataId);
@@ -37,16 +38,27 @@ public class ProcessServiceImpl implements ProcessService {
         if (Objects.isNull(run)) {
             throw new DasException("数据保存失败");
         }
+        // 保存后获取数据最后一条，拿到其id
+        InvokeDataComponentDto selectComponent = new InvokeDataComponentDto();
+        selectComponent.setDataId(handlerDataId.split("\\.")[0] + ".select");
+        Object result = queryDataForList.run((BeanUtil.copyProperties(selectComponent, Map.class)));
+        Map<String, Object> variables = Optional.ofNullable(dto.getVariables()).orElse(new HashMap<>());
+        if (Objects.nonNull(result)) {
+            List<Map<String, Object>> list = (List<Map<String, Object>>) result;
+            Map<String, Object> last = list.getLast();
+            variables.put("id", last.get("id"));
+        }
         // 启动流程
         PmInstanceDto pmInstanceDto = new PmInstanceDto();
         pmInstanceDto.setId(dto.getProcessId());
         pmInstanceDto.setKey(dto.getProcessKey());
         pmInstanceDto.setSkip(dto.getSkip());
-        pmInstanceDto.setVariables(dto.getVariables());
+        pmInstanceDto.setVariables(variables);
         ResponseEntity<PmResponse> response = pmApi.start(pmInstanceDto);
         if (!response.getBody().isSuccess()) {
             throw new DasException(response.getBody().getMsg());
         }
+        return variables.getOrDefault("id", "").toString();
     }
 
     @Override

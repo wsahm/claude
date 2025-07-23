@@ -86,7 +86,6 @@ public class DomainServiceImpl implements DomainService {
             OmlMetadata.Reference production = OmlMetadata.Reference.builder()
                     .code(code)
                     .name(value.getLabel())
-                    .belong(ViewMenuEnums.FACTORY_OPERATIONS.getKey())
                     .build();
             omlMetadata.getReference().put(code, production);
             list.add(new ViewDto(code, value.getLabel()));
@@ -116,15 +115,16 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public Restful tree(String projectName) throws IOException {
-        File resourceFile = ResourceUtil.getResourceAsFile(ProjectConstants.DOMAIN_TEMPLATE_CLASSPATH);
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        File resourceFile = Paths.get(frontWork, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
         Map map = FileUtil.readJsonToBean(resourceFile, Map.class);
         List<DomainMetadata> domainMetadatas = new ArrayList<>();
         for (Object item : map.values()) {
             DomainMetadata metadata = BeanUtil.toBean(item, DomainMetadata.class);
             domainMetadatas.add(metadata);
         }
-        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
+
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         // 构建树形结构
@@ -135,7 +135,6 @@ public class DomainServiceImpl implements DomainService {
                 OmlMetadata.Reference production = OmlMetadata.Reference.builder()
                         .code(metadata.getMeta().getCode())
                         .name(metadata.getMeta().getName())
-                        .belong(ViewMenuEnums.FACTORY_OPERATIONS.getKey())
                         .build();
                 referenceMap.put(metadata.getMeta().getCode(), production);
             }

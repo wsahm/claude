@@ -133,7 +133,7 @@ public class PathFactory {
      * @return
      */
     public static String getProjectFrontWork(String rootPath, String projectName) {
-        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectFrontName(projectName);
+        return getProjectWorkPath(rootPath, projectName) + StringFactory.getProjectFrontName(projectName);
     }
 
     /**
@@ -143,7 +143,7 @@ public class PathFactory {
      * @return
      */
     public static String getProjectBackendWork(String rootPath, String projectName) {
-        return getProjectWorkPath(rootPath, projectName) + File.separator + StringFactory.getProjectBackendName(projectName);
+        return getProjectWorkPath(rootPath, projectName) + StringFactory.getProjectBackendName(projectName);
     }
     /**
      * 获取项目后端打包后的target目录

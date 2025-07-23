@@ -204,7 +204,7 @@
 																			"directories": [],
 																			"files": [
 																				{
-																					"code": "InvokeSaveDataComponentDto.java",
+																					"code": "InvokeDataComponentDto.java",
 																					"name": "保存数据所需参数",
 																					"strategy": "Bootstrap.java"
 																				},

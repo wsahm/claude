@@ -11,13 +11,18 @@ import java.util.concurrent.TimeUnit;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public interface DownloadStrategy {
+	Logger logger = LoggerFactory.getLogger(DownloadStrategy.class);
 
 	DownloadVo download(String id);
 
@@ -73,6 +78,10 @@ public interface DownloadStrategy {
 	}
 	default void copyFile(File src, File target, Resource resource) {
 		String content = FileUtil.readString(src);
+		if (StrUtil.isEmpty(content)) {
+            logger.error("{} 文件内容为空", src.getAbsolutePath());
+			return;
+		}
 		JSONObject jsonObject = JSON.parseObject(content);
 		// 修改版本
 		jsonObject.getJSONObject("reference").put("baseResourceVersion", resource.getVersion());

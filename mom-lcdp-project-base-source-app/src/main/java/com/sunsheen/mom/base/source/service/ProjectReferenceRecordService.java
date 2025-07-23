@@ -40,4 +40,10 @@ public interface ProjectReferenceRecordService {
      * @return
      */
     Restful<?> delete(String projectName, List<String> codes);
+
+    /**
+     * 根据资源id删除项目引用构件
+     * @param resourceId
+     */
+    void deleteByResourceId(String resourceId);
 }

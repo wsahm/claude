@@ -69,10 +69,6 @@ public enum BucketEnums {
 	 */
 	PAGE_BUCKET("page"),
 	/**
-	 * 开发的逻辑流
-	 */
-	PAGE_FLOW_BUCKET("pageFlow"),
-	/**
 	 * 对象服务
 	 */
 	SERVICE_BUCKET("service"),

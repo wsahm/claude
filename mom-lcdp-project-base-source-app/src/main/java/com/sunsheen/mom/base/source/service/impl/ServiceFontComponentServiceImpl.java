@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.sunsheen.mom.base.source.service.ResourceService;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
@@ -45,6 +46,8 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
 	private final HotCountRepository hotCountRepository;
 
 	private final StorageStrategy storageStrategy;
+
+	private final ResourceService resourceService;
 
 	@Override
 	public Restful<ComponentTreeVo> tree() {
@@ -135,18 +138,7 @@ public class ServiceFontComponentServiceImpl implements ServiceFontComponentServ
 
 	@Override
 	public Restful<?> update(ResourceVo resource) {
-		Optional<Resource> byId = resourceRepository.findById(resource.getId());
-		if (byId.isEmpty()) {
-			return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();
-		}
-		Resource b = byId.get();
-		if (StrUtil.isNotBlank(resource.getName())) {
-			b.setName(resource.getName());
-		}
-		if (StrUtil.isNotBlank(resource.getDescription())) {
-			b.setDescription(resource.getDescription());
-		}
-		resourceRepository.save(b);
+		resourceService.update(resource);
 		return Restful.ok("更新成功");
 	}
 

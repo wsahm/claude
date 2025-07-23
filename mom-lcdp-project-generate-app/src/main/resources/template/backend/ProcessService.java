@@ -7,7 +7,7 @@ public interface ProcessService {
      * 启动流程
      * @param dto
      */
-    void launchProcess(LaunchProcessDto dto);
+    String launchProcess(LaunchProcessDto dto);
 
     /**
      * 获取流程下全部的实例

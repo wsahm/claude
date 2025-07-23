@@ -19,6 +19,10 @@ public class CreateDatabaseParamsDto {
      */
     private String code;
     private String projectName;
+    /**
+     * 子表
+     */
+    private List<CreateDatabaseParamsDto> fromTables;
 
     @Data
     public static class Field {

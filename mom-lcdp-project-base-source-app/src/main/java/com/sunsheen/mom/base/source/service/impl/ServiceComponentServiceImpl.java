@@ -2,6 +2,8 @@ package com.sunsheen.mom.base.source.service.impl;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
@@ -13,14 +15,15 @@ import com.sunsheen.mom.base.source.service.ServiceComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import com.sunsheen.mom.common.pojo.Restful;
-import jakarta.annotation.Resource;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @author wanfulin
@@ -29,16 +32,16 @@ import java.util.*;
 @Service
 public class ServiceComponentServiceImpl implements ServiceComponentService {
 
-	@Resource
+	@Autowired
 	public StorageStrategy storageStrategy;
 
-	@Resource
+	@Autowired
 	private ResourceRepository resourceRepository;
-	@Resource
+	@Autowired
 	private ResourceTypeRepository resourceTypeRepository;
-	@Resource
+	@Autowired
 	private ResourceService resourceService;
-	@Resource
+	@Autowired
 	private ReferenceRepository referenceRepository;
 
 	@Override
@@ -48,10 +51,60 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.serviceAssemble.name(), resourceTypeRepository, referenceRepository));
+		componentTreeVo.setChildren(findChildren());
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
+	}
+
+	private List<ComponentTreeVo> findChildren() {
+		List<ComponentTreeVo> result = new ArrayList<>();
+		// 业务构件
+		ComponentTreeVo bizComponent = new ComponentTreeVo();
+		bizComponent.setId("-2");
+		bizComponent.setName("业务构件");
+		bizComponent.setIsLeaf(false);
+		bizComponent.setParentId("-1");
+		bizComponent.setChildren(handlerChildren(resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name())));
+		result.add(bizComponent);
+		bizComponent.setNum(bizComponent.getChildren().size());
+		bizComponent.setComponentCount(bizComponent.getIsLeaf()?1:bizComponent.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+		// 基础构件
+		ComponentTreeVo baseComponent = new ComponentTreeVo();
+		baseComponent.setId("-3");
+		baseComponent.setName("基础构件");
+		baseComponent.setIsLeaf(false);
+		baseComponent.setParentId("-1");
+		List<Reference> children = referenceRepository.findByParentIdIsNullAndResourceTypeCode(ResourceTypeEnums.componentType.name());
+		baseComponent.setChildren(handlerChildren(children.stream().map(Reference::getResource).toList()));
+		baseComponent.setNum(baseComponent.getChildren().size());
+		baseComponent.setComponentCount(baseComponent.getIsLeaf()?1:baseComponent.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+		result.add(baseComponent);
+		return result;
+	}
+
+	private List<ComponentTreeVo> handlerChildren(List<Resource> resources) {
+		List<ComponentTreeVo> result = new ArrayList<>();
+		if (resources == null || resources.isEmpty()) {
+			return result;
+		}
+		Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(resources).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
+		for (Resource resource : resources) {
+			ComponentTreeVo component = new ComponentTreeVo();
+			component.setId(resource.getId());
+			component.setName(resource.getName());
+			if (Objects.nonNull(groupMap.get(resource.getId()))) {
+				List<Resource> children = groupMap.get(resource.getId()).stream().map(Reference::getResource).toList();
+				component.setChildren(handlerChildren(children));
+			}else {
+				component.setChildren(new ArrayList<>());
+			}
+			component.setIsLeaf(resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name()));
+			component.setNum(component.getChildren().size());
+			component.setComponentCount(component.getIsLeaf()?1:component.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+			result.add(component);
+		}
+		return result;
 	}
 
 	@Override
@@ -64,7 +117,21 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 			Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.serviceAssemble.name());
 			list.add(typeCode);
 			if (StrUtil.isNotEmpty(limitDto.getType())) {
-				List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
+				List<String> data = new ArrayList<>();
+				// todo 临时写的，需要优化，性能很差
+				if ("-2".equals(limitDto.getType())) {
+					List<String> ids = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name()).stream().map(i -> i.getId()).toList();
+					for (String id : ids) {
+						data.addAll(resourceService.getAllChildResourceTypeIds(id).getData());
+					}
+				}else if ("-3".equals(limitDto.getType())) {
+					List<String> ids = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.componentType.name()).stream().map(i -> i.getId()).toList();
+					for (String id : ids) {
+						data.addAll(resourceService.getAllChildResourceTypeIds(id).getData());
+					}
+				}else {
+					data.addAll(resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData());
+				}
 				Predicate predicate = root.get("id").in(data);
 				list.add(predicate);
 			}
