@@ -35,12 +35,6 @@ public class PageComponentDto {
     @Schema(title = "业务组件的图片")
     private String img;
 
-    @Schema(title = "业务组件所关联的组件")
-    private List<String> refComponents;
-
-    @Schema(title = "所属分类id")
-    private String categoryId;
-
 //    @Schema(title = "业务组件所关联的页面逻辑流")
 //    private List<String> pageFlows;
 

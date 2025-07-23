@@ -244,7 +244,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 入库
 		String resourceCode = resourceReview.getType().getCode();
 		if (ResourceReview.STATE_AGREE.equals(state)) {
-			if (ResourceTypeEnums.businessComponent.name().equals(resourceCode) || ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
+			if (ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
 				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
 						resourceReview.getOrigin(), user);
 			} else {

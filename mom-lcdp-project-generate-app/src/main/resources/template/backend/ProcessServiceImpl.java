@@ -32,24 +32,37 @@ public class ProcessServiceImpl implements ProcessService {
     @Resource(name = "QueryDataForMapComponent")
     private IDataPort queryDataForMap;
 
+    private static final String PROCESS_PARAMS_MASTER_ID_NAME = "masterId";
+
     @Override
     @MultiTransactional
     public void launchProcess(LaunchProcessDto dto) {
+        Map<String, Object> variables = new HashMap<>(dto.getVariables());
+        // 先保存
+        for (LaunchProcessDto.TableData table : dto.getTables()) {
+            handlerTableData(table, true, "", "", variables);
+        }
         // 启动流程
         PmInstanceDto pmInstanceDto = new PmInstanceDto();
         pmInstanceDto.setId(dto.getProcessId());
         pmInstanceDto.setKey(dto.getProcessKey());
         pmInstanceDto.setSkip(dto.getSkip());
-        pmInstanceDto.setVariables(dto.getVariables());
+        pmInstanceDto.setVariables(variables);
         ResponseEntity<PmResponse> response = pmApi.start(pmInstanceDto);
         if (!response.getBody().isSuccess()) {
             throw new DasException(response.getBody().getMsg());
         }
         Map data = BeanUtil.toBean(response.getBody(), Map.class);
         String processId = data.get("data").toString();
-        for (LaunchProcessDto.TableData table : dto.getTables()) {
-            handlerTableData(table, true, processId, "");
+        // 更新主表数据
+        String tableName = getTableName(dto.getTables().getLast().getDataId());
+        if (variables.containsKey(PROCESS_PARAMS_MASTER_ID_NAME)) {
+            Map result = (Map) getById(tableName, variables.get(PROCESS_PARAMS_MASTER_ID_NAME).toString());
+            result.put("process_id", processId);
+            InvokeDataComponentDto invokeDataComponentDto = new InvokeDataComponentDto(tableName + ".update", result);
+            savaData.run(BeanUtil.copyProperties(invokeDataComponentDto, Map.class));
         }
+
     }
 
     @Override
@@ -94,7 +107,7 @@ public class ProcessServiceImpl implements ProcessService {
     @MultiTransactional
     public void saveData(LaunchProcessDto dto) {
         for (LaunchProcessDto.TableData table : dto.getTables()) {
-            handlerTableData(table, false, dto.getProcessId(), "");
+            handlerTableData(table, false, dto.getProcessId(), "", new HashMap<>());
         }
     }
 
@@ -169,11 +182,13 @@ public class ProcessServiceImpl implements ProcessService {
 
     /**
      * 处理表单数据
+     *
      * @param table
      * @param isProcessStarted
      * @param processId
+     * @param variables
      */
-    public void handlerTableData(LaunchProcessDto.TableData table, boolean isProcessStarted, String processId, String parentId) {
+    public void handlerTableData(LaunchProcessDto.TableData table, boolean isProcessStarted, String processId, String parentId, Map<String, Object> variables) {
         String dataId = table.getDataId();
         if (!dataId.toLowerCase().startsWith("mastertable")) {
             if (!(table.getData() instanceof List)) {
@@ -182,7 +197,7 @@ public class ProcessServiceImpl implements ProcessService {
             List<Map> list = (List<Map>) table.getData();
             for (Map data : list) {
                 data.put("mastertable_id", parentId);
-                saveData(dataId, data, table, isProcessStarted, processId);
+                saveData(dataId, data, table, isProcessStarted, processId, variables);
             }
             return;
         }
@@ -195,10 +210,11 @@ public class ProcessServiceImpl implements ProcessService {
         data.put("process_id", processId);
         String day = getNewDay();
         data.put("process_name", table.getName() + "_" + day + "_" + (getProcessNameNum(table.getName(), table.getDataId()) + 1));
-        saveData(dataId, data, table, isProcessStarted, processId);
+        saveData(dataId, data, table, isProcessStarted, processId, variables);
     }
 
-    private void saveData(String dataId, Object data, LaunchProcessDto.TableData table, boolean isProcessStarted, String processId) {
+    private void saveData(String dataId, Object data, LaunchProcessDto.TableData table, boolean isProcessStarted,
+                          String processId, Map<String, Object> variables) {
         InvokeDataComponentDto componentDto = new InvokeDataComponentDto();
         // 对首字母转大写
         String handlerDataId = getTableName(dataId);
@@ -210,9 +226,12 @@ public class ProcessServiceImpl implements ProcessService {
         }
         Map result = getAll(dataId).getLast();
         String id = result.get("id").toString();
+        if (dataId.toLowerCase().startsWith("mastertable")) {
+            variables.put(PROCESS_PARAMS_MASTER_ID_NAME, id);
+        }
         if (Objects.nonNull(table.getChildren())) {
             for (LaunchProcessDto.TableData children : table.getChildren()) {
-                handlerTableData(children, isProcessStarted, processId, id);
+                handlerTableData(children, isProcessStarted, processId, id, variables);
             }
         }
     }
