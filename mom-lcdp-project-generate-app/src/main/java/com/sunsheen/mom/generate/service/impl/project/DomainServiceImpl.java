@@ -86,7 +86,6 @@ public class DomainServiceImpl implements DomainService {
             OmlMetadata.Reference production = OmlMetadata.Reference.builder()
                     .code(code)
                     .name(value.getLabel())
-                    .belong(ViewMenuEnums.FACTORY_OPERATIONS.getKey())
                     .build();
             omlMetadata.getReference().put(code, production);
             list.add(new ViewDto(code, value.getLabel()));
@@ -136,7 +135,6 @@ public class DomainServiceImpl implements DomainService {
                 OmlMetadata.Reference production = OmlMetadata.Reference.builder()
                         .code(metadata.getMeta().getCode())
                         .name(metadata.getMeta().getName())
-                        .belong(ViewMenuEnums.FACTORY_OPERATIONS.getKey())
                         .build();
                 referenceMap.put(metadata.getMeta().getCode(), production);
             }
