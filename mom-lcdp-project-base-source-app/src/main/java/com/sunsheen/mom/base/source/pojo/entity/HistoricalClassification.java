@@ -12,6 +12,6 @@ import java.util.List;
 public class HistoricalClassification {
 
     private String name;
-    private List<String> children;
+    private List<HistoricalClassification> children;
 
 }
