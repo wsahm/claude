@@ -65,6 +65,12 @@ public class MrcProjectExpectationsController {
 		return mrcProjectExpectationsService.findControlIndex(resourceLimitDto);
 	}
 
+	@Operation(summary = "分页查询所有的视图单元")
+	@GetMapping("find")
+	public Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findAllControlViewUnit(resourceLimitDto);
+	}
+
 
 //	@Operation(summary = "通过id查询某一场景单元的详细信息")
 //	@GetMapping("find-details/{id}")
