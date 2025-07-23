@@ -110,7 +110,7 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         historicalClassification3.setName(mrc_factory_scene);
         ArrayList<HistoricalClassification> objects4 = new ArrayList<>();
         HistoricalClassification historicalClassification4 = new HistoricalClassification();
-        String mrc_factory_scene_sline_history = "视图单元";
+        String mrc_factory_scene_sline_history = "场景单元";
         historicalClassification4.setName(mrc_factory_scene_sline_history);
         objects4.add(historicalClassification4);
 
@@ -145,8 +145,15 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         historicalClassification9.setName(mrc_control_view);
         ArrayList<HistoricalClassification> objects5 = new ArrayList<>();
         HistoricalClassification historicalClassification10 = new HistoricalClassification();
+        String mrc_control_view_unit = "视图单元";
+        historicalClassification10.setName(mrc_control_view_unit);
+
+        ArrayList<HistoricalClassification> objects6 = new ArrayList<>();
+        HistoricalClassification historicalClassification11 = new HistoricalClassification();
         String mrc_control_index = "管控指标";
-        historicalClassification10.setName(mrc_control_index);
+        historicalClassification11.setName(mrc_control_index);
+        objects6.add(historicalClassification11);
+        historicalClassification10.setChildren(objects6);
         objects5.add(historicalClassification10);
         historicalClassification9.setChildren(objects5);
         objects1.add(historicalClassification9);
