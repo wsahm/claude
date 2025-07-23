@@ -23,6 +23,8 @@ public interface MrcProjectExpectationsService {
 
     Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto);
 
+    Restful HistoricalClassification();
+
 //	Restful<SceneUnitDetailsVo> findById(String id);
 //
 //	Restful<?> editSceneUnit(String id, String name, String description);
