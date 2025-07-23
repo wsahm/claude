@@ -50,6 +50,10 @@ public class Resource {
 	@Column(name = "file_name", length = 128)
 	private String fileName;
 
+	// mrc的json
+	@Column(name = "mrc_json", length = 128)
+	private String mrcJson;
+
 	// 类型
 	@ManyToOne
 	@JoinColumn(name = "resource_type")

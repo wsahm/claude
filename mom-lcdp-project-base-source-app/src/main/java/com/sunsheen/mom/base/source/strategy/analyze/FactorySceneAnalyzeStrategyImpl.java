@@ -40,7 +40,7 @@ public class FactorySceneAnalyzeStrategyImpl implements AnalyzeStrategy {
         String belong = metadata.getReference().getBelong();
         String describe = metadata.getMeta().getDescribe();
         String version = version(storageStrategy, BucketEnums.MRC_FACTORY_SCENE_BUCKET.toString(), code, file);
-        Resource resource = buildResource(fileName, name, code, describe);
+        Resource resource = buildResourceMrc(fileName, name, code, describe,content);
         resource.setBucket(BucketEnums.MRC_FACTORY_SCENE_BUCKET.toString());
         resource.setVersion(version);
         ResourceType resourceType = new ResourceType();
