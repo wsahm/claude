@@ -23,11 +23,11 @@ public class MrcProjectExpectationsController {
 
 	public final MrcProjectExpectationsService mrcProjectExpectationsService;
 
-//	@Operation(summary = "查询所有场景单元")
-//	@GetMapping("list")
-//	public Restful list() {
-//		return sceneUnitService.findAll();
-//	}
+	@Operation(summary = "数据采集平台历史分类")
+	@GetMapping("HistoricalClassification")
+	public Restful HistoricalClassification(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findAll(resourceLimitDto);
+	}
 
 	@Operation(summary = "分页查询所有的期望")
 	@GetMapping("find")
@@ -66,7 +66,7 @@ public class MrcProjectExpectationsController {
 	}
 
 	@Operation(summary = "分页查询所有的视图单元")
-	@GetMapping("find")
+	@GetMapping("findAllControlViewUnit")
 	public Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto) {
 		return mrcProjectExpectationsService.findAllControlViewUnit(resourceLimitDto);
 	}
