@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.mrc;
 
 import com.sunsheen.mom.base.source.service.FactoryService;
 import com.sunsheen.mom.base.source.service.MrcSceneLineService;
