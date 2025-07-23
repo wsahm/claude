@@ -162,7 +162,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 //        FileUtil.writeString(JSON.toJSONString(pl), file, CharsetUtil.CHARSET_UTF_8);
 //        //写入.oml文件
 //        OmlUtil.add(rootPath, projectName, code, name, addDto.getParentCode());
-		return Restful.builder().msg("页面逻辑流新建[" + name + "]成功").build();
+		return Restful.builder().msg("页面逻辑流新建[" + name + "]成功").data(addDto.getCode()).build();
 	}
 
 	@Override

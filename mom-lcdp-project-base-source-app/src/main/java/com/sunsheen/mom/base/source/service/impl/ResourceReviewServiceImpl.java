@@ -24,6 +24,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.base.source.api.ComponentLibApi;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
@@ -427,12 +428,16 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 获取全部type类型的资源
 		List<Resource> list = resourceRepository.findAllByResourceType_code(type);
 		Map<String, String> classnameMap = list.stream().collect(Collectors.toMap(r -> {
+			Object maven = r.getAttachment("Maven");
 			Object classname = r.getAttachment("classname");
-			if (Objects.isNull(classname)) {
+			if (Objects.isNull(classname) || Objects.isNull(maven)) {
 				return "";
 			}
-			return classname.toString();
+			BusinessComponentItem.Maven mavenConfig = BeanUtil.toBean(maven, BusinessComponentItem.Maven.class);
+			return mavenConfig.getGroupId() + ":" + mavenConfig.getArtifactId() + ":" + mavenConfig.getVersion() + ":" + classname.toString();
 		}, Resource::getId, (first, second) -> first));
+		// 需要删除绑定关系的
+		List<String> deleteRefIds = new ArrayList<>();
 		// 组装保存参数
 		List<Resource> resources = new ArrayList<>();
 		for (BusinessComponentItem item : data.getComponents()) {
@@ -440,8 +445,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 			Resource resource = new Resource();
 			resource.setId(StrUtil.getPrimaryKey());
-			if (classnameMap.containsKey(item.getClassname())) {
-				resource.setId(classnameMap.get(item.getClassname()));
+			String key = data.getGroupId() + ":" + data.getArtifactId() + ":" + data.getVersion() + ":" + item.getClassname();
+			if (classnameMap.containsKey(key)) {
+				resource.setId(classnameMap.get(key));
+				// 如果存在需要将原来所在类型删除重新绑定类型
+				deleteRefIds.add(resource.getId());
 			}
 			// 类名
 			resource.setCode(ComponentUtil.getCode(BaseSourceConstants.SERVICE_ASSEMBLE_CODE_PREFIX));
@@ -452,6 +460,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resource.setCreateTime(System.currentTimeMillis());
 			resource.setUpdateTime(System.currentTimeMillis());
 			resource.setOrigin(origin);
+			if (StrUtil.isBlank(item.getDirname())) {
+				throw new DasException(item.getClassname() + "分类为空");
+			}
 
 			String[] types = item.getDirname().split("/");
 			if (types.length > 0) {
@@ -464,6 +475,10 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			// 所有者
 			resource.setCreator(user.getId());
 			resource.setEnabled("Y");
+			// 设置接口所在项目坐标
+			item.getMaven().setGroupId(data.getGroupId());
+			item.getMaven().setArtifactId(data.getArtifactId());
+			item.getMaven().setVersion(data.getVersion());
 			// 额外参数
 			resource.setAttachment("Qualifier", JSON.toJSONString(item.getQualifier()));
 			resource.setAttachment("Component", JSON.toJSONString(item.getComponent()));
@@ -475,6 +490,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 			resources.add(resource);
 		}
+		// 删除绑定关系
+		referenceService.deleteByResourceIds(deleteRefIds);
 		// 保存
 		resourceRepository.saveAll(resources);
 		// 存储资源元数据的关系
@@ -503,14 +520,14 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				if (idMap.containsKey(type)) {
 					continue;
 				}
-				// 第一个分类为域
+				/*// 第一个分类为域
 				if (i == 0 && !validateDomain(resourceMap, type, ResourceTypeEnums.domain.name(), err, idMap)) {
 					continue;
 				}
 				// 第二个分类为子域
 				if (i == 1 && !validateDomain(resourceMap, type, ResourceTypeEnums.subDomain.name(), err, idMap)) {
 					continue;
-				}
+				}*/
 				if (resourceMap.containsKey(type)) {
 					idMap.put(type, resourceMap.get(type).getCode());
 					continue;
@@ -548,7 +565,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private boolean validateDomain(Map<String, Resource> resourceMap, String type, String resourceType, List<String> err, Map<String, String> idMap) {
 		Resource resource = resourceMap.get(type);
 		// 不存在或者不是域则报错
-		if (Objects.isNull(resource) || resourceType.equals(resource.getResourceType().getCode())) {
+		if (Objects.isNull(resource) || !resourceType.equals(resource.getResourceType().getCode())) {
 			err.add(type);
 			idMap.put(type, "");
 			return false;

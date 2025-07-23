@@ -69,4 +69,9 @@ public class ReferenceServiceImpl implements ReferenceService {
 		}
 		return referenceMap;
 	}
+
+	@Override
+	public void deleteByResourceIds(List<String> deleteRefIds) {
+		referenceRepository.deleteAllByResourceIdIn(deleteRefIds);
+	}
 }

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.DataModelService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
@@ -41,7 +42,7 @@ public class DataModelController {
 
     @Operation(summary = "编辑数据模型")
     @PatchMapping("/edit")
-    public Restful<?> editDataModel(DataModelMetadata dataModelMetadata) {
-        return dataModelService.editDataModel(dataModelMetadata);
+    public Restful<?> editDataModel(@RequestBody ResourceVo vo) {
+        return dataModelService.editDataModel(vo);
     }
 }

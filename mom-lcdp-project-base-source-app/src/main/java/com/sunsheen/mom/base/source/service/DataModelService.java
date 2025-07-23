@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 
@@ -29,10 +30,10 @@ public interface DataModelService {
 
     /**
      * 编辑数据模型
-     * @param dataModelMetadata
+     * @param vo
      * @return
      */
-    Restful<?> editDataModel(DataModelMetadata dataModelMetadata);
+    Restful<?> editDataModel(ResourceVo vo);
 
     /**
      * 根据id查询

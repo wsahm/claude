@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
 import org.springframework.context.ApplicationContext;
@@ -163,6 +164,23 @@ public class ResourceServiceImpl implements ResourceService {
 			result.addAll(getAllChildResourceTypeIds(child.getResource().getId()).getData());
 		}
 		return Restful.okWithData(result);
+	}
+
+	@Override
+	public Restful update(ResourceVo vo) {
+		Optional<Resource> byId = resourceRepository.findById(vo.getId());
+		if (byId.isEmpty()) {
+			return Restful.builder().code(Restful.CODE_ERROR).msg("该构件不存在!").build();
+		}
+		Resource b = byId.get();
+		if (StrUtil.isNotBlank(vo.getName())) {
+			b.setName(vo.getName());
+		}
+		if (StrUtil.isNotBlank(vo.getDescription())) {
+			b.setDescription(vo.getDescription());
+		}
+		resourceRepository.save(b);
+		return Restful.ok("更新成功");
 	}
 
 

@@ -203,14 +203,20 @@ public class ComponentUtil {
             Resource belong = componentTypeMap.get(reference.getParentId());
             List<ComponentTreeVo> tree = tree(belong, vos, componentTypeMap, referenceGroup);
             ComponentTreeVo vo = new ComponentTreeVo();
+            // 如果树为空，则说明是根节点，需要从寻找之前有没有这个根节点
             if (Objects.isNull(tree) || tree.isEmpty()) {
-                Optional<ComponentTreeVo> optional = vos.stream().filter(v -> v.getId().equals(resource.getId())).findFirst();
-                if (optional.isPresent()) {
-                    vo = optional.get();
-                }else {
-                    vos.add(vo);
+                // 如果是根节点，需要判断其是域还是基础的分类，是域则添加到业务构件中去
+                if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())
+                        || ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())) {
+                    handlerRootNode(vos, resource, vo, "业务构件", "-2");
+
+                }
+                // 如果是普通分类则添加到基础构件中
+                if (ResourceTypeEnums.componentType.name().equals(resource.getResourceType().getCode())) {
+                    handlerRootNode(vos, resource, vo, "基础构件", "-3");
                 }
             }
+            // 有父级则需要看父级中有没有这个节点，有就引用
             if (Objects.nonNull(tree) && !tree.isEmpty()) {
                 Optional<ComponentTreeVo> first = tree.getFirst().getChildren().stream().filter(item -> item.getId().equals(resource.getId())).findFirst();
                 if (first.isPresent()) {
@@ -220,10 +226,11 @@ public class ComponentUtil {
             vo.setName(resource.getName());
             vo.setId(resource.getId());
             vo.setParentId(resource.getBelong());
+            // 子节点为空则初始化
             if (Objects.isNull(vo.getChildren())) {
                 vo.setChildren(new ArrayList<>());
             }
-            vo.setIsLeaf(!ResourceTypeEnums.componentType.name().equals(resource.getResourceType().getCode()));
+            vo.setIsLeaf(ResourceTypeEnums.serviceAssemble.name().equals(resource.getResourceType().getCode()));
             vo.setNum(vo.getIsLeaf() ? 1 : 0);
             vo.setComponentCount(vo.getIsLeaf() ? 1 : 0);
             if (Objects.nonNull(tree) && !tree.isEmpty()) {
@@ -238,6 +245,39 @@ public class ComponentUtil {
             children.add(vo);
         }
         return children;
+    }
+
+    /**
+     * 处理根节点
+     * @param vos
+     * @param resource
+     * @param vo
+     * @param type
+     * @param id
+     * @return
+     */
+    private static ComponentTreeVo handlerRootNode(List<ComponentTreeVo> vos, Resource resource, ComponentTreeVo vo, String type, String id) {
+        Optional<ComponentTreeVo> first = vos.stream().filter(v -> type.equals(v.getName())).findFirst();
+        if (first.isPresent()) {
+            List<ComponentTreeVo> rootChildren = first.get().getChildren();
+            Optional<ComponentTreeVo> optional = rootChildren.stream().filter(v -> v.getId().equals(resource.getId())).findFirst();
+            if (optional.isPresent()) {
+                vo = optional.get();
+            }else {
+                rootChildren.add(vo);
+            }
+        }else {
+            ComponentTreeVo rootNode = new ComponentTreeVo();
+            rootNode.setName(type);
+            rootNode.setIsLeaf(false);
+            rootNode.setNum(0);
+            rootNode.setParentId("-1");
+            rootNode.setId(id);
+            rootNode.setChildren(new ArrayList<>());
+            rootNode.getChildren().add(vo);
+            vos.add(rootNode);
+        }
+        return vo;
     }
 
     public static  void handlerChildrenCount(ComponentTreeVo treeVo) {
