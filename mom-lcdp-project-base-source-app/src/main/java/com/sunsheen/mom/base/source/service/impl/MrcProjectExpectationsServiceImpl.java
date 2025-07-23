@@ -95,40 +95,62 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
     public Restful HistoricalClassification() {
         ArrayList<HistoricalClassification> objects1 = new ArrayList<>();
         HistoricalClassification historicalClassification = new HistoricalClassification();
-        historicalClassification.setName("企业运营管控需求采集");
-        ArrayList<String> children = new ArrayList<>();
-        String mrc_control_view = "管控视图";
-        children.add(mrc_control_view);
-        String mrc_role = "角色";
-        children.add(mrc_role);
-        String mrc_control_index = "管控指标";
-        children.add(mrc_control_index);
-        String mrc_business_gather = "业务对象";
-        children.add(mrc_business_gather);
-        String mrc_doc_gather = "业务文档";
-        children.add(mrc_doc_gather);
-        historicalClassification.setChildren(children);
-        objects1.add(historicalClassification);
-
-        HistoricalClassification historicalClassification1 = new HistoricalClassification();
-        historicalClassification1.setName("生产运行管控需求采集");
-        ArrayList<String> objects = new ArrayList<>();
         String mrc_specialized = "专业";
-        objects.add(mrc_specialized);
+        historicalClassification.setName(mrc_specialized);
+        ArrayList<HistoricalClassification> objects = new ArrayList<>();
+        HistoricalClassification historicalClassification1 = new HistoricalClassification();
         String mrc_factory = "工厂";
-        objects.add(mrc_factory);
+        historicalClassification1.setName(mrc_factory);
+        ArrayList<HistoricalClassification> objects2 = new ArrayList<>();
         String mrc_factory_region = "业务域";
-        objects.add(mrc_factory_region);
-        String mrc_factory_scene = "业务场景";
-        objects.add(mrc_factory_scene);
-        String mrc_factory_scene_sline_history = "历史场景连线图";
-        objects.add(mrc_factory_scene_sline_history);
-        String mrc_factory_scene_snode_history = "历史场景状态图";
-        objects.add(mrc_factory_scene_snode_history);
-        String mrc_scene_units = "场景单元";
-        objects.add(mrc_scene_units);
-        historicalClassification1.setChildren(objects);
-        objects1.add(historicalClassification1);
+        HistoricalClassification historicalClassification2 = new HistoricalClassification(mrc_factory_region, null);
+        ArrayList<HistoricalClassification> objects3 = new ArrayList<>();
+        HistoricalClassification historicalClassification3 = new HistoricalClassification();
+        String mrc_factory_scene = "业务场景及状态图和连线图";
+        historicalClassification3.setName(mrc_factory_scene);
+        ArrayList<HistoricalClassification> objects4 = new ArrayList<>();
+        HistoricalClassification historicalClassification4 = new HistoricalClassification();
+        String mrc_factory_scene_sline_history = "视图单元";
+        historicalClassification4.setName(mrc_factory_scene_sline_history);
+        objects4.add(historicalClassification4);
+
+
+        historicalClassification3.setChildren(objects4);
+        objects3.add(historicalClassification3);
+        historicalClassification2.setChildren(objects3);
+        objects2.add(historicalClassification2);
+        historicalClassification1.setChildren(objects2);
+        objects.add(historicalClassification1);
+        historicalClassification.setChildren( objects);
+        objects1.add(historicalClassification);
+        HistoricalClassification historicalClassification5 = new HistoricalClassification();
+        String mrc_enterprise_expectation_his = "期望";
+        historicalClassification5.setName(mrc_enterprise_expectation_his);
+        objects1.add(historicalClassification5);
+        HistoricalClassification historicalClassification6 = new HistoricalClassification();
+        String mrc_role = "角色";
+        historicalClassification6.setName(mrc_role);
+        objects1.add(historicalClassification6);
+        HistoricalClassification historicalClassification7 = new HistoricalClassification();
+        String mrc_business_gather = "业务对象";
+        historicalClassification7.setName(mrc_business_gather);
+        objects1.add(historicalClassification7);
+        HistoricalClassification historicalClassification8 = new HistoricalClassification();
+        String mrc_doc_gather = "业务文档";
+        historicalClassification8.setName(mrc_doc_gather);
+        objects1.add(historicalClassification8);
+
+        HistoricalClassification historicalClassification9 = new HistoricalClassification();
+        String mrc_control_view = "管控视图";
+        historicalClassification9.setName(mrc_control_view);
+        ArrayList<HistoricalClassification> objects5 = new ArrayList<>();
+        HistoricalClassification historicalClassification10 = new HistoricalClassification();
+        String mrc_control_index = "管控指标";
+        historicalClassification10.setName(mrc_control_index);
+        objects5.add(historicalClassification10);
+        historicalClassification9.setChildren(objects5);
+        objects1.add(historicalClassification9);
+
         return Restful.builder().data(objects1).build();
     }
 }
