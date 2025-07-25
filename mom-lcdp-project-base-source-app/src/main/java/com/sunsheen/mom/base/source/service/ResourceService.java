@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
 
 public interface ResourceService {
@@ -30,4 +31,10 @@ public interface ResourceService {
 	 * @return
 	 */
 	Restful<List<String>> getAllChildResourceTypeIds(String id);
+
+	/**
+	 * 更新
+	 * @param vo
+	 */
+	Restful update(ResourceVo vo);
 }

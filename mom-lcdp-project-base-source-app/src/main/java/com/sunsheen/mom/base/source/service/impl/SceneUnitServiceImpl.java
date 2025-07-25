@@ -10,8 +10,10 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
@@ -102,7 +104,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
 			sceneUnitDetailsVo.setUploader(BaseSourceConstants.DEFAULT_USER);
 		} else {
-			sceneUnitDetailsVo.setUploader(iamService.getUserById(resource.getCreator()).getName());
+			IamAccountDto dto = iamService.getUserById(resource.getCreator());
+			if (Objects.nonNull(dto)) {
+				sceneUnitDetailsVo.setUploader(dto.getName());
+			}
 		}
 
 		// 从文件中获取

@@ -1,6 +1,8 @@
 package com.sunsheen.mom.${package-name}.controller;
 
 import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
+import com.sunsheen.mom.${package-name}.pojo.query.QueryTableData;
+import com.sunsheen.mom.${package-name}.pojo.vo.TableDataVo;
 import com.sunsheen.mom.${package-name}.service.ProcessService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,12 +18,36 @@ public class ProcessController {
     @Resource
     private ProcessService processService;
 
-    @Operation(description = "启动流程")
+    @Operation(description = "保存数据")
+    @PostMapping("/save-data")
+    public Restful<?> saveData(@RequestBody LaunchProcessDto dto) {
+        try {
+            processService.saveData(dto);
+            return Restful.success();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Restful.error(e.getMessage());
+        }
+    }
+
+    @Operation(description = "保存数据并启动流程")
     @PostMapping("/launch-process")
     public Restful<?> launchProcess(@RequestBody LaunchProcessDto dto) {
         try {
             processService.launchProcess(dto);
             return Restful.success();
+        }catch (Exception e) {
+            e.printStackTrace();
+            return Restful.error(e.getMessage());
+        }
+    }
+
+    @Operation(description = "查询主表中的数据树")
+    @GetMapping("/get-tree-data")
+    public Restful<?> getTreeData(@RequestParam("dataId") String dataId) {
+        try {
+            TableDataVo data = processService.getTreeData(dataId);
+            return Restful.success("", data);
         }catch (Exception e) {
             e.printStackTrace();
             return Restful.error(e.getMessage());
@@ -44,6 +70,18 @@ public class ProcessController {
     public Restful<?> getTaskVariableByTaskId(@RequestParam("taskId") String taskId) {
         try {
             Object data = processService.getTaskVariableByTaskId(taskId);
+            return Restful.success("", data);
+        }catch (Exception e) {
+            e.printStackTrace();
+            return Restful.error(e.getMessage());
+        }
+    }
+
+    @Operation(summary = "通过主表id获取主从表的全部数据")
+    @PostMapping("/get-all-data-by-data-id")
+    public Restful<?> getAllDataByDataId(@RequestBody QueryTableData params) {
+        try {
+            Object data = processService.getAllDataByDataId(params);
             return Restful.success("", data);
         }catch (Exception e) {
             e.printStackTrace();

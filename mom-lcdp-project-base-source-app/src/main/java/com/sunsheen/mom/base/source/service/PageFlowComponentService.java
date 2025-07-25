@@ -20,9 +20,9 @@ public interface PageFlowComponentService {
 
 	Restful<?> edit(String id, String name, String description);
 
-	Restful<PageFlowComponentVo> findDetails(String id);
+	Restful<?> findDetails(String id);
 
-	Restful<List<PageFlowComponent>> findAll();
+	Restful<?> findAll();
 
 	ResponseEntity<?> findBaseJs();
 }

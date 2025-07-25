@@ -15,24 +15,24 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import cn.hutool.core.util.StrUtil;
-import com.sunsheen.mom.common.exception.BusinessException;
-import com.sunsheen.mom.devops.pojo.enums.JenkinsCreateViewEnums;
-import com.sunsheen.mom.devops.pojo.view.CreateViewDto;
-import com.sunsheen.mom.devops.properties.JenkinsProperties;
-import com.sunsheen.mom.devops.service.JenkinsViewService;
-import com.sunsheen.mom.generate.utils.StringFactory;
-import com.sunsheen.mom.version.common.pojo.Commit;
 import org.springframework.context.ApplicationContext;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsCreateViewEnums;
+import com.sunsheen.mom.devops.pojo.view.CreateViewDto;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
@@ -41,6 +41,8 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
@@ -51,6 +53,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 
 /**
@@ -58,6 +61,7 @@ import cn.hutool.json.JSONUtil;
  * @date 2023年11月14日
  */
 public interface CreateProjectStrategy<T extends BaseMetadata> {
+    ThreadPoolExecutor EXECUTOR = new ThreadPoolExecutor(5, 10, 5, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
 
     Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException;
 
@@ -113,10 +117,13 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         // 关联远程仓库
         repositoryService.relRemoteRepo(path, cloneUrl);
         // 提交代码
-        Restful<Commit> restful = repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
-        if (restful.getCode()!=Restful.CODE_OK) {
-            throw new BusinessException(restful.getMsg());
-        }
+        // 提交代码异步执行
+        EXECUTOR.execute(() -> {
+            Restful<Commit> restful = repositoryCodeService.push(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
+            if (restful.getCode()!=Restful.CODE_OK) {
+                throw new BusinessException(restful.getMsg());
+            }
+        });
     }
 
     default ReposDto createRepos(RepositoryService repositoryService, String projectName, String description) {

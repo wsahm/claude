@@ -1,7 +1,9 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -51,10 +53,40 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.businessComponent.name(), resourceTypeRepository, referenceRepository));
+		componentTreeVo.setChildren(getChildren(resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name())));
+//		componentTreeVo.setChildren(ComponentUtil.convertComponent(resourceRepository, ResourceTypeEnums.businessComponent.name(), resourceTypeRepository, referenceRepository));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
+	}
+
+	private List<ComponentTreeVo> getChildren(List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources) {
+		List<ComponentTreeVo> result = new ArrayList<>();
+		if (resources == null || resources.isEmpty()) {
+			return result;
+		}
+		Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(resources).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
+		for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : resources) {
+			ComponentTreeVo component = new ComponentTreeVo();
+			component.setId(resource.getId());
+			component.setName(resource.getName());
+			if (Objects.nonNull(groupMap.get(resource.getId()))) {
+				List<com.sunsheen.mom.base.source.pojo.entity.Resource> children = groupMap.get(resource.getId()).stream().map(Reference::getResource).toList();
+				component.setChildren(getChildren(children));
+			}else {
+				component.setChildren(new ArrayList<>());
+				if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()) &&
+						!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name()) &&
+						!resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
+					continue;
+				}
+			}
+			component.setIsLeaf(resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()));
+			component.setNum(component.getChildren().size());
+			component.setComponentCount(component.getIsLeaf()?1:component.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+			result.add(component);
+		}
+		return result;
 	}
 
 	@Override
@@ -65,12 +97,11 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		Specification<com.sunsheen.mom.base.source.pojo.entity.Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
 			List<Predicate> list = new ArrayList<>();
 			Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.businessComponent.name());
+			list.add(typeCode);
 			if (StrUtil.isNotEmpty(limitDto.getType())) {
 				List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
-				Predicate predicate = root.get("resourceType").get("id").in(data);
-				list.add(criteriaBuilder.or(typeCode, predicate));
-			}else {
-				list.add(typeCode);
+				Predicate predicate = root.get("id").in(data);
+				list.add(predicate);
 			}
 			if (StrUtil.isNotEmpty(vagueName)) {
 				list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));
@@ -109,6 +140,12 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		}
 		resourceRepository.save(b);
 		return Restful.ok("更新成功");
+	}
+
+	@Override
+	public Restful<?> findAll() {
+		List<?> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.businessComponent.name());
+		return Restful.okWithData(list);
 	}
 
 }

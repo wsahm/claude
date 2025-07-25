@@ -22,8 +22,8 @@ import com.sunsheen.mom.base.source.task.FileClearTask;
 import cn.hutool.core.util.ZipUtil;
 import lombok.RequiredArgsConstructor;
 
-@Service("download" + BaseSourceConstants.BUSINESS_FLOW_COMPONENT_BUCKET)
-@RequiredArgsConstructor
+//@Service("download" + BaseSourceConstants.BUSINESS_FLOW_COMPONENT_BUCKET)
+/*@RequiredArgsConstructor
 public class BusinessFlowDownloadStrategy implements DownloadStrategy {
 
 	@Autowired
@@ -55,4 +55,4 @@ public class BusinessFlowDownloadStrategy implements DownloadStrategy {
 		return downloadVo;
 	}
 
-}
+}*/

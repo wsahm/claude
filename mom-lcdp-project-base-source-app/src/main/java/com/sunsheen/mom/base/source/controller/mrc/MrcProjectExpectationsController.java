@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.mrc;
 
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.base.source.service.MrcProjectExpectationsService;
@@ -23,11 +23,7 @@ public class MrcProjectExpectationsController {
 
 	public final MrcProjectExpectationsService mrcProjectExpectationsService;
 
-//	@Operation(summary = "查询所有场景单元")
-//	@GetMapping("list")
-//	public Restful list() {
-//		return sceneUnitService.findAll();
-//	}
+
 
 	@Operation(summary = "分页查询所有的期望")
 	@GetMapping("find")
@@ -65,28 +61,10 @@ public class MrcProjectExpectationsController {
 		return mrcProjectExpectationsService.findControlIndex(resourceLimitDto);
 	}
 
+	@Operation(summary = "分页查询所有的视图单元")
+	@GetMapping("findAllControlViewUnit")
+	public Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto) {
+		return mrcProjectExpectationsService.findAllControlViewUnit(resourceLimitDto);
+	}
 
-//	@Operation(summary = "通过id查询某一场景单元的详细信息")
-//	@GetMapping("find-details/{id}")
-//	public Restful<SceneUnitDetailsVo> findById(@PathVariable("id") String id) {
-//		return sceneUnitService.findById(id);
-//	}
-//
-//	@Operation(summary = "编辑某一场景单元信息(场景单元名字和描述)")
-//	@PutMapping("/edit")
-//	public Restful<?> editSceneUnit(@RequestParam("id") String id, @RequestParam("name") String name, @RequestParam("description") String description) {
-//		return sceneUnitService.editSceneUnit(id, name, description);
-//	}
-//
-//	@Operation(summary = "点击左侧树时，只展示当前节点下的数据")
-//	@GetMapping("find-by-tree")
-//	public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
-//		return sceneUnitService.findByTree(resourceLimitDto);
-//	}
-//
-//	@Operation(summary = "查询所有场景单元详情")
-//	@GetMapping("find-all")
-//	public Restful<List<SceneMetadata>> findAllDetails() {
-//		return sceneUnitService.findAllDetails();
-//	}
 }

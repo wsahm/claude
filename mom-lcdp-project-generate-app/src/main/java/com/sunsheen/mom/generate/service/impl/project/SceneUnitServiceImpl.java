@@ -213,15 +213,15 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
 			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
 			// 处理解压场景单元中的页面
-			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata, refItems);
+			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata);
 			// 页面中修改了场景单元的结构图需要重新读取
 			metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
 			// 处理解压场景单元中的服务装配
-            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath, resourceVo, refItems);
+            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath);
 			// 处理解压场景单元中的数据模型
-			ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata, resourceVo, refItems);
+			ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata);
 			// 处理解压场景单元中的作业流
-			ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata, refItems);
+			ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata);
 			// 重新写入
 			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
 		}catch (Exception e) {

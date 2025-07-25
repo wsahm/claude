@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+
 @Tag(name = "域管理")
 @RestController
 @RequestMapping("domain")
@@ -30,5 +32,11 @@ public class DomainController {
     @GetMapping("list")
     public Restful get(@RequestParam("projectName") String projectName) {
         return domainService.get(projectName);
+    }
+
+    @Operation(summary = "获取域和子域信息")
+    @GetMapping("/tree")
+    public Restful tree(@RequestParam("projectName") String projectName) throws IOException {
+        return domainService.tree(projectName);
     }
 }

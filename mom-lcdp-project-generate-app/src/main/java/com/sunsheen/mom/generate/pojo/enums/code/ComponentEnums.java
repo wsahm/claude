@@ -13,6 +13,10 @@ public enum ComponentEnums {
     biz_flow("BLCP"),
     //服务组件
     service("SVCP"),
+    /**
+     * 业务组件
+     */
+    business("BSCP"),
     //单个组件
     alone("SICP"),
     //组合组件

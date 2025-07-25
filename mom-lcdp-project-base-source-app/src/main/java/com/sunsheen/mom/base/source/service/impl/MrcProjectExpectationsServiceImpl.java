@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.HistoricalClassification;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.repository.MrcProjectExpectationsRepository;
@@ -38,31 +39,6 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-//        String name = resourceLimitDto.getName();
-//        String code = resourceLimitDto.getCode();
-//        String type = resourceLimitDto.getType();
-//        Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
-//            // 查询条件的集合
-//            List<Predicate> list = new ArrayList<>();
-//            if (StrUtil.isNotEmpty(name)) {
-//                list.add(criteriaBuilder.like(root.get("name"), "%" + name + "%"));
-//            }
-//            if (StrUtil.isNotEmpty(code)) {
-//                list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
-//            }
-//            if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
-//                list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
-//            } else {
-//                list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
-//            }
-//            list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.mrcProjectExpectations.name()));
-//            // 转数组
-//            return criteriaBuilder.and(list.toArray(new Predicate[0]));
-//        };
-        //Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
-
-        //Page<Resource> resources = resourceRepository.findAll(specification, pageable);
-        //sql语句为：select r1_0.id,r1_0.attachments,r1_0.bucket,r1_0.code,r1_0.create_time,r1_0.creator,r1_0.description,r1_0.enabled,r1_0.file_name,r1_0.icon,r1_0.industry,r1_0.name,r1_0.origin,r1_0.resource_type,r1_0.update_time,r1_0.version from mom_resource r1_0 join mom_resource_type rt1_0 on rt1_0.id=r1_0.resource_type where r1_0.bucket = 'MrcProjectExpectations'
         Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcProjectExpectations.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
         return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
     }
@@ -105,5 +81,83 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         int limit = resourceLimitDto.getLimit();
         Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlIndex.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
         return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
+
+    @Override
+    public Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto) {
+        int page = resourceLimitDto.getPage();
+        int limit = resourceLimitDto.getLimit();
+        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlViewUnit.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+    }
+
+    @Override
+    public Restful HistoricalClassification() {
+        ArrayList<HistoricalClassification> objects1 = new ArrayList<>();
+        HistoricalClassification historicalClassification = new HistoricalClassification();
+        String mrc_specialized = "专业";
+        historicalClassification.setName(mrc_specialized);
+        ArrayList<HistoricalClassification> objects = new ArrayList<>();
+        HistoricalClassification historicalClassification1 = new HistoricalClassification();
+        String mrc_factory = "工厂";
+        historicalClassification1.setName(mrc_factory);
+        ArrayList<HistoricalClassification> objects2 = new ArrayList<>();
+        String mrc_factory_region = "业务域";
+        HistoricalClassification historicalClassification2 = new HistoricalClassification(mrc_factory_region, null);
+        ArrayList<HistoricalClassification> objects3 = new ArrayList<>();
+        HistoricalClassification historicalClassification3 = new HistoricalClassification();
+        String mrc_factory_scene = "业务场景及状态图和连线图";
+        historicalClassification3.setName(mrc_factory_scene);
+        ArrayList<HistoricalClassification> objects4 = new ArrayList<>();
+        HistoricalClassification historicalClassification4 = new HistoricalClassification();
+        String mrc_factory_scene_sline_history = "场景单元";
+        historicalClassification4.setName(mrc_factory_scene_sline_history);
+        objects4.add(historicalClassification4);
+
+
+        historicalClassification3.setChildren(objects4);
+        objects3.add(historicalClassification3);
+        historicalClassification2.setChildren(objects3);
+        objects2.add(historicalClassification2);
+        historicalClassification1.setChildren(objects2);
+        objects.add(historicalClassification1);
+        historicalClassification.setChildren( objects);
+        objects1.add(historicalClassification);
+        HistoricalClassification historicalClassification5 = new HistoricalClassification();
+        String mrc_enterprise_expectation_his = "期望";
+        historicalClassification5.setName(mrc_enterprise_expectation_his);
+        objects1.add(historicalClassification5);
+        HistoricalClassification historicalClassification6 = new HistoricalClassification();
+        String mrc_role = "角色";
+        historicalClassification6.setName(mrc_role);
+        objects1.add(historicalClassification6);
+        HistoricalClassification historicalClassification7 = new HistoricalClassification();
+        String mrc_business_gather = "业务对象";
+        historicalClassification7.setName(mrc_business_gather);
+        objects1.add(historicalClassification7);
+        HistoricalClassification historicalClassification8 = new HistoricalClassification();
+        String mrc_doc_gather = "业务文档";
+        historicalClassification8.setName(mrc_doc_gather);
+        objects1.add(historicalClassification8);
+
+        HistoricalClassification historicalClassification9 = new HistoricalClassification();
+        String mrc_control_view = "管控视图";
+        historicalClassification9.setName(mrc_control_view);
+        ArrayList<HistoricalClassification> objects5 = new ArrayList<>();
+        HistoricalClassification historicalClassification10 = new HistoricalClassification();
+        String mrc_control_view_unit = "视图单元";
+        historicalClassification10.setName(mrc_control_view_unit);
+
+        ArrayList<HistoricalClassification> objects6 = new ArrayList<>();
+        HistoricalClassification historicalClassification11 = new HistoricalClassification();
+        String mrc_control_index = "管控指标";
+        historicalClassification11.setName(mrc_control_index);
+        objects6.add(historicalClassification11);
+        historicalClassification10.setChildren(objects6);
+        objects5.add(historicalClassification10);
+        historicalClassification9.setChildren(objects5);
+        objects1.add(historicalClassification9);
+
+        return Restful.builder().data(objects1).build();
     }
 }

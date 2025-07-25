@@ -1,5 +1,6 @@
 package com.sunsheen.mom.common.pojo;
 
+import com.sunsheen.mom.common.exception.ErrorCode;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -75,6 +76,10 @@ public class Restful<T> {
         restful.setMsg(msg);
         restful.setData(data);
         return restful;
+    }
+
+    public static Restful<?> error(ErrorCode code) {
+        return Restful.builder().code(code.getCode()).msg(code.getMessage()).data(null).build();
     }
 
 }

@@ -46,8 +46,6 @@ public enum ResourceTypeEnums {
 
 	page("页面"),
 
-	pageFlow("页面逻辑流"),
-
 	object("对象"),
 
 	serviceAssemble("服务装配"),
@@ -60,7 +58,7 @@ public enum ResourceTypeEnums {
 
 	businessComponent("业务构件"),
 
-	businessFlowComponent("业务逻辑流构件"),
+//	businessFlowComponent("业务逻辑流构件"),
 
 	pageBaseComponent("页面基础组件", pageComponent.name()),
 

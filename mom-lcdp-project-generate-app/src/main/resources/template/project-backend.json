@@ -204,7 +204,7 @@
 																			"directories": [],
 																			"files": [
 																				{
-																					"code": "InvokeSaveDataComponentDto.java",
+																					"code": "InvokeDataComponentDto.java",
 																					"name": "保存数据所需参数",
 																					"strategy": "Bootstrap.java"
 																				},
@@ -221,6 +221,28 @@
 																				{
 																					"code": "PmResponse.java",
 																					"name": "PM返回对象",
+																					"strategy": "Bootstrap.java"
+																				}
+																			]
+																		},{
+																			"code": "vo",
+																			"name": "vo",
+																			"directories": [],
+																			"files": [
+																				{
+																					"code": "TableDataVo.java",
+																					"name": "保存数据的树",
+																					"strategy": "Bootstrap.java"
+																				}
+																			]
+																		},{
+																			"code": "query",
+																			"name": "query",
+																			"directories": [],
+																			"files": [
+																				{
+																					"code": "QueryTableData.java",
+																					"name": "查询主从表数据",
 																					"strategy": "Bootstrap.java"
 																				}
 																			]

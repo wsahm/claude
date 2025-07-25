@@ -12,4 +12,10 @@ public interface ReferenceService {
 	List<Reference> save(List<Reference> references);
 
 	Map<String, Reference> findAllToMap();
+
+	/**
+	 * 根据资源id删除关联
+	 * @param deleteRefIds
+	 */
+	void deleteByResourceIds(List<String> deleteRefIds);
 }

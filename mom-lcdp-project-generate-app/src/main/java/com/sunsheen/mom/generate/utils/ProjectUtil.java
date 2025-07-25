@@ -638,6 +638,7 @@ public class ProjectUtil {
 			edge.setId(addDto.getParentCode() + "_" + addDto.getCode());
 			edge.setContainer("n0");
 			edges.add(edge);
+			metadata.getSource().getFlow().setEdges(edges);
 			metadata.getSource().getFlow().setChildren(children);
 			// 回写文件
 			FileUtil.writeString(JSON.toJSONString(metadata), infoPathStr);
@@ -725,6 +726,7 @@ public class ProjectUtil {
 		// 场景单元的目录
 		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
 		String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
+		FileUtil.mkdir(tmpPath);
 		try {
 			// copy场景单元下的页面
 			copySceneUnitPageToTmp(projectName, code, rootPath);
@@ -763,23 +765,27 @@ public class ProjectUtil {
 		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()),
 				ProcessDefinitionDto.class);
 		for (ProcessDefinitionDto dto : dtos) {
-			// 下载作业流的配置
-			Resource resource = pmApi.downloadDefinition(dto.getId());
-			PmMetadata metadata = new PmMetadata();
-			BaseMetadata.Meta meta = new BaseMetadata.Meta();
-			meta.setCode(dto.getId());
-			meta.setName(dto.getName());
-			meta.setVersion(dto.getVersion().toString());
-			metadata.setMeta(meta);
-			PmMetadata.Source source = new PmMetadata.Source();
-			source.setContent(resource.getContentAsString(StandardCharsets.UTF_8));
-			metadata.setSource(source);
-			BaseMetadata.Reference reference = new BaseMetadata.Reference();
-			reference.setBelong(code);
-			metadata.setReference(reference);
-			// 保存到临时路径
-			FileUtil.writeString(metadata, new File(tmpPath + dto.getId() + Constants.SUFFIX_PM_JSON));
+			copyPmToTarget(pmApi, dto, code, tmpPath);
 		}
+	}
+
+	public static void copyPmToTarget(PmApi pmApi, ProcessDefinitionDto dto, String code, String tmpPath) throws IOException {
+		// 下载作业流的配置
+		Resource resource = pmApi.downloadDefinition(dto.getId());
+		PmMetadata metadata = new PmMetadata();
+		BaseMetadata.Meta meta = new BaseMetadata.Meta();
+		meta.setCode(dto.getId());
+		meta.setName(dto.getName());
+		meta.setVersion(dto.getVersion().toString());
+		metadata.setMeta(meta);
+		PmMetadata.Source source = new PmMetadata.Source();
+		source.setContent(resource.getContentAsString(StandardCharsets.UTF_8));
+		metadata.setSource(source);
+		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		reference.setBelong(code);
+		metadata.setReference(reference);
+		// 保存到临时路径
+		FileUtil.writeString(metadata, new File(tmpPath + dto.getId() + Constants.SUFFIX_PM_JSON));
 	}
 
 	/**
@@ -798,7 +804,7 @@ public class ProjectUtil {
 			if (!file.isDirectory()) {
 				continue;
 			}
-			// 目录名称是否为PG开头
+			// 目录名称是否为SA开头
 			if (!file.getName().startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
 				// 不是代表不是页面
 				continue;
@@ -820,8 +826,13 @@ public class ProjectUtil {
 		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 		Set<String> dataModels = OmlUtil.findReference(omlMetadata.getReference(), code).getModel();
 		// 遍历引用的数据模型
+		copyDataModelToTarget(projectName, code, dataModels, tmpPath, rootPath, omlMetadata);
+	}
+
+	public static void copyDataModelToTarget(String projectName, String code, Collection<String> dataModels,
+											 String targetPath, String rootPath, OmlMetadata omlMetadata) {
 		for (String dataModel : dataModels) {
-			String dataModelTmp = tmpPath + File.separator + dataModel + File.separator;
+			String dataModelTmp = targetPath + File.separator + dataModel + File.separator;
 			// 创建目录
 			FileUtil.mkdir(dataModelTmp);
 			DataModelMetadata modelMetadata = FileUtil.readJsonToBean(new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, dataModel)), DataModelMetadata.class);
@@ -870,10 +881,8 @@ public class ProjectUtil {
 	 * @param unitCode
 	 * @param rootPath
 	 * @param metadata
-	 * @param refItems
 	 */
-	public static void copyTmpToSceneUnitPage(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata,
-											  List<ProjectReferenceRecordDto.RefItem> refItems) {
+	public static void copyTmpToSceneUnitPage(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata) {
 		// 存储新旧code的映射
 		Map<String, String> oldNewCodeMap = new HashMap<>();
 		// 存放临时页面的目录
@@ -889,7 +898,7 @@ public class ProjectUtil {
 			// 目录的名称是页面的code
 			String oldPageCode = file.getName();
 			// 处理其页面逻辑流
-			copyTmpToPage(projectName, oldPageCode, rootPath, unitCode, file.getAbsolutePath(), oldNewCodeMap, refItems);
+			copyTmpToPage(projectName, oldPageCode, rootPath, unitCode, file.getAbsolutePath(), oldNewCodeMap);
 		}
 		// 处理替换场景单元中结构图节点的id
         replaceSceneUnitNode(metadata, oldNewCodeMap);
@@ -901,13 +910,17 @@ public class ProjectUtil {
      * @param oldNewCodeMap
      */
     public static void replaceSceneUnitNode(SceneUnitMetadata metadata, Map<String, String> oldNewCodeMap) {
-        for (SceneUnitMetadata.FlowChildren child : metadata.getSource().getFlow().getChildren()) {
-            child.setId(oldNewCodeMap.get(child.getId()));
-        }
-        for (SceneUnitMetadata.Edge edge : metadata.getSource().getFlow().getEdges()) {
-            edge.setSource(oldNewCodeMap.get(edge.getSource()));
-            edge.setTarget(oldNewCodeMap.get(edge.getTarget()));
-        }
+		if (Objects.nonNull(metadata.getSource().getFlow()) && Objects.nonNull(metadata.getSource().getFlow().getChildren())) {
+			for (SceneUnitMetadata.FlowChildren child : metadata.getSource().getFlow().getChildren()) {
+				child.setId(oldNewCodeMap.get(child.getId()));
+			}
+		}
+        if (Objects.nonNull(metadata.getSource().getFlow()) && Objects.nonNull(metadata.getSource().getFlow().getEdges())) {
+			for (SceneUnitMetadata.Edge edge : metadata.getSource().getFlow().getEdges()) {
+				edge.setSource(oldNewCodeMap.get(edge.getSource()));
+				edge.setTarget(oldNewCodeMap.get(edge.getTarget()));
+			}
+		}
     }
 
     /**
@@ -919,10 +932,9 @@ public class ProjectUtil {
 	 * @param parentCode
 	 * @param oldFileDir
 	 * @param oldNewCodeMap
-	 * @param refItems
 	 */
 	public static void copyTmpToPage(String projectName, String code, String rootPath, String parentCode,
-									 String oldFileDir, Map<String, String> oldNewCodeMap, List<ProjectReferenceRecordDto.RefItem> refItems) {
+									 String oldFileDir, Map<String, String> oldNewCodeMap) {
         MaterialCodeStrategy strategy = SpringContextUtils.getBean(ProjectConstants.PAGE, MaterialCodeStrategy.class);
 
         String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
@@ -949,18 +961,12 @@ public class ProjectUtil {
 			}
 		}
 		copyTmpToPageFlow(scripts, rootPath, projectName, newCode, parentCode,
-				oldFileDir, oldNewCodeMap, refItems);
+				oldFileDir, oldNewCodeMap);
 		// 保存页面信息
 		String infoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, newCode);
 		FileUtil.writeString(pageMetadata, infoPath);
 		// 删除临时文件
 		FileUtil.del(oldFileDir);
-		// 设置引用关系
-		ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-				.refCode(newCode)
-				.resourceCode(code)
-				.resourceVersion(pageMetadata.getReference().getBaseResourceVersion()).build();
-		refItems.add(refItem);
 	}
 
     /**
@@ -973,10 +979,9 @@ public class ProjectUtil {
 	 * @param unitCode
 	 * @param oldFileDir
 	 * @param oldNewCodeMap
-	 * @param refItems
 	 */
 	public static void copyTmpToPageFlow(List<PageMetadata.Script> scripts, String rootPath, String projectName, String parentCode,
-										 String unitCode, String oldFileDir, Map<String, String> oldNewCodeMap, List<ProjectReferenceRecordDto.RefItem> refItems) {
+										 String unitCode, String oldFileDir, Map<String, String> oldNewCodeMap) {
         MaterialCodeStrategy pageFlowCodeStrategy = SpringContextUtils.getBean(ProjectConstants.PAGE_FLOW, MaterialCodeStrategy.class);
 
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
@@ -984,18 +989,12 @@ public class ProjectUtil {
 		for (PageMetadata.Script script : scripts) {
 			// 获取到页面逻辑流的内容
 			String flowInfoPath = oldFileDir + File.separator + script.getPath() + Constants.SUFFIX_PFLO_INFO;
-			PageFlowMetadata flowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
+			String infoJson = ProjectUtil.replacementOldCode(FileUtil.readString(flowInfoPath), oldNewCodeMap);
+			PageFlowMetadata flowMetadata = JSON.parseObject(infoJson, PageFlowMetadata.class);
 			flowMetadata.getReference().setBelong(parentCode);
 			// 生成新的页面逻辑流code
 			String flowCode = pageFlowCodeStrategy.getCode();
 			flowMetadata.getMeta().setCode(flowCode);
-			oldNewCodeMap.put(script.getPath(), flowCode);
-			// 设置引用关系
-			ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-					.refCode(flowCode)
-					.resourceCode(script.getPath())
-					.resourceVersion(flowMetadata.getReference().getBaseResourceVersion()).build();
-			refItems.add(refItem);
 			// 写到新的目录下
 			String newFlowPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, parentCode, flowCode, unitCode);
 			FileUtil.writeString(flowMetadata, newFlowPath);
@@ -1004,6 +1003,8 @@ public class ProjectUtil {
 			// 添加到oml中
 			OmlUtil.add(workPath, frontName, flowCode, flowMetadata.getMeta().getName(), parentCode);
 			// 修改script的信息
+			oldNewCodeMap.put(script.getFunctionName(), flowCode.replace(".", "_"));
+			oldNewCodeMap.put(script.getPath(), flowCode);
 			script.setPath(flowCode);
 			script.setFunctionName(flowCode.replace(".", "_"));
 			// 添加到场景的结构图中
@@ -1019,10 +1020,8 @@ public class ProjectUtil {
 	 * @param projectName
 	 * @param unitCode
 	 * @param rootPath
-	 * @param refItems
 	 */
-    public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath, RepeatBaseResourceVo resource,
-												  List<ProjectReferenceRecordDto.RefItem> refItems) {
+    public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath) {
         // 存放临时页面的目录
         String tmpPath = PathFactory.getProjectSceneUnitAssembleTmpPath(rootPath, projectName, unitCode);
 		if (!FileUtil.exist(tmpPath)) {
@@ -1038,7 +1037,7 @@ public class ProjectUtil {
             if (!oldAssembleCode.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
                 continue;
             }
-			copyTmpToAssemble(projectName, rootPath, oldAssembleCode, unitCode, file.getPath(), new HashMap<>(), resource, refItems);
+			copyTmpToAssemble(projectName, rootPath, oldAssembleCode, unitCode, file.getPath(), new HashMap<>());
         }
     }
 
@@ -1051,56 +1050,64 @@ public class ProjectUtil {
 	 * @param unitCode
 	 * @param oldFileDir
 	 * @param oldNewCodeMap
-	 * @param refItems
 	 */
     public static void copyTmpToAssemble(String projectName, String rootPath, String oldCode, String unitCode,
-										 String oldFileDir, Map<String, String> oldNewCodeMap, RepeatBaseResourceVo resource,
-										 List<ProjectReferenceRecordDto.RefItem> refItems) {
+										 String oldFileDir, Map<String, String> oldNewCodeMap) {
         MaterialCodeStrategy codeStrategy = SpringContextUtils.getBean(ProjectConstants.SERVICE_ASSEMBLE, MaterialCodeStrategy.class);
 
         String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         //读原来的文件内容
         String oldAssembleInfoPath = oldFileDir + File.separator + oldCode + Constants.SUFFIX_SA_INFO;
-        ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(oldAssembleInfoPath), ServiceAssembleMetadata.class);
+		String infoJson = FileUtil.readString(oldAssembleInfoPath);
+		// 替换掉oldNewCodeMap中涉及到的全部旧key
+		infoJson = replacementOldCode(infoJson, oldNewCodeMap);
+		ServiceAssembleMetadata metadata = JSON.parseObject(infoJson, ServiceAssembleMetadata.class);
         // 生成新的code
         String newCode = codeStrategy.getCode();
         metadata.getMeta().setCode(newCode);
         oldNewCodeMap.put(oldCode, newCode);
         // 保存到oml中
         OmlUtil.add(workPath, frontName, newCode, metadata.getMeta().getName(), unitCode);
-		// 写到对应的文件中
-		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unitCode, newCode);
-		FileUtil.writeString(metadata, infoPath);
-		// 设置引用关系
-		ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-				.refCode(newCode)
-				.resourceCode(oldCode)
-				.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
-		refItems.add(refItem);
-
-		// 保存到后端
+		// 检查后端文件中是否存在该服务装配的classname
 		String className = metadata.getSource().getClassName();
 		String backendAssemblePath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
 		if (FileUtil.exist(backendAssemblePath)) {
-			// 存在代表冲突，有冲突则直接不写到后端去，当用户保存后再写
-			resource.getServiceRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, className));
-			return;
+			// 存在则classname随机生成一个
+			String newClassName = StringFactory.getRandomClassName("SA");
+			metadata.getSource().setClassName(newClassName);
+			String content = metadata.getSource().getContent().replace(className, newClassName);
+			// 将第一行设置为package ${packageName}
+			int index = content.indexOf("\n");
+			if (index != -1) {
+				content = "package ${packageName};\n" + content.substring(index + 1);
+			}
+			metadata.getSource().setContent(content);
 		}
+		// 写到对应的文件中
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unitCode, newCode);
+		FileUtil.writeString(metadata, infoPath);
+		className = metadata.getSource().getClassName();
 		// 写到后端文件中
 		ProjectUtil.updJavaFile(projectName, className, className, metadata.getSource().getContent(), rootPath);
 		ProjectUtil.updPomFile(metadata.getSource().getDependencies(), null, projectName, rootPath);
     }
+
+	public static String replacementOldCode(String infoJson, Map<String, String> oldNewCodeMap) {
+		for (String oldCode : oldNewCodeMap.keySet()) {
+			infoJson = infoJson.replace(oldCode, oldNewCodeMap.get(oldCode));
+		}
+		return infoJson;
+	}
+
 	/**
 	 * 处理解压场景单元中的数据模型
 	 *
 	 * @param projectName
 	 * @param unitCode
 	 * @param rootPath
-	 * @param refItems
 	 */
-	public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata,
-												   RepeatBaseResourceVo resource, List<ProjectReferenceRecordDto.RefItem> refItems) {
+	public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata) {
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitDataModelTmpPath(rootPath, projectName, unitCode);
 		if (!FileUtil.exist(tmpPath)) {
@@ -1117,7 +1124,7 @@ public class ProjectUtil {
 			if (!oldCode.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
 				continue;
 			}
-			copyTmpToDataModel(projectName, rootPath, oldCode, unitCode, file.getAbsolutePath(), oldNewCodeMap, resource, refItems);
+			copyTmpToDataModel(projectName, rootPath, oldCode, unitCode, file.getAbsolutePath(), oldNewCodeMap);
 		}
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -1146,11 +1153,9 @@ public class ProjectUtil {
 	 * @param unitCode
 	 * @param oldFileDir
 	 * @param oldNewCodeMap
-	 * @param refItems
 	 */
 	public static void copyTmpToDataModel(String projectName, String rootPath, String oldCode, String unitCode,
-										  String oldFileDir, Map<String, String> oldNewCodeMap, RepeatBaseResourceVo resource,
-										  List<ProjectReferenceRecordDto.RefItem> refItems) {
+										  String oldFileDir, Map<String, String> oldNewCodeMap) {
 		MaterialCodeStrategy codeStrategy = SpringContextUtils.getBean(ProjectConstants.DATA_MODEL, MaterialCodeStrategy.class);
 
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
@@ -1168,12 +1173,6 @@ public class ProjectUtil {
 		}
 		// 保存到oml中
 		OmlUtil.add(workPath, frontName, newCode, metadata.getMeta().getName(), Constants.MODEL_CODE);
-		// 设置引用关系
-		ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-				.refCode(newCode)
-				.resourceCode(oldCode)
-				.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
-		refItems.add(refItem);
 		// 保存文件
 		String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, newCode);
 
@@ -1191,12 +1190,6 @@ public class ProjectUtil {
 			DataModelJsonMetadata jsonMetadata = FileUtil.readJsonToBean(file, DataModelJsonMetadata.class);
 			String jsonCode = modelJsonCodeStrategy.getCode();
 			oldNewCodeMap.put(jsonMetadata.getMeta().getCode(), jsonCode);
-			// 设置引用关系
-			ProjectReferenceRecordDto.RefItem refJsonItem = ProjectReferenceRecordDto.RefItem.builder()
-					.refCode(jsonCode)
-					.resourceCode(jsonMetadata.getMeta().getCode())
-					.resourceVersion(jsonMetadata.getReference().getBaseResourceVersion()).build();
-			refItems.add(refJsonItem);
 
 			jsonMetadata.getMeta().setCode(jsonCode);
 			OmlUtil.add(workPath, frontName, jsonCode, jsonMetadata.getMeta().getName(), newCode);
@@ -1205,18 +1198,21 @@ public class ProjectUtil {
 		// 保存info文件
 		FileUtil.writeString(metadata, infoPath);
 		// 保存到后端配置中
-		String backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getName());
+		String backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getFileName());
 		if (FileUtil.exist(backendDmPath)) {
-			// 存在就代表保存时会冲突，冲突后不保存到后端用户修改后再保存
-			resource.getDataModelRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, metadata.getMeta().getName()));
+			// 存在则随机生成一个
+			String tableName = StringFactory.getRandomTableName("dm");
+			metadata.getMeta().setFileName(tableName);
+			backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getFileName());
+			// 替换命名空间
+			if (StrUtil.isNotBlank(metadata.getSource().getContent())) {
+				String namespace = DataModelUtil.findNamespace(metadata.getSource().getContent());
+				oldNewCodeMap.put(namespace, tableName);
+				String content = DataModelUtil.changeNamespace(metadata.getSource().getContent(), tableName);
+				metadata.getSource().setContent(content);
+			}
 		}
-		// 校验其命名空间是否重复
-		String valid = DataModelUtil.isValid(workPath, frontName, newCode, metadata.getSource().getContent());
-		if (!valid.isEmpty()) {
-			resource.getDataModelNamespaceRepeatList().add(new RepeatBaseResourceVo.RepeatBaseResourceItem(newCode, metadata.getMeta().getName()));
-		}
-		if (valid.isEmpty() && !FileUtil.exist(backendDmPath)) {
-			// 保存到后端存储dm文件目录下
+		if (StrUtil.isNotBlank(metadata.getSource().getContent())) {
 			FileUtil.writeString(metadata.getSource().getContent(), backendDmPath);
 		}
 	}
@@ -1301,7 +1297,9 @@ public class ProjectUtil {
 
 		String packageName = "com.sunsheen.mom." + PackageUtil.sanitizePackageName(StringFactory.getProjectBackendName(projectName)) + ".component";
 		content = content.replace("${packageName}", packageName).replace("${projectName}", packageName);
-		FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
+		if (StrUtil.isNotBlank(content)) {
+			FileUtil.writeString(content, PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
+		}
 	}
 
 	/**
@@ -1311,10 +1309,8 @@ public class ProjectUtil {
 	 * @param projectName
 	 * @param unitCode
 	 * @param rootPath
-	 * @param refItems
 	 */
-	public static void copyTmpToSceneUnitTask(PmApi pmApi, String projectName, String unitCode, String rootPath, SceneUnitMetadata unitMetadata,
-											  List<ProjectReferenceRecordDto.RefItem> refItems) {
+	public static void copyTmpToSceneUnitTask(PmApi pmApi, String projectName, String unitCode, String rootPath, SceneUnitMetadata unitMetadata) {
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitTaskTmpPath(rootPath, projectName, unitCode);
 		if (!FileUtil.exist(tmpPath)) {
@@ -1348,12 +1344,6 @@ public class ProjectUtil {
 			// 创建作业流
 			ResponseEntity<PmResponse> definition = pmApi.createDefinition(definitionDto);
 			Object id = definition.getBody().getData();
-			// 设置引用关系
-			ProjectReferenceRecordDto.RefItem refJsonItem = ProjectReferenceRecordDto.RefItem.builder()
-					.refCode(id.toString())
-					.resourceCode(metadata.getMeta().getCode())
-					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
-			refItems.add(refJsonItem);
 
 			// 修改类型
 			ChangeProcessDefinitionTypeDto dto = new ChangeProcessDefinitionTypeDto();

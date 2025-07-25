@@ -62,6 +62,7 @@ public class PageMetadata extends BaseMetadata<PageMetadata.Meta, PageMetadata.R
         private String tableId;
         private String tableName;
         private List<Field> fields;
+        private List<TableConfig> fromTables;
     }
     @Data
     public static class Field {
@@ -71,6 +72,7 @@ public class PageMetadata extends BaseMetadata<PageMetadata.Meta, PageMetadata.R
         private boolean isRequire;
         private Long length;
         private String componentType;
+        private Integer precision;
     }
     
     @Data

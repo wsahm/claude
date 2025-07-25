@@ -3,7 +3,6 @@ package com.sunsheen.mom.generate.api;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.MavenDto;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
@@ -28,6 +27,12 @@ public interface BaseSourceApi {
 
     @GetMapping("/page-component/find")
     ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();
+
+    @GetMapping("/business-component/tree")
+    ResponseEntity<Restful<?>> businessComponentTree();
+
+    @GetMapping("/business-component/find-all")
+    ResponseEntity<Restful<?>> findBusinessComponentAll();
 
     @GetMapping("/domain/tree")
     ResponseEntity<Restful<List<ResourceTreeVo>>> treeFromDomain(@RequestParam(value = "skip") List<String> skip);

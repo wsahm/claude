@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.*;
 
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.api.CloudBeaverApi;
 import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
@@ -267,7 +269,23 @@ public class PageServiceImpl implements PageService {
 			// 从输出流中获取到文件信息
 			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
 			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
-			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>(), refItems);
+
+			// 处理页面的info
+			File file = Arrays.stream(FileUtil.ls(path)).filter(item -> {
+				if (item.isDirectory()) {
+					return false;
+				}
+				return item.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG);
+			}).findFirst().orElseThrow(() -> new DasException("未找到页面文件"));
+			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			// 设置引用关系
+			ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+					.refCode(code)
+					.resourceCode(metadata.getMeta().getCode())
+					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+			refItems.add(refItem);
+
+			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>());
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
 			return Restful.error("基础资源[" + pageId + "]下载失败", null);
@@ -439,17 +457,12 @@ public class PageServiceImpl implements PageService {
 		if (PageModeEnums.GENERATE_DB.equals(pageMetadata.getSource().getMode())) {
 			// 获取项目选择的数据库
 			ProjectDBDto dbDto = projectDBService.getProjectDB(projectName).getData();
-			List<CreateDatabaseParamsDto> list = new ArrayList<>();
-			for (PageMetadata.TableConfig tableConfig : pageContentDto.getTableConfigs()) {
-				CreateDatabaseParamsDto dto = BeanUtil.copyProperties(tableConfig, CreateDatabaseParamsDto.class);
-				dto.setPersistenceUnit(dbDto.getCode());
-				dto.setProjectName(projectName);
-				dto.setCode(sceneUnitCode);
-				list.add(dto);
-			}
+			List<CreateDatabaseParamsDto> list = transformCreateDatabaseParams(pageContentDto.getTableConfigs(), projectName, dbDto, sceneUnitCode);
+			log.info("调用创建表接口的参数: {}", JSON.toJSONString(list));
 			// 调用保存或者修改接口
 			Result<List<Result.TableInfoResult<CreateDatabaseParamsDto>>> result = cloudBeaverApi.manage(list).getBody();
 			if (Objects.isNull(result) || !result.isSuccess()) {
+				log.error("创建表失败，原因：{}", result.getMessage());
 				return Restful.error("创建表失败，原因：" + result.getMessage());
 			}
 			List<PageMetadata.TableConfig> tableConfigs = result.getResults().stream().map(info -> {
@@ -475,6 +488,31 @@ public class PageServiceImpl implements PageService {
 //        // 写入文件
 //        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
 		return Restful.builder().msg("页面[" + code + "]保存成功").build();
+	}
+
+	/**
+	 * 转换创建数据库参数
+	 * @param tableConfigs
+	 * @param projectName
+	 * @param dbDto
+	 * @param sceneUnitCode
+	 * @return
+	 */
+	private List<CreateDatabaseParamsDto> transformCreateDatabaseParams(List<PageMetadata.TableConfig> tableConfigs, String projectName,
+																		ProjectDBDto dbDto, String sceneUnitCode) {
+		if (Objects.isNull(tableConfigs) || tableConfigs.isEmpty()) {
+			return new ArrayList<>();
+		}
+		List<CreateDatabaseParamsDto> list = new ArrayList<>();
+		for (PageMetadata.TableConfig tableConfig : tableConfigs) {
+			CreateDatabaseParamsDto dto = BeanUtil.toBean(tableConfig, CreateDatabaseParamsDto.class);
+			dto.setPersistenceUnit(dbDto.getCode());
+			dto.setProjectName(projectName);
+			dto.setCode(sceneUnitCode);
+			dto.setFromTables(transformCreateDatabaseParams(tableConfig.getFromTables(), projectName, dbDto, sceneUnitCode));
+			list.add(dto);
+		}
+		return list;
 	}
 
 	@Override

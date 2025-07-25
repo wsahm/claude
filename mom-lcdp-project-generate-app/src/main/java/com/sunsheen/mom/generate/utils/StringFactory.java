@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
 
 /**
  * 字符串拼接工厂
@@ -65,5 +67,22 @@ public class StringFactory {
     
     public static String getJavaFileName(String className) {
     	return StrUtil.upperFirst(className) + ".java";
+    }
+
+    /**
+     * 随机生成类名
+     * @return
+     */
+    public static String getRandomClassName(String suffix) {
+        return "Mom" + suffix + RandomUtil.randomString(ProjectConstants.LOWERCASE_LETTER_26, 6) + System.currentTimeMillis();
+    }
+
+    /**
+     * 随机生成表名
+     * @param dm
+     * @return
+     */
+    public static String getRandomTableName(String dm) {
+        return "Mom_" + dm + "_" + RandomUtil.randomString(ProjectConstants.LOWERCASE_LETTER_26, 6) + "_" + System.currentTimeMillis();
     }
 }

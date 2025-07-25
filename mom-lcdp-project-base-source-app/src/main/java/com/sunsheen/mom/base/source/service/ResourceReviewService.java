@@ -24,11 +24,4 @@ public interface ResourceReviewService {
 
 	Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto);
 
-	/**
-	 * @param resourceUploadDto
-	 * @param user
-	 * @return
-	 * @throws IOException 
-	 */
-	
 }

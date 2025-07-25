@@ -31,7 +31,7 @@ public class MrcControlViewUnitImpl implements AnalyzeStrategy {
         String belong = metadata.getReference().getBelong();
         String describe = metadata.getMeta().getDescribe();
         String version = version(storageStrategy, BucketEnums.MRC_CONTROL_VIEW_UNIT.toString(), code, file);
-        Resource resource = buildResource(fileName, name, code, describe);
+        Resource resource = buildResourceMrc(fileName, name, code, describe,content);
         resource.setBucket(BucketEnums.MRC_CONTROL_VIEW_UNIT.toString());
         resource.setVersion(version);
         ResourceType resourceType = new ResourceType();

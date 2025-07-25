@@ -415,7 +415,14 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 					continue;
 				}
 				ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
-				ProjectUtil.copyTmpToAssemble(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap, resourceVo, refItems);
+				// 设置引用关系
+				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+						.refCode(code)
+						.resourceCode(metadata.getMeta().getCode())
+						.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+				refItems.add(refItem);
+				// 复制
+				ProjectUtil.copyTmpToAssemble(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap);
 			}
 		}catch (Exception e) {
 			log.error("下载基础资源[{}]失败", serviceId, e);

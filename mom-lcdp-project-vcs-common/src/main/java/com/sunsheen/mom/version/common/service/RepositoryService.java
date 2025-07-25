@@ -15,7 +15,7 @@ public interface RepositoryService {
 	 *
 	 * @return
 	 */
-	Restful createRepos(GogsCreateReposPo gogsCreateReposPo);
+	Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo);
 
 	/**
 	 * 获取所有仓库

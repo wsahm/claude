@@ -255,7 +255,14 @@ public class DataModelServiceImpl implements DataModelService {
 					continue;
 				}
 				DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
-				ProjectUtil.copyTmpToDataModel(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap, resourceVo, refItems);
+				// 设置引用关系
+				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+						.refCode(code)
+						.resourceCode(metadata.getMeta().getCode())
+						.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+				refItems.add(refItem);
+				// 复制
+				ProjectUtil.copyTmpToDataModel(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap);
 			}
 			// 修改数据模型引用关系
 			String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);

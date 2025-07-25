@@ -32,10 +32,10 @@ public class AssembleAnalyzeStrategyImpl implements AnalyzeStrategy {
 		String describe = metadata.getMeta().getDescribe();
 		String version = version(storageStrategy, BucketEnums.ASSEMBLE_BUCKET.toString(), code, file);
 		Resource resource = buildResource(fileName, name, code, describe);
-		resource.setBucket(BucketEnums.SERVICE_ASSEMBLE_BUCKET.toString());
+		resource.setBucket(BucketEnums.ASSEMBLE_BUCKET.toString());
 		resource.setVersion(version);
 		ResourceType resourceType = new ResourceType();
-		resourceType.setCode(ResourceTypeEnums.serviceAssemble.name());
+		resourceType.setCode(ResourceTypeEnums.assemble.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
 		//挪移入库

@@ -1,7 +1,7 @@
-package com.sunsheen.mom.base.source.controller;
+package com.sunsheen.mom.base.source.controller.mrc;
 
+import com.sunsheen.mom.base.source.service.FactoryService;
 import com.sunsheen.mom.base.source.service.MrcSceneNodeService;
-import com.sunsheen.mom.base.source.service.MrcSceneUnitsService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,22 +12,25 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * ClassName: MrcSceneUnitsController
+ * ClassName: MrcSceneNodeController
  * Package: com.sunsheen.mom.base.source.controller
  * Description:
  *
+ * @Author 杨晗宇
+ * @Create 2025/7/17 17:45
+ * @Version 1.0
  */
 @Tag(name = "资源管理")
 @RestController
-@RequestMapping("scene_units")
+@RequestMapping("scene_node")
 @RequiredArgsConstructor
-public class MrcSceneUnitsController {
+public class MrcSceneNodeController {
 
-    public final MrcSceneUnitsService mrcSceneUnitsService;
+    public final MrcSceneNodeService mrcSceneNodeService;
 
     @Operation(summary = "查询所有的工厂")
     @GetMapping("find")
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
-        return mrcSceneUnitsService.findAll(resourceLimitDto);
+        return mrcSceneNodeService.findAll(resourceLimitDto);
     }
 }

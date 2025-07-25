@@ -155,9 +155,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			if (!code.equals(belong)) {
 				continue;
 			}
-			if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
+			if (key.startsWith(Constants.DOMAIN_CODE_PREFIX_YW) || key.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
 				continue;
 			}
+
 			// 对场景单元做特殊处理，后续根据活动分组
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 				List<TreeViewDto> viewDtos = unitViewStrategy.view(rootPath, projectName, key).getChildren();

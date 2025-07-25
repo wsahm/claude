@@ -44,6 +44,11 @@ public class BusinessComponentController {
 		return businessComponentService.findAll(limitDto);
 	}
 
+	@Operation(summary = "获取全部业务构件")
+	@GetMapping("find-all")
+	public Restful<?> findAll() {
+		return businessComponentService.findAll();
+	}
 
 	@Operation(summary = "根据id查询业务构件")
 	@GetMapping("/find-detail/{id}")

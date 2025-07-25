@@ -16,8 +16,6 @@ import java.util.List;
  * @date 2024.10.30
  */
 public interface BusinessComponentService {
-
-
 	Restful<ComponentTreeVo> tree();
 
 	Restful<?> findAll(ComponentLimitDto limitDto);
@@ -25,4 +23,11 @@ public interface BusinessComponentService {
 	Restful<?> find(String id);
 
 	Restful<?> update(ResourceVo resource);
+
+	/**
+	 * 查找所有业务构件
+	 * @return
+	 */
+	Restful<?> findAll();
+
 }

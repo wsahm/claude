@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,8 @@ import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import cn.hutool.core.bean.BeanUtil;
+import com.sunsheen.mom.base.source.api.ComponentLibApi;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.service.*;
@@ -34,6 +37,7 @@ import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -112,6 +116,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	public final IamService iamService;
 
 	private final BusinessComponentService businessComponentService;
+
+	private final ComponentLibApi componentLibApi;
 
 	@Override
 	public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
@@ -238,15 +244,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 入库
 		String resourceCode = resourceReview.getType().getCode();
 		if (ResourceReview.STATE_AGREE.equals(state)) {
-			if (ResourceTypeEnums.pageFlowComponent.name().equals(resourceCode)) {
-				storagePageFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
-						resourceReview.getOrigin());
-			} else if (ResourceTypeEnums.businessComponent.name().equals(resourceCode) || ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
+			if (ResourceTypeEnums.serviceAssemble.name().equals(resourceCode)) {
 				storageBusinessComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
 						resourceReview.getOrigin(), user);
-			} else if (ResourceTypeEnums.businessFlowComponent.name().equals(resourceCode)) {
-				storageBusinessFlowComponent(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(),
-						resourceReview.getOrigin());
 			} else {
 				storage(resourceReview.getBucket(), resourceCode, resourceReview.getFileName(), user,
 						resourceReview.getOrigin());
@@ -374,7 +374,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private void readLibXml(File file, String origin, String originFileName) {
 		Resource resource = new Resource();
 		resource.setOrigin(origin);
-		resource.setBucket(ResourceTypeEnums.businessFlowComponent.name());
+//		resource.setBucket(ResourceTypeEnums.businessFlowComponent.name());
 		resource.setEnabled("Y");
 		resource.setFileName(originFileName);
 		resource.setVersion("1.00");
@@ -411,6 +411,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	public void storageBusinessComponent(String bucket, String type, String fileName, String origin, Account user) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
+		try {
+			componentLibApi.save(storagePath);
+		}catch (Exception e) {
+			log.error("上传构件到组件库失败，原因：{}", e.getMessage());
+		}
 
 		// 解析jar包得到全部的接口
 		BusinessComponentDto data = ComponentUtil.analyze(storagePath);
@@ -418,6 +423,21 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		Map<String, String> typeIdMap = handlerBusinessComponentType(data, user, origin);
 		// jar包入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(storagePath), type, fileName);
+		// 获取全部类型
+		ResourceType resourceType = resourceTypeService.findByCode(type);
+		// 获取全部type类型的资源
+		List<Resource> list = resourceRepository.findAllByResourceType_code(type);
+		Map<String, String> classnameMap = list.stream().collect(Collectors.toMap(r -> {
+			Object maven = r.getAttachment("Maven");
+			Object classname = r.getAttachment("classname");
+			if (Objects.isNull(classname) || Objects.isNull(maven)) {
+				return "";
+			}
+			BusinessComponentItem.Maven mavenConfig = BeanUtil.toBean(maven, BusinessComponentItem.Maven.class);
+			return mavenConfig.getGroupId() + ":" + mavenConfig.getArtifactId() + ":" + mavenConfig.getVersion() + ":" + classname.toString();
+		}, Resource::getId, (first, second) -> first));
+		// 需要删除绑定关系的
+		List<String> deleteRefIds = new ArrayList<>();
 		// 组装保存参数
 		List<Resource> resources = new ArrayList<>();
 		for (BusinessComponentItem item : data.getComponents()) {
@@ -425,6 +445,12 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 			Resource resource = new Resource();
 			resource.setId(StrUtil.getPrimaryKey());
+			String key = data.getGroupId() + ":" + data.getArtifactId() + ":" + data.getVersion() + ":" + item.getClassname();
+			if (classnameMap.containsKey(key)) {
+				resource.setId(classnameMap.get(key));
+				// 如果存在需要将原来所在类型删除重新绑定类型
+				deleteRefIds.add(resource.getId());
+			}
 			// 类名
 			resource.setCode(ComponentUtil.getCode(BaseSourceConstants.SERVICE_ASSEMBLE_CODE_PREFIX));
 			resource.setName(ObjectUtil.defaultIfBlank(component.getDisplay(), component.getMemo(), component.getName()));
@@ -434,6 +460,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resource.setCreateTime(System.currentTimeMillis());
 			resource.setUpdateTime(System.currentTimeMillis());
 			resource.setOrigin(origin);
+			if (StrUtil.isBlank(item.getDirname())) {
+				throw new DasException(item.getClassname() + "分类为空");
+			}
 
 			String[] types = item.getDirname().split("/");
 			if (types.length > 0) {
@@ -442,26 +471,29 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			// 版本
 			resource.setVersion(data.getVersion());
 			// 类型
-			ResourceType resourceType = new ResourceType();
-			resourceType.setCode(type);
 			resource.setResourceType(resourceType);
 			// 所有者
 			resource.setCreator(user.getId());
 			resource.setEnabled("Y");
-			// todo 图标
-//			resource.setIcon();
+			// 设置接口所在项目坐标
+			item.getMaven().setGroupId(data.getGroupId());
+			item.getMaven().setArtifactId(data.getArtifactId());
+			item.getMaven().setVersion(data.getVersion());
 			// 额外参数
 			resource.setAttachment("Qualifier", JSON.toJSONString(item.getQualifier()));
 			resource.setAttachment("Component", JSON.toJSONString(item.getComponent()));
 			resource.setAttachment("Params", JSON.toJSONString(item.getParams()));
 			resource.setAttachment("Returns", JSON.toJSONString(item.getReturns()));
 			resource.setAttachment("Maven", JSON.toJSONString(item.getMaven()));
+			resource.setAttachment("classname", item.getClassname());
 			resource.setAttachmentsValue(JSON.toJSONString(resource.getAttachments()));
 
 			resources.add(resource);
 		}
+		// 删除绑定关系
+		referenceService.deleteByResourceIds(deleteRefIds);
 		// 保存
-		addResource(user, resources, origin);
+		resourceRepository.saveAll(resources);
 		// 存储资源元数据的关系
 		addReference(resources);
 	}
@@ -488,14 +520,14 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				if (idMap.containsKey(type)) {
 					continue;
 				}
-				// 第一个分类为域
+				/*// 第一个分类为域
 				if (i == 0 && !validateDomain(resourceMap, type, ResourceTypeEnums.domain.name(), err, idMap)) {
 					continue;
 				}
 				// 第二个分类为子域
 				if (i == 1 && !validateDomain(resourceMap, type, ResourceTypeEnums.subDomain.name(), err, idMap)) {
 					continue;
-				}
+				}*/
 				if (resourceMap.containsKey(type)) {
 					idMap.put(type, resourceMap.get(type).getCode());
 					continue;
@@ -533,7 +565,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private boolean validateDomain(Map<String, Resource> resourceMap, String type, String resourceType, List<String> err, Map<String, String> idMap) {
 		Resource resource = resourceMap.get(type);
 		// 不存在或者不是域则报错
-		if (Objects.isNull(resource) || resourceType.equals(resource.getResourceType().getCode())) {
+		if (Objects.isNull(resource) || !resourceType.equals(resource.getResourceType().getCode())) {
 			err.add(type);
 			idMap.put(type, "");
 			return false;
@@ -773,12 +805,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				}
 				resource.setCreator(account);
 			}
-			if (ResourceTypeEnums.pageComponent.name().equals(resource.getBucket())
-					&& resource.getCode().contains("COCP")) {
-				resource.setResourceType(resourceTypeMap.get(ResourceTypeEnums.pageCombineComponent.name()));
-//				resource.setTypeComponent("page_combine_component");
-//				resource.setComponentParentId("1000");
-			}
+
 			saveResource.add(resource);
 
 		}

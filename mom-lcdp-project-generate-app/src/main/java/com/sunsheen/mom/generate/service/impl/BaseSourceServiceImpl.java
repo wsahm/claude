@@ -27,7 +27,7 @@ public class BaseSourceServiceImpl implements BaseSourceService {
 
     @Override
     public Restful treeFromDomain() {
-        List<String> skip = Arrays.asList("page", "pageFlow", "sceneUnit", "pageComponent");
+        List<String> skip = Arrays.asList("page", "pageFlow", "sceneUnit", "pageComponent", "serviceAssemble");
         Restful<List<ResourceTreeVo>> response = baseSourceApi.treeFromDomain(skip).getBody();
         List<ResourceTreeVo> domainTreeDto = response.getData();
         return Restful.builder().msg(response.getMsg()).data(domainTreeDto).build();

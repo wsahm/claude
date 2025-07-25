@@ -31,7 +31,7 @@ public class Resource {
 	private String id;
 
 	// 物质编码
-	@Column(name = "code", length = 64)
+	@Column(name = "code", length = 128)
 	private String code;
 
 	// 名称
@@ -49,6 +49,10 @@ public class Resource {
 	// 文件名
 	@Column(name = "file_name", length = 128)
 	private String fileName;
+
+	// mrc的json
+	@Column(name = "mrc_json", length = 128)
+	private String mrcJson;
 
 	// 类型
 	@ManyToOne

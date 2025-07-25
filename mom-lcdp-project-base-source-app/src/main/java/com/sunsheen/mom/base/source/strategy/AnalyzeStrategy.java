@@ -25,6 +25,20 @@ public interface AnalyzeStrategy {
 		return resource;
 	}
 
+	default Resource buildResourceMrc(String fileName, String name, String code, String describe,String content) {
+		Resource resource = new Resource();
+		resource.setId(StrUtil.getPrimaryKey());
+		resource.setCode(code);
+		resource.setName(name);
+		resource.setFileName(fileName);
+		resource.setDescription(describe);
+		resource.setMrcJson(content);
+		long now = System.currentTimeMillis();
+		resource.setCreateTime(now);
+		resource.setUpdateTime(now);
+		return resource;
+	}
+
 	/**
 	 * 计算版本
 	 *
