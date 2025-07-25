@@ -29,6 +29,9 @@ public interface BaseSourceApi {
     @GetMapping("/page-component/find")
     ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();
 
+    @GetMapping("/business-component/tree")
+    ResponseEntity<Restful<?>> businessComponentTree();
+
     @GetMapping("/domain/tree")
     ResponseEntity<Restful<List<ResourceTreeVo>>> treeFromDomain(@RequestParam(value = "skip") List<String> skip);
 

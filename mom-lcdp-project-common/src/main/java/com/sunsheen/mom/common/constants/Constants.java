@@ -27,7 +27,10 @@ public class Constants {
 	 * 服务装配文件后缀
 	 */
 	public static final String SUFFIX_SA_INFO = ".sa.info";
-
+	/**
+	 * 业务构件后缀
+	 */
+	public static final String SUFFIX_BS_INFO = ".bs.info";
 	/**
 	 * 管控中心文件后缀
 	 */

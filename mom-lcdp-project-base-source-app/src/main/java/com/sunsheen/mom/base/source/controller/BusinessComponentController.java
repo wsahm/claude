@@ -44,7 +44,6 @@ public class BusinessComponentController {
 		return businessComponentService.findAll(limitDto);
 	}
 
-
 	@Operation(summary = "根据id查询业务构件")
 	@GetMapping("/find-detail/{id}")
 	public Restful<?> findById(@PathVariable("id") String id) {

@@ -764,23 +764,27 @@ public class ProjectUtil {
 		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()),
 				ProcessDefinitionDto.class);
 		for (ProcessDefinitionDto dto : dtos) {
-			// 下载作业流的配置
-			Resource resource = pmApi.downloadDefinition(dto.getId());
-			PmMetadata metadata = new PmMetadata();
-			BaseMetadata.Meta meta = new BaseMetadata.Meta();
-			meta.setCode(dto.getId());
-			meta.setName(dto.getName());
-			meta.setVersion(dto.getVersion().toString());
-			metadata.setMeta(meta);
-			PmMetadata.Source source = new PmMetadata.Source();
-			source.setContent(resource.getContentAsString(StandardCharsets.UTF_8));
-			metadata.setSource(source);
-			BaseMetadata.Reference reference = new BaseMetadata.Reference();
-			reference.setBelong(code);
-			metadata.setReference(reference);
-			// 保存到临时路径
-			FileUtil.writeString(metadata, new File(tmpPath + dto.getId() + Constants.SUFFIX_PM_JSON));
+			copyPmToTarget(pmApi, dto, code, tmpPath);
 		}
+	}
+
+	public static void copyPmToTarget(PmApi pmApi, ProcessDefinitionDto dto, String code, String tmpPath) throws IOException {
+		// 下载作业流的配置
+		Resource resource = pmApi.downloadDefinition(dto.getId());
+		PmMetadata metadata = new PmMetadata();
+		BaseMetadata.Meta meta = new BaseMetadata.Meta();
+		meta.setCode(dto.getId());
+		meta.setName(dto.getName());
+		meta.setVersion(dto.getVersion().toString());
+		metadata.setMeta(meta);
+		PmMetadata.Source source = new PmMetadata.Source();
+		source.setContent(resource.getContentAsString(StandardCharsets.UTF_8));
+		metadata.setSource(source);
+		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		reference.setBelong(code);
+		metadata.setReference(reference);
+		// 保存到临时路径
+		FileUtil.writeString(metadata, new File(tmpPath + dto.getId() + Constants.SUFFIX_PM_JSON));
 	}
 
 	/**
@@ -799,7 +803,7 @@ public class ProjectUtil {
 			if (!file.isDirectory()) {
 				continue;
 			}
-			// 目录名称是否为PG开头
+			// 目录名称是否为SA开头
 			if (!file.getName().startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
 				// 不是代表不是页面
 				continue;
@@ -821,8 +825,13 @@ public class ProjectUtil {
 		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 		Set<String> dataModels = OmlUtil.findReference(omlMetadata.getReference(), code).getModel();
 		// 遍历引用的数据模型
+		copyDataModelToTarget(projectName, code, dataModels, tmpPath, rootPath, omlMetadata);
+	}
+
+	public static void copyDataModelToTarget(String projectName, String code, Collection<String> dataModels,
+											 String targetPath, String rootPath, OmlMetadata omlMetadata) {
 		for (String dataModel : dataModels) {
-			String dataModelTmp = tmpPath + File.separator + dataModel + File.separator;
+			String dataModelTmp = targetPath + File.separator + dataModel + File.separator;
 			// 创建目录
 			FileUtil.mkdir(dataModelTmp);
 			DataModelMetadata modelMetadata = FileUtil.readJsonToBean(new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, dataModel)), DataModelMetadata.class);
