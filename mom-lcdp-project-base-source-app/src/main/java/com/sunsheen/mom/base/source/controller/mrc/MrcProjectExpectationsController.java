@@ -23,11 +23,7 @@ public class MrcProjectExpectationsController {
 
 	public final MrcProjectExpectationsService mrcProjectExpectationsService;
 
-	@Operation(summary = "数据采集平台历史分类")
-	@GetMapping("HistoricalClassification")
-	public Restful HistoricalClassification() {
-		return mrcProjectExpectationsService.HistoricalClassification();
-	}
+
 
 	@Operation(summary = "分页查询所有的期望")
 	@GetMapping("find")
