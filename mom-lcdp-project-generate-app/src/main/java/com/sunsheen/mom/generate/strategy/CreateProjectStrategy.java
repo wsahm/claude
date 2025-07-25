@@ -21,22 +21,18 @@ import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import cn.hutool.core.util.StrUtil;
-import com.sunsheen.mom.common.exception.BusinessException;
-import com.sunsheen.mom.devops.pojo.enums.JenkinsCreateViewEnums;
-import com.sunsheen.mom.devops.pojo.view.CreateViewDto;
-import com.sunsheen.mom.devops.properties.JenkinsProperties;
-import com.sunsheen.mom.devops.service.JenkinsViewService;
-import com.sunsheen.mom.generate.utils.StringFactory;
-import com.sunsheen.mom.version.common.pojo.Commit;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsCreateViewEnums;
+import com.sunsheen.mom.devops.pojo.view.CreateViewDto;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
@@ -45,6 +41,8 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.GogsCreateHooksPo;
 import com.sunsheen.mom.version.common.pojo.GogsCreateReposPo;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
@@ -55,6 +53,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 
 /**
