@@ -25,9 +25,9 @@ public class DomainController {
 
 	@Operation(summary = "以域为根节点,构造其下所有节点的树形结构，查询标准部分")
 	@GetMapping("tree")
-	public Restful tree(@RequestParam(value = "skip", required = false) List<String> skip, @RequestParam(value = "condition", required = false) String condition) {
+	public Restful tree(@RequestParam(value = "skip", required = false) List<String> skip,@RequestParam(value = "onlyDomain", defaultValue = "false") Boolean onlyDomain, @RequestParam(value = "condition", required = false) String condition) {
 		if (null == condition) {condition = "";}
-		return domainService.tree(skip, condition);
+		return domainService.tree(skip, condition, onlyDomain);
 	}
 
 	@Operation(summary = "以域为根节点,构造其下所有节点的树形结构，最外层使用行业分类")
