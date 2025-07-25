@@ -210,12 +210,6 @@ public class PageComponentServiceImpl implements PageComponentService {
 					updCodeVo.setNewCode(flCode);
 					updCodeVo.setOldCode(fileName.replace(Constants.SUFFIX_PFLO_INFO, ""));
 					pageFlows.add(updCodeVo);
-					// 设置引用关系
-					ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-							.refCode(flCode)
-							.resourceCode(updCodeVo.getOldCode())
-							.resourceVersion(pageFlowMetadata.getReference().getBaseResourceVersion()).build();
-					refItems.add(refItem);
 				}
 			}
 			Path page = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, pageCode,

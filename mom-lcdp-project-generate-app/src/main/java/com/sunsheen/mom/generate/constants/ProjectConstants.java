@@ -463,6 +463,10 @@ public class ProjectConstants {
 	 * 26位大写英文字母
 	 */
 	public static final String CAPITAL_LETTER_26 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	/**
+	 * 26位大写英文字母
+	 */
+	public static final String LOWERCASE_LETTER_26 = "abcdefghijklmnopqrstuvwxyz";
 
 	/**
 	 * pm系统的系统名字

@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.*;
 
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.api.CloudBeaverApi;
 import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
@@ -267,7 +269,23 @@ public class PageServiceImpl implements PageService {
 			// 从输出流中获取到文件信息
 			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
 			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
-			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>(), refItems);
+
+			// 处理页面的info
+			File file = Arrays.stream(FileUtil.ls(path)).filter(item -> {
+				if (item.isDirectory()) {
+					return false;
+				}
+				return item.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG);
+			}).findFirst().orElseThrow(() -> new DasException("未找到页面文件"));
+			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			// 设置引用关系
+			ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+					.refCode(code)
+					.resourceCode(metadata.getMeta().getCode())
+					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+			refItems.add(refItem);
+
+			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>());
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
 			return Restful.error("基础资源[" + pageId + "]下载失败", null);
