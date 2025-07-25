@@ -10,7 +10,7 @@ public interface DomainService {
 
 	Restful count(List<String> skip);
 
-	Restful tree(List<String> skip, String condition);
+	Restful tree(List<String> skip, String condition, Boolean onlyDomain);
 
 	Restful create(Resource resource);
 

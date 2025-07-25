@@ -72,10 +72,10 @@ public class DomainServiceImpl implements DomainService {
 	}
 
 	@Override
-	public Restful tree(List<String> skip, String condition) {
+	public Restful tree(List<String> skip, String condition, Boolean onlyDomain) {
 		List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWith(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW);
 		List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
-			List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition, null);
+			List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition, null, onlyDomain);
 			ResourceTreeVo resourceTreeVo = transform(resource);
 			resourceTreeVo.setCount(sub.size());
 			resourceTreeVo.setChildren(sub);
@@ -139,7 +139,7 @@ public class DomainServiceImpl implements DomainService {
 	public Restful treeIndustry(List<String> skip, String condition, String id) {
 		List<Resource> resources = resourceRepository.findAllByResourceType_codeAndCodeStartingWithAndIndustry_Id(ResourceTypeEnums.domain.name(), Constants.DOMAIN_CODE_PREFIX_YW, id);
 		List<ResourceTreeVo> resourceTreeVos = resources.stream().map(resource -> {
-			List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition, id);
+			List<ResourceTreeVo> sub = treeSubResources(resource, skip, condition, id, false);
 			ResourceTreeVo resourceTreeVo = transform(resource);
 			resourceTreeVo.setCount(sub.size());
 			resourceTreeVo.setChildren(sub);
@@ -262,7 +262,7 @@ public class DomainServiceImpl implements DomainService {
 	}
 
 
-	private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip, String condition, String id) {
+	private List<ResourceTreeVo> treeSubResources(Resource resource, List<String> skip, String condition, String id, Boolean onlyDomain) {
 		List<Reference> references = referenceRepository.findByParent(resource);
 		if (StrUtil.isNotBlank(id)) {
 			references = references.stream().filter(r -> null != r.getResource().getIndustry() && id.equals(r.getResource().getIndustry().getId())).toList();
@@ -272,14 +272,21 @@ public class DomainServiceImpl implements DomainService {
 		return references.stream().flatMap(reference -> {
 			Resource subResource = reference.getResource();
 			String typeCode = subResource.getResourceType().getCode();
+			if (onlyDomain.booleanValue()) {
+				if (ResourceTypeEnums.domain.name().equals(typeCode) || ResourceTypeEnums.subDomain.name().equals(typeCode)) {
+					ResourceTreeVo subResourceTreeVo = transform(subResource);
+					return Stream.of(subResourceTreeVo);
+				}
+				return null;
+			}
 			if (ResourceTypeEnums.data.name().equals(typeCode) || ResourceTypeEnums.service.name().equals(typeCode) || ResourceTypeEnums.role.name().equals(typeCode)) {
 				return null;
 			}
 			if (CollUtil.isNotEmpty(skip) && skip.contains(typeCode)) {
-				return treeSubResources(subResource, skip, condition, id).stream();
+				return treeSubResources(subResource, skip, condition, id, onlyDomain).stream();
 			} else {
 				ResourceTreeVo subResourceTreeVo = transform(subResource);
-				List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip, condition, id);
+				List<ResourceTreeVo> subChildren = treeSubResources(subResource, skip, condition, id, onlyDomain);
 				if (CollUtil.isEmpty(subChildren) && !subResource.getName().contains(condition)) {
 					return null;
 				}
@@ -317,5 +324,7 @@ public class DomainServiceImpl implements DomainService {
 		}
 		return count;
 	}
+
+
 
 }

@@ -44,7 +44,7 @@ public interface RepositoryService {
 	 * @param repoName
 	 * @return
 	 */
-	Restful delRepos(String repoName);
+	Restful<?> delRepos(String repoName);
 
 	/**
 	 * 删除指定群组或者用户下的仓库

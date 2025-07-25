@@ -21,47 +21,48 @@ import java.util.List;
 @FeignClient(name = "base-source", url = "${mom.base-source.url}")
 public interface BaseSourceApi {
 
-    @GetMapping("/resource/download/{id}")
-    @Headers("Accept: application/octet-stream")
-    Resource downloadFile(@PathVariable("id") String id);
+	@GetMapping("/resource/download/{id}")
+	@Headers("Accept: application/octet-stream")
+	Resource downloadFile(@PathVariable("id") String id);
 
-    @GetMapping("/page-component/find")
-    ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();
+	@GetMapping("/page-component/find")
+	ResponseEntity<Restful<List<PageComponentVo>>> findPageComponent();
 
-    @GetMapping("/business-component/tree")
-    ResponseEntity<Restful<?>> businessComponentTree();
+	@GetMapping("/business-component/tree")
+	ResponseEntity<Restful<?>> businessComponentTree();
 
-    @GetMapping("/business-component/find-all")
-    ResponseEntity<Restful<?>> findBusinessComponentAll();
+	@GetMapping("/business-component/find-all")
+	ResponseEntity<Restful<?>> findBusinessComponentAll();
 
-    @GetMapping("/domain/tree")
-    ResponseEntity<Restful<List<ResourceTreeVo>>> treeFromDomain(@RequestParam(value = "skip") List<String> skip);
+	@GetMapping("/domain/tree")
+	ResponseEntity<Restful<List<ResourceTreeVo>>> treeFromDomain(@RequestParam(value = "skip") List<String> skip,
+			@RequestParam(value = "onlyDomain", defaultValue = "false") Boolean onlyDomain);
 
-    @GetMapping("/object-data/find")
-    ResponseEntity<Restful> findObjectData(@RequestParam("page") int page, @RequestParam("limit") int limit,
-                                           @RequestParam("name") String name, @RequestParam("type") String type);
+	@GetMapping("/object-data/find")
+	ResponseEntity<Restful> findObjectData(@RequestParam("page") int page, @RequestParam("limit") int limit,
+			@RequestParam("name") String name, @RequestParam("type") String type);
 
-    @PutMapping("/maven/add")
-    @Headers("Accept: application/json")
-    ResponseEntity<BaseSourceResponse<Object>> uploadMaven(@RequestBody MavenDto mavenDto);
+	@PutMapping("/maven/add")
+	@Headers("Accept: application/json")
+	ResponseEntity<BaseSourceResponse<Object>> uploadMaven(@RequestBody MavenDto mavenDto);
 
-    @GetMapping("/maven/all")
-    ResponseEntity<BaseSourceResponse<List<MavenDto>>> getMaven();
+	@GetMapping("/maven/all")
+	ResponseEntity<BaseSourceResponse<List<MavenDto>>> getMaven();
 
-    @PostMapping(value = "/resource-review/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<Restful> uploadResource(ResourceUploadDto resourceUploadDto);
-    
-    @PostMapping(value = "/resource-review/upload-no-approve", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<Restful<?>> uploadNoApprove(ResourceUploadDto resourceUploadDto);
+	@PostMapping(value = "/resource-review/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	ResponseEntity<Restful> uploadResource(ResourceUploadDto resourceUploadDto);
 
-    @GetMapping(value = "/page-flow/find", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Restful> flowList();
+	@PostMapping(value = "/resource-review/upload-no-approve", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	ResponseEntity<Restful<?>> uploadNoApprove(ResourceUploadDto resourceUploadDto);
+
+	@GetMapping(value = "/page-flow/find", consumes = MediaType.APPLICATION_JSON_VALUE)
+	ResponseEntity<Restful> flowList();
 
 	@GetMapping("/scene-unit/find-all")
 	ResponseEntity<Restful<List<SceneMetadata>>> findAllSceneUnit();
 
-    @GetMapping("/scene-unit/list")
-    ResponseEntity<Restful> sceneUnitList();
+	@GetMapping("/scene-unit/list")
+	ResponseEntity<Restful> sceneUnitList();
 
 	@GetMapping("/page-flow-component/find-all")
 	ResponseEntity<Restful<?>> findAllPageFlowComponent();
@@ -69,55 +70,62 @@ public interface BaseSourceApi {
 	@GetMapping("/page-flow-component/find-base-js")
 	Resource findBaseJs();
 
-    /**
-     * 获取资源详细信息
-     * @param id
-     * @return
-     */
-    @GetMapping("/resource/find/{id}")
-    ResponseEntity<Restful> findResource(@PathVariable("id") String id);
+	/**
+	 * 获取资源详细信息
+	 * 
+	 * @param id
+	 * @return
+	 */
+	@GetMapping("/resource/find/{id}")
+	ResponseEntity<Restful> findResource(@PathVariable("id") String id);
 
-    /**
-     * 获取页面详情
-     * @param id
-     * @return
-     */
-    @GetMapping("/page/info/{id}")
-    ResponseEntity<Restful<PageResourceVo>> findByPageId(@PathVariable("id") String is);
-    /**
-     * 查找页面
-     * @return
-     */
-    @GetMapping("/page/find")
-    ResponseEntity<Restful<?>> find();
+	/**
+	 * 获取页面详情
+	 * 
+	 * @param id
+	 * @return
+	 */
+	@GetMapping("/page/info/{id}")
+	ResponseEntity<Restful<PageResourceVo>> findByPageId(@PathVariable("id") String is);
 
-    /**
-     * 插入项目引用记录
-     */
-    @PostMapping("/project-reference-record/insert")
-    ResponseEntity<Restful<?>> insertProjectReferenceRecord(@RequestBody ProjectReferenceRecordDto dto);
-    /**
-     * 删除项目引用记录
-     */
-    @DeleteMapping("/project-reference-record/delete")
-    ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName, @RequestParam("code") String code);
+	/**
+	 * 查找页面
+	 * 
+	 * @return
+	 */
+	@GetMapping("/page/find")
+	ResponseEntity<Restful<?>> find();
 
-    /**
-     * 删除项目引用记录
-     */
-    @DeleteMapping("/project-reference-record/delete-by-codes")
-    ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName, @RequestParam("codes") List<String> codes);
+	/**
+	 * 插入项目引用记录
+	 */
+	@PostMapping("/project-reference-record/insert")
+	ResponseEntity<Restful<?>> insertProjectReferenceRecord(@RequestBody ProjectReferenceRecordDto dto);
 
-    /**
-     * 获取数据模型全部数据
-     */
-    @GetMapping("/data-model/list")
-    ResponseEntity<Restful<?>> dataModelList();
+	/**
+	 * 删除项目引用记录
+	 */
+	@DeleteMapping("/project-reference-record/delete")
+	ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName,
+			@RequestParam("code") String code);
 
-    /**
-     * 获取服务装配全部数据
-     */
-    @GetMapping("/serviceFont-component/find")
-    ResponseEntity<Restful<?>> serviceAssembleList();
+	/**
+	 * 删除项目引用记录
+	 */
+	@DeleteMapping("/project-reference-record/delete-by-codes")
+	ResponseEntity<Restful<?>> deleteProjectReferenceRecord(@RequestParam("projectName") String projectName,
+			@RequestParam("codes") List<String> codes);
+
+	/**
+	 * 获取数据模型全部数据
+	 */
+	@GetMapping("/data-model/list")
+	ResponseEntity<Restful<?>> dataModelList();
+
+	/**
+	 * 获取服务装配全部数据
+	 */
+	@GetMapping("/serviceFont-component/find")
+	ResponseEntity<Restful<?>> serviceAssembleList();
 
 }
