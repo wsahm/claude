@@ -15,6 +15,7 @@ import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -39,56 +40,270 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcProjectExpectations.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcProjectExpectations.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcProjectExpectations.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
     public Restful findAllControlView(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlView.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlView.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcControlView.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
     public Restful findAllMrcRole(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcRole.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcRole.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcRole.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
     public Restful findAllBusinessGather(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcBusinessGather.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcBusinessGather.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcBusinessGather.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
     public Restful findDocGather(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcDocGather.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcDocGather.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcDocGather.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
     public Restful findControlIndex(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlIndex.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlIndex.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcControlIndex.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
     public Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
         int limit = resourceLimitDto.getLimit();
-        Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlViewUnit.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
-        return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+        //Page<Resource> resources = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.mrcControlViewUnit.name(), PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime")));
+        //return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+
+        String name = resourceLimitDto.getName();
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为mrcSpecialized
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.mrcControlViewUnit.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
     }
 
     @Override
