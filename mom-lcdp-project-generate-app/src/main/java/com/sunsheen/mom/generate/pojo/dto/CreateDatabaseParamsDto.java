@@ -32,5 +32,6 @@ public class CreateDatabaseParamsDto {
         private String isRequire;
         private String length;
         private String componentType;
+        private Integer precision;
     }
 }

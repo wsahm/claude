@@ -72,6 +72,7 @@ public class PageMetadata extends BaseMetadata<PageMetadata.Meta, PageMetadata.R
         private boolean isRequire;
         private Long length;
         private String componentType;
+        private Integer precision;
     }
     
     @Data

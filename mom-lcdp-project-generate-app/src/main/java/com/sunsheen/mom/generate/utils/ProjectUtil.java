@@ -638,6 +638,7 @@ public class ProjectUtil {
 			edge.setId(addDto.getParentCode() + "_" + addDto.getCode());
 			edge.setContainer("n0");
 			edges.add(edge);
+			metadata.getSource().getFlow().setEdges(edges);
 			metadata.getSource().getFlow().setChildren(children);
 			// 回写文件
 			FileUtil.writeString(JSON.toJSONString(metadata), infoPathStr);
@@ -1002,9 +1003,9 @@ public class ProjectUtil {
 			// 添加到oml中
 			OmlUtil.add(workPath, frontName, flowCode, flowMetadata.getMeta().getName(), parentCode);
 			// 修改script的信息
-			script.setPath(flowCode);
 			oldNewCodeMap.put(script.getFunctionName(), flowCode.replace(".", "_"));
 			oldNewCodeMap.put(script.getPath(), flowCode);
+			script.setPath(flowCode);
 			script.setFunctionName(flowCode.replace(".", "_"));
 			// 添加到场景的结构图中
 			AddDto flowAddDto = AddDto.builder().projectName(projectName).name(flowMetadata.getMeta()
