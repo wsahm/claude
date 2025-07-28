@@ -57,4 +57,27 @@ public interface DataModelJsonService {
 	 * @return
 	 */
 	Restful<?> getByDmCode(String projectName, String dmCode);
+
+	/**
+	 * 上传数据模型结构到基础资源库
+	 * @param projectName
+	 * @param code
+	 * @return
+	 */
+    Restful uploadToResource(String projectName, String code);
+
+	/**
+	 * 查询资源库中的数据模型结构
+	 * @return
+	 */
+	Restful<?> listBaseSource();
+
+	/**
+	 * 下载基础资源库中的数据模型
+	 * @param projectName
+	 * @param dataModelJsonId
+	 * @param parentCode
+	 * @return
+	 */
+	Restful<?> downloadBaseSource(String projectName, String dataModelJsonId, String parentCode);
 }

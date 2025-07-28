@@ -180,6 +180,21 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 		return Restful.okWithData(list);
 	}
 
+	@Override
+	public Restful uploadToResource(String projectName, String code) {
+		return null;
+	}
+
+	@Override
+	public Restful<?> listBaseSource() {
+		return null;
+	}
+
+	@Override
+	public Restful<?> downloadBaseSource(String projectName, String dataModelJsonId, String parentCode) {
+		return null;
+	}
+
 	/**
 	 * @param dataModelDto
 	 * @param parentCode

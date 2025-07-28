@@ -351,6 +351,14 @@ public class DataModelServiceImpl implements DataModelService {
 		}
 
 		String code = materialCodeStrategy.getCode();
+		// 通过文件名去找，如果有相同的文件则认为是同一个dm，需要替换
+		List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DATA_MODEL_PREFIX_DM);
+		Optional<Reference> optional = references.stream().filter(item -> {
+			return Objects.equals(file.getOriginalFilename(), item.getDataModelMeta().getFileName()) && "src.main.resources".equals(item.getDataModelMeta().getPath());
+		}).findFirst();
+		if (optional.isPresent()) {
+			code = optional.get().getCode();
+		}
 		// 先pull代码，如果存在冲突则本地强制覆盖远程
 		Restful<?> restful = repositoryCodeService.pull(PathFactory.getProjectBackendWork(rootPath, projectName),
 				StringFactory.getProjectBackendName(projectName));
@@ -367,7 +375,9 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelDto dataModelDto = builDataModelDto(projectName, unitCode, code, content, file.getOriginalFilename());
 		// 保存到dm.info
 		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, Constants.MODEL_CODE);
-		DataModelUtil.addSceneUnitModel(frontWork, frontName, unitCode, code);
+		if (StrUtil.isNotBlank(unitCode)) {
+			DataModelUtil.addSceneUnitModel(frontWork, frontName, unitCode, code);
+		}
 		// 将文件写到后端工程
 		updBackendProject(projectName, dataModelMetadata);
 		// 后端工程推送

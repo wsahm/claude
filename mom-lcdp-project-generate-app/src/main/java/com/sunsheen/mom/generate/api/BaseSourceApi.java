@@ -119,13 +119,13 @@ public interface BaseSourceApi {
 	/**
 	 * 获取数据模型全部数据
 	 */
-	@GetMapping("/data-model/list")
+	@GetMapping("/data/model/list")
 	ResponseEntity<Restful<?>> dataModelList();
 
 	/**
 	 * 获取服务装配全部数据
 	 */
-	@GetMapping("/serviceFont-component/find")
+	@GetMapping("/assemble/find-all")
 	ResponseEntity<Restful<?>> serviceAssembleList();
 
 }
