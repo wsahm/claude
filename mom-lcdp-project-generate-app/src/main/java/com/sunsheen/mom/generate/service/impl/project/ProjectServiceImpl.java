@@ -246,13 +246,13 @@ public class ProjectServiceImpl implements ProjectService {
 		String newIamUrl = baseProjectMetadata.getIamUrl();
 		originProjectBaseSourceMetadata.setIamUrl(baseProjectMetadata.getIamUrl());
 		ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata, projectName);
-		if (StrUtil.isEmpty(oldIamUrl)) {
-			oldIamUrl = globalProperties.getIam().getUrl();
-		}
-		if (!newIamUrl.equals(oldIamUrl)) {
-			// IAM地址变更后,需要同步历史权限数据
-			syncIam(projectName, oldIamUrl, newIamUrl);
-		}
+//		if (StrUtil.isEmpty(oldIamUrl)) {
+//			oldIamUrl = globalProperties.getIam().getUrl();
+//		}
+//		if (!newIamUrl.equals(oldIamUrl)) {
+//			// IAM地址变更后,需要同步历史权限数据
+//			syncIam(projectName, oldIamUrl, newIamUrl);
+//		}
 		return Restful.builder().msg("工程目录修改成功").build();
 	}
 
