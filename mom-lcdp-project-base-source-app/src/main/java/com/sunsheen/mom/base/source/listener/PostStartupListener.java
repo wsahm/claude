@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Configuration;
@@ -56,6 +57,8 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 	private final StorageStrategy storageStrategy;
 
 //	private final ComponentGroupRepository componentGroupRepository;
+
+	private final Industry DEFAULT_INDUSTRY = new Industry("1", "标准化-ISO");
 
 	@Override
 	public void onApplicationEvent(ApplicationReadyEvent event) {
@@ -179,6 +182,7 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 				long now = System.currentTimeMillis();
 				resource.setCreateTime(now);
 				resource.setUpdateTime(now);
+				resource.setIndustry(DEFAULT_INDUSTRY);
 				resource.setBucket(BucketEnums.DOMAIN_BUCKET.toString());
 				resource.setBelong(Optional.ofNullable(domainMetadata.getReference())
 						.orElse(new DomainMetadata.Reference()).getBelong());

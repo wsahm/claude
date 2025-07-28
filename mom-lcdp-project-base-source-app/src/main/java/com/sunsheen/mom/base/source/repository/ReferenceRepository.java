@@ -26,6 +26,13 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
 
 	Page<Reference> findByParent(Resource parent, PageRequest pageRequest);
 
+	/**
+	 * 找到资源类型为typeCodes的引用
+	 * @param typeCodes
+	 * @return
+	 */
+	List<Reference> findByResourceResourceTypeCodeIn(List<String> typeCodes);
+
 	List<Reference> findByResource_resourceType_codeInAndParent(List<String> objectType, Resource resource);
 
 	List<Reference> findByResource(Resource scene);
