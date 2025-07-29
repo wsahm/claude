@@ -378,6 +378,7 @@ public class PageServiceImpl implements PageService {
 			if (!delFields.isEmpty()) {
 				PageMetadata.TableConfig delTableConfig = BeanUtil.copyProperties(tableConfig, PageMetadata.TableConfig.class);
 				delTableConfig.setFields(delFields);
+				delTableConfig.setFromTables(new ArrayList<>());
 				result.add(delTableConfig);
 			}
 			// 处理子表

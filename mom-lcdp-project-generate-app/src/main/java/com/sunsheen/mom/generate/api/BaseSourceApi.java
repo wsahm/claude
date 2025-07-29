@@ -128,4 +128,11 @@ public interface BaseSourceApi {
 	@GetMapping("/assemble/find-all")
 	ResponseEntity<Restful<?>> serviceAssembleList();
 
+	/**
+	 * 获取对象数据全部数据
+	 * @return
+	 */
+	@GetMapping("/object-data/find-all/data")
+	ResponseEntity<Restful<?>> findAllData();
+
 }

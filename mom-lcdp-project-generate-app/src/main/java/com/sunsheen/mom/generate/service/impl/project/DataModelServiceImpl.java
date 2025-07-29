@@ -207,6 +207,7 @@ public class DataModelServiceImpl implements DataModelService {
 			return Restful.error("数据模型[" + code + "]不存在");
 		}
 		DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelMetadata.class);
+		metadata.getReference().setBelong("");
 		// 组装模型信息
 		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
 		try {

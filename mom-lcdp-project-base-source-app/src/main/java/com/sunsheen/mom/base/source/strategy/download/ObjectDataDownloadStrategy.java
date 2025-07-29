@@ -1,8 +1,10 @@
 package com.sunsheen.mom.base.source.strategy.download;
 
+import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
@@ -10,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.file.Paths;
 import java.util.Optional;
 
 /**
@@ -24,6 +27,8 @@ public class ObjectDataDownloadStrategy implements DownloadStrategy {
 
 	public final StorageStrategy storageStrategy;
 
+	private final BaseSourceProperties baseSourceProperties;
+
 	@Override
 	public DownloadVo download(String id) {
 		Optional<Resource> optional = resourceRepository.findById(id);
@@ -33,6 +38,8 @@ public class ObjectDataDownloadStrategy implements DownloadStrategy {
 		Resource objectData = optional.get();
 		File file = storageStrategy.getFile(objectData.getBucket(), objectData.getCode(), objectData.getVersion(), objectData.getFileName());
 		copyFile(file, file, objectData);
-		return new DownloadVo(file.getName(), file);
+		String zipPath = Paths.get(baseSourceProperties.getTmpPath(), objectData.getCode() + ".hpk").toString();
+		File zipFile = ZipUtil.zip(file.getAbsolutePath(), zipPath);
+		return new DownloadVo(zipFile.getName(), zipFile);
 	}
 }
