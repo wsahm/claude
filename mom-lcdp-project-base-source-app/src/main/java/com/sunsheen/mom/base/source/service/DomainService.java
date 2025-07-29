@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -23,4 +24,18 @@ public interface DomainService {
 	Restful treeIndustry(List<String> skip, String condition, String id);
 
 	Restful<List<Industry>> getType();
+
+	/**
+	 * 查询业务域
+	 * @param limitDto
+	 * @return
+	 */
+	Restful findAll(ComponentLimitDto limitDto);
+
+	/**
+	 * 业务域树
+	 * @return
+	 */
+	Restful classify();
+
 }

@@ -21,4 +21,10 @@ public interface ObjectDataService {
 	Restful<Map<String, Integer>> findTree();
 
 	Restful<?> findService(ResourceLimitDto resourceLimitDto);
+
+	/**
+	 * 获取全部数据对象
+	 * @return
+	 */
+	Restful<?> findAllData();
 }

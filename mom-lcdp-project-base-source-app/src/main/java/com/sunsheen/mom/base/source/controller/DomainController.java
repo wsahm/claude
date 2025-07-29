@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.service.DomainService;
@@ -16,6 +17,18 @@ import java.util.List;
 public class DomainController {
 
 	private final DomainService domainService;
+
+	@Operation(summary = "业务域树")
+	@GetMapping("/classify")
+	public Restful classify() {
+		return domainService.classify();
+	}
+
+	@Operation(summary = "查询业务域")
+	@GetMapping("find-all")
+	public Restful findAll(ComponentLimitDto limitDto) {
+		return domainService.findAll(limitDto);
+	}
 
 	@Operation(summary = "统计各大域下的所有资源总数")
 	@GetMapping("count-class")
@@ -56,13 +69,13 @@ public class DomainController {
 	}
 
 	@Operation(summary = "查询此业务域的关联关系")
-	@PostMapping("reference/{id}")
+	@GetMapping("reference/{id}")
 	public Restful findReference(@PathVariable("id") String id) {
 		return domainService.findReference(id);
 	}
 
 	@Operation(summary = "删除业务域")
-	@PostMapping("delete/{id}")
+	@DeleteMapping("delete/{id}")
 	public Restful delete(@PathVariable("id") String id) {
 		return domainService.delete(id);
 	}

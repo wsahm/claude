@@ -5,38 +5,42 @@ package com.sunsheen.mom.generate.service.impl.project.object;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.DataModelJsonService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.DataModelUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * @author wensong
@@ -178,6 +182,98 @@ public class DataModelJsonServiceImpl implements DataModelJsonService {
 			return item.getBelong().equals(dmCode);
 		}).toList();
 		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful uploadToResource(String projectName, String code) {
+		// 校验数据模型结构是否存在
+		String infoPath = PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, code);
+		if (!FileUtil.exist(infoPath)) {
+			return Restful.error("数据模型结构[" + code + "]不存在");
+		}
+		DataModelJsonMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelJsonMetadata.class);
+		metadata.getReference().setBelong("");
+		// 组装模型信息
+		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
+		try {
+			FileUtil.writeString(metadata, tmpFile.getAbsolutePath() + File.separator + code + Constants.SUFFIX_DM_JSON_INFO);
+			File zip = ZipUtil.zip(tmpFile);
+			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+			resourceUploadDto.setType("data");
+			resourceUploadDto.setFile(zip);
+			resourceUploadDto.setName(metadata.getMeta().getName());
+			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+				return Restful.ok("上传成功");
+			}
+			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
+		} finally {
+			// 清空tmp目录
+			FileUtil.clean(tmpFile.getAbsolutePath());
+		}
+	}
+
+	@Override
+	public Restful<?> listBaseSource() {
+		Restful<?> body = baseSourceApi.findAllData().getBody();
+		if (!body.isSuccess()) {
+			return Restful.error(body.getMsg());
+		}
+		return Restful.okWithData(body.getData());
+	}
+
+	@Override
+	public Restful<?> downloadBaseSource(String projectName, String dataModelJsonId, String parentCode) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 下载数据模型
+		Resource resource = baseSourceApi.downloadFile(dataModelJsonId);
+		if (Objects.isNull(resource) || !resource.exists()) {
+			return Restful.error("基础资源[" + dataModelJsonId + "]不存在", null);
+		}
+		// 生成新的模型代码
+		String code = materialCodeStrategy.getCode();
+		// 临时存放路径
+		String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, code);
+		File tmpFile = FileUtil.mkdir(tmpPath);
+		// 记录引用关系
+		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+		RepeatBaseResourceVo resourceVo = new RepeatBaseResourceVo();
+		try {
+			// 解压到临时路径中
+			ZipUtil.unzip(resource.getInputStream(), tmpFile, StandardCharsets.UTF_8);
+
+			for (File file : FileUtil.ls(tmpFile)) {
+				if (file.isDirectory() || !file.getName().startsWith(Constants.DATA_MODEL_JSON_PREFIX_DM)) {
+					continue;
+				}
+				DataModelJsonMetadata metadata = FileUtil.readJsonToBean(file, DataModelJsonMetadata.class);
+				// 设置引用关系
+				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+						.refCode(code)
+						.resourceCode(metadata.getMeta().getCode())
+						.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+				refItems.add(refItem);
+				// 复制
+				metadata.getMeta().setCode(code);
+				OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
+				FileUtil.writeString(metadata, PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, code));
+			}
+		}catch (Exception e) {
+			log.error("下载基础资源[{}]失败", dataModelJsonId, e);
+			return Restful.error("下载基础资源[" + dataModelJsonId + "]失败", null);
+		} finally {
+			FileUtil.del(tmpFile.getParent());
+		}
+
+		// 增加工程引用该数据模型的记录
+		try{
+			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+		}catch (Exception e) {
+			log.error("增加工程引用[{}]页面的记录失败", dataModelJsonId, e);
+		}
+		return Restful.ok("下载成功", resourceVo);
 	}
 
 	/**

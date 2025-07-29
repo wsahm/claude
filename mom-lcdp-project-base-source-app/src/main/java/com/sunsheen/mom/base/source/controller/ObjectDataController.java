@@ -64,4 +64,9 @@ public class ObjectDataController {
 		return objectDataService.editService(id, name, description);
 	}
 
+	@Operation(summary = "获取全部数据对象")
+	@GetMapping("/find-all/data")
+	public Restful<?> findAllData() {
+		return objectDataService.findAllData();
+	}
 }

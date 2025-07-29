@@ -364,6 +364,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			return Restful.error("服务装配[" + code + "]不存在");
 		}
 		ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
+		metadata.getReference().setBelong("");
 		// 组装模型信息
 		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
 		try {

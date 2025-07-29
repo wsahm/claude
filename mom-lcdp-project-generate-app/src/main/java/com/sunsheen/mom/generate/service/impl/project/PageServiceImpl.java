@@ -304,6 +304,89 @@ public class PageServiceImpl implements PageService {
 		return baseSourceApi.find().getBody();
 	}
 
+	@Override
+	public Restful<?> deleteFields(PageDto pageDto) {
+		String projectName = pageDto.getProjectName();
+		String pageCode = pageDto.getCode();
+
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		OmlMetadata.Reference reference = omlMetadata.getReference().get(pageCode);
+		// 校验页面是否存在
+		if (Objects.isNull(reference)) {
+			return Restful.error("页面[" + pageCode + "]不存在");
+		}
+		String belong = OmlUtil.findBelong(workPath, frontName, pageCode);
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, belong, pageCode);
+		if (!FileUtil.exist(pageInfoPath)) {
+			return Restful.error("页面[" + pageCode +"]元数据文件丢失");
+		}
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+		// 校验页面的开发模式
+		if (!PageModeEnums.GENERATE_DB.equals(pageMetadata.getSource().getMode())) {
+			return Restful.error("页面[" + pageCode + "]不是生成数据库模式");
+		}
+		// 区分出要删除字段的表
+		List<PageMetadata.TableConfig> tableConfigs = findDeleteFieldTable(pageMetadata.getSource().getTableConfigs(), pageDto.getPageDto().getTableConfigs());
+		// 组装请求参数
+		// 获取项目选择的数据库
+		ProjectDBDto dbDto = projectDBService.getProjectDB(projectName).getData();
+		List<CreateDatabaseParamsDto> list = transformCreateDatabaseParams(tableConfigs, projectName, dbDto, belong);
+		log.info("调用删除表字段接口的参数: {}", JSON.toJSONString(list));
+		// 调用保存或者修改接口
+		if (list.isEmpty()) {
+			return Restful.ok("删除成功");
+		}
+		Result<?> result = cloudBeaverApi.deleteFields(list).getBody();
+		if (!result.isSuccess()) {
+			return Restful.error(result.getMessage());
+		}
+		pageMetadata.setSource(pageDto.getPageDto());
+		FileUtil.writeString(pageMetadata, pageInfoPath);
+		return Restful.ok("删除成功");
+	}
+
+	/**
+	 * 获取需要删除的字段
+	 * @param oldTableConfigs
+	 * @param newTableConfigs
+	 * @return
+	 */
+	private List<PageMetadata.TableConfig> findDeleteFieldTable(List<PageMetadata.TableConfig> oldTableConfigs, List<PageMetadata.TableConfig> newTableConfigs) {
+		if (Objects.isNull(oldTableConfigs) || Objects.isNull(newTableConfigs)) {
+			return new ArrayList<>();
+		}
+		List<PageMetadata.TableConfig> result = new ArrayList<>();
+		for (PageMetadata.TableConfig tableConfig : oldTableConfigs) {
+			Optional<PageMetadata.TableConfig> optional = newTableConfigs.stream().filter(item -> item.getTableName().equals(tableConfig.getTableName())).findFirst();
+			if (optional.isEmpty()) {
+				continue;
+			}
+			PageMetadata.TableConfig newTableConfig = optional.get();
+			if (Objects.isNull(newTableConfig.getFields()) || Objects.isNull(tableConfig.getFields())) {
+				continue;
+			}
+			List<PageMetadata.Field> delFields = new ArrayList<>();
+			for (PageMetadata.Field field : tableConfig.getFields()) {
+				boolean present = newTableConfig.getFields().stream().anyMatch(item -> item.getName().equals(field.getName()));
+				if (present) {
+					continue;
+				}
+				delFields.add(field);
+			}
+			if (!delFields.isEmpty()) {
+				PageMetadata.TableConfig delTableConfig = BeanUtil.copyProperties(tableConfig, PageMetadata.TableConfig.class);
+				delTableConfig.setFields(delFields);
+				delTableConfig.setFromTables(new ArrayList<>());
+				result.add(delTableConfig);
+			}
+			// 处理子表
+			result.addAll(findDeleteFieldTable(tableConfig.getFromTables(), newTableConfig.getFromTables()));
+		}
+		return result;
+	}
+
 	/**
 	 * @param temp
 	 * @param projectName

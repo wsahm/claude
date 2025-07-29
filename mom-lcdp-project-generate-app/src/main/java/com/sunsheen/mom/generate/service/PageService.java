@@ -1,12 +1,10 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
-import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -95,4 +93,12 @@ public interface PageService {
      * @return
      */
     Restful<?> findBaseSource();
+
+    /**
+     * 删除表单字段
+     *
+     * @param pageDto
+     * @return
+     */
+    Restful<?> deleteFields(PageDto pageDto);
 }

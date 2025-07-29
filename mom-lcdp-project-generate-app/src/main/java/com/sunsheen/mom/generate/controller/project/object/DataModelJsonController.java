@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.project.object;
 
+import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -83,6 +84,30 @@ public class DataModelJsonController {
 							 @RequestParam("parentCode") String parentCode,
 							 @RequestPart("file") MultipartFile file) {
 		return dataModelJsonService.upload(projectName, parentCode, file);
+	}
+
+	@ValidatorLock
+	@Log(msg = "上传数据模型结构到基础资源库")
+	@Operation(summary = "上传数据模型结构到基础资源库")
+	@PostMapping("/upload-to-resource")
+	public Restful uploadToResource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+		return dataModelJsonService.uploadToResource(projectName, code);
+	}
+
+	@Operation(summary = "查询资源库中的数据模型结构")
+	@GetMapping("/list-base-source")
+	public Restful<?> listBaseSource() {
+		return dataModelJsonService.listBaseSource();
+	}
+
+	@ValidatorLock
+	@Log(msg = "下载基础资源库中的数据模型")
+	@Operation(summary = "下载基础资源库中的数据模型")
+	@GetMapping("/download-base-source")
+	public Restful<?> downloadBaseSource(@RequestParam("projectName") String projectName,
+												  @RequestParam("dataModelJsonId") String dataModelJsonId,
+												  @RequestParam("parentCode") String parentCode) {
+		return dataModelJsonService.downloadBaseSource(projectName, dataModelJsonId, parentCode);
 	}
 
 }

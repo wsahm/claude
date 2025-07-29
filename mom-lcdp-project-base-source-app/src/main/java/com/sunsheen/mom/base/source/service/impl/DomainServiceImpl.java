@@ -2,13 +2,17 @@ package com.sunsheen.mom.base.source.service.impl;
 
 import java.io.File;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import cn.hutool.core.io.resource.ResourceUtil;
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.service.ResourceService;
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -39,6 +43,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.CharsetUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -55,6 +60,7 @@ public class DomainServiceImpl implements DomainService {
 	private final IndustryRepository industryRepository;
 
 	private final Industry DEFAULT_INDUSTRY = new Industry("1", "标准化-ISO");
+	private final ResourceService resourceService;
 
 	@Override
 	public Restful count(List<String> skip) {
@@ -85,12 +91,15 @@ public class DomainServiceImpl implements DomainService {
 	}
 
 	@Override
+	@Transactional
 	public Restful create(Resource resource) {
+		String belong = resource.getBelong();
+
 		String accountId = TokenUtil.getTokenUserId();
 		resource.setCreator(accountId);
 		resource.setId(StrUtil.getPrimaryKey());
 		resource.setBucket(BucketEnums.DOMAIN_BUCKET.toString());
-		ResourceType resourceType = resourceTypeRepository.findByCode(ResourceTypeEnums.domain.name());
+		ResourceType resourceType = resourceTypeRepository.findByCode(resource.getResourceType().getCode());
 		resource.setResourceType(resourceType);
 		resource.setFileName(resource.getCode() + Constants.SUFFIX_DOMAIN_INFO);
 		resource.setVersion("1.00");
@@ -98,6 +107,16 @@ public class DomainServiceImpl implements DomainService {
 		resource.setCreateTime(now);
 		resource.setUpdateTime(now);
 		resource = resourceRepository.save(resource);
+		// 绑定父级
+		Reference reference = new Reference();
+		reference.setId(StrUtil.getPrimaryKey());
+		reference.setResource(resource);
+		if (StrUtil.isNotBlank(belong)) {
+			Resource parent = resourceRepository.findById(belong).orElseThrow(() -> new DasException("父级业务域不存在"));
+			reference.setParent(parent);
+		}
+		referenceRepository.save(reference);
+
 		return Restful.builder().data(resource).msg("创建成功!").build();
 	}
 
@@ -132,7 +151,17 @@ public class DomainServiceImpl implements DomainService {
 
 	@Override
 	public Restful delete(String id) {
-		return null;
+		// 获取该业务域的详细信息
+		Resource resource = resourceRepository.findById(id).orElseThrow(() -> new DasException("此业务域不存在"));
+		// 是否存在与预设的业务域中，如果有不允许删除
+		String domainInfo = ResourceUtil.readUtf8Str("data/" + Constants.DOMAIN_FILENAME);
+		List<DomainMetadata> domainMetadataList = JSON.parseArray(domainInfo, DomainMetadata.class);
+		Optional<DomainMetadata> optional = domainMetadataList.stream().filter(item -> item.getMeta().getCode().equals(resource.getCode())).findFirst();
+		if (optional.isPresent()) {
+			return Restful.builder().code(1).msg("此业务域为默认业务域，不允许删除").build();
+		}
+		resourceService.delete(id);
+		return Restful.ok("删除成功");
 	}
 
 	@Override
@@ -151,6 +180,44 @@ public class DomainServiceImpl implements DomainService {
 	@Override
 	public Restful<List<Industry>> getType() {
 		return Restful.<List<Industry>>builder().data(industryRepository.findAll().stream().filter(i -> !"1".equals(i.getId())).toList()).build();
+	}
+
+	@Override
+	public Restful findAll(ComponentLimitDto limitDto) {
+		if (Objects.nonNull(limitDto.getLimit()) && Objects.nonNull(limitDto.getPage())) {
+			PageRequest pageRequest = PageRequest.of(limitDto.getPage(), limitDto.getLimit());
+			Page<Resource> data = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name(), pageRequest);
+			return Restful.builder().count((int) data.getTotalElements()).data(data.getContent()).build();
+		}
+		List<Resource> list = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name());
+		return Restful.builder().data(list).count(list.size()).build();
+	}
+
+	@Override
+	public Restful classify() {
+		List<Reference> list = referenceRepository.findByResourceResourceTypeCodeIn(List.of(ResourceTypeEnums.subDomain.name()));
+		Map<String, List<Reference>> map = list.stream().collect(Collectors.groupingBy((reference) -> reference.getParent().getCode()));
+
+		List<Reference> domains = referenceRepository.findByResourceResourceTypeCodeIn(List.of(ResourceTypeEnums.domain.name()));
+		return Restful.okWithData(domains.stream().map(domain -> {
+			ResourceTreeVo vo = new ResourceTreeVo();
+			if (map.containsKey(domain.getResource().getCode())) {
+				List<ResourceTreeVo> childrenList = map.get(domain.getResource().getCode()).stream().map(children -> {
+					ResourceTreeVo childrenVo = new ResourceTreeVo();
+					childrenVo.setCode(children.getResource().getCode());
+					childrenVo.setName(children.getResource().getName());
+					childrenVo.setId(children.getResource().getId());
+					childrenVo.setDescription(children.getResource().getDescription());
+					return childrenVo;
+				}).toList();
+				vo.setChildren(childrenList);
+			}
+			vo.setCode(domain.getResource().getCode());
+			vo.setName(domain.getResource().getName());
+			vo.setId(domain.getResource().getId());
+			vo.setDescription(domain.getResource().getDescription());
+			return vo;
+		}).toList());
 	}
 
 	private List<DomainReferenceVo> findBelongReference(Resource resource) {

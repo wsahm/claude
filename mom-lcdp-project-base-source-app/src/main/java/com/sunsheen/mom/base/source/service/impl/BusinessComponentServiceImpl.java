@@ -1,9 +1,13 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import java.io.File;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import cn.hutool.core.codec.Base64;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -144,7 +148,16 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 
 	@Override
 	public Restful<?> findAll() {
-		List<?> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.businessComponent.name());
+		List<com.sunsheen.mom.base.source.pojo.entity.Resource> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.businessComponent.name());
+		for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : list) {
+			if (StrUtil.isBlank(resource.getIcon())) {
+				continue;
+			}
+			File file = storageStrategy.getFile(BucketEnums.ICON.toString(), resource.getIcon());
+			if (file.exists()) {
+				resource.setIcon(Base64.encode(FileUtil.readBytes(file)));
+			}
+		}
 		return Restful.okWithData(list);
 	}
 

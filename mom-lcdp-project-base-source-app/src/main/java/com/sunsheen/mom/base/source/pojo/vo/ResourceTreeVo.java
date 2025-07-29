@@ -24,6 +24,8 @@ public class ResourceTreeVo {
 
 	private List<ResourceTreeVo> children;
 
+	private String description;
+
 	@Data
 	public static class ResourceType {
 
