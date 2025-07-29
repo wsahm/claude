@@ -146,4 +146,11 @@ public class PageController {
     	return pageService.deleteFields(pageDto);
     }
 
+    @ValidatorLock
+    @Operation(summary = "复制页面")
+    @PostMapping("copy")
+    public Restful copy(@RequestBody PageDto pageDto) {
+        return pageService.copy(pageDto);
+    }
+
 }
