@@ -1,6 +1,5 @@
-package com.sunsheen.mom.base.source.controller.mrc;
+package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.service.FactoryService;
 import com.sunsheen.mom.base.source.service.MrcSceneNodeService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;

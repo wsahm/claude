@@ -1,18 +1,13 @@
-package com.sunsheen.mom.base.source.controller.mrc;
+package com.sunsheen.mom.base.source.controller;
 
-import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.base.source.service.MrcProjectExpectationsService;
-import com.sunsheen.mom.base.source.service.SceneUnitService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(name = "资源管理")
 @Slf4j
