@@ -94,6 +94,12 @@ public class ResourceController {
 	public Restful<?> enable(@RequestParam("id") String id, @RequestParam("enable") String enable) {
 		return resourceService.enable(id, enable);
 	}
+
+	@Operation(summary = "查询某个资源的版本")
+	@GetMapping("/find-ver")
+	public Restful<?> findVersion(@RequestParam("id") String id) {
+		return resourceService.findVersion(id);
+	}
 	
 	
 }

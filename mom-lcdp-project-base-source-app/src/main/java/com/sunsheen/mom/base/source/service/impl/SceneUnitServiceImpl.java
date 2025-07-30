@@ -8,10 +8,8 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
@@ -86,7 +84,33 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		};
 		Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, limit, Sort.by(Sort.Direction.DESC, "createTime"));
 		Page<Resource> resources = resourceRepository.findAll(specification, pageable);
-		return Restful.builder().count((int) resources.getTotalElements()).data(resources.getContent()).build();
+		// 统计子数据
+		List<Reference> list = referenceRepository.findByParentIn(resources.getContent());
+		List<Resource> pageList = list.stream().filter(item -> item.getResource().getResourceType().getCode().equals(ResourceTypeEnums.page.name())).map(Reference::getResource).toList();
+		Map<String, List<Reference>> groupMap = list.stream().collect(Collectors.groupingBy((item) -> item.getParent().getId()));
+		// 查询页面逻辑流
+		Map<String, List<Reference>> pageFlowGroup = referenceRepository.findByParentIn(pageList).stream().collect(Collectors.groupingBy((item) -> item.getParent().getId()));
+		List<SceneUnitDetailsVo> result = new ArrayList<>();
+		for (Resource resource : resources.getContent()) {
+			SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
+			List<Reference> references = groupMap.get(resource.getId());
+			result.add(sceneUnitDetailsVo);
+			if (Objects.isNull(references)) {
+				continue;
+			}
+			List<Resource> unitPageList = references.stream().filter(reference -> reference.getResource().getResourceType().getCode().equals(ResourceTypeEnums.page.name())).map(Reference::getResource).toList();
+			sceneUnitDetailsVo.setPages(unitPageList);
+			List<Resource> unitPageFlowList = new ArrayList<>();
+			for (Resource unitPage : unitPageList) {
+				List<Reference> pageFlowReference = pageFlowGroup.get(unitPage.getId());
+				if (Objects.isNull(pageFlowReference)) {
+					continue;
+				}
+				unitPageFlowList.addAll(pageFlowReference.stream().map(Reference::getResource).toList());
+			}
+			sceneUnitDetailsVo.setPageFlows(unitPageFlowList);
+		}
+		return Restful.builder().count((int) resources.getTotalElements()).data(result).build();
 	}
 
 	@Override
@@ -114,7 +138,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 		try {
 			String str = FileUtils.readFileToString(file, "UTF-8");
-			sceneUnitDetailsVo.setMainBizObject(JSON.parseObject(str, SceneMetadata.class).getSource().getMainBizObject());
+			sceneUnitDetailsVo.setMainBizObject(JSON.parseObject(str, SceneUnitMetadata.class).getSource().getMainBizObject());
 		} catch (IOException e) {
 			log.error(e.getMessage(), e);
 			throw new RuntimeException(e);

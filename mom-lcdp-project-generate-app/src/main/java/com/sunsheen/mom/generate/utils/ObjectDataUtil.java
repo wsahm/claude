@@ -12,10 +12,7 @@ import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
-import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.*;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
@@ -241,9 +238,10 @@ public class ObjectDataUtil {
 				.map(data -> {
 					File file1 = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER,
 							Constants.MODEL_DIR, data + Constants.SUFFIX_DATA_INFO).toFile();
-					DataMetadata dataMetadata = FileUtil.readJsonToBean(file1, DataMetadata.class);
+					DataModelJsonMetadata dataMetadata = FileUtil.readJsonToBean(file1, DataModelJsonMetadata.class);
 					DataMetadata.Meta meta = dataMetadata.getMeta();
 					DataDto.DataContent dataContent = BeanUtil.copyProperties(meta, DataDto.DataContent.class);
+					dataContent.setAttributes(JSON.parseArray(dataMetadata.getSource().getContent(), DataDto.Attribute.class));
 					return dataContent;
 				}).collect(Collectors.toList());
 

@@ -37,4 +37,11 @@ public interface ResourceService {
 	 * @param vo
 	 */
 	Restful update(ResourceVo vo);
+
+	/**
+	 * 查询某个资源的版本
+	 * @param id
+	 * @return
+	 */
+	Restful<?> findVersion(String id);
 }

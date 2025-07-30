@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
+import com.sunsheen.mom.common.exception.DasException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -181,6 +182,13 @@ public class ResourceServiceImpl implements ResourceService {
 		}
 		resourceRepository.save(b);
 		return Restful.ok("更新成功");
+	}
+
+	@Override
+	public Restful<?> findVersion(String id) {
+		Resource resource = resourceRepository.findById(id).orElseThrow(() -> new DasException("未找到该资源"));
+		List<Resource> list = resourceRepository.findAllByCode(resource.getCode());
+		return Restful.okWithData(list);
 	}
 
 

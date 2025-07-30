@@ -90,6 +90,12 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 		}
 		Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(resources).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
 		for (Resource resource : resources) {
+			if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name()) &&
+					!resource.getResourceType().getCode().equals(ResourceTypeEnums.componentType.name()) &&
+					!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name()) &&
+					!resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
+				continue;
+			}
 			ComponentTreeVo component = new ComponentTreeVo();
 			component.setId(resource.getId());
 			component.setName(resource.getName());
@@ -98,12 +104,6 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 				component.setChildren(handlerChildren(children));
 			}else {
 				component.setChildren(new ArrayList<>());
-				if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name()) &&
-						!resource.getResourceType().getCode().equals(ResourceTypeEnums.componentType.name()) &&
-						!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name()) &&
-						!resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
-					continue;
-				}
 			}
 			component.setIsLeaf(resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name()));
 			component.setNum(component.getChildren().size());

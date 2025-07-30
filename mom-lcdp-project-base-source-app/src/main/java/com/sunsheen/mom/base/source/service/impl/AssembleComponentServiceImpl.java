@@ -1,22 +1,152 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.AssembleDetailsVo;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.AssembleComponentService;
+import com.sunsheen.mom.base.source.service.IamService;
+import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AssembleComponentServiceImpl implements AssembleComponentService {
     private final ResourceRepository resourceRepository;
+    private final IamService iamService;
+    private final StorageStrategy storageStrategy;
     @Override
     public Restful<?> findAll() {
         List<Resource> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.assemble.name());
         return Restful.okWithData(list);
+    }
+
+    @Override
+    public Restful<?> find(ComponentLimitDto limitDto) {
+        int page = limitDto.getPage();
+        int limit = limitDto.getLimit();
+        String name = limitDto.getName();
+        String code = limitDto.getCode();
+
+        // 创建分页和排序
+        PageRequest pageRequest = PageRequest.of(
+                page < 1 ? 0 : page - 1,
+                limit,
+                Sort.by(Sort.Direction.DESC, "createTime")
+        );
+
+        // 构建查询条件
+        Specification<Resource> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // 固定条件：资源类型为assemble
+            predicates.add(criteriaBuilder.equal(
+                    root.get("resourceType").get("code"),
+                    ResourceTypeEnums.assemble.name()
+            ));
+            // 添加名称模糊查询条件（如果name不为空）
+            if (StringUtils.isNotBlank(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("name")),
+                        "%" + name.toLowerCase() + "%"
+                ));
+            }
+            if (StrUtil.isNotBlank(code)) {
+                predicates.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+        // 执行查询
+        Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+
+        return Restful.builder()
+                .count((int) resources.getTotalElements())
+                .data(resources.getContent())
+                .build();
+    }
+
+    @Override
+    public Restful<?> findById(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.ok("");
+        }
+        Resource resource = optional.get();
+        AssembleDetailsVo vo = BeanUtil.copyProperties(resource, AssembleDetailsVo.class);
+        if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+            vo.setUploader(BaseSourceConstants.DEFAULT_USER);
+        } else {
+            IamAccountDto dto = iamService.getUserById(resource.getCreator());
+            if (Objects.nonNull(dto)) {
+                vo.setUploader(dto.getName());
+            }
+        }
+        return Restful.okWithData(vo);
+    }
+
+    @Override
+    @Transactional
+    public Restful<?> edit(String id, String name, String description) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.builder().msg("没有该服务组件！").build();
+        }
+        Resource resource = optional.get();
+        if (!ResourceTypeEnums.assemble.name().equals(resource.getResourceType().getCode())) {
+            return Restful.error("修改的组件不是服务组件");
+        }
+        resource.setName(Optional.ofNullable(name).orElse(resource.getName()));
+        resource.setDescription(Optional.ofNullable(description).orElse(resource.getDescription()));
+        resourceRepository.save(resource);
+
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(),
+                resource.getFileName());
+        try {
+            String str = FileUtils.readFileToString(file, "UTF-8");
+            ServiceAssembleMetadata metadata = JSON.parseObject(str, ServiceAssembleMetadata.class);
+            BaseMetadata.Meta meta = metadata.getMeta();
+            meta.setDescribe(Optional.ofNullable(description).orElse(meta.getDescribe()));
+            meta.setName(Optional.ofNullable(name).orElse(meta.getName()));
+            if (file.exists()) {
+                file.delete();
+            }
+            // 创建文件
+            file.createNewFile();
+            // 写入文件
+            Writer write = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
+            write.write(JSON.toJSONString(metadata));
+            write.flush();
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+            throw new RuntimeException(e);
+        }
+        return Restful.builder().msg("修改成功！").build();
     }
 }
