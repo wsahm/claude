@@ -31,15 +31,16 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 
 	private final String rootPath;
 
-	private final ProjectService projectService;
+//	private final ProjectService projectService;
 
 	public VcsCodeServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-			@Nullable RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
-			ProjectService projectService) {
+			@Nullable RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties
+//			,ProjectService projectService
+			) {
 		this.rootPath = rootPath;
 		this.repositoryCodeService = repositoryCodeService;
 		this.globalProperties = globalProperties;
-		this.projectService = projectService;
+//		this.projectService = projectService;
 	}
 
 	@Override
@@ -89,21 +90,21 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 
 	@Override
 	public Restful push(String projectName, String commitMsg, String account) {
-		long start = System.currentTimeMillis();
-		Restful compileRestful = projectService.compile(projectName);
-		if (compileRestful.getCode() == Restful.CODE_ERROR) {
-			return compileRestful;
-		}
-		if (logger.isDebugEnabled()) {
-			logger.debug("出码耗时：" + (System.currentTimeMillis() - start) + "ms");
-		}
-		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-		String fullMsg = assembleFullMsg(account, commitMsg);
-		Restful<Commit> restful = repositoryCodeService.commitAndPush(projectPath, projectName, fullMsg);
-		if (restful.getCode() == Restful.CODE_ERROR) {
-			return restful;
-		}
-
+//		long start = System.currentTimeMillis();
+//		Restful compileRestful = projectService.compile(projectName);
+//		if (compileRestful.getCode() == Restful.CODE_ERROR) {
+//			return compileRestful;
+//		}
+//		if (logger.isDebugEnabled()) {
+//			logger.debug("出码耗时：" + (System.currentTimeMillis() - start) + "ms");
+//		}
+//		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+//		String fullMsg = assembleFullMsg(account, commitMsg);
+//		Restful<Commit> restful = repositoryCodeService.commitAndPush(projectPath, projectName, fullMsg);
+//		if (restful.getCode() == Restful.CODE_ERROR) {
+//			return restful;
+//		}
+//
 		return Restful.builder().msg("提交代码成功").build();
 	}
 
