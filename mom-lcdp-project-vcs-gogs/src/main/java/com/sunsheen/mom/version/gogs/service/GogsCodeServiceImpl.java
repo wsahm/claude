@@ -82,11 +82,42 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 			log.error(e.getMessage(), e);
 			return Restful.<List<String>>builder().code(Restful.CODE_ERROR).msg("操作失败，发生异常" + e.getMessage()).build();
 		}
+	}
+
+	@Override
+	public Restful commit(String projectPath, String repositoryName, String commitMsg) {
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
+		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+			GitUtil.add(git);
+			GitUtil.addU(git);
+			RevCommit revCommit = GitUtil.commit(git, commitMsg);
+			Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
+			return Restful.builder().code(Restful.CODE_OK).data(commit).msg("提交成功").build();
+		} catch (IOException | GitAPIException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("提交失败，发生异常  " + e.getMessage()).build();
+		}
+	}
+
+	@Override
+	public Restful<?> push(String projectPath, String repositoryName) {
+		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
+		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+			Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
+			if (!MiscUtils.isPushSuccess(pushResults)) {
+				log.error("{} 代码推送失败", repositoryName);
+				return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败").build();
+			}
+			return Restful.builder().code(Restful.CODE_OK).msg("推送成功").build();
+		} catch (IOException | GitAPIException e) {
+			log.error(e.getMessage(), e);
+			return Restful.builder().code(Restful.CODE_ERROR).msg("推送失败，发生异常  " + e.getMessage()).build();
+		}
 
 	}
 
 	@Override
-	public Restful push(String projectPath, String repositoryName, String commitMsg) {
+	public Restful commitAndPush(String projectPath, String repositoryName, String commitMsg) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
 			GitUtil.add(git);

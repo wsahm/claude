@@ -54,9 +54,17 @@ public class SvnCodeServiceImpl implements RepositoryCodeService {
             return Restful.builder().code(Restful.CODE_ERROR).msg("拉取代码失败").build();
         }
     }
+    
+    
 
     @Override
-    public Restful push(String projectPath, String repository, String commitMsg) {
+	public Restful<Commit> commit(String projectPath, String repositoryName, String commitMsg) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+    public Restful commitAndPush(String projectPath, String repository, String commitMsg) {
         // String localPath = svnProperties.getBaseLocalPath() + account +
         // File.separator + repository;
         try {

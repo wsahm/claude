@@ -46,6 +46,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
 import com.sunsheen.mom.generate.pojo.vo.reference.DataModelReferVo;
 import com.sunsheen.mom.generate.service.DataModelService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.version.common.pojo.Commit;
@@ -67,6 +68,8 @@ public class DataModelServiceImpl implements DataModelService {
 	private final MaterialCodeStrategy materialCodeStrategy;
 
 	private final RepositoryCodeService repositoryCodeService;
+	
+	private final VcsCodeService vcsCodeService;
 
 	private final CompileStrategy<?> compileStrategy;
 
@@ -75,11 +78,12 @@ public class DataModelServiceImpl implements DataModelService {
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
                                 @Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
                                 @Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
-                                RepositoryCodeService repositoryCodeService, BaseSourceApi baseSourceApi) {
+                                RepositoryCodeService repositoryCodeService,VcsCodeService vcsCodeService, BaseSourceApi baseSourceApi) {
 		this.rootPath = rootPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
 		this.compileStrategy = compileStrategy;
+		this.vcsCodeService = vcsCodeService;
         this.baseSourceApi = baseSourceApi;
     }
 
@@ -195,7 +199,7 @@ public class DataModelServiceImpl implements DataModelService {
 		// 更改名字
 		ProjectUtil.rename(workPath, frontName, code, file.toPath(), name);
 
-		pushBackendProject(projectName, "DM文件重命名推送");
+		commitBackendProject(projectName, "DM文件重命名推送");
 		return Restful.builder().msg("数据模型重命名成功[" + code + "]").build();
 	}
 
@@ -382,7 +386,8 @@ public class DataModelServiceImpl implements DataModelService {
 		// 将文件写到后端工程
 		updBackendProject(projectName, dataModelMetadata);
 		// 后端工程推送
-		pushBackendProject(projectName, "dm文件新增或修改推送");
+		commitBackendProject(projectName,  "dm文件新增或修改推送");
+		pushBackendProject(projectName);
 		// 向.oml中写入该文件
 		add(Collections.singletonList(dataModelMetadata), projectName);
 		code = dataModelMetadata.getMeta().getCode();
@@ -484,7 +489,7 @@ public class DataModelServiceImpl implements DataModelService {
 	}
 
 	@Override
-	public Restful<?> update(DataModelDto dataModelDto) {
+	public Restful<?> save(DataModelDto dataModelDto) {
 		DataModelMetadata dataModelMetadata = checkValue(dataModelDto);
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
@@ -498,7 +503,18 @@ public class DataModelServiceImpl implements DataModelService {
 		}
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
-		pushBackendProject(projectName, "dm文件修改推送");
+		// 只提交
+		vcsCodeService.commit(dataModelDto.getProjectName(), "dm文件修改推送", "backend");
+		//pushBackendProject(projectName, "dm文件修改推送");
+		return Restful.builder().build();
+	}
+	
+	 
+
+	@Override
+	public Restful<?> saveAndPush(DataModelDto dataModelDto) {
+		save(dataModelDto);
+		pushBackendProject(dataModelDto.getProjectName());
 		return Restful.builder().build();
 	}
 
@@ -619,7 +635,8 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelUtil.delModelByReference(frontWork, frontName, code, reference);
 		// 修改后端工程并提交
 		delBackendProjectDm(projectName, metadata);
-		pushBackendProject(projectName, "dm文件删除推送");
+		
+		commitBackendProject(projectName, "dm文件删除推送");
 
 		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
 	}
@@ -727,20 +744,25 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = findDataModelFile(projectName, dataModelMetadata);
 		FileUtil.del(file);
 	}
+	
+	private void commitBackendProject(String projectName, String msg) {
+		vcsCodeService.commit(projectName, msg, "backend");
+	}
 
-	private void pushBackendProject(String projectName, String msg) {
-		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String backendName = StringFactory.getProjectBackendName(projectName);
-
-		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
-				backendName);
-		if (Restful.CODE_OK != pullRestful.getCode()) {
-			throw new BusinessException(pullRestful.getMsg());
-		}
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "", msg);
-		if (restful.getCode() == Restful.CODE_ERROR) {
-			throw new BusinessException(restful.getMsg());
-		}
+	private void pushBackendProject(String projectName) {
+		vcsCodeService.push(projectName, "backend");
+//		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+//		String backendName = StringFactory.getProjectBackendName(projectName);
+//
+//		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+//				backendName);
+//		if (Restful.CODE_OK != pullRestful.getCode()) {
+//			throw new BusinessException(pullRestful.getMsg());
+//		}
+//		Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "");
+//		if (restful.getCode() == Restful.CODE_ERROR) {
+//			throw new BusinessException(restful.getMsg());
+//		}
 	}
 
 	/**

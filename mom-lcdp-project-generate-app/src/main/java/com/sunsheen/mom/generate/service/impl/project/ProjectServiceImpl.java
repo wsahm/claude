@@ -17,12 +17,6 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
-import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
-import com.sunsheen.mom.generate.pojo.enums.ViewMenuEnums;
-import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
-import com.sunsheen.mom.generate.service.DevopsService;
-import com.sunsheen.mom.generate.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,10 +41,11 @@ import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -80,15 +75,24 @@ import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
+import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
 import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
+import com.sunsheen.mom.generate.utils.IamUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.YmlUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -141,6 +145,8 @@ public class ProjectServiceImpl implements ProjectService {
 	private final String backendPath;
 
 	private final RepositoryCodeService repositoryCodeService;
+	
+	private final VcsCodeService vcsCodeService;
 
 	private final RegistryApi registryApi;
 
@@ -155,7 +161,7 @@ public class ProjectServiceImpl implements ProjectService {
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
 							  @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
 							  ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
-							  RepositoryCodeService repositoryCodeService, RegistryApi registryApi, MomrcApi momrcApi, DevopsService devopsService) {
+							  RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi, MomrcApi momrcApi, DevopsService devopsService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -167,6 +173,7 @@ public class ProjectServiceImpl implements ProjectService {
 		this.baseSourceApi = baseSourceApi;
 		this.backendPath = globalProperties.getProject().getBackendPath();
 		this.repositoryCodeService = repositoryCodeService;
+		this.vcsCodeService = vcsCodeService;
 		this.registryApi = registryApi;
 		this.momrcApi = momrcApi;
 		this.devopsService = devopsService;
@@ -271,8 +278,13 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful<?> publish(PublishDto publishDto) {
-		// TODO Auto-generated method stub
-		return null;
+		// TODO 换为枚举
+		String type = publishDto.getType();
+		String projectName = publishDto.getProjectName();
+		if (type.equals("backend") || type.equals("all")) {
+			vcsCodeService.push(projectName, type);
+		}
+		return Restful.builder().build();
 	}
 
 	@Override
@@ -480,7 +492,7 @@ public class ProjectServiceImpl implements ProjectService {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
 			// 推送最新代码
 			Restful<Commit> restful = repositoryCodeService
-					.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
+					.commitAndPush(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
 			}
@@ -554,7 +566,7 @@ public class ProjectServiceImpl implements ProjectService {
 			YamlUtil.dump(dict, new FileWriter(ymlPath));
 			// 推送最新代码
 			Restful<Commit> restful = repositoryCodeService
-					.push(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
+					.commitAndPush(PathFactory.getProjectBackendWork(rootPath, projectName), "", "更新数据源信息");
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return Restful.builder().code(Restful.CODE_ERROR).msg("[" + projectName + "]推送配置文件失败").build();
 			}

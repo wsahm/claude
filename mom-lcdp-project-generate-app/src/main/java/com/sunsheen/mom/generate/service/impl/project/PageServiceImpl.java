@@ -220,7 +220,7 @@ public class PageServiceImpl implements PageService {
 			}
 		}
 		// 提交该项目
-		Restful<Commit> restful = repositoryCodeService.push(workPath, frontName, "前端发布");
+		Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, "前端发布");
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}

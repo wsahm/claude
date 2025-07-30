@@ -24,6 +24,7 @@ import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.ServiceService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
@@ -70,6 +71,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	private final String backendPath;
 
 	private final RepositoryCodeService repositoryCodeService;
+	
+	private final VcsCodeService vcsCodeService;
 
 	private final ServiceService serviceService;
 
@@ -78,10 +81,11 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	private final MaterialCodeStrategy materialCodeStrategy;
 
 	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-                                      ServiceService serviceService, BaseSourceApi baseSourceApi,
+                                      ServiceService serviceService, BaseSourceApi baseSourceApi, VcsCodeService vcsCodeService,
 									  @Qualifier("service-assemble") MaterialCodeStrategy materialCodeStrategy) {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.repositoryCodeService = repositoryCodeService;
+		this.vcsCodeService = vcsCodeService;
 		this.backendPath = globalProperties.getProject().getBackendPath();
         this.serviceService = serviceService;
         this.baseSourceApi = baseSourceApi;
@@ -187,9 +191,18 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 		return Restful.builder().msg("服务装配[" + code + "]保存成功").build();
 	}
+	
+	private void commitBackendProject(String projectName, String msg) {
+		vcsCodeService.commit(projectName, msg, "backend");
+	}
 
+	private void pushBackendProject(String projectName) {
+		vcsCodeService.push(projectName, "backend");
+	}
+	
 	// TODO 抽取为公共部分
 	private void pushBackendProject(String projectName, String msg) {
+		
 		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String backendName = StringFactory.getProjectBackendName(projectName);
 
@@ -198,7 +211,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		if (Restful.CODE_OK != pullRestful.getCode()) {
 			throw new BusinessException(pullRestful.getMsg());
 		}
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "",
+		Restful<Commit> restful = repositoryCodeService.commitAndPush(Paths.get(backendWork, backendName).toString(), "",
 				msg);
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
@@ -223,7 +236,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String className = serviceAssembleMetadata.getSource().getClassName();
 		if (StrUtil.isNotEmpty(className)) {
 			FileUtil.del(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
-			pushBackendProject(projectName, "服务装配文件删除");
+			commitBackendProject(projectName, "服务装配文件删除");
 		}
 		// 如果删除的服务装配中的引用版本不为空代表该服务装配是下载基础资源库中的，需要删除引用关系
 		if (StrUtil.isNotBlank(serviceAssembleMetadata.getReference().getBaseResourceVersion())) {

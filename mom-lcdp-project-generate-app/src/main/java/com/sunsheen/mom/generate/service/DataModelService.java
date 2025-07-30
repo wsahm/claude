@@ -20,7 +20,10 @@ public interface DataModelService {
 
 	Restful<?> create(DataModelDto dataModelDto);
 
-	Restful<?> update(DataModelDto dataModelDto);
+	
+	Restful<?> save(DataModelDto dataModelDto);
+	
+	Restful<?> saveAndPush(DataModelDto dataModelDto);
 	
 	Restful<?> delete(String projectName, String code, List<String> reference);
 	
