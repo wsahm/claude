@@ -186,6 +186,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 保存文件至后端工程
 		ProjectUtil.updJavaFile(projectName, className, oldClassName, content, rootPath);
 		ProjectUtil.updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName, rootPath);
+		commitBackendProject(projectName,  "服务装配代码推送");
 		// 推送代码另外写一个接口
 //		pushBackendProject(projectName, "服务装配代码推送");
 
