@@ -77,7 +77,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 			if (Restful.CODE_OK != pullRestful.getCode()) {
 				throw new BusinessException(pullRestful.getMsg());
 			}
-			Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "");
+			Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), backendName);
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				throw new BusinessException(restful.getMsg());
 			}
