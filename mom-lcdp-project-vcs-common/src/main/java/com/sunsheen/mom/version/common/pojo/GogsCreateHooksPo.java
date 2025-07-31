@@ -1,13 +1,12 @@
 package com.sunsheen.mom.version.common.pojo;
 
+import java.util.List;
+
 import com.alibaba.fastjson2.annotation.JSONField;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 @Data
 public class GogsCreateHooksPo {

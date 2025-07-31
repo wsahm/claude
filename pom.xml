@@ -11,7 +11,6 @@
 	<modules>
 		<module>mom-lcdp-project-common</module>
 		<module>mom-lcdp-project-vcs-gogs</module>
-		<module>mom-lcdp-project-vcs-svn</module>
 		<module>mom-lcdp-project-vcs-common</module>
 		<module>mom-lcdp-project-generate-app</module>
 		<module>mom-lcdp-project-base-source-app</module>
