@@ -1,32 +1,38 @@
-//package com.sunsheen.mom.generate.controller.project;
-//
-//import com.sunsheen.mom.common.pojo.Restful;
-//import com.sunsheen.mom.generate.annotation.CheckHealth;
-//import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
-//import com.sunsheen.mom.generate.service.DevopsService;
-//import io.swagger.v3.oas.annotations.Operation;
-//import io.swagger.v3.oas.annotations.tags.Tag;
-//import org.springframework.http.MediaType;
-//import org.springframework.web.bind.annotation.*;
-//import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-//
-//@Tag(name = "ci/cd流程")
-//@RestController
-//@RequestMapping("/devops")
-//@CheckHealth
-//public class DevopsController {
-//
-//    private final DevopsService devopsService;
-//
-//    public DevopsController(DevopsService devopsService) {
-//        this.devopsService = devopsService;
-//    }
-//
-//    @Operation(summary = "执行ci/cd作业")
-//    @PostMapping("build")
-//    public Restful build(@RequestBody JenkinsParamDto jenkinsParamDto) {
-//        return devopsService.build(jenkinsParamDto);
-//    }
+package com.sunsheen.mom.generate.controller.project;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
+import com.sunsheen.mom.generate.service.DevopsService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@Tag(name = "ci/cd流程")
+@RestController
+@RequestMapping("/devops")
+@CheckHealth
+public class DevopsController {
+
+    private final DevopsService devopsService;
+
+    public DevopsController(DevopsService devopsService) {
+        this.devopsService = devopsService;
+    }
+
+    @Operation(summary = "执行ci/cd作业")
+    @PostMapping("build/{jobName}")
+    public Restful build(@PathVariable("jobName") String jobName) {
+        return devopsService.build(jobName);
+    }
+    
+    @Operation(summary = "执行ci/cd作业")
+    @PostMapping("build")
+    public Restful build(@RequestBody JenkinsParamDto jenkinsParamDto) {
+        return devopsService.build(jenkinsParamDto);
+    }
 //
 //    @Operation(summary = "jenkins打包成功后.调用此方法应用上线")
 //    @PostMapping("app/start")
@@ -111,5 +117,5 @@
 //    public Restful<?> cancelQueue(@PathVariable("id") String id) {
 //    	return devopsService.cancelQueue(id);
 //    }
-//
-//}
+
+}

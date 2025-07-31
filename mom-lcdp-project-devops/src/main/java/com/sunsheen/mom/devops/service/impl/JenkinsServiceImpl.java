@@ -1,13 +1,13 @@
 package com.sunsheen.mom.devops.service.impl;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import javax.xml.xpath.XPathConstants;
 
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
-import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
-import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -19,8 +19,10 @@ import com.sunsheen.mom.devops.api.QueueApi;
 import com.sunsheen.mom.devops.constants.JobConstants;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.pojo.ConsoleLog;
+import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.job.JobItemDto;
 import com.sunsheen.mom.devops.pojo.job.JobListDto;
+import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsReadyQueueDto;
 import com.sunsheen.mom.devops.pojo.queue.ReadyQueueDto;
 import com.sunsheen.mom.devops.pojo.queue.RunningQueueDto;
@@ -29,6 +31,8 @@ import com.sunsheen.mom.devops.service.JenkinsService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.XmlUtil;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import feign.FeignException;
 
 @Service
@@ -62,6 +66,18 @@ public class JenkinsServiceImpl implements JenkinsService {
 		}
 
 		return Restful.builder().build();
+	}
+	
+	
+
+	@Override
+	public Restful<?> buildJob(String jobName) {
+		ResponseEntity<String> response = jobApi.build(jobName);
+		int code = response.getStatusCode().value();
+		if (code == 201) {
+			return Restful.builder().msg("成功发起构建").build();
+		}
+		return Restful.builder().code(Restful.CODE_ERROR).msg("构建失败").build();
 	}
 
 	@Override

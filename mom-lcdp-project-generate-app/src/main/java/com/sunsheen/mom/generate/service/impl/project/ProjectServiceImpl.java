@@ -67,6 +67,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
 import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -278,11 +279,11 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful<?> publish(PublishDto publishDto) {
-		// TODO 换为枚举
 		String type = publishDto.getType();
 		String projectName = publishDto.getProjectName();
-		if (type.equals("backend") || type.equals("all")) {
-			vcsCodeService.push(projectName, type);
+		if (type.equals(DeployEnums.BACKEND.getCode()) || type.equals(DeployEnums.ALL.getCode())) {
+			jenkinsService.buildJob(projectName, new HashMap<>());
+//			vcsCodeService.push(projectName, type);
 		}
 		return Restful.builder().build();
 	}

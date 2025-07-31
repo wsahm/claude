@@ -65,17 +65,18 @@ public interface JobApi {
 	 */
 	@PostMapping(value = "/createItem", consumes = "application/xml;charset=utf-8")
 	ResponseEntity<String> createJob(@RequestParam("name") String name, @RequestBody String xml);
+
 	/**
 	 * 创建任务
 	 *
-	 * @param name 任务名称
-	 * @param xml  xml文件
+	 * @param name     任务名称
+	 * @param xml      xml文件
 	 * @param viewName 视图名称
 	 * @return
 	 */
 	@PostMapping(value = "/view/{viewName}/createItem", consumes = "application/xml;charset=utf-8")
 	ResponseEntity<String> createJob(@RequestParam("name") String name, @RequestBody String xml,
-										 @PathVariable("viewName") String viewName);
+			@PathVariable("viewName") String viewName);
 
 	/**
 	 * 复制作业
@@ -118,6 +119,9 @@ public interface JobApi {
 	@PostMapping(value = "/job/{name}/doDelete")
 	void doDelete(@PathVariable("name") String name);
 
+	@PostMapping(value = "/job/{name}/build")
+	ResponseEntity<String> build(@PathVariable("name") String name);
+
 	/**
 	 * 开始构建
 	 *
@@ -129,7 +133,8 @@ public interface JobApi {
 			@RequestBody Map<String, String> parameters);
 
 	@GetMapping(value = "/computer/api/xml")
-	ResponseEntity<String> findBuildingJob(@RequestParam("tree") String tree, @RequestParam("xpath") String xpath, @RequestParam("wrapper") String wrapper);
+	ResponseEntity<String> findBuildingJob(@RequestParam("tree") String tree, @RequestParam("xpath") String xpath,
+			@RequestParam("wrapper") String wrapper);
 
 	/**
 	 * 停止任务
@@ -195,14 +200,14 @@ public interface JobApi {
 	 * 获取项目的全部构建信息
 	 */
 	@GetMapping("/job/{jobName}/api/json")
-    ResponseEntity<String> getBuildByName(@PathVariable("jobName") String jobName, @RequestParam("tree") String tree);
+	ResponseEntity<String> getBuildByName(@PathVariable("jobName") String jobName, @RequestParam("tree") String tree);
 
 	/**
 	 * 获取等待队列中的构建
+	 * 
 	 * @return
 	 */
 	@GetMapping("/queue/api/json")
 	ResponseEntity<String> getQueue(@RequestParam("tree") String tree);
-
 
 }

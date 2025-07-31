@@ -12,6 +12,7 @@ import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
@@ -45,7 +46,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 
 	@Override
 	public Restful<?> commit(String projectName, String msg, String type) {
-		if (type.equals("backend")) {
+		if (type.equals(DeployEnums.BACKEND.getCode())) {
 			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 			String backendName = StringFactory.getProjectBackendName(projectName);
 
@@ -63,12 +64,42 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 		} else {
 			throw new RuntimeException("暂只支持后端代码提交");
 		}
+	}
 
+	
+	
+	@Override
+	public Restful<?> commitAndPush(String projectName, String msg, String type) {
+		if (type.equals(DeployEnums.BACKEND.getCode())) {
+			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+			String backendName = StringFactory.getProjectBackendName(projectName);
+
+			Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+					backendName);
+			if (Restful.CODE_OK != pullRestful.getCode()) {
+				throw new BusinessException(pullRestful.getMsg());
+			}
+			
+			Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
+					msg);
+			if (commitRestful.getCode() == Restful.CODE_ERROR) {
+				throw new BusinessException(commitRestful.getMsg());
+			}
+			
+			Restful<?> pushRestful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), backendName);
+			if (pushRestful.getCode() == Restful.CODE_ERROR) {
+				throw new BusinessException(pushRestful.getMsg());
+			}
+			return pushRestful;
+
+		} else {
+			throw new RuntimeException("暂只支持后端代码提交");
+		}
 	}
 
 	@Override
 	public Restful<?> push(String projectName, String type) {
-		if (type.equals("backend")) {
+		if (type.equals(DeployEnums.BACKEND.getCode())) {
 			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 			String backendName = StringFactory.getProjectBackendName(projectName);
 

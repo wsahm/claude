@@ -9,19 +9,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import cn.hutool.core.util.ZipUtil;
-import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
-import com.sunsheen.mom.common.exception.UploadException;
-import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
-import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
-import com.sunsheen.mom.generate.utils.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -29,31 +30,44 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.CheckException;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.enums.DataModelUpdateEnums;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference.DataObject;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.pojo.vo.reference.DataModelReferVo;
 import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.version.common.pojo.Commit;
+import com.sunsheen.mom.generate.utils.DataModelUtil;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ZipUtil;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -68,7 +82,7 @@ public class DataModelServiceImpl implements DataModelService {
 	private final MaterialCodeStrategy materialCodeStrategy;
 
 	private final RepositoryCodeService repositoryCodeService;
-	
+
 	private final VcsCodeService vcsCodeService;
 
 	private final CompileStrategy<?> compileStrategy;
@@ -76,16 +90,16 @@ public class DataModelServiceImpl implements DataModelService {
 	private final BaseSourceApi baseSourceApi;
 
 	public DataModelServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-                                @Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
-                                @Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
-                                RepositoryCodeService repositoryCodeService,VcsCodeService vcsCodeService, BaseSourceApi baseSourceApi) {
+			@Qualifier(Constants.SUFFIX_DM_INFO) CompileStrategy<?> compileStrategy,
+			@Qualifier(ProjectConstants.DATA_MODEL) MaterialCodeStrategy materialCodeStrategy,
+			RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, BaseSourceApi baseSourceApi) {
 		this.rootPath = rootPath;
 		this.materialCodeStrategy = materialCodeStrategy;
 		this.repositoryCodeService = repositoryCodeService;
 		this.compileStrategy = compileStrategy;
 		this.vcsCodeService = vcsCodeService;
-        this.baseSourceApi = baseSourceApi;
-    }
+		this.baseSourceApi = baseSourceApi;
+	}
 
 	@Override
 	public Restful<?> find(String projectName, String unitCode) {
@@ -181,17 +195,19 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 
 		if (StrUtil.isNotBlank(fileName) && !fileName.equals(metadata.getMeta().getFileName())) {
-			String newModelPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), fileName);
+			String newModelPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
+					metadata.getMeta().getPath(), fileName);
 			// 校验名称是否重复
 			if (FileUtil.exist(newModelPath)) {
 				return Restful.error("名称重复请修改");
 			}
 			// 修改dm文件在后端的名称
-			String modelPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getName());
+			String modelPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
+					metadata.getMeta().getPath(), metadata.getMeta().getName());
 			// 如果不存在则直接创建一个
 			if (!FileUtil.exist(modelPath)) {
 				FileUtil.writeString(metadata.getSource().getContent(), newModelPath);
-			}else  {
+			} else {
 				// 存在则修改文件名称
 				FileUtil.rename(modelPath, newModelPath, true);
 			}
@@ -199,7 +215,7 @@ public class DataModelServiceImpl implements DataModelService {
 		// 更改名字
 		ProjectUtil.rename(workPath, frontName, code, file.toPath(), name);
 
-		commitBackendProject(projectName, "DM文件重命名推送");
+		commitAndPushProject(projectName, "DM文件重命名推送");
 		return Restful.builder().msg("数据模型重命名成功[" + code + "]").build();
 	}
 
@@ -261,13 +277,13 @@ public class DataModelServiceImpl implements DataModelService {
 				}
 				DataModelMetadata metadata = FileUtil.readJsonToBean(file, DataModelMetadata.class);
 				// 设置引用关系
-				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-						.refCode(code)
+				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder().refCode(code)
 						.resourceCode(metadata.getMeta().getCode())
 						.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
 				refItems.add(refItem);
 				// 复制
-				ProjectUtil.copyTmpToDataModel(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap);
+				ProjectUtil.copyTmpToDataModel(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath,
+						oldNewCodeMap);
 			}
 			// 修改数据模型引用关系
 			String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
@@ -280,7 +296,8 @@ public class DataModelServiceImpl implements DataModelService {
 			// 修改场景单元中对数据模型的引用
 			String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, parentCode);
 			SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
-			List<String> dataModels = Optional.ofNullable(metadata.getReference().getDataModels()).orElse(new ArrayList<>());
+			List<String> dataModels = Optional.ofNullable(metadata.getReference().getDataModels())
+					.orElse(new ArrayList<>());
 			oldNewCodeMap.forEach((k, v) -> {
 				modelSet.add(v);
 				dataModels.add(v);
@@ -291,17 +308,17 @@ public class DataModelServiceImpl implements DataModelService {
 			// 保存场景单元
 			metadata.getReference().setDataModels(dataModels);
 			FileUtil.writeString(metadata, unitInfoPath);
-		}catch (Exception e) {
-            log.error("下载基础资源[{}]失败", dataModelId, e);
+		} catch (Exception e) {
+			log.error("下载基础资源[{}]失败", dataModelId, e);
 			return Restful.error("下载基础资源[" + dataModelId + "]失败", null);
 		} finally {
 			FileUtil.del(tmpPath);
 		}
 
 		// 增加工程引用该数据模型的记录
-		try{
+		try {
 			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
-		}catch (Exception e) {
+		} catch (Exception e) {
 			log.error("增加工程引用[{}]页面的记录失败", dataModelId, e);
 		}
 		return Restful.ok("下载成功", resourceVo);
@@ -309,6 +326,7 @@ public class DataModelServiceImpl implements DataModelService {
 
 	/**
 	 * 压缩模型文件的全部内容
+	 * 
 	 * @param tmpFile
 	 * @param projectName
 	 * @param code
@@ -317,7 +335,9 @@ public class DataModelServiceImpl implements DataModelService {
 	private File zipFile(File tmpFile, String projectName, String code) {
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		DataModelMetadata modelMetadata = FileUtil.readJsonToBean(new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code)), DataModelMetadata.class);
+		DataModelMetadata modelMetadata = FileUtil.readJsonToBean(
+				new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code)),
+				DataModelMetadata.class);
 		modelMetadata.getReference().setBelong("");
 		// copy数据模型到临时目录下
 		FileUtil.writeString(modelMetadata, tmpFile + File.separator + code + Constants.SUFFIX_DM_INFO);
@@ -325,7 +345,8 @@ public class DataModelServiceImpl implements DataModelService {
 		List<String> child = OmlUtil.findChild(workPath, frontName, code);
 		for (String json : child) {
 			// copy到临时目录下
-			FileUtil.copy(new File(PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, json)), tmpFile, true);
+			FileUtil.copy(new File(PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, json)), tmpFile,
+					true);
 		}
 		return ZipUtil.zip(tmpFile);
 	}
@@ -357,9 +378,11 @@ public class DataModelServiceImpl implements DataModelService {
 
 		String code = materialCodeStrategy.getCode();
 		// 通过文件名去找，如果有相同的文件则认为是同一个dm，需要替换
-		List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DATA_MODEL_PREFIX_DM);
+		List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.DATA_MODEL_PREFIX_DM);
 		Optional<Reference> optional = references.stream().filter(item -> {
-			return Objects.equals(file.getOriginalFilename(), item.getDataModelMeta().getFileName()) && "src.main.resources".equals(item.getDataModelMeta().getPath());
+			return Objects.equals(file.getOriginalFilename(), item.getDataModelMeta().getFileName())
+					&& "src.main.resources".equals(item.getDataModelMeta().getPath());
 		}).findFirst();
 		if (optional.isPresent()) {
 			code = optional.get().getCode();
@@ -386,8 +409,7 @@ public class DataModelServiceImpl implements DataModelService {
 		// 将文件写到后端工程
 		updBackendProject(projectName, dataModelMetadata);
 		// 后端工程推送
-		commitBackendProject(projectName,  "dm文件新增或修改推送");
-		pushBackendProject(projectName);
+		commitAndPushProject(projectName, "dm文件新增或修改推送");
 		// 向.oml中写入该文件
 		add(Collections.singletonList(dataModelMetadata), projectName);
 		code = dataModelMetadata.getMeta().getCode();
@@ -503,18 +525,14 @@ public class DataModelServiceImpl implements DataModelService {
 		}
 		// 修改后端工程并提交
 		updBackendProject(projectName, dataModelMetadata);
-		// 只提交
-		vcsCodeService.commit(dataModelDto.getProjectName(), "dm文件修改推送", "backend");
-		//pushBackendProject(projectName, "dm文件修改推送");
+		// 提交并推送
+		commitAndPushProject(dataModelDto.getProjectName(), "dm文件修改推送");
 		return Restful.builder().build();
 	}
-	
-	 
 
 	@Override
 	public Restful<?> saveAndPush(DataModelDto dataModelDto) {
 		save(dataModelDto);
-		pushBackendProject(dataModelDto.getProjectName());
 		return Restful.builder().build();
 	}
 
@@ -635,8 +653,8 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelUtil.delModelByReference(frontWork, frontName, code, reference);
 		// 修改后端工程并提交
 		delBackendProjectDm(projectName, metadata);
-		
-		commitBackendProject(projectName, "dm文件删除推送");
+
+		commitAndPushProject(projectName, "dm文件删除推送");
 
 		return Restful.builder().msg("数据模型[" + code + "]删除成功").build();
 	}
@@ -744,25 +762,9 @@ public class DataModelServiceImpl implements DataModelService {
 		File file = findDataModelFile(projectName, dataModelMetadata);
 		FileUtil.del(file);
 	}
-	
-	private void commitBackendProject(String projectName, String msg) {
-		vcsCodeService.commit(projectName, msg, "backend");
-	}
 
-	private void pushBackendProject(String projectName) {
-		vcsCodeService.push(projectName, "backend");
-//		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-//		String backendName = StringFactory.getProjectBackendName(projectName);
-//
-//		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
-//				backendName);
-//		if (Restful.CODE_OK != pullRestful.getCode()) {
-//			throw new BusinessException(pullRestful.getMsg());
-//		}
-//		Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "");
-//		if (restful.getCode() == Restful.CODE_ERROR) {
-//			throw new BusinessException(restful.getMsg());
-//		}
+	private void commitAndPushProject(String projectName, String msg) {
+		vcsCodeService.commitAndPush(projectName, msg, DeployEnums.BACKEND.getCode());
 	}
 
 	/**
