@@ -16,6 +16,10 @@ public interface RepositoryService {
 	 * @return
 	 */
 	Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo);
+	
+	Restful<ReposDto> findReop(String repositoryName);
+	
+	Restful<ReposDto> findReop(String repositoryName, String owner);
 
 	/**
 	 * 获取所有仓库

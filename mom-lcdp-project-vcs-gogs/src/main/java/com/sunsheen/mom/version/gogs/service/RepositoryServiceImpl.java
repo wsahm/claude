@@ -25,6 +25,7 @@ import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -61,6 +62,27 @@ public class RepositoryServiceImpl implements RepositoryService {
 	public Restful<List<ReposDto>> getAllRepos() {
 		List<ReposDto> repos = gogsApi.getAllRepos(token);
 		return Restful.<List<ReposDto>>builder().data(repos).build();
+	}
+
+	@Override
+	public Restful<ReposDto> findReop(String repositoryName) {
+		String owner = ObjectUtil.defaultIfBlank(gogsProperties.getOrgName(), gogsProperties.getUsername());
+
+		return findReop(repositoryName, owner);
+	}
+
+	@Override
+	public Restful<ReposDto> findReop(String repositoryName, String owner) {
+		if (StrUtil.isEmpty(repositoryName)) {
+			return Restful.<ReposDto>builder().code(Restful.CODE_ERROR).data(null).build();
+		}
+		List<ReposDto> repos = gogsApi.getAllRepos(token);
+		for (ReposDto repo : repos) {
+			if (repo.getOwner().getUsername().equals(owner) && repo.getName().equals(repositoryName)) {
+				return Restful.<ReposDto>builder().data(repo).build();
+			}
+		}
+		return Restful.<ReposDto>builder().code(Restful.CODE_ERROR).data(null).build();
 	}
 
 	@Override
