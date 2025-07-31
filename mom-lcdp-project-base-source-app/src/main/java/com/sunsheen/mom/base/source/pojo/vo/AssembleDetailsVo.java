@@ -57,4 +57,13 @@ public class AssembleDetailsVo {
 	private String belong;
 
 	private String uploader;
+
+	/**
+	 * 请求参数
+	 */
+	private List<?> params;
+	/**
+	 * 响应参数
+	 */
+	private List<?> returns;
 }

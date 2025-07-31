@@ -23,4 +23,8 @@ public class PageFlowComponentVo {
 	private Resource resource;
 
 	private PageFlowMetadata.Source source;
+
+	private String uploader;
+
+	private List<Resource> versionList;
 }

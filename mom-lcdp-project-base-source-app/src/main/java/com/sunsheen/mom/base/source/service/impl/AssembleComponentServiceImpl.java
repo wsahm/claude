@@ -2,8 +2,10 @@ package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
@@ -12,11 +14,13 @@ import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.AssembleComponentService;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.ComponentUtil;
+import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
+import io.github.classgraph.ClassInfo;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,10 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -43,6 +46,13 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
     private final ResourceRepository resourceRepository;
     private final IamService iamService;
     private final StorageStrategy storageStrategy;
+
+    private final Pattern paramPattern = Pattern.compile(
+            "ParamItem\\s*\\(\\s*type\\s*=\\s*\"([^\"]+)\"\\s*,\\s*name\\s*=\\s*\"([^\"]+)\"\\s*,\\s*comment\\s*=\\s*\"([^\"]*)\"\\s*\\)"
+    );
+    private final Pattern returnPattern = Pattern.compile(
+            "ReturnItem\\s*\\(\\s*type\\s*=\\s*\"([^\"]+)\"\\s*,\\s*name\\s*=\\s*\"([^\"]+)\"\\s*,\\s*comment\\s*=\\s*\"([^\"]*)\"\\s*\\)"
+    );
     @Override
     public Restful<?> findAll() {
         List<Resource> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.assemble.name());
@@ -99,7 +109,20 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
             return Restful.ok("");
         }
         Resource resource = optional.get();
+        // 获取元数据
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        if (!file.exists()) {
+            return Restful.builder().msg("元数据不存在！").build();
+        }
+        ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
+        String content = metadata.getSource().getContent();
+        // 解析该文件内容获取响应和请求参数
+        List<Map<String, Object>> params = matchingParams(content, paramPattern);
+        List<Map<String, Object>> returns = matchingParams(content, returnPattern);
+
         AssembleDetailsVo vo = BeanUtil.copyProperties(resource, AssembleDetailsVo.class);
+        vo.setParams(params);
+        vo.setReturns(returns);
         if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
             vo.setUploader(BaseSourceConstants.DEFAULT_USER);
         } else {
@@ -109,6 +132,21 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
             }
         }
         return Restful.okWithData(vo);
+    }
+
+    private List<Map<String, Object>> matchingParams(String content, Pattern pattern) {
+        if (StrUtil.isBlank(content)) {
+            return Collections.emptyList();
+        }
+        Matcher paramMatcher = pattern.matcher(content);
+        List<Map<String, Object>> params = new ArrayList<>();
+        while (paramMatcher.find()) {
+            String type = paramMatcher.group(1);
+            String name = paramMatcher.group(2);
+            String comment = paramMatcher.group(3);
+            params.add(Map.of("type", type, "name", name, "comment", comment));
+        }
+        return params;
     }
 
     @Override

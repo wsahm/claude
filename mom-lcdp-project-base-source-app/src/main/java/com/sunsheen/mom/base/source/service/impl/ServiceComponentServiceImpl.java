@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -10,11 +11,13 @@ import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.service.ServiceComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -43,6 +46,8 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 	private ResourceService resourceService;
 	@Autowired
 	private ReferenceRepository referenceRepository;
+    @Autowired
+    private IamService iamService;
 
 	@Override
 	public Restful<ComponentTreeVo> tree() {
@@ -156,11 +161,20 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 
 	@Override
 	public Restful<?> find(String id) {
-		Optional<?> optional = resourceRepository.findById(id);
+		Optional<Resource> optional = resourceRepository.findById(id);
 		if (optional.isEmpty()) {
 			return Restful.ok("");
 		}
-		return Restful.builder().data(optional.get()).msg("获取成功").build();
+		Resource resource = optional.get();
+		if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+			resource.setCreator(BaseSourceConstants.DEFAULT_USER);
+			return Restful.okWithData(resource);
+		}
+		IamAccountDto dto = iamService.getUserById(resource.getCreator());
+		if (Objects.nonNull(dto)) {
+			resource.setCreator(dto.getName());
+		}
+		return Restful.builder().data(resource).msg("获取成功").build();
 	}
 
 	@Override
