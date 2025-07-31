@@ -24,6 +24,7 @@ import com.sunsheen.mom.version.gogs.api.GogsApi;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -65,14 +66,14 @@ public class RepositoryServiceImpl implements RepositoryService {
 	}
 
 	@Override
-	public Restful<ReposDto> findReop(String repositoryName) {
+	public Restful<ReposDto> findRepo(String repositoryName) {
 		String owner = ObjectUtil.defaultIfBlank(gogsProperties.getOrgName(), gogsProperties.getUsername());
 
-		return findReop(repositoryName, owner);
+		return findRepo(repositoryName, owner);
 	}
 
 	@Override
-	public Restful<ReposDto> findReop(String repositoryName, String owner) {
+	public Restful<ReposDto> findRepo(String repositoryName, String owner) {
 		if (StrUtil.isEmpty(repositoryName)) {
 			return Restful.<ReposDto>builder().code(Restful.CODE_ERROR).data(null).build();
 		}
@@ -124,6 +125,27 @@ public class RepositoryServiceImpl implements RepositoryService {
 		}
 		gogsApi.delRepos(token, orgName, repoName);
 		return Restful.okWithData(null);
+	}
+
+	@Override
+	public Restful<Boolean> exist(String repoName, GogsCreateHooksPo gogsCreateHooksPo) {
+		if (gogsCreateHooksPo == null) {
+			throw new RuntimeException("钩子配置为空");
+		}
+		String owner = ObjectUtil.defaultIfBlank(gogsProperties.getOrgName(), gogsProperties.getUsername());
+		List<GogsCreateHooksDto> hooks = gogsApi.findHooks(token, owner, repoName);
+		for (GogsCreateHooksDto item : hooks) {
+			if (item.getType().equals(gogsCreateHooksPo.getType())
+					&& item.getConfig().getContentType().equals(gogsCreateHooksPo.getConfig().getContentType())
+					&& item.getConfig().getUrl().equals(gogsCreateHooksPo.getConfig().getUrl())
+					&& item.isActive() == gogsCreateHooksPo.isActive()
+					&& CollUtil.isEmpty(CollUtil.subtract(gogsCreateHooksPo.getEvents(), item.getEvents()))
+					) {
+				// 存在
+				return Restful.<Boolean>builder().data(true).build();
+			}
+		}
+		return Restful.<Boolean>builder().data(false).build();
 	}
 
 	@Override

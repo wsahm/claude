@@ -17,9 +17,9 @@ public interface RepositoryService {
 	 */
 	Restful<ReposDto> createRepos(GogsCreateReposPo gogsCreateReposPo);
 	
-	Restful<ReposDto> findReop(String repositoryName);
+	Restful<ReposDto> findRepo(String repositoryName);
 	
-	Restful<ReposDto> findReop(String repositoryName, String owner);
+	Restful<ReposDto> findRepo(String repositoryName, String owner);
 
 	/**
 	 * 获取所有仓库
@@ -57,6 +57,8 @@ public interface RepositoryService {
 	 * @return
 	 */
 	Restful delOrgRepos(String repoName, String orgName);
+	
+	Restful<Boolean> exist(String repoName, GogsCreateHooksPo gogsCreateHooksPo);
 
 	/**
 	 * 创建仓库钩子
