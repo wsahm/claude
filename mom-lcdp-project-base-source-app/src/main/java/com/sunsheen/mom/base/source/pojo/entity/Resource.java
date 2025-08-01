@@ -54,6 +54,14 @@ public class Resource {
 	@Column(name = "mrc_json", length = 128)
 	private String mrcJson;
 
+	// mrc的模式id
+	@Column(name = "model_id", length = 128)
+	private String modelId;
+
+	// mrc的领域id
+	@Column(name = "field_id", length = 128)
+	private String fieldId;
+
 	// 类型
 	@ManyToOne
 	@JoinColumn(name = "resource_type")

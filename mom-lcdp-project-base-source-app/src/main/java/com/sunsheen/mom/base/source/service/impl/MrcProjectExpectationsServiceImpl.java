@@ -4,6 +4,7 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.HistoricalClassification;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.HistoricalBindVo;
 import com.sunsheen.mom.base.source.repository.MrcProjectExpectationsRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -16,16 +17,22 @@ import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -374,5 +381,74 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         objects1.add(historicalClassification9);
 
         return Restful.builder().data(objects1).build();
+    }
+
+    @Override
+    public Restful HistoricalBind(HistoricalBindVo historicalBindVo) {
+        //根据id查询mom_resource数据
+        List<String> id = historicalBindVo.getId();
+        String modelId = historicalBindVo.getModelId();
+        String fieldId = historicalBindVo.getFieldId();
+        if (!id.isEmpty()){
+            for (String s : id) {
+                Resource resource = resourceRepository.findById(s).orElse(null);
+                if (resource != null) {
+                    resource.setModelId(modelId);
+                }
+                if (resource != null) {
+                    resource.setFieldId(fieldId);
+                }
+                //修改 数据
+//        if (resource != null) {
+//            resourceRepository.delete(resource);
+//        }
+                Resource save = null;
+                if (resource != null) {
+                    save = resourceRepository.save(resource);
+                }
+            }
+        }
+        return Restful.builder().build();
+    }
+
+    // 如果没有RestTemplate bean，需要创建一个配置类
+    @Component
+    @RequiredArgsConstructor
+    public class RestTemplateConfig {
+
+        @Bean
+        public RestTemplate restTemplate() {
+            return new RestTemplate();
+        }
+    }
+
+    @Override
+    public Restful secondaryTreeInterface() {
+        //远程调用这个接口是get请求,没有请求参数:http://172.18.0.4:19385/momrc/api/v1/web/mrcEngineeringType/list
+        try {
+            String url = "http://172.18.0.4:19385/momrc/api/v1/web/mrcEngineeringType/list";
+            RestTemplate restTemplate = new RestTemplate();
+
+            // 创建响应类型引用
+            ParameterizedTypeReference<Map<String, Object>> responseType =
+                    new ParameterizedTypeReference<Map<String, Object>>() {};
+
+            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                    url, HttpMethod.GET, null, responseType);
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Map<String, Object> responseBody = response.getBody();
+                if ("200".equals(String.valueOf(responseBody.getOrDefault("code", "")))
+                        && responseBody.containsKey("data")) {
+                    return Restful.builder()
+                            .data(responseBody.get("data"))
+                            .build();
+                }
+            }
+            return Restful.builder().build();
+        } catch (Exception e) {
+            log.error("调用远程接口失败: ", e);
+            return Restful.builder().build();
+        }
     }
 }

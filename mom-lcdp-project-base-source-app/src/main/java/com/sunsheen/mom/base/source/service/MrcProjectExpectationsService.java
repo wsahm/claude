@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.vo.HistoricalBindVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
@@ -24,6 +25,10 @@ public interface MrcProjectExpectationsService {
     Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto);
 
     Restful HistoricalClassification();
+
+    Restful HistoricalBind(HistoricalBindVo historicalBindVo);
+
+    Restful secondaryTreeInterface();
 
 //	Restful<SceneUnitDetailsVo> findById(String id);
 //
