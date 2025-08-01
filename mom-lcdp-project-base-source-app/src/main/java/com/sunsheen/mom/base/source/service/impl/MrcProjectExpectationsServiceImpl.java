@@ -402,13 +402,12 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
 //        if (resource != null) {
 //            resourceRepository.delete(resource);
 //        }
-                Resource save = null;
                 if (resource != null) {
-                    save = resourceRepository.save(resource);
+                    resourceRepository.save(resource);
                 }
             }
         }
-        return Restful.builder().build();
+        return Restful.builder().data(true).build();
     }
 
     // 如果没有RestTemplate bean，需要创建一个配置类
