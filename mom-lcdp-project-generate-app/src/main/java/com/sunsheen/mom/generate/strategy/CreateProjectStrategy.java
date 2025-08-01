@@ -142,7 +142,7 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
      */
     default void createHooks(RepositoryService repositoryService, String repoName, String url, String orgName) {
     	GogsCreateHooksPo createHooksDto = new GogsCreateHooksPo();
-    	createHooksDto.setActive(true);
+    	createHooksDto.setActive(false);
     	createHooksDto.setType(GogsCreateHooksPo.HOOK_TYPE_GOGS_VALUE);
     	createHooksDto.setEvents(CollUtil.toList(GogsCreateHooksPo.HOOK_EVENT_PUSH_VALUE));
     	createHooksDto.setConfig(new GogsCreateHooksPo.Config(url, GogsCreateHooksPo.HOOK_CONFIG_CONTENT_TYPE_JSON_VALUE));
