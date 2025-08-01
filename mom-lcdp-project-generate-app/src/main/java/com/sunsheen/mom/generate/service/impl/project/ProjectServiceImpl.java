@@ -282,7 +282,8 @@ public class ProjectServiceImpl implements ProjectService {
 		String type = publishDto.getType();
 		String projectName = publishDto.getProjectName();
 		if (type.equals(DeployEnums.BACKEND.getCode()) || type.equals(DeployEnums.ALL.getCode())) {
-			jenkinsService.buildJob(projectName, new HashMap<>());
+			String backendName = StringFactory.getProjectBackendName(projectName);
+			jenkinsService.buildJob(backendName, new HashMap<>());
 //			vcsCodeService.push(projectName, type);
 		}
 		return Restful.builder().build();

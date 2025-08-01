@@ -224,6 +224,7 @@ public class PageServiceImpl implements PageService {
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}
+		devopsService.build(frontName);
 		return Restful.ok("发布成功");
 	}
 
