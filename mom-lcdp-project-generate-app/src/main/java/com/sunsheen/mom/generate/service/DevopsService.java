@@ -6,6 +6,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 public interface DevopsService {
 
+	Restful<?> build(String jobName);
+	
+	Restful buildNoArg(String jobName);
+	
 	Restful build(JenkinsParamDto jenkinsParamDto);
 
 	Restful appStart(String projectName, String appId);

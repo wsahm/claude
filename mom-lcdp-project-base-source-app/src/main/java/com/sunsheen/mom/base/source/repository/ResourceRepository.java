@@ -56,4 +56,11 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 	 * @return
 	 */
 	List<Resource> findAllByNameLikeAndBucketOrderByUpdateTimeDesc(String string, String name);
+
+	/**
+	 * 根据code查询
+	 * @param name
+	 * @return
+	 */
+	List<Resource> findAllByCode(String name);
 }

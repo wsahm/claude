@@ -19,13 +19,24 @@ public interface RepositoryCodeService {
      * @return
      */
     Restful pull(String projectPath, String repositoryName);
+    
+    /**
+     * 提交
+     * @param projectPath
+     * @param repositoryName
+     * @param commitMsg
+     * @return
+     */
+    Restful<Commit> commit(String projectPath, String repositoryName, String commitMsg);
 
     /**
-     * 推送,返回推送信息
+     * 提交并推送,返回推送信息
      *
      * @return
      */
-    Restful<Commit> push(String projectPath, String repositoryName, String commitMsg);
+    Restful<Commit> commitAndPush(String projectPath, String repositoryName, String commitMsg);
+    
+    default Restful<?> push(String projectPath, String repositoryName) {return null;};
 
     /**
      * 推送指定文件

@@ -1,19 +1,25 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.DaraModelDetailsVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.DataModelService;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import jakarta.annotation.Resource;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
@@ -23,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -33,6 +40,9 @@ public class DataModelServiceImpl implements DataModelService {
     private ResourceService resourceService;
     @Resource(name = "disk-storage")
     private StorageStrategy storageStrategy;
+    @Resource
+    private IamService iamService;
+
     @Override
     public Restful list() {
         List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources = resourceRepository
@@ -96,10 +106,20 @@ public class DataModelServiceImpl implements DataModelService {
 
     @Override
     public Restful<?> findById(String id) {
-        Optional<?> optional = resourceRepository.findById(id);
+        Optional<com.sunsheen.mom.base.source.pojo.entity.Resource> optional = resourceRepository.findById(id);
         if (optional.isEmpty()) {
             return Restful.ok("");
         }
-        return Restful.builder().data(optional.get()).msg("获取成功").build();
+        com.sunsheen.mom.base.source.pojo.entity.Resource resource = optional.get();
+        DaraModelDetailsVo vo = BeanUtil.copyProperties(resource, DaraModelDetailsVo.class);
+        if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+            vo.setUploader(BaseSourceConstants.DEFAULT_USER);
+            return Restful.okWithData(vo);
+        }
+        IamAccountDto dto = iamService.getUserById(resource.getCreator());
+        if (Objects.nonNull(dto)) {
+            vo.setUploader(dto.getName());
+        }
+        return Restful.builder().data(vo).msg("获取成功").build();
     }
 }

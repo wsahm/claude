@@ -24,7 +24,9 @@ import com.sunsheen.mom.version.gogs.api.GogsApi;
 import com.sunsheen.mom.version.gogs.pojo.GogsCreateHooksDto;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -61,6 +63,27 @@ public class RepositoryServiceImpl implements RepositoryService {
 	public Restful<List<ReposDto>> getAllRepos() {
 		List<ReposDto> repos = gogsApi.getAllRepos(token);
 		return Restful.<List<ReposDto>>builder().data(repos).build();
+	}
+
+	@Override
+	public Restful<ReposDto> findRepo(String repositoryName) {
+		String owner = ObjectUtil.defaultIfBlank(gogsProperties.getOrgName(), gogsProperties.getUsername());
+
+		return findRepo(repositoryName, owner);
+	}
+
+	@Override
+	public Restful<ReposDto> findRepo(String repositoryName, String owner) {
+		if (StrUtil.isEmpty(repositoryName)) {
+			return Restful.<ReposDto>builder().code(Restful.CODE_ERROR).data(null).build();
+		}
+		List<ReposDto> repos = gogsApi.getAllRepos(token);
+		for (ReposDto repo : repos) {
+			if (repo.getOwner().getUsername().equals(owner) && repo.getName().equals(repositoryName)) {
+				return Restful.<ReposDto>builder().data(repo).build();
+			}
+		}
+		return Restful.<ReposDto>builder().code(Restful.CODE_ERROR).data(null).build();
 	}
 
 	@Override
@@ -102,6 +125,27 @@ public class RepositoryServiceImpl implements RepositoryService {
 		}
 		gogsApi.delRepos(token, orgName, repoName);
 		return Restful.okWithData(null);
+	}
+
+	@Override
+	public Restful<Boolean> exist(String repoName, GogsCreateHooksPo gogsCreateHooksPo) {
+		if (gogsCreateHooksPo == null) {
+			throw new RuntimeException("钩子配置为空");
+		}
+		String owner = ObjectUtil.defaultIfBlank(gogsProperties.getOrgName(), gogsProperties.getUsername());
+		List<GogsCreateHooksDto> hooks = gogsApi.findHooks(token, owner, repoName);
+		for (GogsCreateHooksDto item : hooks) {
+			if (item.getType().equals(gogsCreateHooksPo.getType())
+					&& item.getConfig().getContentType().equals(gogsCreateHooksPo.getConfig().getContentType())
+					&& item.getConfig().getUrl().equals(gogsCreateHooksPo.getConfig().getUrl())
+					&& item.isActive() == gogsCreateHooksPo.isActive()
+					&& CollUtil.isEmpty(CollUtil.subtract(gogsCreateHooksPo.getEvents(), item.getEvents()))
+					) {
+				// 存在
+				return Restful.<Boolean>builder().data(true).build();
+			}
+		}
+		return Restful.<Boolean>builder().data(false).build();
 	}
 
 	@Override

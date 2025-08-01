@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.PageFlowComponent;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -14,10 +15,12 @@ import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
 import com.sunsheen.mom.base.source.repository.PageFlowComponentRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
+import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +50,7 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 	private final ResourceRepository resourceRepository;
 
 	private final ResourceTypeRepository resourceTypeRepository;
+	private final IamService iamService;
 
 
 	@Override
@@ -169,6 +173,18 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 		Resource resource = optional.get();
 		PageFlowComponentVo vo = transform(resource);
 
+		// 获取版本
+		List<Resource> list = resourceRepository.findAllByCode(resource.getCode());
+		vo.setVersionList(list);
+
+		if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {
+			vo.setUploader(BaseSourceConstants.DEFAULT_USER);
+			return Restful.okWithData(vo);
+		}
+		IamAccountDto dto = iamService.getUserById(resource.getCreator());
+		if (Objects.nonNull(dto)) {
+			vo.setUploader(dto.getName());
+		}
 		return Restful.builder().data(vo).build();
 	}
 

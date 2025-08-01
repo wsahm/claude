@@ -80,9 +80,9 @@ public class DataModelController {
 
 	@ValidatorLock
 	@Operation(summary = "修改数据模型")
-	@PutMapping("update")
-	public Restful<?> update(@RequestBody DataModelDto dataSaveDto) {
-		return dataModelService.update(dataSaveDto);
+	@PutMapping("save")
+	public Restful<?> save(@RequestBody DataModelDto dataSaveDto) {
+		return dataModelService.save(dataSaveDto);
 	}
 
 	@ValidatorLock

@@ -1,65 +1,153 @@
 package com.sunsheen.mom.generate.service.impl.vcs;
 
-import cn.hutool.json.JSONUtil;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.ProjectService;
-import com.sunsheen.mom.generate.service.VcsCodeService;
-import com.sunsheen.mom.version.common.pojo.Commit;
-import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import java.nio.file.Paths;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import java.nio.file.Paths;
+import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.ProjectService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.version.common.pojo.Commit;
+import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+
+import cn.hutool.json.JSONUtil;
 
 @Service
 public class VcsCodeServiceImpl implements VcsCodeService {
-    private static final Logger logger = LoggerFactory.getLogger(VcsCodeServiceImpl.class);
-    private final RepositoryCodeService repositoryCodeService;
+	private static final Logger logger = LoggerFactory.getLogger(VcsCodeServiceImpl.class);
+	private final RepositoryCodeService repositoryCodeService;
 
-    private final GlobalProperties globalProperties;
+	private final GlobalProperties globalProperties;
 
-    private final ProjectService projectService;
+	private final String rootPath;
 
-    public VcsCodeServiceImpl(@Nullable RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties,
-                              ProjectService projectService) {
-        this.repositoryCodeService = repositoryCodeService;
-        this.globalProperties = globalProperties;
-        this.projectService = projectService;
-    }
+//	private final ProjectService projectService;
 
-    @Override
-    public Restful push(String projectName, String commitMsg, String account) {
-        long start = System.currentTimeMillis();
-        Restful compileRestful = projectService.compile(projectName);
-        if (compileRestful.getCode() == Restful.CODE_ERROR) {
-            return compileRestful;
-        }
-        if (logger.isDebugEnabled()) {
-            logger.debug("出码耗时：" + (System.currentTimeMillis() - start) + "ms");
-        }
-        String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
-        String fullMsg = assembleFullMsg(account, commitMsg);
-        Restful<Commit> restful = repositoryCodeService.push(projectPath, projectName, fullMsg);
-        if (restful.getCode() == Restful.CODE_ERROR) {
-            return restful;
-        }
+	public VcsCodeServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
+			@Nullable RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties
+//			,ProjectService projectService
+			) {
+		this.rootPath = rootPath;
+		this.repositoryCodeService = repositoryCodeService;
+		this.globalProperties = globalProperties;
+//		this.projectService = projectService;
+	}
 
-        return Restful.builder().msg("提交代码成功").build();
-    }
+	@Override
+	public Restful<?> commit(String projectName, String msg, String type) {
+		if (type.equals(DeployEnums.BACKEND.getCode())) {
+			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+			String backendName = StringFactory.getProjectBackendName(projectName);
 
-    /**
-     * @param account
-     * @return
-     */
-    private String assembleFullMsg(String account, String commitMsg) {
-        CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
-        commitHistoryDto.getAuthor().setAccount(account);
-        commitHistoryDto.setCommitMsg(commitMsg);
+			Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+					backendName);
+			if (Restful.CODE_OK != pullRestful.getCode()) {
+				throw new BusinessException(pullRestful.getMsg());
+			}
+			Restful<Commit> restful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
+					msg);
+			if (restful.getCode() == Restful.CODE_ERROR) {
+				throw new BusinessException(restful.getMsg());
+			}
+			return restful;
+		} else {
+			throw new RuntimeException("暂只支持后端代码提交");
+		}
+	}
 
-        return JSONUtil.toJsonStr(commitHistoryDto);
-    }
+	
+	
+	@Override
+	public Restful<?> commitAndPush(String projectName, String msg, String type) {
+		if (type.equals(DeployEnums.BACKEND.getCode())) {
+			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+			String backendName = StringFactory.getProjectBackendName(projectName);
+
+			Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+					backendName);
+			if (Restful.CODE_OK != pullRestful.getCode()) {
+				throw new BusinessException(pullRestful.getMsg());
+			}
+			
+			Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
+					msg);
+			if (commitRestful.getCode() == Restful.CODE_ERROR) {
+				throw new BusinessException(commitRestful.getMsg());
+			}
+			
+			Restful<?> pushRestful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), backendName);
+			if (pushRestful.getCode() == Restful.CODE_ERROR) {
+				throw new BusinessException(pushRestful.getMsg());
+			}
+			return pushRestful;
+
+		} else {
+			throw new RuntimeException("暂只支持后端代码提交");
+		}
+	}
+
+	@Override
+	public Restful<?> push(String projectName, String type) {
+		if (type.equals(DeployEnums.BACKEND.getCode())) {
+			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+			String backendName = StringFactory.getProjectBackendName(projectName);
+
+			Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+					backendName);
+			if (Restful.CODE_OK != pullRestful.getCode()) {
+				throw new BusinessException(pullRestful.getMsg());
+			}
+			Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), backendName);
+			if (restful.getCode() == Restful.CODE_ERROR) {
+				throw new BusinessException(restful.getMsg());
+			}
+			return restful;
+
+		} else {
+			throw new RuntimeException("暂只支持后端代码提交");
+		}
+	}
+
+	@Override
+	public Restful push(String projectName, String commitMsg, String account) {
+//		long start = System.currentTimeMillis();
+//		Restful compileRestful = projectService.compile(projectName);
+//		if (compileRestful.getCode() == Restful.CODE_ERROR) {
+//			return compileRestful;
+//		}
+//		if (logger.isDebugEnabled()) {
+//			logger.debug("出码耗时：" + (System.currentTimeMillis() - start) + "ms");
+//		}
+//		String projectPath = Paths.get(globalProperties.getProject().getRootPath(), projectName).toString();
+//		String fullMsg = assembleFullMsg(account, commitMsg);
+//		Restful<Commit> restful = repositoryCodeService.commitAndPush(projectPath, projectName, fullMsg);
+//		if (restful.getCode() == Restful.CODE_ERROR) {
+//			return restful;
+//		}
+//
+		return Restful.builder().msg("提交代码成功").build();
+	}
+
+	/**
+	 * @param account
+	 * @return
+	 */
+	private String assembleFullMsg(String account, String commitMsg) {
+		CommitHistoryDto commitHistoryDto = new CommitHistoryDto();
+		commitHistoryDto.getAuthor().setAccount(account);
+		commitHistoryDto.setCommitMsg(commitMsg);
+
+		return JSONUtil.toJsonStr(commitHistoryDto);
+	}
 }

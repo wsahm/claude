@@ -433,7 +433,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			if (Objects.isNull(classname) || Objects.isNull(maven)) {
 				return "";
 			}
-			BusinessComponentItem.Maven mavenConfig = BeanUtil.toBean(maven, BusinessComponentItem.Maven.class);
+			BusinessComponentItem.Maven mavenConfig = JSON.parseObject(maven.toString(), BusinessComponentItem.Maven.class);
 			return mavenConfig.getGroupId() + ":" + mavenConfig.getArtifactId() + ":" + mavenConfig.getVersion() + ":" + classname.toString();
 		}, Resource::getId, (first, second) -> first));
 		// 需要删除绑定关系的
@@ -464,10 +464,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				throw new DasException(item.getClassname() + "分类为空");
 			}
 
-			String[] types = item.getDirname().split("/");
-			if (types.length > 0) {
-				resource.setBelong(typeIdMap.get(types[types.length - 1]));
-			}
+			resource.setBelong(typeIdMap.get(item.getDirname()));
 			// 版本
 			resource.setVersion(data.getVersion());
 			// 类型
@@ -507,17 +504,37 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 获取所有域和子域信息
 		List<ResourceType> resourceType = resourceTypeService.findByCodeIn(Arrays.asList(ResourceTypeEnums.domain.name(), ResourceTypeEnums.subDomain.name(), ResourceTypeEnums.componentType.name()));
 		List<Resource> domain = resourceRepository.findAllByResourceTypeIn(resourceType);
-		Map<String, Resource> resourceMap = domain.stream().collect(Collectors.toMap(Resource::getName, Function.identity(), (k1, k2) -> k1));
+		Map<String, Resource> domainMap = domain.stream().filter(item -> !item.getResourceType().getCode().equals(ResourceTypeEnums.componentType.name())).collect(Collectors.toMap(Resource::getName, Function.identity(), (k1, k2) -> k1));
+		Map<String, Resource> resourceMap = domain.stream()
+				.filter(item -> item.getResourceType().getCode().equals(ResourceTypeEnums.componentType.name()))
+				.collect(Collectors.toMap(item -> {
+					Object path = item.getAttachment("path");
+					if (Objects.isNull(path)) {
+						return "";
+					}
+					return path.toString();
+				}, Function.identity(), (k1, k2) -> k1));
 
 		Map<String, String> idMap = new HashMap<>();
 		List<String> err = new ArrayList<>();
 		List<Resource> resources = new ArrayList<>();
+		// 需要删除绑定关系的
+		List<String> deleteRefIds = new ArrayList<>();
 		for (BusinessComponentItem component : data.getComponents()) {
 			String[] types = component.getDirname().split("/");
 			for (int i = 0; i < types.length; i++) {
 				String type = types[i];
+				String path = type;
+				String parentPath = "";
+				for (int j = i - 1; j >= 0; j--) {
+					path = types[j] + "/" + path;
+					parentPath = types[j] + "/" + parentPath;
+				}
+				if (!parentPath.isEmpty()) {
+					parentPath = parentPath.substring(0, parentPath.length() - 1);
+				}
 				// 之前处理了就不在处理
-				if (idMap.containsKey(type)) {
+				if (idMap.containsKey(path)) {
 					continue;
 				}
 				/*// 第一个分类为域
@@ -528,24 +545,35 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				if (i == 1 && !validateDomain(resourceMap, type, ResourceTypeEnums.subDomain.name(), err, idMap)) {
 					continue;
 				}*/
-				if (resourceMap.containsKey(type)) {
-					idMap.put(type, resourceMap.get(type).getCode());
+				if (domainMap.containsKey(type)) {
+					idMap.put(path, domainMap.get(type).getCode());
+					continue;
+				}
+				if (resourceMap.containsKey(path)) {
+					Resource resource = resourceMap.get(path);
+					resource.setBelong(idMap.get(parentPath));
+					// 如果存在需要将原来所在类型删除重新绑定类型
+					deleteRefIds.add(resource.getId());
+					resource.setUpdateTime(System.currentTimeMillis());
+					resources.add(resource);
+					idMap.put(path, resource.getCode());
 					continue;
 				}
 				Resource resource = new Resource();
 				resource.setId(StrUtil.getPrimaryKey());
 				resource.setCode(ComponentUtil.getCode(BaseSourceConstants.COMPONENT_TYPE_CODE_PREFIX));
-				idMap.put(type, resource.getCode());
 				resource.setName(type);
 				resource.setCreateTime(System.currentTimeMillis());
 				resource.setUpdateTime(System.currentTimeMillis());
-				if (i > 0) {
-					resource.setBelong(idMap.get(types[i-1]));
-				}
+				resource.setVersion("1.0");
+				resource.setBelong(idMap.get(parentPath));
+				idMap.put(path, resource.getCode());
 
 				ResourceType resourceType1 = new ResourceType();
 				resourceType1.setCode(ResourceTypeEnums.componentType.name());
 				resource.setResourceType(resourceType1);
+				resource.setAttachment("path", path);
+				resource.setAttachmentsValue(JSON.toJSONString(resource.getAttachments()));
 
 				resource.setEnabled("Y");
 				resource.setCreator(user.getId());
@@ -557,6 +585,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		if (!err.isEmpty()) {
 			throw new DasException("域 [" + String.join(",", err) + "] 不存在");
 		}
+		// 删除绑定关系
+		referenceService.deleteByResourceIds(deleteRefIds);
 		// 没有错误就保存
 		addResource(user, resources, origin);
 		addReference(resources);
@@ -792,7 +822,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			for (Resource resource1 : allResource) {
 				// 资源已经存在库中了
 				if (resource1.getCode().equals(resource.getCode())
-						&& resource1.getVersion().equals(resource.getVersion())) {
+						&& Objects.equals(resource1.getVersion(), resource.getVersion())) {
 					resource.setId(resource1.getId());
 					flag = false;
 					break;

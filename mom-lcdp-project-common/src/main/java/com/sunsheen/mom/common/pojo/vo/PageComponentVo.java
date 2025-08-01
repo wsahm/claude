@@ -2,6 +2,8 @@ package com.sunsheen.mom.common.pojo.vo;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class PageComponentVo {
 
@@ -28,5 +30,9 @@ public class PageComponentVo {
     private Long createTime;
 
     private String projectName;
+
+    private String uploader;
+
+    private List<PageComponentVo> versionList;
 
 }

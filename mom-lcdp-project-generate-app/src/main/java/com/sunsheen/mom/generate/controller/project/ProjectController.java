@@ -115,8 +115,8 @@ public class ProjectController {
 	}
 
 	@ValidatorLock
-	@Operation(summary = "全量发布，分为前后端（front, backend）")
-	@PostMapping("publish/{projectName}/{type}")
+	@Operation(summary = "全量发布，分为前后端（front, backend,all)")
+	@PostMapping("publish")
 	public Restful<?> publish(@RequestBody PublishDto publishDto) {
 		return projectService.publish(publishDto);
 	}

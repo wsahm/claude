@@ -95,6 +95,13 @@ public interface PageService {
     Restful<?> findBaseSource();
 
     /**
+     * 复制页面
+     * @param pageDto
+     * @return
+     */
+    Restful copy(PageDto pageDto);
+
+    /**
      * 删除表单字段
      *
      * @param pageDto

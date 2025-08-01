@@ -7,27 +7,14 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
-import cn.hutool.core.util.ZipUtil;
-import cn.hutool.system.SystemUtil;
-import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
-import com.sunsheen.mom.common.exception.UploadException;
-import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.dto.das.DasServiceProviderDto;
-import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.pojo.dto.HearkenComponentItem;
-import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
-import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
-import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
-import com.sunsheen.mom.generate.service.ServiceService;
-import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.StringFactory;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -35,29 +22,44 @@ import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
+import com.sunsheen.mom.common.pojo.dto.das.DasServiceProviderDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
 import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata.Maven;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.HearkenComponentItem;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.ServiceAssembleDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
+import com.sunsheen.mom.generate.pojo.vo.HearkenComponentTreeVo;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ServiceAssembleService;
+import com.sunsheen.mom.generate.service.ServiceService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.version.common.pojo.Commit;
-import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import com.sunsheen.mom.generate.utils.StringFactory;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.ZipUtil;
+import cn.hutool.system.SystemUtil;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author zhengfan
@@ -67,9 +69,8 @@ import cn.hutool.core.util.StrUtil;
 @Service
 public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	private final String rootPath;
-	private final String backendPath;
 
-	private final RepositoryCodeService repositoryCodeService;
+	private final VcsCodeService vcsCodeService;
 
 	private final ServiceService serviceService;
 
@@ -77,16 +78,15 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	private final MaterialCodeStrategy materialCodeStrategy;
 
-	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService,
-                                      ServiceService serviceService, BaseSourceApi baseSourceApi,
-									  @Qualifier("service-assemble") MaterialCodeStrategy materialCodeStrategy) {
+	public ServiceAssembleServiceImpl(GlobalProperties globalProperties, ServiceService serviceService,
+			BaseSourceApi baseSourceApi, VcsCodeService vcsCodeService,
+			@Qualifier("service-assemble") MaterialCodeStrategy materialCodeStrategy) {
 		this.rootPath = globalProperties.getProject().getRootPath();
-		this.repositoryCodeService = repositoryCodeService;
-		this.backendPath = globalProperties.getProject().getBackendPath();
-        this.serviceService = serviceService;
-        this.baseSourceApi = baseSourceApi;
-        this.materialCodeStrategy = materialCodeStrategy;
-    }
+		this.vcsCodeService = vcsCodeService;
+		this.serviceService = serviceService;
+		this.baseSourceApi = baseSourceApi;
+		this.materialCodeStrategy = materialCodeStrategy;
+	}
 
 	@Override
 	public Restful get(String projectName, String code) {
@@ -144,11 +144,10 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-
 		ServiceAssembleMetadata.Source source = saveDto.getSource();
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,code,
+		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
 				code + Constants.SUFFIX_SA_INFO).toFile();
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此服务装配文件不存在").code(Restful.CODE_ERROR).data(code).build();
@@ -166,7 +165,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 				.orElse(new ServiceAssembleMetadata.Source()).getClassName();
 
 		// 校验新的类名是否重复
-		if(!className.equals(oldClassName)) {
+		if (!className.equals(oldClassName)) {
 			String classPath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
 			if (!FileUtil.exist(classPath)) {
 				Restful.error("类名重复");
@@ -178,31 +177,19 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		serviceAssembleMetadata.getMeta().setUpdateTime(now);
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(serviceAssembleMetadata), file, CharsetUtil.CHARSET_UTF_8);
-		
+
 		// 保存文件至后端工程
 		ProjectUtil.updJavaFile(projectName, className, oldClassName, content, rootPath);
 		ProjectUtil.updPomFile(saveDto.getSource().getDependencies(), oldDependencies, projectName, rootPath);
+		commitAndPushBackendProject(projectName, "服务装配代码推送");
 		// 推送代码另外写一个接口
 //		pushBackendProject(projectName, "服务装配代码推送");
 
 		return Restful.builder().msg("服务装配[" + code + "]保存成功").build();
 	}
 
-	// TODO 抽取为公共部分
-	private void pushBackendProject(String projectName, String msg) {
-		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-		String backendName = StringFactory.getProjectBackendName(projectName);
-
-		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
-				backendName);
-		if (Restful.CODE_OK != pullRestful.getCode()) {
-			throw new BusinessException(pullRestful.getMsg());
-		}
-		Restful<Commit> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), "",
-				msg);
-		if (restful.getCode() == Restful.CODE_ERROR) {
-			throw new BusinessException(restful.getMsg());
-		}
+	private void commitAndPushBackendProject(String projectName, String msg) {
+		vcsCodeService.commitAndPush(projectName, msg, DeployEnums.BACKEND.getCode());
 	}
 
 	@Override
@@ -223,7 +210,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String className = serviceAssembleMetadata.getSource().getClassName();
 		if (StrUtil.isNotEmpty(className)) {
 			FileUtil.del(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className));
-			pushBackendProject(projectName, "服务装配文件删除");
+			commitAndPushBackendProject(projectName, "服务装配文件删除");
 		}
 		// 如果删除的服务装配中的引用版本不为空代表该服务装配是下载基础资源库中的，需要删除引用关系
 		if (StrUtil.isNotBlank(serviceAssembleMetadata.getReference().getBaseResourceVersion())) {
@@ -257,7 +244,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 	@Override
 	public Restful saveAndPush(ServiceAssembleDto serviceAssembleDto) {
 		save(serviceAssembleDto);
-		pushBackendProject(serviceAssembleDto.getProjectName(), "服务装配代码推送");
+		commitAndPushBackendProject(serviceAssembleDto.getProjectName(), "服务装配代码推送");
 		// 推送后将类名和其下的节点构建树
 		saveComponent(serviceAssembleDto);
 		return Restful.ok("");
@@ -273,7 +260,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			return Restful.okWithData(new ArrayList<>());
 		}
 		// 存在就读取
-		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath), HearkenComponentItem.class);
+		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath),
+				HearkenComponentItem.class);
 		// 检查这些组件接口在hkdas中是否存在如果不存在则不显示
 		Restful<List<DasServiceProviderDto>> restful = serviceService.getDasService(projectName);
 		if (!restful.isSuccess()) {
@@ -293,8 +281,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		}
 		// 判断对应的组件接口是否存在
 		List<HearkenComponentTreeVo> list = componentItemList.stream()
-				.filter(item -> Objects.nonNull(map.get(item.getComponentName())))
-				.map(item -> {
+				.filter(item -> Objects.nonNull(map.get(item.getComponentName()))).map(item -> {
 					// 修改item中的组件地址
 					String address = addressMap.get(item.getComponentName());
 					String url = map.get(item.getComponentName()).getInterfaceName();
@@ -305,8 +292,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 					vo.setData(item);
 					vo.setName(item.getComponentName());
 					return vo;
-				})
-				.toList();
+				}).toList();
 		HearkenComponentTreeVo vo = new HearkenComponentTreeVo();
 		vo.setName("服务构件");
 		vo.setChildren(list);
@@ -327,10 +313,10 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 判断运行环境
 		if (SystemUtil.getOsInfo().isWindows()) {
 			builder.command("cmd.exe", "/c", "mvn clean package");
-		}else {
+		} else {
 			builder.command("/bin/bash", "-c", "mvn clean package");
 		}
-        try {
+		try {
 			// 接收打包日志
 			File file = new File(backendWork + "/build/package-err.log");
 			FileUtil.writeString("", file);
@@ -349,8 +335,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			e.printStackTrace();
 			log.error("打包失败", e);
 			return Restful.error("打包失败", e.getMessage());
-        }
-        return Restful.ok("打包成功");
+		}
+		return Restful.ok("打包成功");
 	}
 
 	@Override
@@ -368,7 +354,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 组装模型信息
 		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
 		try {
-			FileUtil.writeString(metadata, tmpFile.getAbsolutePath() + File.separator + code + Constants.SUFFIX_SA_INFO);
+			FileUtil.writeString(metadata,
+					tmpFile.getAbsolutePath() + File.separator + code + Constants.SUFFIX_SA_INFO);
 			File zip = ZipUtil.zip(tmpFile);
 			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
 			resourceUploadDto.setType("assemble");
@@ -417,15 +404,15 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 				}
 				ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 				// 设置引用关系
-				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-						.refCode(code)
+				ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder().refCode(code)
 						.resourceCode(metadata.getMeta().getCode())
 						.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
 				refItems.add(refItem);
 				// 复制
-				ProjectUtil.copyTmpToAssemble(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath, oldNewCodeMap);
+				ProjectUtil.copyTmpToAssemble(projectName, rootPath, metadata.getMeta().getCode(), parentCode, tmpPath,
+						oldNewCodeMap);
 			}
-		}catch (Exception e) {
+		} catch (Exception e) {
 			log.error("下载基础资源[{}]失败", serviceId, e);
 			return Restful.error("下载基础资源[" + serviceId + "]失败", null);
 		} finally {
@@ -433,9 +420,9 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		}
 
 		// 增加工程引用该数据模型的记录
-		try{
+		try {
 			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
-		}catch (Exception e) {
+		} catch (Exception e) {
 			log.error("增加工程引用[{}]页面的记录失败", serviceId, e);
 		}
 		return Restful.ok("下载成功", resourceVo);
@@ -443,17 +430,20 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	/**
 	 * 保存工程下所以的服务装配
+	 * 
 	 * @param serviceAssembleDto
 	 */
 	private void saveComponent(ServiceAssembleDto serviceAssembleDto) {
 		// 获取之前的组件
-		String componentInfoPath = PathFactory.getProjectComponentInfoPath(rootPath, serviceAssembleDto.getProjectName());
+		String componentInfoPath = PathFactory.getProjectComponentInfoPath(rootPath,
+				serviceAssembleDto.getProjectName());
 		// 不存在就初始化一下
 		if (!FileUtil.exist(componentInfoPath)) {
 			FileUtil.writeString("[]", componentInfoPath);
 		}
 		// 读取
-		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath), HearkenComponentItem.class);
+		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath),
+				HearkenComponentItem.class);
 		// 构建一个新的组件
 		HearkenComponentItem componentItem = new HearkenComponentItem();
 		componentItem.setDirname("服务构件");
@@ -474,7 +464,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 				if (Objects.isNull(param)) {
 					continue;
 				}
-				List<ServiceAssembleMetadata.Param> params = JSON.parseArray(JSON.toJSONString(param), ServiceAssembleMetadata.Param.class);
+				List<ServiceAssembleMetadata.Param> params = JSON.parseArray(JSON.toJSONString(param),
+						ServiceAssembleMetadata.Param.class);
 				for (ServiceAssembleMetadata.Param item : params) {
 					HearkenComponentItem.Param saveParam = new HearkenComponentItem.Param();
 					saveParam.setName(item.getName());
@@ -488,7 +479,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 				if (Objects.isNull(param)) {
 					continue;
 				}
-				List<ServiceAssembleMetadata.Param> params = JSON.parseArray(JSON.toJSONString(param), ServiceAssembleMetadata.Param.class);
+				List<ServiceAssembleMetadata.Param> params = JSON.parseArray(JSON.toJSONString(param),
+						ServiceAssembleMetadata.Param.class);
 				for (ServiceAssembleMetadata.Param item : params) {
 					HearkenComponentItem.Return saveParam = new HearkenComponentItem.Return();
 					saveParam.setName(item.getName());
@@ -500,7 +492,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		componentItem.setParams(componentParams);
 		componentItem.setReturns(componentReturns);
 		// 保存组件
-		componentItemList = componentItemList.stream().filter(item -> !item.getId().equals(serviceAssembleDto.getCode())).collect(Collectors.toList());
+		componentItemList = componentItemList.stream()
+				.filter(item -> !item.getId().equals(serviceAssembleDto.getCode())).collect(Collectors.toList());
 		componentItemList.add(componentItem);
 		FileUtil.writeString(componentItemList, componentInfoPath);
 	}

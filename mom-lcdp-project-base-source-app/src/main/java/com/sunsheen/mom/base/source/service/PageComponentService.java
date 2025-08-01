@@ -18,4 +18,11 @@ public interface PageComponentService {
 	Restful<ComponentTreeVo> tree();
 
 	Restful<?> edit(String id, String name, String description);
+
+	/**
+	 * 获取该组合组件下的页面逻辑流
+	 * @param pageId
+	 * @return
+	 */
+	Restful<?> findPageFlow(String pageId);
 }

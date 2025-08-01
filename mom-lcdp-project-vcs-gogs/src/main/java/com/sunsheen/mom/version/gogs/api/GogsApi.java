@@ -24,6 +24,10 @@ public interface GogsApi {
 			@PathVariable("username") String username, @PathVariable("repoName") String repoName,
 			@RequestBody String params);
 
+	@GetMapping(value = "/api/v1/repos/{username}/{repoName}/hooks")
+	List<GogsCreateHooksDto> findHooks(@RequestParam("token") String token,
+			@PathVariable("username") String username, @PathVariable("repoName") String repoName);
+
 	@DeleteMapping(value = "/api/v1/repos/{username}/{repoName}")
 	ResponseEntity<String> delRepos(@RequestParam("token") String token, @PathVariable("username") String username,
 			@PathVariable("repoName") String repoName);

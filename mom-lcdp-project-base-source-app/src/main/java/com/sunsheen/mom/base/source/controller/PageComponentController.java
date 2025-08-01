@@ -56,4 +56,10 @@ public class PageComponentController {
 		return pageComponentService.edit(id, name, description);
 	}
 
+	@Operation(summary = "获取该组合组件下的页面逻辑流")
+	@GetMapping("find-page-flow")
+	public Restful<?> findPageFlow(@RequestParam("pageId") String pageId) {
+		return pageComponentService.findPageFlow(pageId);
+	}
+
 }

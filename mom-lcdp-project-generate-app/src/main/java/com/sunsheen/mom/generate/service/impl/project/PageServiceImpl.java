@@ -1,12 +1,16 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.api.CloudBeaverApi;
 import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
@@ -16,6 +20,7 @@ import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
 import com.sunsheen.mom.generate.service.ProjectDBService;
 import com.sunsheen.mom.generate.utils.*;
 import lombok.extern.slf4j.Slf4j;
@@ -215,10 +220,11 @@ public class PageServiceImpl implements PageService {
 			}
 		}
 		// 提交该项目
-		Restful<Commit> restful = repositoryCodeService.push(workPath, frontName, "前端发布");
+		Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, "前端发布");
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}
+		devopsService.build(frontName);
 		return Restful.ok("发布成功");
 	}
 
@@ -385,6 +391,69 @@ public class PageServiceImpl implements PageService {
 			result.addAll(findDeleteFieldTable(tableConfig.getFromTables(), newTableConfig.getFromTables()));
 		}
 		return result;
+	}
+
+	@Override
+	public Restful copy(PageDto pageDto) {
+		String projectName = pageDto.getProjectName();
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		String sourcePageCode = pageDto.getCode();
+		String sourceUnitCode = OmlUtil.findBelong(frontWork, frontName, sourcePageCode);
+		CopyTargetDto copyTarget = pageDto.getCopyTarget();
+		String targetUnitCode = copyTarget.getBelong();
+		String targetPageCode = pageCodeStrategy.getCode();
+
+		// 生成源文件夹路径和目标文件夹路径
+		Path sourcePath = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sourceUnitCode,
+				sourcePageCode);
+		Path targetPath = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, targetUnitCode,
+				targetPageCode);
+
+		FileUtil.copyContent(sourcePath,targetPath);
+
+		// 修改 page.info 名称与内容
+		Path pageInfoPath = targetPath.resolve(sourcePageCode + Constants.SUFFIX_PAGE_INFO);
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(pageInfoPath, PageMetadata.class);
+		pageMetadata.getMeta().setCode(targetPageCode);
+		pageMetadata.getReference().setBelong(targetUnitCode);
+		if (StrUtil.isNotEmpty(pageDto.getName())){
+			pageMetadata.getMeta().setName(pageDto.getName());
+		}
+		FileUtil.writeString(pageMetadata,pageInfoPath);
+		FileUtil.rename(pageInfoPath,targetPageCode + Constants.SUFFIX_PAGE_INFO,true);
+		pageInfoPath = targetPath.resolve(targetPageCode + Constants.SUFFIX_PAGE_INFO);
+		// 写入oml文件
+		OmlUtil.add(frontWork, frontName, targetPageCode, pageMetadata.getMeta().getName(), targetUnitCode);
+
+		// 修改 pflo.info 内容
+        try {
+			Path finalPageInfoPath = pageInfoPath;
+			Files.list(targetPath).filter(path -> path.toString().endsWith(Constants.SUFFIX_PFLO_INFO))
+					.forEach(pfloPath->{
+						String targetFloCode = pageFlowCodeStrategy.getCode();
+						PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(pfloPath, PageFlowMetadata.class);
+						String oldCode = pageFlowMetadata.getMeta().getCode();
+						pageFlowMetadata.getMeta().setCode(targetFloCode);
+						pageFlowMetadata.getReference().setBelong(targetPageCode);
+						// 写入文件
+						FileUtil.writeString(pageFlowMetadata, pfloPath);
+						FileUtil.rename(pfloPath,targetFloCode + Constants.SUFFIX_PFLO_INFO,true);
+
+						// 修改 page.info 中 PL 相关字段
+						String pageStr = FileUtil.readString(finalPageInfoPath.toString());
+						String replace = pageStr.replace(oldCode, targetFloCode).replace(oldCode.replace('.', '_'), targetFloCode.replace('.', '_'));
+						FileUtil.writeString(replace, finalPageInfoPath);
+
+						// 写入oml文件
+						OmlUtil.add(frontWork, frontName, targetFloCode, pageFlowMetadata.getMeta().getName(), targetPageCode);
+					});
+        } catch (IOException e) {
+			throw new RuntimeException("页面逻辑流文件复制异常",e);
+        }
+
+        return Restful.<String>builder().msg("页面复制成功").build();
 	}
 
 	/**

@@ -38,8 +38,19 @@ public class DevopsServiceImpl implements DevopsService {
 	}
 
 	@Override
+	public Restful buildNoArg(String jobName) {
+		return jenkinsService.buildJob(jobName);
+	}
+	
+	@Override
+	public Restful build(String jobName) {
+		return jenkinsService.buildJob(jobName, new HashMap<>());
+	}
+
+	@Override
 	public Restful build(JenkinsParamDto jenkinsParamDto) {
 		Map<String, String> params = new HashMap<>();
+
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getProjectName())) {
 			params.put("PROJECT_NAME", jenkinsParamDto.getProjectName());
 		}
@@ -55,6 +66,7 @@ public class DevopsServiceImpl implements DevopsService {
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getDescription())) {
 			params.put("PROJECT_DESCRIPTION", jenkinsParamDto.getDescription());
 		}
+
 		return jenkinsService.buildJob(jenkinsParamDto.getProjectName(), params);
 	}
 
@@ -161,7 +173,7 @@ public class DevopsServiceImpl implements DevopsService {
 			return false;
 		}
 		JenkinsLastBuildDto data = restful.getData();
-        return JenkinsBuildStatusEnums.AWAIT.getStatus().equals(data.getResult()) || data.getStatus();
-    }
+		return JenkinsBuildStatusEnums.AWAIT.getStatus().equals(data.getResult()) || data.getStatus();
+	}
 
 }

@@ -63,4 +63,8 @@ public class SceneUnitDetailsVo {
 	private List<Resource> pages;
 
 	private ObjectData objectData;
+	/**
+	 * 页面逻辑流
+	 */
+	private List<Resource> pageFlows;
 }

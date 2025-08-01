@@ -1,13 +1,13 @@
 package com.sunsheen.mom.devops.service;
 
+import java.util.List;
+import java.util.Map;
+
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.pojo.ConsoleLog;
 import com.sunsheen.mom.devops.pojo.job.JobItemDto;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
-
-import java.util.List;
-import java.util.Map;
 
 public interface JenkinsService {
 
@@ -28,6 +28,13 @@ public interface JenkinsService {
      */
     Restful<?> copyJob(String sourceName, String dstName);
 
+    /**
+     * 无参任务可使用
+     * @param jobName
+     * @return
+     */
+    Restful<?> buildJob(String jobName);
+    
     /**
      * 构建作业
      *
