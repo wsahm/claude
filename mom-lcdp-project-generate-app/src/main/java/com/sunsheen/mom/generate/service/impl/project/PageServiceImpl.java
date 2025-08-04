@@ -7,23 +7,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
-import com.sunsheen.mom.common.exception.DasException;
-import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.generate.api.CloudBeaverApi;
-import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
-import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
-import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
-import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
-import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
-import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
-import com.sunsheen.mom.generate.service.ProjectDBService;
-import com.sunsheen.mom.generate.utils.*;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -35,22 +26,32 @@ import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.BusinessException;
+import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.api.CloudBeaverApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
+import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
+import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
-import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
+import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -59,8 +60,13 @@ import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.PageFlowService;
 import com.sunsheen.mom.generate.service.PageService;
+import com.sunsheen.mom.generate.service.ProjectDBService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
@@ -68,6 +74,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -512,7 +519,7 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
-	public Restful findByParentCode(String projectName, String parentCode) {
+	public Restful findByParentCode(String projectName, String parentCode, String type) {
 		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil
 				.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
 						StringFactory.getProjectFrontName(projectName))
@@ -522,6 +529,22 @@ public class PageServiceImpl implements PageService {
 				return false;
 			}
 			return item.getBelong().equals(parentCode);
+		}).toList();
+		if (StrUtil.isEmpty(type)) {
+			return Restful.okWithData(list);
+		}
+		String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		
+		list = list.stream().filter(item-> {
+			String code = item.getCode();
+			PageMetadata pageMetadata= FileUtil.readJsonToBean(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, parentCode, code, code+Constants.SUFFIX_PAGE_INFO), PageMetadata.class);
+			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
+			if (pageModeEnums == null) {
+				return type.equals(PageModeEnums.ORDINARY.getCode());
+			}
+			return type.equals( pageModeEnums.getCode());
+			
 		}).toList();
 		return Restful.okWithData(list);
 	}
