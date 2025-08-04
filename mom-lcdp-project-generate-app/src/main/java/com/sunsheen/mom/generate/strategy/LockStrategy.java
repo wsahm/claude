@@ -3,13 +3,15 @@
  */
 package com.sunsheen.mom.generate.strategy;
 
+import com.sunsheen.mom.generate.pojo.dto.lock.LockDto;
+
 /**
  * @author zhengfan
  * @date 2025年5月8日
  */
 public interface LockStrategy {
 
-	boolean getLock(String projectName, String code, String account, long timestamp);
+	LockDto getLock(String projectName, String code, String account, long timestamp);
 
 	boolean release(String projectName, String code, String account);
 

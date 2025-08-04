@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.lock.LockDto;
 
 /**
  * @author zhengfan
@@ -18,7 +19,7 @@ public interface LockService {
 	 * @param account
 	 * @return
 	 */
-	Restful<Boolean> getLock(String projectName, String code, String account);
+	Restful<LockDto> getLock(String projectName, String code, String account);
 
 	/**
 	 * 释放锁

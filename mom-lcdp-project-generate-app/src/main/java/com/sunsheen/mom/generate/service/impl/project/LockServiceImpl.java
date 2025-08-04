@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.lock.LockDto;
 import com.sunsheen.mom.generate.service.LockService;
 import com.sunsheen.mom.generate.strategy.LockStrategy;
 
@@ -23,9 +24,10 @@ public class LockServiceImpl implements LockService {
 	}
 
 	@Override
-	public Restful<Boolean> getLock(String projectName, String code, String account) {
-		boolean isLock = lockStrategy.getLock(projectName, code, account, System.currentTimeMillis());
-		return Restful.<Boolean>builder().data(isLock).build();
+	public Restful<LockDto> getLock(String projectName, String code, String account) {
+		LockDto lockDto = lockStrategy.getLock(projectName, code, account, System.currentTimeMillis());
+		
+		return Restful.<LockDto>builder().data(lockDto).build();
 	}
 
 	@Override
