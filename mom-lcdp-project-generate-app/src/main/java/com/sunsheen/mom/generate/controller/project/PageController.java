@@ -140,6 +140,7 @@ public class PageController {
         return pageService.web(projectName);
     }
 
+    @ValidatorLock
     @Operation(summary = "删除表单字段")
     @PutMapping("/delete-field")
     public Restful<?> deleteFields(@RequestBody PageDto pageDto) {

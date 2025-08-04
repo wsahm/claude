@@ -1241,6 +1241,9 @@ public class ProjectUtil {
 			String groupId = maven.getGroupId();
 			String artifactId = maven.getArtifactId();
 			String version = maven.getVersion();
+			if (StrUtil.isBlank(groupId) || StrUtil.isBlank(artifactId) || StrUtil.isBlank(version)) {
+				continue;
+			}
 			if (MavenUtil.hasCoordinate(pomFile, groupId, artifactId, version)) {
 				continue;
 			}
