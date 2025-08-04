@@ -3,6 +3,7 @@ package com.sunsheen.mom.common.pojo.vo;
 import lombok.Data;
 import org.bouncycastle.asn1.bc.ObjectData;
 
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -44,6 +45,9 @@ public class PageResourceVo {
 
     private String uploader;
 
+    private ResourceTreeVo.ResourceType resourceType;
 
     private ObjectData objectData;
+
+    private List<?> versionList;
 }

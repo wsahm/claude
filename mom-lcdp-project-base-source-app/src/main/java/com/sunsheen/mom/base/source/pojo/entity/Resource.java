@@ -85,6 +85,9 @@ public class Resource {
 	@Column(name = "create_time")
 	private Long createTime;
 
+	@Column(name = "domain_code")
+	private String domainCode;
+
 	@ManyToOne
 	@JoinColumn(name = "industry")
 	private Industry industry;

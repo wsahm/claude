@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import org.apache.commons.io.FileUtils;
@@ -123,6 +124,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Resource resource = optional.get();
 		SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
 		sceneUnitDetailsVo.setPages(referenceRepository.findByParent(resource).stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.page.name().equals(r.getBucket())).toList());
+		List<Reference> list = referenceRepository.findByParentIn(sceneUnitDetailsVo.getPages());
+		sceneUnitDetailsVo.setPageFlows(list.stream().map(Reference::getResource).filter(r -> BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(r.getBucket())).toList());
 		sceneUnitDetailsVo.setObjectData(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
 				ResourceTypeEnums.findAllByPid(ResourceTypeEnums.object).stream().map(ResourceTypeEnums::name).toList(), resource)));
 		if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {

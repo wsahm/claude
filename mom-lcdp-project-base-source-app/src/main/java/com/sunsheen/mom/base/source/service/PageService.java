@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
@@ -27,4 +28,20 @@ public interface PageService {
      * @return
      */
     Restful<PageResourceVo> findById(String id);
+
+    /**
+     *
+     * 查询页面树
+     * @return
+     */
+    Restful<ComponentTreeVo> tree();
+
+    /**
+     * 编辑页面
+     * @param id
+     * @param name
+     * @param description
+     * @return
+     */
+    Restful<?> edit(String id, String name, String description);
 }
