@@ -27,6 +27,9 @@ import cn.hutool.core.util.XmlUtil;
  */
 public class MavenUtil {
 	public static boolean hasCoordinate(File pomFile, String groupId, String artifactId, String version) {
+		if (StrUtil.isBlank(groupId) || StrUtil.isBlank(artifactId) || StrUtil.isBlank(version)) {
+			return true;
+		}
 		try {
 			Document doc = XmlUtil.readXML(pomFile);
 			Element docuElement = doc.getDocumentElement();
@@ -60,6 +63,9 @@ public class MavenUtil {
 	 */
 	public static Element findMatchingDependency(Element rootElement, List<Element> dependencies, String groupId,
 			String artifactId, String version) {
+		if (StrUtil.isBlank(groupId) || StrUtil.isBlank(artifactId) || StrUtil.isBlank(version)) {
+			return null;
+		}
 		for (Element element : dependencies) {
 			String currentGroupId = XmlUtil.elementText(element, "groupId");
 			String currentArtifactId = XmlUtil.elementText(element, "artifactId");
@@ -73,6 +79,7 @@ public class MavenUtil {
 			}
 
 			// 检查是否匹配
+
 			if (groupId.equals(currentGroupId) && artifactId.equals(currentArtifactId)
 					&& version.equals(currentVersion)) {
 				return element;

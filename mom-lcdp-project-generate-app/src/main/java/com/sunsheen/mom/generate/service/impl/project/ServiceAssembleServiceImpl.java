@@ -216,8 +216,16 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		if (StrUtil.isNotBlank(serviceAssembleMetadata.getReference().getBaseResourceVersion())) {
 			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
 		}
-
-		return Restful.builder().msg("服务装配文件[" + code + "]删除成功").build();
+		// 删除component中对应的组件
+		String componentInfoPath = PathFactory.getProjectComponentInfoPath(rootPath, projectName);
+		if (!FileUtil.exist(componentInfoPath)) {
+			return Restful.ok("服务装配文件[" + code + "]删除成功");
+		}
+		List<HearkenComponentItem> componentItemList = FileUtil.readJsonToList(new File(componentInfoPath),
+				HearkenComponentItem.class);
+		List<HearkenComponentItem> list = componentItemList.stream().filter(item -> !item.getComponentName().equals(className)).toList();
+		FileUtil.writeString(list, componentInfoPath);
+		return Restful.ok("服务装配文件[" + code + "]删除成功");
 	}
 
 	@Override
@@ -281,16 +289,28 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		}
 		// 判断对应的组件接口是否存在
 		List<HearkenComponentTreeVo> list = componentItemList.stream()
-				.filter(item -> Objects.nonNull(map.get(item.getComponentName()))).map(item -> {
+				.filter(item -> {
+					String componentName = item.getComponentName();
+					int index = componentName.lastIndexOf("Component");
+					if (index != -1) {
+						componentName = componentName.substring(0, index);
+					}
+					return Objects.nonNull(map.get(componentName));
+				}).map(item -> {
+					String componentName = item.getComponentName();
+					int index = componentName.lastIndexOf("Component");
+					if (index != -1) {
+						componentName = componentName.substring(0, index);
+					}
 					// 修改item中的组件地址
-					String address = addressMap.get(item.getComponentName());
-					String url = map.get(item.getComponentName()).getInterfaceName();
+					String address = addressMap.get(componentName);
+					String url = map.get(componentName).getInterfaceName();
 					item.getComponent().setUrl(address + url);
 					// 修改mom值
-					item.getComponent().setMemo(map.get(item.getComponentName()).getName());
+					item.getComponent().setMemo(map.get(componentName).getName());
 					HearkenComponentTreeVo vo = new HearkenComponentTreeVo();
 					vo.setData(item);
-					vo.setName(item.getComponentName());
+					vo.setName(componentName);
 					return vo;
 				}).toList();
 		HearkenComponentTreeVo vo = new HearkenComponentTreeVo();
@@ -430,7 +450,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	/**
 	 * 保存工程下所以的服务装配
-	 * 
+	 *
 	 * @param serviceAssembleDto
 	 */
 	private void saveComponent(ServiceAssembleDto serviceAssembleDto) {

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.service.PageService;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
@@ -7,10 +8,7 @@ import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "页面管理")
 @RestController
@@ -20,8 +18,8 @@ public class PageController {
     private PageService pageService;
 
     @Operation(summary = "获取页面详情")
-    @GetMapping("/info/{id}")
-    public Restful<PageResourceVo> findById(@PathVariable("id") String id) {
+    @GetMapping("/find-details")
+    public Restful<PageResourceVo> findById(@RequestParam("id") String id) {
         return pageService.findById(id);
     }
 
@@ -34,5 +32,16 @@ public class PageController {
     @GetMapping("/find")
     public Restful<?> find() {
         return pageService.findAll();
+    }
+    @Operation(summary = "查询页面树")
+    @GetMapping("tree")
+    public Restful<ComponentTreeVo> tree() {
+        return pageService.tree();
+    }
+
+    @Operation(summary = "编辑")
+    @PutMapping("edit")
+    public Restful<?> edit(@RequestParam("id") String id, @RequestParam(value = "name", required = false) String name, @RequestParam(value = "description", required = false) String description) {
+        return pageService.edit(id, name, description);
     }
 }
