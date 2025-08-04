@@ -47,8 +47,8 @@ public class PageController {
 
     @Operation(summary = "根据父级code查询")
     @GetMapping("/find/{projectName}/{parentCode}")
-    public Restful getByParentCode(@PathVariable("projectName") String projectName, @PathVariable("parentCode") String parentCode) {
-        return pageService.findByParentCode(projectName, parentCode);
+    public Restful getByParentCode(@PathVariable("projectName") String projectName, @PathVariable("parentCode") String parentCode, @RequestParam(value = "type", required = false)String type) {
+        return pageService.findByParentCode(projectName, parentCode, type);
     }
 
     @Operation(summary = "获取页面内容")

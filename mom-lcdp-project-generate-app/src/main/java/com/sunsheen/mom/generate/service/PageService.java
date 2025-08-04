@@ -1,12 +1,11 @@
 package com.sunsheen.mom.generate.service;
 
+import java.util.List;
+
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
-
-import java.util.List;
 
 public interface PageService {
 
@@ -68,7 +67,7 @@ public interface PageService {
      * @param parentCode
      * @return
      */
-    Restful findByParentCode(String projectName, String parentCode);
+    Restful findByParentCode(String projectName, String parentCode, String type);
 
 	/**
 	 * @param projectName
