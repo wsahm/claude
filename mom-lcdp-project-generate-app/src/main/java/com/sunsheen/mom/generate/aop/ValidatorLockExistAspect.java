@@ -3,19 +3,13 @@
  */
 package com.sunsheen.mom.generate.aop;
 
-import cn.hutool.json.JSONUtil;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.annotation.ValidatorLock;
-import com.sunsheen.mom.generate.strategy.LockStrategy;
-import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
+import java.lang.reflect.Method;
+import java.util.Objects;
+
 import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.annotation.*;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.AnnotationUtils;
@@ -23,8 +17,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.lang.reflect.Method;
-import java.util.Objects;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.dto.lock.LockDto;
+import com.sunsheen.mom.generate.strategy.LockStrategy;
+import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
+
+import cn.hutool.json.JSONUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author ws
@@ -57,13 +61,14 @@ public class ValidatorLockExistAspect {
 		Method method = methodSignature.getMethod();
 
 		ValidatorLock validator = method.getAnnotation(ValidatorLock.class);
-		// 方法上没有注解则不加锁
+		// 方法上有注解
 		if (Objects.nonNull(validator)) {
 			return handlerLock(joinPoint, validator);
 		}
 		// 获取类上注解
-		ValidatorLock classValidator = AnnotationUtils.findAnnotation(joinPoint.getTarget().getClass(), ValidatorLock.class);
-		// 类上无注解或者值为false，放行
+		ValidatorLock classValidator = AnnotationUtils.findAnnotation(joinPoint.getTarget().getClass(),
+				ValidatorLock.class);
+		// 类上无注解，放行
 		if (Objects.isNull(classValidator)) {
 			return joinPoint.proceed(joinPoint.getArgs());
 		}
@@ -71,19 +76,19 @@ public class ValidatorLockExistAspect {
 	}
 
 	private Object handlerLock(ProceedingJoinPoint joinPoint, ValidatorLock validator) throws Throwable {
-        // 如果注解为null，则直接放行
-        if (Objects.isNull(validator)) {
-            return joinPoint.proceed(joinPoint.getArgs());
-        }
-        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
-                .getRequestAttributes();
-        // 如果不是从前端过来的，没有request，则直接放行
-        if (requestAttributes == null || requestAttributes.getResponse() == null) {
-            return joinPoint.proceed(joinPoint.getArgs());
-        }
-        HttpServletResponse response = requestAttributes.getResponse();
-        // 从请求参数中获取工程名和物质编码
-        String projectName = getParams(validator.projectNameKey(), joinPoint, 0);
+		// 如果注解为null，则直接放行
+		if (Objects.isNull(validator)) {
+			return joinPoint.proceed(joinPoint.getArgs());
+		}
+		ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
+				.getRequestAttributes();
+		// 如果不是从前端过来的，没有request，则直接放行
+		if (requestAttributes == null || requestAttributes.getResponse() == null) {
+			return joinPoint.proceed(joinPoint.getArgs());
+		}
+		HttpServletResponse response = requestAttributes.getResponse();
+		// 从请求参数中获取工程名和物质编码
+		String projectName = getParams(validator.projectNameKey(), joinPoint, 0);
 		// 项目名是null则拦截
 		if (StrUtil.isBlank(projectName)) {
 			Restful<String> restful = Restful.<String>builder().code(Restful.CODE_ERROR).msg("未传递工程名或者物质编码").build();
@@ -92,25 +97,27 @@ public class ValidatorLockExistAspect {
 			return null;
 		}
 		// code是null则对整个项目加锁
-        String code = getParams(validator.codeKey(), joinPoint, 1);
-        // 当前用户
-        String account = JWTUtil.getJwtPayload().getAccount();
-        Object bean = SpringContextUtils.getBean(validator.strategy());
-        if (!(bean instanceof LockStrategy lockStrategy)) {
-            log.error("锁策略：{}不存在，加锁失败按照无锁执行", validator.strategy());
-            return joinPoint.proceed(joinPoint.getArgs());
-        }
+		String code = getParams(validator.codeKey(), joinPoint, 1);
+		// 当前用户
+		String account = JWTUtil.getJwtPayload().getAccount();
+		Object bean = SpringContextUtils.getBean(validator.strategy());
+		if (!(bean instanceof LockStrategy lockStrategy)) {
+			log.error("锁策略：{}不存在，加锁失败按照无锁执行", validator.strategy());
+			return joinPoint.proceed(joinPoint.getArgs());
+		}
 		// 判断是否占有该锁
-        boolean isLock = lockStrategy.isLocked(projectName, code, account);
+		boolean isLock = lockStrategy.isLocked(projectName, code, account);
 		if (isLock) {
 			// 占有就执行业务
-            return joinPoint.proceed(joinPoint.getArgs());
-        }
+			return joinPoint.proceed(joinPoint.getArgs());
+		}
 		// 没有占有则尝试加锁
-		boolean lock = lockStrategy.getLock(projectName, code, account, System.currentTimeMillis());
+		LockDto lockDto = lockStrategy.getLock(projectName, code, account, System.currentTimeMillis());
+		boolean lock = lockDto.isLocked();
 		if (!lock) {
 			// 加锁失败则返回没有获得锁
-			Restful<Boolean> restful = Restful.<Boolean>builder().code(Restful.CODE_ERROR).msg("未获得锁").build();
+			Restful<Boolean> restful = Restful.<Boolean>builder().code(Restful.CODE_ERROR)
+					.msg(lockDto.getLockAccount() + "占有锁，" + lockDto.getWaitAccount() + "未获得锁").build();
 			response.setContentType(RESPONSE_CONTENT_TYPE);
 			response.getWriter().write(JSONUtil.toJsonStr(restful));
 			return null;
@@ -118,14 +125,15 @@ public class ValidatorLockExistAspect {
 		// 加锁成功则执行目标方法
 		try {
 			return joinPoint.proceed(joinPoint.getArgs());
-		}finally {
+		} finally {
 			// 执行完成后释放锁
 			lockStrategy.release(projectName, code, account);
 		}
-    }
+	}
 
 	/**
 	 * 从请求参数中获取指定的参数值
+	 * 
 	 * @param paramName
 	 * @return
 	 */

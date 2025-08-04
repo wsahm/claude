@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.generate.pojo.dto.lock.LockDto;
 
 /**
  * @author zhengfan
@@ -52,14 +53,16 @@ public class LockUtil {
 		return LOCK_MAP.get(key);
 	}
 
-	public static synchronized boolean getLock(String projectName, String code, String account, long timestamp) {
+	public static synchronized LockDto getLock(String projectName, String code, String account, long timestamp) {
 		String exist = LockUtil.get(projectName, code);
 		if (StrUtil.isEmpty(exist) || exist.equals(account)) {
-			return true;
+			return new LockDto(account, account, true);
 		}
 		// 防止一直打开，而不操作
 		// 其他人锁到期时间与当前时间比较
-		return !isValid(projectName, code, timestamp);
+		boolean res = !isValid(projectName, code, timestamp);
+		
+		return new LockDto(exist, account, res);
 	}
 
 	/**

@@ -3,14 +3,14 @@
  */
 package com.sunsheen.mom.generate.strategy.impl.lock;
 
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import java.util.Objects;
+
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.lock.LockDto;
 import com.sunsheen.mom.generate.strategy.LockStrategy;
 import com.sunsheen.mom.generate.utils.LockUtil;
-
-import java.util.Objects;
 
 /**
  * @author zhengfan
@@ -20,12 +20,12 @@ import java.util.Objects;
 public class MemoryLockStrategyImpl implements LockStrategy {
 
 	@Override
-	public synchronized boolean getLock(String projectName, String code, String account, long timestamp) {
-		if (LockUtil.getLock(projectName, code, account, timestamp)) {
+	public synchronized LockDto getLock(String projectName, String code, String account, long timestamp) {
+		LockDto lockDto = LockUtil.getLock(projectName, code, account, timestamp);
+		if (lockDto.isLocked()) {
 			LockUtil.put(projectName, code, account);
-			return true;
 		}
-		return false;
+		return lockDto;
 	}
 
 	@Override

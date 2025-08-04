@@ -36,7 +36,7 @@ public class LockController {
 	 */
 	@Operation(summary = "获取锁")
 	@GetMapping("get")
-	public Restful<Boolean> get(@RequestParam("projectName") String projectName, @RequestParam(name = "code", required = false, defaultValue = "") String code) {
+	public Restful<?> get(@RequestParam("projectName") String projectName, @RequestParam(name = "code", required = false, defaultValue = "") String code) {
 		String account = JWTUtil.getJwtPayload().getAccount();
 		return lockService.getLock(projectName, code, account);
 	}

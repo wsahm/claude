@@ -4,6 +4,9 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 
 import java.lang.annotation.*;
 
+/**
+ * 注解用在写操作上
+ */
 @Target({ ElementType.METHOD, ElementType.TYPE })
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
