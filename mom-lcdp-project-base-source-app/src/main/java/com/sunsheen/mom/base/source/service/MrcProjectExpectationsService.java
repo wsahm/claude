@@ -24,8 +24,6 @@ public interface MrcProjectExpectationsService {
 
     Restful findAllControlViewUnit(ResourceLimitDto resourceLimitDto);
 
-    Restful HistoricalClassification();
-
     Restful HistoricalBind(HistoricalBindVo historicalBindVo);
 
     Restful secondaryTreeInterface();

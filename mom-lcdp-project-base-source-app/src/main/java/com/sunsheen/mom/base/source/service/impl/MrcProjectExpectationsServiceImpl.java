@@ -1,10 +1,12 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.mom.base.source.pojo.entity.HistoricalClassification;
+import com.sunsheen.mom.base.source.pojo.entity.FieldAndModel;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.HistoricalBindVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceFieldAndModelVo;
+import com.sunsheen.mom.base.source.repository.FieldAndModelRepository;
 import com.sunsheen.mom.base.source.repository.MrcProjectExpectationsRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -43,6 +45,8 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
 
     private final MrcProjectExpectationsRepository mrcProjectExpectationsRepository;
 
+    private final FieldAndModelRepository fieldAndModelRepository;
+
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
@@ -75,9 +79,24 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
@@ -113,9 +132,24 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
@@ -151,9 +185,24 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
@@ -190,9 +239,24 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
@@ -229,9 +293,24 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
@@ -268,9 +347,24 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
@@ -307,80 +401,25 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         };
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+        // 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
-    }
-
-    @Override
-    public Restful HistoricalClassification() {
-        ArrayList<HistoricalClassification> objects1 = new ArrayList<>();
-        HistoricalClassification historicalClassification = new HistoricalClassification();
-        String mrc_specialized = "专业";
-        historicalClassification.setName(mrc_specialized);
-        ArrayList<HistoricalClassification> objects = new ArrayList<>();
-        HistoricalClassification historicalClassification1 = new HistoricalClassification();
-        String mrc_factory = "工厂";
-        historicalClassification1.setName(mrc_factory);
-        ArrayList<HistoricalClassification> objects2 = new ArrayList<>();
-        String mrc_factory_region = "业务域";
-        HistoricalClassification historicalClassification2 = new HistoricalClassification(mrc_factory_region, null);
-        ArrayList<HistoricalClassification> objects3 = new ArrayList<>();
-        HistoricalClassification historicalClassification3 = new HistoricalClassification();
-        String mrc_factory_scene = "业务场景及状态图和连线图";
-        historicalClassification3.setName(mrc_factory_scene);
-        ArrayList<HistoricalClassification> objects4 = new ArrayList<>();
-        HistoricalClassification historicalClassification4 = new HistoricalClassification();
-        String mrc_factory_scene_sline_history = "场景单元";
-        historicalClassification4.setName(mrc_factory_scene_sline_history);
-        objects4.add(historicalClassification4);
-
-
-        historicalClassification3.setChildren(objects4);
-        objects3.add(historicalClassification3);
-        historicalClassification2.setChildren(objects3);
-        objects2.add(historicalClassification2);
-        historicalClassification1.setChildren(objects2);
-        objects.add(historicalClassification1);
-        historicalClassification.setChildren( objects);
-        objects1.add(historicalClassification);
-        HistoricalClassification historicalClassification5 = new HistoricalClassification();
-        String mrc_enterprise_expectation_his = "期望";
-        historicalClassification5.setName(mrc_enterprise_expectation_his);
-        objects1.add(historicalClassification5);
-        HistoricalClassification historicalClassification6 = new HistoricalClassification();
-        String mrc_role = "角色";
-        historicalClassification6.setName(mrc_role);
-        objects1.add(historicalClassification6);
-        HistoricalClassification historicalClassification7 = new HistoricalClassification();
-        String mrc_business_gather = "业务对象";
-        historicalClassification7.setName(mrc_business_gather);
-        objects1.add(historicalClassification7);
-        HistoricalClassification historicalClassification8 = new HistoricalClassification();
-        String mrc_doc_gather = "业务文档";
-        historicalClassification8.setName(mrc_doc_gather);
-        objects1.add(historicalClassification8);
-
-        HistoricalClassification historicalClassification9 = new HistoricalClassification();
-        String mrc_control_view = "管控视图";
-        historicalClassification9.setName(mrc_control_view);
-        ArrayList<HistoricalClassification> objects5 = new ArrayList<>();
-        HistoricalClassification historicalClassification10 = new HistoricalClassification();
-        String mrc_control_view_unit = "视图单元";
-        historicalClassification10.setName(mrc_control_view_unit);
-
-        ArrayList<HistoricalClassification> objects6 = new ArrayList<>();
-        HistoricalClassification historicalClassification11 = new HistoricalClassification();
-        String mrc_control_index = "管控指标";
-        historicalClassification11.setName(mrc_control_index);
-        objects6.add(historicalClassification11);
-        historicalClassification10.setChildren(objects6);
-        objects5.add(historicalClassification10);
-        historicalClassification9.setChildren(objects5);
-        objects1.add(historicalClassification9);
-
-        return Restful.builder().data(objects1).build();
     }
 
     @Override
@@ -391,20 +430,12 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
         String fieldId = historicalBindVo.getFieldId();
         if (!id.isEmpty()){
             for (String s : id) {
-                Resource resource = resourceRepository.findById(s).orElse(null);
-                if (resource != null) {
-                    resource.setModelId(modelId);
-                }
-                if (resource != null) {
-                    resource.setFieldId(fieldId);
-                }
-                //修改 数据
-//        if (resource != null) {
-//            resourceRepository.delete(resource);
-//        }
-                if (resource != null) {
-                    resourceRepository.save(resource);
-                }
+               //往field_and_model插入数据
+                FieldAndModel fieldAndModel = new FieldAndModel();
+                fieldAndModel.setDataId(s);
+                fieldAndModel.setFieldId(fieldId);
+                fieldAndModel.setModelId(modelId);
+                fieldAndModelRepository.save(fieldAndModel);
             }
         }
         return Restful.builder().data(true).build();
