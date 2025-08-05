@@ -39,4 +39,12 @@ public class BusinessComponentController {
                             @RequestParam("pageCode") String pageCode, @RequestParam Map<String, Object> replaceParams) {
         return businessComponentService.download(projectName, pageCode, id, replaceParams);
     }
+
+    @ValidatorLock
+    @Operation(summary = "下载自动表单查询组件")
+    @GetMapping("download-query-form/{id}")
+    public Restful downloadQueryForm(@PathVariable("id") String id, @RequestParam("projectName") String projectName,
+                            @RequestParam("parentCode") String parentCode, @RequestParam Map<String, Object> replaceParams) {
+        return businessComponentService.download(projectName, parentCode, id, replaceParams);
+    }
 }

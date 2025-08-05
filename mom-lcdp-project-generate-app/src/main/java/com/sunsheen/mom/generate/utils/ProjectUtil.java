@@ -989,11 +989,14 @@ public class ProjectUtil {
 		for (PageMetadata.Script script : scripts) {
 			// 获取到页面逻辑流的内容
 			String flowInfoPath = oldFileDir + File.separator + script.getPath() + Constants.SUFFIX_PFLO_INFO;
+			// 生成新的页面逻辑流code
+			String flowCode = pageFlowCodeStrategy.getCode();
+			oldNewCodeMap.put(script.getFunctionName(), flowCode.replace(".", "_"));
+			oldNewCodeMap.put(script.getPath(), flowCode);
+			// 修改script的信息
 			String infoJson = ProjectUtil.replacementOldCode(FileUtil.readString(flowInfoPath), oldNewCodeMap);
 			PageFlowMetadata flowMetadata = JSON.parseObject(infoJson, PageFlowMetadata.class);
 			flowMetadata.getReference().setBelong(parentCode);
-			// 生成新的页面逻辑流code
-			String flowCode = pageFlowCodeStrategy.getCode();
 			flowMetadata.getMeta().setCode(flowCode);
 			// 写到新的目录下
 			String newFlowPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, parentCode, flowCode, unitCode);
@@ -1002,9 +1005,7 @@ public class ProjectUtil {
 			FileUtil.del(flowInfoPath);
 			// 添加到oml中
 			OmlUtil.add(workPath, frontName, flowCode, flowMetadata.getMeta().getName(), parentCode);
-			// 修改script的信息
-			oldNewCodeMap.put(script.getFunctionName(), flowCode.replace(".", "_"));
-			oldNewCodeMap.put(script.getPath(), flowCode);
+
 			script.setPath(flowCode);
 			script.setFunctionName(flowCode.replace(".", "_"));
 			// 添加到场景的结构图中
@@ -1060,13 +1061,13 @@ public class ProjectUtil {
         //读原来的文件内容
         String oldAssembleInfoPath = oldFileDir + File.separator + oldCode + Constants.SUFFIX_SA_INFO;
 		String infoJson = FileUtil.readString(oldAssembleInfoPath);
+		// 生成新的code
+		String newCode = codeStrategy.getCode();
+		oldNewCodeMap.put(oldCode, newCode);
 		// 替换掉oldNewCodeMap中涉及到的全部旧key
 		infoJson = replacementOldCode(infoJson, oldNewCodeMap);
 		ServiceAssembleMetadata metadata = JSON.parseObject(infoJson, ServiceAssembleMetadata.class);
-        // 生成新的code
-        String newCode = codeStrategy.getCode();
         metadata.getMeta().setCode(newCode);
-        oldNewCodeMap.put(oldCode, newCode);
         // 保存到oml中
         OmlUtil.add(workPath, frontName, newCode, metadata.getMeta().getName(), unitCode);
 		// 检查后端文件中是否存在该服务装配的classname
@@ -1160,14 +1161,14 @@ public class ProjectUtil {
 
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 生成新的code
+		String newCode = codeStrategy.getCode();
+		oldNewCodeMap.put(oldCode, newCode);
 		//读原来的文件内容
 		String oldAssembleInfoPath = oldFileDir + File.separator + oldCode + Constants.SUFFIX_DM_INFO;
 		DataModelMetadata metadata = FileUtil.readJsonToBean(new File(oldAssembleInfoPath), DataModelMetadata.class);
-		// 生成新的code
-		String newCode = codeStrategy.getCode();
 		metadata.getMeta().setCode(newCode);
 		metadata.getReference().setBelong(Constants.MODEL_CODE);
-		oldNewCodeMap.put(oldCode, newCode);
 		if (StrUtil.isBlank(metadata.getMeta().getName())) {
 			metadata.getMeta().setName(newCode + ".dm");
 		}

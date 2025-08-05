@@ -209,7 +209,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			// 记录新旧code的映射
 			Map<String, String> oldNewCodeMap = new HashMap<>();
 			for (String key : replaceParams.keySet()) {
-				oldNewCodeMap.put("${" + key + "}", replaceParams.get(key).toString());
+				oldNewCodeMap.put("${" + key + "}", "'" + replaceParams.get(key).toString() + "'") ;
 			}
 			// 保存数据模型
 			copyDataModelTmpToTarget(unitMetadata, unzipFile, oldNewCodeMap, projectName);
