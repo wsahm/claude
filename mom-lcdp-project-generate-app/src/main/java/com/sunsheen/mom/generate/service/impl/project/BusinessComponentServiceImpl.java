@@ -14,7 +14,6 @@ import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BusinessComponentMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.PmApi;
@@ -30,7 +29,6 @@ import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import jakarta.annotation.Resource;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -39,9 +37,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -176,7 +172,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 	}
 
 	@Override
-	public Restful download(String projectName, String pageCode, String id) {
+	public Restful download(String projectName, String pageCode, String id, Map<String, Object> replaceParams) {
 		// 下载场景单元
 		org.springframework.core.io.Resource resource = baseSourceApi.downloadFile(id);
 		if (Objects.isNull(resource) || !resource.exists()) {
@@ -212,6 +208,9 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			refItems.add(refItem);
 			// 记录新旧code的映射
 			Map<String, String> oldNewCodeMap = new HashMap<>();
+			for (String key : replaceParams.keySet()) {
+				oldNewCodeMap.put("${" + key + "}", replaceParams.get(key).toString());
+			}
 			// 保存数据模型
 			copyDataModelTmpToTarget(unitMetadata, unzipFile, oldNewCodeMap, projectName);
 			// 保存工作流

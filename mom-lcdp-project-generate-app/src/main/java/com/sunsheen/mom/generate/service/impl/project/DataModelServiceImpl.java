@@ -453,6 +453,9 @@ public class DataModelServiceImpl implements DataModelService {
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
 		String name = dataModelDto.getName();
+		if (!name.endsWith(".dm")) {
+			name = name + ".dm";
+		}
 		String parentCode = Constants.MODEL_CODE;
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -529,6 +532,13 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata dataModelMetadata = checkValue(dataModelDto);
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
+		if (StrUtil.isNotBlank(dataModelDto.getName()) && !dataModelDto.getName().endsWith(".dm")) {
+			dataModelDto.setName(dataModelDto.getName() + ".dm");
+		}
+		if (StrUtil.isNotBlank(dataModelDto.getFileName()) && !dataModelDto.getFileName().endsWith(".dm")) {
+			dataModelDto.setFileName(dataModelDto.getFileName() + ".dm");
+		}
+
 		if (DataModelUpdateEnums.COVER.getCode().equals(dataModelDto.getUpdMode())
 				|| StrUtil.isEmpty(dataModelDto.getUpdMode())) {
 			dataModelMetadata = coverDataModel(dataModelMetadata, dataModelDto, projectName, code);

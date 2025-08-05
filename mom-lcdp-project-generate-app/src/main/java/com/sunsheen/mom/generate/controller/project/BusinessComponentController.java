@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Tag(name = "业务构件管理")
 @RestController
 @RequestMapping("business-component")
@@ -34,7 +36,7 @@ public class BusinessComponentController {
     @Operation(summary = "下载业务组件")
     @GetMapping("download/{id}")
     public Restful download(@PathVariable("id") String id, @RequestParam("projectName") String projectName,
-                            @RequestParam("pageCode") String pageCode) {
-        return businessComponentService.download(projectName, pageCode, id);
+                            @RequestParam("pageCode") String pageCode, @RequestParam Map<String, Object> replaceParams) {
+        return businessComponentService.download(projectName, pageCode, id, replaceParams);
     }
 }
