@@ -32,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
+import com.sunsheen.jfids.das.spring.common.utils.ResourceUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.CheckException;
@@ -460,7 +461,9 @@ public class DataModelServiceImpl implements DataModelService {
 				Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 						.toFile());
 		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
-
+		// 为创建的DM设置模版内容
+		dataModelMetadata.getSource().setContent(findTemplateDm(code, dataModelDto.getDescribe()));
+		
 		FileUtil.writeString(dataModelMetadata, file);
 		OmlMetadata.Reference ref = new OmlMetadata.Reference();
 		ref.setName(name);
@@ -477,6 +480,17 @@ public class DataModelServiceImpl implements DataModelService {
 //		OmlUtil.addReferenceValueByModel(frontWork, frontName, unitCode, code);
 
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
+	}
+
+	/**
+	 * @param code
+	 * @param describe
+	 * @return
+	 */
+	private String findTemplateDm(String code, String describe) {
+		String templateContent = ResourceUtil.readUtf8Str("template/model/templateDm.xml");
+		String res = templateContent.replace("${code}", code.replace(".", "_")).replace("${desribe}", describe);
+		return res;
 	}
 
 	/**

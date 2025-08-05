@@ -5,7 +5,6 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
-import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
