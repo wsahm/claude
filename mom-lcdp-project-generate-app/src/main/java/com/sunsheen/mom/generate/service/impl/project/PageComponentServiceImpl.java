@@ -8,6 +8,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import lombok.extern.slf4j.Slf4j;
@@ -168,7 +169,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 	}
 
 	@Override
-	public Restful download(String projectName, String pageCode, String id) {
+	public Restful download(String projectName, String pageCode, String id, Map<String, Object> replaceParams) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
@@ -198,7 +199,7 @@ public class PageComponentServiceImpl implements PageComponentService {
 				String fileName = file.getName();
 				if (fileName.endsWith(Constants.SUFFIX_PFLO_INFO)) {
 					// 获取文件内的物质编码
-					PageFlowMetadata pageFlowMetadata = updateInfo(file, sceneUnitCode);
+					PageFlowMetadata pageFlowMetadata = updateInfo(file, sceneUnitCode, replaceParams);
 					String flCode = pageFlowMetadata.getMeta().getCode();
 					String flName = pageFlowMetadata.getMeta().getName();
 					// 将逻辑流加入OML
@@ -233,10 +234,20 @@ public class PageComponentServiceImpl implements PageComponentService {
 		}
 	}
 
-	private PageFlowMetadata updateInfo(File file, String sceneUnitCode) {
-		PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
+	private PageFlowMetadata updateInfo(File file, String sceneUnitCode, Map<String, Object> replaceParams) {
 		// 获取新的物质编码
 		String newCode = materialCodeStrategy.getCode();
+		String funName = newCode.replace(".", "_");
+		String content = FileUtil.readString(file);
+		PageFlowMetadata oldPageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
+		content = content.replace(oldPageFlowMetadata.getMeta().getCode(), newCode);
+		String oldFunName = oldPageFlowMetadata.getMeta().getCode().replace(".", "_");
+		content = content.replace(oldFunName, funName);;
+		for (String key : replaceParams.keySet()) {
+			content = content.replace("${" + key + "}", replaceParams.get(key).toString());
+		}
+
+		PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
 		pageFlowMetadata.getMeta().setCode(newCode);
 		// 修改业务逻辑流的belong
 		pageFlowMetadata.getReference().setBelong(sceneUnitCode);

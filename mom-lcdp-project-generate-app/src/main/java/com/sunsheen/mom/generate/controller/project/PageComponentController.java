@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Tag(name = "页面组件管理")
 @RestController
 @RequestMapping("page-component")
@@ -37,7 +39,7 @@ public class PageComponentController {
     @Operation(summary = "下载业务组件")
     @GetMapping("download/{id}")
     public Restful download(@PathVariable("id") String id, @RequestParam("projectName") String projectName,
-                            @RequestParam("pageCode") String pageCode) {
-        return pageComponentService.download(projectName, pageCode, id);
+                            @RequestParam("pageCode") String pageCode, @RequestParam Map<String, Object> replaceParams) {
+        return pageComponentService.download(projectName, pageCode, id, replaceParams);
     }
 }

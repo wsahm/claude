@@ -533,12 +533,11 @@ public class PageServiceImpl implements PageService {
 		if (StrUtil.isEmpty(type)) {
 			return Restful.okWithData(list);
 		}
-		String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
 		
 		list = list.stream().filter(item-> {
 			String code = item.getCode();
-			PageMetadata pageMetadata= FileUtil.readJsonToBean(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, parentCode, code, code+Constants.SUFFIX_PAGE_INFO), PageMetadata.class);
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code);
+			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
 			if (pageModeEnums == null) {
 				return type.equals(PageModeEnums.ORDINARY.getCode());

@@ -1,0 +1,12 @@
+<?xml version="1.0"encoding="UTF-8"?>
+<sqlMap namespace="${code}" description="${desribe}"><!--查询-->
+<database id="select" resultMap="java.util.HashMap" description="查询数据">
+</database>
+<!--新增-->
+<database id="insert" resultMap="java.lang.Integer" description="新增数据"></database>
+<!--修改-->
+<database id="update" resultMap="java.lang.Integer" description="更新数据">
+</database>
+<!--删除-->
+<database id="delete" resultMap="java.util.HashMap" description="删除数据"></database>
+</sqlMap>

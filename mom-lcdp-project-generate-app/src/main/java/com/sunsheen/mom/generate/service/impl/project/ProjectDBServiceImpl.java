@@ -52,7 +52,10 @@ public class ProjectDBServiceImpl implements ProjectDBService {
                 ProjectDBDto dto = new ProjectDBDto();
                 dto.setName(dbConfig.getDbName());
                 dto.setCode(key);
-                list.add(dto);
+                // 如果是默认数据源不返回
+                if (!"default".equals(dto.getCode())) {
+                    list.add(dto);
+                }
             }
             return Restful.okWithData(list);
         }catch (Exception e) {

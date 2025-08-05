@@ -3,6 +3,8 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.BusinessComponentDto;
 
+import java.util.Map;
+
 public interface BusinessComponentService {
     /**
      * 业务构件清单
@@ -20,5 +22,6 @@ public interface BusinessComponentService {
     /**
      * 下载业务构件
      */
-    Restful download(String projectName, String pageCode, String id);
+    Restful download(String projectName, String pageCode, String id, Map<String, Object> replaceParams);
+
 }

@@ -32,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
+import com.sunsheen.jfids.das.spring.common.utils.ResourceUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.CheckException;
@@ -452,6 +453,9 @@ public class DataModelServiceImpl implements DataModelService {
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
 		String name = dataModelDto.getName();
+		if (!name.endsWith(".dm")) {
+			name = name + ".dm";
+		}
 		String parentCode = Constants.MODEL_CODE;
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -460,7 +464,9 @@ public class DataModelServiceImpl implements DataModelService {
 				Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
 						.toFile());
 		DataModelMetadata dataModelMetadata = buildDataModelMetadata(dataModelDto, parentCode);
-
+		// 为创建的DM设置模版内容
+		dataModelMetadata.getSource().setContent(findTemplateDm(code, dataModelDto.getDescribe()));
+		
 		FileUtil.writeString(dataModelMetadata, file);
 		OmlMetadata.Reference ref = new OmlMetadata.Reference();
 		ref.setName(name);
@@ -477,6 +483,17 @@ public class DataModelServiceImpl implements DataModelService {
 //		OmlUtil.addReferenceValueByModel(frontWork, frontName, unitCode, code);
 
 		return Restful.builder().msg("数据模型新建[" + name + "]成功").build();
+	}
+
+	/**
+	 * @param code
+	 * @param describe
+	 * @return
+	 */
+	private String findTemplateDm(String code, String describe) {
+		String templateContent = ResourceUtil.readUtf8Str("template/model/templateDm.xml");
+		String res = templateContent.replace("${code}", code.replace(".", "_")).replace("${desribe}", describe);
+		return res;
 	}
 
 	/**
@@ -515,6 +532,13 @@ public class DataModelServiceImpl implements DataModelService {
 		DataModelMetadata dataModelMetadata = checkValue(dataModelDto);
 		String projectName = dataModelDto.getProjectName();
 		String code = dataModelDto.getCode();
+		if (StrUtil.isNotBlank(dataModelDto.getName()) && !dataModelDto.getName().endsWith(".dm")) {
+			dataModelDto.setName(dataModelDto.getName() + ".dm");
+		}
+		if (StrUtil.isNotBlank(dataModelDto.getFileName()) && !dataModelDto.getFileName().endsWith(".dm")) {
+			dataModelDto.setFileName(dataModelDto.getFileName() + ".dm");
+		}
+
 		if (DataModelUpdateEnums.COVER.getCode().equals(dataModelDto.getUpdMode())
 				|| StrUtil.isEmpty(dataModelDto.getUpdMode())) {
 			dataModelMetadata = coverDataModel(dataModelMetadata, dataModelDto, projectName, code);
