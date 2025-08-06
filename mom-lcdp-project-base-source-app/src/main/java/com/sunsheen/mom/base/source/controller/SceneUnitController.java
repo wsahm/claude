@@ -57,4 +57,10 @@ public class SceneUnitController {
 	public Restful<List<SceneMetadata>> findAllDetails() {
 		return sceneUnitService.findAllDetails();
 	}
+
+	@Operation(summary = "场景分类树")
+	@GetMapping("/tree")
+	public Restful<?> tree() {
+		return sceneUnitService.tree();
+	}
 }

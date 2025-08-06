@@ -12,6 +12,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import org.apache.commons.io.FileUtils;
@@ -214,20 +216,17 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Resource resource = optional.get();
 
 		List<Resource> subDomain;
-		List<Resource> scenes;
 		if ((ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode()))) {
 			return Restful.builder().count(1).data(List.of(resource)).build();
 		} else if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
-			subDomain = referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList();
-			scenes = getResourceByParent(subDomain, type);
+			subDomain = referenceRepository.findByParent(resource).stream().map(Reference::getResource).collect(Collectors.toList());
+			subDomain.add(resource);
 		} else if (ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())) {
-			scenes = getResourceByParent(List.of(resource), type);
-		} else if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())) {
-			scenes = List.of(resource);
+			subDomain = List.of(resource);
 		} else {
 			return Restful.builder().msg("没有该场景单元！").build();
 		}
-		List<Resource> resources = getResourceByParent(scenes, type);
+		List<Resource> resources = getResourceByParent(subDomain, type);
 		int count = resources.size();
 		resources = resources.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
 		return Restful.builder().count(count).data(resources).build();
@@ -240,12 +239,32 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		return Restful.builder().data(resources).count(resources.size()).build();
 	}
 
+	@Override
+	public Restful<?> tree() {
+		ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+		componentTreeVo.setId("-1");
+		componentTreeVo.setName("全部构件");
+		componentTreeVo.setIsLeaf(false);
+		componentTreeVo.setParentId(null);
+		List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.sceneUnit);
+		componentTreeVo.setChildren(domainTree);
+		componentTreeVo.setNum(componentTreeVo.getChildren().size());
+		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+
+		return Restful.okWithData(componentTreeVo);
+	}
+
 	private List<Resource> getResourceByParent(List<Resource> subDomain, String type) {
 		List<Resource> result = new ArrayList<>();
 		for (Resource r : subDomain) {
-			if ((null != r.getIndustry() && type.equals(r.getIndustry().getId())) || ("1".equals(type) && null == r.getIndustry())) {
-				result = referenceRepository.findByParent(r).stream().map(Reference::getResource).filter(re -> !"pageComponent".equals(re.getBucket()) && !"object".equals(re.getBucket()) && !"data".equals(re.getBucket()) && !"role".equals(re.getBucket()) && !"service".equals(re.getBucket())).toList();
+			if (!r.getResourceType().getCode().equals(ResourceTypeEnums.domain.name())
+					&& !r.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
+				continue;
 			}
+			if ("YW.1.0006.".equals(r.getCode())) {
+				result.addAll(resourceRepository.findAllByDomainCodeIsNullAndResourceType_Code(ResourceTypeEnums.sceneUnit.name()));
+			}
+			result.addAll(resourceRepository.findAllByDomainCodeAndResourceType_Code(r.getCode(), ResourceTypeEnums.sceneUnit.name()));
 		}
 		return result;
 	}

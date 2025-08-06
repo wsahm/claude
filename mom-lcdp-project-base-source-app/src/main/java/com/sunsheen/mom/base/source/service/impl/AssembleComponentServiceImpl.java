@@ -10,11 +10,14 @@ import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.AssembleDetailsVo;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.AssembleComponentService;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
@@ -53,6 +56,8 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
     private final Pattern returnPattern = Pattern.compile(
             "ReturnItem\\s*\\(\\s*type\\s*=\\s*\"([^\"]+)\"\\s*,\\s*name\\s*=\\s*\"([^\"]+)\"\\s*,\\s*comment\\s*=\\s*\"([^\"]*)\"\\s*\\)"
     );
+    private final ReferenceRepository referenceRepository;
+
     @Override
     public Restful<?> findAll() {
         List<Resource> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.assemble.name());
@@ -186,5 +191,20 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
+    }
+
+    @Override
+    public Restful<?> tree() {
+        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+        componentTreeVo.setId("-1");
+        componentTreeVo.setName("全部构件");
+        componentTreeVo.setIsLeaf(false);
+        componentTreeVo.setParentId(null);
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.assemble);
+        componentTreeVo.setChildren(domainTree);
+        componentTreeVo.setNum(componentTreeVo.getChildren().size());
+        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+
+        return Restful.okWithData(componentTreeVo);
     }
 }

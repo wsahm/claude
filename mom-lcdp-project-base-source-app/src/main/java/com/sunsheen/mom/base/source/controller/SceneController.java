@@ -41,4 +41,10 @@ public class SceneController {
 	public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
 		return sceneService.findByTree(resourceLimitDto);
 	}
+
+	@Operation(summary = "场景分类树")
+	@GetMapping("/tree")
+	public Restful<?> tree() {
+		return sceneService.tree();
+	}
 }

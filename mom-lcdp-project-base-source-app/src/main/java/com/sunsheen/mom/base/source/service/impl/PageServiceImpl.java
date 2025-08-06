@@ -17,6 +17,7 @@ import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.PageService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
@@ -127,11 +128,8 @@ public class PageServiceImpl implements PageService {
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        List<Resource> pageList = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.page.name());
-        Map<String, List<Resource>> pageGroupMap = pageList.stream().collect(Collectors.groupingBy(item -> {
-            return StrUtil.isBlank(item.getDomainCode()) ? "YW.1.0006.": item.getDomainCode();
-        }));
-        componentTreeVo.setChildren(findChildren(pageGroupMap, resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name())));
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.page);
+        componentTreeVo.setChildren(domainTree);
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
         return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
@@ -161,44 +159,5 @@ public class PageServiceImpl implements PageService {
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
-    }
-
-    private List<ComponentTreeVo> findChildren(Map<String, List<Resource>> pageGroupMap, List<Resource> list) {
-        List<ComponentTreeVo> result = new ArrayList<>();
-        if (Objects.isNull(list)) {
-            return result;
-        }
-        Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(list).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
-        for (Resource resource : list) {
-            if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name())
-                    && !resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
-                continue;
-            }
-            ComponentTreeVo componentTreeVo = new ComponentTreeVo();
-            componentTreeVo.setId(resource.getId());
-            componentTreeVo.setName(resource.getName());
-            componentTreeVo.setIsLeaf(false);
-            componentTreeVo.setChildren(new ArrayList<>());
-            if (pageGroupMap.containsKey(resource.getCode())) {
-                for (Resource page : pageGroupMap.get(resource.getCode())) {
-                    ComponentTreeVo pageTreeVo = new ComponentTreeVo();
-                    pageTreeVo.setId(page.getId());
-                    pageTreeVo.setName(page.getName());
-                    pageTreeVo.setIsLeaf(true);
-                    pageTreeVo.setNum(1);
-                    pageTreeVo.setComponentCount(1);
-                    pageTreeVo.setChildren(new ArrayList<>());
-                    componentTreeVo.getChildren().add(pageTreeVo);
-                }
-            }
-
-            if (groupMap.containsKey(resource.getId())) {
-                componentTreeVo.getChildren().addAll(findChildren(pageGroupMap, groupMap.get(resource.getId()).stream().map(Reference::getResource).toList()));
-            }
-            componentTreeVo.setNum(componentTreeVo.getChildren().size());
-            componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
-            result.add(componentTreeVo);
-        }
-        return result;
     }
 }
