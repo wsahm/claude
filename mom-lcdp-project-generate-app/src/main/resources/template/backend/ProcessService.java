@@ -1,8 +1,8 @@
-package com.sunsheen.mom.${package-name}.service;
+package com.sunsheen.${package-name}.service;
 
-import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
-import com.sunsheen.mom.${package-name}.pojo.query.QueryTableData;
-import com.sunsheen.mom.${package-name}.pojo.vo.TableDataVo;
+import com.sunsheen.${package-name}.pojo.dto.LaunchProcessDto;
+import com.sunsheen.${package-name}.pojo.query.QueryTableData;
+import com.sunsheen.${package-name}.pojo.vo.TableDataVo;
 
 public interface ProcessService {
     /**
@@ -43,4 +43,16 @@ public interface ProcessService {
      * @return
      */
     Object getAllDataByDataId(QueryTableData params);
+
+    /**
+     * 更新数据
+     * @param dto
+     */
+    void updateData(LaunchProcessDto.TableData dto);
+
+    /**
+     * 更新主表数据并发起流程
+     * @param dto
+     */
+    void updateMasterDataAndLaunchProcess(LaunchProcessDto dto);
 }
