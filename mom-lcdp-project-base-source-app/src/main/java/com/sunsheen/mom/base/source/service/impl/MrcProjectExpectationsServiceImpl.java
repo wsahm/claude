@@ -456,7 +456,7 @@ public class MrcProjectExpectationsServiceImpl implements MrcProjectExpectations
     public Restful secondaryTreeInterface() {
         //远程调用这个接口是get请求,没有请求参数:http://172.18.0.4:19385/momrc/api/v1/web/mrcEngineeringType/list
         try {
-            String url = "http://172.18.0.4:19385/momrc/api/v1/web/mrcEngineeringType/list";
+            String url = "http://momrc.it.sunsheen.cn/interface/api/v1/web/mrcEngineeringType/list\n";
             RestTemplate restTemplate = new RestTemplate();
 
             // 创建响应类型引用
