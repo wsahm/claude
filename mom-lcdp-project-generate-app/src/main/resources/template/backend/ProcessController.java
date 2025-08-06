@@ -1,9 +1,9 @@
-package com.sunsheen.mom.${package-name}.controller;
+package com.sunsheen.${package-name}.controller;
 
-import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
-import com.sunsheen.mom.${package-name}.pojo.query.QueryTableData;
-import com.sunsheen.mom.${package-name}.pojo.vo.TableDataVo;
-import com.sunsheen.mom.${package-name}.service.ProcessService;
+import com.sunsheen.${package-name}.pojo.dto.LaunchProcessDto;
+import com.sunsheen.${package-name}.pojo.query.QueryTableData;
+import com.sunsheen.${package-name}.pojo.vo.TableDataVo;
+import com.sunsheen.${package-name}.service.ProcessService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
@@ -18,7 +18,31 @@ public class ProcessController {
     @Resource
     private ProcessService processService;
 
-    @Operation(description = "保存数据")
+    @Operation(summary = "更新主表数据并发起流程")
+    @PostMapping("/update-master-data-and-launch-process")
+    public Restful<?> updateMasterDataAndLaunchProcess(@RequestBody LaunchProcessDto dto) {
+        try {
+            processService.updateMasterDataAndLaunchProcess(dto);
+            return Restful.success();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Restful.error(e.getMessage());
+        }
+    }
+
+    @Operation(summary = "更新数据")
+    @PostMapping("/update-data")
+    public Restful<?> updateData(@RequestBody LaunchProcessDto.TableData dto) {
+        try {
+            processService.updateData(dto);
+            return Restful.success();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Restful.error(e.getMessage());
+        }
+    }
+
+    @Operation(summary = "保存数据")
     @PostMapping("/save-data")
     public Restful<?> saveData(@RequestBody LaunchProcessDto dto) {
         try {
@@ -30,7 +54,7 @@ public class ProcessController {
         }
     }
 
-    @Operation(description = "保存数据并启动流程")
+    @Operation(summary = "保存数据并启动流程")
     @PostMapping("/launch-process")
     public Restful<?> launchProcess(@RequestBody LaunchProcessDto dto) {
         try {
@@ -42,7 +66,7 @@ public class ProcessController {
         }
     }
 
-    @Operation(description = "查询主表中的数据树")
+    @Operation(summary = "查询主表中的数据树")
     @GetMapping("/get-tree-data")
     public Restful<?> getTreeData(@RequestParam("dataId") String dataId) {
         try {
