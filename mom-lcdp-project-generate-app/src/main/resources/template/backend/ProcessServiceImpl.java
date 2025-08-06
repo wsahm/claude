@@ -172,12 +172,13 @@ public class ProcessServiceImpl implements ProcessService {
         data.put("update_time", new Date());
         data.put("create_time", bean.get("create_time"));
         data.put("is_process_started", bean.get("is_process_started"));
-        if (!data.containsKey("process_name")) {
-            data.put("process_name", bean.get("process_name"));
-        }
-        else if (StrUtil.isNotBlank(dto.getName())) {
-            String day = getNewDay();
-            data.put("process_name", dto.getName() + "_" + day + "_" + (getProcessNameNum(dto.getName(), dto.getDataId()) + 1));
+        if (Objects.isNull(data.get("process_name")) || StrUtil.isBlank(data.get("process_name").toString())) {
+            if (StrUtil.isNotBlank(dto.getName())) {
+                String day = getNewDay();
+                data.put("process_name", dto.getName() + "_" + day + "_" + (getProcessNameNum(dto.getName(), dto.getDataId()) + 1));
+            }else {
+                data.put("process_name", bean.get("process_name"));
+            }
         }
         componentDto.setData(data);
         Object run = savaData.run(BeanUtil.copyProperties(componentDto, Map.class));
@@ -238,12 +239,13 @@ public class ProcessServiceImpl implements ProcessService {
             masterData.put("process_id", processId);
             masterData.put("is_process_started", 1);
             masterData.put("create_time", bean.get("create_time"));
-            if (!masterData.containsKey("process_name")) {
-                masterData.put("process_name", bean.get("process_name"));
-            }
-            else if (StrUtil.isNotBlank(table.getName())) {
-                String day = getNewDay();
-                masterData.put("process_name", table.getName() + "_" + day + "_" + (getProcessNameNum(table.getName(), table.getDataId()) + 1));
+            if (Objects.isNull(masterData.get("process_name")) || StrUtil.isBlank(masterData.get("process_name").toString())) {
+                if (StrUtil.isNotBlank(table.getName())) {
+                    String day = getNewDay();
+                    masterData.put("process_name", table.getName() + "_" + day + "_" + (getProcessNameNum(table.getName(), table.getDataId()) + 1));
+                }else {
+                    masterData.put("process_name", bean.get("process_name"));
+                }
             }
             componentDto.setData(masterData);
             savaData.run(BeanUtil.copyProperties(componentDto, Map.class));
