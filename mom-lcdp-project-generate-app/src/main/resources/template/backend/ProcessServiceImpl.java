@@ -208,7 +208,7 @@ public class ProcessServiceImpl implements ProcessService {
     @MultiTransactional
     public void updateMasterDataAndLaunchProcess(LaunchProcessDto dto) {
         Map<String, Object> variables = new HashMap<>(dto.getVariables());
-        variables.put("id", dto.getTables().stream().map(item -> {
+        variables.put(PROCESS_PARAMS_MASTER_ID_NAME, dto.getTables().stream().map(item -> {
             if (!(item.getData() instanceof Map data)) {
                 return "";
             }
