@@ -44,6 +44,9 @@ import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * @author Administrator
+ */
 @Service
 @RequiredArgsConstructor
 public class ResourceServiceImpl implements ResourceService {
@@ -190,6 +193,23 @@ public class ResourceServiceImpl implements ResourceService {
 		Resource resource = resourceRepository.findById(id).orElseThrow(() -> new DasException("未找到该资源"));
 		List<Resource> list = resourceRepository.findAllByCode(resource.getCode());
 		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful<Resource> findLatestByCode(String code) {
+		List<Resource> list = resourceRepository.findAllByCode(code);
+		if (list.isEmpty()) {
+			return Restful.okWithData(null);
+		}
+		list.sort((o1, o2) -> {
+			Double v1 = Double.parseDouble(o1.getVersion());
+			Double v2 = Double.parseDouble(o2.getVersion());
+			if (v1.equals(v2)) {
+				return 0;
+			}
+			return v1 - v2 > 0 ? -1 : 1;
+		});
+		return Restful.okWithData(list.getFirst());
 	}
 
 
