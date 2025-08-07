@@ -84,6 +84,7 @@ public class MrcSceneLineServiceImpl implements MrcSceneLineService {
             vo.setVersion(resource.getVersion());
             vo.setCreateTime(resource.getCreateTime());
             vo.setUpdateTime(resource.getUpdateTime());
+            vo.setMrcJson(resource.getMrcJson());
             //根据数据id去field_and_model表查询领域和模式
             vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
             return vo;
