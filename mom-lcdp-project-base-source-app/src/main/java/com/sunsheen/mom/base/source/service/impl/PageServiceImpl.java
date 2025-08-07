@@ -67,7 +67,8 @@ public class PageServiceImpl implements PageService {
         int limit = resourceLimitDto.getLimit();
         String name = resourceLimitDto.getName();
         String code = resourceLimitDto.getCode();
-        String type = resourceLimitDto.getType();
+        Resource resource = StrUtil.isNotBlank(resourceLimitDto.getId())?resourceRepository.findById(resourceLimitDto.getId()).orElse(null):null;
+
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
@@ -77,10 +78,19 @@ public class PageServiceImpl implements PageService {
             if (StrUtil.isNotEmpty(code)) {
                 list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
             }
-            if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
-                list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
-            } else {
-                list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
+            if (StrUtil.isNotEmpty(resourceLimitDto.getId()) && Objects.nonNull(resource)) {
+                List<Resource> subDomain = new ArrayList<>();
+                subDomain.add(resource);
+                if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+                    subDomain.addAll(referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList());
+                }
+                Predicate predicate = root.get("domainCode").in(subDomain.stream().map(Resource::getCode).toList());
+                if (resource.getCode().equals(BaseSourceConstants.OTHER_DOMAIN_CODE)) {
+                    Predicate domainCode = root.get("domainCode").isNull();
+                    list.add(criteriaBuilder.or(predicate, domainCode));
+                }else {
+                    list.add(predicate);
+                }
             }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.page.name()));
             // 转数组

@@ -152,17 +152,18 @@ public class ResourceServiceImpl implements ResourceService {
 	}
 
 	@Override
-	public Restful<List<String>> getAllChildResourceTypeIds(String id) {
+	public Restful<List<String>> getAllChildResourceTypeIds(String id, List<ResourceTypeEnums> needTypes) {
 		List<String> result = new ArrayList<>();
 		result.add(id);
 
 		// 查询直接子节点
 		Resource resource = new Resource();
 		resource.setId(id);
-		List<Reference> children = referenceRepository.findByParent(resource);
+		List<String> typeCodes = needTypes.stream().map(ResourceTypeEnums::name).toList();
+		List<Reference> children = referenceRepository.findAllByParentAndResource_ResourceType_CodeIn(resource, typeCodes);
 		for (Reference child : children) {
 			// 递归获取子节点的后代
-			result.addAll(getAllChildResourceTypeIds(child.getResource().getId()).getData());
+			result.addAll(getAllChildResourceTypeIds(child.getResource().getId(), needTypes).getData());
 		}
 		return Restful.okWithData(result);
 	}
@@ -278,7 +279,7 @@ public class ResourceServiceImpl implements ResourceService {
 			return Restful.builder().msg("标识不合法！").build();
 		}
 		resourceRepository.save(resource);
-		return Restful.builder().msg("启用成功").build();
+		return Restful.ok("Y".equals(enable)?"启用成功":"禁用成功");
 	}
 
 	/**

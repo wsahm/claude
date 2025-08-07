@@ -261,7 +261,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 					&& !r.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
 				continue;
 			}
-			if ("YW.1.0006.".equals(r.getCode())) {
+			if (BaseSourceConstants.OTHER_DOMAIN_CODE.equals(r.getCode())) {
 				result.addAll(resourceRepository.findAllByDomainCodeIsNullAndResourceType_Code(ResourceTypeEnums.sceneUnit.name()));
 			}
 			result.addAll(resourceRepository.findAllByDomainCodeAndResourceType_Code(r.getCode(), ResourceTypeEnums.sceneUnit.name()));

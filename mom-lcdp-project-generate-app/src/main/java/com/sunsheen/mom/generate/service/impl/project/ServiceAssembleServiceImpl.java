@@ -94,8 +94,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		String unitCode = OmlUtil.findBelong(frontWork, frontName, code);
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, code,
-				code + Constants.SUFFIX_SA_INFO).toFile();
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unitCode, code);
+		File file = new File(infoPath);
 		if (!file.exists()) {
 			return Restful.<PageMetadata.Source>builder().msg("[" + code + "]此服务装配文件不存在").code(Restful.CODE_ERROR)
 					.data(null).build();
@@ -115,8 +115,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
-				code, code + Constants.SUFFIX_SA_INFO).toFile());
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(infoPath);
 
 		BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
 		long dateTime = DateUtil.current();
@@ -147,8 +147,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		ServiceAssembleMetadata.Source source = saveDto.getSource();
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
-				code + Constants.SUFFIX_SA_INFO).toFile();
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(infoPath);
 		if (!file.exists()) {
 			return Restful.builder().msg("[" + code + "]此服务装配文件不存在").code(Restful.CODE_ERROR).data(code).build();
 		}
@@ -199,8 +199,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code,
-				code + Constants.SUFFIX_SA_INFO).toFile();
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, sceneUnitCode, code);
+		File file = new File(infoPath);
 		ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
 		// 删文件
 		FileUtil.del(file.getParent());
@@ -236,10 +236,9 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
 		String sceneUnitCode = metadata.getReference().get(code).getBelong();
 
-		Path path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode,
-				code + Constants.SUFFIX_SA_INFO);
+		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, sceneUnitCode, code);
 		// 更改名字
-		ProjectUtil.rename(frontWork, frontName, code, path, name);
+		ProjectUtil.rename(frontWork, frontName, code, Paths.get(infoPath), name);
 
 		return Restful.builder().msg("服务装配重命名成功[" + code + "]").build();
 	}
