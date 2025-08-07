@@ -12,6 +12,7 @@ import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
+import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
@@ -239,6 +240,30 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		}
 
 		return Restful.ok("下载成功", resourceVo);
+	}
+
+	@Override
+	public Restful<?> listAutoFormPageUnit(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+		List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_UNIT_CODE_PREFIX_DY);
+		List<OmlMetadata.Reference> list = references.stream().filter(unit -> {
+			List<String> child = OmlUtil.findChild(omlMetadata.getReference(), unit.getCode());
+			List<String> pageList = child.stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)).toList();
+			for (String page : pageList) {
+				String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, unit.getCode(), page);
+				if (!FileUtil.exist(pageInfoPath)) {
+					continue;
+				}
+				PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+				if (pageMetadata.getSource().getMode().equals(PageModeEnums.GENERATE_DB)) {
+					return true;
+				}
+			}
+			return false;
+		}).toList();
+		return Restful.okWithData(list);
 	}
 
 	@Override

@@ -60,4 +60,11 @@ public interface SceneUnitService {
 	 * @return
 	 */
 	Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(String projectName, String unitId, String parentCode);
+
+	/**
+	 * 获取有自动生成表单页面的场景单元
+	 * @param projectName
+	 * @return
+	 */
+    Restful<?> listAutoFormPageUnit(String projectName);
 }

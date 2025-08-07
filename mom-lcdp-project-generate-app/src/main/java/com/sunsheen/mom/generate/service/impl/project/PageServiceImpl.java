@@ -360,6 +360,45 @@ public class PageServiceImpl implements PageService {
 		return Restful.ok("删除成功");
 	}
 
+	@Override
+	public Restful getByParentCodeAndType(String projectName, String parentCode, String type, String pageName) {
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil
+				.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+						StringFactory.getProjectFrontName(projectName))
+				.getReference();
+		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return false;
+			}
+			List<Boolean> conditions = new ArrayList<>();
+			if (StrUtil.isNotBlank(parentCode)) {
+				conditions.add(item.getBelong().equals(parentCode));
+			}
+			if (StrUtil.isNotBlank(pageName)) {
+				conditions.add(item.getName().contains(pageName));
+			}
+			return conditions.stream().allMatch(condition -> condition);
+		}).toList();
+		if (StrUtil.isBlank(type)) {
+			return Restful.okWithData(list);
+		}
+		list = list.stream().filter(item-> {
+			String code = item.getCode();
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code);
+			if (!FileUtil.exist(pageInfoPath)) {
+				return false;
+			}
+			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
+			if (pageModeEnums == null) {
+				return type.equals(PageModeEnums.ORDINARY.getCode());
+			}
+			return type.equals( pageModeEnums.getCode());
+
+		}).toList();
+		return Restful.okWithData(list);
+	}
+
 	/**
 	 * 获取需要删除的字段
 	 * @param oldTableConfigs
@@ -528,7 +567,10 @@ public class PageServiceImpl implements PageService {
 			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				return false;
 			}
-			return item.getBelong().equals(parentCode);
+			if (StrUtil.isNotBlank(parentCode)) {
+				return item.getBelong().equals(parentCode);
+			}
+			return true;
 		}).toList();
 		if (StrUtil.isEmpty(type)) {
 			return Restful.okWithData(list);
@@ -537,6 +579,9 @@ public class PageServiceImpl implements PageService {
 		list = list.stream().filter(item-> {
 			String code = item.getCode();
 			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code);
+			if (!FileUtil.exist(pageInfoPath)) {
+				return false;
+			}
 			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
 			if (pageModeEnums == null) {
