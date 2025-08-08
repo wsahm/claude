@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -360,6 +361,45 @@ public class PageServiceImpl implements PageService {
 		return Restful.ok("删除成功");
 	}
 
+	@Override
+	public Restful getByParentCodeAndType(String projectName, String parentCode, String type, String pageName) {
+		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil
+				.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
+						StringFactory.getProjectFrontName(projectName))
+				.getReference();
+		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return false;
+			}
+			List<Boolean> conditions = new ArrayList<>();
+			if (StrUtil.isNotBlank(parentCode)) {
+				conditions.add(item.getBelong().equals(parentCode));
+			}
+			if (StrUtil.isNotBlank(pageName)) {
+				conditions.add(item.getName().contains(pageName));
+			}
+			return conditions.stream().allMatch(condition -> condition);
+		}).toList();
+		if (StrUtil.isBlank(type)) {
+			return Restful.okWithData(list);
+		}
+		list = list.stream().filter(item-> {
+			String code = item.getCode();
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, item.getBelong(), code);
+			if (!FileUtil.exist(pageInfoPath)) {
+				return false;
+			}
+			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
+			if (pageModeEnums == null) {
+				return type.equals(PageModeEnums.ORDINARY.getCode());
+			}
+			return type.equals( pageModeEnums.getCode());
+
+		}).toList();
+		return Restful.okWithData(list);
+	}
+
 	/**
 	 * 获取需要删除的字段
 	 * @param oldTableConfigs
@@ -452,14 +492,14 @@ public class PageServiceImpl implements PageService {
 						String pageStr = FileUtil.readString(finalPageInfoPath.toString());
 						String replace = pageStr.replace(oldCode, targetFloCode).replace(oldCode.replace('.', '_'), targetFloCode.replace('.', '_'));
 						FileUtil.writeString(replace, finalPageInfoPath);
-
+						ProjectUtil.addSceneUnitPageFlowNode(rootPath,projectName,new AddDto(targetPageCode,projectName,targetFloCode,pageFlowMetadata.getMeta().getName(),pageFlowMetadata.getMeta().getDescribe(),pageFlowMetadata.getMeta().getCreator()),targetUnitCode);
 						// 写入oml文件
 						OmlUtil.add(frontWork, frontName, targetFloCode, pageFlowMetadata.getMeta().getName(), targetPageCode);
 					});
         } catch (IOException e) {
 			throw new RuntimeException("页面逻辑流文件复制异常",e);
         }
-
+		ProjectUtil.addSceneUnitPageNode(rootPath, projectName, new AddDto(targetUnitCode,projectName,targetPageCode,pageDto.getName(),pageMetadata.getMeta().getDescribe(),pageMetadata.getMeta().getCreator()));
         return Restful.<String>builder().msg("页面复制成功").build();
 	}
 
@@ -528,7 +568,10 @@ public class PageServiceImpl implements PageService {
 			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
 				return false;
 			}
-			return item.getBelong().equals(parentCode);
+			if (StrUtil.isNotBlank(parentCode)) {
+				return item.getBelong().equals(parentCode);
+			}
+			return true;
 		}).toList();
 		if (StrUtil.isEmpty(type)) {
 			return Restful.okWithData(list);
@@ -537,6 +580,9 @@ public class PageServiceImpl implements PageService {
 		list = list.stream().filter(item-> {
 			String code = item.getCode();
 			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code);
+			if (!FileUtil.exist(pageInfoPath)) {
+				return false;
+			}
 			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
 			if (pageModeEnums == null) {

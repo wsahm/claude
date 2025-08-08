@@ -5,14 +5,18 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DaraModelDetailsVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.DataModelService;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
@@ -42,6 +46,8 @@ public class DataModelServiceImpl implements DataModelService {
     private StorageStrategy storageStrategy;
     @Resource
     private IamService iamService;
+    @Autowired
+    private ReferenceRepository referenceRepository;
 
     @Override
     public Restful list() {
@@ -55,14 +61,25 @@ public class DataModelServiceImpl implements DataModelService {
         int page = Math.max(limitDto.getPage() - 1, 0);
         int limit = limitDto.getLimit();
         String vagueName = limitDto.getName();
+        com.sunsheen.mom.base.source.pojo.entity.Resource resource = StrUtil.isNotBlank(limitDto.getType())?resourceRepository.findById(limitDto.getType()).orElse(null):null;
+
         Specification<com.sunsheen.mom.base.source.pojo.entity.Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             List<Predicate> list = new ArrayList<>();
             Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.dataModel.name());
             list.add(typeCode);
-            if (StrUtil.isNotEmpty(limitDto.getType())) {
-                List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
-                Predicate predicate = root.get("id").in(data);
-                list.add(predicate);
+            if (StrUtil.isNotEmpty(limitDto.getType()) && Objects.nonNull(resource)) {
+                List<com.sunsheen.mom.base.source.pojo.entity.Resource> subDomain = new ArrayList<>();
+                subDomain.add(resource);
+                if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+                    subDomain.addAll(referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList());
+                }
+                Predicate predicate = root.get("domainCode").in(subDomain.stream().map(com.sunsheen.mom.base.source.pojo.entity.Resource::getCode).toList());
+                if (resource.getCode().equals(BaseSourceConstants.OTHER_DOMAIN_CODE)) {
+                    Predicate domainCode = root.get("domainCode").isNull();
+                    list.add(criteriaBuilder.or(predicate, domainCode));
+                }else {
+                    list.add(predicate);
+                }
             }
             if (StrUtil.isNotEmpty(vagueName)) {
                 list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));
@@ -79,7 +96,17 @@ public class DataModelServiceImpl implements DataModelService {
 
     @Override
     public Restful<?> tree() {
-        return null;
+        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+        componentTreeVo.setId("-1");
+        componentTreeVo.setName("全部构件");
+        componentTreeVo.setIsLeaf(false);
+        componentTreeVo.setParentId(null);
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.dataModel);
+        componentTreeVo.setChildren(domainTree);
+        componentTreeVo.setNum(componentTreeVo.getChildren().size());
+        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+
+        return Restful.okWithData(componentTreeVo);
     }
 
     @Override

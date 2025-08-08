@@ -51,68 +51,49 @@
                     <workingDirectory>src/main/web</workingDirectory>
                 </configuration>
                 <executions>
+                    <!-- 1. 安装Node.js和npm -->
                     <execution>
-                        <id>install node and yarn</id>
+                        <id>install-node-and-pnpm</id>
                         <goals>
-                            <goal>install-node-and-yarn</goal>
+                            <goal>install-node-and-pnpm</goal>
                         </goals>
                         <configuration>
                             <nodeVersion>v18.17.0</nodeVersion>
-                            <yarnVersion>v1.22.5</yarnVersion>
+                            <!-- 确保npm版本兼容 -->
+                            <pnpmVersion>9.15.2</pnpmVersion>
                         </configuration>
                     </execution>
+
+                    <!-- 2. 设置npm仓库 -->
                     <execution>
-                        <id>yarn version</id>
+                        <id>pnpm-set-registry</id>
                         <goals>
-                            <goal>yarn</goal>
+                            <goal>pnpm</goal>
                         </goals>
                         <configuration>
-                            <arguments>version</arguments>
+                            <arguments>config set registry https://registry.npmmirror.com</arguments>
                         </configuration>
                     </execution>
+
+                    <!-- 5. npm安装 -->
                     <execution>
-                        <id>yarn config set registry https://registry.npmjs.org</id>
+                        <id>pnpm-install</id>
                         <goals>
-                            <goal>yarn</goal>
-                        </goals>
-                        <configuration>
-                            <arguments>config set registry https://registry.npmjs.org</arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>yarn config get registry</id>
-                        <goals>
-                            <goal>yarn</goal>
-                        </goals>
-                        <configuration>
-                            <arguments>config get registry</arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>yarn config set ignore-engines true</id>
-                        <goals>
-                            <goal>yarn</goal>
-                        </goals>
-                        <configuration>
-                            <arguments>config set ignore-engines true</arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>yarn install</id>
-                        <goals>
-                            <goal>yarn</goal>
+                            <goal>pnpm</goal>
                         </goals>
                         <configuration>
                             <arguments>install</arguments>
                         </configuration>
                     </execution>
+
+                    <!-- 6. npm构建 -->
                     <execution>
-                        <id>yarn run build</id>
+                        <id>pnpm-build</id>
                         <goals>
-                            <goal>yarn</goal>
+                            <goal>pnpm</goal>
                         </goals>
                         <configuration>
-                            <arguments>build</arguments>
+                            <arguments>run build</arguments>
                         </configuration>
                     </execution>
                 </executions>

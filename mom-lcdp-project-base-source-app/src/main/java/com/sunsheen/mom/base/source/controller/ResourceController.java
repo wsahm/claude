@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.List;
 
 import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.sunsheen.jfids.das.spring.registry.client.annotation.Security;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -76,7 +75,7 @@ public class ResourceController {
 		}
 		DownloadVo downloadVo = fileRestful.getData();
 		// 创建文件资源
-		Resource resource = new FileSystemResource(downloadVo.getFile());
+		FileSystemResource resource = new FileSystemResource(downloadVo.getFile());
 		// 设置响应头
 		HttpHeaders headers = new HttpHeaders();
 		headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + downloadVo.getFileName());
@@ -99,6 +98,12 @@ public class ResourceController {
 	@GetMapping("/find-ver")
 	public Restful<?> findVersion(@RequestParam("id") String id) {
 		return resourceService.findVersion(id);
+	}
+
+	@Operation(summary = "根据物质编码查询最新的资源")
+	@GetMapping("/find-latest-by-code")
+	public Restful<Resource> findLatestByCode(@RequestParam("code") String code) {
+		return resourceService.findLatestByCode(code);
 	}
 	
 	

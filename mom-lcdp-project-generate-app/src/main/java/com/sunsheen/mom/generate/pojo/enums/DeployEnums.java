@@ -12,8 +12,8 @@ import lombok.Getter;
 @Getter
 public enum DeployEnums {
 	BACKEND("backend", "后端"),
-	FRONT("front", "后端"),
-	ALL("all", "后端");
+	FRONT("front", "前端"),
+	ALL("all", "全部");
 	
 	private String code;
 	

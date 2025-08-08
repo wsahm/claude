@@ -40,4 +40,9 @@ public class BaseSourceConstants {
 	 * 服务构件code前缀
 	 */
 	public final static String SERVICE_ASSEMBLE_CODE_PREFIX = "SC";
+
+	/**
+	 * 其它业务域的物质编码
+	 */
+	public final static String OTHER_DOMAIN_CODE = "YW.1.0006.";
 }

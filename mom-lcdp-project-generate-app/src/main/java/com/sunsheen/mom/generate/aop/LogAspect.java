@@ -3,19 +3,17 @@
  */
 package com.sunsheen.mom.generate.aop;
 
-import cn.hutool.core.date.DatePattern;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.json.JSONUtil;
-import com.sunsheen.jfids.das.spring.iam.client.model.Account;
-import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
-import com.sunsheen.mom.generate.annotation.Log;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-import jakarta.servlet.http.HttpServletRequest;
+import java.lang.reflect.Method;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.locks.ReentrantLock;
+
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -24,13 +22,30 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.lang.reflect.Method;
-import java.nio.file.Paths;
-import java.time.LocalDateTime;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.generate.annotation.Log;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.utils.PathFactory;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.json.JSONUtil;
+import jakarta.annotation.PreDestroy;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * @author zhengfan
@@ -41,10 +56,49 @@ import java.time.LocalDateTime;
 @Aspect
 public class LogAspect {
 	private static final Logger logger = LoggerFactory.getLogger(LogAspect.class);
+
+	private final VcsCodeService vcsCodeService;
+
 	private final String rootPath;
 
-	public LogAspect(GlobalProperties globalProperties) {
-		rootPath = globalProperties.getProject().getRootPath();
+	private final ThreadPoolTaskExecutor gitExecutor;
+	private final ExecutorService fileLogExecutor;
+	private final Map<String, ReentrantLock> projectLocks = new ConcurrentHashMap<>(); // 工程级锁
+
+	public LogAspect(GlobalProperties globalProperties, VcsCodeService vcsCodeService) {
+		this.rootPath = globalProperties.getProject().getRootPath();
+		this.vcsCodeService = vcsCodeService;
+		this.gitExecutor = createGitThreadPool();
+		this.fileLogExecutor = createFileLogExecutor();
+	}
+
+	// 创建专用的Git操作线程池
+	private ThreadPoolTaskExecutor createGitThreadPool() {
+		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+		executor.setCorePoolSize(3); // 并发提交数
+		executor.setMaxPoolSize(5);
+		executor.setQueueCapacity(100);
+		executor.setThreadNamePrefix("git-commit-");
+		executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+		executor.initialize();
+		return executor;
+	}
+
+	// 文件日志使用单线程串行写入
+	private ExecutorService createFileLogExecutor() {
+		return Executors.newSingleThreadExecutor(r -> {
+			Thread t = new Thread(r);
+			t.setName("file-log-writer");
+			t.setDaemon(true);
+			return t;
+		});
+	}
+
+	// 优雅关闭线程池
+	@PreDestroy
+	public void destroy() {
+		gitExecutor.shutdown();
+		fileLogExecutor.shutdown();
 	}
 
 	/**
@@ -107,10 +161,42 @@ public class LogAspect {
 			throw new RuntimeException("工程名不存在");
 		}
 		String msg = formatMsg(joinpoint, request, log);
-		FileUtil.appendString(
-				msg, FileUtil.touch(Paths
-						.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile()),
+		String[] mode = log.mode();
+		if (mode == null) {
+			// 文件日志写入（串行保证顺序）
+			fileLogExecutor.execute(() -> writeFileLog(projectName, msg));
+			return;
+		}
+		List<String> modes = CollUtil.toList(mode);
+		if (modes.contains(Log.MODE_FILE)) {
+			fileLogExecutor.execute(() -> writeFileLog(projectName, msg));
+		}
+		if (modes.contains(Log.MODE_VCS)) {
+			// Git提交使用工程级锁
+//			ReentrantLock lock = projectLocks.computeIfAbsent(projectName, k -> new ReentrantLock());
+
+			// 异步提交到线程池
+//			gitExecutor.execute(() -> {
+//				lock.lock();
+//				try {
+//					commit(projectName, msg);
+//				} finally {
+//					lock.unlock();
+//				}
+//			});
+
+		}
+	}
+
+	private synchronized void writeFileLog(String projectName, String msg) {
+		String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+		FileUtil.appendString(msg,
+				FileUtil.touch(Paths.get(frontWork, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile()),
 				CharsetUtil.UTF_8);
+	}
+
+	private void commit(String projectName, String msg) {
+		vcsCodeService.commit(projectName, msg, DeployEnums.FRONT.getCode());
 	}
 
 	private String formatMsg(ProceedingJoinPoint joinpoint, HttpServletRequest request, Log log) {

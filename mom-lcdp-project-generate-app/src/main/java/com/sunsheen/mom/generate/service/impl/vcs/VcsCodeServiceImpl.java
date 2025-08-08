@@ -14,7 +14,6 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
 import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
-import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
@@ -37,7 +36,7 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 	public VcsCodeServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
 			@Nullable RepositoryCodeService repositoryCodeService, GlobalProperties globalProperties
 //			,ProjectService projectService
-			) {
+	) {
 		this.rootPath = rootPath;
 		this.repositoryCodeService = repositoryCodeService;
 		this.globalProperties = globalProperties;
@@ -47,53 +46,22 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 	@Override
 	public Restful<?> commit(String projectName, String msg, String type) {
 		if (type.equals(DeployEnums.BACKEND.getCode())) {
-			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-			String backendName = StringFactory.getProjectBackendName(projectName);
-
-			Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
-					backendName);
-			if (Restful.CODE_OK != pullRestful.getCode()) {
-				throw new BusinessException(pullRestful.getMsg());
-			}
-			Restful<Commit> restful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
-					msg);
-			if (restful.getCode() == Restful.CODE_ERROR) {
-				throw new BusinessException(restful.getMsg());
-			}
-			return restful;
+			return commitBackend(projectName, msg);
+		} else if (type.equals(DeployEnums.FRONT.getCode())) {
+			return commitFront(projectName, msg);
 		} else {
 			throw new RuntimeException("暂只支持后端代码提交");
 		}
 	}
 
-	
-	
 	@Override
 	public Restful<?> commitAndPush(String projectName, String msg, String type) {
 		if (type.equals(DeployEnums.BACKEND.getCode())) {
-			String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-			String backendName = StringFactory.getProjectBackendName(projectName);
-
-			Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
-					backendName);
-			if (Restful.CODE_OK != pullRestful.getCode()) {
-				throw new BusinessException(pullRestful.getMsg());
-			}
-			
-			Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
-					msg);
-			if (commitRestful.getCode() == Restful.CODE_ERROR) {
-				throw new BusinessException(commitRestful.getMsg());
-			}
-			
-			Restful<?> pushRestful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), backendName);
-			if (pushRestful.getCode() == Restful.CODE_ERROR) {
-				throw new BusinessException(pushRestful.getMsg());
-			}
-			return pushRestful;
-
+			return commitAndPushBackend(projectName, msg);
+		} else if (type.equals(DeployEnums.FRONT.getCode())) {
+			return commitAndPushFront(projectName, msg);
 		} else {
-			throw new RuntimeException("暂只支持后端代码提交");
+			throw new RuntimeException("不支持方式提交");
 		}
 	}
 
@@ -108,7 +76,8 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 			if (Restful.CODE_OK != pullRestful.getCode()) {
 				throw new BusinessException(pullRestful.getMsg());
 			}
-			Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(), backendName);
+			Restful<?> restful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(),
+					backendName);
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				throw new BusinessException(restful.getMsg());
 			}
@@ -137,6 +106,72 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 //		}
 //
 		return Restful.builder().msg("提交代码成功").build();
+	}
+
+	private Restful<?> commitBackend(String projectName, String msg) {
+		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
+		Restful<Commit> restful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "", msg);
+		if (restful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(restful.getMsg());
+		}
+		return restful;
+	}
+
+	private Restful<?> commitFront(String projectName, String msg) {
+		String baseWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		Restful<Commit> restful = repositoryCodeService.commit(Paths.get(baseWork, frontName).toString(), "", msg);
+		if (restful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(restful.getMsg());
+		}
+		return restful;
+	}
+
+	private Restful<?> commitAndPushFront(String projectName, String msg) {
+		String baseWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+
+		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(baseWork, frontName).toString(), frontName);
+		if (Restful.CODE_OK != pullRestful.getCode()) {
+			throw new BusinessException(pullRestful.getMsg());
+		}
+
+		Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(baseWork, frontName).toString(), "",
+				msg);
+		if (commitRestful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(commitRestful.getMsg());
+		}
+
+		Restful<?> pushRestful = repositoryCodeService.push(Paths.get(baseWork, frontName).toString(), frontName);
+		if (pushRestful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(pushRestful.getMsg());
+		}
+		return pushRestful;
+	}
+
+	private Restful<?> commitAndPushBackend(String projectName, String msg) {
+		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String backendName = StringFactory.getProjectBackendName(projectName);
+
+		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+				backendName);
+		if (Restful.CODE_OK != pullRestful.getCode()) {
+			throw new BusinessException(pullRestful.getMsg());
+		}
+
+		Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
+				msg);
+		if (commitRestful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(commitRestful.getMsg());
+		}
+
+		Restful<?> pushRestful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(),
+				backendName);
+		if (pushRestful.getCode() == Restful.CODE_ERROR) {
+			throw new BusinessException(pushRestful.getMsg());
+		}
+		return pushRestful;
 	}
 
 	/**

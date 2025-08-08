@@ -1,9 +1,10 @@
 package com.sunsheen.mom.base.source;
 
-import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
+
+import com.sunsheen.jfids.das.spring.common.annotation.EnableRegistryClient;
 
 @EnableRegistryClient
 @SpringBootApplication

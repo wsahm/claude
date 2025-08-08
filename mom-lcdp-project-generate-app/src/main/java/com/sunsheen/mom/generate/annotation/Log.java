@@ -12,6 +12,10 @@ import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 public @interface Log {
+	public static final String MODE_FILE = "file";
+	
+	public static final String MODE_VCS = "vcs";
+	
 	String pattern() default "${date} ${projectName} ${main} ${account} ${msg} ${code}\n";
 	
 	String msg() default "";
@@ -25,4 +29,6 @@ public @interface Log {
 	 * 启用日志记录
 	 */
 	boolean validated() default true;
+	
+	String[] mode() default {Log.MODE_FILE, Log.MODE_VCS};
 }
