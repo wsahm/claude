@@ -121,7 +121,7 @@ public class LogAspect {
 			if (item.equals(Log.MODE_FILE)) {
 				writeFileLog(projectName, msg);
 			} else {
-				commitAndPush(projectName, msg);
+				commit(projectName, msg);
 			}
 		}
 	}
@@ -133,8 +133,8 @@ public class LogAspect {
 				CharsetUtil.UTF_8);
 	}
 
-	private void commitAndPush(String projectName, String msg) {
-		vcsCodeService.commitAndPush(projectName, msg, DeployEnums.FRONT.getCode());
+	private void commit(String projectName, String msg) {
+		vcsCodeService.commit(projectName, msg, DeployEnums.FRONT.getCode());
 	}
 
 	private String formatMsg(ProceedingJoinPoint joinpoint, HttpServletRequest request, Log log) {
