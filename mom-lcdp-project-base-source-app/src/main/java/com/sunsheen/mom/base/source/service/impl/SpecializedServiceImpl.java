@@ -3,7 +3,9 @@ package com.sunsheen.mom.base.source.service.impl;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceFieldAndModelVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
+import com.sunsheen.mom.base.source.repository.FieldAndModelRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.SpecializedService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -37,6 +39,8 @@ import java.util.List;
 public class SpecializedServiceImpl implements SpecializedService {
 
     private final ResourceRepository resourceRepository;
+
+    private final FieldAndModelRepository fieldAndModelRepository;
     @Override
     public Restful findAll(ResourceLimitDto resourceLimitDto) {
         int page = resourceLimitDto.getPage();
@@ -73,10 +77,26 @@ public class SpecializedServiceImpl implements SpecializedService {
 
         // 执行查询
         Page<Resource> resources = resourceRepository.findAll(spec, pageRequest);
+// 把resources的数据复制到resourceFieldAndModelVos
+        Page<ResourceFieldAndModelVo> resourceFieldAndModelVos = resources.map(resource -> {
+            ResourceFieldAndModelVo vo = new ResourceFieldAndModelVo();
+            // 复制需要的字段
+            vo.setId(resource.getId());
+            vo.setCode(resource.getCode());
+            vo.setName(resource.getName());
+            vo.setDescription(resource.getDescription());
+            vo.setVersion(resource.getVersion());
+            vo.setCreateTime(resource.getCreateTime());
+            vo.setUpdateTime(resource.getUpdateTime());
+            vo.setMrcJson(resource.getMrcJson());
+            //根据数据id去field_and_model表查询领域和模式
+            vo.setFieldAndModelVos(fieldAndModelRepository.findAllFieldAndModelByDataId(resource.getId()));
+            return vo;
+        });
 
         return Restful.builder()
-                .count((int) resources.getTotalElements())
-                .data(resources.getContent())
+                .count((int) resourceFieldAndModelVos.getTotalElements())
+                .data(resourceFieldAndModelVos.getContent())
                 .build();
     }
 
