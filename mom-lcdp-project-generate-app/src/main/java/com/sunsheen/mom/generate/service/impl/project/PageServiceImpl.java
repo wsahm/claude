@@ -384,7 +384,7 @@ public class PageServiceImpl implements PageService {
 		}
 		list = list.stream().filter(item-> {
 			String code = item.getCode();
-			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code);
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, item.getBelong(), code);
 			if (!FileUtil.exist(pageInfoPath)) {
 				return false;
 			}
