@@ -3,19 +3,10 @@
  */
 package com.sunsheen.mom.generate.aop;
 
-import cn.hutool.core.date.DatePattern;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.json.JSONUtil;
-import com.sunsheen.jfids.das.spring.iam.client.model.Account;
-import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
-import com.sunsheen.mom.generate.annotation.Log;
-import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
-import jakarta.servlet.http.HttpServletRequest;
+import java.lang.reflect.Method;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -28,9 +19,23 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.lang.reflect.Method;
-import java.nio.file.Paths;
-import java.time.LocalDateTime;
+import com.sunsheen.jfids.das.spring.iam.client.model.Account;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.generate.annotation.Log;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.LogAopEnums;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.utils.PathFactory;
+
+import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.json.JSONUtil;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * @author zhengfan
@@ -41,10 +46,14 @@ import java.time.LocalDateTime;
 @Aspect
 public class LogAspect {
 	private static final Logger logger = LoggerFactory.getLogger(LogAspect.class);
+
+	private final VcsCodeService vcsCodeService;
+
 	private final String rootPath;
 
-	public LogAspect(GlobalProperties globalProperties) {
-		rootPath = globalProperties.getProject().getRootPath();
+	public LogAspect(GlobalProperties globalProperties, VcsCodeService vcsCodeService) {
+		this.rootPath = globalProperties.getProject().getRootPath();
+		this.vcsCodeService = vcsCodeService;
 	}
 
 	/**
@@ -107,10 +116,25 @@ public class LogAspect {
 			throw new RuntimeException("工程名不存在");
 		}
 		String msg = formatMsg(joinpoint, request, log);
-		FileUtil.appendString(
-				msg, FileUtil.touch(Paths
-						.get(rootPath, projectName, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile()),
+		String[] mode = log.mode();
+		for (String item : mode) {
+			if (item.equals(Log.MODE_FILE)) {
+				writeFileLog(projectName, msg);
+			} else {
+				commitAndPush(projectName, msg);
+			}
+		}
+	}
+
+	private void writeFileLog(String projectName, String msg) {
+		String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+		FileUtil.appendString(msg,
+				FileUtil.touch(Paths.get(frontWork, ProjectConstants.DOT_BUSINESS, ProjectConstants.DOT_LOG).toFile()),
 				CharsetUtil.UTF_8);
+	}
+
+	private void commitAndPush(String projectName, String msg) {
+		vcsCodeService.commitAndPush(projectName, msg, DeployEnums.FRONT.getCode());
 	}
 
 	private String formatMsg(ProceedingJoinPoint joinpoint, HttpServletRequest request, Log log) {
