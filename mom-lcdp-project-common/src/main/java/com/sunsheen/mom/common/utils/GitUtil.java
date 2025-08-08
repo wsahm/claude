@@ -224,6 +224,34 @@ public class GitUtil {
 	public static void addU(Git git) throws GitAPIException {
 		git.add().addFilepattern(".").setUpdate(true).call();
 	}
+	
+	/**
+	 * 强烈推荐，最快
+	 * @param git
+	 * @throws GitAPIException
+	 */
+	public static void addChanges(Git git) throws GitAPIException {
+	    // 调用状态命令
+	    Status status = git.status().call();
+	    // 处理未跟踪文件（新增）
+	    if (!status.getUntracked().isEmpty()) {
+	        for (String file : status.getUntracked()) {
+	            git.add().addFilepattern(file).call();
+	        }
+	    }
+	    // 处理修改文件
+	    if (!status.getModified().isEmpty()) {
+	        for (String file : status.getModified()) {
+	            git.add().addFilepattern(file).call();
+	        }
+	    }
+	    // 处理删除文件
+	    if (!status.getMissing().isEmpty()) {
+	        for (String file : status.getMissing()) {
+	            git.rm().addFilepattern(file).call();
+	        }
+	    }
+	}
 
 	/**
 	 * 指定路径下修改与删除
@@ -237,7 +265,7 @@ public class GitUtil {
 	}
 
 	/**
-	 * 添加所有 add *，识别新增与修改
+	 * 添加所有 add *，识别新增与修改， 在jgit7.2已经能识别删除了
 	 *
 	 * @param git
 	 * @throws GitAPIException

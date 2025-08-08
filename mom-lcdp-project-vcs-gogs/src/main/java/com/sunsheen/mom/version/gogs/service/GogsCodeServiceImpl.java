@@ -88,8 +88,9 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	public Restful commit(String projectPath, String repositoryName, String commitMsg) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
-			GitUtil.add(git);
-			GitUtil.addU(git);
+//			GitUtil.add(git);
+			GitUtil.addChanges(git);
+//			GitUtil.addU(git);
 			RevCommit revCommit = GitUtil.commit(git, commitMsg);
 			Commit commit = MiscUtils.convertRevCommitToCommit(revCommit);
 			return Restful.builder().code(Restful.CODE_OK).data(commit).msg("提交成功").build();
@@ -120,8 +121,9 @@ public class GogsCodeServiceImpl implements RepositoryCodeService {
 	public Restful commitAndPush(String projectPath, String repositoryName, String commitMsg) {
 		String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), orgName, repositoryName);
 		try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
-			GitUtil.add(git);
-			GitUtil.addU(git);
+//			GitUtil.add(git);
+//			GitUtil.addU(git);
+			GitUtil.addChanges(git);
 			RevCommit revCommit = GitUtil.commit(git, commitMsg);
 			Iterable<PushResult> pushResults = GitUtil.push(git, username, password);
 			if (!MiscUtils.isPushSuccess(pushResults)) {
