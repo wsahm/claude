@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -491,14 +492,14 @@ public class PageServiceImpl implements PageService {
 						String pageStr = FileUtil.readString(finalPageInfoPath.toString());
 						String replace = pageStr.replace(oldCode, targetFloCode).replace(oldCode.replace('.', '_'), targetFloCode.replace('.', '_'));
 						FileUtil.writeString(replace, finalPageInfoPath);
-
+						ProjectUtil.addSceneUnitPageFlowNode(rootPath,projectName,new AddDto(targetPageCode,projectName,targetFloCode,pageFlowMetadata.getMeta().getName(),pageFlowMetadata.getMeta().getDescribe(),pageFlowMetadata.getMeta().getCreator()),targetUnitCode);
 						// 写入oml文件
 						OmlUtil.add(frontWork, frontName, targetFloCode, pageFlowMetadata.getMeta().getName(), targetPageCode);
 					});
         } catch (IOException e) {
 			throw new RuntimeException("页面逻辑流文件复制异常",e);
         }
-
+		ProjectUtil.addSceneUnitPageNode(rootPath, projectName, new AddDto(targetUnitCode,projectName,targetPageCode,pageDto.getName(),pageMetadata.getMeta().getDescribe(),pageMetadata.getMeta().getCreator()));
         return Restful.<String>builder().msg("页面复制成功").build();
 	}
 

@@ -277,9 +277,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String sourceUnitCode = OmlUtil.findBelong(frontWork, frontName, sourcePageCode);
 		CopyTargetDto copyTarget = pageFlowDto.getCopyTarget();
 		String targetPageCode = copyTarget.getBelong();
-		if (targetPageCode.equals(sourcePageCode)) {
-			return Restful.error("页面逻辑流已存在");
-		}
+//		if (targetPageCode.equals(sourcePageCode)) {
+//			return Restful.error("页面逻辑流已存在");
+//		}
 		String targetUnitCode = OmlUtil.findBelong(frontWork, frontName, targetPageCode);
 
 		Path sourcePath = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sourceUnitCode,
