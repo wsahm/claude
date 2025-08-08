@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate;
 
-import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
+import com.sunsheen.jfids.das.spring.common.annotation.EnableRegistryClient;
 import com.sunsheen.mom.generate.config.FeignConfig;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import org.springframework.boot.SpringApplication;
