@@ -19,6 +19,8 @@ public class ComponentTreeVo {
 
 	private String parentId;
 
+	private ResourceTreeVo.ResourceType resourceType;
+
 	private List<ComponentTreeVo> children;
 
 }

@@ -122,4 +122,10 @@ public class SceneUnitController {
     	return sceneUnitService.downloadBaseSourceUnit(projectName, unitId, parentCode);
     }
 
+    @Operation(summary = "获取有自动生成表单页面的场景单元")
+    @GetMapping("/list-auto-form-page-unit")
+    public Restful<?> listAutoFormPageUnit(@RequestParam("projectName") String projectName) {
+        return sceneUnitService.listAutoFormPageUnit(projectName);
+    }
+
 }

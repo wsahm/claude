@@ -13,4 +13,11 @@ public interface SceneService {
 	Restful<?> editScene(String id, String name, String description);
 
 	Restful<?> findByTree(ResourceLimitDto resourceLimitDto);
+
+	/**
+	 * 场景分类树
+	 * @return
+	 */
+	Restful<?> tree();
+
 }

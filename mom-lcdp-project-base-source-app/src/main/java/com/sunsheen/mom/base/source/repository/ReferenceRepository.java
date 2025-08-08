@@ -24,6 +24,8 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
 
 	List<Reference> findByParent(Resource parent);
 
+	List<Reference> findAllByParentAndResource_ResourceType_CodeIn(Resource parent, List<String> types);
+
 	Page<Reference> findByParent(Resource parent, PageRequest pageRequest);
 
 	/**

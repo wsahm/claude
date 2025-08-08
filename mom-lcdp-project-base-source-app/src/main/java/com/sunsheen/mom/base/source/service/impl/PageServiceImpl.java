@@ -17,6 +17,7 @@ import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.PageService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
@@ -66,7 +67,8 @@ public class PageServiceImpl implements PageService {
         int limit = resourceLimitDto.getLimit();
         String name = resourceLimitDto.getName();
         String code = resourceLimitDto.getCode();
-        String type = resourceLimitDto.getType();
+        Resource resource = StrUtil.isNotBlank(resourceLimitDto.getId())?resourceRepository.findById(resourceLimitDto.getId()).orElse(null):null;
+
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
@@ -76,10 +78,19 @@ public class PageServiceImpl implements PageService {
             if (StrUtil.isNotEmpty(code)) {
                 list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
             }
-            if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
-                list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
-            } else {
-                list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
+            if (StrUtil.isNotEmpty(resourceLimitDto.getId()) && Objects.nonNull(resource)) {
+                List<Resource> subDomain = new ArrayList<>();
+                subDomain.add(resource);
+                if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+                    subDomain.addAll(referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList());
+                }
+                Predicate predicate = root.get("domainCode").in(subDomain.stream().map(Resource::getCode).toList());
+                if (resource.getCode().equals(BaseSourceConstants.OTHER_DOMAIN_CODE)) {
+                    Predicate domainCode = root.get("domainCode").isNull();
+                    list.add(criteriaBuilder.or(predicate, domainCode));
+                }else {
+                    list.add(predicate);
+                }
             }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.page.name()));
             // 转数组
@@ -127,11 +138,8 @@ public class PageServiceImpl implements PageService {
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        List<Resource> pageList = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.page.name());
-        Map<String, List<Resource>> pageGroupMap = pageList.stream().collect(Collectors.groupingBy(item -> {
-            return StrUtil.isBlank(item.getDomainCode()) ? "YW.1.0006.": item.getDomainCode();
-        }));
-        componentTreeVo.setChildren(findChildren(pageGroupMap, resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name())));
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.page);
+        componentTreeVo.setChildren(domainTree);
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
         return Restful.<ComponentTreeVo>builder().data(componentTreeVo).build();
@@ -161,44 +169,5 @@ public class PageServiceImpl implements PageService {
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
-    }
-
-    private List<ComponentTreeVo> findChildren(Map<String, List<Resource>> pageGroupMap, List<Resource> list) {
-        List<ComponentTreeVo> result = new ArrayList<>();
-        if (Objects.isNull(list)) {
-            return result;
-        }
-        Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(list).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
-        for (Resource resource : list) {
-            if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name())
-                    && !resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
-                continue;
-            }
-            ComponentTreeVo componentTreeVo = new ComponentTreeVo();
-            componentTreeVo.setId(resource.getId());
-            componentTreeVo.setName(resource.getName());
-            componentTreeVo.setIsLeaf(false);
-            componentTreeVo.setChildren(new ArrayList<>());
-            if (pageGroupMap.containsKey(resource.getCode())) {
-                for (Resource page : pageGroupMap.get(resource.getCode())) {
-                    ComponentTreeVo pageTreeVo = new ComponentTreeVo();
-                    pageTreeVo.setId(page.getId());
-                    pageTreeVo.setName(page.getName());
-                    pageTreeVo.setIsLeaf(true);
-                    pageTreeVo.setNum(1);
-                    pageTreeVo.setComponentCount(1);
-                    pageTreeVo.setChildren(new ArrayList<>());
-                    componentTreeVo.getChildren().add(pageTreeVo);
-                }
-            }
-
-            if (groupMap.containsKey(resource.getId())) {
-                componentTreeVo.getChildren().addAll(findChildren(pageGroupMap, groupMap.get(resource.getId()).stream().map(Reference::getResource).toList()));
-            }
-            componentTreeVo.setNum(componentTreeVo.getChildren().size());
-            componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
-            result.add(componentTreeVo);
-        }
-        return result;
     }
 }

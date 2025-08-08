@@ -37,4 +37,10 @@ public class AssembleComponentController {
         return assembleComponentService.edit(id, name, description);
     }
 
+    @Operation(summary = "服务分类树")
+    @GetMapping("/tree")
+    public Restful<?> tree() {
+        return assembleComponentService.tree();
+    }
+
 }

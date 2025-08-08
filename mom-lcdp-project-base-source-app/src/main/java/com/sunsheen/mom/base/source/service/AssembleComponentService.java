@@ -32,4 +32,10 @@ public interface AssembleComponentService {
      * @return
      */
     Restful<?> edit(String id, String name, String description);
+
+    /**
+     * 获取服务组件树
+     * @return
+     */
+    Restful<?> tree();
 }

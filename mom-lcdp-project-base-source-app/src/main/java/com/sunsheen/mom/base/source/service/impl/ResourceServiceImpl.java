@@ -44,6 +44,9 @@ import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * @author Administrator
+ */
 @Service
 @RequiredArgsConstructor
 public class ResourceServiceImpl implements ResourceService {
@@ -152,17 +155,18 @@ public class ResourceServiceImpl implements ResourceService {
 	}
 
 	@Override
-	public Restful<List<String>> getAllChildResourceTypeIds(String id) {
+	public Restful<List<String>> getAllChildResourceTypeIds(String id, List<ResourceTypeEnums> needTypes) {
 		List<String> result = new ArrayList<>();
 		result.add(id);
 
 		// 查询直接子节点
 		Resource resource = new Resource();
 		resource.setId(id);
-		List<Reference> children = referenceRepository.findByParent(resource);
+		List<String> typeCodes = needTypes.stream().map(ResourceTypeEnums::name).toList();
+		List<Reference> children = referenceRepository.findAllByParentAndResource_ResourceType_CodeIn(resource, typeCodes);
 		for (Reference child : children) {
 			// 递归获取子节点的后代
-			result.addAll(getAllChildResourceTypeIds(child.getResource().getId()).getData());
+			result.addAll(getAllChildResourceTypeIds(child.getResource().getId(), needTypes).getData());
 		}
 		return Restful.okWithData(result);
 	}
@@ -189,6 +193,23 @@ public class ResourceServiceImpl implements ResourceService {
 		Resource resource = resourceRepository.findById(id).orElseThrow(() -> new DasException("未找到该资源"));
 		List<Resource> list = resourceRepository.findAllByCode(resource.getCode());
 		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful<Resource> findLatestByCode(String code) {
+		List<Resource> list = resourceRepository.findAllByCode(code);
+		if (list.isEmpty()) {
+			return Restful.okWithData(null);
+		}
+		list.sort((o1, o2) -> {
+			Double v1 = Double.parseDouble(o1.getVersion());
+			Double v2 = Double.parseDouble(o2.getVersion());
+			if (v1.equals(v2)) {
+				return 0;
+			}
+			return v1 - v2 > 0 ? -1 : 1;
+		});
+		return Restful.okWithData(list.getFirst());
 	}
 
 
@@ -278,7 +299,7 @@ public class ResourceServiceImpl implements ResourceService {
 			return Restful.builder().msg("标识不合法！").build();
 		}
 		resourceRepository.save(resource);
-		return Restful.builder().msg("启用成功").build();
+		return Restful.ok("Y".equals(enable)?"启用成功":"禁用成功");
 	}
 
 	/**

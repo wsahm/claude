@@ -3,9 +3,11 @@ package com.sunsheen.mom.base.source.service;
 import java.util.List;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
 
 public interface ResourceService {
 
@@ -30,7 +32,7 @@ public interface ResourceService {
 	 * @param id
 	 * @return
 	 */
-	Restful<List<String>> getAllChildResourceTypeIds(String id);
+	Restful<List<String>> getAllChildResourceTypeIds(String id, List<ResourceTypeEnums> needTypes);
 
 	/**
 	 * 更新
@@ -44,4 +46,11 @@ public interface ResourceService {
 	 * @return
 	 */
 	Restful<?> findVersion(String id);
+
+	/**
+	 * 根据物质编码查询最新的资源
+	 * @param code
+	 * @return
+	 */
+    Restful<Resource> findLatestByCode(String code);
 }

@@ -8,8 +8,12 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -105,7 +109,8 @@ public class SceneServiceImpl implements SceneService {
 		if ((ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode()))) {
 			return Restful.builder().count(1).data(List.of(resource)).build();
 		} else if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
-			subDomain = referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList();
+			subDomain = referenceRepository.findByParent(resource).stream().map(Reference::getResource).collect(Collectors.toList());
+			subDomain.add(resource);
 		} else if (ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())) {
 			subDomain = List.of(resource);
 		} else {
@@ -117,12 +122,32 @@ public class SceneServiceImpl implements SceneService {
 		return Restful.builder().count(count).data(resources).build();
 	}
 
+	@Override
+	public Restful<?> tree() {
+		ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+		componentTreeVo.setId("-1");
+		componentTreeVo.setName("全部构件");
+		componentTreeVo.setIsLeaf(false);
+		componentTreeVo.setParentId(null);
+		List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.scene);
+		componentTreeVo.setChildren(domainTree);
+		componentTreeVo.setNum(componentTreeVo.getChildren().size());
+		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+
+		return Restful.okWithData(componentTreeVo);
+	}
+
 	private List<Resource> getResourceFromSubDomain(List<Resource> subDomain, String type) {
 		List<Resource> result = new ArrayList<>();
 		for (Resource r : subDomain) {
-			if ((null != r.getIndustry() && type.equals(r.getIndustry().getId())) || ("1".equals(type) && null == r.getIndustry())) {
-				result = referenceRepository.findByParent(r).stream().map(Reference::getResource).filter(re -> !"pageComponent".equals(re.getBucket())).toList();
+			if (!r.getResourceType().getCode().equals(ResourceTypeEnums.domain.name())
+					&& !r.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
+				continue;
 			}
+			if (BaseSourceConstants.OTHER_DOMAIN_CODE.equals(r.getCode())) {
+				result.addAll(resourceRepository.findAllByDomainCodeIsNullAndResourceType_Code(ResourceTypeEnums.scene.name()));
+			}
+			result.addAll(resourceRepository.findAllByDomainCodeAndResourceType_Code(r.getCode(), ResourceTypeEnums.scene.name()));
 		}
 		return result;
 	}

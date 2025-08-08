@@ -130,18 +130,20 @@ public class ServiceComponentServiceImpl implements ServiceComponentService {
 			if (StrUtil.isNotEmpty(limitDto.getType())) {
 				List<String> data = new ArrayList<>();
 				// todo 临时写的，需要优化，性能很差
+				List<ResourceTypeEnums> needTypes = List.of(ResourceTypeEnums.domain, ResourceTypeEnums.serviceAssemble, ResourceTypeEnums.componentType, ResourceTypeEnums.subDomain);
 				if ("-2".equals(limitDto.getType())) {
 					List<String> ids = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name()).stream().map(i -> i.getId()).toList();
 					for (String id : ids) {
-						data.addAll(resourceService.getAllChildResourceTypeIds(id).getData());
+						data.addAll(resourceService.getAllChildResourceTypeIds(id, needTypes).getData());
 					}
 				}else if ("-3".equals(limitDto.getType())) {
-					List<String> ids = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.componentType.name()).stream().map(i -> i.getId()).toList();
+					List<Reference> children = referenceRepository.findByParentIdIsNullAndResourceTypeCode(ResourceTypeEnums.componentType.name());
+					List<String> ids = children.stream().map(item -> item.getResource().getId()).toList();
 					for (String id : ids) {
-						data.addAll(resourceService.getAllChildResourceTypeIds(id).getData());
+						data.addAll(resourceService.getAllChildResourceTypeIds(id, needTypes).getData());
 					}
 				}else {
-					data.addAll(resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData());
+					data.addAll(resourceService.getAllChildResourceTypeIds(limitDto.getType(), needTypes).getData());
 				}
 				Predicate predicate = root.get("id").in(data);
 				list.add(predicate);

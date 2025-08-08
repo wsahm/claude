@@ -17,6 +17,7 @@ import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.ReferenceService;
 import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,7 +69,6 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
 	}
-
 	private List<ComponentTreeVo> getChildren(List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources) {
 		List<ComponentTreeVo> result = new ArrayList<>();
 		if (resources == null || resources.isEmpty()) {
@@ -89,6 +89,11 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 				component.setChildren(getChildren(children));
 			}else {
 				component.setChildren(new ArrayList<>());
+				if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()) &&
+						!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name()) &&
+						!resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
+					continue;
+				}
 			}
 			component.setIsLeaf(resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()));
 			component.setNum(component.getChildren().size());
@@ -108,9 +113,12 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.businessComponent.name());
 			list.add(typeCode);
 			if (StrUtil.isNotEmpty(limitDto.getType())) {
-				List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType()).getData();
-				Predicate predicate = root.get("id").in(data);
-				list.add(predicate);
+				if (StrUtil.isNotEmpty(limitDto.getType())) {
+					List<ResourceTypeEnums> needTypes = List.of(ResourceTypeEnums.domain, ResourceTypeEnums.businessComponent, ResourceTypeEnums.subDomain);
+					List<String> data = resourceService.getAllChildResourceTypeIds(limitDto.getType(), needTypes).getData();
+					Predicate predicate = root.get("id").in(data);
+					list.add(predicate);
+				}
 			}
 			if (StrUtil.isNotEmpty(vagueName)) {
 				list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));

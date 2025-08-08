@@ -25,4 +25,9 @@ public interface SceneUnitService {
 	 */
 	Restful findAll();
 
+	/**
+	 * 查询场景单元树
+	 * @return
+	 */
+    Restful<?> tree();
 }

@@ -107,4 +107,14 @@ public interface PageService {
      * @return
      */
     Restful<?> deleteFields(PageDto pageDto);
+
+    /**
+     * 根据父级id、名称、类型查询页面
+     * @param projectName
+     * @param parentCode
+     * @param type
+     * @param pageName
+     * @return
+     */
+    Restful getByParentCodeAndType(String projectName, String parentCode, String type, String pageName);
 }

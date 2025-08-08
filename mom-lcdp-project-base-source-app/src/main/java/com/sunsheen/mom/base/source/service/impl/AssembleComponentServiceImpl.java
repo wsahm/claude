@@ -7,14 +7,19 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.AssembleDetailsVo;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.AssembleComponentService;
 import com.sunsheen.mom.base.source.service.IamService;
+import com.sunsheen.mom.base.source.service.ResourceService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
@@ -38,6 +43,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -53,6 +59,9 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
     private final Pattern returnPattern = Pattern.compile(
             "ReturnItem\\s*\\(\\s*type\\s*=\\s*\"([^\"]+)\"\\s*,\\s*name\\s*=\\s*\"([^\"]+)\"\\s*,\\s*comment\\s*=\\s*\"([^\"]*)\"\\s*\\)"
     );
+    private final ReferenceRepository referenceRepository;
+    private final ResourceService resourceService;
+
     @Override
     public Restful<?> findAll() {
         List<Resource> list = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.assemble.name());
@@ -72,6 +81,7 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
                 limit,
                 Sort.by(Sort.Direction.DESC, "createTime")
         );
+        Resource resource = StrUtil.isNotBlank(limitDto.getId())?resourceRepository.findById(limitDto.getId()).orElse(null):null;
 
         // 构建查询条件
         Specification<Resource> spec = (root, query, criteriaBuilder) -> {
@@ -81,6 +91,20 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
                     root.get("resourceType").get("code"),
                     ResourceTypeEnums.assemble.name()
             ));
+            if (StrUtil.isNotEmpty(limitDto.getId()) && Objects.nonNull(resource)) {
+                List<Resource> subDomain = new ArrayList<>();
+                subDomain.add(resource);
+                if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+                    subDomain.addAll(referenceRepository.findByParent(resource).stream().map(Reference::getResource).toList());
+                }
+                Predicate predicate = root.get("domainCode").in(subDomain.stream().map(Resource::getCode).toList());
+                if (resource.getCode().equals(BaseSourceConstants.OTHER_DOMAIN_CODE)) {
+                    Predicate domainCode = root.get("domainCode").isNull();
+                    predicates.add(criteriaBuilder.or(predicate, domainCode));
+                }else {
+                    predicates.add(predicate);
+                }
+            }
             // 添加名称模糊查询条件（如果name不为空）
             if (StringUtils.isNotBlank(name)) {
                 predicates.add(criteriaBuilder.like(
@@ -186,5 +210,20 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
             throw new RuntimeException(e);
         }
         return Restful.builder().msg("修改成功！").build();
+    }
+
+    @Override
+    public Restful<?> tree() {
+        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+        componentTreeVo.setId("-1");
+        componentTreeVo.setName("全部构件");
+        componentTreeVo.setIsLeaf(false);
+        componentTreeVo.setParentId(null);
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.assemble);
+        componentTreeVo.setChildren(domainTree);
+        componentTreeVo.setNum(componentTreeVo.getChildren().size());
+        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+
+        return Restful.okWithData(componentTreeVo);
     }
 }
