@@ -1,4 +1,4 @@
-<?xml version="1.0"encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <sqlMap namespace="${code}" description="${desribe}"><!--查询-->
 <database id="select" resultMap="java.util.HashMap" description="查询数据">
 </database>
