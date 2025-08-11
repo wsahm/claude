@@ -75,8 +75,8 @@ public class LogAspect {
 	// 创建专用的Git操作线程池
 	private ThreadPoolTaskExecutor createGitThreadPool() {
 		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-		executor.setCorePoolSize(3); // 并发提交数
-		executor.setMaxPoolSize(5);
+		executor.setCorePoolSize(5); // 并发提交数
+		executor.setMaxPoolSize(10);
 		executor.setQueueCapacity(100);
 		executor.setThreadNamePrefix("git-commit-");
 		executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
@@ -173,17 +173,19 @@ public class LogAspect {
 		}
 		if (modes.contains(Log.MODE_VCS)) {
 			// Git提交使用工程级锁
-//			ReentrantLock lock = projectLocks.computeIfAbsent(projectName, k -> new ReentrantLock());
+			ReentrantLock lock = projectLocks.computeIfAbsent(projectName, k -> new ReentrantLock());
 
 			// 异步提交到线程池
-//			gitExecutor.execute(() -> {
-//				lock.lock();
-//				try {
-//					commit(projectName, msg);
-//				} finally {
-//					lock.unlock();
-//				}
-//			});
+			gitExecutor.execute(() -> {
+				lock.lock();
+				try {
+					commit(projectName, msg);
+				} catch (Exception e) {
+					logger.error(e.getMessage(), e);
+				} finally {
+					lock.unlock();
+				}
+			});
 
 		}
 	}

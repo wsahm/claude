@@ -121,7 +121,9 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 	private Restful<?> commitFront(String projectName, String msg) {
 		String baseWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
+		long start = System.currentTimeMillis();
 		Restful<Commit> restful = repositoryCodeService.commit(Paths.get(baseWork, frontName).toString(), "", msg);
+		logger.info("耗时{}ms", System.currentTimeMillis() - start);
 		if (restful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(restful.getMsg());
 		}
