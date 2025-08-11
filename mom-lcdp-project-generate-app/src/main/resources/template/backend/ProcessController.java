@@ -1,9 +1,9 @@
-package com.sunsheen.${package-name}.controller;
+package com.sunsheen.mom.${package-name}.controller;
 
-import com.sunsheen.${package-name}.pojo.dto.LaunchProcessDto;
-import com.sunsheen.${package-name}.pojo.query.QueryTableData;
-import com.sunsheen.${package-name}.pojo.vo.TableDataVo;
-import com.sunsheen.${package-name}.service.ProcessService;
+import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
+import com.sunsheen.mom.${package-name}.pojo.query.QueryTableData;
+import com.sunsheen.mom.${package-name}.pojo.vo.TableDataVo;
+import com.sunsheen.mom.${package-name}.service.ProcessService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;

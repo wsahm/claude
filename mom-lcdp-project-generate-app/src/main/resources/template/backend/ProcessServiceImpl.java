@@ -1,14 +1,14 @@
-package com.sunsheen.${package-name}.service.impl;
+package com.sunsheen.mom.${package-name}.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.sunsheen.${package-name}.api.PmApi;
-import com.sunsheen.${package-name}.pojo.dto.InvokeDataComponentDto;
-import com.sunsheen.${package-name}.pojo.dto.LaunchProcessDto;
-import com.sunsheen.${package-name}.pojo.dto.PmInstanceDto;
-import com.sunsheen.${package-name}.pojo.dto.PmResponse;
-import com.sunsheen.${package-name}.pojo.query.QueryTableData;
-import com.sunsheen.${package-name}.pojo.vo.TableDataVo;
-import com.sunsheen.${package-name}.service.ProcessService;
+import com.sunsheen.mom.${package-name}.api.PmApi;
+import com.sunsheen.mom.${package-name}.pojo.dto.InvokeDataComponentDto;
+import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
+import com.sunsheen.mom.${package-name}.pojo.dto.PmInstanceDto;
+import com.sunsheen.mom.${package-name}.pojo.dto.PmResponse;
+import com.sunsheen.mom.${package-name}.pojo.query.QueryTableData;
+import com.sunsheen.mom.${package-name}.pojo.vo.TableDataVo;
+import com.sunsheen.mom.${package-name}.service.ProcessService;
 import com.sunsheen.hearken.dev.dao.jform.config.MultiTransactional;
 import com.sunsheen.jfids.das.spring.common.exception.DasException;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;

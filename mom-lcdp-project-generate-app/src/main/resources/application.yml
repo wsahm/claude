@@ -92,6 +92,8 @@ mom:
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   iam:
     url: http://portal.it.sunsheen.cn/das-iam
+    enable: true
+    project-permission-type-code: mom-project
   pm:
     url: http://172.18.194.144:8585/das-pm
   task-panel:

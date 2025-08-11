@@ -1,8 +1,8 @@
-package com.sunsheen.${package-name}.service;
+package com.sunsheen.mom.${package-name}.service;
 
-import com.sunsheen.${package-name}.pojo.dto.LaunchProcessDto;
-import com.sunsheen.${package-name}.pojo.query.QueryTableData;
-import com.sunsheen.${package-name}.pojo.vo.TableDataVo;
+import com.sunsheen.mom.${package-name}.pojo.dto.LaunchProcessDto;
+import com.sunsheen.mom.${package-name}.pojo.query.QueryTableData;
+import com.sunsheen.mom.${package-name}.pojo.vo.TableDataVo;
 
 public interface ProcessService {
     /**
