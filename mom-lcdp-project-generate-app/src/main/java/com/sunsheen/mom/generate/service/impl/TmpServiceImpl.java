@@ -16,11 +16,12 @@ import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.reference.ObjectReferenceVo;
 import com.sunsheen.mom.generate.service.DataService;
 import com.sunsheen.mom.generate.service.MaterialCodeService;
 import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
-import com.sunsheen.mom.generate.utils.ObjectDataUtil;
+import com.sunsheen.mom.generate.utils.*;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -39,9 +40,6 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.TmpService;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.StringFactory;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
@@ -63,8 +61,10 @@ public class TmpServiceImpl implements TmpService {
 
 	private final MaterialCodeService  materialCodeService;
 
-	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi, DataService dataService, MaterialCodeService materialCodeService) {
+	private final GlobalProperties globalProperties;
 
+	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi, DataService dataService, MaterialCodeService materialCodeService) {
+		this.globalProperties = globalProperties;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.iamApi = iamApi;
         this.dataService = dataService;
@@ -225,6 +225,16 @@ public class TmpServiceImpl implements TmpService {
 				FileUtil.writeString(pageMetadata, pageInfoPath);
 			}
 		}
+		return Restful.ok("初始化成功");
+	}
+
+	@Override
+	public Restful<?> addAllProjectPermission() {
+		List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+		for (BaseProjectMetadata project : projects) {
+			IamUtil.addProjectIamPermission(globalProperties, iamApi, project.getProjectName(), project.getProjectAsName());
+		}
+
 		return Restful.ok("初始化成功");
 	}
 

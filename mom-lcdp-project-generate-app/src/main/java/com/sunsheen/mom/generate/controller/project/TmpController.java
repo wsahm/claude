@@ -61,4 +61,9 @@ public class TmpController {
 	public Restful<?> initPageMode(@RequestParam("projectName") String projectName) {
 		return tmpService.initPageMode(projectName);
 	}
+
+	@GetMapping("add-all-project-permission")
+	public Restful<?> addAllProjectPermission() {
+		return tmpService.addAllProjectPermission();
+	}
 }

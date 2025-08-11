@@ -45,4 +45,11 @@ public interface TmpService {
 	 * @return
 	 */
     Restful<?> initPageMode(String projectName);
+
+	/**
+	 * 添加所有项目权限
+	 * @return
+	 */
+    Restful<?> addAllProjectPermission();
+
 }

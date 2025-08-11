@@ -14,7 +14,7 @@ public class ViewsConfigTemplateStrategy implements TemplateStrategy {
 
     @Override
     public String replace(String content, BaseMetadata projectCreateDto, String... params) {
-        content = content.replace("${project-name}", projectCreateDto.getProjectName() + "-front");
+        content = content.replace("${project-name}", projectCreateDto.getProjectName());
         return content;
     }
 

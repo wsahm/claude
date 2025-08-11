@@ -8,8 +8,11 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
+import com.sunsheen.mom.common.exception.DasException;
 import org.springframework.http.ResponseEntity;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -172,7 +175,7 @@ public class IamUtil {
 		}
 	}
 
-	private static URI getIamUri(GlobalProperties globalProperties, String projectName) {
+	public static URI getIamUri(GlobalProperties globalProperties, String projectName) {
 		String rootPath = getRootPath(globalProperties);
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
 		return iamUri;
@@ -180,6 +183,49 @@ public class IamUtil {
 
 	private static String getRootPath(GlobalProperties globalProperties) {
 		return globalProperties.getProject().getRootPath();
+	}
+
+
+	/**
+	 * 添加项目权限
+	 * @param globalProperties
+	 * @param iamApi
+	 * @param projectName
+	 */
+	public static void addProjectIamPermission(GlobalProperties globalProperties, IamApi iamApi, String projectName, String projectAsName) {
+		URI iamUri = getIamUri(globalProperties, projectName);
+		//0. 获取用户信息
+		String token = TokenUtil.getToken();
+		if (StrUtil.isEmpty(token)) {
+			throw new DasException("用户未登录！！！");
+		}
+		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
+		if (Objects.isNull(responseEntity.getBody())) {
+			throw new DasException("用户信息获取失败");
+		}
+		// 1.校验权限类型是否存在
+		DasResponse<IamTypeDto> iamTypeResponse = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+		if (Objects.isNull(iamTypeResponse) || !iamTypeResponse.getCode().equals(0)) {
+			throw new DasException("配置项目权限管理的权限类型 [" + globalProperties.getIam().getProjectPermissionTypeCode() + "] 不存在");
+		}
+
+		// 2.添加权限
+		PermissionsDto permissionsDto = new PermissionsDto();
+		String permissionId = StrUtil.getPrimaryKey();
+		permissionsDto.setId(permissionId);
+		permissionsDto.setType(iamTypeResponse.getData());
+		permissionsDto.setCode(projectName);
+		permissionsDto.setName(projectAsName);
+		iamApi.addPermissions(iamUri, permissionsDto);
+		// 给当前用户绑定该权限
+		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+		RolePermissionDto rolePermissionDto = new RolePermissionDto();
+		rolePermissionDto.setPermissionGroupId(Collections.singletonList(permissionId));
+		for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+			String roleId = roleEntity.getId();
+			rolePermissionDto.setRoleId(roleId);
+			iamApi.addRolePermission(iamUri, rolePermissionDto);
+		}
 	}
 
 }

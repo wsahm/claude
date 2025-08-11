@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.exception.DasException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -223,6 +224,9 @@ public class ProjectServiceImpl implements ProjectService {
 			if (createBackEndResult.getCode() == Restful.CODE_ERROR) {
 				delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
 			}
+
+			// 在iam中创建对应的权限
+			IamUtil.addProjectIamPermission(globalProperties, iamApi, projectCreateDto.getProjectName(), projectCreateDto.getProjectName());
 			return createBackEndResult;
 		} catch (RuntimeException e) {
 			logger.error("创建工程失败", e);
@@ -252,7 +256,10 @@ public class ProjectServiceImpl implements ProjectService {
 		originProjectBaseSourceMetadata.setServiceUrl(baseProjectMetadata.getServiceUrl());
 		String oldIamUrl = originProjectBaseSourceMetadata.getIamUrl();
 		String newIamUrl = baseProjectMetadata.getIamUrl();
-		originProjectBaseSourceMetadata.setIamUrl(baseProjectMetadata.getIamUrl());
+		if (StrUtil.isBlank(newIamUrl)) {
+			newIamUrl = globalProperties.getIam().getUrl();
+		}
+		originProjectBaseSourceMetadata.setIamUrl(newIamUrl);
 		ProjectUtil.writeDotProject(rootPath, originProjectBaseSourceMetadata, projectName);
 //		if (StrUtil.isEmpty(oldIamUrl)) {
 //			oldIamUrl = globalProperties.getIam().getUrl();
@@ -261,6 +268,16 @@ public class ProjectServiceImpl implements ProjectService {
 //			// IAM地址变更后,需要同步历史权限数据
 //			syncIam(projectName, oldIamUrl, newIamUrl);
 //		}
+		URI iamUri = IamUtil.getIamUri(globalProperties, projectName);
+		DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+		if (Objects.isNull(response) || !response.getCode().equals(0)) {
+			throw new DasException("获取权限信息失败，请检查IAM系统");
+		}
+		PermissionsDto permissionsDto = response.getData();
+		permissionsDto.setName(baseProjectMetadata.getProjectAsName());
+		permissionsDto.setDescription(baseProjectMetadata.getDescription());
+		iamApi.updPermission(iamUri, permissionsDto);
+
 		return Restful.builder().msg("工程目录修改成功").build();
 	}
 
@@ -1265,6 +1282,8 @@ public class ProjectServiceImpl implements ProjectService {
 				iamApi.delTypeByCode(iamUri, projectName);
 				logger.info("权限类型[" + projectName + "]删除成功!");
 			}
+            // 删除用户对该工程的权限
+            iamApi.delPermission(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode());
 		} catch (Exception e) {
 			logger.warn("删除权限类型异常,{}", e.getMessage());
 		}

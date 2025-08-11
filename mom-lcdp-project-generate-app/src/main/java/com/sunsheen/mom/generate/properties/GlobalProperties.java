@@ -56,6 +56,8 @@ public class GlobalProperties {
     @Data
     public static class Iam {
         private String url;
+        private Boolean enable = true;
+        private String projectPermissionTypeCode = "mom-project";
     }
 
     @Data

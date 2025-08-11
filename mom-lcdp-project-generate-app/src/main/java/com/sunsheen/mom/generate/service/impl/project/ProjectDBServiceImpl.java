@@ -5,6 +5,7 @@ import cn.hutool.setting.yaml.YamlUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
@@ -77,6 +78,9 @@ public class ProjectDBServiceImpl implements ProjectDBService {
         if (StrUtil.isNotBlank(project.getDbName())) {
             // 获取数据库名
             Map<String, Object> dbConfigMap = (Map<String, Object>)database.get(project.getDbName());
+            if (Objects.isNull(dbConfigMap)) {
+                throw new DasException("工程选择的数据源不存在，请重新选择！！！");
+            }
             String dialect = dbConfigMap.get("dialect").toString();
             String url = dbConfigMap.get("url").toString();
             DbConfig dbConfig = DBTypeEnums.extractFromJdbcUrl(dialect, url);
@@ -88,6 +92,9 @@ public class ProjectDBServiceImpl implements ProjectDBService {
         }
         // 获取数据库名
         Map<String, Object> dbConfigMap = (Map<String, Object>)database.get(serviceVersion.getDefaultConfigName());
+        if (Objects.isNull(dbConfigMap)) {
+            throw new DasException("工程没有默认数据源！！！");
+        }
         String dialect = dbConfigMap.get("dialect").toString();
         String url = dbConfigMap.get("url").toString();
         DbConfig dbConfig = DBTypeEnums.extractFromJdbcUrl(dialect, url);
