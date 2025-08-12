@@ -221,6 +221,7 @@ public class IamUtil {
 		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
 		RolePermissionDto rolePermissionDto = new RolePermissionDto();
 		rolePermissionDto.setPermissionGroupId(Collections.singletonList(permissionId));
+		roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
 		for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
 			String roleId = roleEntity.getId();
 			rolePermissionDto.setRoleId(roleId);
