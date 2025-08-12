@@ -601,8 +601,7 @@ public class DataModelServiceImpl implements DataModelService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_MODEL, code + Constants.SUFFIX_DM_INFO)
-				.toFile();
+		File file = Paths.get(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code)).toFile();
 		// 组装新数据
 		String newName = dataModelDto.getName();
 		String oldName = dataModelMetadata.getMeta().getName();

@@ -13,6 +13,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.CheckException;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.*;
@@ -1172,8 +1173,7 @@ public class ProjectUtil {
 		if (StrUtil.isBlank(metadata.getMeta().getName())) {
 			metadata.getMeta().setName(newCode + ".dm");
 		}
-		// 保存到oml中
-		OmlUtil.add(workPath, frontName, newCode, metadata.getMeta().getName(), Constants.MODEL_CODE);
+
 		// 保存文件
 		String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, newCode);
 
@@ -1196,14 +1196,15 @@ public class ProjectUtil {
 			OmlUtil.add(workPath, frontName, jsonCode, jsonMetadata.getMeta().getName(), newCode);
 			FileUtil.writeString(jsonMetadata, PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, jsonCode));
 		}
-		// 保存info文件
-		FileUtil.writeString(metadata, infoPath);
+
 		// 保存到后端配置中
 		String backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getFileName());
-		if (FileUtil.exist(backendDmPath)) {
+		String valid = DataModelUtil.isValid(workPath, frontName, newCode, metadata.getSource().getContent());
+		if (FileUtil.exist(backendDmPath) || !valid.isEmpty()) {
 			// 存在则随机生成一个
 			String tableName = StringFactory.getRandomTableName("dm");
-			metadata.getMeta().setFileName(tableName);
+			metadata.getMeta().setFileName(tableName + ".dm");
+			metadata.getMeta().setName(tableName + ".dm");
 			backendDmPath = PathFactory.getProjectBackendDataModelPath(rootPath, projectName, metadata.getMeta().getPath(), metadata.getMeta().getFileName());
 			// 替换命名空间
 			if (StrUtil.isNotBlank(metadata.getSource().getContent())) {
@@ -1216,6 +1217,24 @@ public class ProjectUtil {
 		if (StrUtil.isNotBlank(metadata.getSource().getContent())) {
 			FileUtil.writeString(metadata.getSource().getContent(), backendDmPath);
 		}
+		// 保存info文件
+		FileUtil.writeString(metadata, infoPath);
+		// 保存到oml中
+		String xml = metadata.getSource().getContent();
+		Set<Reference.DataObject> dataObjects = DataModelUtil.findAllDistinctDataId(xml);
+		String namespace = DataModelUtil.findNamespace(xml);
+
+		OmlMetadata.Reference reference = new OmlMetadata.Reference();
+		reference.setBelong(Constants.MODEL_CODE);
+		reference.setName(metadata.getMeta().getName());
+		reference.setCode(newCode);
+		Reference.DataModelMeta dataModelMeta = new Reference.DataModelMeta();
+		dataModelMeta.setNamespace(namespace);
+		dataModelMeta.setDataIds(dataObjects);
+		dataModelMeta.setFileName(metadata.getMeta().getFileName());
+		dataModelMeta.setPath(metadata.getMeta().getPath());
+		reference.setDataModelMeta(dataModelMeta);
+		OmlUtil.add(workPath, frontName, newCode, reference);
 	}
 
 	/**
