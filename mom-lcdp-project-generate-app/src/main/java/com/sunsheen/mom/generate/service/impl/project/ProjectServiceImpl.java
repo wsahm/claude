@@ -157,7 +157,7 @@ public class ProjectServiceImpl implements ProjectService {
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
-	@Value("${mom.wait-time:2}")
+	@Value("${mom.wait-time:2000}")
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
@@ -664,7 +664,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public SseEmitter getProjectPublishStatusStream(String projectName) throws InterruptedException {
-		Thread.sleep(waitTime * 1000L);
+		Thread.sleep(waitTime);
 		SseEmitter sseEmitter = new SseEmitter(-1L);
 		ExecutorService executorService = Executors.newSingleThreadExecutor();
 		RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
