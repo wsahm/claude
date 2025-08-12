@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.sunsheen.mom.base.source.pojo.entity.Industry;
+import com.sunsheen.mom.base.source.repository.IndustryRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Configuration;
@@ -56,6 +57,8 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 
 	private final StorageStrategy storageStrategy;
 
+	private final IndustryRepository industryRepository;
+
 //	private final ComponentGroupRepository componentGroupRepository;
 
 	private final Industry DEFAULT_INDUSTRY = new Industry("1", "标准化-ISO");
@@ -71,6 +74,15 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 		// 上传默认icon
 		uploadIcon();
 		initComponentGroup();
+		// 初始化行业信息
+		initIndustry();
+	}
+
+	private void initIndustry() {
+		boolean b = industryRepository.existsById(DEFAULT_INDUSTRY.getId());
+		if (!b) {
+			industryRepository.save(DEFAULT_INDUSTRY);
+		}
 	}
 
 	private void initComponentGroup() {
