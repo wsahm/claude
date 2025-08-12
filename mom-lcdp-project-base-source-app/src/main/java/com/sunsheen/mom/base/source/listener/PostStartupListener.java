@@ -67,6 +67,8 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 	public void onApplicationEvent(ApplicationReadyEvent event) {
 		// 初始化存储目录
 		mkBucket();
+		// 初始化行业信息
+		initIndustry();
 		// 初始化资源类型
 		loadResourceType();
 		// 同步域信息
@@ -74,8 +76,6 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 		// 上传默认icon
 		uploadIcon();
 		initComponentGroup();
-		// 初始化行业信息
-		initIndustry();
 	}
 
 	private void initIndustry() {
