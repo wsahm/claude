@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.service.impl;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -46,36 +47,37 @@ public class HomeServiceImpl implements HomeService {
 
     private final HotCountRepository hotCountRepository;
 
-    private final PageFlowComponentService pageFlowComponentService;
-
-    private final BusinessComponentService businessComponentService;
 
     @Override
     public Restful count() {
-        List<StatisticsVo> statisticsVos = new ArrayList<>();
-        statisticsVos.addAll(Arrays.stream(ResourceTypeEnums.values()).map(resourceTypeEnums -> {
-            int count = resourceRepository.findByBucket(resourceTypeEnums.name()).size();
+        List<StatisticsVo> statisticsVos = Arrays.stream(ResourceTypeEnums.values()).map(resourceTypeEnums -> {
+            int count = resourceRepository.countAllByResourceType_Code(resourceTypeEnums.name());
             StatisticsVo statisticsVo = new StatisticsVo();
             statisticsVo.setCode(resourceTypeEnums.name());
             statisticsVo.setName(resourceTypeEnums.getValue());
             statisticsVo.setCount(count);
             return statisticsVo;
-        }).toList());
-        statisticsVos.addAll(ResourceTypeEnums.findAllByPid(ResourceTypeEnums.object).stream().map(objectTypeEnums -> {
-            int count = resourceRepository.countByResourceType_Code(objectTypeEnums.name());
-            StatisticsVo statisticsVo = new StatisticsVo();
-            statisticsVo.setCode(objectTypeEnums.name());
-            statisticsVo.setName(objectTypeEnums.getValue());
-            statisticsVo.setCount(count);
-            return statisticsVo;
-        }).toList());
-        for (StatisticsVo s : statisticsVos) {
-            if (ResourceTypeEnums.pageFlowComponent.name().equals(s.getCode())) {
-                s.setCount(pageFlowComponentService.tree().getCount());
-            } else if (ResourceTypeEnums.businessComponent.name().equals(s.getCode())) {
-                s.setCount(businessComponentService.tree().getCount());
+        }).toList();
+        Map<String, Integer> countMap = statisticsVos.stream().collect(Collectors.toMap(StatisticsVo::getCode, StatisticsVo::getCount));
+        for (StatisticsVo statisticsVo : statisticsVos) {
+            if (ResourceTypeEnums.pageComponent.name().equals(statisticsVo.getCode())) {
+                Integer baseCount = countMap.getOrDefault(ResourceTypeEnums.pageBaseComponent.name(), 0);
+                Integer combineCount = countMap.getOrDefault(ResourceTypeEnums.pageCombineComponent.name(), 0);
+                statisticsVo.setCount(baseCount + combineCount + statisticsVo.getCount());
+            }
+            if (ResourceTypeEnums.pageFlowComponent.name().equals(statisticsVo.getCode())) {
+                Integer baseCount = countMap.getOrDefault(ResourceTypeEnums.pageFlowBaseComponent.name(), 0);
+                Integer systemCount = countMap.getOrDefault(ResourceTypeEnums.pageFlowSystemComponent.name(), 0);
+                statisticsVo.setCount(baseCount + systemCount + statisticsVo.getCount());
+            }
+            if (ResourceTypeEnums.object.name().equals(statisticsVo.getCode())) {
+                Integer serviceCount = countMap.getOrDefault(ResourceTypeEnums.service.name(), 0);
+                Integer roleCount = countMap.getOrDefault(ResourceTypeEnums.role.name(), 0);
+                Integer dataCount = countMap.getOrDefault(ResourceTypeEnums.data.name(), 0);
+                statisticsVo.setCount(serviceCount + roleCount + statisticsVo.getCount() + dataCount);
             }
         }
+
         return Restful.builder().data(statisticsVos).build();
     }
 

@@ -25,4 +25,10 @@ public interface RecommendService {
      * @param resourceId
      */
     void deleteByResourceId(String resourceId);
+
+    /**
+     * 根据构件ids删除构件关键字
+     * @param resourceIds
+     */
+    void deleteByResourceIds(List<String> resourceIds);
 }

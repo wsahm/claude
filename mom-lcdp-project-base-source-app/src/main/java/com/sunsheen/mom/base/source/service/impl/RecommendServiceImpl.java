@@ -128,6 +128,13 @@ public class RecommendServiceImpl implements RecommendService {
         });
     }
 
+    @Override
+    public void deleteByResourceIds(List<String> resourceIds) {
+        repository.delete((Specification<ResourceKeyword>) (root, query, criteriaBuilder) -> {
+            return root.get("resource").get("id").in(resourceIds);
+        });
+    }
+
     // 计算最佳匹配分数策略
     private double calculateBestMatchScore(List<String> inputWords, List<String> resourceWords, FuzzyScore fuzzyScore) {
         // 如果没有资源关键词，返回0分

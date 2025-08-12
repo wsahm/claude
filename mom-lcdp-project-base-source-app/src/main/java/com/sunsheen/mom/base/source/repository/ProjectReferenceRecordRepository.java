@@ -38,4 +38,5 @@ public interface ProjectReferenceRecordRepository extends JpaRepository<ProjectR
      * @param resourceId
      */
     void deleteByResource_Id(String resourceId);
+
 }

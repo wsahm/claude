@@ -91,7 +91,8 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
                     root.get("resourceType").get("code"),
                     ResourceTypeEnums.assemble.name()
             ));
-            if (StrUtil.isNotEmpty(limitDto.getId()) && Objects.nonNull(resource)) {
+            if (StrUtil.isNotEmpty(limitDto.getId()) && Objects.nonNull(resource)
+                    && !resource.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())) {
                 List<Resource> subDomain = new ArrayList<>();
                 subDomain.add(resource);
                 if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
@@ -114,6 +115,10 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
             }
             if (StrUtil.isNotBlank(code)) {
                 predicates.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
+            }
+            if (StrUtil.isNotEmpty(limitDto.getId()) && Objects.nonNull(resource)
+                    && resource.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())) {
+                predicates.add(criteriaBuilder.equal(root.get("id"), limitDto.getId()));
             }
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
@@ -139,12 +144,15 @@ public class AssembleComponentServiceImpl implements AssembleComponentService {
             return Restful.builder().msg("元数据不存在！").build();
         }
         ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(file, ServiceAssembleMetadata.class);
+        AssembleDetailsVo vo = BeanUtil.copyProperties(resource, AssembleDetailsVo.class);
+        if (Objects.isNull(metadata.getSource())) {
+            return Restful.okWithData(vo);
+        }
+
         String content = metadata.getSource().getContent();
         // 解析该文件内容获取响应和请求参数
         List<Map<String, Object>> params = matchingParams(content, paramPattern);
         List<Map<String, Object>> returns = matchingParams(content, returnPattern);
-
-        AssembleDetailsVo vo = BeanUtil.copyProperties(resource, AssembleDetailsVo.class);
         vo.setParams(params);
         vo.setReturns(returns);
         if (null == resource.getCreator() || BaseSourceConstants.DEFAULT_USER.equals(resource.getCreator())) {

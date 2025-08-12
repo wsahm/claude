@@ -6,6 +6,7 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.api.MomProjectGenerateApi;
 import com.sunsheen.mom.base.source.pojo.dto.ProjectReferenceRecordLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.ProjectReferenceRecord;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
 import com.sunsheen.mom.base.source.pojo.vo.ProjectReferenceRecordVo;
 import com.sunsheen.mom.base.source.repository.ProjectReferenceRecordRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
@@ -137,5 +138,12 @@ public class ProjectReferenceRecordServiceImpl implements ProjectReferenceRecord
     @Override
     public void deleteByResourceId(String resourceId) {
         projectReferenceRecordRepository.deleteByResource_Id(resourceId);
+    }
+
+    @Override
+    public void deleteByResourceIds(List<String> resourceIds) {
+        projectReferenceRecordRepository.delete((Specification<ProjectReferenceRecord>) (root, query, criteriaBuilder) -> {
+            return root.get("resource").get("id").in(resourceIds);
+        });
     }
 }

@@ -67,7 +67,8 @@ public class DataModelServiceImpl implements DataModelService {
             List<Predicate> list = new ArrayList<>();
             Predicate typeCode = criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.dataModel.name());
             list.add(typeCode);
-            if (StrUtil.isNotEmpty(limitDto.getType()) && Objects.nonNull(resource)) {
+            if (StrUtil.isNotEmpty(limitDto.getType()) && Objects.nonNull(resource)
+                    && !resource.getResourceType().getCode().equals(ResourceTypeEnums.dataModel.name())) {
                 List<com.sunsheen.mom.base.source.pojo.entity.Resource> subDomain = new ArrayList<>();
                 subDomain.add(resource);
                 if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
@@ -84,9 +85,11 @@ public class DataModelServiceImpl implements DataModelService {
             if (StrUtil.isNotEmpty(vagueName)) {
                 list.add(criteriaBuilder.like(root.get("name"), "%" + vagueName + "%"));
             }
-            if (StrUtil.isNotEmpty(limitDto.getId())) {
-                list.add(criteriaBuilder.equal(root.get("id"), limitDto.getId()));
+            if (StrUtil.isNotEmpty(limitDto.getType()) && Objects.nonNull(resource)
+                    && ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())) {
+                list.add(criteriaBuilder.equal(root.get("id"), limitDto.getType()));
             }
+
             return criteriaBuilder.and(list.toArray(new Predicate[0]));
         };
         Page<?> leaf = resourceRepository.findAll(specification, PageRequest.of(page, limit));

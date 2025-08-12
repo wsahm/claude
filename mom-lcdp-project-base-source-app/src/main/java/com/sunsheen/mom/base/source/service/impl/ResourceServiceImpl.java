@@ -263,12 +263,8 @@ public class ResourceServiceImpl implements ResourceService {
 		List<Reference> references = findChildrenByDeletable(List.of(resource));
 		List<Reference> delRef = referenceRepository.findByResource(resource);
 		references.addAll(delRef);
-		// 删除关键字
-		recommendService.deleteByResourceId(resource.getId());
 		// 删除关联关系
 		referenceRepository.deleteAll(references);
-		// 删除构件溯源
-		projectReferenceRecordService.deleteByResourceId(resource.getId());
 		List<Resource> delResources = new ArrayList<>();
 		for (Reference reference : references) {
 			Resource res = reference.getResource();
@@ -279,6 +275,11 @@ public class ResourceServiceImpl implements ResourceService {
 		}
 		delResources.add(resource);
 		resourceRepository.deleteAll(delResources);
+		List<String> ids = delResources.stream().map(Resource::getId).toList();
+		// 删除构件溯源
+		projectReferenceRecordService.deleteByResourceIds(ids);
+		// 删除关键字
+		recommendService.deleteByResourceIds(ids);
 		// 删除资源
 		for (Resource del : delResources) {
 			storageStrategy.removeFile(del.getBucket(), del.getCode(), del.getVersion(), del.getFileName());
@@ -313,7 +314,14 @@ public class ResourceServiceImpl implements ResourceService {
 		}
 		List<Reference> references = referenceRepository.findByParentIn(resources);
 		result.addAll(references);
-		result.addAll(findChildrenByDeletable(references.stream().map(Reference::getResource).toList()));
+		result.addAll(findChildrenByDeletable(references.stream()
+				.filter(item -> {
+					if (Objects.isNull(item.getResource()) || Objects.isNull(item.getParent())) {
+						return true;
+					}
+					return !item.getResource().getId().equals(item.getParent().getId());
+				})
+				.map(Reference::getResource).toList()));
 		return result;
 	}
 

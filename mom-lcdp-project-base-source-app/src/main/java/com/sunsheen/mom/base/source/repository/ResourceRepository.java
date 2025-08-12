@@ -67,4 +67,11 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 	List<Resource> findAllByDomainCodeAndResourceType_Code(String domainCode, String resourceTypeCode);
 
 	List<Resource> findAllByDomainCodeIsNullAndResourceType_Code(String resourceTypeCode);
+
+	/**
+	 * 统计类型的数量
+	 * @param resourceTypeCode
+	 * @return
+	 */
+	Integer countAllByResourceType_Code(String resourceTypeCode);
 }

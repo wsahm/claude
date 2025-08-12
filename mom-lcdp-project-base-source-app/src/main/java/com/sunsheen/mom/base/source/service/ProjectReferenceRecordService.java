@@ -46,4 +46,9 @@ public interface ProjectReferenceRecordService {
      * @param resourceId
      */
     void deleteByResourceId(String resourceId);
+    /**
+     * 根据资源ids删除项目引用构件
+     * @param resourceId
+     */
+    void deleteByResourceIds(List<String> resourceIds);
 }
