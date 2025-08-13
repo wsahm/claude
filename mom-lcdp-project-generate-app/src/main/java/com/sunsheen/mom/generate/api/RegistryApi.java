@@ -84,7 +84,7 @@ public interface RegistryApi {
      * @param typeId
      * @return
      */
-    @GetMapping(value = "/das-registry/resource/application/allVersion")
+    @GetMapping(value = "/das-registry/resource/application/version/all")
     ResponseEntity<ResultDto> getAppVersion(@RequestParam(value = "page") Integer page, @RequestParam(value = "limit") Integer limit,
                                         @RequestParam("appId") String appId);
     
@@ -94,7 +94,7 @@ public interface RegistryApi {
      * @param formData
      * @return
      */
-    @DeleteMapping(value = "/das-registry/resource/application/delete")
+    @DeleteMapping(value = "/das-registry/resource/application/version/delete")
     ResponseEntity<String> deleteDeployPackage(@RequestBody MultiValueMap<String, Object> formData);
 
     @PostMapping(value = "/das-registry/resource/application/deploy")
