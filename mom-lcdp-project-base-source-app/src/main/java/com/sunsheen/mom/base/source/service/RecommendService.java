@@ -31,4 +31,11 @@ public interface RecommendService {
      * @param resourceIds
      */
     void deleteByResourceIds(List<String> resourceIds);
+
+    /**
+     * 新增构件关键字
+     * @param description
+     * @param resourceId
+     */
+    void saveKeyword(String description, String resourceId);
 }

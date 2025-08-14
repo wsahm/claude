@@ -2,6 +2,9 @@ package com.sunsheen.mom.base.source.strategy.analyze;
 
 import java.io.File;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.service.RecommendService;
+import com.sunsheen.mom.common.exception.DasException;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -34,6 +37,9 @@ public class SceneUnitAnalyzeStrategyImpl implements AnalyzeStrategy {
 		String code = sceneUnitMetadata.getMeta().getCode();
 		String belong = sceneUnitMetadata.getReference().getBelong();
 		String describe = sceneUnitMetadata.getMeta().getDescribe();
+		if (StrUtil.isBlank(describe) || describe.length() < 10) {
+			throw new DasException("场景单元描述必须大于10个字");
+		}
 		String version = version(storageStrategy, BucketEnums.SCENE_UNIT_BUCKET.toString(), code, file);
 		Resource resource = buildResource(fileName, name, code, describe);
 		resource.setBucket(BucketEnums.SCENE_UNIT_BUCKET.toString());

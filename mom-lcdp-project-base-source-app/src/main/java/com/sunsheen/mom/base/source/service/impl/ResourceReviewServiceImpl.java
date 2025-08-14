@@ -119,6 +119,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	private final ComponentLibApi componentLibApi;
 
+	private final RecommendService recommendService;
+
 	@Override
 	public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
 		List<String> state = resourceReviewLimitDto.getState();
@@ -841,6 +843,15 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		}
 		// 持久化入库-源数据表
 		resourceRepository.saveAll(saveResource);
+
+		// 对资源关键字的处理
+		for (Resource resource : resources) {
+			// 现在只对场景单元进行关键字处理
+			if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.sceneUnit.name())) {
+				continue;
+			}
+			recommendService.saveKeyword(resource.getDescription(), resource.getId());
+		}
 	}
 
 	/**

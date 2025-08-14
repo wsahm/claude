@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.util.IdUtil;
+import com.hankcs.hanlp.HanLP;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceKeywordDto;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
@@ -35,15 +36,12 @@ public class RecommendServiceImpl implements RecommendService {
     @Resource
     private ResourceRepository resourceRepository;
 
-    private final int BATCH_SIZE = 5000;
+    private static final int BATCH_SIZE = 5000;
 
     @Override
     public List<?> find(String type, String inputKeywords) {
         // 拆分输入关键词（如果是逗号分隔的多个关键词）
-        List<String> inputWords = Arrays.stream(inputKeywords.split(","))
-                .map(String::trim)
-                .filter(word -> !word.isEmpty())
-                .toList();
+        List<String> inputWords = HanLP.extractKeyword(inputKeywords, 10);
 
         // 如果没有有效输入关键词，直接返回空列表
         if (inputWords.isEmpty()) {
@@ -133,6 +131,14 @@ public class RecommendServiceImpl implements RecommendService {
         repository.delete((Specification<ResourceKeyword>) (root, query, criteriaBuilder) -> {
             return root.get("resource").get("id").in(resourceIds);
         });
+    }
+
+    @Override
+    public void saveKeyword(String description, String resourceId) {
+        List<String> keywords = HanLP.extractKeyword(description, 10);
+        // 将list， 按照,分割为一个字符串
+        String keyword = String.join(",", keywords);
+        save(ResourceKeywordDto.builder().keyword(keyword).resourceId(resourceId).build());
     }
 
     // 计算最佳匹配分数策略

@@ -501,7 +501,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
 				return Restful.builder().msg("场景单元上传成功").build();
 			}
-			throw new UploadException("场景单元上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
+			throw new UploadException("场景单元上传失败;错误信息[" + baseSourceResponse.getData() + "]");
 		} finally {
 			// 清空tmp目录
 			FileUtil.clean(temp.getParentFile());
