@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
@@ -136,6 +137,7 @@ public class PageController {
 //        return pageService.saveSystem(pageDto);
 //    }
 
+    @NotFilterXss
     @ValidatorLock
     @Operation(summary = "页面发布")
     @PostMapping("/publish/{projectName}")
