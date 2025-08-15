@@ -8,6 +8,7 @@ import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.ContainerApi;
 import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -42,11 +43,12 @@ public class ProjectConformityDeleteStrategy implements ProjectDeleteStrategy {
     private final GogsProperties gogsProperties;
     private final RegistryApi registryApi;
     private final NotificationService notificationService;
+    private final ContainerApi containerApi;
 
     public ProjectConformityDeleteStrategy(GlobalProperties globalProperties, IamApi iamApi,
                                      JenkinsService jenkinsService, RepositoryService repositoryService,
                                      GogsProperties gogsProperties, RegistryApi registryApi,
-                                     NotificationService notificationService) {
+                                     NotificationService notificationService, ContainerApi containerApi) {
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
         this.iamApi = iamApi;
@@ -55,6 +57,7 @@ public class ProjectConformityDeleteStrategy implements ProjectDeleteStrategy {
         this.gogsProperties = gogsProperties;
         this.registryApi = registryApi;
         this.notificationService = notificationService;
+        this.containerApi = containerApi;
     }
     @Override
     public void run(String projectName, String creator) {
@@ -88,9 +91,9 @@ public class ProjectConformityDeleteStrategy implements ProjectDeleteStrategy {
             log.info("代码仓库[{}]删除成功!", projectName);
         }
         try {
-
+            containerApi.deleteProject(projectName);
         }catch (Exception e) {
-            log.error("下线应用失败，请手动在HKDAS下线");
+            log.error("删除项目[{}]的容器失败", projectName);
         }
 
         try {

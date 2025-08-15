@@ -5,6 +5,7 @@ import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.SceneUnitService;
@@ -117,9 +118,8 @@ public class SceneUnitController {
 
     @Operation(summary = "下载场景单元")
     @GetMapping("/download-base-source-unit")
-    public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(@RequestParam("projectName") String projectName, @RequestParam("unitId") String unitId,
-                                                                @RequestParam("parentCode") String parentCode) {
-    	return sceneUnitService.downloadBaseSourceUnit(projectName, unitId, parentCode);
+    public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(DownloadUnitDto dto) {
+    	return sceneUnitService.downloadBaseSourceUnit(dto);
     }
 
     @Operation(summary = "获取有自动生成表单页面的场景单元")

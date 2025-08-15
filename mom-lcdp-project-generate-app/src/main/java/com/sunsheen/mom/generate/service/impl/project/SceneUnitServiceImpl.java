@@ -15,6 +15,7 @@ import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.*;
@@ -174,7 +175,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	}
 
 	@Override
-	public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(String projectName, String unitId, String parentCode) {
+	public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(DownloadUnitDto dto) {
+        String projectName = dto.getProjectName();
+        String unitId = dto.getUnitId();
+        String parentCode = dto.getParentCode();
 		// 生成新的场景单元物质编码
 		String code = materialCodeStrategy.getCode(parentCode, "");
 		// 下载场景单元
@@ -208,6 +212,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
 			refItems.add(refItem);
 			metadata.getMeta().setCode(code);
+            // 如果前端传了名称、描述那就替换掉
+            if (StrUtil.isNotBlank(dto.getName())) {
+                metadata.getMeta().setName(dto.getName());
+            }
+            if (StrUtil.isNotBlank(dto.getDescribe())) {
+                metadata.getMeta().setDescribe(dto.getDescribe());
+            }
 			// 保存到oml
 			OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
 			// 保存info
