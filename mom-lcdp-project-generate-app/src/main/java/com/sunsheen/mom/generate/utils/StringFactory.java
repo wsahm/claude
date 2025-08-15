@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.utils;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 
 /**
  * 字符串拼接工厂
@@ -15,7 +16,16 @@ public class StringFactory {
      * @return
      */
     public static String getProjectBackendName(String projectName) {
-        return projectName + "-backend";
+        ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
+        return projectType.getBackDirName(projectName);
+    }
+
+    public static String getProjectBackendName(String projectName, String type) {
+        ProjectTypeEnums typeEnums = ProjectTypeEnums.fromCode(type);
+        return typeEnums.getBackDirName(projectName);
+    }
+    public static String getProjectBackendName(String projectName, ProjectTypeEnums type) {
+        return type.getBackDirName(projectName);
     }
 
     /**
@@ -62,7 +72,16 @@ public class StringFactory {
      * @return
      */
     public static String getProjectFrontName(String projectName) {
-        return projectName + "-front";
+        ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
+        return projectType.getFrontDirName(projectName);
+    }
+
+    public static String getProjectFrontName(String projectName, String type) {
+        ProjectTypeEnums typeEnums = ProjectTypeEnums.fromCode(type);
+        return typeEnums.getFrontDirName(projectName);
+    }
+    public static String getProjectFrontName(String projectName, ProjectTypeEnums type) {
+        return type.getFrontDirName(projectName);
     }
     
     public static String getJavaFileName(String className) {

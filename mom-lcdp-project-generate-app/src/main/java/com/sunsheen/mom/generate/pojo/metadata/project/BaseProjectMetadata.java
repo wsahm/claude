@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo.metadata.project;
 
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -42,4 +43,6 @@ public class BaseProjectMetadata extends BaseMetadata {
     @Schema(description = "项目使用的数据源")
     private String dbName;
 
+    @Schema(description = "项目类型")
+    private String type = "separate";
 }

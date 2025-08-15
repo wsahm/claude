@@ -55,7 +55,7 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
         // 工程工作空间
         String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 前端工程名
-        String frontName = StringFactory.getProjectFrontName(projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName, projectCreateDto.getType());
         File projectFile = Paths.get(projectWorkPath, frontName).toFile();
         if (projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]APP已存在").build();
@@ -72,7 +72,14 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
         logger.info("{}[{}]APP创建成功!", projectName, projectCreateDto.getProjectAsName());
         //通知消息中心
 //        notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
-        return Restful.builder().msg("APP创建成功").build();
 
+        // 创建工程成功后，创建工程对应的后端工程
+        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(ProjectConstants.LOCAL_BACKEND_MODE_BASE,
+                CreateProjectStrategy.class);
+        Restful createBackEndResult = createProjectStrategy.createProject(projectCreateDto);
+        if (createBackEndResult.getCode() == Restful.CODE_ERROR) {
+            return createBackEndResult;
+        }
+        return Restful.builder().msg("APP创建成功").build();
     }
 }

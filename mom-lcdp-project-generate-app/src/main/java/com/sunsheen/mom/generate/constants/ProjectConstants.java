@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.constants;
 
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 
 import java.io.File;
 import java.nio.file.Paths;
@@ -26,6 +27,14 @@ public class ProjectConstants {
 	 */
 	public static final String PROJECT_BACKEND_MODE_BASE = "backend-" + PROJECT_MODE_BASE;
 
+    /**
+     * 工程模式-在一个git仓库的工程
+     */
+    public static final String PROJECT_MODE_CONFORMITY = "conformity";
+    /**
+     * 工程模式-在一个git仓库的工程
+     */
+    public static final String PROJECT_MODE_CONFORMITY_LOCAL = "local-conformity";
 	/**
 	 * 工程模式-二次开发历史工程
 	 */
@@ -554,6 +563,26 @@ public class ProjectConstants {
 	 * 创建工厂模型工厂物质编码bean的名称
 	 */
 	public static final String FACTORY_VIEW_CODE_BEAN_NAME = "factory-code";
-	
-	
+
+    /**
+     * 删除MOM工程策略
+     */
+    public static final String DELETE_BASE_STRATEGY = "delete-separate";
+    /**
+     * 删除核格工程策略
+     */
+    public static final String DELETE_CONFORMITY_STRATEGY = "delete-conformity";
+    /**
+     * 发布MOM工程策略
+     */
+    public static final String BASE_PAGE_PUSH = "push-page-separate";
+    /**
+     * 发布核格工程策略
+     */
+    public static final String CONFORMITY_PAGE_PUSH = "push-page-conformity";
+    /**
+     * src/views目录
+     */
+    public static final String SRC_VIEWS = "src" + File.separator + "views";
+
 }

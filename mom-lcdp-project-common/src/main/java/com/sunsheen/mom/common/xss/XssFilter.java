@@ -43,6 +43,7 @@ public class XssFilter implements Filter {
                 NotFilterXss xss = handlerMethod.getMethodAnnotation(NotFilterXss.class);
                 if (Objects.nonNull(xss)) {
                     chain.doFilter(request, response);
+                    return;
                 }
             }
         } catch (Exception e) {

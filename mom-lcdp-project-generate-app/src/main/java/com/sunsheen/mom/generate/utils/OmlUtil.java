@@ -503,11 +503,13 @@ public class OmlUtil {
 	public static OmlMetadata buildOml(ApplicationContext applicationContext, String rootPath, String projectName) {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
 		Map<String, OmlMetadata.Reference> result = new HashMap<>();
-		for (File file : FileUtil.ls(path)) {
-			if (file.isDirectory()) {
-				result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
-			}
-		}
+        if (FileUtil.exist(path)) {
+            for (File file : FileUtil.ls(path)) {
+                if (file.isDirectory()) {
+                    result.putAll(buildOml(applicationContext, file.getAbsolutePath()));
+                }
+            }
+        }
 		OmlMetadata omlMetadata = new OmlMetadata();
 		omlMetadata.setReference(result);
 		String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();

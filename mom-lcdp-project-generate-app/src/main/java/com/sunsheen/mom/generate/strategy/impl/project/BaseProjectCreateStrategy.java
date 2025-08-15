@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
@@ -79,7 +80,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         // 工程工作空间
         String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 前端工程名
-        String frontName = StringFactory.getProjectFrontName(projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName, baseProjectMetadata.getType());
         Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, frontName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;
@@ -104,6 +105,15 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         //addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //通知消息中心
         //notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
+
+        // 创建工程成功后，创建工程对应的后端工程
+        CreateProjectStrategy createProjectStrategy = applicationContext.getBean(ProjectConstants.PROJECT_BACKEND_MODE_BASE,
+                CreateProjectStrategy.class);
+        Restful createBackEndResult = createProjectStrategy.createProject(projectCreateDto);
+        if (createBackEndResult.getCode() == Restful.CODE_ERROR) {
+            return createBackEndResult;
+        }
+
         return Restful.builder().msg("工程目录创建成功").build();
 
     }

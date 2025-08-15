@@ -14,6 +14,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.locks.ReentrantLock;
 
+import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -144,7 +145,11 @@ public class LogAspect {
 			return joinpoint.proceed(joinpoint.getArgs());
 		}
 		Object result = joinpoint.proceed(joinpoint.getArgs());
-		ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
+		if (!(result instanceof Result<?> res) || !res.isSuccess()) {
+            return result;
+        }
+
+        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
 				.getRequestAttributes();
 		if (requestAttributes == null || requestAttributes.getResponse() == null) {
 			// 如果不是从前段过来的，没有request，则直接放行

@@ -157,7 +157,7 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
      * @param orgName
      */
     default void initWebhook(RepositoryService repositoryService, String repoName, JenkinsProperties jenkinsProperties, String orgName) {
-        String url = StringFactory.getJenkinsWebhookTriggerUrl(jenkinsProperties.getUrl(), repoName);
+        String url = StringFactory.getJenkinsWebhookTriggerUrl(jenkinsProperties.getUrl(), repoName + "-token");
         createHooks(repositoryService, repoName, url, orgName);
     }
 

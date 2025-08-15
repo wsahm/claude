@@ -85,6 +85,8 @@ mom:
     url: http://gateway.das.sunsheen.cn
   registry:
     url: http://172.18.194.144:9999
+  container:
+    url: http://192.168.7.12:9920/das-container
   base-source:
     #远程资源库地址
     url:  http://172.18.194.144:18080/base-source

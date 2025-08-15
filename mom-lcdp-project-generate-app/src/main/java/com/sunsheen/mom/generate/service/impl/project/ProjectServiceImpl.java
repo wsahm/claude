@@ -18,6 +18,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
+import com.sunsheen.mom.generate.strategy.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -83,12 +85,6 @@ import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
-import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
-import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
-import com.sunsheen.mom.generate.strategy.OutputCodeStrategy;
-import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
-import com.sunsheen.mom.generate.strategy.ViewStrategy;
-import com.sunsheen.mom.generate.strategy.WebStrtegy;
 import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -216,18 +212,9 @@ public class ProjectServiceImpl implements ProjectService {
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return restful;
 			}
-			// 创建工程成功后，创建工程对应的后端工程
-			createProjectStrategy = applicationContext.getBean(
-					StringFactory.getProjectBackendMode(projectCreateDto.getProjectMode()),
-					CreateProjectStrategy.class);
-			Restful createBackEndResult = createProjectStrategy.createProject(projectCreateDto);
-			if (createBackEndResult.getCode() == Restful.CODE_ERROR) {
-				delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
-			}
-
 			// 在iam中创建对应的权限
 			IamUtil.addProjectIamPermission(globalProperties, iamApi, projectCreateDto.getProjectName(), projectCreateDto.getProjectName());
-			return createBackEndResult;
+			return restful;
 		} catch (RuntimeException e) {
 			logger.error("创建工程失败", e);
 			delete(projectCreateDto.getProjectName(), projectCreateDto.getCreator());
@@ -1263,75 +1250,10 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful delete(String projectName, String creator) {
-		File project = Paths.get(PathFactory.getProjectWorkPath(rootPath, projectName)).toFile();
-		if (!project.exists()) {
-			return Restful.<String>builder().code(Restful.CODE_ERROR).data("工作空间[" + projectName + "]不存在!").build();
-		}
-		String nowDateProjectName = projectName + "_"
-				+ DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
-		File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
-		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		// 做逻辑删除,执行挪移操作.
-		FileUtil.move(project, recycleBin, true);
-		logger.info("工作空间[" + projectName + "]删除成功!");
-		try {
-			ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri,
-					projectName);
-			DasResponse dasResponse = dasResponseResponseEntity.getBody();
-			if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-				iamApi.delTypeByCode(iamUri, projectName);
-				logger.info("权限类型[" + projectName + "]删除成功!");
-			}
-            // 删除用户对该工程的权限
-            iamApi.delPermission(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode());
-		} catch (Exception e) {
-			logger.warn("删除权限类型异常,{}", e.getMessage());
-		}
-		String frontName = StringFactory.getProjectFrontName(projectName);
-		String backendName = StringFactory.getProjectBackendName(projectName);
-
-		if (ObjectUtil.isNotEmpty(jenkinsService)) {
-			Restful<Boolean> restful = jenkinsService.isJobExist(frontName);
-			if (restful.getData()) {
-				jenkinsService.delJob(frontName);
-			}
-			// 删除后端jenkins
-			restful = jenkinsService.isJobExist(backendName);
-			if (restful.getData()) {
-				jenkinsService.delJob(backendName);
-				logger.info("Jenkins[" + projectName + "]删除成功!");
-			}
-		}
-		if (ObjectUtil.isNotEmpty(repositoryService)) {
-			Restful<Boolean> result = repositoryService.isReposExistInOrg(frontName, gogsProperties.getOrgName());
-			if (result.getData()) {
-				repositoryService.delOrgRepos(frontName, gogsProperties.getOrgName());
-			}
-			result = repositoryService.isReposExistInOrg(backendName, gogsProperties.getOrgName());
-			if (result.getData()) {
-				repositoryService.delOrgRepos(backendName, gogsProperties.getOrgName());
-				logger.info("代码仓库[" + projectName + "]删除成功!");
-			}
-		}
-		try {
-			// 下线hkdas上的应用
-			registryApi.appStopByAppCode(frontName);
-			registryApi.appStopByAppCode(backendName);
-			// 删除应用
-			registryApi.delAppByAppCode(frontName);
-			registryApi.delAppByAppCode(backendName);
-		}catch (Exception e) {
-			logger.error("下线应用失败，请手动在HKDAS下线");
-		}
-
-
-		try {
-			notificationService.deleteProject(projectName, creator);
-		} catch (Exception e) {
-			logger.warn("删除通知异常,{}", e.getMessage());
-		}
-
-		return Restful.builder().msg("[" + projectName + "]删除成功!").build();
+        ProjectTypeEnums type = ProjectUtil.getProjectType(projectName);
+        ProjectDeleteStrategy strategy = SpringContextUtil.getBean("delete-" + type.getType(), ProjectDeleteStrategy.class);
+        strategy.run(projectName, creator);
+        return Restful.builder().msg("[" + projectName + "]删除成功!").build();
 	}
 
 	@Override

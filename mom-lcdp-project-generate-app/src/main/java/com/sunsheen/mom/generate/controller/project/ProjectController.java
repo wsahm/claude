@@ -77,7 +77,7 @@ public class ProjectController {
 //    }
 
 	@ValidatorLock
-	@Log(msg = "创建项目", interceptor = LogAopEnums.AFTER)
+	@Log(msg = "创建项目", interceptor = LogAopEnums.AFTER, mode = Log.MODE_FILE)
 	@CheckProjectExist(validated = false)
 	@Operation(summary = "创建项目")
 	@PostMapping("create")

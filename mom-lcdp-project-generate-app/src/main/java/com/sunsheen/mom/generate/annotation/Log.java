@@ -23,7 +23,7 @@ public @interface Log {
 	/**
 	 * 前置或后置
 	 */
-	LogAopEnums interceptor() default LogAopEnums.BEFORE;
+	LogAopEnums interceptor() default LogAopEnums.AFTER;
 	
 	/**
 	 * 启用日志记录

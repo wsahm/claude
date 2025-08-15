@@ -77,7 +77,7 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
         // 工程工作空间
         String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 前端工程名
-        String backendName = StringFactory.getProjectBackendName(projectName);
+        String backendName = StringFactory.getProjectBackendName(projectName, baseProjectMetadata.getType());
         Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, backendName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;

@@ -55,7 +55,7 @@ public class LocalProjectBackendCreateStrategy implements CreateProjectBackendSt
         // 工程工作空间
         String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 前端工程名
-        String backendName = StringFactory.getProjectBackendName(projectName);
+        String backendName = StringFactory.getProjectBackendName(projectName, projectCreateDto.getType());
         File projectFile = Paths.get(projectWorkPath, backendName).toFile();
         if (projectFile.exists()) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("工作空间[" + projectName + "]APP已存在").build();

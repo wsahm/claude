@@ -7,10 +7,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 import cn.hutool.core.util.XmlUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.CheckException;
@@ -27,6 +32,7 @@ import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.*;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
@@ -50,6 +56,16 @@ import org.w3c.dom.Element;
 
 @Slf4j
 public class ProjectUtil {
+    private static final Cache<String, ProjectTypeEnums> PROJECT_TYPE_CACHE = CacheBuilder.newBuilder()
+            // 设置缓存的最大容量
+            .maximumSize(100)
+            // 设置缓存在写入一分钟后失效
+            .expireAfterWrite(1, TimeUnit.MINUTES)
+            // 设置并发级别为10
+            .concurrencyLevel(10)
+            // 开启缓存统计
+            .recordStats()
+            .build();
 
 	/**
 	 * 复制页面逻辑流 迭代复制页面逻辑流所引用的页面逻辑流
@@ -186,7 +202,27 @@ public class ProjectUtil {
 	 */
 	public static BaseProjectMetadata readDotProject(String rootPath, String projectName) {
 		Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_PROJECT);
+        if (!path.toFile().exists()) {
+            throw new RuntimeException("项目不存在");
+        }
 		return FileUtil.readJsonToBean(path, BaseProjectMetadata.class);
+	}
+
+    /**
+     * 获取项目类型
+     * @param projectName
+     * @return
+     */
+    public static ProjectTypeEnums getProjectType(String projectName) {
+        if (Objects.nonNull(PROJECT_TYPE_CACHE.getIfPresent(projectName))) {
+            return PROJECT_TYPE_CACHE.getIfPresent(projectName);
+        }
+        GlobalProperties properties = SpringContextUtils.getBean(GlobalProperties.class);
+        BaseProjectMetadata baseProjectMetadata = readDotProject(properties.getProject().getRootPath(), projectName);
+
+        ProjectTypeEnums typeEnums = ProjectTypeEnums.fromCode(baseProjectMetadata.getType());
+        PROJECT_TYPE_CACHE.put(projectName, typeEnums);
+		return typeEnums;
 	}
 
 	/**

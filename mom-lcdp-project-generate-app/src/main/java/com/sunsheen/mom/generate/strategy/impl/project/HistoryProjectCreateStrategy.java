@@ -99,7 +99,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         // 工程工作空间
         String projectWorkPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 前端工程名
-        String frontName = StringFactory.getProjectFrontName(projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName, projectCreateDto.getType());
         Restful restful = projectExist(repositoryService, jenkinsService, projectWorkPath, frontName);
         if (restful.getCode() == Restful.CODE_ERROR) {
             return restful;

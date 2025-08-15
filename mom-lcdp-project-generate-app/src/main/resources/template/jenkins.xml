@@ -92,7 +92,7 @@
             <printPostContent>false</printPostContent>
             <printContributedVariables>false</printContributedVariables>
             <causeString>Generic Cause</causeString>
-            <token>${project_name}</token>
+            <token>${project_name}-token</token>
             <tokenCredentialId/>
             <silentResponse>false</silentResponse>
             <overrideQuietPeriod>false</overrideQuietPeriod>

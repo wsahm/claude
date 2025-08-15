@@ -15,7 +15,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
+import com.sunsheen.mom.generate.strategy.PagePushStrategy;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -196,44 +199,10 @@ public class PageServiceImpl implements PageService {
 
 	@Override
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos) {
-		String workPath = PathFactory.getProjectFrontWork(rootPath, projectName);
-		String frontName = StringFactory.getProjectFrontName(projectName);
-		// 判断该文件是否存在
-		if (!FileUtil.exist(workPath)) {
-			return Restful.error("项目[" + projectName + "]不存在", null);
-		}
-		// 校验该工程在Jenkins中是否存在构建，存在则不允许发布
-		if (devopsService.isJobRun(StringFactory.getProjectDevopsName(projectName))) {
-			return Restful.error("项目[" + projectName + "]正在构建中，请勿重复发布", null);
-		}
-
-		// 先pull代码
-		Restful pullRestful = repositoryCodeService.pull(workPath, frontName);
-		if (Restful.CODE_OK != pullRestful.getCode()) {
-			return pullRestful;
-		}
-
-		List<String> pageMenuList = new ArrayList<>();
-		FileUtil.del(Paths.get(workPath, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
-		// 遍历提交的所有文件
-		for (ProjectPublishDto dto : publishDtos) {
-			// 将文件内容写入到前端传递的目录中
-			FileUtil.writeString(dto.getCode(),
-					Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
-			// 如果文件是.vue则需要注册到menu.js中
-			if (dto.getPath().endsWith(".vue") && dto.getPath().startsWith("src/views/")) {
-				int lastSlash = dto.getPath().lastIndexOf('/');
-				String group = dto.getPath().substring(dto.getPath().lastIndexOf("/", lastSlash - 1) + 1, lastSlash);
-				pageMenuList.add(group);
-			}
-		}
-		// 提交该项目
-		Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, "前端发布");
-		if (restful.getCode() == Restful.CODE_ERROR) {
-			throw new BusinessException(restful.getMsg());
-		}
-		devopsService.build(frontName);
-		return Restful.ok("发布成功");
+        ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
+        PagePushStrategy strategy = SpringContextUtil.getBean("push-page-" + projectType.getType(), PagePushStrategy.class);
+        strategy.push(projectName, publishDtos);
+        return Restful.ok("发布成功");
 	}
 
 	@Override
