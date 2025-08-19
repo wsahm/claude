@@ -40,7 +40,14 @@ public class PageFlowMetadata
 		 */
 		private String content;
 
+		/**
+		 * 参数
+		 */
 		private List<Map<String, Object>> parameters;
+		/**
+		 * 引用的其他逻辑流
+		 */
+		private List<String> pageFlows;
 	}
 
 	@Data
