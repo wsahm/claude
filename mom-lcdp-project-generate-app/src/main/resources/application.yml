@@ -89,13 +89,31 @@ mom:
     url: http://192.168.7.12:9920/das-container
   base-source:
     #远程资源库地址
-    url:  http://172.18.194.144:18080/base-source
+    url:  http://127.0.0.1:18080/base-source
     #本地仓库地址
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   iam:
     url: http://portal.it.sunsheen.cn/das-iam
     enable: true
     project-permission-type-code: mom-project
+    page-auth-enable: true
+    init-page-btn-list:
+      - name: 导入
+        suffix: import
+      - name: 预览
+        suffix: preview
+      - name: 调试
+        suffix: debug
+      - name: 发布
+        suffix: publish
+      - name: 保存
+        suffix: save
+      - name: 刷新
+        suffix: flushed
+      - name: 刷新
+        suffix: flushed
+      - name: 画布大小变化
+        suffix: canvas
   pm:
     url: http://172.18.194.144:8585/das-pm
   task-panel:
@@ -147,3 +165,4 @@ logging:
   #  config: classpath:logback-das.xml
   level:
     root: info
+

@@ -15,6 +15,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -190,6 +193,11 @@ public class SceneServiceImpl implements SceneService {
 			// 修改父级:场景内的bizFlow数据
 			ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
 		}
+        // 加修改通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code).resourceName(name)
+                .operate(ResourceOperateEnums.UPDATE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		return Restful.builder().msg("场景重命名成功[" + code + "]").build();
 	}
 
@@ -235,6 +243,13 @@ public class SceneServiceImpl implements SceneService {
 
 		OmlUtil.add(frontWork, frontName, code, name, parentCode);
 		// addIamPermissionGroup(projectName, code, name);
+
+        // 加权限
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).parentCode(parentCode)
+                .resourceCode(code).resourceName(addDto.getName())
+                .operate(ResourceOperateEnums.INSERT).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		return Restful.builder().msg("场景新建[" + name + "]成功").data(addDto).build();
 	}
 
@@ -289,6 +304,11 @@ public class SceneServiceImpl implements SceneService {
 				OmlUtil.add(frontWork, frontName, omlReference.getCode(), omlReference);
 			}
 //			OmlUtil.buildOml(applicationContext, rootPath, projectName);
+            // 加修改通知
+            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                    .projectName(projectName).resourceCode(code).resourceName(sceneDto.getName())
+                    .operate(ResourceOperateEnums.UPDATE).build();
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
 			return Restful.builder().msg("场景保存成功").data(null).build();
 		} catch (RuntimeException e) {
@@ -629,7 +649,6 @@ public class SceneServiceImpl implements SceneService {
 	 */
 	private void updatePmDefinition(SceneMetadata sceneMetadata, String id) {
 		DefinitionDto definitionDto = TransformUtil.transform(sceneMetadata);
-		FileUtil.writeString(definitionDto, "D:\\MOM-LowCodePlatform\\vue版\\test.json");
 		definitionDto.setId(id);
 		ResponseEntity<PmResponse> responseEntity = pmApi.updateDefinition(definitionDto);
 		PmResponse pmResponse = responseEntity.getBody();
@@ -641,7 +660,6 @@ public class SceneServiceImpl implements SceneService {
 
 	private void addPmDefinition(SceneMetadata sceneMetadata) {
 		DefinitionDto definitionDto = TransformUtil.transform(sceneMetadata);
-		FileUtil.writeString(definitionDto, "D:\\MOM-LowCodePlatform\\vue版\\test.json");
 		ResponseEntity<PmResponse> responseEntity = pmApi.createDefinition(definitionDto);
 		PmResponse pmResponse = responseEntity.getBody();
 		if (pmResponse.isSuccess()) {
@@ -868,7 +886,11 @@ public class SceneServiceImpl implements SceneService {
 			}
 		}
 		// IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
-
+        // 加删除通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code)
+                .operate(ResourceOperateEnums.DELETE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
 		return Restful.builder().msg("场景[" + code + "]删除成功").build();
 	}

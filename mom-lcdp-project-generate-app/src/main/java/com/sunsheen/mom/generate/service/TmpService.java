@@ -52,4 +52,10 @@ public interface TmpService {
 	 */
     Restful<?> addAllProjectPermission();
 
+    /**
+     * 初始化页面权限
+     * @param projectName
+     * @return
+     */
+    Restful<?> initPageAuth(String projectName);
 }

@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.generate.controller.project.object;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -80,6 +81,7 @@ public class DataModelController {
 	@ValidatorLock
 	@Operation(summary = "修改数据模型")
 	@PutMapping("save")
+    @NotFilterXss
 	public Restful<?> save(@RequestBody DataModelDto dataSaveDto) {
 		return dataModelService.save(dataSaveDto);
 	}

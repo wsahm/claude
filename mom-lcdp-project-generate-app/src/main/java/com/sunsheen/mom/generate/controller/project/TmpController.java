@@ -66,4 +66,9 @@ public class TmpController {
 	public Restful<?> addAllProjectPermission() {
 		return tmpService.addAllProjectPermission();
 	}
+
+    @GetMapping("/init-page-auth")
+    public Restful<?> initPageAuth(@RequestParam("projectName") String projectName) {
+        return tmpService.initPageAuth(projectName);
+    }
 }

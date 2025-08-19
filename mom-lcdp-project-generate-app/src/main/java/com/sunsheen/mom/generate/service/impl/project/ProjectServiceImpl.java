@@ -16,6 +16,11 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.enums.*;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
+import com.sunsheen.mom.generate.strategy.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -205,8 +210,13 @@ public class ProjectServiceImpl implements ProjectService {
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return restful;
 			}
-			// 在iam中创建对应的权限
-			IamUtil.addProjectIamPermission(globalProperties, iamApi, projectCreateDto.getProjectName(), projectCreateDto.getProjectName());
+            // 加新增通知
+            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                    .projectName(projectCreateDto.getProjectName())
+                    .resourceCode(projectCreateDto.getProjectName())
+                    .resourceName(projectCreateDto.getProjectAsName())
+                    .operate(ResourceOperateEnums.INSERT).build();
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
 			return restful;
 		} catch (RuntimeException e) {
 			logger.error("创建工程失败", e);
@@ -248,15 +258,12 @@ public class ProjectServiceImpl implements ProjectService {
 //			// IAM地址变更后,需要同步历史权限数据
 //			syncIam(projectName, oldIamUrl, newIamUrl);
 //		}
-		URI iamUri = IamUtil.getIamUri(globalProperties, projectName);
-		DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-		if (Objects.isNull(response) || !response.getCode().equals(0)) {
-			throw new DasException("获取权限信息失败，请检查IAM系统");
-		}
-		PermissionsDto permissionsDto = response.getData();
-		permissionsDto.setName(baseProjectMetadata.getProjectAsName());
-		permissionsDto.setDescription(baseProjectMetadata.getDescription());
-		iamApi.updPermission(iamUri, permissionsDto);
+        // 加修改通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName)
+                .resourceName(baseProjectMetadata.getProjectAsName())
+                .operate(ResourceOperateEnums.UPDATE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
 
 		return Restful.builder().msg("工程目录修改成功").build();
 	}

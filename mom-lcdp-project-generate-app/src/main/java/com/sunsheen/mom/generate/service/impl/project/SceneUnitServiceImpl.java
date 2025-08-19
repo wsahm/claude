@@ -1,27 +1,26 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
-import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
-import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
-import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.*;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -96,11 +95,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     private final MaterialCodeStrategy pageFlowCodeStrategy;
     private final MaterialCodeStrategy pageCodeStrategy;
 
+    private final ApplicationContext applicationContext;
+
 	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi,
                                 BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi, DataModelService dataModelService,
                                 @Qualifier("scene-unit") MaterialCodeStrategy materialCodeStrategy,
                                 @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageFlowCodeStrategy,
-                                @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageCodeStrategy) {
+                                @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageCodeStrategy, ApplicationContext applicationContext) {
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
 		this.rootPath = globalProperties.getProject().getRootPath();
@@ -112,6 +113,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         this.materialCodeStrategy = materialCodeStrategy;
         this.pageFlowCodeStrategy = pageFlowCodeStrategy;
         this.pageCodeStrategy = pageCodeStrategy;
+        this.applicationContext = applicationContext;
     }
 
 	@Override
@@ -158,6 +160,13 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		typeDto.setSequence(0);
 		typeDto.setGrade(0);
 		pmApi.addDefinitionType(typeDto);
+
+        // 加权限
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).parentCode(addDto.getParentCode())
+                .resourceCode(code).resourceName(addDto.getName())
+                .operate(ResourceOperateEnums.INSERT).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
 		return Restful.builder().msg("场景单元[" + name + "]新建成功").data(addDto).build();
 	}
@@ -306,6 +315,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			baseSourceApi.deleteProjectReferenceRecord(projectName, codeList);
 		}
 
+        // 加删除通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code)
+                .operate(ResourceOperateEnums.DELETE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
+
 		return Restful.builder().msg("场景单元[" + code + "]删除成功").build();
 	}
 
@@ -341,6 +356,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			meta.setDescribe(sceneUnit.getDescribe());
 			meta.setUpdateTime(System.currentTimeMillis());
 			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
+            // 加修改通知
+            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                    .projectName(projectName).resourceCode(code).resourceName(sceneUnitDto.getName())
+                    .operate(ResourceOperateEnums.UPDATE).build();
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		
 //			notificationService(projectName, unit.getSource());
 			return Restful.builder().msg("场景单元保存成功").build();
@@ -453,6 +473,11 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		ProjectUtil.updSceneBizFlow(frontWork, frontName, belong, code, name);
 		// 修改场景的状态图中的节点名称
 		ProjectUtil.renameSceneNode(rootPath, projectName, belong, code, name);
+        // 加修改通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code).resourceName(name)
+                .operate(ResourceOperateEnums.UPDATE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		return Restful.builder().msg("场景单元重命名成功[" + code + "]").build();
 	}
 
@@ -497,7 +522,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
 		// 获取场景单元信息
 		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
-		SceneMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneMetadata.class);
+		SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
 		try {
 			// 压缩场景单元文件
 			File zip = ProjectUtil.sceneZipFile(temp, projectName, code, rootPath, pmApi);
