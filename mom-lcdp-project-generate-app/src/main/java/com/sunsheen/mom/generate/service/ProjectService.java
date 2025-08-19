@@ -69,14 +69,6 @@ public interface ProjectService {
     Restful update(BaseProjectMetadata baseProjectMetadata);
 
     /**
-     * 工程出码
-     *
-     * @param projectName
-     * @return
-     */
-    Restful compile(String projectName);
-
-    /**
      * 编译oml
      *
      * @param projectName

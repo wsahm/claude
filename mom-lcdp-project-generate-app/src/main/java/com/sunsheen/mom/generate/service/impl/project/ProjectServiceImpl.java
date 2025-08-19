@@ -3,7 +3,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -17,31 +16,25 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.sunsheen.mom.common.exception.DasException;
-import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
-import com.sunsheen.mom.generate.strategy.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
-import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.pojo.Node;
-import com.sunsheen.jfids.das.spring.common.utils.CmdUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
@@ -57,8 +50,6 @@ import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.api.MomrcApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.constants.WebConstants;
-import com.sunsheen.mom.generate.factory.WebOutputFactory;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
@@ -71,6 +62,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.web.WebConfigDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewBaseDto;
 import com.sunsheen.mom.generate.pojo.enums.DBTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.DeployEnums;
+import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ServiceVersionEnums;
 import com.sunsheen.mom.generate.pojo.enums.web.DisplayEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -85,6 +77,12 @@ import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.service.ProjectService;
 import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
+import com.sunsheen.mom.generate.strategy.FactoryCreateStrategy;
+import com.sunsheen.mom.generate.strategy.ProjectDeleteStrategy;
+import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
+import com.sunsheen.mom.generate.strategy.ViewStrategy;
+import com.sunsheen.mom.generate.strategy.WebStrtegy;
 import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -99,18 +97,13 @@ import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.lang.Dict;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.setting.yaml.YamlUtil;
-import cn.hutool.system.SystemUtil;
 
 /**
  * @author wutengda
@@ -413,27 +406,6 @@ public class ProjectServiceImpl implements ProjectService {
 			}
 		}
 		return Restful.builder().msg("获取历史工程成功").data(projectListVos).count(projectListVos.size()).build();
-	}
-
-	@Override
-	public Restful compile(String projectName) {
-		deleteOldResource(projectName);
-		// 组装出码json
-		Map<String, Object> result = assembleCompileJson(projectName);
-		Restful<String> compileRestful = executeComplie(projectName, result.get("data").toString());
-		if (compileRestful.getCode() == Restful.CODE_ERROR) {
-			return compileRestful;
-		}
-		String dstPath = compileRestful.getData();
-		// 出码后置操作
-		compileAfter(projectName, dstPath, (MultiValueMap<String, String>) result.get("pagePath"));
-		addPublic(projectName);
-		// 将src/main/biz/image下文件放到classpath:image下
-		moveImage(projectName,
-				Paths.get(ProjectConstants.BIZ_PARENT_FOLDER, ProjectConstants.PROJECT_IMAGE_BUCKET).toString());
-		addSrc(projectName);
-		addPm(projectName);
-		return Restful.builder().msg("工程出码成功").build();
 	}
 
 	@Override
@@ -882,56 +854,8 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 	}
 
-	/**
-	 * @param projectName
-	 */
-	private void deleteOldResource(String projectName) {
-		String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
-		File[] files = FileUtil.ls(webPath);
-		for (File file : files) {
-			FileUtil.del(file);
-		}
 
-	}
 
-	/**
-	 * 组装出码json
-	 *
-	 * @param projectName
-	 * @return
-	 */
-	private Map<String, Object> assembleCompileJson(String projectName) {
-		// 值为编码与名称与页面顶级场景名
-		MultiValueMap<String, String> pagePathMap = new LinkedMultiValueMap<>();
-		List<Map<String, Object>> componentsMap = new ArrayList<>();
-		Map<String, Object> result = new HashMap<>();
-//		List<Map<String, Object>> componentsTree = new ArrayList<>();
-//		result.put("componentsMap", componentsMap);
-//		result.put("componentsTree", componentsTree);
-//		OmlMetadata omlMeta = OmlUtil.readOml(rootPath, projectName);
-//		// 遍历所有页面
-//		for (Map.Entry<String, OmlMetadata.Reference> entry : omlMeta.getReference().entrySet()) {
-//			String code = entry.getKey();
-//			if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-//				continue;
-//			}
-//			// 获取页面元数据
-//			PageMetadata pageMetadata = getPageMetadata(omlMeta, projectName, code);
-//			if (pageMetadata == null) {
-//				continue;
-//			}
-//			dealPage(omlMeta, pageMetadata, pagePathMap, componentsMap, componentsTree, projectName, code);
-//
-//		}
-//		result.put("version", WebConstants.PAGE_VERSION_DEFAULT);
-//		result.put("i18n", new HashMap<>());
-//		// 用于兼容以前代码
-//		dealDefaultPage(componentsMap, componentsTree, projectName);
-//		// 替换componentsTree中的绝对路径
-//		changeImgPath(projectName, componentsTree);
-		return Map.of("data", JSONUtil.toJsonStr(result), "pagePath", pagePathMap);
-	}
 
 	/**
 	 * @param omlMeta
@@ -962,48 +886,11 @@ public class ProjectServiceImpl implements ProjectService {
 //
 //	}
 
-	/**
-	 * 处理默认页面
-	 */
-	private void dealDefaultPage(List<Map<String, Object>> componentsMap, List<Map<String, Object>> componentsTree,
-			String projectName) {
-		OutputCodeStrategy outputCodeStrategy = SpringContextUtil.getBean(WebConstants.LOGIN_PAGE_INFO,
-				OutputCodeStrategy.class);
-		outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
-		// 有单独设置主页面方才出码
-		WebConfigDto webConfigDto = web(projectName).getData();
-		if (CharSequenceUtil.isNotEmpty(webConfigDto.getMain())) {
-			// 单独处理主页面，router设为/main
-			outputCodeStrategy = SpringContextUtil.getBean(WebConstants.MAIN_PAGE_INFO, OutputCodeStrategy.class);
-			outputCodeStrategy.dealPageInfo(componentsMap, componentsTree, projectName);
-		}
-	}
 
-	/**
-	 * @param componentsMap
-	 * @param pageComponetsMap
-	 */
-	private void addPageComponentsMap(List<Map<String, Object>> componentsMap,
-			List<Map<String, Object>> pageComponetsMap) {
-		if (CollUtil.isNotEmpty(pageComponetsMap)) {
-			componentsMap.addAll(pageComponetsMap);
-		}
-	}
 
-	/**
-	 * @param pagePathMap
-	 * @param code
-	 * @param pageName
-	 * @param sceneReference
-	 */
-	private void addPagePathMap(MultiValueMap<String, String> pagePathMap, String code, String pageName,
-			Reference sceneReference) {
-		// code = code.replace(".", "_");
-		pagePathMap.add(code, code);
-		pagePathMap.add(code, pageName);
-		pagePathMap.add(code, sceneReference.getCode());
-		pagePathMap.add(code, sceneReference.getName());
-	}
+
+
+
 
 	/**
 	 * 获取页面顶级场景
@@ -1043,13 +930,7 @@ public class ProjectServiceImpl implements ProjectService {
 //		return pageMetadata;
 //	}
 
-	private File getPageInfoFile(OmlMetadata omlMeta, String projectName, String code) {
-		String sceneUnitCode = omlMeta.getReference().get(code).getBelong();
-		String sceneCode = omlMeta.getReference().get(sceneUnitCode).getBelong();
-		File pageInfoFile = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode,
-				sceneUnitCode, code + Constants.SUFFIX_PAGE_INFO).toFile();
-		return pageInfoFile;
-	}
+
 
 	/**
 	 * 向组件树中增加值
@@ -1079,174 +960,12 @@ public class ProjectServiceImpl implements ProjectService {
 //		return componetsTree;
 //	}
 
-	/**
-	 * 出码
-	 *
-	 * @param projectName
-	 * @param json
-	 */
-	private Restful<String> executeComplie(String projectName, String json) {
-		// tmp文件路径
-		String tmpFilePath = Paths
-				.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName + ProjectConstants.SUFFIX_JSON)
-				.toString();
-		File file = FileUtil.writeUtf8String(json, FileUtil.touch(tmpFilePath));
-		// 生成目标地址
-		String dstPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
-		// 采用icejs3时不需要进行后置处理，但无法指定编译目录等
-		String[] commands = { SystemUtil.getOsInfo().isWindows() ? "npx.cmd" : "npx", "@alilc/lowcode-code-generator",
-				"-i", file.getName(), "-o", dstPath, "-s", "icejs" };
-		// 执行命令
-		try {
-			String consoleResult = CmdUtil.cmdByFolder(commands, file.getParent());
-			if (CharSequenceUtil.isNotEmpty(consoleResult)) {
-				logger.error(consoleResult);
-				return Restful.<String>builder().code(Restful.CODE_ERROR).data("出码错误：" + consoleResult).build();
-			}
-		} catch (Exception e) {
-			logger.error("执行出码命令报错", e);
-			return Restful.<String>builder().code(Restful.CODE_ERROR).data("执行出码命令报错：" + e.getMessage()).build();
-		} finally {
-			// 删除临时文件
-			FileUtil.del(file);
-		}
 
-		return Restful.<String>builder().data(dstPath).build();
-	}
 
-	/**
-	 * 出码后对文件进行处理
-	 *
-	 * @param dstPath
-	 */
-	private void compileAfter(String projectName, String dstPath, MultiValueMap<String, String> pagePathMap) {
-		List<File> files = getFiles(dstPath);
-		// 对每一个file进行操作
-		for (File file : files) {
-			OutputCodeStrategy outputCodeStrategy = WebOutputFactory.getCodeStrategy(projectName, file);
-			if (outputCodeStrategy == null) {
-				continue;
-			}
-			outputCodeStrategy.recompile(projectName, file, pagePathMap);
-		}
-	}
 
-	/**
-	 * web/public目录增加模板
-	 *
-	 * @param projectName
-	 */
-	private void addPublic(String projectName) {
-		BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(rootPath, projectName);
-		String projectAsName = baseProjectMetadata.getProjectAsName();
-		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_DESCRIPTION__CLASSPATH);
-		String[] values = IoUtil.readUtf8(in).split(",");
 
-		String webPath = Paths.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB)
-				.toString();
-		if (CharSequenceUtil.isEmpty(projectAsName)) {
-			projectAsName = projectName;
-		}
-		for (String value : values) {
-			value = value.trim();
-			if ("base.js".equals(value)) {
-				downloadBaseJs(webPath, value);
-				continue;
-			}
-			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
-			if (value.equals("index.html")) {
-				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-				content = content.replace("${projectName}", projectAsName);
-				FileUtil.writeString(content, Paths.get(webPath, WebConstants.PUBLIC, value).toString(),
-						CharsetUtil.CHARSET_UTF_8);
-				continue;
-			} else if (value.equals("ip.js")) {
-				String content = IoUtil.read(item, CharsetUtil.CHARSET_UTF_8);
-				content = content.replace("${gateway.das.sunsheen.cn}", baseProjectMetadata.getGatewayUrl());
-				content = content.replace("${iam.das.sunsheen.cn}", baseProjectMetadata.getIamUrl());
-				content = content.replace("${default_prefix}", baseProjectMetadata.getServiceUrl());
-				FileUtil.writeString(content, Paths.get(webPath, WebConstants.PUBLIC, value).toString(),
-						CharsetUtil.CHARSET_UTF_8);
-				continue;
-			}
 
-			FileUtil.writeFromStream(item, Paths.get(webPath, WebConstants.PUBLIC, value).toString());
-		}
-	}
 
-	private void downloadBaseJs(String webPath, String value) {
-		Resource baseJs = baseSourceApi.findBaseJs();
-		if (baseJs.exists()) {
-			try {
-				FileUtil.writeFromStream(baseJs.getInputStream(),
-						Paths.get(webPath, WebConstants.PUBLIC, value).toString());
-			} catch (IOException e) {
-				logger.error("获取base.js流异常");
-				throw new RuntimeException(e);
-			}
-			return;
-		}
-		logger.error("资源库中base.js文件不存在!");
-		// 这里不continue，找不到就获取曾经的base.js
-		InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PUBLIC_CLASSPATH + value);
-		FileUtil.writeFromStream(item, Paths.get(webPath, WebConstants.PUBLIC, value).toString());
-	}
-
-	/**
-	 * web/src目录下增加模板
-	 *
-	 * @param projectName
-	 */
-	private void addSrc(String projectName) {
-		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_SRC_DESCRIPTION__CLASSPATH);
-		String[] values = IoUtil.readUtf8(in).split(",");
-		String webSrcPath = Paths
-				.get(rootPath, projectName, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB_SRC).toString();
-		for (String value : values) {
-			value = value.trim();
-			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_SRC_CLASSPATH + value);
-			FileUtil.writeFromStream(item, Paths.get(webSrcPath, value).toString());
-		}
-	}
-
-	/**
-	 * 页面增加工作流相关
-	 *
-	 * @param projectName
-	 */
-	private void addPm(String projectName) {
-		InputStream in = ResourceUtil.getStream(ProjectConstants.WEB_PM_DESCRIPTION__CLASSPATH);
-		String[] values = IoUtil.readUtf8(in).split(",");
-
-		File file = FileUtil.mkdir(
-				Paths.get(rootPath, projectName, ProjectConstants.WEB_SRC_PAGES_PARENT_FOLDER, ProjectConstants.TODO)
-						.toFile());
-		for (String value : values) {
-			value = value.trim();
-			InputStream item = ResourceUtil.getStream(ProjectConstants.WEB_PM_CLASSPATH + value);
-			FileUtil.writeFromStream(item, Paths.get(file.getAbsolutePath(), value).toString());
-		}
-	}
-
-	/**
-	 * 获取全部文件
-	 *
-	 * @param dstPath
-	 * @return
-	 */
-	private List<File> getFiles(String dstPath) {
-		File[] list = FileUtil.ls(dstPath);
-		List<File> result = new ArrayList<>();
-		for (File file : list) {
-			if (file.isDirectory()) {
-				result.addAll(getFiles(file.getAbsolutePath()));
-			}
-			result.add(file);
-		}
-
-		return result;
-	}
 
 	@Override
 	public Restful delete(String projectName, String creator) {
