@@ -358,6 +358,18 @@ public class PathFactory {
     public static String getProjectSceneUnitDataModelTmpPath(String rootPath, String projectName, String code) {
         return getProjectSceneUnitTmpPath(rootPath, projectName, code) + File.separator + "model" + File.separator;
     }
+    
+    /**
+     * 获取工程中的model路径
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static String getProjectModelPaht(String rootPath, String projectName) {
+    	 String frontWork = getProjectFrontWork(rootPath, projectName);
+    	 return Paths.get(frontWork, ProjectConstants.BIZ_PARENT_MODEL).toString();
+    }
+    
     /**
      * 获取数据模型信息文件存放路径
      * @param rootPath
@@ -379,6 +391,17 @@ public class PathFactory {
     public static String getProjectDataModelJsonInfoPath(String rootPath, String projectName, String code) {
         String frontWork = getProjectFrontWork(rootPath, projectName);
         return frontWork + File.separator + ProjectConstants.BIZ_PARENT_MODEL + code + Constants.SUFFIX_DM_JSON_INFO;
+    }
+    /**
+     * 获取内外部接口文件路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectDataServiceInfoPath(String rootPath, String projectName, String code) {
+        String frontWork = getProjectFrontWork(rootPath, projectName);
+        return frontWork + File.separator + ProjectConstants.BIZ_PARENT_MODEL + code + Constants.SUFFIX_SERVICE_INFO;
     }
 
     /**
@@ -436,4 +459,6 @@ public class PathFactory {
     public static String getProjectTmpPath(String rootPath, String projectName, String code) {
         return getProjectWorkPath(rootPath, projectName) + File.separator + ProjectConstants.TMP_DIR + File.separator + code + File.separator;
     }
+    
+    
 }

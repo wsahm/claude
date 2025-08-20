@@ -41,6 +41,9 @@ import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
@@ -72,6 +75,7 @@ import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata
 import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
+import com.sunsheen.mom.generate.pojo.vo.ReqHierachyVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.NotificationService;
@@ -136,7 +140,7 @@ public class ProjectServiceImpl implements ProjectService {
 	private final String backendPath;
 
 	private final RepositoryCodeService repositoryCodeService;
-	
+
 	private final VcsCodeService vcsCodeService;
 
 	private final RegistryApi registryApi;
@@ -150,9 +154,10 @@ public class ProjectServiceImpl implements ProjectService {
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-							  @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-							  ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
-							  RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi, MomrcApi momrcApi, DevopsService devopsService) {
+			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+			ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
+			RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
+			MomrcApi momrcApi, DevopsService devopsService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -206,7 +211,8 @@ public class ProjectServiceImpl implements ProjectService {
 				return restful;
 			}
 			// 在iam中创建对应的权限
-			IamUtil.addProjectIamPermission(globalProperties, iamApi, projectCreateDto.getProjectName(), projectCreateDto.getProjectName());
+			IamUtil.addProjectIamPermission(globalProperties, iamApi, projectCreateDto.getProjectName(),
+					projectCreateDto.getProjectName());
 			return restful;
 		} catch (RuntimeException e) {
 			logger.error("创建工程失败", e);
@@ -249,7 +255,9 @@ public class ProjectServiceImpl implements ProjectService {
 //			syncIam(projectName, oldIamUrl, newIamUrl);
 //		}
 		URI iamUri = IamUtil.getIamUri(globalProperties, projectName);
-		DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+		DasResponse<PermissionsDto> response = iamApi
+				.findPermissionByCode(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode())
+				.getBody();
 		if (Objects.isNull(response) || !response.getCode().equals(0)) {
 			throw new DasException("获取权限信息失败，请检查IAM系统");
 		}
@@ -309,7 +317,8 @@ public class ProjectServiceImpl implements ProjectService {
 	@Override
 	public Restful<List<QueryRefInfoVo>> getMaterialTree(List<QueryRefInfoDto> queryRefInfoDtos) {
 		// 按照项目分组
-		Map<String, List<QueryRefInfoDto>> projectGroup = queryRefInfoDtos.stream().collect(Collectors.groupingBy(QueryRefInfoDto::getProjectName));
+		Map<String, List<QueryRefInfoDto>> projectGroup = queryRefInfoDtos.stream()
+				.collect(Collectors.groupingBy(QueryRefInfoDto::getProjectName));
 		// 每个项目分开处理
 		List<QueryRefInfoVo> vos = new ArrayList<>();
 		projectGroup.forEach((projectName, queryRefInfoDtoList) -> {
@@ -320,8 +329,7 @@ public class ProjectServiceImpl implements ProjectService {
 			if (!dotProjectFile.exists()) {
 				return;
 			}
-			BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile,
-					BaseProjectMetadata.class);
+			BaseProjectMetadata projectBaseSource = FileUtil.readJsonToBean(dotProjectFile, BaseProjectMetadata.class);
 			// 读取项目的oml文件
 			OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
 			QueryRefInfoVo vo = new QueryRefInfoVo();
@@ -334,11 +342,11 @@ public class ProjectServiceImpl implements ProjectService {
 			StringBuilder codePath = new StringBuilder(projectName);
 			StringBuilder namePath = new StringBuilder(projectBaseSource.getProjectAsName());
 			// 获取code与对象的映射
-			Map<String, QueryRefInfoDto> map = queryRefInfoDtoList.stream().collect(Collectors.toMap(
-					(item) -> item.getProjectName() + "-" + item.getCode(),
-					Function.identity(),
-					(first, second) -> first));
-			vo.setChild(getMaterialTree(map, ProjectConstants.FACTORY_OPERATIONS, projectName, codePath, namePath, omlMetadata));
+			Map<String, QueryRefInfoDto> map = queryRefInfoDtoList.stream()
+					.collect(Collectors.toMap((item) -> item.getProjectName() + "-" + item.getCode(),
+							Function.identity(), (first, second) -> first));
+			vo.setChild(getMaterialTree(map, ProjectConstants.FACTORY_OPERATIONS, projectName, codePath, namePath,
+					omlMetadata));
 			vos.add(vo);
 		});
 		return Restful.okWithData(vos);
@@ -355,7 +363,7 @@ public class ProjectServiceImpl implements ProjectService {
 	 * @return
 	 */
 	private List<QueryRefInfoVo> getMaterialTree(Map<String, QueryRefInfoDto> map, String parent, String projectName,
-												 StringBuilder codePath, StringBuilder namePath, OmlMetadata metadata) {
+			StringBuilder codePath, StringBuilder namePath, OmlMetadata metadata) {
 		List<String> child = OmlUtil.findChild(metadata.getReference(), parent);
 		List<QueryRefInfoVo> vos = new ArrayList<>();
 		for (String code : child) {
@@ -530,8 +538,8 @@ public class ProjectServiceImpl implements ProjectService {
 			// 获取到不同版本需要填写数据库连接信息的路径
 			String[] dbs = config.getDbName().split(" ");
 			for (String db : dbs) {
-				Map<String, Object> database = YmlUtil.getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath() + '.'
-						+ StringFactory.getProjectDataSourceName(config.getDataName(), db));
+				Map<String, Object> database = YmlUtil.getYmlConfigByParamsPath(dict, serviceVersion.getYmlConfigPath()
+						+ '.' + StringFactory.getProjectDataSourceName(config.getDataName(), db));
 				DBTypeEnums dbType = config.getType();
 				database.put("driver-class-name", dbType.getDriverClassName());
 				database.put("url", String.format(dbType.getUrl(), config.getHost(), config.getPort(), db));
@@ -560,11 +568,13 @@ public class ProjectServiceImpl implements ProjectService {
 		Restful<JenkinsLastBuildDto> restful = jenkinsService.getLastBuild(projectName);
 		ProjectPublishStatusVo.ProjectPublishStatusVoBuilder builder = ProjectPublishStatusVo.builder();
 		if (restful.getCode() == Restful.CODE_ERROR) {
-			return Restful.error("[" + projectName + "]查询Jenkins构建状态失败", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
+			return Restful.error("[" + projectName + "]查询Jenkins构建状态失败",
+					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		// 拿到返回值中的第一个就是最近的构建
 		if (Objects.isNull(restful.getData())) {
-			return Restful.error("[" + projectName + "]没有构建", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
+			return Restful.error("[" + projectName + "]没有构建",
+					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		JenkinsLastBuildDto jenkinsLastBuildDto = restful.getData();
 		// 判断其状态
@@ -572,12 +582,14 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error(restful.getMsg(), builder.status(jenkinsLastBuildDto.getResult()).progress(5).build());
 		}
 		if (StrUtil.isEmpty(jenkinsLastBuildDto.getResult()) && jenkinsLastBuildDto.getStatus()) {
-			int progress =  calBuildProgress(jenkinsLastBuildDto);
-			return Restful.error("[" + projectName + "]构建中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
+			int progress = calBuildProgress(jenkinsLastBuildDto);
+			return Restful.error("[" + projectName + "]构建中",
+					builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
 		}
 		if (jenkinsLastBuildDto.getStatus()) {
-			int progress =  calBuildProgress(jenkinsLastBuildDto);
-			return Restful.error("[" + projectName + "]构建后置处理中", builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
+			int progress = calBuildProgress(jenkinsLastBuildDto);
+			return Restful.error("[" + projectName + "]构建后置处理中",
+					builder.status(JenkinsBuildStatusEnums.BUILD.getStatus()).progress(progress).build());
 		}
 		// 如果状态不是成功则直接返回
 		if (!JenkinsBuildStatusEnums.SUCCESS.getStatus().equals(jenkinsLastBuildDto.getResult())) {
@@ -587,26 +599,31 @@ public class ProjectServiceImpl implements ProjectService {
 		// 如果是构建成功则去管控中心查看其运行的状态
 		ResponseEntity<EntityDto> response = registryApi.searchApp(projectName);
 		if (!response.getStatusCode().equals(HttpStatus.OK)) {
-			return Restful.error("[" + projectName + "]查询管控中心状态失败", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
+			return Restful.error("[" + projectName + "]查询管控中心状态失败",
+					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		if (Objects.isNull(response.getBody()) || !response.getBody().getStatus()) {
-			return Restful.error("[" + projectName + "]查询管控中心状态失败", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
+			return Restful.error("[" + projectName + "]查询管控中心状态失败",
+					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class);
 		if (data.isEmpty()) {
-			return Restful.error("管控中心中没有[" + projectName + "]", builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
+			return Restful.error("管控中心中没有[" + projectName + "]",
+					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
 		// 取第一条
 		Node node = data.getFirst();
 		// 判断其状态
 		if (!node.getStatus().equals(Node.STATUS_RUNNING)) {
-			return Restful.error("管控中心中[" + projectName + "]状态为：[" + node.getStatus() + "]", builder.status(node.getStatus()).progress(90).build());
+			return Restful.error("管控中心中[" + projectName + "]状态为：[" + node.getStatus() + "]",
+					builder.status(node.getStatus()).progress(90).build());
 		}
 		return Restful.ok("应用已发布", builder.progress(100).build());
 	}
 
 	/**
 	 * 估算构建进度
+	 * 
 	 * @param jenkinsLastBuildDto
 	 * @return
 	 */
@@ -716,7 +733,6 @@ public class ProjectServiceImpl implements ProjectService {
 		return Restful.ok("初始化成功");
 	}
 
-	
 	/**
 	 * 构建专业-->工厂树
 	 * 
@@ -854,9 +870,6 @@ public class ProjectServiceImpl implements ProjectService {
 		}
 	}
 
-
-
-
 	/**
 	 * @param omlMeta
 	 * @param pageMetadata
@@ -885,12 +898,6 @@ public class ProjectServiceImpl implements ProjectService {
 //		addComponentsTree(componentsTree, sourceTree, code);
 //
 //	}
-
-
-
-
-
-
 
 	/**
 	 * 获取页面顶级场景
@@ -930,8 +937,6 @@ public class ProjectServiceImpl implements ProjectService {
 //		return pageMetadata;
 //	}
 
-
-
 	/**
 	 * 向组件树中增加值
 	 */
@@ -960,19 +965,13 @@ public class ProjectServiceImpl implements ProjectService {
 //		return componetsTree;
 //	}
 
-
-
-
-
-
-
-
 	@Override
 	public Restful delete(String projectName, String creator) {
-        ProjectTypeEnums type = ProjectUtil.getProjectType(projectName);
-        ProjectDeleteStrategy strategy = SpringContextUtil.getBean("delete-" + type.getType(), ProjectDeleteStrategy.class);
-        strategy.run(projectName, creator);
-        return Restful.builder().msg("[" + projectName + "]删除成功!").build();
+		ProjectTypeEnums type = ProjectUtil.getProjectType(projectName);
+		ProjectDeleteStrategy strategy = SpringContextUtil.getBean("delete-" + type.getType(),
+				ProjectDeleteStrategy.class);
+		strategy.run(projectName, creator);
+		return Restful.builder().msg("[" + projectName + "]删除成功!").build();
 	}
 
 	@Override
@@ -1016,4 +1015,111 @@ public class ProjectServiceImpl implements ProjectService {
 				StringFactory.getProjectFrontName(projectName));
 	}
 
+	@Override
+	public Restful<?> findReqHierarchy(String projectName) {
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		// TODO 从业务流程图获取场景关联数据
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+
+		List<ReqHierachyVo.Scene> scenes = buildReqHScene(referenceMap, projectName);
+		List<ReqHierachyVo.SceneUnit> sceneUnits = buildReqHSceneUnit(referenceMap);
+		List<ReqHierachyVo.Interface> interfaces = buildInterfaces(projectName);
+		List<ReqHierachyVo.Role> roles = buildHReqRole(projectName);
+		List<ReqHierachyVo.DataObject> objects = buildReqHObject(referenceMap);
+		ReqHierachyVo res = new ReqHierachyVo(scenes, sceneUnits, interfaces, roles, objects);
+		return Restful.builder().data(res).build();
+	}
+
+	/**
+	 * @param referenceMap
+	 * @return
+	 */
+
+	/**
+	 * @param referenceMap
+	 * @return
+	 */
+	private List<ReqHierachyVo.Scene> buildReqHScene(Map<String, Reference> referenceMap, String projectName) {
+		List<OmlMetadata.Reference> sceneReferences = OmlUtil.findReferencesStartsWith(referenceMap,
+				Constants.SCENE_CODE_PREFIX_CJ);
+		List<ReqHierachyVo.Scene> res = sceneReferences.stream().map(refer -> {
+			ReqHierachyVo.Scene item = new ReqHierachyVo.Scene();
+			item.setId(refer.getCode());
+			item.setName(refer.getName());
+			// TODO 提供工具方法
+			SceneMetadata sceneMetadata = FileUtil.readJsonToBean(
+					Paths.get(PathFactory.getProjectSceneInfoPath(rootPath, projectName, refer.getCode())),
+					SceneMetadata.class);
+			item.setBusinessDomain(sceneMetadata.getSource().getMainBizDomain().getOrDefault("name", "").toString());
+
+			return item;
+		}).toList();
+		return res;
+	}
+
+	/**
+	 * @param referenceMap
+	 * @return
+	 */
+	private List<ReqHierachyVo.SceneUnit> buildReqHSceneUnit(Map<String, Reference> referenceMap) {
+		List<OmlMetadata.Reference> unitReferences = OmlUtil.findReferencesStartsWith(referenceMap,
+				Constants.SCENE_UNIT_CODE_PREFIX_DY);
+		List<ReqHierachyVo.SceneUnit> res = unitReferences.stream().map(refer -> {
+			ReqHierachyVo.SceneUnit item = new ReqHierachyVo.SceneUnit();
+			item.setId(refer.getCode());
+			item.setName(refer.getName());
+			item.setBelongingScene(refer.getBelong());
+
+			return item;
+
+		}).toList();
+		return res;
+	}
+
+	private List<ReqHierachyVo.Interface> buildInterfaces(String projectName) {
+
+		String modelPath = PathFactory.getProjectModelPaht(rootPath, projectName);
+		File modelDir = new File(modelPath);
+		File[] files = modelDir.listFiles(item -> item.getName().startsWith(Constants.SERVICE_CODE_PREFIX_DX_V));
+		List<ReqHierachyVo.Interface> res = new ArrayList<>();
+		for (File file : files) {
+			ServiceMetadata metadata = FileUtil.readJsonToBean(file, ServiceMetadata.class);
+			ReqHierachyVo.Interface item = new ReqHierachyVo.Interface();
+			item.setName(metadata.getMeta().getName());
+			item.setUrl(metadata.getSource().getBind());
+			res.add(item);
+		}
+
+		return res;
+
+	}
+
+	private List<ReqHierachyVo.Role> buildHReqRole(String projectName) {
+		String modelPath = PathFactory.getProjectModelPaht(rootPath, projectName);
+		File modelDir = new File(modelPath);
+		File[] roleFiles = modelDir.listFiles(item -> item.getName().startsWith(Constants.ROLE_CODE_PREFIX_DX_R));
+		List<ReqHierachyVo.Role> res = new ArrayList<>();
+		for (File roleFile : roleFiles) {
+			RoleMetadata metadata = FileUtil.readJsonToBean(roleFile, RoleMetadata.class);
+			ReqHierachyVo.Role item = new ReqHierachyVo.Role();
+			item.setName(metadata.getMeta().getName());
+			res.add(item);
+		}
+
+		return res;
+	}
+
+	private List<ReqHierachyVo.DataObject> buildReqHObject(Map<String, Reference> referenceMap) {
+		List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(referenceMap,
+				Constants.DATA_CODE_PREFIX_DX_D);
+		List<ReqHierachyVo.DataObject> res = references.stream().map(refer -> {
+			ReqHierachyVo.DataObject item = new ReqHierachyVo.DataObject();
+			item.setName(refer.getName());
+			return item;
+		}).toList();
+
+		return res;
+	}
 }

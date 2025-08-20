@@ -170,4 +170,10 @@ public interface ProjectService {
      * @return
      */
     Restful<List<QueryRefInfoVo>> getMaterialTree(List<QueryRefInfoDto> queryRefInfoDtos);
+
+	/**
+	 * @param projectName
+	 * @return
+	 */
+	Restful<?> findReqHierarchy(String projectName);
 }
