@@ -6,8 +6,12 @@ package com.sunsheen.mom.generate.service.impl.project.facotry;
 import java.io.File;
 import java.nio.file.Paths;
 
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSON;
@@ -37,9 +41,12 @@ public class FactoryServiceImpl implements FactoryService {
 
 	private final String rootPath;
 
-	public FactoryServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath) {
+    private final ApplicationContext applicationContext;
+
+	public FactoryServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, ApplicationContext applicationContext) {
 		this.rootPath = rootPath;
-	}
+        this.applicationContext = applicationContext;
+    }
 
 	@Override
 	public Restful<?> create(AddDto addDto) {

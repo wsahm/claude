@@ -19,7 +19,7 @@ public class GlobalExceptionHandler {
 	
 	
 	@ExceptionHandler(CheckException.class)
-	@ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+	@ResponseStatus(HttpStatus.OK)
 	public ResponseEntity<Restful<?>> handlerCheckException(CheckException e) {
 		Restful<?> restful = Restful.builder().code(Restful.CODE_ERROR).msg(e.getMessage()).build();
 		// 处理自定义异常类型的方法
@@ -32,11 +32,11 @@ public class GlobalExceptionHandler {
 		logger.error(e.getMessage(), e);
 		Restful<?> restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).code(Restful.CODE_ERROR)
 				.msg("服务错误").data(e.getMessage()).build();
-		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(restful);
+		return ResponseEntity.status(HttpStatus.OK).body(restful);
 	}
 
 	@ExceptionHandler(RuntimeException.class)
-	@ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+	@ResponseStatus(HttpStatus.OK)
 	public ResponseEntity<Restful<?>> handlerDasCustomException(RuntimeException e) {
 		logger.error(e.getMessage(), e);
 		Restful<?> restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).code(Restful.CODE_ERROR)

@@ -17,9 +17,13 @@ import java.util.Optional;
 
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.strategy.PagePushStrategy;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -29,7 +33,6 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
-import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -71,7 +74,6 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
-import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -110,6 +112,8 @@ public class PageServiceImpl implements PageService {
 
 	private final CloudBeaverApi cloudBeaverApi;
 
+    private final ApplicationContext applicationContext;
+
 
 	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
@@ -118,7 +122,7 @@ public class PageServiceImpl implements PageService {
                            GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
                            PageFlowService pageFlowService, BaseSourceApi baseSourceApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy,
-						   ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi) {
+                           ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi, ApplicationContext applicationContext) {
 		this.rootPath = rootPath;
 		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
@@ -132,6 +136,7 @@ public class PageServiceImpl implements PageService {
         this.materialCodeStrategy = materialCodeStrategy;
         this.projectDBService = projectDBService;
         this.cloudBeaverApi = cloudBeaverApi;
+        this.applicationContext = applicationContext;
     }
 
 	@Override
@@ -485,7 +490,7 @@ public class PageServiceImpl implements PageService {
 		String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, unitCode);
 		File pageDirectoryFile = Paths.get(unitPath, code).toFile();
 		FileUtil.copy(FileUtil.ls(pageDirectoryFile.toPath()), temp);
-		return ZipUtil.zip(temp);
+        return ZipUtil.zip(temp);
 	}
 
 	@Override
@@ -608,6 +613,12 @@ public class PageServiceImpl implements PageService {
 		OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode());
 		// 找到其上一级，在上一级的结构图中加入该页面节点
 		ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
+        // 加新增通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                        .projectName(projectName).parentCode(sceneUnitCode)
+                        .resourceCode(code).resourceName(addDto.getName())
+                        .operate(ResourceOperateEnums.INSERT).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		// 通知其他的应用
 //		notificationService(projectName, sceneCode, code, name);
 		return Restful.builder().msg("页面新建[" + name + "]成功").build();
@@ -661,6 +672,11 @@ public class PageServiceImpl implements PageService {
 		}
 		// 写入文件
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+        // 加修改通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code).resourceName(pageSaveDto.getName())
+                .operate(ResourceOperateEnums.UPDATE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
 //        // 存储页面构件信息
 //        PageMetadata pm = compileStrategy.analyzeCompMetadata(JSON.toJSONString(source.getComponentsTree()));
@@ -676,6 +692,8 @@ public class PageServiceImpl implements PageService {
 //        OmlUtil.updReferenceByPageAndPageFlow(rootPath, projectName, code, pageFlow, service);
 //        // 写入文件
 //        FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
+        // 加页面权限
+
 		return Restful.builder().msg("页面[" + code + "]保存成功").build();
 	}
 
@@ -747,6 +765,11 @@ public class PageServiceImpl implements PageService {
 		if (StrUtil.isNotBlank(pageMetadata.getReference().getBaseResourceVersion())) {
 			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
 		}
+        // 加删除通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code)
+                .operate(ResourceOperateEnums.DELETE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
 		return Restful.builder().msg("页面[" + code + "]删除成功").build();
 	}
@@ -765,6 +788,11 @@ public class PageServiceImpl implements PageService {
 		ProjectUtil.rename(frontWork, frontName, code, file.toPath(), name);
 		// 修改父级场景单元结构图中的节点名称
 		ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnitCode, code, name);
+        // 加修改通知
+        ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                .projectName(projectName).resourceCode(code).resourceName(name)
+                .operate(ResourceOperateEnums.UPDATE).build();
+        applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		return Restful.builder().msg("页面重命名成功[" + code + "]").build();
 	}
 

@@ -58,8 +58,14 @@ public class GlobalProperties {
         private String url;
         private Boolean enable = true;
         private String projectPermissionTypeCode = "mom-project";
+        private List<initPageBtn> initPageBtnList;
+        private Boolean pageAuthEnable = true;
     }
-
+    @Data
+    public static class initPageBtn {
+        private String name;
+        private String suffix;
+    }
     @Data
     public static class Gateway {
         private String url;

@@ -12,13 +12,17 @@ import com.sunsheen.mom.common.pojo.metadata.factory.FactoryMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.SpecializedMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.service.SpecializedService;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -27,9 +31,11 @@ import java.nio.file.Paths;
 @Service
 public class SpecializedServiceImpl implements SpecializedService {
     private final String rootPath;
+    private final ApplicationContext applicationContext;
 
-    public SpecializedServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath) {
+    public SpecializedServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, ApplicationContext applicationContext) {
         this.rootPath = rootPath;
+        this.applicationContext = applicationContext;
     }
 
     @Override
@@ -58,6 +64,7 @@ public class SpecializedServiceImpl implements SpecializedService {
         FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);
         // 写入.oml文件
         OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode(), dateTime);
+
         return Restful.builder().msg("专业[" + name + "]新建成功").build();
     }
 
@@ -68,6 +75,7 @@ public class SpecializedServiceImpl implements SpecializedService {
         File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY,
                 ProjectConstants.FACTORY_SPECIALIZED_DIR, code, code + Constants.SUFFIX_PRO_INFO).toFile());
         ProjectUtil.rename(frontWork, frontName, code, file.toPath(), name);
+
         return Restful.builder().msg("专业[" + code + "]重命名成功").build();
     }
 }

@@ -101,11 +101,10 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			throw new UploadException("页面[" + dto.getPageCode() + "]不存在");
 		}
 		String sceneUnitCode = omlMetadata.getReference().get(dto.getPageCode()).getBelong();
-		List<PageComponentsMetadata.Script> pageFlows = dto.getComponent().getScripts();
+        List<String> pageFlows = OmlUtil.findChild(omlMetadata.getReference(), code);
 		String pageFlowTempPath = temp.getAbsolutePath() + File.separator + "pf";
 		FileUtil.mkdir(pageFlowTempPath);
-		for (PageComponentsMetadata.Script script : pageFlows) {
-			String pageFlow = script.getPath();
+		for (String pageFlow: pageFlows) {
 			String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, dto.getProjectName(), dto.getPageCode(), pageFlow, sceneUnitCode);
 			PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
 			// 将父级改为业务构件的code

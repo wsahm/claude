@@ -16,12 +16,16 @@ import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.reference.ObjectReferenceVo;
 import com.sunsheen.mom.generate.service.DataService;
 import com.sunsheen.mom.generate.service.MaterialCodeService;
 import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
 import com.sunsheen.mom.generate.utils.*;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -63,12 +67,15 @@ public class TmpServiceImpl implements TmpService {
 
 	private final GlobalProperties globalProperties;
 
-	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi, DataService dataService, MaterialCodeService materialCodeService) {
+    private final ApplicationContext applicationContext;
+
+	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi, DataService dataService, MaterialCodeService materialCodeService, ApplicationContext applicationContext) {
 		this.globalProperties = globalProperties;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.iamApi = iamApi;
         this.dataService = dataService;
         this.materialCodeService = materialCodeService;
+        this.applicationContext = applicationContext;
     }
 
 	@Override
@@ -232,13 +239,54 @@ public class TmpServiceImpl implements TmpService {
 	public Restful<?> addAllProjectPermission() {
 		List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
 		for (BaseProjectMetadata project : projects) {
-			IamUtil.addProjectIamPermission(globalProperties, iamApi, project.getProjectName(), project.getProjectAsName());
+            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                    .projectName(project.getProjectName())
+                    .resourceCode(project.getProjectName()).resourceName(project.getProjectAsName())
+                    .operate(ResourceOperateEnums.INSERT).build();
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, project.getProjectName()));
 		}
 
 		return Restful.ok("初始化成功");
 	}
 
-	public static void delObjectDataByReference(String rootPath, String projectName, String code,
+    @Override
+    public Restful<?> initPageAuth(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_CODE_PREFIX_CJ);
+        for (Reference reference : references) {
+            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                    .projectName(projectName)
+                    .resourceCode(reference.getCode()).resourceName(reference.getName())
+                    .operate(ResourceOperateEnums.INSERT).build();
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, reference.getCode()));
+            List<String> sceneUnits = OmlUtil.findChildren(omlMetadata.getReference(), reference.getCode());
+            sceneUnits = sceneUnits.stream().filter(item -> item.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)).toList();
+            for (String sceneUnit : sceneUnits) {
+                Reference unit = omlMetadata.getReference().get(sceneUnit);
+                ResourceOperateDto sceneUnitOperateDto = ResourceOperateDto.builder()
+                        .projectName(projectName).parentCode(reference.getCode())
+                        .resourceCode(unit.getCode()).resourceName(unit.getName())
+                        .operate(ResourceOperateEnums.INSERT).build();
+                applicationContext.publishEvent(new ResourceOperateEvent(this, sceneUnitOperateDto, sceneUnit));
+                List<String> pages = OmlUtil.findChildren(omlMetadata.getReference(), sceneUnit);
+                pages = pages.stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)).toList();
+                for (String pageCode : pages) {
+                    Reference page = omlMetadata.getReference().get(pageCode);
+                    ResourceOperateDto pageOperateDto = ResourceOperateDto.builder()
+                            .projectName(projectName).parentCode(sceneUnit)
+                            .resourceCode(page.getCode()).resourceName(page.getName())
+                            .operate(ResourceOperateEnums.INSERT).build();
+                    applicationContext.publishEvent(new ResourceOperateEvent(this, pageOperateDto, pageCode));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static void delObjectDataByReference(String rootPath, String projectName, String code,
 												List<String> reference) {
 		for (String ref : reference) {
 			if (ref.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {

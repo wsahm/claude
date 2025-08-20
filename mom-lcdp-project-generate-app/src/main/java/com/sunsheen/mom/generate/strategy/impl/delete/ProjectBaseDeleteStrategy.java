@@ -12,7 +12,10 @@ import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.ProjectDeleteStrategy;
@@ -23,6 +26,7 @@ import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
@@ -44,11 +48,12 @@ public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
     private final GogsProperties gogsProperties;
     private final RegistryApi registryApi;
     private final NotificationService notificationService;
+    private final ApplicationContext applicationContext;
 
     public ProjectBaseDeleteStrategy(GlobalProperties globalProperties, IamApi iamApi,
                                      JenkinsService jenkinsService, RepositoryService repositoryService,
                                      GogsProperties gogsProperties, RegistryApi registryApi,
-                                     NotificationService notificationService) {
+                                     NotificationService notificationService, ApplicationContext applicationContext) {
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
         this.iamApi = iamApi;
@@ -57,6 +62,7 @@ public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
         this.gogsProperties = gogsProperties;
         this.registryApi = registryApi;
         this.notificationService = notificationService;
+        this.applicationContext = applicationContext;
     }
 
     @Override
@@ -68,18 +74,13 @@ public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
         String nowDateProjectName = projectName + "_"
                 + DateUtil.format(DateUtil.date(), DatePattern.PURE_DATETIME_FORMAT);
         File recycleBin = Paths.get(globalProperties.getProject().getRecycleBin(), nowDateProjectName).toFile();
-        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
 
         try {
-            ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri,
-                    projectName);
-            DasResponse dasResponse = dasResponseResponseEntity.getBody();
-            if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-                iamApi.delTypeByCode(iamUri, projectName);
-                log.info("权限类型[{}]删除成功!", projectName);
-            }
-            // 删除用户对该工程的权限
-            iamApi.delPermission(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode());
+            // 加删除通知
+            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                    .projectName(projectName).resourceCode(projectName)
+                    .operate(ResourceOperateEnums.DELETE).build();
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
         } catch (Exception e) {
             log.warn("删除权限类型异常,{}", e.getMessage());
         }
