@@ -1,217 +1,189 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-	<modelVersion>4.0.0</modelVersion>
-
-	<groupId>com.sunsheen.mom</groupId>
-	<artifactId>mom-lcdp-project-management</artifactId>
-	<version>0.2.0</version>
-	<packaging>pom</packaging>
-	<modules>
-		<module>mom-lcdp-project-common</module>
-		<module>mom-lcdp-project-vcs-gogs</module>
-		<module>mom-lcdp-project-vcs-common</module>
-		<module>mom-lcdp-project-generate-app</module>
-		<module>mom-lcdp-project-base-source-app</module>
-		<module>mom-lcdp-project-devops</module>
-		<module>mom-lcdp-project-client</module>
-		<module>mom-lcdp-project-system-api</module>
-		<module>mom-lcdp-project-system-iam-impl</module>
-        <module>mom-lcdp-project-tj-client</module>
-    </modules>
-
-
-	<properties>
-		<mom.version>0.2.0</mom.version>
-		<maven.compiler.source>21</maven.compiler.source>
-		<maven.compiler.target>21</maven.compiler.target>
-		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<version.spring-boot>3.2.1</version.spring-boot>
-		<version.mybatis-plus-boot-starter>3.5.5</version.mybatis-plus-boot-starter>
-		<version.spring-cloud>4.1.0</version.spring-cloud>
-		<version.hutool-all>5.8.38</version.hutool-all>
-		<version.fastjson>2.0.26</version.fastjson>
-		<version.druid>1.2.24</version.druid>
-		<version.springdoc-openapi-starter-webmvc-ui>2.2.0</version.springdoc-openapi-starter-webmvc-ui>
-		<version.svnkit>1.10.11</version.svnkit>
-		<!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
-		<version.jgit>7.2.0.202503040940-r</version.jgit>
-		<version.javaparser>3.24.2</version.javaparser>
-		<version.maven>3.0.1</version.maven>
-		<version.hearken-das-spring-registry-client-starter>3.0.0</version.hearken-das-spring-registry-client-starter>
-		<version.hearken.das.spring>3.0.0</version.hearken.das.spring>
-		<version.jenkins-client>0.3.8</version.jenkins-client>
-		<version.mybatis-spring-boot>3.0.3</version.mybatis-spring-boot>
-		<version.apache-poi>5.3.0</version.apache-poi>
-		<version.dom4j>2.1.4</version.dom4j>
-	</properties>
-
-	<dependencyManagement>
-		<dependencies>
-			<dependency>
-				<groupId>com.sunsheen.jfids.das.spring</groupId>
-				<artifactId>hearken-das-spring-registry-client-starter</artifactId>
-				<version>${version.hearken-das-spring-registry-client-starter}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>org.springframework.cloud</groupId>
-				<artifactId>spring-cloud-starter-openfeign</artifactId>
-				<version>${version.spring-cloud}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>cn.hutool</groupId>
-				<artifactId>hutool-all</artifactId>
-				<version>${version.hutool-all}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>com.alibaba</groupId>
-				<artifactId>fastjson</artifactId>
-				<version>${version.fastjson}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>com.alibaba</groupId>
-				<artifactId>druid-spring-boot-3-starter</artifactId>
-				<version>${version.druid}</version>
-			</dependency>
-
-			<!--<dependency>
+<?xml version="1.0" encoding="UTF-8"?><project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.sunsheen.mom</groupId>
+  <artifactId>mom-lcdp-project-management</artifactId>
+  <version>0.2.0</version>
+  <packaging>pom</packaging>
+  <modules>
+    <module>mom-lcdp-project-common</module>
+    <module>mom-lcdp-project-vcs-gogs</module>
+    <module>mom-lcdp-project-vcs-common</module>
+    <module>mom-lcdp-project-generate-app</module>
+    <module>mom-lcdp-project-base-source-app</module>
+    <module>mom-lcdp-project-devops</module>
+    <module>mom-lcdp-project-client</module>
+    <module>mom-lcdp-project-system-api</module>
+    <module>mom-lcdp-project-system-iam-impl</module>
+    <module>mom-lcdp-project-tj-client</module>
+    <module>mom-lcdp-project-design-app</module>
+  </modules>
+  <properties>
+    <mom.version>0.2.0</mom.version>
+    <maven.compiler.source>21</maven.compiler.source>
+    <maven.compiler.target>21</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <version.spring-boot>3.2.1</version.spring-boot>
+    <version.mybatis-plus-boot-starter>3.5.5</version.mybatis-plus-boot-starter>
+    <version.spring-cloud>4.1.0</version.spring-cloud>
+    <version.hutool-all>5.8.38</version.hutool-all>
+    <version.fastjson>2.0.26</version.fastjson>
+    <version.druid>1.2.24</version.druid>
+    <version.springdoc-openapi-starter-webmvc-ui>2.2.0</version.springdoc-openapi-starter-webmvc-ui>
+    <version.svnkit>1.10.11</version.svnkit>
+    <!--6.4.0.202211300538-r 6.x版本 jdk8不支持-->
+    <version.jgit>7.2.0.202503040940-r</version.jgit>
+    <version.javaparser>3.24.2</version.javaparser>
+    <version.maven>3.0.1</version.maven>
+    <version.hearken-das-spring-registry-client-starter>3.0.0</version.hearken-das-spring-registry-client-starter>
+    <version.hearken.das.spring>3.0.0</version.hearken.das.spring>
+    <version.jenkins-client>0.3.8</version.jenkins-client>
+    <version.mybatis-spring-boot>3.0.3</version.mybatis-spring-boot>
+    <version.apache-poi>5.3.0</version.apache-poi>
+    <version.dom4j>2.1.4</version.dom4j>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.sunsheen.jfids.das.spring</groupId>
+        <artifactId>hearken-das-spring-registry-client-starter</artifactId>
+        <version>${version.hearken-das-spring-registry-client-starter}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-starter-openfeign</artifactId>
+        <version>${version.spring-cloud}</version>
+      </dependency>
+      <dependency>
+        <groupId>cn.hutool</groupId>
+        <artifactId>hutool-all</artifactId>
+        <version>${version.hutool-all}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alibaba</groupId>
+        <artifactId>fastjson</artifactId>
+        <version>${version.fastjson}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alibaba</groupId>
+        <artifactId>druid-spring-boot-3-starter</artifactId>
+        <version>${version.druid}</version>
+      </dependency>
+      <!--<dependency>
 				<groupId>com.alibaba</groupId>
 				<artifactId>druid</artifactId>
 				<version>${version.druid}</version>
 			</dependency>-->
-
-			<dependency>
-				<groupId>com.baomidou</groupId>
-				<artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-				<version>${version.mybatis-plus-boot-starter}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>org.springdoc</groupId>
-				<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-				<version>${version.springdoc-openapi-starter-webmvc-ui}</version>
-			</dependency>
-
-			<!-- https://mvnrepository.com/artifact/org.tmatesoft.svnkit/svnkit -->
-			<dependency>
-				<groupId>org.tmatesoft.svnkit</groupId>
-				<artifactId>svnkit</artifactId>
-				<version>${version.svnkit}</version>
-			</dependency>
-
-			<!--
+      <dependency>
+        <groupId>com.baomidou</groupId>
+        <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        <version>${version.mybatis-plus-boot-starter}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        <version>${version.springdoc-openapi-starter-webmvc-ui}</version>
+      </dependency>
+      <!-- https://mvnrepository.com/artifact/org.tmatesoft.svnkit/svnkit -->
+      <dependency>
+        <groupId>org.tmatesoft.svnkit</groupId>
+        <artifactId>svnkit</artifactId>
+        <version>${version.svnkit}</version>
+      </dependency>
+      <!--
 			https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit -->
-			<dependency>
-				<groupId>org.eclipse.jgit</groupId>
-				<artifactId>org.eclipse.jgit</artifactId>
-				<version>${version.jgit}</version>
-			</dependency>
-
-			<!--
+      <dependency>
+        <groupId>org.eclipse.jgit</groupId>
+        <artifactId>org.eclipse.jgit</artifactId>
+        <version>${version.jgit}</version>
+      </dependency>
+      <!--
 			https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit.archive -->
-			<dependency>
-				<groupId>org.eclipse.jgit</groupId>
-				<artifactId>org.eclipse.jgit.archive</artifactId>
-				<version>${version.jgit}</version>
-			</dependency>
-
-			<!--
+      <dependency>
+        <groupId>org.eclipse.jgit</groupId>
+        <artifactId>org.eclipse.jgit.archive</artifactId>
+        <version>${version.jgit}</version>
+      </dependency>
+      <!--
 			https://mvnrepository.com/artifact/com.github.javaparser/javaparser-core -->
-			<dependency>
-				<groupId>com.github.javaparser</groupId>
-				<artifactId>javaparser-core</artifactId>
-				<version>${version.javaparser}</version>
-			</dependency>
-
-			<!-- maven -->
-			<dependency>
-				<groupId>org.apache.maven.shared</groupId>
-				<artifactId>maven-invoker</artifactId>
-				<version>${version.maven}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>org.apache.poi</groupId>
-				<artifactId>poi</artifactId>
-				<version>${version.apache-poi}</version>
-			</dependency>
-			<dependency>
-				<groupId>org.apache.poi</groupId>
-				<artifactId>poi-ooxml</artifactId>
-				<version>${version.apache-poi}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>org.dom4j</groupId>
-				<artifactId>dom4j</artifactId>
-				<version>${version.dom4j}</version>
-			</dependency>
-
-
-			<!--
+      <dependency>
+        <groupId>com.github.javaparser</groupId>
+        <artifactId>javaparser-core</artifactId>
+        <version>${version.javaparser}</version>
+      </dependency>
+      <!-- maven -->
+      <dependency>
+        <groupId>org.apache.maven.shared</groupId>
+        <artifactId>maven-invoker</artifactId>
+        <version>${version.maven}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.poi</groupId>
+        <artifactId>poi</artifactId>
+        <version>${version.apache-poi}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.poi</groupId>
+        <artifactId>poi-ooxml</artifactId>
+        <version>${version.apache-poi}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.dom4j</groupId>
+        <artifactId>dom4j</artifactId>
+        <version>${version.dom4j}</version>
+      </dependency>
+      <!--
 			https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-dependencies -->
-			<dependency>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-dependencies</artifactId>
-				<version>${version.spring-boot}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-
-			<dependency>
-				<groupId>org.mybatis.spring.boot</groupId>
-				<artifactId>mybatis-spring-boot</artifactId>
-				<version>${version.mybatis-spring-boot}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-
-		</dependencies>
-	</dependencyManagement>
-
-	<build>
-		<pluginManagement>
-			<plugins>
-				<plugin>
-					<groupId>org.apache.maven.plugins</groupId>
-					<artifactId>maven-compiler-plugin</artifactId>
-					<version>3.8.1</version>
-					<configuration>
-						<source>21</source>
-						<target>21</target>
-					</configuration>
-				</plugin>
-
-				<!--将源码包及依赖包导入一个jar包-->
-				<plugin>
-					<groupId>org.springframework.boot</groupId>
-					<artifactId>spring-boot-maven-plugin</artifactId>
-					<version>${version.spring-boot}</version>
-					<configuration>
-						<executable>false</executable>
-					</configuration>
-					<executions>
-						<execution>
-							<goals>
-								<goal>repackage</goal>
-							</goals>
-						</execution>
-					</executions>
-				</plugin>
-			</plugins>
-		</pluginManagement>
-	</build>
-
-	<distributionManagement>
-		<repository>
-			<id>hearken-releases</id>
-			<url>http://maven.hearker.com/repository/maven-releases/</url>
-		</repository>
-	</distributionManagement>
-
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>${version.spring-boot}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.mybatis.spring.boot</groupId>
+        <artifactId>mybatis-spring-boot</artifactId>
+        <version>${version.mybatis-spring-boot}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.8.1</version>
+          <configuration>
+            <source>21</source>
+            <target>21</target>
+          </configuration>
+        </plugin>
+        <!--将源码包及依赖包导入一个jar包-->
+        <plugin>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-maven-plugin</artifactId>
+          <version>${version.spring-boot}</version>
+          <configuration>
+            <executable>false</executable>
+          </configuration>
+          <executions>
+            <execution>
+              <goals>
+                <goal>repackage</goal>
+              </goals>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+  <distributionManagement>
+    <repository>
+      <id>hearken-releases</id>
+      <url>http://maven.hearker.com/repository/maven-releases/</url>
+    </repository>
+  </distributionManagement>
 </project>

@@ -1,0 +1,45 @@
+server:
+  port: 8989
+  servlet:
+    context-path: /mom-design
+  max-http-request-header-size: 256KB
+# 应用名称
+spring:
+  jackson:
+    max-string-length: 50000000
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  application:
+    name: ${application.profile.name}
+application:
+  profile: 
+    group: mom
+    code: MOM-DESIGN-APP
+  registry:
+    #address: 127.0.0.1:9999
+    address: 172.18.130.105:8999
+    client:
+      enabled: false
+  jwt:
+    secret: 6MN8oN850HGIO0f36MFSNb8RC37O0f3
+##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
+springdoc:
+  swagger-ui:
+    path: /api-doc
+    #关闭在线文档SwaggerUI
+    enabled: true
+  api-docs:
+    #关闭在线文档JSON格式数据
+    enabled: true
+  #需要扫描的包路径
+  packagesToScan: com.sunsheen.mom.design.controller
+  #匹配的url路径
+  pathsToMatch: /**
+
+logging:
+  #  config: classpath:logback-das.xml
+  level:
+    root: info
+
