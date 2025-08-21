@@ -11,11 +11,15 @@ import java.util.*;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
@@ -26,6 +30,7 @@ import com.sunsheen.mom.generate.service.MaterialCodeService;
 import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
 import com.sunsheen.mom.generate.utils.*;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -243,7 +248,7 @@ public class TmpServiceImpl implements TmpService {
                     .projectName(project.getProjectName())
                     .resourceCode(project.getProjectName()).resourceName(project.getProjectAsName())
                     .operate(ResourceOperateEnums.INSERT).build();
-            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, project.getProjectName()));
+            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
 		}
 
 		return Restful.ok("初始化成功");
@@ -284,6 +289,62 @@ public class TmpServiceImpl implements TmpService {
         }
 
         return null;
+    }
+
+    @Override
+    public Restful<?> initProjectBtnAuth() {
+        String token = TokenUtil.getToken();
+        if (StrUtil.isEmpty(token)) {
+            throw new DasException("用户未登录！！！");
+        }
+        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+
+        for (BaseProjectMetadata project : projects) {
+            List<String> ids = new ArrayList<>();
+            URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, project.getProjectName());
+            DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, project.getProjectName(), globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+            if (Objects.isNull(response) || Objects.isNull(response.getData())) {
+                continue;
+            }
+            DasResponse<IamTypeDto> typeResp = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+            if (Objects.isNull(typeResp) || !typeResp.getStatus()) {
+                log.error("获取权限类型失败，原因：{}", Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+                throw new DasException(Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+            }
+            PermissionsDto parent = response.getData();
+            for (GlobalProperties.initPageBtn btn : globalProperties.getIam().getInitPageBtnList()) {
+                DasResponse<PermissionsDto> exits = iamApi.findPermissionByCode(iamUri, project.getProjectName() + "." + btn.getSuffix(), globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+                if (Objects.nonNull(exits) && exits.getStatus() && Objects.nonNull(exits.getData())) {
+                    continue;
+                }
+                PermissionsDto btnPermissionsDto = new PermissionsDto();
+                btnPermissionsDto.setId(StrUtil.getPrimaryKey());
+                btnPermissionsDto.setCode(project.getProjectName() + "." + btn.getSuffix());
+                btnPermissionsDto.setName(btn.getName());
+                btnPermissionsDto.setParent(parent);
+                btnPermissionsDto.setType(typeResp.getData());
+                btnPermissionsDto.setHref(btnPermissionsDto.getCode());
+                iamApi.addPermissions(iamUri, btnPermissionsDto);
+                ids.add(btnPermissionsDto.getId());
+            }
+            if (ids.isEmpty()) {
+                continue;
+            }
+
+            RolePermissionDto rolePermissionDto = new RolePermissionDto();
+            rolePermissionDto.setPermissionGroupId(ids);
+
+            ResponseEntity<DasResponse<IamAccountDto>> userResp = iamApi.findUserByToken(iamUri, token, token);
+            List<IamAccountDto.RoleEntity> roleEntities = userResp.getBody().getData().getRoles();
+            roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
+            for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+                String roleId = roleEntity.getId();
+                rolePermissionDto.setRoleId(roleId);
+                iamApi.addRolePermission(iamUri, rolePermissionDto);
+            }
+        }
+
+        return Restful.ok("");
     }
 
     public static void delObjectDataByReference(String rootPath, String projectName, String code,

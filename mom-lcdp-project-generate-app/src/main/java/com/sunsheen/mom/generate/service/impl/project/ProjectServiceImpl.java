@@ -1040,7 +1040,28 @@ public class ProjectServiceImpl implements ProjectService {
 		return Restful.builder().data(res).build();
 	}
 
-	/**
+    @Override
+    public Restful<List<PermissionsDto>> getProjectPermissions(String projectName) {
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
+        DasResponse<IamTypeDto> typeResponse = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+        if (Objects.isNull(typeResponse) || !typeResponse.getStatus() || Objects.isNull(typeResponse.getData())) {
+            logger.error("IAM中项目权限管理类型不存在");
+            return Restful.error("IAM中项目权限管理类型不存在");
+        }
+        DasResponse<List<PermissionsDto>> response = iamApi.findAllPermission(iamUri, typeResponse.getData().getId());
+        if (Objects.isNull(response) || !response.getStatus() || Objects.isNull(response.getData())) {
+            return Restful.okWithData(new ArrayList<>());
+        }
+        List<PermissionsDto> list = response.getData().stream().filter(item -> {
+            if (Objects.isNull(item.getParent())) {
+                return false;
+            }
+            return projectName.equals(item.getParent().getCode());
+        }).toList();
+        return Restful.okWithData(list);
+    }
+
+    /**
 	 * @param referenceMap
 	 * @return
 	 */

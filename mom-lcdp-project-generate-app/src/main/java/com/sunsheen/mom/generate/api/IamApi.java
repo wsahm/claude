@@ -110,4 +110,10 @@ public interface IamApi {
 	ResponseEntity<DasResponse<IamAccountDto>> findUserByToken(URI uri, @RequestHeader("das-access-token") String token,
 			@RequestHeader("das-access-refresh-token") String refreshToken);
 
+    /**
+     * 获取类型下全部权限
+     */
+    @GetMapping(value = "/permission/find-all")
+    DasResponse<List<PermissionsDto> > findAllPermission(URI uri, @RequestParam("typeId") String typeId);
+
 }

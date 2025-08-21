@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -198,5 +199,11 @@ public class ProjectController {
 	public Restful<List<QueryRefInfoVo>> getMaterialTree(@RequestBody List<QueryRefInfoDto> queryRefInfoDtos) {
 		return projectService.getMaterialTree(queryRefInfoDtos);
 	}
+
+    @Operation(summary = "获取项目的权限")
+    @GetMapping("/get-project-permissions")
+    public Restful<List<PermissionsDto>> getProjectPermissions(@RequestParam("projectName") String projectName) {
+        return projectService.getProjectPermissions(projectName);
+    }
 
 }

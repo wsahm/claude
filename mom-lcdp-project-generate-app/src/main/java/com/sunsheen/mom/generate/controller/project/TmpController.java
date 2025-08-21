@@ -71,4 +71,9 @@ public class TmpController {
     public Restful<?> initPageAuth(@RequestParam("projectName") String projectName) {
         return tmpService.initPageAuth(projectName);
     }
+
+    @GetMapping("/init-project-btn-auth")
+    public Restful<?> initProjectBtnAuth() {
+        return tmpService.initProjectBtnAuth();
+    }
 }
