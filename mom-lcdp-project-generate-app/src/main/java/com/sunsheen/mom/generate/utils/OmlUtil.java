@@ -167,6 +167,22 @@ public class OmlUtil {
 		return keys;
 	}
 
+    /**
+     * 删除物质编码引用关系
+     *
+     * @param referenceMap    数据
+     * @param code        删除的物质编码
+     * @return 删除的物质编码集合
+     */
+    public static List<String> delete(Map<String, OmlMetadata.Reference> referenceMap, String code) {
+        List<String> keys = findChildren(referenceMap, code);
+        keys.add(code);
+        for (String key : keys) {
+            referenceMap.remove(key);
+        }
+        return keys;
+    }
+
 	/**
 	 * 查询指定前缀对应的Reference
 	 * 

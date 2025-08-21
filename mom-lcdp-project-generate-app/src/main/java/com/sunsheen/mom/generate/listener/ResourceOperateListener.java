@@ -32,7 +32,7 @@ public class ResourceOperateListener {
      */
     @EventListener
     public void authListener(ResourceOperateEvent event) {
-        if (!globalProperties.getIam().getPageAuthEnable()) {
+        if (!globalProperties.getIam().getPageAuthEnable() && !"project".equals(event.getStrategy())) {
             return;
         }
         ResourceAuthOperateStrategy strategy = BeanManager.getResourceAuthOperateStrategy(event.getStrategy());

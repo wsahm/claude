@@ -53,6 +53,12 @@ public class ProjectAuthOperateStrategy implements ResourceAuthOperateStrategy {
 
         // 添加权限
         PermissionsDto permissionsDto = buildPermissionsDto(globalProperties, iamApi, projectName, rootPath, dto);
+        DasResponse<IamTypeDto> typeResp = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
+        if (Objects.isNull(typeResp) || !typeResp.getStatus()) {
+            logger.error("获取权限类型失败，原因：{}", Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+            throw new DasException(Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+        }
+        permissionsDto.setType(typeResp.getData());
         iamApi.addPermissions(iamUri, permissionsDto);
 
         // 创建类型

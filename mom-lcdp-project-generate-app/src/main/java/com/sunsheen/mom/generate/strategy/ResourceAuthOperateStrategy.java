@@ -92,9 +92,14 @@ public interface ResourceAuthOperateStrategy {
 
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, code, projectName).getBody();
-        if (Objects.isNull(response) || !response.getStatus() || Objects.isNull(response.getData())) {
+        if (Objects.isNull(response) || !response.getStatus()) {
             logger.error("获取权限信息失败，原因：{}", Objects.isNull(response) ? "权限系统返回为空" : response.getMsg());
             throw new DasException(Objects.isNull(response) ? "权限系统返回为空" : response.getMsg());
+        }
+        if (Objects.isNull(response.getData())) {
+            logger.warn("权限[{}]不存在，将会新建一个", code);
+            insert(dto);
+            return;
         }
         PermissionsDto permissionsDto = response.getData();
         permissionsDto.setName(dto.getResourceName());

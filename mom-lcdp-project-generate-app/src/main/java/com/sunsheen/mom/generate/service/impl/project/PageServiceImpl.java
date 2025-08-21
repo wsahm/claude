@@ -486,10 +486,31 @@ public class PageServiceImpl implements PageService {
 	private File zipFile(File temp, String projectName, String code) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		String unitCode = OmlUtil.findBelong(frontWork, frontName, code);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        String unitCode = OmlUtil.findBelong(omlMetadata.getReference(), code);
 		String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, unitCode);
 		File pageDirectoryFile = Paths.get(unitPath, code).toFile();
 		FileUtil.copy(FileUtil.ls(pageDirectoryFile.toPath()), temp);
+        // 找到该页面下全部的逻辑流
+        List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
+        pageFlows.stream().flatMap(item -> {
+            return omlMetadata.getReference().get(item).getPageFlow().stream();
+        }).distinct().forEach(item -> {
+            OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
+            if (Objects.isNull(reference)) {
+                return;
+            }
+            String pageCode = reference.getBelong();
+            OmlMetadata.Reference pageReference = omlMetadata.getReference().get(pageCode);
+            if (Objects.isNull(pageReference)) {
+                return;
+            }
+            String flowUnitCode = pageReference.getBelong();
+            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
+            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
+            pageFlowMetadata.getReference().setBelong(code);
+            FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));
+        });
         return ZipUtil.zip(temp);
 	}
 
@@ -747,10 +768,11 @@ public class PageServiceImpl implements PageService {
 		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnitCode, code);
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code).toFile();
-		// 删文件
+        // 删除与该页面绑定的逻辑流
+		 pageFlowService.deleteByParentCode(projectName, code);
+        // 删文件
 		FileUtil.del(file);
-		// 删除与该页面绑定的逻辑流
-//		 pageFlowService.deleteByParentCode(projectName, code);
+
 		// 找到页面下的页面逻辑流
 		List<String> children = OmlUtil.findChildren(frontWork, frontName, code);
 		// 删除该页面逻辑流
@@ -759,8 +781,6 @@ public class PageServiceImpl implements PageService {
 		List<String> codes = OmlUtil.delete(frontWork, frontName, code);
 		// 删除页面则删除父级中的结构图中的节点
 		ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, code);
-		// 删除iam权限
-//		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
 		// 如果删除的页面中的引用版本不为空代表该页面是下载基础资源库中的，需要删除引用关系
 		if (StrUtil.isNotBlank(pageMetadata.getReference().getBaseResourceVersion())) {
 			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);

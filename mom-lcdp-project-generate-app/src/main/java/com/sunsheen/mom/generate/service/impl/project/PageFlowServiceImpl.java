@@ -3,14 +3,14 @@ package com.sunsheen.mom.generate.service.impl.project;
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.component.PageCompMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.utils.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +33,7 @@ import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 
+@Slf4j
 @Service
 public class PageFlowServiceImpl implements PageFlowService {
 
@@ -222,7 +223,8 @@ public class PageFlowServiceImpl implements PageFlowService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		OmlMetadata metadata = OmlUtil.readOml(frontWork, frontName);
-		String pageCode = metadata.getReference().get(code).getBelong();
+        Reference reference = metadata.getReference().get(code);
+        String pageCode = reference.getBelong();
 		String unitCode = OmlUtil.findBelong(frontWork, frontName, pageCode);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, unitCode, pageCode,
 				code + Constants.SUFFIX_PFLO_INFO).toFile();
@@ -234,8 +236,10 @@ public class PageFlowServiceImpl implements PageFlowService {
 		// 删除场景单元结构图中对应的页面逻辑流
 		 ProjectUtil.delSceneUnitNode(rootPath, projectName, unitCode, code);
 		// 逻辑流被删除了,需要将页面里面的引用关系也删除
-//		delPageComponent(file, code);
-		// 如果删除的页面逻辑流中的引用版本不为空代表该页面逻辑流是下载基础资源库中的，需要删除引用关系
+		delPageComponent(code, pageCode, projectName, unitCode);
+        // 删除该逻辑流的引用
+        deleteRef(metadata.getReference(), code);
+        // 如果删除的页面逻辑流中的引用版本不为空代表该页面逻辑流是下载基础资源库中的，需要删除引用关系
 		if (StrUtil.isNotBlank(pageFlowMetadata.getReference().getBaseResourceVersion())) {
 			baseSourceApi.deleteProjectReferenceRecord(projectName, codes);
 		}
@@ -250,8 +254,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 		List<String> references = OmlUtil.findChildren(frontWork, frontName, parentCode);
 		// 只处理是json的
 		references = references.stream().filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
-		// 找到该父级的父级
-		String sceneUnitCode = OmlUtil.findBelong(frontWork, frontName, parentCode);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        // 找到该父级的父级
+		String sceneUnitCode = OmlUtil.findBelong(omlMetadata.getReference(), parentCode);
 		for (String reference : references) {
 			// 删除对应的info
 			FileUtil.del(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT,
@@ -260,6 +265,9 @@ public class PageFlowServiceImpl implements PageFlowService {
 			if (sceneUnitCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
 				ProjectUtil.delSceneUnitNode(rootPath, projectName, sceneUnitCode, reference);
 			}
+            // 逻辑流被删除了,需要将页面里面的引用关系也删除
+            delPageComponent(reference, parentCode, projectName, sceneUnitCode);
+            deleteRef(omlMetadata.getReference(), reference);
 			// 在oml中删除
 			OmlUtil.delete(frontWork, frontName, reference);
 		}
@@ -324,19 +332,33 @@ public class PageFlowServiceImpl implements PageFlowService {
 	/**
 	 * 删除逻辑流后,需要删除页面上对逻辑流的引用关系
 	 */
-	private void delPageComponent(File file, String code) {
-//        File[] files = FileUtil.ls(file.getParent());
-//        for (File f : files) {
-//            String fileName = f.getName();
-//            if (fileName.startsWith(Constants.PAGE_CODE_PREFIX_PG) && fileName.endsWith(Constants.SUFFIX_PAGE_INFO)) {
-//                PageMetadata pageMetadata = FileUtil.readJsonToBean(f, PageMetadata.class);
-//                List<PageCompMetadata> pageCompMetadata = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
-//                for (PageCompMetadata comp : pageCompMetadata) {
-//                    PageCompMetadata.Reference pcr = comp.getReference();
-//                    List<String> flow = Optional.ofNullable(pcr.getPageFlow()).orElse(new ArrayList<>());
-//                    flow.remove(code);
-//                }
-//            }
-//        }
-	}
+	private void delPageComponent(String code, String pageCode, String projectName, String unitCode) {
+        String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, unitCode, pageCode);
+        if (!FileUtil.exist(pageInfoPath)) {
+            log.error("逻辑流[{}]的父级[{}]页面不存在", code, pageCode);
+            return;
+        }
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+        pageMetadata.getSource().getScripts().removeIf(item -> item.getPath().equals(code));
+        String content = JSON.toJSONString(pageMetadata);
+        content = content.replace(code, "");
+        String functionName = code.replace(".", "_");
+        content = content.replace(functionName, "");
+        FileUtil.writeString(content, pageInfoPath);
+    }
+
+    /**
+     * 删除引用
+     * @param referenceMap
+     * @param code
+     */
+    private void deleteRef(Map<String, Reference> referenceMap, String code) {
+        List<Reference> references = OmlUtil.findReferencesStartsWith(referenceMap, Constants.PAGE_FLOW_CODE_PREFIX_PL);
+        for (Reference item : references) {
+            if (Objects.isNull(item.getPageFlow())) {
+                continue;
+            }
+            item.getPageFlow().remove(code);
+        }
+    }
 }

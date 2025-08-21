@@ -236,7 +236,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			// 处理解压场景单元中的页面
 			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata);
 			// 页面中修改了场景单元的结构图需要重新读取
-			metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
 			// 处理解压场景单元中的服务装配
             ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath);
 			// 处理解压场景单元中的数据模型
@@ -299,21 +299,29 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		FileUtil.del(file);
 
 		// 删除.oml文件内容，code的子孙
-		List<String> codeList = OmlUtil.delete(frontWork, frontName, code);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        // 删除引用的页面逻辑流
+        List<String> child = OmlUtil.findChild(omlMetadata.getReference(), code);
+        List<String> pageFlowCodes = child.stream().filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
+        omlMetadata.getReference().forEach((key, value) -> {
+            if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && Objects.nonNull(value.getPageFlow())) {
+                value.getPageFlow().removeAll(pageFlowCodes);
+            }
+        });
+		List<String> codeList = OmlUtil.delete(omlMetadata.getReference(), code);
+
 		// 删除数据模型引用
 		Set<String> dataModelCodes = ref.getModel();
 		dataModelService.deleteRef(projectName, dataModelCodes, code);
 		// TODO 删除服务装配
 		// TODO 删除工作流
-		// 删除IAM中权限
-//        IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
-
 		// 删除场景状态图中的单元节点
 		ProjectUtil.delSceneNode(rootPath, projectName, ref.getBelong(), code);
 		// 如果删除的场景单元中的引用版本不为空代表该场景单元是下载基础资源库中的，需要删除引用关系
 		if (StrUtil.isNotBlank(metadata.getReference().getBaseResourceVersion())) {
 			baseSourceApi.deleteProjectReferenceRecord(projectName, codeList);
 		}
+        OmlUtil.writeOml(omlMetadata, frontWork, frontName);
 
         // 加删除通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()

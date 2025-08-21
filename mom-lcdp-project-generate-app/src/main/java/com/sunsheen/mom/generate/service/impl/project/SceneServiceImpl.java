@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -18,6 +19,8 @@ import java.util.stream.Collectors;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
+import com.sunsheen.mom.generate.service.DataModelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -36,7 +39,6 @@ import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.TokenUtil;
@@ -65,7 +67,6 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
-import com.sunsheen.mom.generate.utils.DomainUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -80,7 +81,10 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.http.HttpUtil;
+import org.springframework.util.Assert;
+import org.springframework.web.multipart.MultipartFile;
 
+@Slf4j
 @Service
 public class SceneServiceImpl implements SceneService {
 
@@ -113,10 +117,12 @@ public class SceneServiceImpl implements SceneService {
 
 	private final ApplicationContext applicationContext;
 
+    private final DataModelService dataModelService;
+
 	public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService,
-			DomainService domainService, SceneCodeStrategy sceneCodeStrategy,
-			SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, PmApi pmApi,
-			ApplicationContext applicationContext) {
+                            DomainService domainService, SceneCodeStrategy sceneCodeStrategy,
+                            SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, PmApi pmApi,
+                            ApplicationContext applicationContext, DataModelService dataModelService) {
 		this.baseSourceApi = baseSourceApi;
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
@@ -127,7 +133,8 @@ public class SceneServiceImpl implements SceneService {
 		this.iamApi = iamApi;
 		this.pmApi = pmApi;
 		this.applicationContext = applicationContext;
-	}
+        this.dataModelService = dataModelService;
+    }
 
 	@Override
 	public Restful getAll(String projectName) {
@@ -322,12 +329,13 @@ public class SceneServiceImpl implements SceneService {
 	@Override
 	public Restful<File> zipHpk(String filename, List<String> codes) {
 		String projectName = filename.substring(0, filename.indexOf("."));
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
 
-		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER).toString();
-		Path tmpObjectDir = Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, projectName);
-		Map<String, DomainMetadata> domainResult = new HashMap<>();
+		String path = Paths.get(workPath, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER).toString();
+		Path tmpObjectDir = Paths.get(workPath, frontName, ProjectConstants.TMP_DIR, frontName);
 		// 查询所有子场景
-		OmlMetadata omlMetadata = OmlUtil.readOml(rootPath, projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
 		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
 		Set<String> sceneCodes = new HashSet<>();
 		for (String code : codes) {
@@ -335,27 +343,31 @@ public class SceneServiceImpl implements SceneService {
 			sceneCodes.addAll(subScene);
 		}
 		sceneCodes.addAll(codes);
-		for (String code : sceneCodes) {
-			File scene = Paths.get(path, code, code + Constants.SUFFIX_SCEN_INFO).toFile();
-			String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
-			SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
-			// 处理域信息
-			SceneMetadata.Reference reference = sceneMetadata.getReference();
-			Map<String, DomainMetadata> domainMetadataMap = DomainUtil.findDomain(rootPath, projectName,
-					reference.getBelong(), reference.getMainBizDomain(), reference.getAssociateDomain());
-			domainResult.putAll(domainMetadataMap);
-			// 处理对象信息
-			SceneMetadata.Source source = sceneMetadata.getSource();
-			TmpUtil.copyObjectToTmp(rootPath, projectName, source.getObjectData());
-			Path path1 = Paths.get(path, code);
-			FileUtil.copy(path1, tmpObjectDir);
-		}
-		File f1 = Paths.get(tmpObjectDir.toString(), Constants.DOMAIN_FILENAME).toFile();
-		FileUtil.writeString(JSON.toJSONString(domainResult), f1, CharsetUtil.CHARSET_UTF_8);
-		File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
-		// 清空tmp目录
-		TmpUtil.cleanTmp(rootPath, projectName);
-		return Restful.<File>builder().msg("打包成功").data(zipFile).build();
+        try {
+            for (String code : sceneCodes) {
+                File scene = Paths.get(path, code, code + Constants.SUFFIX_SCEN_INFO).toFile();
+                String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
+                SceneMetadata sceneMetadata = JSON.parseObject(text, SceneMetadata.class);
+                // 处理对象信息
+                SceneMetadata.Source source = sceneMetadata.getSource();
+                TmpUtil.copyObjectToTmp(workPath, frontName, source.getObjectData());
+                Path path1 = Paths.get(path, code);
+                FileUtil.copy(path1.toFile(), tmpObjectDir.toFile(), true);
+                // copy场景单元
+                for (String unitCode : OmlUtil.findChildren(omlMetadata.getReference(), code)) {
+                    if (!unitCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                        continue;
+                    }
+                    File temp = Paths.get(workPath, frontName, ProjectConstants.TMP_DIR, frontName, code, unitCode).toFile();
+                    FileUtil.mkdir(temp);
+                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi);
+                }
+            }
+            File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
+            return Restful.<File>builder().msg("打包成功").data(zipFile).build();
+        }finally {
+            FileUtil.del(tmpObjectDir.toFile());
+        }
 	}
 
 	@Override
@@ -377,7 +389,93 @@ public class SceneServiceImpl implements SceneService {
 		}
 	}
 
-	/**
+    @Override
+    public Restful<?> importHpk(MultipartFile file, String projectName, String parentCode) {
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, StrUtil.getPrimaryKey());
+        try {
+            File unzip = ZipUtil.unzip(file.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
+            // 复制model中的文件
+            String projectModelPaht = PathFactory.getProjectModelPaht(rootPath, projectName);
+            FileUtil.copy(Paths.get(unzip.getPath(), "model").toFile(), new File(projectModelPaht), true);
+            // 复制场景
+            for (File scene : FileUtil.ls(unzip)) {
+                if (!scene.getName().startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+                    continue;
+                }
+                OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+                File scenePath = Paths.get(scene.getPath(), scene.getName() + Constants.SUFFIX_SCEN_INFO).toFile();
+                SceneMetadata metadata = FileUtil.readJsonToBean(scenePath, SceneMetadata.class);
+                String oldCode = metadata.getMeta().getCode();
+                String mainBizObject = metadata.getReference().getMainBizObject();
+                mainBizObject = StrUtil.isNotEmpty(mainBizObject) ? mainBizObject.substring(3) : "0.0000";
+
+                String sceneNewCode = sceneCodeStrategy.getCode("", "");
+                metadata.getMeta().setCode(sceneNewCode);
+                OmlMetadata.Reference omlReference = OmlUtil.buildOml(applicationContext, scenePath);
+                // 断言omlReference不为空
+                Assert.notNull(omlReference, "omlReference is null");
+                omlReference.setCode(sceneNewCode);
+                omlReference.setBelong(parentCode);
+                omlMetadata.getReference().put(sceneNewCode, omlReference);
+                OmlUtil.writeOml(omlMetadata, frontWork, frontName);
+
+                String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneNewCode);
+                FileUtil.writeString(metadata, infoPath);
+                // 处理其下的场景单元
+                for (File unit : FileUtil.ls(scene)) {
+                    if (!unit.getName().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                        continue;
+                    }
+                    File unitPath = Paths.get(unit.getPath(), unit.getName() + Constants.SUFFIX_UNIT_INFO).toFile();
+                    String unitContent = FileUtil.readString(unitPath);
+                    SceneUnitMetadata unitMetadata = JSON.parseObject(unitContent, SceneUnitMetadata.class);
+                    unitMetadata.getReference().setBelong(sceneNewCode);
+                    importUnit(projectName, sceneNewCode, unit, unitMetadata);
+                }
+
+            }
+            return Restful.ok("导入成功");
+        }catch (Exception e) {
+            log.error("导入错误", e);
+            throw new RuntimeException(e.getMessage());
+        }finally {
+            FileUtil.del(tmpPath);
+        }
+
+    }
+
+    private void importUnit(String projectName, String scene, File unitDir, SceneUnitMetadata unitMetadata) {
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        // 保存到oml
+        File unitPath = Paths.get(unitDir.getPath(), unitDir.getName() + Constants.SUFFIX_UNIT_INFO).toFile();
+        OmlMetadata.Reference omlReference = OmlUtil.buildOml(applicationContext, unitPath);
+        Assert.notNull(omlReference, "omlReference is null");
+        String oldCode = unitMetadata.getMeta().getCode();
+        String newUnitCode = sceneUnitCodeStrategy.getCode(scene, unitMetadata.getReference().getMainBizObject());
+        omlReference.setCode(newUnitCode);
+        omlReference.setBelong(scene);
+        omlMetadata.getReference().put(newUnitCode, omlReference);
+        OmlUtil.writeOml(omlMetadata, frontWork, frontName);
+        // 保存info
+        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, newUnitCode);
+        FileUtil.writeString(unitMetadata, unitInfoPath);
+        // 处理解压场景单元中的页面
+        ProjectUtil.copyTmpToSceneUnitPage(projectName, newUnitCode, rootPath, unitMetadata, Path.of(unitDir.getPath(), "page").toFile().getAbsolutePath());
+        // 页面中修改了场景单元的结构图需要重新读取
+        unitMetadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+        // 处理解压场景单元中的服务装配
+        ProjectUtil.copyTmpToSceneUnitAssemble(projectName, newUnitCode, rootPath, Path.of(unitDir.getPath(), "sa").toFile().getAbsolutePath());
+        // 处理解压场景单元中的数据模型
+        ProjectUtil.copyTmpToSceneUnitDataModel(projectName, newUnitCode, rootPath, unitMetadata, Path.of(unitDir.getPath(), "model").toFile().getAbsolutePath());
+        // 处理解压场景单元中的作业流
+        ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, newUnitCode, rootPath, unitMetadata, Path.of(unitDir.getPath(), "pm").toFile().getAbsolutePath());
+    }
+
+    /**
 	 * 检查业务活动图里面的子集是否修改了名字
 	 */
 	private void bizFlowChildRename(String projectName, String sceneCode, SceneFlowMetadata sceneFlowMetadata) {
@@ -862,8 +960,16 @@ public class SceneServiceImpl implements SceneService {
 		ProjectUtil.removeSceneBelongReference(frontWork, frontName, code);
 
 		// 删除.oml文件内容
-		List<String> keys = OmlUtil.delete(frontWork, frontName, code);
-		for (String key : keys) {
+        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        List<String> child = OmlUtil.findChild(omlMetadata.getReference(), code);
+        // 删除引用的页面逻辑流
+        List<String> pageFlowCodes = child.stream().filter(item -> item.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)).toList();
+        omlMetadata.getReference().forEach((key, value) -> {
+            if (key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL) && Objects.nonNull(value.getPageFlow())) {
+                value.getPageFlow().removeAll(pageFlowCodes);
+            }
+        });
+        for (String key : child) {
 			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 				File file = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, key,
 						key + Constants.SUFFIX_SCEN_INFO).toFile();
@@ -877,14 +983,19 @@ public class SceneServiceImpl implements SceneService {
 				FileUtil.del(file);
 				// 如果删除的场景中的引用版本不为空代表该场景是下载基础资源库中的，需要删除引用关系
 				if (StrUtil.isNotBlank(sceneMetadata.getReference().getBaseResourceVersion())) {
-					baseSourceApi.deleteProjectReferenceRecord(projectName, keys);
+					baseSourceApi.deleteProjectReferenceRecord(projectName, child);
 				}
 			}
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                OmlMetadata.Reference reference = OmlUtil.findReference(omlMetadata.getReference(), key);
+                dataModelService.deleteRef(projectName, reference.getModel(), code);
+
 				File unitFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, key).toFile();
-				FileUtil.del(unitFile);
+                FileUtil.del(unitFile);
 			}
 		}
+        List<String> keys = OmlUtil.delete(omlMetadata.getReference(), code);
+        OmlUtil.writeOml(omlMetadata, frontWork, frontName);
 		// IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
         // 加删除通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()

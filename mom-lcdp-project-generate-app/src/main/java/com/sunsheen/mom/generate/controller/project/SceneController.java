@@ -29,6 +29,7 @@ import com.sunsheen.mom.generate.service.SceneService;
 import cn.hutool.core.text.CharSequenceUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "场景管理")
 @RestController
@@ -107,6 +108,14 @@ public class SceneController {
             e.printStackTrace();
         }
         return ResponseEntity.status(500).body(null);
+    }
+
+    @Operation(summary = "导入场景")
+    @PostMapping("/import/{projectName}/{parentCode}")
+    public Restful<?> importHpk(@RequestParam("file") MultipartFile file,
+                                @PathVariable("projectName") String projectName,
+                                @PathVariable("parentCode")String parentCode) {
+        return sceneService.importHpk(file, projectName, parentCode);
     }
 
     @Operation(summary = "将选中的场景保存到基础资源库中")
