@@ -115,5 +115,10 @@ public interface IamApi {
      */
     @GetMapping(value = "/permission/find-all")
     DasResponse<List<PermissionsDto> > findAllPermission(URI uri, @RequestParam("typeId") String typeId);
+    /**
+     * 获取类型下全部权限
+     */
+    @GetMapping(value = "/permission/codes-by-account-and-type")
+    DasResponse<List<String> > codesByAccountAndType(URI uri, @RequestParam("account") String account, @RequestParam("type") String type);
 
 }

@@ -3,11 +3,9 @@ package com.sunsheen.mom.generate.api;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.common.pojo.dto.container.JenkinsJobCreateDto;
 import com.sunsheen.mom.generate.pojo.dto.container.CreateProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
 
 @FeignClient(name = "container", url = "${mom.container.url:${mom.gateway.url}}")
 public interface ContainerApi {
@@ -26,4 +24,12 @@ public interface ContainerApi {
      */
     @DeleteMapping("/project/del/{projectName}")
     Entity<?> deleteProject(@PathVariable("projectName") String projectName);
+
+    /**
+     * 获取Jenkins作业进度
+     * @param projectName
+     * @return
+     */
+    @GetMapping("/jenkins/job/percentage/{projectName}")
+    Entity<JobStatusDto> getJobPercentage(@PathVariable("projectName") String projectName);
 }

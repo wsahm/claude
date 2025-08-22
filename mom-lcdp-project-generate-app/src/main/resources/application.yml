@@ -96,7 +96,6 @@ mom:
     url: http://portal.it.sunsheen.cn/das-iam
     enable: true
     project-permission-type-code: mom-project
-    page-auth-enable: true
     init-page-btn-list:
       - name: 导入
         suffix: import

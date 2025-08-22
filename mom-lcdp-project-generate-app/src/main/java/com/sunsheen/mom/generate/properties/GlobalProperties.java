@@ -59,7 +59,6 @@ public class GlobalProperties {
         private Boolean enable = true;
         private String projectPermissionTypeCode = "mom-project";
         private List<initPageBtn> initPageBtnList;
-        private Boolean pageAuthEnable = true;
     }
     @Data
     public static class initPageBtn {

@@ -18,6 +18,7 @@ import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
+import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectDeleteStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Component;
 import java.io.File;
 import java.net.URI;
 import java.nio.file.Paths;
+import java.util.concurrent.TimeUnit;
 
 /**
  * mom平台项目删除
@@ -100,15 +102,22 @@ public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
             }
         }
         if (ObjectUtil.isNotEmpty(repositoryService)) {
-            Restful<Boolean> result = repositoryService.isReposExistInOrg(frontName, gogsProperties.getOrgName());
-            if (result.getData()) {
-                repositoryService.delOrgRepos(frontName, gogsProperties.getOrgName());
+            try {
+                Restful<Boolean> result = repositoryService.isReposExistInOrg(frontName, gogsProperties.getOrgName());
+                if (result.getData()) {
+                    repositoryService.delOrgRepos(frontName, gogsProperties.getOrgName());
+                }
+                result = repositoryService.isReposExistInOrg(backendName, gogsProperties.getOrgName());
+                if (result.getData()) {
+                    // 删除仓库时等待创建线程结束
+                    CreateProjectStrategy.EXECUTOR.awaitTermination(5, TimeUnit.MINUTES);
+                    repositoryService.delOrgRepos(backendName, gogsProperties.getOrgName());
+                    log.info("代码仓库[{}]删除成功!", projectName);
+                }
+            }catch (Exception e) {
+                log.warn("删除代码仓库异常,{}", e.getMessage());
             }
-            result = repositoryService.isReposExistInOrg(backendName, gogsProperties.getOrgName());
-            if (result.getData()) {
-                repositoryService.delOrgRepos(backendName, gogsProperties.getOrgName());
-                log.info("代码仓库[{}]删除成功!", projectName);
-            }
+
         }
         try {
             // 下线hkdas上的应用

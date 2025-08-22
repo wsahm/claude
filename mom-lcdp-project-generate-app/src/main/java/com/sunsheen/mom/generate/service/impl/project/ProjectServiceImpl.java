@@ -16,7 +16,10 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.generate.api.*;
+import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
@@ -53,10 +56,6 @@ import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.service.JenkinsService;
-import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.api.IamApi;
-import com.sunsheen.mom.generate.api.MomrcApi;
-import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
@@ -152,6 +151,7 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final MomrcApi momrcApi;
 	private final DevopsService devopsService;
+    private final ContainerApi containerApi;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -159,10 +159,10 @@ public class ProjectServiceImpl implements ProjectService {
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-			@Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
-			ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
-			RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
-			MomrcApi momrcApi, DevopsService devopsService) {
+                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+                              ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
+                              RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
+                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -178,7 +178,8 @@ public class ProjectServiceImpl implements ProjectService {
 		this.registryApi = registryApi;
 		this.momrcApi = momrcApi;
 		this.devopsService = devopsService;
-	}
+        this.containerApi = containerApi;
+    }
 
 	@Override
 	public Restful list(PageProjectDto pageProjectDto) {
@@ -268,7 +269,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         // 加修改通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                .projectName(projectName)
+                .projectName(projectName).resourceCode(projectName)
                 .resourceName(baseProjectMetadata.getProjectAsName())
                 .operate(ResourceOperateEnums.UPDATE).build();
         applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
@@ -570,6 +571,7 @@ public class ProjectServiceImpl implements ProjectService {
 		return Restful.ok("[" + projectName + "]数据源保存成功");
 	}
 
+
 	@Override
 	public Restful<?> getProjectPublishStatus(String projectName) {
 		// 先查询Jenkins构建状态
@@ -650,7 +652,8 @@ public class ProjectServiceImpl implements ProjectService {
 	public SseEmitter getProjectPublishStatusStream(String projectName) throws InterruptedException {
 		Thread.sleep(waitTime);
 		SseEmitter sseEmitter = new SseEmitter(-1L);
-		ExecutorService executorService = Executors.newSingleThreadExecutor();
+        ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
 		RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
 		executorService.execute(() -> {
 			try {
@@ -658,6 +661,25 @@ public class ProjectServiceImpl implements ProjectService {
 				int unknownCount = 0;
 				while (true) {
 					Thread.sleep(1000L);
+                    if (projectType.equals(ProjectTypeEnums.CONFORMITY)) {
+                        Entity<JobStatusDto> entity = containerApi.getJobPercentage(projectName);
+                        if (!entity.getStatus() || Objects.isNull(entity.getData())) {
+                            sseEmitter.send(Restful.error("查询失败，原因:" + entity.getMsg()));
+                            break;
+                        }
+                        JobStatusDto data = entity.getData();
+                        if (!data.getStatus().equals(0)) {
+                            sseEmitter.send(Restful.error(data.getMsg()));
+                            break;
+                        }
+                        if (!data.getStatus().equals(1)) {
+                            sseEmitter.send(Restful.ok(data.getMsg()));
+                            break;
+                        }
+                        sseEmitter.send(Restful.ok(data.getMsg(), data.getPercentage()));
+                        continue;
+                    }
+
 					Restful<?> restful = this.getProjectPublishStatus(StringFactory.getProjectDevopsName(projectName));
 					// 返回为 ok 则结束循环
 					if (restful.getCode() == Restful.CODE_OK) {
@@ -708,7 +730,6 @@ public class ProjectServiceImpl implements ProjectService {
 		});
 		return sseEmitter;
 	}
-
 	@Override
 	public Restful<List<ManageNodeVo>> getDeployableNodes() {
 		ResponseEntity<ResultDto> manageNodes = registryApi.getManageNodes();
