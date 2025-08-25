@@ -15,6 +15,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.locks.ReentrantLock;
 
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
+import com.sunsheen.mom.generate.service.OperateLogService;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -66,10 +67,13 @@ public class LogAspect {
 	private final ExecutorService fileLogExecutor;
 	private final Map<String, ReentrantLock> projectLocks = new ConcurrentHashMap<>(); // 工程级锁
 
-	public LogAspect(GlobalProperties globalProperties, VcsCodeService vcsCodeService) {
+    private final OperateLogService operateLogService;
+
+	public LogAspect(GlobalProperties globalProperties, VcsCodeService vcsCodeService, OperateLogService operateLogService) {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.vcsCodeService = vcsCodeService;
-		this.gitExecutor = createGitThreadPool();
+        this.operateLogService = operateLogService;
+        this.gitExecutor = createGitThreadPool();
 		this.fileLogExecutor = createFileLogExecutor();
 	}
 
