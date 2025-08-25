@@ -1,6 +1,6 @@
 package com.sunsheen.mom.${package-name};
 
-import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
+//import com.sunsheen.jfids.das.spring.registry.client.annotation.EnableRegistryClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -12,7 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @Type Bootstrap
  */
 @SpringBootApplication
-@EnableRegistryClient
+//@EnableRegistryClient
 public class Bootstrap {
     public static void main(String[] args) {
         SpringApplication.run(Bootstrap.class, args);
