@@ -9,5 +9,6 @@ import java.util.List;
 
 @Repository
 public interface SceneUnitRepository extends JpaRepository<SceneUnit,String>, JpaSpecificationExecutor<SceneUnit> {
-    List<SceneUnit> findBySceneId(String sceneId);
+    List<SceneUnit> findBySceneId(Long sceneId);
+    SceneUnit findById(Long id);
 }

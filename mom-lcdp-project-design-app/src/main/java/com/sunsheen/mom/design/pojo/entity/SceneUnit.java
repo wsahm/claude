@@ -88,5 +88,5 @@ public class SceneUnit {
      * 场景id
      */
     @Column(name = "scene_id", columnDefinition = "JSON")
-    private String sceneId;
+    private Long sceneId;
 }
