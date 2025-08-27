@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.controller.project.factory;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,7 +37,7 @@ public class FactoryController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "新建工厂")
+	@Log(msg = "新建工厂", type = OperateLogTypeEnums.CREATE)
 	@Operation(summary = "新建工厂")
 	@PostMapping("create")
 	public Restful<?> create(@RequestBody AddDto addDto) {
@@ -44,7 +45,7 @@ public class FactoryController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "重命名工厂")
+	@Log(msg = "重命名工厂", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "工厂重命名")
 	@PostMapping("/rename")
 	public Restful rename(@RequestBody RenameDto renameDto) {

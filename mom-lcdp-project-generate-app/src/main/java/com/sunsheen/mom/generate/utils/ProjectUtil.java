@@ -6,18 +6,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 import org.jetbrains.annotations.NotNull;
@@ -911,6 +900,32 @@ public class ProjectUtil {
 		}
 	}
 
+    public static List<String> getPageFlowRefs(List<String> pageFlows, OmlMetadata omlMetadata) {
+        return pageFlows.stream().flatMap(item -> {
+            OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
+            Set<String> pageFlow = new HashSet<>(reference.getPageFlow());
+            List<OmlMetadata.Reference> list = new ArrayList<>();
+            list.add(reference);
+            for (int i = 0; i < list.size(); i++) {
+                OmlMetadata.Reference el = list.get(i);
+                pageFlow.addAll(el.getPageFlow());
+                for (String refCode : el.getPageFlow()) {
+                    OmlMetadata.Reference ref = omlMetadata.getReference().get(refCode);
+                    if (Objects.isNull(ref)) {
+                        continue;
+                    }
+                    list.add(ref);
+                }
+            }
+            return pageFlow.stream();
+        }).toList();
+    }
+
+    public static void main(String[] args) {
+        OmlMetadata omlMetadata = OmlUtil.readOml("E:\\sx\\code\\mom-workspace\\mom_project_workspace\\demo", "demo-front");
+        getPageFlowRefs(List.of("PL"), omlMetadata);
+    }
+
 	/**
 	 * copy场景单元下的页面到临时路径下
 	 * @param projectName
@@ -938,9 +953,7 @@ public class ProjectUtil {
             // todo copy其下页面逻辑流的引用
             String pageCode = file.getName();
             List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), pageCode);
-            pageFlows.stream().flatMap(item -> {
-                return omlMetadata.getReference().get(item).getPageFlow().stream();
-            }).distinct().forEach(item -> {
+            getPageFlowRefs(pageFlows, omlMetadata).stream().distinct().forEach(item -> {
                 OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
                 if (Objects.isNull(reference)) {
                     return;

@@ -102,15 +102,15 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		}
 		String sceneUnitCode = omlMetadata.getReference().get(dto.getPageCode()).getBelong();
         List<String> pageFlows = OmlUtil.findChild(omlMetadata.getReference(), code);
-		String pageFlowTempPath = temp.getAbsolutePath() + File.separator + "pf";
-		FileUtil.mkdir(pageFlowTempPath);
-		for (String pageFlow: pageFlows) {
-			String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, dto.getProjectName(), dto.getPageCode(), pageFlow, sceneUnitCode);
-			PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
-			// 将父级改为业务构件的code
-			pageFlowMetadata.getReference().setBelong(code);
-			FileUtil.writeString(pageFlowMetadata, pageFlowTempPath + File.separator + pageFlow + Constants.SUFFIX_PFLO_INFO);
-		}
+        String pageFlowTempPath = temp.getAbsolutePath() + File.separator + "pf";
+        FileUtil.mkdir(pageFlowTempPath);
+        ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata).stream().distinct().forEach(pageFlow -> {
+            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, dto.getProjectName(), dto.getPageCode(), pageFlow, sceneUnitCode);
+            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
+            // 将父级改为业务构件的code
+            pageFlowMetadata.getReference().setBelong(code);
+            FileUtil.writeString(pageFlowMetadata, pageFlowTempPath + File.separator + pageFlow + Constants.SUFFIX_PFLO_INFO);
+        });
 		// 3. 复制数据模型
 		List<String> dataModelList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
 		String dataModelTempPath = temp.getAbsolutePath() + File.separator + "model";

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.Arrays;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -57,7 +58,7 @@ public class SceneController {
     }
 
     @ValidatorLock
-    @Log(msg = "新建场景")
+    @Log(msg = "新建场景", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建场景")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
@@ -65,7 +66,7 @@ public class SceneController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存场景")
+    @Log(msg = "保存场景", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存场景")
     @PostMapping("save")
     public Restful save(@RequestBody SceneDto sceneDto) {
@@ -73,7 +74,7 @@ public class SceneController {
     }
 
     @ValidatorLock
-    @Log(msg = "删除场景")
+    @Log(msg = "删除场景", type = OperateLogTypeEnums.DELETE)
     @Operation(summary = "删除场景")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -81,13 +82,14 @@ public class SceneController {
     }
 
     @ValidatorLock
-    @Log(msg = "重命名场景")
+    @Log(msg = "重命名场景", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "场景重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody SceneDto sceneDto) {
         return sceneService.rename(sceneDto.getProjectName(), sceneDto.getCode(), sceneDto.getName());
     }
 
+    @Log(msg = "导出场景", type = OperateLogTypeEnums.DOWNLOAD, codeFieldName = "codes")
     @Operation(summary = "导出场景")
     @GetMapping("/{filename:.+\\.hpk}")
     public ResponseEntity downHpk(@PathVariable("filename") String filename, @RequestParam("codes") String codes) {
@@ -110,6 +112,7 @@ public class SceneController {
         return ResponseEntity.status(500).body(null);
     }
 
+    @Log(msg = "导入场景", type = OperateLogTypeEnums.UPLOAD, codeFieldName = "parentCode")
     @Operation(summary = "导入场景")
     @PostMapping("/import/{projectName}/{parentCode}")
     public Restful<?> importHpk(@RequestParam("file") MultipartFile file,
@@ -118,6 +121,7 @@ public class SceneController {
         return sceneService.importHpk(file, projectName, parentCode);
     }
 
+    @Log(msg = "将选中的场景保存到基础资源库中", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @Operation(summary = "将选中的场景保存到基础资源库中")
     @GetMapping("/save-to-base-source")
     public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {

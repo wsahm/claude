@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project.factory;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +40,7 @@ public class FactoryProcessController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "新建工厂业务流程")
+	@Log(msg = "新建工厂业务流程", type = OperateLogTypeEnums.CREATE)
 	@Operation(summary = "新建工厂业务流程")
 	@PostMapping("create")
 	public Restful create(@RequestBody AddDto addDto) {
@@ -47,7 +48,7 @@ public class FactoryProcessController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "保存工厂业务流程")
+	@Log(msg = "保存工厂业务流程", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "保存工厂业务流程")
 	@PostMapping("save")
 	public Restful save(@RequestBody FactoryProcessDto saveDto) {
@@ -55,7 +56,7 @@ public class FactoryProcessController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "删除工厂业务流程")
+	@Log(msg = "删除工厂业务流程", type = OperateLogTypeEnums.DELETE)
 	@Operation(summary = "删除工厂业务流程")
 	@DeleteMapping("delete")
 	public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -63,7 +64,7 @@ public class FactoryProcessController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "保存系统工厂业务流程")
+	@Log(msg = "保存系统工厂业务流程", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "工厂业务流程重命名")
 	@PostMapping("/rename")
 	public Restful rename(@RequestBody RenameDto renameDto) {

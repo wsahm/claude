@@ -1,5 +1,6 @@
 package com.sunsheen.mom.common.pojo.metadata;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -30,11 +31,11 @@ public class PageFlowMetadata
 		/**
 		 * 节点
 		 */
-		private List<Node> nodes;
+		private List<Node> nodes = new ArrayList<>();
 		/**
 		 * 线
 		 */
-		private List<Line> edges;
+		private List<Line> edges = new ArrayList<>();
 		/**
 		 * 转义后js内容
 		 */
@@ -43,12 +44,24 @@ public class PageFlowMetadata
 		/**
 		 * 参数
 		 */
-		private List<Map<String, Object>> parameters;
+		private List<Map<String, Object>> parameters = new ArrayList<>();
 		/**
 		 * 引用的其他逻辑流
 		 */
-		private List<String> pageFlows;
+		private List<RefFlow> pageFlows = new ArrayList<>();
 	}
+
+    @Data
+    public static class RefFlow {
+        /**
+         * 引用的逻辑流所在页面
+         */
+        private String page;
+        /**
+         * 引用的逻辑流
+         */
+        private String pflow;
+    }
 
 	@Data
 	public static class Node {

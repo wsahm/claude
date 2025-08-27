@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,7 +39,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "新建服务装配")
+    @Log(msg = "新建服务装配", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建服务装配")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
@@ -45,7 +47,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存并发布服务装配")
+    @Log(msg = "保存并发布服务装配", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存并发布服务装配")
     @PostMapping("save")
     public Restful saveAndPush(@RequestBody ServiceAssembleDto serviceAssembleDto) {
@@ -53,7 +55,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存服务装配")
+    @Log(msg = "保存服务装配", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存服务装配")
     @PostMapping("save-no-push")
     public Restful saveNoPush(@RequestBody ServiceAssembleDto serviceAssembleDto) {
@@ -61,7 +63,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "删除服务装配")
+    @Log(msg = "删除服务装配", type = OperateLogTypeEnums.DELETE)
     @Operation(summary = "删除服务装配")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -69,7 +71,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "服务装配重命名")
+    @Log(msg = "服务装配重命名", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "服务装配重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody ServiceAssembleDto serviceAssembleDto) {
@@ -78,7 +80,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "发布单个服务装配")
+    @Log(msg = "发布单个服务装配", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "发布单个服务装配")
     @GetMapping("/push")
     public Restful push(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -98,7 +100,7 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "上传服务装配到基础资源库")
+    @Log(msg = "上传服务装配到基础资源库", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @Operation(summary = "上传服务装配到基础资源库")
     @PostMapping("/upload-to-resource")
     public Restful uploadToResource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -112,7 +114,8 @@ public class ServiceAssembleController {
     }
 
     @ValidatorLock
-    @Log(msg = "下载基础资源库中的服务装配")
+    @Log(msg = "下载基础资源库中的服务装配", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE,
+            codeFieldName = "serviceId", resourceType = ResourceTypeEnums.SERVICE_ASSEMBLE)
     @Operation(summary = "下载基础资源库中的服务装配")
     @GetMapping("/download-base-source")
     public Restful<?> downloadBaseSource(@RequestParam("projectName") String projectName,

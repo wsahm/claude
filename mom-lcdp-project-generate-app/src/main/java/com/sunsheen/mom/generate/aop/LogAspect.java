@@ -14,7 +14,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.locks.ReentrantLock;
 
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
+import com.sunsheen.mom.generate.pojo.entity.LogEntity;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.generate.service.OperateLogService;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -23,6 +28,7 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cloud.commons.util.IdUtils;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
@@ -169,14 +175,17 @@ public class LogAspect {
 		if (CharSequenceUtil.isEmpty(projectName)) {
 			throw new RuntimeException("工程名不存在");
 		}
-		String msg = formatMsg(joinpoint, request, log);
 		String[] mode = log.mode();
 		if (mode == null) {
-			// 文件日志写入（串行保证顺序）
-			fileLogExecutor.execute(() -> writeFileLog(projectName, msg));
+			// 默认写入数据库中
+            operateLogService.save(formatLog(joinpoint, request, log));
 			return;
 		}
 		List<String> modes = CollUtil.toList(mode);
+        if (modes.contains(Log.MODE_DB)) {
+            operateLogService.save(formatLog(joinpoint, request, log));
+        }
+        String msg = formatMsg(joinpoint, request, log);
 		if (modes.contains(Log.MODE_FILE)) {
 			fileLogExecutor.execute(() -> writeFileLog(projectName, msg));
 		}
@@ -197,6 +206,26 @@ public class LogAspect {
 			});
 
 		}
+	}
+    private LogEntity formatLog(ProceedingJoinPoint joinpoint, HttpServletRequest request, Log log) {
+        LogEntity logEntity = new LogEntity();
+        logEntity.setId(IdUtil.getSnowflakeNextIdStr());
+        logEntity.setType(log.type().getKey());
+        logEntity.setProjectName(getValueByKey(request, joinpoint.getArgs(), "projectName"));
+        logEntity.setIp(request.getRemoteAddr());
+        logEntity.setCreateTime(DateUtil.date());
+        logEntity.setMsg(log.msg());
+        logEntity.setOperator(getAccount(request));
+        logEntity.setCode(getValueByKey(request, joinpoint.getArgs(), log.codeFieldName()));
+        String classStr = joinpoint.getTarget().toString();
+        MethodSignature methodSignature = (MethodSignature) joinpoint.getSignature();
+        Method method = methodSignature.getMethod();
+        logEntity.setMethod(classStr.substring(0, classStr.indexOf("@")) + "." + method.getName());
+        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", joinpoint.getArgs())));
+        // 处理资源类型
+        logEntity.setResourceType(ResourceTypeEnums.findByCode(logEntity.getCode(), log.resourceType()));
+
+        return logEntity;
 	}
 
 	private synchronized void writeFileLog(String projectName, String msg) {
@@ -221,7 +250,7 @@ public class LogAspect {
 				.replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName"))
 				.replace("${main}", classStr.substring(0, classStr.indexOf("@")) + "." + method.getName())
 				.replace("${account}", getAccount(request)).replace("${msg}", msg)
-				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), "code"));
+				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), log.codeFieldName()));
 		return pattern;
 	}
 

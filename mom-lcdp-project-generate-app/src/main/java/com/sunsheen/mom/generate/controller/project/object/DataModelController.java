@@ -6,6 +6,8 @@ package com.sunsheen.mom.generate.controller.project.object;
 import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,6 +73,7 @@ public class DataModelController {
 		return dataModelService.findDataObject(projectName, unitCode);
 	}
 
+    @Log(msg = "保存数据模型", type = OperateLogTypeEnums.CREATE)
 	@ValidatorLock
 	@Operation(summary = "创建数据模型")
 	@PostMapping("create")
@@ -78,6 +81,7 @@ public class DataModelController {
 		return dataModelService.create(dataSaveDto);
 	}
 
+    @Log(msg = "保存数据模型", type = OperateLogTypeEnums.UPDATE)
 	@ValidatorLock
 	@Operation(summary = "修改数据模型")
 	@PutMapping("save")
@@ -86,6 +90,7 @@ public class DataModelController {
 		return dataModelService.save(dataSaveDto);
 	}
 
+    @Log(msg = "删除数据模型", type = OperateLogTypeEnums.DELETE)
 	@ValidatorLock
 	@Operation(summary = "删除数据模型")
 	@DeleteMapping("delete")
@@ -93,6 +98,7 @@ public class DataModelController {
 		return dataModelService.delete(dataModelDto.getProjectName(), dataModelDto.getCode(), dataModelDto.getReference());
 	}
 
+    @Log(msg ="增加数据模型与场景单元的引用关系", type = OperateLogTypeEnums.UPDATE)
 	@ValidatorLock
 	@Operation(summary = "增加数据模型与场景单元的引用关系")
 	@PostMapping("add-ref")
@@ -101,6 +107,7 @@ public class DataModelController {
 		return dataModelService.addRef(projectName, code, unitCode);
 	}
 
+    @Log(msg ="删除数据模型与场景单元的引用关系", type = OperateLogTypeEnums.DELETE)
 	@ValidatorLock
 	@Operation(summary = "删除数据模型与场景单元的引用关系")
 	@DeleteMapping("delete-ref")
@@ -115,6 +122,7 @@ public class DataModelController {
 		return dataModelService.init(projectName);
 	}
 
+    @Log(msg = "上传DM文件", type = OperateLogTypeEnums.UPLOAD, resourceType = ResourceTypeEnums.DATA_MODEL)
 	@ValidatorLock
 	@Operation(summary = "上传DM文件")
 	@PostMapping("upload")
@@ -124,7 +132,7 @@ public class DataModelController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "重命名数据模型")
+	@Log(msg = "重命名数据模型", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "重命名数据模型")
 	@PostMapping("/rename")
 	public Restful rename(@RequestBody DataModelDto dto) {
@@ -132,7 +140,7 @@ public class DataModelController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "上传数据模型到基础资源库")
+	@Log(msg = "上传数据模型到基础资源库", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
 	@Operation(summary = "上传数据模型到基础资源库")
 	@PostMapping("/upload-to-resource")
 	public Restful uploadToResource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -146,7 +154,8 @@ public class DataModelController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "下载基础资源库中的数据模型")
+	@Log(msg = "下载基础资源库中的数据模型", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE,
+            resourceType = ResourceTypeEnums.DATA_MODEL, codeFieldName = "dataModelId")
 	@Operation(summary = "下载基础资源库中的数据模型")
 	@GetMapping("/download-base-source")
 	public Restful<?> downloadBaseSourceDataModel(@RequestParam("projectName") String projectName,

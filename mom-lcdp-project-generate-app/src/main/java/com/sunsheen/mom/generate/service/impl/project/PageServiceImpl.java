@@ -7,13 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -493,9 +487,7 @@ public class PageServiceImpl implements PageService {
 		FileUtil.copy(FileUtil.ls(pageDirectoryFile.toPath()), temp);
         // 找到该页面下全部的逻辑流
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
-        pageFlows.stream().flatMap(item -> {
-            return omlMetadata.getReference().get(item).getPageFlow().stream();
-        }).distinct().forEach(item -> {
+        ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata).stream().distinct().forEach(item -> {
             OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
             if (Objects.isNull(reference)) {
                 return;

@@ -7,6 +7,7 @@ import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryViewDto;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.pojo.vo.TjViewVo;
 import com.sunsheen.mom.generate.service.FactoryViewService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,7 +32,7 @@ public class FactoryViewController {
     }
 
     @ValidatorLock
-    @Log(msg = "新建工厂视图")
+    @Log(msg = "新建工厂视图", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建工厂视图")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
@@ -39,7 +40,7 @@ public class FactoryViewController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存工厂视图")
+    @Log(msg = "保存工厂视图", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存工厂视图")
     @PostMapping("save")
     public Restful save(@RequestBody FactoryViewDto saveDto) {
@@ -47,7 +48,7 @@ public class FactoryViewController {
     }
 
     @ValidatorLock
-    @Log(msg = "删除工厂视图")
+    @Log(msg = "删除工厂视图", type = OperateLogTypeEnums.DELETE)
     @Operation(summary = "删除工厂视图")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -55,7 +56,7 @@ public class FactoryViewController {
     }
 
     @ValidatorLock
-    @Log(msg = "工厂视图重命名")
+    @Log(msg = "工厂视图重命名", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "工厂视图重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody RenameDto renameDto) {

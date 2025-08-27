@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.controller.project;
 import java.util.List;
 
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -77,7 +78,7 @@ public class ProjectController {
 //    }
 
 	@ValidatorLock
-	@Log(msg = "创建项目", interceptor = LogAopEnums.AFTER, mode = Log.MODE_FILE)
+	@Log(msg = "创建项目", type = OperateLogTypeEnums.CREATE)
 	@CheckProjectExist(validated = false)
 	@Operation(summary = "创建项目")
 	@PostMapping("create")
@@ -85,7 +86,7 @@ public class ProjectController {
 		return projectService.create(projectCreateDto);
 	}
 
-    @Log(msg = "修改项目")
+    @Log(msg = "修改项目", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "修改项目")
     @PutMapping("update")
     public Restful update(@RequestBody BaseProjectMetadata baseProjectMetadata) {
@@ -93,7 +94,7 @@ public class ProjectController {
     }
 
 	@ValidatorLock
-	@Log(msg = "删除项目", validated = false)
+	@Log(msg = "删除项目")
 	@Operation(summary = "删除项目")
 	@DeleteMapping("delete/{projectName}")
 	public Restful delete(@PathVariable("projectName") String projectName) {

@@ -1,9 +1,6 @@
 package com.sunsheen.mom.generate.pojo.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 
 import java.util.Date;
@@ -32,7 +29,7 @@ public class LogEntity {
     /**
      * 项目名称
      */
-    @Column(name = "project-name", nullable = false, length = 255)
+    @Column(name = "project_name", nullable = false, length = 255)
     private String projectName;
     /**
      * 物质编码
@@ -47,8 +44,8 @@ public class LogEntity {
     /**
      * 操作人id
      */
-    @Column(name = "operator_id", nullable = false, length = 32)
-    private String operatorId;
+    @Column(name = "operator", nullable = false, length = 32)
+    private String operator;
     /**
      * 操作ip
      */
@@ -57,11 +54,21 @@ public class LogEntity {
     /**
      * 扩展字段
      */
-    @Column(name = "ext", nullable = false, length = 255)
+    @Column(name = "ext", length = 255)
     private String ext;
     /**
      * 请求参数
      */
-    @Column(name = "params", nullable = false, length = 255)
+    @Column(name = "params", columnDefinition = "text")
     private String params;
+    /**
+     * 调用的方法
+     */
+    @Column(name = "method", nullable = false, length = 255)
+    private String method;
+    /**
+     * 资源类型
+     */
+    @Column(name = "resource_type", nullable = false, length = 30)
+    private String resourceType;
 }

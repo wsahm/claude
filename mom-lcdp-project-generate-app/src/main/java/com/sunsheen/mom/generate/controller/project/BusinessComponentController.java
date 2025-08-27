@@ -1,9 +1,11 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.generate.pojo.dto.PageComponentDto;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.service.BusinessComponentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,6 +21,7 @@ import java.util.Map;
 public class BusinessComponentController {
     private final BusinessComponentService businessComponentService;
 
+    @Log(msg = "上传业务组件", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @ValidatorLock
     @Operation(summary = "上传业务组件")
     @PostMapping(value = "upload")
@@ -32,6 +35,7 @@ public class BusinessComponentController {
         return businessComponentService.find();
     }
 
+    @Log(msg = "下载业务组件", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE)
     @ValidatorLock
     @Operation(summary = "下载业务组件")
     @GetMapping("download/{id}")
@@ -40,6 +44,7 @@ public class BusinessComponentController {
         return businessComponentService.download(projectName, pageCode, id, replaceParams);
     }
 
+    @Log(msg = "下载自动表单查询组件", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE)
     @ValidatorLock
     @Operation(summary = "下载自动表单查询组件")
     @GetMapping("download-query-form/{id}")

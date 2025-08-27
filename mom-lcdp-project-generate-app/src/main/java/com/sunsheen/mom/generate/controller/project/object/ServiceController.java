@@ -2,8 +2,10 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.service.ServiceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,21 +23,21 @@ public class ServiceController {
         this.serviceService = objectService;
     }
 
-    @Operation(summary = "获取所有接口")
+    @Operation(summary = "获取所有服务")
     @GetMapping("all")
     public Restful getAll(@RequestParam("projectName") String projectName, @RequestParam("parentCode") String parentCode) {
         return serviceService.getAll(projectName, parentCode);
     }
 
     @ValidatorLock
-    @Operation(summary = "创建接口")
+    @Operation(summary = "创建服务")
     @PostMapping("create")
     public Restful create(@RequestBody ServiceDto serviceSaveDto) {
         return serviceService.create(serviceSaveDto);
     }
 
     @ValidatorLock
-    @Operation(summary = "修改接口")
+    @Operation(summary = "修改服务")
     @PutMapping("update")
     public Restful update(@RequestBody ServiceDto serviceSaveDto) {
         return serviceService.update(serviceSaveDto);

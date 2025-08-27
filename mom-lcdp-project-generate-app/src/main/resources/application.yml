@@ -31,6 +31,11 @@ spring:
     username: edusypt
     url: jdbc:mysql://www.sunsheen.cn:13405/project_generate?zeroDateTimeBehavior=convertToNull
     type: com.alibaba.druid.pool.DruidDataSource
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: true
 application:
   profile: 
     group: mom

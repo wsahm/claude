@@ -6,6 +6,8 @@ import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.*;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -74,7 +76,7 @@ public class PageController {
     }
 
     @ValidatorLock
-    @Log(msg = "新建页面")
+    @Log(msg = "新建页面", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建页面")
     @PostMapping("create")
     public Restful create(@RequestBody PageAddDto addDto) {
@@ -82,7 +84,7 @@ public class PageController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存页面")
+    @Log(msg = "保存页面", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存页面")
     @PostMapping("save")
     public Restful save(@RequestBody PageDto pageDto) {
@@ -90,7 +92,7 @@ public class PageController {
     }
 
     @ValidatorLock
-    @Log(msg = "删除页面")
+    @Log(msg = "删除页面", type = OperateLogTypeEnums.DELETE)
     @Operation(summary = "删除页面")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -98,19 +100,21 @@ public class PageController {
     }
 
     @ValidatorLock
-    @Log(msg = "页面重命名")
+    @Log(msg = "页面重命名", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "页面重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody PageDto pageDto) {
         return pageService.rename(pageDto.getProjectName(), pageDto.getCode(), pageDto.getName());
     }
-    
+
+    @Log(msg = "上传页面", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @Operation(summary = "上传页面")
     @PostMapping("/upload")
     public Restful<?> upload(@RequestBody PageDto pageDto) {
     	return pageService.upload(pageDto);
     }
 
+    @Log(msg = "页面下载", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE)
     @Operation(summary = "将资源库中指定的页面复制到当前工程的指定场景单元中")
     @PostMapping("/base-source/copy")
     public Restful<?> copyBaseSource(@RequestParam("projectName") String projectName, @RequestParam("pageId") String pageId, @RequestParam("parentCode") String parentCode) {
@@ -137,6 +141,7 @@ public class PageController {
 //        return pageService.saveSystem(pageDto);
 //    }
 
+    @Log(msg = "页面发布", type = OperateLogTypeEnums.PUBLISH, resourceType = ResourceTypeEnums.PAGE)
     @NotFilterXss
     @ValidatorLock
     @Operation(summary = "页面发布")
@@ -151,6 +156,7 @@ public class PageController {
         return pageService.web(projectName);
     }
 
+    @Log(msg = "删除表单字段", type = OperateLogTypeEnums.UPDATE)
     @ValidatorLock
     @Operation(summary = "删除表单字段")
     @PutMapping("/delete-field")
@@ -158,6 +164,7 @@ public class PageController {
     	return pageService.deleteFields(pageDto);
     }
 
+    @Log(msg = "复制页面", type = OperateLogTypeEnums.COPY)
     @ValidatorLock
     @Operation(summary = "复制页面")
     @PostMapping("copy")

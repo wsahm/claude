@@ -5,6 +5,8 @@ package com.sunsheen.mom.generate.controller.project.object;
 
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,6 +65,7 @@ public class DataModelJsonController {
 		return dataModelJsonService.get(projectName, code);
 	}
 
+    @Log(msg = "修改JSON", type = OperateLogTypeEnums.UPDATE)
 	@ValidatorLock
 	@Operation(summary = "修改JSON")
 	@PutMapping("update")
@@ -70,6 +73,7 @@ public class DataModelJsonController {
 		return dataModelJsonService.update(dataSaveDto);
 	}
 
+    @Log(msg = "删除JSON", type = OperateLogTypeEnums.DELETE)
 	@ValidatorLock
 	@Operation(summary = "删除JSON")
 	@DeleteMapping("delete")
@@ -77,6 +81,7 @@ public class DataModelJsonController {
 		return dataModelJsonService.delete(projectName, code);
 	}
 
+    @Log(msg = "上传JSON文件", type = OperateLogTypeEnums.UPLOAD, resourceType = ResourceTypeEnums.DATA_MODEL_JSON)
 	@ValidatorLock(codeKey = "parentCode")
 	@Operation(summary = "上传JSON文件")
 	@PostMapping("upload")
@@ -87,7 +92,7 @@ public class DataModelJsonController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "上传数据模型结构到基础资源库")
+	@Log(msg = "上传数据模型结构到基础资源库", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
 	@Operation(summary = "上传数据模型结构到基础资源库")
 	@PostMapping("/upload-to-resource")
 	public Restful uploadToResource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -101,7 +106,8 @@ public class DataModelJsonController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "下载基础资源库中的数据模型")
+	@Log(msg = "下载基础资源库中的数据模型", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE,
+            resourceType = ResourceTypeEnums.DATA_MODEL_JSON, codeFieldName = "dataModelJsonId")
 	@Operation(summary = "下载基础资源库中的数据模型")
 	@GetMapping("/download-base-source")
 	public Restful<?> downloadBaseSource(@RequestParam("projectName") String projectName,

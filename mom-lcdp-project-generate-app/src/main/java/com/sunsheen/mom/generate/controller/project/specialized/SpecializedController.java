@@ -5,6 +5,7 @@ import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.service.SpecializedService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,7 +26,7 @@ public class SpecializedController {
     private SpecializedService specializedService;
 
     @ValidatorLock
-    @Log(msg = "新建专业")
+    @Log(msg = "新建专业", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建专业")
     @PostMapping("create")
     public Restful<?> create(@RequestBody AddDto addDto) {
@@ -33,7 +34,7 @@ public class SpecializedController {
     }
 
     @ValidatorLock
-    @Log(msg = "重命名专业")
+    @Log(msg = "重命名专业", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "专业重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody RenameDto renameDto) {

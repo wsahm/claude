@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -58,7 +59,7 @@ public class PageFlowController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "新建页面逻辑流")
+	@Log(msg = "新建页面逻辑流", type = OperateLogTypeEnums.CREATE)
 	@Operation(summary = "新建页面逻辑流")
 	@PostMapping("create")
 	public Restful create(@RequestBody AddDto addDto) {
@@ -66,7 +67,7 @@ public class PageFlowController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "保存页面逻辑流")
+	@Log(msg = "保存页面逻辑流", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "保存页面逻辑流")
 	@PostMapping("save")
 	public Restful save(@RequestBody PageFlowDto pageFlowDto) {
@@ -74,13 +75,14 @@ public class PageFlowController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "删除页面逻辑流")
+	@Log(msg = "删除页面逻辑流", type = OperateLogTypeEnums.DELETE)
 	@Operation(summary = "删除页面逻辑流")
 	@DeleteMapping("delete")
 	public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
 		return pageFlowService.delete(projectName, code);
 	}
 
+    @Log(msg = "复制页面逻辑流", type = OperateLogTypeEnums.COPY)
 	@ValidatorLock
 	@Operation(summary = "复制页面逻辑流")
 	@PostMapping("copy")
@@ -89,7 +91,7 @@ public class PageFlowController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "页面逻辑流重命名")
+	@Log(msg = "页面逻辑流重命名", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "页面逻辑流重命名")
 	@PostMapping("/rename")
 	public Restful rename(@RequestBody PageFlowDto pageFlowDto) {

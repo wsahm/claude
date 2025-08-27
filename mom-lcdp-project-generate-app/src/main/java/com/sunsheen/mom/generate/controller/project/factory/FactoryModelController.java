@@ -7,6 +7,7 @@ import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.RenameDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.FactoryModelDto;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.service.FactoryModelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -62,7 +63,7 @@ public class FactoryModelController {
     }
 
     @ValidatorLock
-    @Log(msg = "新建工厂模型")
+    @Log(msg = "新建工厂模型", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建工厂模型")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
@@ -70,7 +71,7 @@ public class FactoryModelController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存工厂模型")
+    @Log(msg = "保存工厂模型", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存工厂模型")
     @PostMapping("save")
     public Restful save(@RequestParam("projectName") String projectName,
@@ -81,7 +82,7 @@ public class FactoryModelController {
     }
 
     @ValidatorLock
-    @Log(msg = "删除工厂模型")
+    @Log(msg = "删除工厂模型", type = OperateLogTypeEnums.DELETE)
     @Operation(summary = "删除工厂模型")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -89,7 +90,7 @@ public class FactoryModelController {
     }
 
     @ValidatorLock
-    @Log(msg = "工厂模型重命名")
+    @Log(msg = "工厂模型重命名", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "工厂模型重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody RenameDto renameDto) {

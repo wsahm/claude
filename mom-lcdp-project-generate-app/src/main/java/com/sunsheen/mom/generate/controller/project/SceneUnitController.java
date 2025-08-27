@@ -7,6 +7,8 @@ import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.SceneUnitService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,7 +53,7 @@ public class SceneUnitController {
     }
 
     @ValidatorLock
-    @Log(msg = "新增场景单元")
+    @Log(msg = "新增场景单元", type = OperateLogTypeEnums.CREATE)
     @Operation(summary = "新建场景单元")
     @PostMapping("create")
     public Restful create(@RequestBody AddDto addDto) {
@@ -59,7 +61,7 @@ public class SceneUnitController {
     }
 
     @ValidatorLock
-    @Log(msg = "保存场景单元")
+    @Log(msg = "保存场景单元", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "保存场景单元")
     @PostMapping("save")
     public Restful save(@RequestBody SceneUnitDto sceneUnitDto) {
@@ -67,7 +69,7 @@ public class SceneUnitController {
     }
 
     @ValidatorLock
-    @Log(msg = "删除场景单元")
+    @Log(msg = "删除场景单元", type = OperateLogTypeEnums.DELETE)
     @Operation(summary = "删除场景单元")
     @DeleteMapping("delete")
     public Restful delete(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -75,7 +77,7 @@ public class SceneUnitController {
     }
 
     @ValidatorLock
-    @Log(msg = "重命名了场景单元")
+    @Log(msg = "重命名了场景单元", type = OperateLogTypeEnums.UPDATE)
     @Operation(summary = "场景单元重命名")
     @PostMapping("/rename")
     public Restful rename(@RequestBody SceneUnitDto sceneUnitDto) {
@@ -104,6 +106,7 @@ public class SceneUnitController {
 //        return ResponseEntity.status(500).body(null);
 //    }
 //
+    @Log(msg = "将选中的场景单元保存到基础资源库中", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @Operation(summary = "将选中的场景单元保存到基础资源库中")
     @GetMapping("/save-to-base-source")
     public Restful<?> saveToBaseSource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
@@ -116,6 +119,8 @@ public class SceneUnitController {
         return sceneUnitService.listBaseSource();
     }
 
+    @Log(msg = "下载基础资源库中的场景单元", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE,
+            codeFieldName = "unitId", resourceType = ResourceTypeEnums.SCENE_UNIT)
     @Operation(summary = "下载场景单元")
     @GetMapping("/download-base-source-unit")
     public Restful<RepeatBaseResourceVo> downloadBaseSourceUnit(DownloadUnitDto dto) {
