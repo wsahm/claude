@@ -6,6 +6,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageLimitDto;
 
 public interface PageService {
 
@@ -29,7 +30,7 @@ public interface PageService {
 	 * @param type
 	 * @return
 	 */
-	Restful find(String projectName, String code, String type);
+	Restful findComp(String projectName, String code, String type);
 
     /**
      * 获取页面列表
@@ -52,22 +53,6 @@ public interface PageService {
      * @return
      */
     Restful web(String projectName);
-
-    /**
-     * 搜索页面
-     * @param projectName
-     * @param keyword
-     * @return
-     */
-    Restful search(String projectName, String keyword);
-
-    /**
-     * 根据父级code查询
-     * @param projectName
-     * @param parentCode
-     * @return
-     */
-    Restful findByParentCode(String projectName, String parentCode, String type);
 
 	/**
 	 * @param projectName
@@ -108,13 +93,9 @@ public interface PageService {
      */
     Restful<?> deleteFields(PageDto pageDto);
 
-    /**
-     * 根据父级id、名称、类型查询页面
-     * @param projectName
-     * @param parentCode
-     * @param type
-     * @param pageName
-     * @return
-     */
-    Restful getByParentCodeAndType(String projectName, String parentCode, String type, String pageName);
+	/**
+	 * @param limitDto
+	 * @return
+	 */
+	Restful<?> find(PageLimitDto limitDto);
 }

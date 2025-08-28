@@ -2,21 +2,27 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
-import com.sunsheen.mom.common.annotation.NotFilterXss;
-import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
-import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
-import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
-import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageLimitDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.service.PageService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,35 +51,52 @@ public class PageController {
     @Operation(summary = "搜索页面列表")
     @GetMapping("/search")
     public Restful search(@RequestParam("projectName") String projectName, @RequestParam("keyword") String keyword) {
-        return pageService.search(projectName, keyword);
+        PageLimitDto limitDto = new PageLimitDto();
+        limitDto.setProjectName(projectName);
+        limitDto.setKeyword(keyword);
+        
+    	return find(limitDto);
     }
-
+    
+    @Deprecated
     @Operation(summary = "根据父级code查询")
     @GetMapping("/find/{projectName}/{parentCode}")
     public Restful getByParentCode(@PathVariable("projectName") String projectName, @PathVariable(value = "parentCode") String parentCode, @RequestParam(value = "type", required = false)String type) {
-        return pageService.findByParentCode(projectName, parentCode, type);
+        return getByParentCodeAndType(projectName, parentCode, "", type);
     }
 
+    @Deprecated
     @Operation(summary = "根据父级id、名称、类型查询页面")
     @GetMapping("/find-by-parent-and-type/{projectName}")
     public Restful getByParentCodeAndType(@PathVariable("projectName") String projectName,
                                           @RequestParam(value = "parentCode", required = false) String parentCode,
                                           @RequestParam(value = "pageName", required = false) String pageName,
                                           @RequestParam(value = "type", required = false) String type ) {
-        return pageService.getByParentCodeAndType(projectName, parentCode, type, pageName);
+    	PageLimitDto limitDto = new PageLimitDto(projectName, parentCode, pageName, type);
+        return find(limitDto);
+    }
+    
+    @Operation(summary = "获取页面列表")
+    @GetMapping("find")
+    public Restful<?> find(PageLimitDto limitDto) {
+    	return pageService.find(limitDto);
+    }
+    
+    @Operation(summary = "获取页面上组件类型列表")
+    @GetMapping("find/{type}")
+    public Restful findComp(@RequestParam("projectName") String projectName, @RequestParam("code") String code,@PathVariable("type") String type) {
+        return pageService.findComp(projectName, code, type);
     }
 
+  
+    
     @Operation(summary = "获取页面内容")
     @GetMapping("get")
     public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
         return pageService.get(projectName, code);
     }
     
-    @Operation(summary = "获取页面上组件类型列表")
-    @GetMapping("find/{type}")
-    public Restful get(@RequestParam("projectName") String projectName, @RequestParam("code") String code,@PathVariable("type") String type) {
-        return pageService.find(projectName, code, type);
-    }
+   
 
     @ValidatorLock
     @Log(msg = "新建页面", type = OperateLogTypeEnums.CREATE)
