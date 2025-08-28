@@ -1,4 +1,4 @@
-package com.sunsheen.mom.buildutil.utils;
+package com.sunsheen.mom.build.utils;
 
 import cn.hutool.system.SystemUtil;
 import com.sunsheen.mom.common.exception.DasException;

@@ -313,7 +313,7 @@ public class SceneServiceImpl implements SceneService {
 //			OmlUtil.buildOml(applicationContext, rootPath, projectName);
             // 加修改通知
             ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                    .projectName(projectName).resourceCode(code).resourceName(sceneDto.getName())
+                    .projectName(projectName).resourceCode(code).resourceName(sceneMetadata.getMeta().getName())
                     .operate(ResourceOperateEnums.UPDATE).build();
             applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 

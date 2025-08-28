@@ -36,6 +36,9 @@ spring:
       ddl-auto: update
     open-in-view: false
     show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
 application:
   profile: 
     group: mom

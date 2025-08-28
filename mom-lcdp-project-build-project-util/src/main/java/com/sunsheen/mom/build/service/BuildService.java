@@ -1,4 +1,4 @@
-package com.sunsheen.mom.buildutil.service;
+package com.sunsheen.mom.build.service;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 

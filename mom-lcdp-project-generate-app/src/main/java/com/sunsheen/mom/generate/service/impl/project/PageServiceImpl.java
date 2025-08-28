@@ -687,7 +687,7 @@ public class PageServiceImpl implements PageService {
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
         // 加修改通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                .projectName(projectName).resourceCode(code).resourceName(pageSaveDto.getName())
+                .projectName(projectName).resourceCode(code).resourceName(pageMetadata.getMeta().getName())
                 .operate(ResourceOperateEnums.UPDATE).build();
         applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 

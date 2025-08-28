@@ -366,7 +366,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			FileUtil.writeString(JSON.toJSONString(unit), path, CharsetUtil.CHARSET_UTF_8);
             // 加修改通知
             ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                    .projectName(projectName).resourceCode(code).resourceName(sceneUnitDto.getName())
+                    .projectName(projectName).resourceCode(code).resourceName(unit.getMeta().getName())
                     .operate(ResourceOperateEnums.UPDATE).build();
             applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		

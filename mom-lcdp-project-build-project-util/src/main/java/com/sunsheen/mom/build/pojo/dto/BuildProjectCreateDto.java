@@ -1,4 +1,4 @@
-package com.sunsheen.mom.buildutil.pojo.dto;
+package com.sunsheen.mom.build.pojo.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
