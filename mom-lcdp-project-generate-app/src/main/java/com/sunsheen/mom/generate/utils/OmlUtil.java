@@ -579,13 +579,19 @@ public class OmlUtil {
 	public static OmlMetadata.Reference buildOml(ApplicationContext applicationContext, File file) {
 		String fileName = file.getName();
 		if (!fileName.endsWith(".info") || fileName.endsWith(".domn.info") || fileName.endsWith("login.page.info")
-				|| fileName.endsWith("main.page.info") || fileName.startsWith("DX.")) {
+				|| fileName.endsWith("main.page.info") || fileName.startsWith("DX.") || fileName.endsWith(Constants.SUFFIX_PRO_FAC_MODEL_CONTENT_INFO)
+                || fileName.endsWith(".content.info") || fileName.endsWith(Constants.SUFFIX_SERVICE_INFO) || fileName.endsWith(Constants.SUFFIX_ROLE_INFO)) {
 			return null;
 		}
 		String suffix = fileName.substring(StrUtil.invertedIndexOf(fileName, ".", 2));
 //		String suffix = fileName.substring(fileName.length() - 10);
-		CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
-		return compileStrategy.compile(file.getPath());
+        try {
+            CompileStrategy<?> compileStrategy = applicationContext.getBean(suffix, CompileStrategy.class);
+            return compileStrategy.compile(file.getPath());
+        }catch (Exception e) {
+            e.printStackTrace();
+            throw e;
+        }
 	}
 
 	/**

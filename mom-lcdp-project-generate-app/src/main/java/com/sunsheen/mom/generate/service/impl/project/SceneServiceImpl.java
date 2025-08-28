@@ -202,7 +202,8 @@ public class SceneServiceImpl implements SceneService {
 		}
         // 加修改通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                .projectName(projectName).resourceCode(code).resourceName(name)
+                .projectName(projectName).parentCode(belong)
+                .resourceCode(code).resourceName(name)
                 .operate(ResourceOperateEnums.UPDATE).build();
         applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		return Restful.builder().msg("场景重命名成功[" + code + "]").build();
@@ -309,13 +310,14 @@ public class SceneServiceImpl implements SceneService {
 			OmlMetadata.Reference omlReference = OmlUtil.buildOml(applicationContext, new File(path));
 			if (omlReference != null) {
 				OmlUtil.add(frontWork, frontName, omlReference.getCode(), omlReference);
-			}
+                // 加修改通知
+                ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
+                        .projectName(projectName).parentCode(omlReference.getBelong())
+                        .resourceCode(code).resourceName(sceneMetadata.getMeta().getName())
+                        .operate(ResourceOperateEnums.UPDATE).build();
+                applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
+            }
 //			OmlUtil.buildOml(applicationContext, rootPath, projectName);
-            // 加修改通知
-            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                    .projectName(projectName).resourceCode(code).resourceName(sceneMetadata.getMeta().getName())
-                    .operate(ResourceOperateEnums.UPDATE).build();
-            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
 			return Restful.builder().msg("场景保存成功").data(null).build();
 		} catch (RuntimeException e) {

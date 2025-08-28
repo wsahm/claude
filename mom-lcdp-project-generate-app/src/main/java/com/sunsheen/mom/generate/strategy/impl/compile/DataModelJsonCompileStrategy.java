@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.strategy.impl.compile;
 
 import java.util.Optional;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.constants.Constants;
@@ -18,6 +19,7 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
  * @author zhengfan
  * @date 2025年5月19日
  */
+@Slf4j
 @Service(Constants.SUFFIX_DM_JSON_INFO)
 public class DataModelJsonCompileStrategy implements CompileStrategy<DataModelJsonMetadata> {
 
@@ -25,6 +27,10 @@ public class DataModelJsonCompileStrategy implements CompileStrategy<DataModelJs
 	public Reference compile(String path) {
 		try {
 			DataModelJsonMetadata metadata = getMetadata(path, DataModelJsonMetadata.class);
+            if (metadata == null) {
+                log.error("{}为空", path);
+                return null;
+            }
 			OmlMetadata.Reference reference = new OmlMetadata.Reference();
 			reference.setCode(metadata.getMeta().getCode());
 			reference.setName(metadata.getMeta().getName());

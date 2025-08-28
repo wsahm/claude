@@ -664,7 +664,8 @@ public class PageServiceImpl implements PageService {
 		FileUtil.writeString(JSON.toJSONString(pageMetadata), file, CharsetUtil.CHARSET_UTF_8);
         // 加修改通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                .projectName(projectName).resourceCode(code).resourceName(pageMetadata.getMeta().getName())
+                .projectName(projectName).parentCode(sceneUnitCode)
+                .resourceCode(code).resourceName(pageMetadata.getMeta().getName())
                 .operate(ResourceOperateEnums.UPDATE).build();
         applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 
@@ -779,7 +780,8 @@ public class PageServiceImpl implements PageService {
 		ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnitCode, code, name);
         // 加修改通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                .projectName(projectName).resourceCode(code).resourceName(name)
+                .projectName(projectName).parentCode(sceneUnitCode)
+                .resourceCode(code).resourceName(name)
                 .operate(ResourceOperateEnums.UPDATE).build();
         applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, code));
 		return Restful.builder().msg("页面重命名成功[" + code + "]").build();

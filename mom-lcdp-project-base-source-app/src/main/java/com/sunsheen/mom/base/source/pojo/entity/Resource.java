@@ -51,7 +51,7 @@ public class Resource {
 	private String fileName;
 
 	// mrc的json
-	@Column(name = "mrc_json", length = 128)
+	@Column(name = "mrc_json", columnDefinition = "text")
 	private String mrcJson;
 
 	// 类型

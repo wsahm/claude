@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -38,6 +39,7 @@ import cn.hutool.core.util.ZipUtil;
 /**
  * 场景单元编译成oml的解析类
  */
+@Slf4j
 @Service(Constants.SUFFIX_UNIT_INFO)
 public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetadata> {
 
@@ -59,6 +61,10 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 	@Override
 	public OmlMetadata.Reference compile(String path) {
 		SceneUnitMetadata metadata = getMetadata(path, SceneUnitMetadata.class);
+        if (metadata == null) {
+            log.error("{}为空", path);
+            return null;
+        }
 		OmlMetadata.Reference reference = new OmlMetadata.Reference();
 		reference.setCode(metadata.getMeta().getCode());
 		reference.setName(metadata.getMeta().getName());

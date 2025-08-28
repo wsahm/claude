@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.strategy.impl.compile;
 
 import java.util.Optional;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.constants.Constants;
@@ -18,6 +19,7 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
  * @author zhengfan
  * @date 2025年5月19日
  */
+@Slf4j
 @Service(Constants.SUFFIX_SA_INFO)
 public class ServiceAssembleCompileStrategy implements CompileStrategy<ServiceAssembleMetadata> {
 
@@ -25,6 +27,10 @@ public class ServiceAssembleCompileStrategy implements CompileStrategy<ServiceAs
 	public Reference compile(String path) {
 		try {
 			ServiceAssembleMetadata metadata = getMetadata(path, ServiceAssembleMetadata.class);
+            if (metadata == null) {
+                log.error("{}为空", path);
+                return null;
+            }
 			OmlMetadata.Reference reference = new OmlMetadata.Reference();
 			reference.setCode(metadata.getMeta().getCode());
 			reference.setName(metadata.getMeta().getName());

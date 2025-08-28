@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.strategy.impl.compile;
 
 import java.util.Optional;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.constants.Constants;
@@ -18,12 +19,17 @@ import com.sunsheen.mom.generate.strategy.CompileStrategy;
  * @author zhengfan
  * @date 2025年5月24日
  */
+@Slf4j
 @Service(Constants.SUFFIX_PRO_FAC_REG_INFO)
 public class DomainCompileStrategy implements CompileStrategy<DomainMetadata> {
 
 	@Override
 	public Reference compile(String path) {
 		DomainMetadata metadata = getMetadata(path, DomainMetadata.class);
+        if (metadata == null) {
+            log.error("{}为空", path);
+            return null;
+        }
 		OmlMetadata.Reference reference = new OmlMetadata.Reference();
 		reference.setCode(metadata.getMeta().getCode());
 		reference.setName(metadata.getMeta().getName());

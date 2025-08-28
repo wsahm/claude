@@ -33,6 +33,10 @@ public class DataModelCompileStrategy implements CompileStrategy<DataModelMetada
 	public Reference compile(String path) {
 		try {
 			DataModelMetadata metadata = getMetadata(path, DataModelMetadata.class);
+            if (metadata == null) {
+                log.error("{}为空", path);
+                return null;
+            }
 			OmlMetadata.Reference reference = new OmlMetadata.Reference();
 			reference.setCode(metadata.getMeta().getCode());
 			reference.setName(metadata.getMeta().getName());

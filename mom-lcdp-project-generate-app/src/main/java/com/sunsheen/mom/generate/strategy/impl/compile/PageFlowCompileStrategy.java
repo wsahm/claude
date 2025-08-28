@@ -39,7 +39,7 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
 	public OmlMetadata.Reference compile(String path) {
 		PageFlowMetadata metadata = getMetadata(path, PageFlowMetadata.class);
 		if (metadata == null) {
-			log.error(path + "为空");
+            log.error("{}为空", path);
 			return null;
 		}
 		OmlMetadata.Reference reference = new OmlMetadata.Reference();
@@ -49,6 +49,8 @@ public class PageFlowCompileStrategy implements CompileStrategy<PageFlowMetadata
 		reference.setCreateTime(metadata.getMeta().getCreateTime());
 		reference.setOriginal(
 				Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
+        List<String> list = metadata.getSource().getPageFlows().stream().map(PageFlowMetadata.RefFlow::getPflow).toList();
+        reference.setPageFlow(list);
 //        List<PageFlowCompMetadata> pageFlowComp = Optional.ofNullable(pageFlowMetadata.getComponent()).orElse(new ArrayList<>());
 //        for (PageFlowCompMetadata pl : pageFlowComp) {
 //            List<String> sv = pl.getReference().getService();
