@@ -24,7 +24,7 @@ import java.util.Objects;
  * @author Mark sunlightcs@gmail.com
  */
 @Slf4j
-@WebFilter(filterName = "xssFilter", urlPatterns = "/*")
+@WebFilter(filterName = "xssFilter", urlPatterns = "/*", asyncSupported = true)
 public class XssFilter implements Filter {
     @Resource
     private RequestMappingHandlerMapping requestMappingHandlerMapping;

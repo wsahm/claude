@@ -63,6 +63,7 @@ mom:
     root-path: ${mom.base-path}/mom_project_workspace #mom工程存储路径
     backend-path: ${mom.base-path}/mom_backend_workspace  #其默认后端对应存储路径
     recycle-bin: ${mom.base-path}/recycle_bin
+    build-util-path: ${mom.base-path}/mom_build_util #mom工程构建工具项目存储路径
   web:
     hearken-basic-components: ^0.2.191
   file-server:
@@ -167,7 +168,7 @@ springdoc:
     #关闭在线文档JSON格式数据
     enabled: true
   #需要扫描的包路径
-  packagesToScan: com.sunsheen.mom.generate.controller
+  packagesToScan: com.sunsheen.mom.generate.controller,com.sunsheen.mom.build.controller
   #匹配的url路径
   pathsToMatch: /**
 
