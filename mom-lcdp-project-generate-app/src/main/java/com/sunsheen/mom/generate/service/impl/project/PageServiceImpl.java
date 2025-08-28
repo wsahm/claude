@@ -52,8 +52,10 @@ import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
+import com.sunsheen.mom.generate.pojo.dto.project.PageLimitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
+import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.PageVo;
@@ -68,6 +70,7 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.TransformUtil;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -160,7 +163,7 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
-	public Restful find(String projectName, String code, String type) {
+	public Restful findComp(String projectName, String code, String type) {
 		Restful<PageMetadata.Source> sourceRestful = get(projectName, code);
 		if (sourceRestful.isSuccess()) {
 			PageMetadata.Source source = sourceRestful.getData();
@@ -191,8 +194,70 @@ public class PageServiceImpl implements PageService {
 				list.add(pageDto);
 			}
 		});
+		// 为了满足学校需求 TODO 未来后端发布可移除
 		FileUtil.writeString(list,
 				Paths.get(frontWork, frontName, ProjectConstants.WEB_PARENT_FOLDER, "page-code-name.json"));
+		return Restful.okWithData(list);
+	}
+
+	@Override
+	public Restful<?> find(PageLimitDto limitDto) {
+		String projectName = limitDto.getProjectName();
+		String pageName = limitDto.getName();
+		String keyword = limitDto.getKeyword();
+		String type = limitDto.getType();
+		String parentCode = limitDto.getParentCode();
+		boolean isTree = limitDto.isTree();
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		// 获取项目的oml文件内容
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+		if (Objects.isNull(omlMetadata)) {
+			return Restful.error("项目[" + projectName + "]不存在", null);
+		}
+		Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
+			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				return false;
+			}
+			List<Boolean> conditions = new ArrayList<>();
+			if (StrUtil.isNotBlank(parentCode)) {
+				conditions.add(item.getBelong().equals(parentCode));
+			}
+			if (StrUtil.isNotBlank(keyword)) {
+				conditions.add(item.getName().contains(keyword) || item.getCode().contains(keyword));
+			}
+			if (StrUtil.isNotBlank(pageName)) {
+				conditions.add(item.getName().contains(pageName));
+			}
+			return conditions.stream().allMatch(condition -> condition);
+		}).toList();
+		if (StrUtil.isBlank(type)) {
+			if (isTree) {
+				List<TreeViewDto> treeViewDtos = TransformUtil.transformPageRefToTree(list, referenceMap);
+				return Restful.okWithData(treeViewDtos);
+			}
+			return Restful.okWithData(list);
+		}
+		list = list.stream().filter(item-> {
+			String code = item.getCode();
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, item.getBelong(), code);
+			if (!FileUtil.exist(pageInfoPath)) {
+				return false;
+			}
+			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
+			if (pageModeEnums == null) {
+				return type.equals(PageModeEnums.ORDINARY.getCode());
+			}
+			return type.equals( pageModeEnums.getCode());
+
+		}).toList();
+		if (isTree) {
+			List<TreeViewDto> treeViewDtos = TransformUtil.transformPageRefToTree(list, referenceMap);
+			return Restful.okWithData(treeViewDtos);
+		}
+		
 		return Restful.okWithData(list);
 	}
 
@@ -329,44 +394,7 @@ public class PageServiceImpl implements PageService {
 		return Restful.ok("删除成功");
 	}
 
-	@Override
-	public Restful getByParentCodeAndType(String projectName, String parentCode, String type, String pageName) {
-		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil
-				.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
-						StringFactory.getProjectFrontName(projectName))
-				.getReference();
-		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
-			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-				return false;
-			}
-			List<Boolean> conditions = new ArrayList<>();
-			if (StrUtil.isNotBlank(parentCode)) {
-				conditions.add(item.getBelong().equals(parentCode));
-			}
-			if (StrUtil.isNotBlank(pageName)) {
-				conditions.add(item.getName().contains(pageName));
-			}
-			return conditions.stream().allMatch(condition -> condition);
-		}).toList();
-		if (StrUtil.isBlank(type)) {
-			return Restful.okWithData(list);
-		}
-		list = list.stream().filter(item-> {
-			String code = item.getCode();
-			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, item.getBelong(), code);
-			if (!FileUtil.exist(pageInfoPath)) {
-				return false;
-			}
-			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
-			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
-			if (pageModeEnums == null) {
-				return type.equals(PageModeEnums.ORDINARY.getCode());
-			}
-			return type.equals( pageModeEnums.getCode());
 
-		}).toList();
-		return Restful.okWithData(list);
-	}
 
 	/**
 	 * 获取需要删除的字段
@@ -527,57 +555,6 @@ public class PageServiceImpl implements PageService {
 			pageVo.setUrl(url);
 			list.add(pageVo);
 		});
-		return Restful.okWithData(list);
-	}
-
-	@Override
-	public Restful search(String projectName, String keyword) {
-		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil
-				.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
-						StringFactory.getProjectFrontName(projectName))
-				.getReference();
-		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
-			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-				return false;
-			}
-			return item.getName().contains(keyword) || item.getCode().contains(keyword);
-		}).toList();
-		return Restful.okWithData(list);
-	}
-
-	@Override
-	public Restful findByParentCode(String projectName, String parentCode, String type) {
-		Map<String, OmlMetadata.Reference> referenceMap = OmlUtil
-				.readOml(PathFactory.getProjectWorkPath(rootPath, projectName),
-						StringFactory.getProjectFrontName(projectName))
-				.getReference();
-		List<OmlMetadata.Reference> list = referenceMap.values().stream().filter(item -> {
-			if (!item.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-				return false;
-			}
-			if (StrUtil.isNotBlank(parentCode)) {
-				return item.getBelong().equals(parentCode);
-			}
-			return true;
-		}).toList();
-		if (StrUtil.isEmpty(type)) {
-			return Restful.okWithData(list);
-		}
-		
-		list = list.stream().filter(item-> {
-			String code = item.getCode();
-			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, code);
-			if (!FileUtil.exist(pageInfoPath)) {
-				return false;
-			}
-			PageMetadata pageMetadata= FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
-			PageModeEnums pageModeEnums = pageMetadata.getSource().getMode();
-			if (pageModeEnums == null) {
-				return type.equals(PageModeEnums.ORDINARY.getCode());
-			}
-			return type.equals( pageModeEnums.getCode());
-			
-		}).toList();
 		return Restful.okWithData(list);
 	}
 

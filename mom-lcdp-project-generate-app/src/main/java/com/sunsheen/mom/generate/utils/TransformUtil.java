@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
@@ -17,19 +18,18 @@ import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata.Line;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto.LineDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto.NodeDto;
-import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.view.TreeViewDto;
 import com.sunsheen.mom.generate.pojo.enums.ActivityEnums;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
 import com.sunsheen.mom.generate.pojo.enums.PmNodeTypeEnums;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 
-import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 
 public class TransformUtil {
@@ -237,5 +237,44 @@ public class TransformUtil {
 			pmNodes.put(nodeKey, nodeDto);
 		}
 		return pmNodes;
+	}
+
+	/**
+	 * @param list
+	 * @param referenceMap
+	 * @return
+	 */
+	public static List<TreeViewDto> transformPageRefToTree(List<OmlMetadata.Reference> pageRefs, Map<String, OmlMetadata.Reference> referenceMap) {
+		Map<String, List<OmlMetadata.Reference>> unitRefMap = pageRefs.stream().collect(Collectors.groupingBy(OmlMetadata.Reference::getBelong));
+		return unitRefMap.entrySet().stream().map(entry->{
+			String code = entry.getKey();
+			TreeViewDto treeViewDto = new TreeViewDto();
+			treeViewDto.setCode(code);
+			OmlMetadata.Reference unitReference = referenceMap.get(code);
+			if (unitReference == null) {
+				treeViewDto.setName(code);
+			} else {
+				treeViewDto.setName(unitReference.getName());
+			}
+			
+			treeViewDto.setChildren(transform(entry.getValue()));
+			return treeViewDto;
+		}).toList();
+	}
+
+	/**
+	 * @param value
+	 * @return
+	 */
+	private static List<TreeViewDto> transform(List<OmlMetadata.Reference> values) {
+		if (CollUtil.isEmpty(values)) {
+			return new ArrayList<>();
+		}
+		return values.stream().map(item->{
+			TreeViewDto treeViewDto = new TreeViewDto();
+			treeViewDto.setCode(item.getCode());
+			treeViewDto.setName(item.getName());
+			return treeViewDto;
+		}).toList();
 	}
 }
