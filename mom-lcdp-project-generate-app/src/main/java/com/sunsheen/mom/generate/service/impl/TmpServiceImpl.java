@@ -14,7 +14,9 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
@@ -344,6 +346,48 @@ public class TmpServiceImpl implements TmpService {
             }
         }
 
+        return Restful.ok("");
+    }
+
+    @Override
+    public Restful<?> settle(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        for (String key : omlMetadata.getReference().keySet()) {
+            if (!key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                continue;
+            }
+            Reference reference = omlMetadata.getReference().get(key);
+            Reference unit = omlMetadata.getReference().get(reference.getBelong());
+            if (Objects.isNull(unit)) {
+                continue;
+            }
+            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, reference.getBelong(), key, unit.getBelong());
+            if (!FileUtil.exist(flowInfoPath)) {
+                continue;
+            }
+            String content = FileUtil.readString(flowInfoPath);
+            PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
+            if (!Objects.isNull(pageFlowMetadata.getMeta())) {
+                continue;
+            }
+            PageFlowMetadata.Source source = JSON.parseObject(content, PageFlowMetadata.Source.class);
+            pageFlowMetadata = new PageFlowMetadata();
+            PageFlowMetadata.Meta meta = new PageFlowMetadata.Meta();
+            meta.setName(reference.getName());
+            meta.setCode(reference.getCode());
+            meta.setCreateTime(System.currentTimeMillis());
+            meta.setUpdateTime(System.currentTimeMillis());
+            meta.setVersion("1.0");
+            pageFlowMetadata.setMeta(meta);
+            pageFlowMetadata.setSource(source);
+
+            BaseMetadata.Reference ref = new BaseMetadata.Reference();
+            ref.setBelong(reference.getBelong());
+            pageFlowMetadata.setReference(ref);
+            FileUtil.writeString(pageFlowMetadata, flowInfoPath);
+        }
         return Restful.ok("");
     }
 

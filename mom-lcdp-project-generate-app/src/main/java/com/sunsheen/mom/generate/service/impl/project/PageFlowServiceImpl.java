@@ -106,20 +106,6 @@ public class PageFlowServiceImpl implements PageFlowService {
 		}
 		PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
 		PageFlowMetadata.Source pageFlowDto = pageFlowMetadata.getSource();
-        List<PageFlowMetadata.RefFlow> refFlows = reference.getPageFlow().stream().map(flowCode -> {
-            PageFlowMetadata.RefFlow refFlow = new PageFlowMetadata.RefFlow();
-            refFlow.setPflow(flowCode);
-            Reference flow = metadata.getReference().get(flowCode);
-            if (Objects.isNull(flow)) {
-                return refFlow;
-            }
-            refFlow.setPage(flow.getBelong());
-            return refFlow;
-        }).toList();
-        pageFlowDto.setPageFlows(refFlows);
-		pageFlowDto.setOriginal(
-				Optional.ofNullable(pageFlowMetadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
-        FileUtil.writeString(pageFlowDto, file);
 		return Restful.builder().msg("页面逻辑流[" + code + "]查询成功").data(pageFlowDto).build();
 	}
 
