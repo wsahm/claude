@@ -361,8 +361,15 @@ public class PageFlowServiceImpl implements PageFlowService {
                 continue;
             }
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, item.getBelong(), item.getCode(), page.getBelong());
+            if (!FileUtil.exist(flowInfoPath)) {
+                continue;
+            }
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
-            pageFlowMetadata.getSource().getPageFlows().remove(code);
+            if (Objects.isNull(pageFlowMetadata.getSource()) || Objects.isNull(pageFlowMetadata.getSource().getPageFlows())) {
+                continue;
+            }
+            List<PageFlowMetadata.RefFlow> list = pageFlowMetadata.getSource().getPageFlows().stream().filter(flow -> !flow.getPflow().equals(code)).toList();
+            pageFlowMetadata.getSource().setPageFlows(list);
             item.getPageFlow().remove(code);
         }
     }
