@@ -18,6 +18,9 @@ import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.service.*;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
@@ -80,8 +83,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	private final String rootPath;
 
-	private final IamApi iamApi;
-
 	private final BaseSourceApi baseSourceApi;
 
 	private final SceneService sceneService;
@@ -96,7 +97,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private final ApplicationContext applicationContext;
 
-	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService, IamApi iamApi,
+	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService,
                                 BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi, DataModelService dataModelService,
                                 @Qualifier("scene-unit") MaterialCodeStrategy materialCodeStrategy,
                                 @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageFlowCodeStrategy,
@@ -104,7 +105,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
 		this.rootPath = globalProperties.getProject().getRootPath();
-		this.iamApi = iamApi;
 		this.baseSourceApi = baseSourceApi;
 		this.sceneService = sceneService;
 		this.dataModelService = dataModelService;

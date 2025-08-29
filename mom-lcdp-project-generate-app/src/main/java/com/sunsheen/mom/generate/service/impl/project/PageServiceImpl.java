@@ -16,6 +16,12 @@ import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.strategy.PagePushStrategy;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
@@ -46,9 +52,6 @@ import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageLimitDto;
@@ -82,7 +85,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class PageServiceImpl implements PageService {
 
-	private final IamApi iamApi;
 
 	private final CompileStrategy<PageMetadata> compileStrategy;
 
@@ -110,17 +112,22 @@ public class PageServiceImpl implements PageService {
 
     private final ApplicationContext applicationContext;
 
+    private final SystemPermissionService systemPermissionService;
+    private final PermissionTypeService permissionTypeService;
+    private final SystemUserService systemUserService;
 
-	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
+
+	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
                            @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
                            @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
                            GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
                            PageFlowService pageFlowService, BaseSourceApi baseSourceApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy,
-                           ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi, ApplicationContext applicationContext) {
+                           ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi,
+                           ApplicationContext applicationContext, SystemPermissionService systemPermissionService,
+                           PermissionTypeService permissionTypeService, SystemUserService systemUserService) {
 		this.rootPath = rootPath;
-		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
 		this.pageCodeStrategy = pageCodeStrategy;
 		this.pageFlowCodeStrategy = pageFlowCodeStrategy;
@@ -133,6 +140,9 @@ public class PageServiceImpl implements PageService {
         this.projectDBService = projectDBService;
         this.cloudBeaverApi = cloudBeaverApi;
         this.applicationContext = applicationContext;
+        this.systemPermissionService = systemPermissionService;
+        this.permissionTypeService = permissionTypeService;
+        this.systemUserService = systemUserService;
     }
 
 	@Override
@@ -788,8 +798,8 @@ public class PageServiceImpl implements PageService {
 
 	private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
-		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
+		PermissionsDto parent = systemPermissionService.findPermissionByCode(sceneCode, projectName).getData();
+		IamTypeDto iamTypeDto = permissionTypeService.findTypeByCode(projectName).getData();
 		PermissionsDto permissionsDto = new PermissionsDto();
 		String permissionId = StrUtil.getPrimaryKey();
 		permissionsDto.setId(permissionId);
@@ -798,18 +808,18 @@ public class PageServiceImpl implements PageService {
 		permissionsDto.setCode(pageCode);
 		permissionsDto.setName(pageName);
 		permissionsDto.setHref(pageCode);
-		iamApi.addPermissions(iamUri, permissionsDto);
+		systemPermissionService.addPermissions(permissionsDto);
 
 		// 绑定
 		String token = TokenUtil.getToken();
-		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
-		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+		Restful<IamAccountDto> responseEntity = systemUserService.findUserByToken(token, token);
+		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getData().getRoles();
 		RolePermissionDto rolePermissionDto = new RolePermissionDto();
 		rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
 		for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
 			String roleId = roleEntity.getId();
 			rolePermissionDto.setRoleId(roleId);
-			iamApi.addRolePermission(iamUri, rolePermissionDto);
+			systemPermissionService.addRolePermission(rolePermissionDto);
 		}
 
 	}

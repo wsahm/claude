@@ -34,16 +34,13 @@ public class LocalProjectCreateStrategy implements CreateProjectStrategy<BasePro
 
     private final NotificationService notificationService;
 
-    private final IamApi iamApi;
 
     private final String rootPath;
 
-    public LocalProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                      IamApi iamApi, NotificationService notificationService) {
+    public LocalProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, NotificationService notificationService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 

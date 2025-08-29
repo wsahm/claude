@@ -38,7 +38,6 @@ import java.util.concurrent.TimeUnit;
 public class ProjectConformityDeleteStrategy implements ProjectDeleteStrategy {
     private final String rootPath;
     private final GlobalProperties globalProperties;
-    private final IamApi iamApi;
     private final JenkinsService jenkinsService;
     private final RepositoryService repositoryService;
     private final GogsProperties gogsProperties;
@@ -47,13 +46,11 @@ public class ProjectConformityDeleteStrategy implements ProjectDeleteStrategy {
     private final ContainerApi containerApi;
     private final ApplicationContext applicationContext;
 
-    public ProjectConformityDeleteStrategy(GlobalProperties globalProperties, IamApi iamApi,
-                                           JenkinsService jenkinsService, RepositoryService repositoryService,
+    public ProjectConformityDeleteStrategy(GlobalProperties globalProperties, JenkinsService jenkinsService, RepositoryService repositoryService,
                                            GogsProperties gogsProperties, RegistryApi registryApi,
                                            NotificationService notificationService, ContainerApi containerApi, ApplicationContext applicationContext) {
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
         this.jenkinsService = jenkinsService;
         this.repositoryService = repositoryService;
         this.gogsProperties = gogsProperties;

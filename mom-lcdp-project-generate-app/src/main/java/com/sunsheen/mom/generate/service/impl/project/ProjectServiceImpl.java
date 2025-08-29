@@ -26,6 +26,8 @@ import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.strategy.*;
 import com.sunsheen.mom.system.service.PermissionService;
 import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -153,7 +155,8 @@ public class ProjectServiceImpl implements ProjectService {
 	private final DevopsService devopsService;
     private final ContainerApi containerApi;
     private final PermissionTypeService permissionTypeService;
-    private final PermissionService permissionsService;
+    private final SystemPermissionService systemPermissionService;
+    private final SystemUserService systemUserService;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -164,7 +167,9 @@ public class ProjectServiceImpl implements ProjectService {
                               @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties,
                               ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
                               RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
-                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi, PermissionTypeService permissionTypeService, PermissionService permissionsService) {
+                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
+                              PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
+                              SystemUserService systemUserService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -181,7 +186,8 @@ public class ProjectServiceImpl implements ProjectService {
 		this.devopsService = devopsService;
         this.containerApi = containerApi;
         this.permissionTypeService = permissionTypeService;
-        this.permissionsService = permissionsService;
+        this.systemPermissionService = systemPermissionService;
+        this.systemUserService = systemUserService;
     }
 
 	@Override
@@ -819,8 +825,8 @@ public class ProjectServiceImpl implements ProjectService {
 			String code = omlRef.getCode();
 			String name = omlRef.getName();
 			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-				IamUtil.addIamPermissionGroup(globalProperties, iamApi, projectName, code, name);
-				IamUtil.addIamPermission(globalProperties, iamApi, projectName, code);
+				IamUtil.addIamPermissionGroup(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, code, name);
+				IamUtil.addIamPermission(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, code);
 			}
 		}
 
@@ -873,7 +879,7 @@ public class ProjectServiceImpl implements ProjectService {
 		URI newUri = URI.create(newIamUrl);
 		// 先获取旧数据，避免旧数据不可访问，删除了新数据
 		IamTypeDto oldIamTypeDto = permissionTypeService.findTypeByCode(projectName).getData();
-		List<PermissionsDto> permissionsDtos = permissionsService.findPermissionByType(oldIamTypeDto.getId()).getData();
+		List<PermissionsDto> permissionsDtos = systemPermissionService.findPermissionByType(oldIamTypeDto.getId()).getData();
 
 		// 先判断新的iam中是否有这个权限类型,有的话就删除
 		Restful<IamTypeDto> dasResponse = permissionTypeService.findTypeByCode(projectName);
@@ -894,7 +900,7 @@ public class ProjectServiceImpl implements ProjectService {
 		for (PermissionsDto permissionsDto : permissionsDtos) {
 			permissionsDto.setParent(parent);
 			permissionsDto.setType(newIamType);
-			permissionsService.addPermissions(permissionsDto);
+            systemPermissionService.addPermissions(permissionsDto);
 			if (CollUtil.isNotEmpty(permissionsDto.getChildren())) {
 				addPermissions(newUri, newIamType, permissionsDto, permissionsDto.getChildren());
 			}
@@ -1071,7 +1077,7 @@ public class ProjectServiceImpl implements ProjectService {
             logger.error("IAM中项目权限管理类型不存在");
             return Restful.error("IAM中项目权限管理类型不存在");
         }
-        Restful<List<PermissionsDto>> response = permissionsService.findAllPermission(typeResponse.getData().getId());
+        Restful<List<PermissionsDto>> response = systemPermissionService.findAllPermission(typeResponse.getData().getId());
         if (Objects.isNull(response) || !response.isSuccess() || Objects.isNull(response.getData())) {
             return Restful.okWithData(new ArrayList<>());
         }

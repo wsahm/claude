@@ -15,6 +15,8 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -29,13 +31,16 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
     private final String rootPath;
 
     private final GlobalProperties globalProperties;
-    private final IamApi iamApi;
+    private final PermissionTypeService permissionTypeService;
+    private final SystemPermissionService systemPermissionService;
 
 
-    private DescriptionProjectListStrategy(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, GlobalProperties globalProperties, IamApi iamApi) {
+    private DescriptionProjectListStrategy(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
+                                           GlobalProperties globalProperties, PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService) {
         this.rootPath = rootPath;
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
+        this.permissionTypeService = permissionTypeService;
+        this.systemPermissionService = systemPermissionService;
     }
 
     @Override
@@ -52,8 +57,8 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
         Map<String, Map<String, String>> iamUrlMap = new HashMap<>();
         for (String iamUrl : iamUrls) {
             URI uri = URI.create(iamUrl);
-            DasResponse<List<String>> response = iamApi.codesByAccountAndType(uri, jwtPayload.getAccount(), globalProperties.getIam().getProjectPermissionTypeCode());
-            if (Objects.isNull(response) || !response.getCode().equals(0)) {
+            Restful<List<String>> response = systemPermissionService.codesByAccountAndType(jwtPayload.getAccount(), globalProperties.getIam().getProjectPermissionTypeCode());
+            if (Objects.isNull(response) || !response.isSuccess()) {
                 throw new DasException("从 [" + iamUrl + "] 获取用户权限失败，请检查IAM系统");
             }
             Map<String, String> map = response.getData().stream().collect(Collectors.toMap(item -> {

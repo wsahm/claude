@@ -32,16 +32,13 @@ public class LocalProjectBackendCreateStrategy implements CreateProjectBackendSt
 
     private final NotificationService notificationService;
 
-    private final IamApi iamApi;
 
     private final String rootPath;
 
-    public LocalProjectBackendCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                             IamApi iamApi, NotificationService notificationService) {
+    public LocalProjectBackendCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, NotificationService notificationService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 
