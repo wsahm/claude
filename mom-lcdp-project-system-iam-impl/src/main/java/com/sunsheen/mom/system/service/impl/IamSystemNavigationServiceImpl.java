@@ -52,4 +52,13 @@ public class IamSystemNavigationServiceImpl implements SystemNavigationService {
         }
         return Restful.ok("", result);
     }
+
+    @Override
+    public Restful<?> copyNavigation(String fromType, String toType, String toName) {
+        DasResponse<Boolean> response = iamFeignClient.copyNavigation(fromType, toType, toName).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("复制导航失败");
+        }
+        return Restful.ok("复制导航成功");
+    }
 }

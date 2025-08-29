@@ -24,6 +24,8 @@ import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.strategy.*;
+import com.sunsheen.mom.system.service.PermissionService;
+import com.sunsheen.mom.system.service.PermissionTypeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,8 +60,8 @@ import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcSceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfig;
 import com.sunsheen.mom.generate.pojo.dto.project.DbConfigCommon;
@@ -125,8 +127,6 @@ public class ProjectServiceImpl implements ProjectService {
 
 	private final GlobalProperties globalProperties;
 
-	private final IamApi iamApi;
-
 	private final GogsProperties gogsProperties;
 
 	private final RepositoryService repositoryService;
@@ -152,6 +152,8 @@ public class ProjectServiceImpl implements ProjectService {
 	private final MomrcApi momrcApi;
 	private final DevopsService devopsService;
     private final ContainerApi containerApi;
+    private final PermissionTypeService permissionTypeService;
+    private final PermissionService permissionsService;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -159,17 +161,16 @@ public class ProjectServiceImpl implements ProjectService {
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties, IamApi iamApi,
+                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties,
                               ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
                               RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
-                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi) {
+                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi, PermissionTypeService permissionTypeService, PermissionService permissionsService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.applicationContext = applicationContext;
 		this.gogsProperties = gogsProperties;
-		this.iamApi = iamApi;
 		this.notificationService = notificationService;
 		this.baseSourceApi = baseSourceApi;
 		this.backendPath = globalProperties.getProject().getBackendPath();
@@ -179,6 +180,8 @@ public class ProjectServiceImpl implements ProjectService {
 		this.momrcApi = momrcApi;
 		this.devopsService = devopsService;
         this.containerApi = containerApi;
+        this.permissionTypeService = permissionTypeService;
+        this.permissionsService = permissionsService;
     }
 
 	@Override
@@ -792,9 +795,9 @@ public class ProjectServiceImpl implements ProjectService {
 		String projectName = projectBaseSourceMetadata.getProjectName();
 		URI iamUri = URI.create(iamUrl);
 		// 删除原有数据
-		DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(iamUri, projectName).getBody();
-		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-			iamApi.delTypeByCode(iamUri, projectName);
+		Restful<com.sunsheen.mom.system.pojo.IamTypeDto> dasResponse = permissionTypeService.findTypeByCode(projectName);
+		if (dasResponse.isSuccess() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+            permissionTypeService.delTypeByCode(projectName);
 		}
 		// 添加IAM权限类型
 		addIamType(projectBaseSourceMetadata, iamUri);
@@ -834,7 +837,7 @@ public class ProjectServiceImpl implements ProjectService {
 		iamTypeDto.setCode(projectName);
 		iamTypeDto.setName(projectAsName);
 		iamTypeDto.setType("1");
-		iamApi.addType(iamUri, iamTypeDto);
+		permissionTypeService.addType(iamTypeDto);
 	}
 
 	/**
@@ -869,17 +872,16 @@ public class ProjectServiceImpl implements ProjectService {
 		URI oldlUri = URI.create(oldIamUrl);
 		URI newUri = URI.create(newIamUrl);
 		// 先获取旧数据，避免旧数据不可访问，删除了新数据
-		IamTypeDto oldIamTypeDto = iamApi.findTypeByCode(oldlUri, projectName).getBody().getData();
-		List<PermissionsDto> permissionsDtos = iamApi.findPermissionByType(oldlUri, oldIamTypeDto.getId()).getBody()
-				.getData();
+		IamTypeDto oldIamTypeDto = permissionTypeService.findTypeByCode(projectName).getData();
+		List<PermissionsDto> permissionsDtos = permissionsService.findPermissionByType(oldIamTypeDto.getId()).getData();
 
 		// 先判断新的iam中是否有这个权限类型,有的话就删除
-		DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(newUri, projectName).getBody();
-		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-			iamApi.delTypeByCode(newUri, projectName);
+		Restful<IamTypeDto> dasResponse = permissionTypeService.findTypeByCode(projectName);
+		if (dasResponse.isSuccess() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+            permissionTypeService.delTypeByCode(projectName);
 		}
 		// 拿到最新的权限类型
-		IamTypeDto newIamType = iamApi.addType(newUri, oldIamTypeDto).getBody().getData();
+		IamTypeDto newIamType = permissionTypeService.addType(oldIamTypeDto).getData();
 		// 将全选数据加入到新的数据库中
 		addPermissions(newUri, newIamType, null, permissionsDtos);
 	}
@@ -892,7 +894,7 @@ public class ProjectServiceImpl implements ProjectService {
 		for (PermissionsDto permissionsDto : permissionsDtos) {
 			permissionsDto.setParent(parent);
 			permissionsDto.setType(newIamType);
-			iamApi.addPermissions(newUri, permissionsDto);
+			permissionsService.addPermissions(permissionsDto);
 			if (CollUtil.isNotEmpty(permissionsDto.getChildren())) {
 				addPermissions(newUri, newIamType, permissionsDto, permissionsDto.getChildren());
 			}
@@ -1064,13 +1066,13 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Restful<List<PermissionsDto>> getProjectPermissions(String projectName) {
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        DasResponse<IamTypeDto> typeResponse = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-        if (Objects.isNull(typeResponse) || !typeResponse.getStatus() || Objects.isNull(typeResponse.getData())) {
+        Restful<IamTypeDto> typeResponse = permissionTypeService.findTypeByCode(globalProperties.getIam().getProjectPermissionTypeCode());
+        if (Objects.isNull(typeResponse) || !typeResponse.isSuccess() || Objects.isNull(typeResponse.getData())) {
             logger.error("IAM中项目权限管理类型不存在");
             return Restful.error("IAM中项目权限管理类型不存在");
         }
-        DasResponse<List<PermissionsDto>> response = iamApi.findAllPermission(iamUri, typeResponse.getData().getId());
-        if (Objects.isNull(response) || !response.getStatus() || Objects.isNull(response.getData())) {
+        Restful<List<PermissionsDto>> response = permissionsService.findAllPermission(typeResponse.getData().getId());
+        if (Objects.isNull(response) || !response.isSuccess() || Objects.isNull(response.getData())) {
             return Restful.okWithData(new ArrayList<>());
         }
         List<PermissionsDto> list = response.getData().stream().filter(item -> {

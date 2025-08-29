@@ -5,8 +5,6 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.common.utils.TokenUtil;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
@@ -20,7 +18,6 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 

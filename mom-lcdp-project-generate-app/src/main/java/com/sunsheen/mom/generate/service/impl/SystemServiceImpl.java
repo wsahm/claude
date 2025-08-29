@@ -5,7 +5,6 @@ import java.net.URI;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.pojo.vo.SystemDefaultInfoVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SystemService;

@@ -2,23 +2,23 @@ package com.sunsheen.mom.generate.strategy;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.utils.TokenUtil;
-import com.sunsheen.mom.generate.api.IamApi;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.utils.IamUtil;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 
 import java.net.URI;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -63,14 +63,14 @@ public interface ResourceAuthOperateStrategy {
      * @param iamUri
      * @param permissionIds
      */
-    default void bindResourceAuth(IamApi iamApi, URI iamUri, List<String> permissionIds, List<IamAccountDto.RoleEntity> roleEntities) {
+    default void bindResourceAuth(SystemPermissionService iamApi, URI iamUri, List<String> permissionIds, List<IamAccountDto.RoleEntity> roleEntities) {
         RolePermissionDto rolePermissionDto = new RolePermissionDto();
         rolePermissionDto.setPermissionGroupId(permissionIds);
         roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
         for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
             String roleId = roleEntity.getId();
             rolePermissionDto.setRoleId(roleId);
-            iamApi.addRolePermission(iamUri, rolePermissionDto);
+            iamApi.addRolePermission(rolePermissionDto);
         }
     }
 
@@ -78,23 +78,22 @@ public interface ResourceAuthOperateStrategy {
      * 删除权限默认实现
      *
      * @param globalProperties
-     * @param iamApi
+     * @param permissionService
      * @param dto
      */
-    default void deleteDefaultImpl(GlobalProperties globalProperties, IamApi iamApi, ResourceOperateDto dto) {
-        IamUtil.deleteIamPermission(globalProperties, iamApi, dto.getProjectName(), dto.getResourceCode());
+    default void deleteDefaultImpl(GlobalProperties globalProperties, SystemPermissionService permissionService, ResourceOperateDto dto) {
+        IamUtil.deleteIamPermission(globalProperties, permissionService, dto.getProjectName(), dto.getResourceCode());
     }
 
-    default void updateDefaultImpl(GlobalProperties globalProperties, IamApi iamApi, ResourceOperateDto dto) {
+    default void updateDefaultImpl(GlobalProperties globalProperties, SystemPermissionService iamApi, ResourceOperateDto dto) {
         String rootPath = globalProperties.getProject().getRootPath();
         String projectName = dto.getProjectName();
         String code = dto.getResourceCode();
 
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, code, projectName).getBody();
-        if (Objects.isNull(response) || !response.getStatus()) {
-            logger.error("获取权限信息失败，原因：{}", Objects.isNull(response) ? "权限系统返回为空" : response.getMsg());
-            throw new DasException(Objects.isNull(response) ? "权限系统返回为空" : response.getMsg());
+        Restful<PermissionsDto> response = iamApi.findPermissionByCode(code, projectName);
+        if (Objects.isNull(response) || !response.isSuccess()) {
+            throw new DasException(response.getMsg());
         }
         if (Objects.isNull(response.getData())) {
             logger.warn("权限[{}]不存在，将会新建一个", code);
@@ -103,7 +102,7 @@ public interface ResourceAuthOperateStrategy {
         }
         PermissionsDto permissionsDto = response.getData();
         permissionsDto.setName(dto.getResourceName());
-        iamApi.updPermission(iamUri, permissionsDto);
+        iamApi.updPermission(permissionsDto);
     }
 
     /**
@@ -114,17 +113,17 @@ public interface ResourceAuthOperateStrategy {
      * @param rootPath
      * @return
      */
-    default IamAccountDto findIamAccount(GlobalProperties globalProperties, IamApi iamApi, String projectName, String rootPath) {
+    default IamAccountDto findIamAccount(GlobalProperties globalProperties, SystemUserService iamApi, String projectName, String rootPath) {
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         String token = TokenUtil.getToken();
         if (StrUtil.isEmpty(token)) {
             throw new DasException("用户未登录！！！");
         }
-        ResponseEntity<DasResponse<IamAccountDto>> userResp = iamApi.findUserByToken(iamUri, token, token);
-        if (Objects.isNull(userResp.getBody())) {
+        Restful<IamAccountDto> userResp = iamApi.findUserByToken(token, token);
+        if (Objects.isNull(userResp.getData())) {
             throw new DasException("用户信息获取失败");
         }
-        return userResp.getBody().getData();
+        return userResp.getData();
     }
 
     /**
@@ -136,25 +135,24 @@ public interface ResourceAuthOperateStrategy {
      * @param dto
      * @return
      */
-    default PermissionsDto buildPermissionsDto(GlobalProperties globalProperties, IamApi iamApi,
+    default PermissionsDto buildPermissionsDto(GlobalProperties globalProperties, SystemPermissionService iamApi,
+                                               PermissionTypeService permissionTypeService,
                                                String projectName, String rootPath, ResourceOperateDto dto) {
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         PermissionsDto parent = null;
         if (StrUtil.isNotBlank(dto.getParentCode())) {
-            DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, dto.getParentCode(), projectName).getBody();
-            if (Objects.isNull(response) || !response.getStatus()) {
-                logger.error("获取父级权限失败，原因：{}", Objects.isNull(response) ? "权限系统返回为空":response.getMsg());
-                throw new DasException(Objects.isNull(response) ? "权限系统返回为空":response.getMsg());
+            Restful<PermissionsDto> response = iamApi.findPermissionByCode(dto.getParentCode(), projectName);
+            if (Objects.isNull(response) || !response.isSuccess()) {
+                throw new DasException(response.getMsg());
             }
             parent = response.getData();
         }
         // 删除编码为code的权限
         delete(dto);
         // 获取类型
-        DasResponse<IamTypeDto> typeResp = iamApi.findTypeByCode(iamUri, projectName).getBody();
-        if (Objects.isNull(typeResp) || !typeResp.getStatus()) {
-            logger.error("获取权限类型失败，原因：{}", Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
-            throw new DasException(Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+        Restful<IamTypeDto> typeResp = permissionTypeService.findTypeByCode(projectName);
+        if (Objects.isNull(typeResp) || !typeResp.isSuccess()) {
+            throw new DasException(typeResp.getMsg());
         }
         IamTypeDto iamTypeDto = typeResp.getData();
         String permissionId = StrUtil.getPrimaryKey();

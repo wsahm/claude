@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.system.service.PermissionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,6 @@ import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
@@ -50,13 +50,16 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 	private final IamApi iamApi;
 
 	private final String rootPath;
+    private final PermissionService permissionService;
 
-	public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi, IamApi iamApi) {
+	public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
+                                    IamApi iamApi, PermissionService permissionService) {
 		this.globalProperties = globalProperties;
 		this.baseSourceApi = baseSourceApi;
 		this.iamApi = iamApi;
 		this.rootPath = globalProperties.getProject().getRootPath();
-	}
+        this.permissionService = permissionService;
+    }
 
 	@Override
 	public OmlMetadata.Reference compile(String path) {
@@ -161,7 +164,7 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 		// 删除.oml文件内容
 		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
 		// 删除IAM中权限
-		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, codeList);
+		IamUtil.deleteIamPermission(globalProperties, permissionService, projectName, codeList);
 	}
 
 	@Override
