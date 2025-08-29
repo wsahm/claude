@@ -12,6 +12,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.system.service.PermissionService;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -47,18 +50,19 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 
 	private final BaseSourceApi baseSourceApi;
 
-	private final IamApi iamApi;
-
 	private final String rootPath;
-    private final PermissionService permissionService;
+    private final SystemPermissionService systemPermissionService;
+    private final PermissionTypeService permissionTypeService;
+    private final SystemUserService systemUserService;
 
 	public SceneUnitCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi,
-                                    IamApi iamApi, PermissionService permissionService) {
+                                    SystemPermissionService systemPermissionService, PermissionTypeService permissionTypeService, SystemUserService systemUserService) {
 		this.globalProperties = globalProperties;
 		this.baseSourceApi = baseSourceApi;
-		this.iamApi = iamApi;
 		this.rootPath = globalProperties.getProject().getRootPath();
-        this.permissionService = permissionService;
+        this.systemPermissionService = systemPermissionService;
+        this.permissionTypeService = permissionTypeService;
+        this.systemUserService = systemUserService;
     }
 
 	@Override
@@ -164,12 +168,12 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 		// 删除.oml文件内容
 		List<String> codeList = OmlUtil.delete(rootPath, projectName, code);
 		// 删除IAM中权限
-		IamUtil.deleteIamPermission(globalProperties, permissionService, projectName, codeList);
+		IamUtil.deleteIamPermission(globalProperties, systemPermissionService, projectName, codeList);
 	}
 
 	@Override
 	public void addPermission(String projectName, String sceneCode, String newCode) {
-		IamUtil.addIamPermission(globalProperties, iamApi, projectName, sceneCode, newCode);
+		IamUtil.addIamPermission(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, sceneCode, newCode);
 	}
 
 	private void buildMeta(String projectName, String sceneCode, String sceneUnitCode) {

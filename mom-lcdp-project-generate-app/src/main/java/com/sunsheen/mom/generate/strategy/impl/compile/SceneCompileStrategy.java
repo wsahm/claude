@@ -227,10 +227,10 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode,
 				newCode + Constants.SUFFIX_SCEN_INFO).toString();
 		SceneMetadata sceneMetadata = getMetadata(path, SceneMetadata.class);
-		IamUtil.addIamPermissionGroup(globalProperties, systemPermissionService, projectName, newCode,
+		IamUtil.addIamPermissionGroup(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, newCode,
 				sceneMetadata.getMeta().getName());
 		// 增加页面
-		IamUtil.addIamPermission(globalProperties, systemPermissionService, projectName, sceneCode);
+		IamUtil.addIamPermission(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, sceneCode);
 	}
 
 	private void buildMeta(String projectName, String parentSceneCode, String code) {
