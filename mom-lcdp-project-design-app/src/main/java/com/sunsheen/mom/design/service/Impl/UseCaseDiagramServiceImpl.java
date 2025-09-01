@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,18 +23,6 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Resource
     SceneUnitRepository sceneUnitRepository;
 
-
-    // 布局常量
-    private static final int ACTOR_WIDTH = 30;
-    private static final int ACTOR_HEIGHT = 60;
-    private static final int USE_CASE_WIDTH = 120;
-    private static final int USE_CASE_HEIGHT = 80;
-    private static final int VERTICAL_SPACING = 60;
-    private static final int ACTOR_COLUMN_X = 90;
-    private static final int FIRST_COLUMN_X = 294;
-    private static final int SECOND_COLUMN_X = 520;
-    private static final int START_Y = 190;
-
     /**
      * 根据提供的角色和用例数据生成用例图XML
      */
@@ -44,11 +31,11 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         // 添加角色
         addActors(actorNames);
         // 添加业务用例
-        List<String> mainUseCaseIds = addUseCases(mainUseCases, FIRST_COLUMN_X);
+        List<String> mainUseCaseIds = addUseCases(mainUseCases, DrawioConstants.FIRST_COLUMN_X);
         // 添加子用例并建立连接
         for (int i = 0; i < subUseCases.length && i < mainUseCaseIds.size(); i++) {
-            List<String> subIds = addUseCases(subUseCases[i], SECOND_COLUMN_X,
-                    START_Y + i * (mainUseCases.size() + subUseCases[i].size()) * (USE_CASE_HEIGHT + VERTICAL_SPACING / 2));
+            List<String> subIds = addUseCases(subUseCases[i], DrawioConstants.SECOND_COLUMN_X,
+                    DrawioConstants.START_Y + i * (mainUseCases.size() + subUseCases[i].size()) * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING / 2));
             // 连接主用例和子用例
             String mainId = mainUseCaseIds.get(i);
             for (String subId : subIds) {
@@ -81,8 +68,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private void addActors(List<String> actorNames) {
         for (int i = 0; i < actorNames.size(); i++) {
             String id = "Actor_" + actorNames.get(i);
-            int yPosition = START_Y + i * (ACTOR_HEIGHT + VERTICAL_SPACING);
-            drawioBuilder.addActor(id, actorNames.get(i), ACTOR_COLUMN_X, yPosition);
+            int yPosition = DrawioConstants.START_Y + i * (DrawioConstants.ACTOR_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+            drawioBuilder.addActor(id, actorNames.get(i), DrawioConstants.ACTOR_COLUMN_X, yPosition);
         }
     }
 
@@ -90,7 +77,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
      * 添加用例并自动布局
      */
     private List<String> addUseCases(List<String> useCaseNames, int columnX) {
-        return addUseCases(useCaseNames, columnX, START_Y);
+        return addUseCases(useCaseNames, columnX, DrawioConstants.START_Y);
     }
 
     /**
@@ -101,7 +88,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                 .map(name -> {
                     int index = useCaseNames.indexOf(name);
                     String id = "usecase_" + columnX + "_" + startY + "_" + index;
-                    int yPosition = startY + index * (USE_CASE_HEIGHT + VERTICAL_SPACING);
+                    int yPosition = startY + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
                     drawioBuilder.addUseCase(id, name, columnX, yPosition);
                     return id;
                 })
@@ -116,7 +103,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                 .map(sceneUnit -> {
                     int index = sceneUnitList.indexOf(sceneUnit);
                     String id = "BussinessUseCases_" + sceneUnit.getId();
-                    int yPosition = startY + index * (USE_CASE_HEIGHT + VERTICAL_SPACING);
+                    int yPosition = startY + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
                     drawioBuilder.addUseCase(id, sceneUnit.getName(), columnX, yPosition)
                             .addConnection(generateId(),"Actor_"+sceneUnit.getUserRole(),"BussinessUseCases_" + sceneUnit.getId());
                     return id;
