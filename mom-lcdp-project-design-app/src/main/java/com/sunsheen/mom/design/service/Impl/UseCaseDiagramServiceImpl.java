@@ -1,12 +1,22 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.entity.BussinessUseCase;
 import com.sunsheen.mom.design.pojo.entity.SceneUnit;
+import com.sunsheen.mom.design.pojo.entity.SystemUseCase;
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
+import com.sunsheen.mom.design.repository.BussinessUseCaseRepository;
 import com.sunsheen.mom.design.repository.SceneUnitRepository;
+import com.sunsheen.mom.design.repository.SystemUseCaseRepository;
+import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import jakarta.annotation.Resource;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
@@ -22,44 +32,46 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     DrawioBuilder drawioBuilder;
     @Resource
     SceneUnitRepository sceneUnitRepository;
+    @Resource
+    private BussinessUseCaseRepository bussinessUseCaseRepository;
+    @Resource
+    private SystemUseCaseRepository systemUseCaseRepository;
+    @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;
 
-    /**
-     * 根据提供的角色和用例数据生成用例图XML
-     */
-    @Override
-    public String generateUseCaseDiagram(List<String> actorNames, List<String> mainUseCases, List<String>... subUseCases) {
-        // 添加角色
-        addActors(actorNames);
-        // 添加业务用例
-        List<String> mainUseCaseIds = addUseCases(mainUseCases, DrawioConstants.FIRST_COLUMN_X);
-        // 添加子用例并建立连接
-        for (int i = 0; i < subUseCases.length && i < mainUseCaseIds.size(); i++) {
-            List<String> subIds = addUseCases(subUseCases[i], DrawioConstants.SECOND_COLUMN_X,
-                    DrawioConstants.START_Y + i * (mainUseCases.size() + subUseCases[i].size()) * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING / 2));
-            // 连接主用例和子用例
-            String mainId = mainUseCaseIds.get(i);
-            for (String subId : subIds) {
-                drawioBuilder.addConnection(generateId(), mainId, subId);
-            }
-        }
-        // 连接角色和主用例
-        for (int i = 0; i < Math.min(actorNames.size(), mainUseCaseIds.size()); i++) {
-            drawioBuilder.addConnection(generateId(), "actor_" + i, mainUseCaseIds.get(i));
-        }
-        // 生成并返回XML
-        return drawioBuilder.generateXml();
-    }
 
     @Override
-    public String generateCandidateSystemUseCase(UseCaseDiagramCreateDto useCaseDiagramCreateDto) {
+    @Transactional
+    public Restful generateCandidateSystemUseCase(UseCaseDiagramCreateDto useCaseDiagramCreateDto) {
         // 场景单元列表
         List<SceneUnit> sceneUnitList = sceneUnitRepository.findByIdIn(useCaseDiagramCreateDto.getSceneUnitId());
         // 添加角色
         Set<String> roles = sceneUnitList.stream().map(SceneUnit::getUserRole).collect(Collectors.toSet());
         addActors(roles.stream().toList());
         // 添加业务用例，并与角色连接
-        addBussinessUseCases(sceneUnitList,DrawioConstants.FIRST_COLUMN_X,DrawioConstants.START_Y);
-        return drawioBuilder.generateXml();
+        addBussinessUseCases(sceneUnitList);
+        // 添加系统用例候选，与业务用例连接
+        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<BussinessUseCase> bussinessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<Long> bussinessUseCaseIdList = bussinessUseCaseList.stream().map(BussinessUseCase::getId).toList();
+        List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBussinessUseCaseIdIn(bussinessUseCaseIdList);
+        addSystemUseCases(systemUseCaseList);
+        String xml = drawioBuilder.generateXml();
+        UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
+        useCaseDiagram.setDiagramContent(xml);
+        UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+        UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
+        return Restful.builder().data(useCaseDiagramVo).build();
+    }
+
+    private void addSystemUseCases(List<SystemUseCase> systemUseCaseList) {
+        systemUseCaseList.forEach(systemUseCase->{
+            int index = systemUseCaseList.indexOf(systemUseCase);
+            String id = DrawioConstants.SYSTEM_USE_CASE+ systemUseCase.getId();
+            int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+            drawioBuilder.addUseCase(id,systemUseCase.getName(),DrawioConstants.SECOND_COLUMN_X,yPosition)
+                    .addConnection(generateId(),DrawioConstants.BUSSINESS_USE_CASE+systemUseCase.getBussinessUseCaseId(),id);
+        });
     }
 
     /**
@@ -74,38 +86,19 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     /**
-     * 添加用例并自动布局
-     */
-    private List<String> addUseCases(List<String> useCaseNames, int columnX) {
-        return addUseCases(useCaseNames, columnX, DrawioConstants.START_Y);
-    }
-
-    /**
-     * 添加用例并自动布局，指定起始Y坐标
-     */
-    private List<String> addUseCases(List<String> useCaseNames, int columnX, int startY) {
-        return useCaseNames.stream()
-                .map(name -> {
-                    int index = useCaseNames.indexOf(name);
-                    String id = "usecase_" + columnX + "_" + startY + "_" + index;
-                    int yPosition = startY + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                    drawioBuilder.addUseCase(id, name, columnX, yPosition);
-                    return id;
-                })
-                .toList();
-    }
-
-    /**
      * 添加业务用例并自动布局、连接角色
      */
-    private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList, int columnX, int startY) {
-        return sceneUnitList.stream()
-                .map(sceneUnit -> {
-                    int index = sceneUnitList.indexOf(sceneUnit);
-                    String id = "BussinessUseCases_" + sceneUnit.getId();
-                    int yPosition = startY + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                    drawioBuilder.addUseCase(id, sceneUnit.getName(), columnX, yPosition)
-                            .addConnection(generateId(),"Actor_"+sceneUnit.getUserRole(),"BussinessUseCases_" + sceneUnit.getId());
+    private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList) {
+        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<BussinessUseCase> bussinessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        return bussinessUseCaseList.stream()
+                .map(bussinessUseCase -> {
+                    int index = bussinessUseCaseList.indexOf(bussinessUseCase);
+                    String id = "BussinessUseCases_" + bussinessUseCase.getId();
+                    int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+                    SceneUnit sceneUnit = sceneUnitList.stream().filter(su -> su.getId().equals(bussinessUseCase.getSceneUnitId())).findFirst().orElse(null);
+                    drawioBuilder.addUseCase(id, bussinessUseCase.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition)
+                            .addConnection(generateId(),"Actor_"+sceneUnit.getUserRole(),id);
                     return id;
                 })
                 .toList();

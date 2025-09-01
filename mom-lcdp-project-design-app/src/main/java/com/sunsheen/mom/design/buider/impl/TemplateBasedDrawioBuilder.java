@@ -63,16 +63,7 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
 
     @Override
     public DrawioBuilder addConnection(String id, String sourceId, String targetId) {
-        return addConnection(id, sourceId, targetId, "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;");
-    }
-
-    @Override
-    public DrawioBuilder addConnection(String id, String sourceId, String targetId, int targetPointX, int targetPointY) {
-        Connection connection = new Connection(id, sourceId, targetId);
-        connection.setTargetPointX(targetPointX);
-        connection.setTargetPointY(targetPointY);
-        document.addConnection(connection);
-        return this;
+        return addConnection(id, sourceId, targetId, "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;");
     }
 
     @Override

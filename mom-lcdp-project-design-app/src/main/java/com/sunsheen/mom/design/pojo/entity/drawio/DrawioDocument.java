@@ -29,16 +29,8 @@ public class DrawioDocument {
         this.actors.add(actor);
     }
 
-    public List<UseCase> getUseCases() {
-        return useCases;
-    }
-
     public void addUseCase(UseCase useCase) {
         this.useCases.add(useCase);
-    }
-
-    public List<Connection> getConnections() {
-        return connections;
     }
 
     public void addConnection(Connection connection) {

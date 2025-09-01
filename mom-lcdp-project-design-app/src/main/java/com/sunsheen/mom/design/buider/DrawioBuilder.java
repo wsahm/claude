@@ -13,8 +13,6 @@ public interface DrawioBuilder {
     DrawioBuilder addUseCase(String id, String name, int x, int y, String style);
     // 添加连接
     DrawioBuilder addConnection(String id, String sourceId, String targetId);
-    // 添加连接，带目标点
-    DrawioBuilder addConnection(String id, String sourceId, String targetId, int targetPointX, int targetPointY);
     // 添加连接，带自定义样式
     DrawioBuilder addConnection(String id, String sourceId, String targetId, String style);
     // 构建文档对象
