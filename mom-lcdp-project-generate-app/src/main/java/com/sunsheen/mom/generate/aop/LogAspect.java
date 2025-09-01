@@ -3,11 +3,14 @@
  */
 package com.sunsheen.mom.generate.aop;
 
+import java.io.File;
 import java.lang.reflect.Method;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -54,6 +57,7 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.json.JSONUtil;
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -221,7 +225,14 @@ public class LogAspect {
         MethodSignature methodSignature = (MethodSignature) joinpoint.getSignature();
         Method method = methodSignature.getMethod();
         logEntity.setMethod(classStr.substring(0, classStr.indexOf("@")) + "." + method.getName());
-        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", joinpoint.getArgs())));
+        Object[] args = joinpoint.getArgs();
+        List<Object> objs = Arrays.stream(args).filter(item -> {
+            if (Objects.isNull(item) || item instanceof MultipartFile) {
+                return false;
+            }
+            return true;
+        }).toList();
+        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", objs)));
         // 处理资源类型
         logEntity.setResourceType(ResourceTypeEnums.findByCode(logEntity.getCode(), log.resourceType()));
 
@@ -286,11 +297,11 @@ public class LogAspect {
 		if (CharSequenceUtil.isNotEmpty(value)) {
 			return value;
 		}
-		if (args.length == 0) {
-			return args[0].toString();
-		}
 		for (Object params : args) {
-			if (!(params instanceof String)) {
+            if (Objects.isNull(params)) {
+                continue;
+            }
+			if (!(params instanceof String) && !(params instanceof MultipartFile)) {
 				value = getValueByKey(params, key);
 				if (CharSequenceUtil.isNotEmpty(value)) {
 					return value;

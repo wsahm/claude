@@ -639,6 +639,9 @@ public class PageServiceImpl implements PageService {
 		}
 
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(file, PageMetadata.class);
+        if (Objects.isNull(pageMetadata) || Objects.isNull(pageMetadata.getSource())) {
+            throw new DasException("页面信息不完整");
+        }
 		// 不允许修改开发模式
 		pageContentDto.setMode(pageMetadata.getSource().getMode());
 		pageMetadata.setSource(pageContentDto);
