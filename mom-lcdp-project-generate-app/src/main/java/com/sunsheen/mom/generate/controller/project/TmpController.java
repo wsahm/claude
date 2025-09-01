@@ -76,4 +76,12 @@ public class TmpController {
     public Restful<?> initProjectBtnAuth() {
         return tmpService.initProjectBtnAuth();
     }
+
+    /**
+     * 解决由于页面逻辑流meta属性被删除的问题
+     */
+    @GetMapping("/settle")
+    public Restful<?> settle(@RequestParam("projectName") String projectName) {
+        return tmpService.settle(projectName);
+    }
 }

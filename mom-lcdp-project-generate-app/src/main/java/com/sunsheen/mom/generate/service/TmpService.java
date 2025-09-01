@@ -64,4 +64,10 @@ public interface TmpService {
      * @return
      */
     Restful<?> initProjectBtnAuth();
+
+    /**
+     * 解决由于页面逻辑流meta属性被删除的问题
+     * @return
+     */
+    Restful<?> settle(String projectName);
 }
