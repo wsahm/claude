@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.utils;
 
+import cn.hutool.core.util.IdUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -457,7 +458,7 @@ public class PathFactory {
      * @param code
      */
     public static String getProjectTmpPath(String rootPath, String projectName, String code) {
-        return getProjectWorkPath(rootPath, projectName) + File.separator + ProjectConstants.TMP_DIR + File.separator + code + File.separator;
+        return getProjectWorkPath(rootPath, projectName) + File.separator + ProjectConstants.TMP_DIR + File.separator + code + StrUtil.getPrimaryKey() + File.separator;
     }
     
     

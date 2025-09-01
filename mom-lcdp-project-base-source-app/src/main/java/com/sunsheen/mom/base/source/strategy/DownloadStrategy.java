@@ -14,6 +14,7 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
@@ -34,6 +35,7 @@ public interface DownloadStrategy {
 			resource.setBelong(parent.getCode());
 			if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
 					|| ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode())
+					|| BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())
 					|| ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())
 					|| ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
 					|| ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())

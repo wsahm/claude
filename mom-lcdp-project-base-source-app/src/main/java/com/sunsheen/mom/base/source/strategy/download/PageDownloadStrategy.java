@@ -8,6 +8,8 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
@@ -46,6 +48,13 @@ public class PageDownloadStrategy implements DownloadStrategy {
 		for (Resource resource : resources) {
 			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
 			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.page.name()) && !resource.getCode().equals(parent.getCode())) {
+                filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
+            }
+            if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())
+                    && !resource.getBelong().equals(parent.getCode())) {
+                filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
+            }
 
 			copyFile(file, filePath, resource);
 		}
