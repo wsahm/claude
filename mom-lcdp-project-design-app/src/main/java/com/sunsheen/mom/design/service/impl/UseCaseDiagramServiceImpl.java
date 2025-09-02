@@ -112,6 +112,11 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                 .toList();
     }
 
+    @Override
+    public Restful getContent(Long useCaseDiagramId) {
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).get();
+        return Restful.builder().data(useCaseDiagram).build();
+    }
     /**
      * 生成唯一ID
      */

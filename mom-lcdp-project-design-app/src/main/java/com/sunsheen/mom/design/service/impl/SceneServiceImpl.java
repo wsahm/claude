@@ -37,10 +37,10 @@ public class SceneServiceImpl implements SceneService {
         String[] itemsArray = scene.getBusinessRules().split("(?=\\d+\\.)");
         sceneInfoVo.setBusinessRuleList(Arrays.asList(itemsArray));
         // 流程图节点设置类型
-        sceneInfoVo.setFlowChart(sceneInfoVo.getFlowChart().replace("\"type\": \"start\"", "\"type\": \"circle\"")
-                .replace("\"type\": \"end\"","\"type\": \"circle\"")
-                .replace("\"type\": \"node\"","\"type\": \"rect\"")
-                .replace("\"type\": \"connection\"","\"type\": \"polyline\""));
+//        sceneInfoVo.setFlowChart(sceneInfoVo.getFlowChart().replace("\"type\": \"start\"", "\"type\": \"circle\"")
+//                .replace("\"type\": \"end\"","\"type\": \"circle\"")
+//                .replace("\"type\": \"node\"","\"type\": \"rect\"")
+//                .replace("\"type\": \"connection\"","\"type\": \"polyline\""));
         return Restful.builder().data(sceneInfoVo).build();
     }
 

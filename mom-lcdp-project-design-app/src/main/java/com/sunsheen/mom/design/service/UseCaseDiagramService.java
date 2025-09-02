@@ -7,4 +7,6 @@ public interface UseCaseDiagramService {
     Restful generateCandidateSystemUseCase(UseCaseDiagramCreateDto useCaseDiagramCreateDto);
 
     Restful getList(Long sceneId);
+
+    Restful getContent(Long useCaseDiagramId);
 }

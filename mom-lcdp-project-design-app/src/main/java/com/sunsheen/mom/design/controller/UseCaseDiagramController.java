@@ -29,4 +29,10 @@ public class UseCaseDiagramController {
     public Restful getList(@PathVariable("sceneId") Long sceneId){
         return useCaseDiagramService.getList(sceneId);
     }
+
+    @Operation(summary = "获取用例图")
+    @GetMapping("/get/{useCaseDiagramId}")
+    public Restful getContent(@PathVariable("useCaseDiagramId") Long useCaseDiagramId){
+        return useCaseDiagramService.getContent(useCaseDiagramId);
+    }
 }
