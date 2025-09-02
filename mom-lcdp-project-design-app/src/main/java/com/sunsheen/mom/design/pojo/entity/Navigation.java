@@ -1,7 +1,7 @@
 package com.sunsheen.mom.design.pojo.entity;
 
 import com.sunsheen.mom.design.pojo.dto.Node;
-import com.sunsheen.mom.design.service.Impl.NodeListJsonConverter;
+import com.sunsheen.mom.design.service.impl.NodeListJsonConverter;
 import jakarta.persistence.*;
 import lombok.Data;
 

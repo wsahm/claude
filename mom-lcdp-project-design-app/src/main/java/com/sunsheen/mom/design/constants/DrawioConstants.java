@@ -1,0 +1,18 @@
+package com.sunsheen.mom.design.constants;
+
+public class DrawioConstants {
+    public static final int ACTOR_WIDTH = 30;
+    public static final int ACTOR_HEIGHT = 60;
+    public static final int USE_CASE_WIDTH = 120;
+    public static final int USE_CASE_HEIGHT = 80;
+    public static final int VERTICAL_SPACING = 20;
+    public static final int ACTOR_COLUMN_X = 90;
+    public static final int FIRST_COLUMN_X = 294;
+    public static final int SECOND_COLUMN_X = 520;
+    public static final int START_Y = 190;
+    public static final String BUSINESS_USE_CASE = "BusinessUseCases_";
+    public static final String SYSTEM_USE_CASE = "SystemUseCase_";
+    public static final String ACTOR_TYPE = "actor";
+    public static final String BUSINESS_USE_CASE_TYPE = "business_use_case";
+    public static final String SYSTEM_USE_CASE_TYPE = "system_use_case";
+}

@@ -6,7 +6,7 @@ server:
 # 应用名称
 spring:
   datasource:
-    url: ${das.spring.datasource.url:jdbc:mysql://172.18.130.106:3316/mom_design}
+    url: ${das.spring.datasource.url:jdbc:mysql://172.18.130.106:3316/mom-design-test}
     username: ${das.spring.datasource.username:root}
     password: ${das.spring.datasource.password:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver

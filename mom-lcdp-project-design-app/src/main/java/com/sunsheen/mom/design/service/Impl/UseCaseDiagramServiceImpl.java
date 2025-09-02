@@ -1,0 +1,130 @@
+package com.sunsheen.mom.design.service.impl;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.buider.DrawioBuilder;
+import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.entity.BusinessUseCase;
+import com.sunsheen.mom.design.pojo.entity.SceneUnit;
+import com.sunsheen.mom.design.pojo.entity.SystemUseCase;
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
+import com.sunsheen.mom.design.repository.BussinessUseCaseRepository;
+import com.sunsheen.mom.design.repository.SceneUnitRepository;
+import com.sunsheen.mom.design.repository.SystemUseCaseRepository;
+import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.service.UseCaseDiagramService;
+import jakarta.annotation.Resource;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
+    @Resource
+    DrawioBuilder drawioBuilder;
+    @Resource
+    SceneUnitRepository sceneUnitRepository;
+    @Resource
+    private BussinessUseCaseRepository bussinessUseCaseRepository;
+    @Resource
+    private SystemUseCaseRepository systemUseCaseRepository;
+    @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;
+
+
+    @Override
+    @Transactional
+    public Restful generateCandidateSystemUseCase(UseCaseDiagramCreateDto useCaseDiagramCreateDto) {
+        // 场景单元列表
+        List<SceneUnit> sceneUnitList = sceneUnitRepository.findByIdIn(useCaseDiagramCreateDto.getSceneUnitId());
+        // 添加角色
+        Set<String> roles = sceneUnitList.stream().map(SceneUnit::getUserRole).collect(Collectors.toSet());
+        addActors(roles.stream().toList());
+        // 添加业务用例，并与角色连接
+        addBussinessUseCases(sceneUnitList);
+        // 添加系统用例候选，与业务用例连接
+        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<Long> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
+        List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBusinessUseCaseIdIn(bussinessUseCaseIdList);
+        addSystemUseCases(systemUseCaseList);
+        String xml = drawioBuilder.generateXml();
+        // 保存xml
+        UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
+        useCaseDiagram.setDiagramContent(xml);
+        useCaseDiagram.setSceneId(useCaseDiagramCreateDto.getSceneId());
+        UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+        UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
+        return Restful.builder().data(useCaseDiagramVo).build();
+    }
+
+    @Override
+    public Restful getList(Long sceneId) {
+        List<UseCaseDiagram> allBySceneId = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        return Restful.builder().data(allBySceneId).build();
+    }
+
+    private void addSystemUseCases(List<SystemUseCase> systemUseCaseList) {
+        systemUseCaseList.forEach(systemUseCase->{
+            int index = systemUseCaseList.indexOf(systemUseCase);
+            String id = DrawioConstants.SYSTEM_USE_CASE+ systemUseCase.getId();
+            int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+            drawioBuilder.addUseCase(id,systemUseCase.getName(),DrawioConstants.SECOND_COLUMN_X,yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
+                    .addConnection(generateId(),DrawioConstants.BUSINESS_USE_CASE+systemUseCase.getBusinessUseCaseId(),id);
+        });
+    }
+
+    /**
+     * 添加角色并自动布局
+     */
+    private void addActors(List<String> actorNames) {
+        for (int i = 0; i < actorNames.size(); i++) {
+            String id = "Actor_" + actorNames.get(i);
+            int yPosition = DrawioConstants.START_Y + i * (DrawioConstants.ACTOR_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+            drawioBuilder.addActor(id, actorNames.get(i), DrawioConstants.ACTOR_COLUMN_X, yPosition);
+        }
+    }
+
+    /**
+     * 添加业务用例并自动布局、连接角色
+     */
+    private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList) {
+        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        return businessUseCaseList.stream()
+                .map(businessUseCase -> {
+                    int index = businessUseCaseList.indexOf(businessUseCase);
+                    String id = DrawioConstants.BUSINESS_USE_CASE + businessUseCase.getId();
+                    int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+                    SceneUnit sceneUnit = sceneUnitList.stream().filter(su -> su.getId().equals(businessUseCase.getSceneUnitId())).findFirst().orElse(null);
+                    drawioBuilder.addUseCase(id, businessUseCase.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition,DrawioConstants.BUSINESS_USE_CASE_TYPE)
+                            .addConnection(generateId(),"Actor_"+sceneUnit.getUserRole(),id);
+                    return id;
+                })
+                .toList();
+    }
+
+    /**
+     * 生成唯一ID
+     */
+    private String generateId() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+
+    /**
+     * 保存XML到文件
+     */
+    public void saveToFile(String xmlContent, String filePath) throws IOException {
+        try (FileWriter writer = new FileWriter(filePath)) {
+            writer.write(xmlContent);
+        }
+    }
+}

@@ -85,8 +85,8 @@ public interface BaseSourceApi {
 	 * @param id
 	 * @return
 	 */
-	@GetMapping("/page/info/{id}")
-	ResponseEntity<Restful<PageResourceVo>> findByPageId(@PathVariable("id") String is);
+	@GetMapping("/page/find-details")
+	ResponseEntity<Restful<PageResourceVo>> findByPageId(@RequestParam("id") String id);
 
 	/**
 	 * 查找页面
