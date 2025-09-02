@@ -56,7 +56,7 @@ public class SceneServiceImpl implements SceneService {
 
     @Override
     public Restful getSceneUnitDetail(Long sceneUnitId) {
-        SceneUnit sceneUnit = sceneUnitRepository.findById(sceneUnitId).get();
+        SceneUnit sceneUnit = sceneUnitRepository.findById(sceneUnitId);
         SceneUnitInfoVo sceneUnitInfoVo = new SceneUnitInfoVo();
         BeanUtil.copyProperties(sceneUnit,sceneUnitInfoVo);
         // 设置前置场景单元
