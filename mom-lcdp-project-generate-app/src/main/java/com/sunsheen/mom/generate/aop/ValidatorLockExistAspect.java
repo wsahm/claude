@@ -29,6 +29,7 @@ import cn.hutool.json.JSONUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author ws
@@ -159,14 +160,20 @@ public class ValidatorLockExistAspect {
 			return params.toString();
 		}
 		// 3.如果路径中没有就从body中获取
-		String json = JSONUtil.toJsonStr(args[0]);
-		int i = json.indexOf(paramName);
-		if (i == -1) {
-			return "";
-		}
-		// 取":"后的
-		json = json.substring(i + paramName.length() + 3);
-		int endIndex = json.indexOf("\"");
-		return json.substring(0, endIndex);
+        for (Object arg : args) {
+            if (Objects.isNull(arg) || arg instanceof String || arg instanceof MultipartFile) {
+                continue;
+            }
+            String json = JSONUtil.toJsonStr(arg);
+            int i = json.indexOf(paramName);
+            if (i == -1) {
+                continue;
+            }
+            // 取":"后的
+            json = json.substring(i + paramName.length() + 3);
+            int endIndex = json.indexOf("\"");
+            return json.substring(0, endIndex);
+        }
+		return "";
 	}
 }

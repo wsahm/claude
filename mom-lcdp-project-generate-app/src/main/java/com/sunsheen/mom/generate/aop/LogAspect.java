@@ -175,7 +175,7 @@ public class LogAspect {
 
 	private void writeLog(ServletRequestAttributes requestAttributes, ProceedingJoinPoint joinpoint, Log log) {
 		HttpServletRequest request = requestAttributes.getRequest();
-		String projectName = getValueByKey(request, joinpoint.getArgs(), "projectName");
+		String projectName = getValueByKey(request, joinpoint.getArgs(), "projectName", 0);
 		if (CharSequenceUtil.isEmpty(projectName)) {
 			throw new RuntimeException("工程名不存在");
 		}
@@ -215,12 +215,12 @@ public class LogAspect {
         LogEntity logEntity = new LogEntity();
         logEntity.setId(IdUtil.getSnowflakeNextIdStr());
         logEntity.setType(log.type().getKey());
-        logEntity.setProjectName(getValueByKey(request, joinpoint.getArgs(), "projectName"));
+        logEntity.setProjectName(getValueByKey(request, joinpoint.getArgs(), "projectName", 0));
         logEntity.setIp(request.getRemoteAddr());
         logEntity.setCreateTime(DateUtil.date());
         logEntity.setMsg(log.msg());
         logEntity.setOperator(getAccount(request));
-        logEntity.setCode(getValueByKey(request, joinpoint.getArgs(), log.codeFieldName()));
+        logEntity.setCode(getValueByKey(request, joinpoint.getArgs(), log.codeFieldName(), 1));
         String classStr = joinpoint.getTarget().toString();
         MethodSignature methodSignature = (MethodSignature) joinpoint.getSignature();
         Method method = methodSignature.getMethod();
@@ -258,10 +258,10 @@ public class LogAspect {
 		String classStr = joinpoint.getTarget().toString();
 
 		pattern = pattern.replace("${date}", DateUtil.format(LocalDateTime.now(), DatePattern.ISO8601_PATTERN))
-				.replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName"))
+				.replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName", 0))
 				.replace("${main}", classStr.substring(0, classStr.indexOf("@")) + "." + method.getName())
 				.replace("${account}", getAccount(request)).replace("${msg}", msg)
-				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), log.codeFieldName()));
+				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), log.codeFieldName(), 1));
 		return pattern;
 	}
 
@@ -288,7 +288,7 @@ public class LogAspect {
 
 	}
 
-	private String getValueByKey(HttpServletRequest request, Object[] args, String key) {
+	private String getValueByKey(HttpServletRequest request, Object[] args, String key, int index) {
 		String value = request.getParameter(key);
 		if (CharSequenceUtil.isNotEmpty(value)) {
 			return value;
@@ -297,6 +297,14 @@ public class LogAspect {
 		if (CharSequenceUtil.isNotEmpty(value)) {
 			return value;
 		}
+        // 2.如果请求参数中没有则从路径中获取
+        if (Objects.isNull(args) || args.length <= index) {
+            return "";
+        }
+        Object arg = args[index];
+        if (arg instanceof String) {
+            return arg.toString();
+        }
 		for (Object params : args) {
             if (Objects.isNull(params)) {
                 continue;
@@ -329,4 +337,6 @@ public class LogAspect {
 			throw new RuntimeException("解析日志注解时转化数据对象出错");
 		}
 	}
+
+
 }
