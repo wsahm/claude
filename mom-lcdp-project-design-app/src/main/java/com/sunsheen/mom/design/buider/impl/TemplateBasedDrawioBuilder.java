@@ -49,14 +49,15 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
     }
 
     @Override
-    public DrawioBuilder addUseCase(String id, String name, int x, int y) {
-        return addUseCase(id, name, x, y, "ellipse;whiteSpace=wrap;html=1;");
+    public DrawioBuilder addUseCase(String id, String name, int x, int y,String type) {
+        return addUseCase(id, name, x, y, type,"ellipse;whiteSpace=wrap;html=1;");
     }
 
     @Override
-    public DrawioBuilder addUseCase(String id, String name, int x, int y, String style) {
+    public DrawioBuilder addUseCase(String id, String name, int x, int y,String type, String style) {
         UseCase useCase = new UseCase(id, name, x, y);
         useCase.setStyle(style);
+        useCase.setType(type);
         document.addUseCase(useCase);
         return this;
     }

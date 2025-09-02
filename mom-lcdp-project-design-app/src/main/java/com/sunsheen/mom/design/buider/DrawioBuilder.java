@@ -1,16 +1,14 @@
 package com.sunsheen.mom.design.buider;
 
-import com.sunsheen.mom.design.pojo.entity.drawio.DrawioDocument;
-
 public interface DrawioBuilder {
     // 添加角色
     DrawioBuilder addActor(String id, String name, int x, int y);
     // 添加角色，带自定义样式
     DrawioBuilder addActor(String id, String name, int x, int y, String style);
     // 添加用例
-    DrawioBuilder addUseCase(String id, String name, int x, int y);
+    DrawioBuilder addUseCase(String id, String name, int x, int y,String type);
     // 添加用例，带自定义样式
-    DrawioBuilder addUseCase(String id, String name, int x, int y, String style);
+    DrawioBuilder addUseCase(String id, String name, int x, int y, String type,String style);
     // 添加连接
     DrawioBuilder addConnection(String id, String sourceId, String targetId);
     // 添加连接，带自定义样式

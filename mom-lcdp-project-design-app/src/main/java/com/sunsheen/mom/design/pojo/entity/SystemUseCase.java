@@ -32,8 +32,8 @@ public class SystemUseCase {
     /**
      * 场景单元ID
      */
-    @Column(name = "bussiness_use_case_id")
-    private Long bussinessUseCaseId;
+    @Column(name = "business_use_case_id")
+    private Long businessUseCaseId;
 
     /**
      * 角色ID

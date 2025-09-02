@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.pojo.entity.drawio;
 
+import com.sunsheen.mom.design.constants.DrawioConstants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -27,6 +28,7 @@ public class DrawioDocument {
 
     public void addActor(Actor actor) {
         this.actors.add(actor);
+        this.type = DrawioConstants.ACTOR_TYPE;
     }
 
     public void addUseCase(UseCase useCase) {

@@ -4,7 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
-import com.sunsheen.mom.design.pojo.entity.BussinessUseCase;
+import com.sunsheen.mom.design.pojo.entity.BusinessUseCase;
 import com.sunsheen.mom.design.pojo.entity.SceneUnit;
 import com.sunsheen.mom.design.pojo.entity.SystemUseCase;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
@@ -52,16 +52,24 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         addBussinessUseCases(sceneUnitList);
         // 添加系统用例候选，与业务用例连接
         List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
-        List<BussinessUseCase> bussinessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
-        List<Long> bussinessUseCaseIdList = bussinessUseCaseList.stream().map(BussinessUseCase::getId).toList();
-        List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBussinessUseCaseIdIn(bussinessUseCaseIdList);
+        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<Long> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
+        List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBusinessUseCaseIdIn(bussinessUseCaseIdList);
         addSystemUseCases(systemUseCaseList);
         String xml = drawioBuilder.generateXml();
+        // 保存xml
         UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
         useCaseDiagram.setDiagramContent(xml);
+        useCaseDiagram.setSceneId(useCaseDiagramCreateDto.getSceneId());
         UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
         UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
         return Restful.builder().data(useCaseDiagramVo).build();
+    }
+
+    @Override
+    public Restful getList(Long sceneId) {
+        List<UseCaseDiagram> allBySceneId = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        return Restful.builder().data(allBySceneId).build();
     }
 
     private void addSystemUseCases(List<SystemUseCase> systemUseCaseList) {
@@ -69,8 +77,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             int index = systemUseCaseList.indexOf(systemUseCase);
             String id = DrawioConstants.SYSTEM_USE_CASE+ systemUseCase.getId();
             int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-            drawioBuilder.addUseCase(id,systemUseCase.getName(),DrawioConstants.SECOND_COLUMN_X,yPosition)
-                    .addConnection(generateId(),DrawioConstants.BUSSINESS_USE_CASE+systemUseCase.getBussinessUseCaseId(),id);
+            drawioBuilder.addUseCase(id,systemUseCase.getName(),DrawioConstants.SECOND_COLUMN_X,yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
+                    .addConnection(generateId(),DrawioConstants.BUSINESS_USE_CASE+systemUseCase.getBusinessUseCaseId(),id);
         });
     }
 
@@ -90,14 +98,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
      */
     private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList) {
         List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
-        List<BussinessUseCase> bussinessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
-        return bussinessUseCaseList.stream()
-                .map(bussinessUseCase -> {
-                    int index = bussinessUseCaseList.indexOf(bussinessUseCase);
-                    String id = "BussinessUseCases_" + bussinessUseCase.getId();
+        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        return businessUseCaseList.stream()
+                .map(businessUseCase -> {
+                    int index = businessUseCaseList.indexOf(businessUseCase);
+                    String id = DrawioConstants.BUSINESS_USE_CASE + businessUseCase.getId();
                     int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                    SceneUnit sceneUnit = sceneUnitList.stream().filter(su -> su.getId().equals(bussinessUseCase.getSceneUnitId())).findFirst().orElse(null);
-                    drawioBuilder.addUseCase(id, bussinessUseCase.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition)
+                    SceneUnit sceneUnit = sceneUnitList.stream().filter(su -> su.getId().equals(businessUseCase.getSceneUnitId())).findFirst().orElse(null);
+                    drawioBuilder.addUseCase(id, businessUseCase.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition,DrawioConstants.BUSINESS_USE_CASE_TYPE)
                             .addConnection(generateId(),"Actor_"+sceneUnit.getUserRole(),id);
                     return id;
                 })

@@ -10,6 +10,9 @@ public class DrawioConstants {
     public static final int FIRST_COLUMN_X = 294;
     public static final int SECOND_COLUMN_X = 520;
     public static final int START_Y = 190;
-    public static final String BUSSINESS_USE_CASE = "BussinessUseCases_";
+    public static final String BUSINESS_USE_CASE = "BusinessUseCases_";
     public static final String SYSTEM_USE_CASE = "SystemUseCase_";
+    public static final String ACTOR_TYPE = "actor";
+    public static final String BUSINESS_USE_CASE_TYPE = "business_use_case";
+    public static final String SYSTEM_USE_CASE_TYPE = "system_use_case";
 }

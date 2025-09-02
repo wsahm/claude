@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 @Entity
 @Table(name = "business_use_case")
-public class BussinessUseCase {
+public class BusinessUseCase {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // 自增主键
     private Long id;

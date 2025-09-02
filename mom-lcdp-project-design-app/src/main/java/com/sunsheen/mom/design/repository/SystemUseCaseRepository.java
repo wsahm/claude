@@ -11,5 +11,5 @@ import java.util.List;
 @Repository
 public interface SystemUseCaseRepository extends JpaRepository<SystemUseCase,Long>, JpaSpecificationExecutor<SystemUseCase> {
 
-    List<SystemUseCase> findByBussinessUseCaseIdIn(Collection<Long> bussinessUseCaseIds);
+    List<SystemUseCase> findByBusinessUseCaseIdIn(Collection<Long> businessUseCaseIds);
 }

@@ -23,4 +23,10 @@ public class UseCaseDiagramController {
     public Restful generateUseCaseDiagram(@RequestBody UseCaseDiagramCreateDto useCaseDiagramCreateDto){
         return useCaseDiagramService.generateCandidateSystemUseCase(useCaseDiagramCreateDto);
     }
+
+    @Operation(summary = "获取用例图列表")
+    @GetMapping("/list/{sceneId}")
+    public Restful getList(@PathVariable("sceneId") Long sceneId){
+        return useCaseDiagramService.getList(sceneId);
+    }
 }

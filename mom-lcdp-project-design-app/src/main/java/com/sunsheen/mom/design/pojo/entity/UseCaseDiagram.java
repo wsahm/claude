@@ -16,4 +16,7 @@ public class UseCaseDiagram {
      */
     @Column(name = "diagram_content", columnDefinition = "TEXT")
     private String diagramContent;
+
+    @Column(name = "scene_id")
+    private Long sceneId;
 }

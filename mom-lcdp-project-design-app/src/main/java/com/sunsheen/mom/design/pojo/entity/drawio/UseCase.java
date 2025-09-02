@@ -18,7 +18,7 @@ public class UseCase {
     private int width = 120;
     private int height = 80;
     private String style = "ellipse;whiteSpace=wrap;html=1;";
-
+    private String type;
     public UseCase(String id, String name, int x, int y) {
         this.id = id;
         this.name = name;
