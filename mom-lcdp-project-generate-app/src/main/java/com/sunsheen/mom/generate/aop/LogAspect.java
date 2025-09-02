@@ -31,6 +31,7 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.commons.util.IdUtils;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -67,6 +68,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Component
 @Aspect
 public class LogAspect {
+    @Value("${mom.log.enable:true}")
+    private Boolean logEnable;
+
 	private static final Logger logger = LoggerFactory.getLogger(LogAspect.class);
 
 	private final VcsCodeService vcsCodeService;
@@ -125,6 +129,9 @@ public class LogAspect {
 
 	@Around("pointCut()")
 	public Object around(ProceedingJoinPoint joinpoint) throws Throwable {
+        if (!logEnable) {
+            return joinpoint.proceed(joinpoint.getArgs());
+        }
 		// 获取方法上的注解
 		MethodSignature methodSignature = (MethodSignature) joinpoint.getSignature();
 		Method method = methodSignature.getMethod();
@@ -232,7 +239,7 @@ public class LogAspect {
             }
             return true;
         }).toList();
-        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", objs)));
+//        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", objs)));
         // 处理资源类型
         logEntity.setResourceType(ResourceTypeEnums.findByCode(logEntity.getCode(), log.resourceType()));
 

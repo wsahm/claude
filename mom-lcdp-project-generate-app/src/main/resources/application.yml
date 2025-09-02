@@ -27,9 +27,9 @@ spring:
     virtualHost: /
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    password: edusypt
-    username: edusypt
-    url: jdbc:mysql://www.sunsheen.cn:13405/project_generate?zeroDateTimeBehavior=convertToNull
+    password: 123456
+    username: root
+    url: jdbc:mysql://172.18.130.106:3316/mom_project_generate?zeroDateTimeBehavior=convertToNull
     type: com.alibaba.druid.pool.DruidDataSource
   jpa:
     hibernate:
@@ -55,6 +55,8 @@ mom:
   base-path: E:\sx\code\mom-workspace
   factory-model-path: ${mom.base-path}/factory_model
   wait-time: 3000 #获取项目发布状态前置等待时间
+  log:
+    enable: true
   lock:
     enable: false
   cloudbeaver:
