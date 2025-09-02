@@ -1,4 +1,4 @@
-package com.sunsheen.mom.design.service.Impl;
+package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.repository.SceneRepository;
