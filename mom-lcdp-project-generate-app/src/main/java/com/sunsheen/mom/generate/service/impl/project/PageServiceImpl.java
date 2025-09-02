@@ -299,44 +299,46 @@ public class PageServiceImpl implements PageService {
 	public Restful<?> copyBaseSource(String projectName, String pageId, String parentCode) {
 		// 生成页面的物质编码
 		String code = materialCodeStrategy.getCode();
+        // 查询页面信息
+        ResponseEntity<Restful<PageResourceVo>> response = baseSourceApi.findByPageId(pageId);
+        if (Objects.isNull(response.getBody()) || !response.getBody().isSuccess()) {
+            return Restful.error("页面[" + pageId + "]不存在", null);
+        }
+        PageResourceVo data = response.getBody().getData();
+        // 从基础资源库中下载对应的页面
+        Resource resource = baseSourceApi.downloadFile(pageId);
+        if (Objects.isNull(resource) || !resource.exists()) {
+            return Restful.error("基础资源[" + pageId + "]不存在", null);
+        }
 		// 记录引用关系
 		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+        String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, parentCode) + resource.getFilename();
 		try {
-			// 查询页面信息
-			ResponseEntity<Restful<PageResourceVo>> response = baseSourceApi.findByPageId(pageId);
-			if (Objects.isNull(response.getBody()) || !response.getBody().isSuccess()) {
-				return Restful.error("页面[" + pageId + "]不存在", null);
-			}
-			PageResourceVo data = response.getBody().getData();
-			// 从基础资源库中下载对应的页面
-			Resource resource = baseSourceApi.downloadFile(pageId);
-			if (Objects.isNull(resource) || !resource.exists()) {
-				return Restful.error("基础资源[" + pageId + "]不存在", null);
-			}
 			// 从输出流中获取到文件信息
-			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
-			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
+			ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
 
 			// 处理页面的info
-			File file = Arrays.stream(FileUtil.ls(path)).filter(item -> {
-				if (item.isDirectory()) {
-					return false;
-				}
-				return item.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG);
-			}).findFirst().orElseThrow(() -> new DasException("未找到页面文件"));
-			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			File file = Paths.get(tmpPath, data.getCode() + Constants.SUFFIX_PAGE_INFO).toFile();
+            if (!file.exists()) {
+                return Restful.error("基础资源[" + pageId + "]不存在", null);
+            }
+            PageMetadata metadata = FileUtil.readJsonToBean(file, PageMetadata.class);
 			// 设置引用关系
 			ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
 					.refCode(code)
 					.resourceCode(metadata.getMeta().getCode())
 					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
 			refItems.add(refItem);
-
-			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>());
+            //保存其中的页面
+            Map<String, String> oldNewCodeMap = new HashMap<>();
+            copyPageTmpToTarget(parentCode, tmpPath, oldNewCodeMap, projectName);
+			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, tmpPath, oldNewCodeMap);
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
 			return Restful.error("基础资源[" + pageId + "]下载失败", null);
-		}
+		}finally {
+            FileUtil.del(new File(tmpPath).getParent());
+        }
 		// 增加工程引用该页面的记录
 		try{
 			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
@@ -346,7 +348,25 @@ public class PageServiceImpl implements PageService {
 		return Restful.ok("复制成功", code);
 	}
 
-	@Override
+    private void copyPageTmpToTarget(String parentCode, String tmpPath, Map<String, String> oldNewCodeMap, String projectName) {
+        tmpPath = tmpPath + File.separator + "page";
+        if (!FileUtil.exist(tmpPath)) {
+            return;
+        }
+        for (File file : FileUtil.ls(tmpPath)) {
+            //  不是目录则跳过 不是页面目录跳过
+            if (!file.isDirectory() || !file.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                continue;
+            }
+            // 目录的名称是页面的code
+            String oldPageCode = file.getName();
+            // 处理其页面逻辑流
+            ProjectUtil.copyTmpToPage(projectName, oldPageCode, rootPath, parentCode, file.getAbsolutePath(), oldNewCodeMap);
+        }
+
+    }
+
+    @Override
 	public Restful<?> findBaseSource() {
 		return baseSourceApi.find().getBody();
 	}
@@ -510,12 +530,13 @@ public class PageServiceImpl implements PageService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         String unitCode = OmlUtil.findBelong(omlMetadata.getReference(), code);
-		String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, unitCode);
-		File pageDirectoryFile = Paths.get(unitPath, code).toFile();
-		FileUtil.copy(FileUtil.ls(pageDirectoryFile.toPath()), temp);
+        String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, unitCode, code);
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+        FileUtil.writeString(pageMetadata, Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PAGE_INFO).toFile());
         // 找到该页面下全部的逻辑流
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
-        ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata).stream().distinct().forEach(item -> {
+        pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
+        pageFlows.stream().distinct().forEach(item -> {
             OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
             if (Objects.isNull(reference)) {
                 return;
@@ -525,11 +546,12 @@ public class PageServiceImpl implements PageService {
             if (Objects.isNull(pageReference)) {
                 return;
             }
-            String flowUnitCode = pageReference.getBelong();
+            ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, temp.getAbsolutePath());
+            /*String flowUnitCode = pageReference.getBelong();
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
             pageFlowMetadata.getReference().setBelong(code);
-            FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));
+            FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));*/
         });
         return ZipUtil.zip(temp);
 	}

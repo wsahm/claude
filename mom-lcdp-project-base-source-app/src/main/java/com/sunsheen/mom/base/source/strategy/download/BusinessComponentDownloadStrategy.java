@@ -64,9 +64,15 @@ public class BusinessComponentDownloadStrategy implements DownloadStrategy {
 				filePath = Paths.get(tmpFile.getPath(), "model", resource.getCode(), resource.getFileName()).toFile();
 			}
 			// 如果是页面逻辑流则找到和父级页面放在同一个目录
-			if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())) {
+			if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue()) && resource.getBelong().equals(parent.getCode())) {
 				filePath = Paths.get(tmpFile.getPath(), "pf", resource.getFileName()).toFile();
 			}
+            if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue()) && !resource.getBelong().equals(parent.getCode())) {
+                filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
+            }
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.page.name())) {
+                filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
+            }
 			// 如果是数据模型json则找到和父级数据模型放在同一个目录
 			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.data.name())) {
 				filePath = Paths.get(tmpFile.getPath(), "model", resource.getBelong(), resource.getFileName()).toFile();
