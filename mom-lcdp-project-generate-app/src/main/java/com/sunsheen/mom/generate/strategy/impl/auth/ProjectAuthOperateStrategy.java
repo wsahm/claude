@@ -3,16 +3,18 @@ package com.sunsheen.mom.generate.strategy.impl.auth;
 import cn.hutool.core.util.ObjectUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.common.utils.TokenUtil;
-import com.sunsheen.mom.generate.api.IamApi;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.ResourceAuthOperateStrategy;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +22,6 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,9 +34,13 @@ import java.util.Objects;
 @Component
 public class ProjectAuthOperateStrategy implements ResourceAuthOperateStrategy {
     @Resource
-    private IamApi iamApi;
-    @Resource
     private GlobalProperties globalProperties;
+    @Resource
+    private SystemPermissionService systemPermissionService;
+    @Resource
+    private PermissionTypeService permissionTypeService;
+    @Resource
+    private SystemUserService systemUserService;
 
     @Override
     public List<String> getType() {
@@ -49,32 +54,31 @@ public class ProjectAuthOperateStrategy implements ResourceAuthOperateStrategy {
 
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         //0. 获取用户信息
-        IamAccountDto iamAccount = findIamAccount(globalProperties, iamApi, projectName, rootPath);
+        IamAccountDto iamAccount = findIamAccount(globalProperties, systemUserService, projectName, rootPath);
 
         // 添加权限
-        PermissionsDto permissionsDto = buildPermissionsDto(globalProperties, iamApi, projectName, rootPath, dto);
-        DasResponse<IamTypeDto> typeResp = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-        if (Objects.isNull(typeResp) || !typeResp.getStatus()) {
-            logger.error("获取权限类型失败，原因：{}", Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
-            throw new DasException(Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+        PermissionsDto permissionsDto = buildPermissionsDto(globalProperties, systemPermissionService, permissionTypeService, projectName, rootPath, dto);
+        Restful<IamTypeDto> typeResp = permissionTypeService.findTypeByCode(globalProperties.getIam().getProjectPermissionTypeCode());
+        if (Objects.isNull(typeResp) || !typeResp.isSuccess()) {
+            throw new DasException(typeResp.getMsg());
         }
         permissionsDto.setType(typeResp.getData());
-        iamApi.addPermissions(iamUri, permissionsDto);
+        systemPermissionService.addPermissions(permissionsDto);
 
         // 创建类型
         IamTypeDto iamTypeDto = new IamTypeDto();
         iamTypeDto.setCode(projectName);
         iamTypeDto.setName(dto.getResourceName());
         iamTypeDto.setType("1");
-        iamApi.addType(iamUri, iamTypeDto);
+        permissionTypeService.addType(iamTypeDto);
         // 初始化按钮权限
-        List<String> ids = initPageButtonAuth(iamApi, iamUri, permissionsDto);
+        List<String> ids = initPageButtonAuth(systemPermissionService, iamUri, permissionsDto);
         ids.add(permissionsDto.getId());
         // 绑定
-        bindResourceAuth(iamApi, iamUri, ids, iamAccount.getRoles());
+        bindResourceAuth(systemPermissionService, iamUri, ids, iamAccount.getRoles());
     }
 
-    private List<String> initPageButtonAuth(IamApi iamApi, URI iamUri, PermissionsDto permissionsDto) {
+    private List<String> initPageButtonAuth(SystemPermissionService iamApi, URI iamUri, PermissionsDto permissionsDto) {
         List<String> ids = new ArrayList<>();
         for (GlobalProperties.initPageBtn btn : globalProperties.getIam().getInitPageBtnList()) {
             PermissionsDto btnPermissionsDto = new PermissionsDto();
@@ -84,7 +88,7 @@ public class ProjectAuthOperateStrategy implements ResourceAuthOperateStrategy {
             btnPermissionsDto.setParent(permissionsDto);
             btnPermissionsDto.setType(permissionsDto.getType());
             permissionsDto.setHref(btnPermissionsDto.getCode());
-            iamApi.addPermissions(iamUri, btnPermissionsDto);
+            iamApi.addPermissions(btnPermissionsDto);
             ids.add(btnPermissionsDto.getId());
         }
         return ids;
@@ -96,14 +100,13 @@ public class ProjectAuthOperateStrategy implements ResourceAuthOperateStrategy {
         String projectName = dto.getProjectName();
 
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        ResponseEntity<DasResponse<IamTypeDto>> dasResponseResponseEntity = iamApi.findTypeByCode(iamUri, projectName);
-        DasResponse dasResponse = dasResponseResponseEntity.getBody();
-        if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-            iamApi.delTypeByCode(iamUri, projectName);
+        Restful<IamTypeDto> dasResponse = permissionTypeService.findTypeByCode(projectName);
+        if (dasResponse.isSuccess() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
+            permissionTypeService.delTypeByCode(projectName);
             log.info("权限类型[{}]删除成功!", projectName);
         }
         // 删除用户对该工程的权限
-        iamApi.delPermission(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode());
+        systemPermissionService.delPermission(projectName, globalProperties.getIam().getProjectPermissionTypeCode());
     }
 
     @Override
@@ -112,14 +115,14 @@ public class ProjectAuthOperateStrategy implements ResourceAuthOperateStrategy {
         String projectName = dto.getProjectName();
 
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, projectName, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-        if (Objects.isNull(response) || !response.getStatus()) {
+        Restful<PermissionsDto> response = systemPermissionService.findPermissionByCode(projectName, globalProperties.getIam().getProjectPermissionTypeCode());
+        if (Objects.isNull(response) || !response.isSuccess()) {
             throw new DasException("获取权限信息失败，请检查IAM系统");
         }
         PermissionsDto permissionsDto = response.getData();
         permissionsDto.setName(dto.getResourceName());
-        iamApi.updPermission(iamUri, permissionsDto);
+        systemPermissionService.updPermission(permissionsDto);
 
-        updateDefaultImpl(globalProperties, iamApi, dto);
+        updateDefaultImpl(globalProperties, systemPermissionService, dto);
     }
 }

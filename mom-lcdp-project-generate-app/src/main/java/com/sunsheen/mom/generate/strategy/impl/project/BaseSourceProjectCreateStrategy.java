@@ -6,7 +6,6 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.devops.service.JenkinsViewService;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
@@ -19,6 +18,7 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -53,21 +53,22 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final String rootPath;
 
-    private final IamApi iamApi;
-
     private final NotificationService notificationService;
 
     private final JenkinsProperties jenkinsProperties;
 
     private final JenkinsViewService jenkinsViewService;
 
+    private final PermissionTypeService permissionTypeService;
+
+
     public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
                                            @Nullable RepositoryService repositoryService,
                                            @Nullable RepositoryCodeService repositoryCodeService,
                                            @Nullable JenkinsService jenkinsService,
-                                           IamApi iamApi,
                                            NotificationService notificationService,
-                                           @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
+                                           @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy, JenkinsProperties jenkinsProperties,
+                                           JenkinsViewService jenkinsViewService, PermissionTypeService permissionTypeService) {
 
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
@@ -75,11 +76,11 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         this.repositoryService = repositoryService;
         this.repositoryCodeService = repositoryCodeService;
         this.jenkinsService = jenkinsService;
-        this.iamApi = iamApi;
         this.compileStrategy = compileStrategy;
         this.notificationService = notificationService;
         this.jenkinsProperties = jenkinsProperties;
         this.jenkinsViewService = jenkinsViewService;
+        this.permissionTypeService = permissionTypeService;
     }
 
     @Override
@@ -115,7 +116,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectBaseSourceMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         //添加iam权限类型
-        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
+        addIam(globalProperties, permissionTypeService, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();

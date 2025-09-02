@@ -5,6 +5,7 @@ import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.system.api.IamFeignClient;
 import com.sunsheen.mom.system.pojo.IamTypeDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import jakarta.annotation.Resource;
 import org.springframework.http.ResponseEntity;
@@ -76,5 +77,70 @@ public class IamSystemPermissionServiceImpl implements SystemPermissionService {
             return Restful.error("获取权限类型失败，" + entity.getBody().getMsg());
         }
         return Restful.ok("", entity.getBody().getData());
+    }
+
+    @Override
+    public Restful<List<PermissionsDto>> findPermissionByType(String code) {
+        DasResponse<List<PermissionsDto>> response = iamFeignClient.findPermissionByType(code).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("获取权限失败，请检查IAM系统");
+        }
+        return Restful.okWithData(response.getData());
+    }
+
+    @Override
+    public Restful<List<PermissionsDto>> findAllPermission(String typeId) {
+        DasResponse<List<PermissionsDto>> response = iamFeignClient.findAllPermission(typeId);
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("获取权限失败，请检查IAM系统");
+        }
+        return Restful.okWithData(response.getData());
+    }
+
+    @Override
+    public Restful<List<String>> codesByAccountAndType(String account, String type) {
+        DasResponse<List<String>> response = iamFeignClient.codesByAccountAndType(account, type);
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("获取权限失败，请检查IAM系统");
+        }
+        return Restful.okWithData(response.getData());
+    }
+
+
+    @Override
+    public Restful<Boolean> addPermissions(PermissionsDto permissionsDto) {
+        DasResponse<?> response = iamFeignClient.addPermissions(permissionsDto).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("添加权限失败，请检查IAM系统");
+        }
+        return Restful.ok("添加权限成功");
+    }
+
+
+    @Override
+    public Restful<Boolean> addRolePermission(RolePermissionDto rolePermissionDto) {
+        DasResponse<?> response = iamFeignClient.addRolePermission(rolePermissionDto).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("添加角色权限关联关系失败，请检查IAM系统");
+        }
+        return Restful.ok("添加角色权限关联关系权限成功");
+    }
+
+    @Override
+    public Restful<PermissionsDto> findPermissionByCode(String code, String typeCode) {
+        DasResponse<PermissionsDto> response = iamFeignClient.findPermissionByCode(code, typeCode).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("获取权限失败，请检查IAM系统");
+        }
+        return Restful.okWithData(response.getData());
+    }
+
+    @Override
+    public Restful<Boolean> delPermission(String code, String typeCode) {
+        DasResponse response = iamFeignClient.delPermission(code, typeCode).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("删除权限失败，请检查IAM系统");
+        }
+        return Restful.ok("删除权限成功");
     }
 }

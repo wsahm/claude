@@ -13,7 +13,6 @@ import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.ContainerApi;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.container.CreateProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
@@ -57,8 +56,6 @@ public class ConformityProjectCreateStrategy implements CreateProjectStrategy<Ba
 
     private final JenkinsService jenkinsService;
 
-    private final IamApi iamApi;
-
     private final String rootPath;
 
     private final JenkinsProperties jenkinsProperties;
@@ -73,15 +70,13 @@ public class ConformityProjectCreateStrategy implements CreateProjectStrategy<Ba
                                            GlobalProperties globalProperties,
                                            @Nullable RepositoryCodeService repositoryCodeService,
                                            @Nullable RepositoryService repositoryService,
-                                           @Nullable JenkinsService jenkinsService,
-                                           IamApi iamApi, NotificationService notificationService,
+                                           @Nullable JenkinsService jenkinsService, NotificationService notificationService,
                                            JenkinsProperties jenkinsProperties, GogsProperties gogsProperties, JenkinsViewService jenkinsViewService, ContainerApi containerApi) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
-        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;

@@ -10,7 +10,6 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.devops.service.JenkinsViewService;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectHistoryMetadata;
@@ -26,6 +25,8 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemNavigationService;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
@@ -63,8 +64,6 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final GlobalProperties globalProperties;
 
-    private final IamApi iamApi;
-
     private final String rootPath;
     
     private String oldProjectName;
@@ -73,23 +72,28 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final JenkinsViewService jenkinsViewService;
 
+    private final PermissionTypeService permissionTypeService;
+    private final SystemNavigationService systemNavigationService;
+
     public HistoryProjectCreateStrategy(GlobalProperties globalProperties,
                                         @Nullable RepositoryCodeService repositoryCodeService,
                                         ApplicationContext applicationContext,
                                         @Nullable RepositoryService repositoryService,
                                         @Nullable JenkinsService jenkinsService,
-                                        IamApi iamApi,
-                                        NotificationService notificationService, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
+                                        NotificationService notificationService, JenkinsProperties jenkinsProperties,
+                                        JenkinsViewService jenkinsViewService, PermissionTypeService permissionTypeService,
+                                        SystemNavigationService systemNavigationService) {
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
-        this.iamApi = iamApi;
         this.notificationService = notificationService;
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.jenkinsProperties = jenkinsProperties;
         this.jenkinsViewService = jenkinsViewService;
+        this.permissionTypeService = permissionTypeService;
+        this.systemNavigationService = systemNavigationService;
     }
 
     @Override
@@ -140,7 +144,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, projectHistoryMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         //添加iam权限类型
-        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
+        addIam(globalProperties, systemNavigationService, rootPath, projectName, projectCreateDto.getProjectAsName());
         //消息通知
         notificationService.createProject(projectName, projectCreateDto.getProjectAsName(), projectCreateDto.getCreator());
         return Restful.builder().msg("工程目录创建成功").build();
@@ -148,15 +152,14 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
     /**
      * 针对基于历史工程创建的工程，在复制工程本身代码时，也需要将工程对应的导航菜单等信息也一同进行复制拷贝。不然拷贝后的系统在进行仿真运行时，可能不会出现菜单。
      */
-    @Override
-	public void addIam(GlobalProperties globalProperties, IamApi iamApi, String rootPath, String projectName, String projectAsName) {
+	public void addIam(GlobalProperties globalProperties, SystemNavigationService iamApi, String rootPath, String projectName, String projectAsName) {
        
     	if(StrUtil.isEmpty( this.oldProjectName)) {
         	throw new DasException("待复制的历史工程标识为空!");
         }
     	URI uri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-       
-        iamApi.copyNavigation(uri,  this.oldProjectName ,projectName,projectAsName);
+
+        iamApi.copyNavigation(this.oldProjectName ,projectName,projectAsName);
     }
 
     private void updPomXml(String oldProjectName, String newProjectName) {

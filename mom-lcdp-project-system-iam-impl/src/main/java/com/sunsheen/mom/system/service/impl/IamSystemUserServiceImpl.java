@@ -2,6 +2,7 @@ package com.sunsheen.mom.system.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.system.api.IamFeignClient;
@@ -86,5 +87,14 @@ public class IamSystemUserServiceImpl implements SystemUserService {
             return Restful.error("获取用户信息失败，" + entity.getBody().getMsg());
         }
         return Restful.ok("获取用户信息成功", entity.getBody().getData());
+    }
+
+    @Override
+    public Restful<IamAccountDto> findUserByToken(String token, String refreshToken) {
+        DasResponse<IamAccountDto> response = iamFeignClient.findUserByToken(token, refreshToken).getBody();
+        if (Objects.isNull(response) || !response.getStatus()) {
+            return Restful.error("查询用户失败");
+        }
+        return Restful.okWithData(response.getData());
     }
 }

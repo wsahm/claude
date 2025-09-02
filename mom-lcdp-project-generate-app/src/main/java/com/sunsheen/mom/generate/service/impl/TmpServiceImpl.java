@@ -21,7 +21,6 @@ import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.TokenUtil;
-import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
@@ -31,22 +30,23 @@ import com.sunsheen.mom.generate.service.DataService;
 import com.sunsheen.mom.generate.service.MaterialCodeService;
 import com.sunsheen.mom.generate.strategy.impl.code.ObjectCodeStrategy;
 import com.sunsheen.mom.generate.utils.*;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata.FlowChildren;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -66,8 +66,6 @@ public class TmpServiceImpl implements TmpService {
 
 	private final String rootPath;
 
-	private final IamApi iamApi;
-
 	private final DataService dataService;
 
 	private final MaterialCodeService  materialCodeService;
@@ -76,13 +74,22 @@ public class TmpServiceImpl implements TmpService {
 
     private final ApplicationContext applicationContext;
 
-	public TmpServiceImpl(GlobalProperties globalProperties, IamApi iamApi, DataService dataService, MaterialCodeService materialCodeService, ApplicationContext applicationContext) {
+    private final PermissionTypeService permissionTypeService;
+    private final SystemPermissionService permissionService;
+    private final SystemUserService systemUserService;
+
+	public TmpServiceImpl(GlobalProperties globalProperties, DataService dataService,
+                          MaterialCodeService materialCodeService, ApplicationContext applicationContext,
+                          PermissionTypeService permissionTypeService, SystemPermissionService permissionService,
+                          SystemUserService systemUserService) {
 		this.globalProperties = globalProperties;
 		this.rootPath = globalProperties.getProject().getRootPath();
-		this.iamApi = iamApi;
         this.dataService = dataService;
         this.materialCodeService = materialCodeService;
         this.applicationContext = applicationContext;
+        this.permissionTypeService = permissionTypeService;
+        this.permissionService = permissionService;
+        this.systemUserService = systemUserService;
     }
 
 	@Override
@@ -304,19 +311,19 @@ public class TmpServiceImpl implements TmpService {
         for (BaseProjectMetadata project : projects) {
             List<String> ids = new ArrayList<>();
             URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, project.getProjectName());
-            DasResponse<PermissionsDto> response = iamApi.findPermissionByCode(iamUri, project.getProjectName(), globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-            if (Objects.isNull(response) || Objects.isNull(response.getData())) {
+
+            Restful<PermissionsDto> response = permissionService.findPermissionByCode(project.getProjectName(), globalProperties.getIam().getProjectPermissionTypeCode());
+            if (!response.isSuccess() || Objects.isNull(response.getData())) {
                 continue;
             }
-            DasResponse<IamTypeDto> typeResp = iamApi.findTypeByCode(iamUri, globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-            if (Objects.isNull(typeResp) || !typeResp.getStatus()) {
-                log.error("获取权限类型失败，原因：{}", Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
-                throw new DasException(Objects.isNull(typeResp) ? "权限系统返回为空":typeResp.getMsg());
+            Restful<IamTypeDto> restful = permissionTypeService.findTypeByCode(globalProperties.getIam().getProjectPermissionTypeCode());
+            if (!restful.isSuccess()) {
+                return restful;
             }
             PermissionsDto parent = response.getData();
             for (GlobalProperties.initPageBtn btn : globalProperties.getIam().getInitPageBtnList()) {
-                DasResponse<PermissionsDto> exits = iamApi.findPermissionByCode(iamUri, project.getProjectName() + "." + btn.getSuffix(), globalProperties.getIam().getProjectPermissionTypeCode()).getBody();
-                if (Objects.nonNull(exits) && exits.getStatus() && Objects.nonNull(exits.getData())) {
+                Restful<PermissionsDto> exits = permissionService.findPermissionByCode(project.getProjectName() + "." + btn.getSuffix(), globalProperties.getIam().getProjectPermissionTypeCode());
+                if (Objects.nonNull(exits) && exits.isSuccess() && Objects.nonNull(exits.getData())) {
                     continue;
                 }
                 PermissionsDto btnPermissionsDto = new PermissionsDto();
@@ -324,9 +331,9 @@ public class TmpServiceImpl implements TmpService {
                 btnPermissionsDto.setCode(project.getProjectName() + "." + btn.getSuffix());
                 btnPermissionsDto.setName(btn.getName());
                 btnPermissionsDto.setParent(parent);
-                btnPermissionsDto.setType(typeResp.getData());
+                btnPermissionsDto.setType(restful.getData());
                 btnPermissionsDto.setHref(btnPermissionsDto.getCode());
-                iamApi.addPermissions(iamUri, btnPermissionsDto);
+                permissionService.addPermissions(btnPermissionsDto);
                 ids.add(btnPermissionsDto.getId());
             }
             if (ids.isEmpty()) {
@@ -336,13 +343,13 @@ public class TmpServiceImpl implements TmpService {
             RolePermissionDto rolePermissionDto = new RolePermissionDto();
             rolePermissionDto.setPermissionGroupId(ids);
 
-            ResponseEntity<DasResponse<IamAccountDto>> userResp = iamApi.findUserByToken(iamUri, token, token);
-            List<IamAccountDto.RoleEntity> roleEntities = userResp.getBody().getData().getRoles();
+            Restful<IamAccountDto> userResp = systemUserService.findUserByToken(token, token);
+            List<IamAccountDto.RoleEntity> roleEntities = userResp.getData().getRoles();
             roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
             for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
                 String roleId = roleEntity.getId();
                 rolePermissionDto.setRoleId(roleId);
-                iamApi.addRolePermission(iamUri, rolePermissionDto);
+                permissionService.addRolePermission(rolePermissionDto);
             }
         }
 
@@ -470,17 +477,16 @@ public class TmpServiceImpl implements TmpService {
 		URI oldlUri = URI.create(oldIamUrl);
 		URI newUri = URI.create(newIamUrl);
 		// 先获取旧数据，避免旧数据不可访问，删除了新数据
-		IamTypeDto oldIamTypeDto = iamApi.findTypeByCode(oldlUri, type).getBody().getData();
-		List<PermissionsDto> permissionsDtos = iamApi.findPermissionByType(oldlUri, oldIamTypeDto.getId()).getBody()
-				.getData();
+		IamTypeDto oldIamTypeDto = permissionTypeService.findTypeByCode(type).getData();
+		List<PermissionsDto> permissionsDtos = permissionService.findPermissionByType(oldIamTypeDto.getId()).getData();
 
 		// 先判断新的iam中是否有这个权限类型,有的话就删除
-		DasResponse<IamTypeDto> dasResponse = iamApi.findTypeByCode(newUri, type).getBody();
-		if (dasResponse.getStatus() && ObjectUtil.isNotEmpty(dasResponse.getData())) {
-			iamApi.delTypeByCode(newUri, type);
+        Restful<IamTypeDto> restful = permissionTypeService.findTypeByCode(type);
+        if (!restful.isSuccess() && ObjectUtil.isNotEmpty(restful.getData())) {
+            permissionTypeService.delTypeByCode(type);
 		}
 		// 拿到最新的权限类型
-		IamTypeDto newIamType = iamApi.addType(newUri, oldIamTypeDto).getBody().getData();
+		IamTypeDto newIamType = permissionTypeService.addType(oldIamTypeDto).getData();
 		// 将全选数据加入到新的数据库中
 		addPermissions(newUri, newIamType, null, permissionsDtos);
 		return Restful.ok(newIamUrl);
@@ -494,7 +500,7 @@ public class TmpServiceImpl implements TmpService {
 		for (PermissionsDto permissionsDto : permissionsDtos) {
 			permissionsDto.setParent(parent);
 			permissionsDto.setType(newIamType);
-			iamApi.addPermissions(newUri, permissionsDto);
+            permissionService.addPermissions(permissionsDto);
 			if (CollUtil.isNotEmpty(permissionsDto.getChildren())) {
 				addPermissions(newUri, newIamType, permissionsDto, permissionsDto.getChildren());
 			}

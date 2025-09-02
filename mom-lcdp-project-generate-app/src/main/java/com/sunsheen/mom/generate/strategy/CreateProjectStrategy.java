@@ -21,6 +21,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
 import org.springframework.context.ApplicationContext;
 
 import com.alibaba.fastjson2.JSON;
@@ -33,9 +35,7 @@ import com.sunsheen.mom.devops.pojo.view.CreateViewDto;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.devops.service.JenkinsViewService;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.TreeNodeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseMetadata;
@@ -222,13 +222,13 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
     /**
      * 调度iam,添加权限类型
      */
-    default void addIam(GlobalProperties globalProperties, IamApi iamApi, String rootPath, String projectName, String projectAsName) {
+    default void addIam(GlobalProperties globalProperties, PermissionTypeService iamApi, String rootPath, String projectName, String projectAsName) {
         IamTypeDto iamTypeDto = new IamTypeDto();
         iamTypeDto.setCode(projectName);
         iamTypeDto.setName(projectAsName);
         iamTypeDto.setType("1");
         URI uri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-        iamApi.addType(uri, iamTypeDto);
+        iamApi.addType(iamTypeDto);
     }
 
     /**

@@ -20,6 +20,12 @@ import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.service.DataModelService;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
@@ -43,13 +49,9 @@ import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.TaskDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -111,18 +113,22 @@ public class SceneServiceImpl implements SceneService {
 
 	private final MaterialCodeStrategy sceneUnitCodeStrategy;
 
-	private final IamApi iamApi;
-
 	private final PmApi pmApi;
 
 	private final ApplicationContext applicationContext;
 
     private final DataModelService dataModelService;
 
+    private final SystemPermissionService systemPermissionService;
+    private final PermissionTypeService permissionTypeService;
+    private final SystemUserService systemUserService;
+
 	public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService,
                             DomainService domainService, SceneCodeStrategy sceneCodeStrategy,
-                            SceneUnitCodeStrategy sceneUnitCodeStrategy, IamApi iamApi, PmApi pmApi,
-                            ApplicationContext applicationContext, DataModelService dataModelService) {
+                            SceneUnitCodeStrategy sceneUnitCodeStrategy, PmApi pmApi,
+                            ApplicationContext applicationContext, DataModelService dataModelService,
+                            SystemPermissionService systemPermissionService, PermissionTypeService permissionTypeService,
+                            SystemUserService systemUserService) {
 		this.baseSourceApi = baseSourceApi;
 		this.globalProperties = globalProperties;
 		this.taskService = taskService;
@@ -130,10 +136,12 @@ public class SceneServiceImpl implements SceneService {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.sceneCodeStrategy = sceneCodeStrategy;
 		this.sceneUnitCodeStrategy = sceneUnitCodeStrategy;
-		this.iamApi = iamApi;
 		this.pmApi = pmApi;
 		this.applicationContext = applicationContext;
         this.dataModelService = dataModelService;
+        this.systemPermissionService = systemPermissionService;
+        this.permissionTypeService = permissionTypeService;
+        this.systemUserService = systemUserService;
     }
 
 	@Override
@@ -1038,9 +1046,9 @@ public class SceneServiceImpl implements SceneService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, frontWork, frontName);
-		PermissionsDto permissionsDto = iamApi.findPermissionByCode(iamUri, code, projectName).getBody().getData();
+		PermissionsDto permissionsDto = systemPermissionService.findPermissionByCode(code, projectName).getData();
 		permissionsDto.setCode(newCode);
-		iamApi.updPermission(iamUri, permissionsDto);
+        systemPermissionService.updPermission(permissionsDto);
 	}
 
 	private void addIamPermissionGroup(String projectName, String sceneCode, String sceneName) {
@@ -1048,7 +1056,7 @@ public class SceneServiceImpl implements SceneService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, frontWork, frontName);
-		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
+		IamTypeDto iamTypeDto = permissionTypeService.findTypeByCode(projectName).getData();
 		PermissionsDto permissionsDto = new PermissionsDto();
 		String permissionId = StrUtil.getPrimaryKey();
 		permissionsDto.setId(permissionId);
@@ -1057,18 +1065,18 @@ public class SceneServiceImpl implements SceneService {
 		permissionsDto.setCode(sceneCode);
 		permissionsDto.setName(sceneName);
 		permissionsDto.setHref(sceneCode);
-		iamApi.addPermissions(iamUri, permissionsDto);
+		systemPermissionService.addPermissions(permissionsDto);
 
 		// 绑定
 		String token = TokenUtil.getToken();
-		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
-		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+		Restful<IamAccountDto> responseEntity = systemUserService.findUserByToken(token, token);
+		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getData().getRoles();
 		RolePermissionDto rolePermissionDto = new RolePermissionDto();
 		rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
 		for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
 			String roleId = roleEntity.getId();
 			rolePermissionDto.setRoleId(roleId);
-			iamApi.addRolePermission(iamUri, rolePermissionDto);
+			systemPermissionService.addRolePermission(rolePermissionDto);
 		}
 	}
 

@@ -2,8 +2,8 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;

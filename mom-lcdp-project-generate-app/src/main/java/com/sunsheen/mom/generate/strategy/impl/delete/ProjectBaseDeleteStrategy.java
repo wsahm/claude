@@ -6,14 +6,10 @@ import cn.hutool.core.util.ObjectUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.devops.service.JenkinsService;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
-import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -21,18 +17,14 @@ import com.sunsheen.mom.generate.service.NotificationService;
 import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectDeleteStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.net.URI;
 import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
 
@@ -44,7 +36,6 @@ import java.util.concurrent.TimeUnit;
 public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
     private final String rootPath;
     private final GlobalProperties globalProperties;
-    private final IamApi iamApi;
     private final JenkinsService jenkinsService;
     private final RepositoryService repositoryService;
     private final GogsProperties gogsProperties;
@@ -52,13 +43,11 @@ public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
     private final NotificationService notificationService;
     private final ApplicationContext applicationContext;
 
-    public ProjectBaseDeleteStrategy(GlobalProperties globalProperties, IamApi iamApi,
-                                     JenkinsService jenkinsService, RepositoryService repositoryService,
+    public ProjectBaseDeleteStrategy(GlobalProperties globalProperties, JenkinsService jenkinsService, RepositoryService repositoryService,
                                      GogsProperties gogsProperties, RegistryApi registryApi,
                                      NotificationService notificationService, ApplicationContext applicationContext) {
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
         this.jenkinsService = jenkinsService;
         this.repositoryService = repositoryService;
         this.gogsProperties = gogsProperties;

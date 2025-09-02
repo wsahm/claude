@@ -3,21 +3,16 @@ package com.sunsheen.mom.generate.strategy.impl.project.conformity;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ZipUtil;
-import com.sunsheen.jfids.das.spring.common.pojo.Entity;
-import com.sunsheen.jfids.das.spring.common.pojo.dto.container.JenkinsJobCreateDto;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ResourceUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
-import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.devops.service.JenkinsViewService;
 import com.sunsheen.mom.generate.api.ContainerApi;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
-import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
@@ -26,7 +21,6 @@ import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
-import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
@@ -61,8 +55,6 @@ public class LocalConformityProjectCreateStrategy implements CreateProjectStrate
 
     private final JenkinsService jenkinsService;
 
-    private final IamApi iamApi;
-
     private final String rootPath;
 
     private final JenkinsProperties jenkinsProperties;
@@ -77,15 +69,13 @@ public class LocalConformityProjectCreateStrategy implements CreateProjectStrate
                                                 GlobalProperties globalProperties,
                                                 @Nullable RepositoryCodeService repositoryCodeService,
                                                 @Nullable RepositoryService repositoryService,
-                                                @Nullable JenkinsService jenkinsService,
-                                                IamApi iamApi, NotificationService notificationService,
+                                                @Nullable JenkinsService jenkinsService, NotificationService notificationService,
                                                 JenkinsProperties jenkinsProperties, GogsProperties gogsProperties, JenkinsViewService jenkinsViewService, ContainerApi containerApi) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
-        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;

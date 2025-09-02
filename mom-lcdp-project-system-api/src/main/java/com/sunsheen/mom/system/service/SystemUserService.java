@@ -1,7 +1,9 @@
 package com.sunsheen.mom.system.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.system.pojo.IamLoginDto;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 /**
  * 用户相关接口
@@ -39,5 +41,11 @@ public interface SystemUserService {
      * @return
      */
     Restful<?> getUserInfo(String token);
+
+    /**
+     * 从Token获取用户信息
+     * @return
+     */
+    Restful<IamAccountDto> findUserByToken(String token, String refreshToken);
 
 }

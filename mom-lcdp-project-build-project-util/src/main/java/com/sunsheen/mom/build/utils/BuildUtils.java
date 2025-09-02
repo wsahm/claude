@@ -1,5 +1,6 @@
 package com.sunsheen.mom.build.utils;
 
+import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.system.SystemUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import lombok.extern.slf4j.Slf4j;
@@ -23,17 +24,20 @@ public class BuildUtils {
             ProcessBuilder builder = new ProcessBuilder();
             builder.directory(path);
             // 判断运行环境
+            String charsetName;
             if (SystemUtil.getOsInfo().isWindows()) {
                 builder.command("cmd.exe", "/c", command);
+                charsetName = CharsetUtil.GBK;
             } else {
                 builder.command("/bin/bash", "-c", command);
+                charsetName = CharsetUtil.UTF_8;
             }
             try {
                 // 开始执行
                 Process process = builder.start();
                 EXECUTOR.execute(() -> {
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
                     try {
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), charsetName));
                         String line;
                         while ((line = reader.readLine()) != null) {
                             sseEmitter.send(line);

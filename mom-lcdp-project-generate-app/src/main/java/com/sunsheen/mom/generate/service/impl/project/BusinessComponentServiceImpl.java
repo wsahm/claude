@@ -35,6 +35,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -101,15 +102,17 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			throw new UploadException("页面[" + dto.getPageCode() + "]不存在");
 		}
 		String sceneUnitCode = omlMetadata.getReference().get(dto.getPageCode()).getBelong();
-        List<String> pageFlows = OmlUtil.findChild(omlMetadata.getReference(), code);
+        List<String> pageFlows = OmlUtil.findChild(omlMetadata.getReference(), dto.getPageCode());
         String pageFlowTempPath = temp.getAbsolutePath() + File.separator + "pf";
         FileUtil.mkdir(pageFlowTempPath);
-        ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata).stream().distinct().forEach(pageFlow -> {
-            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, dto.getProjectName(), dto.getPageCode(), pageFlow, sceneUnitCode);
+        pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
+        pageFlows.stream().distinct().forEach(pageFlow -> {
+            ProjectUtil.copyPageFlowToTmp(omlMetadata, pageFlow, code, rootPath, dto.getProjectName(), pageFlowTempPath);
+            /*String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, dto.getProjectName(), dto.getPageCode(), pageFlow, sceneUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
             // 将父级改为业务构件的code
             pageFlowMetadata.getReference().setBelong(code);
-            FileUtil.writeString(pageFlowMetadata, pageFlowTempPath + File.separator + pageFlow + Constants.SUFFIX_PFLO_INFO);
+            FileUtil.writeString(pageFlowMetadata, pageFlowTempPath + File.separator + pageFlow + Constants.SUFFIX_PFLO_INFO);*/
         });
 		// 3. 复制数据模型
 		List<String> dataModelList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
@@ -184,14 +187,13 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, sceneUnitCode);
 		SceneUnitMetadata unitMetadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
 		// 临时存放路径
-		String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, pageCode) + resource.getFilename();
+		String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, pageCode);
 		// 记录引用关系
 		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
 		try {
-			FileUtil.writeFromStream(resource.getInputStream(), tmpPath);
-			File unzipFile = ZipUtil.unzip(tmpPath);
+            File unzipFile = ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
 
-			File file = Arrays.stream(FileUtil.ls(unzipFile)).filter(item -> {
+            File file = Arrays.stream(FileUtil.ls(unzipFile)).filter(item -> {
 				if (item.isDirectory()) {
 					return false;
 				}
@@ -216,6 +218,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			copyPmTmpToTarget(unitMetadata, unzipFile, oldNewCodeMap);
 			// 保存服务装配
 			copyAssembleTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName);
+            //保存其中的页面
+            copyPageTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName, unitMetadata);
 			// 保存页面逻辑流
 			copyPageFlowTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName, oldMetadata, pageCode);
 			// 修改业务构件中对应的旧code
@@ -237,7 +241,17 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		}
 	}
 
-	/**
+    private void copyPageTmpToTarget(String sceneUnitCode, File unzipFile, Map<String, String> oldNewCodeMap, String projectName, SceneUnitMetadata unitMetadata) {
+        String tmpPath = unzipFile.getAbsolutePath() + File.separator + "page";
+        if (!FileUtil.exist(tmpPath)) {
+            return;
+        }
+        ProjectUtil.copyTmpToSceneUnitPage(projectName, sceneUnitCode, rootPath, unitMetadata, tmpPath, oldNewCodeMap);
+//        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, sceneUnitCode);
+//        FileUtil.writeString(unitMetadata, unitInfoPath);
+    }
+
+    /**
 	 * 拷贝页面逻辑流
 	 * @param sceneUnitCode
 	 * @param unzipFile
@@ -250,9 +264,14 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		if (!FileUtil.exist(tmpPath)) {
 			return;
 		}
-		List<PageComponentsMetadata.Script> scripts = metadata.getSource().getPageComponentsMetadata().getScripts();
-		List<PageMetadata.Script> pageScripts = BeanUtil.copyToList(scripts, PageMetadata.Script.class);
-		ProjectUtil.copyTmpToPageFlow(pageScripts, rootPath, projectName, pageCode, sceneUnitCode, tmpPath, oldNewCodeMap);
+        List<PageMetadata.Script> scripts = new ArrayList<>();
+        for (File file : FileUtil.ls(tmpPath)) {
+            if (file.isFile() && file.getName().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                String name = file.getName().replace(Constants.SUFFIX_PFLO_INFO, "");
+                scripts.add(new PageMetadata.Script(name, name));
+            }
+        }
+		ProjectUtil.copyTmpToPageFlow(scripts, rootPath, projectName, pageCode, sceneUnitCode, tmpPath, oldNewCodeMap);
 	}
 
 	/**

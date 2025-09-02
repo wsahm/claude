@@ -1,12 +1,10 @@
 package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.devops.service.JenkinsViewService;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
@@ -43,8 +41,6 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
 
     private final JenkinsService jenkinsService;
 
-    private final IamApi iamApi;
-
     private final String rootPath;
 
     private final JenkinsProperties jenkinsProperties;
@@ -57,15 +53,13 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
                                      GlobalProperties globalProperties,
                                      @Nullable RepositoryCodeService repositoryCodeService,
                                      @Nullable RepositoryService repositoryService,
-                                     @Nullable JenkinsService jenkinsService,
-                                     IamApi iamApi, NotificationService notificationService,
+                                     @Nullable JenkinsService jenkinsService, NotificationService notificationService,
                                      JenkinsProperties jenkinsProperties, GogsProperties gogsProperties, JenkinsViewService jenkinsViewService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.repositoryCodeService = repositoryCodeService;
         this.repositoryService = repositoryService;
         this.jenkinsService = jenkinsService;
-        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
         this.globalProperties = globalProperties;
         this.jenkinsProperties = jenkinsProperties;

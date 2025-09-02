@@ -31,6 +31,7 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.commons.util.IdUtils;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -67,6 +68,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Component
 @Aspect
 public class LogAspect {
+    @Value("${mom.log.enable:true}")
+    private Boolean logEnable;
+
 	private static final Logger logger = LoggerFactory.getLogger(LogAspect.class);
 
 	private final VcsCodeService vcsCodeService;
@@ -125,6 +129,9 @@ public class LogAspect {
 
 	@Around("pointCut()")
 	public Object around(ProceedingJoinPoint joinpoint) throws Throwable {
+        if (!logEnable) {
+            return joinpoint.proceed(joinpoint.getArgs());
+        }
 		// 获取方法上的注解
 		MethodSignature methodSignature = (MethodSignature) joinpoint.getSignature();
 		Method method = methodSignature.getMethod();
@@ -175,7 +182,7 @@ public class LogAspect {
 
 	private void writeLog(ServletRequestAttributes requestAttributes, ProceedingJoinPoint joinpoint, Log log) {
 		HttpServletRequest request = requestAttributes.getRequest();
-		String projectName = getValueByKey(request, joinpoint.getArgs(), "projectName");
+		String projectName = getValueByKey(request, joinpoint.getArgs(), "projectName", 0);
 		if (CharSequenceUtil.isEmpty(projectName)) {
 			throw new RuntimeException("工程名不存在");
 		}
@@ -215,12 +222,12 @@ public class LogAspect {
         LogEntity logEntity = new LogEntity();
         logEntity.setId(IdUtil.getSnowflakeNextIdStr());
         logEntity.setType(log.type().getKey());
-        logEntity.setProjectName(getValueByKey(request, joinpoint.getArgs(), "projectName"));
+        logEntity.setProjectName(getValueByKey(request, joinpoint.getArgs(), "projectName", 0));
         logEntity.setIp(request.getRemoteAddr());
         logEntity.setCreateTime(DateUtil.date());
         logEntity.setMsg(log.msg());
         logEntity.setOperator(getAccount(request));
-        logEntity.setCode(getValueByKey(request, joinpoint.getArgs(), log.codeFieldName()));
+        logEntity.setCode(getValueByKey(request, joinpoint.getArgs(), log.codeFieldName(), 1));
         String classStr = joinpoint.getTarget().toString();
         MethodSignature methodSignature = (MethodSignature) joinpoint.getSignature();
         Method method = methodSignature.getMethod();
@@ -232,7 +239,7 @@ public class LogAspect {
             }
             return true;
         }).toList();
-        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", objs)));
+//        logEntity.setParams(JSON.toJSONString(Map.of("params", request.getParameterMap(), "body", objs)));
         // 处理资源类型
         logEntity.setResourceType(ResourceTypeEnums.findByCode(logEntity.getCode(), log.resourceType()));
 
@@ -258,10 +265,10 @@ public class LogAspect {
 		String classStr = joinpoint.getTarget().toString();
 
 		pattern = pattern.replace("${date}", DateUtil.format(LocalDateTime.now(), DatePattern.ISO8601_PATTERN))
-				.replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName"))
+				.replace("${projectName}", getValueByKey(request, joinpoint.getArgs(), "projectName", 0))
 				.replace("${main}", classStr.substring(0, classStr.indexOf("@")) + "." + method.getName())
 				.replace("${account}", getAccount(request)).replace("${msg}", msg)
-				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), log.codeFieldName()));
+				.replace("${code}", getValueByKey(request, joinpoint.getArgs(), log.codeFieldName(), 1));
 		return pattern;
 	}
 
@@ -288,7 +295,7 @@ public class LogAspect {
 
 	}
 
-	private String getValueByKey(HttpServletRequest request, Object[] args, String key) {
+	private String getValueByKey(HttpServletRequest request, Object[] args, String key, int index) {
 		String value = request.getParameter(key);
 		if (CharSequenceUtil.isNotEmpty(value)) {
 			return value;
@@ -297,6 +304,14 @@ public class LogAspect {
 		if (CharSequenceUtil.isNotEmpty(value)) {
 			return value;
 		}
+        // 2.如果请求参数中没有则从路径中获取
+        if (Objects.isNull(args) || args.length <= index) {
+            return "";
+        }
+        Object arg = args[index];
+        if (arg instanceof String) {
+            return arg.toString();
+        }
 		for (Object params : args) {
             if (Objects.isNull(params)) {
                 continue;
@@ -329,4 +344,6 @@ public class LogAspect {
 			throw new RuntimeException("解析日志注解时转化数据对象出错");
 		}
 	}
+
+
 }

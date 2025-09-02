@@ -16,6 +16,12 @@ import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.strategy.PagePushStrategy;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
@@ -41,15 +47,11 @@ import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.CloudBeaverApi;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.CreateDatabaseParamsDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectDBDto;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
-import com.sunsheen.mom.generate.pojo.dto.iam.IamTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.PermissionsDto;
-import com.sunsheen.mom.generate.pojo.dto.iam.RolePermissionDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageAddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageDto;
 import com.sunsheen.mom.generate.pojo.dto.project.PageLimitDto;
@@ -83,7 +85,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class PageServiceImpl implements PageService {
 
-	private final IamApi iamApi;
 
 	private final CompileStrategy<PageMetadata> compileStrategy;
 
@@ -111,17 +112,22 @@ public class PageServiceImpl implements PageService {
 
     private final ApplicationContext applicationContext;
 
+    private final SystemPermissionService systemPermissionService;
+    private final PermissionTypeService permissionTypeService;
+    private final SystemUserService systemUserService;
 
-	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath, IamApi iamApi,
+
+	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageCodeStrategy,
                            @Qualifier(Constants.SUFFIX_PAGE_INFO) CompileStrategy<PageMetadata> compileStrategy,
                            @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageFlowCodeStrategy,
                            GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
                            PageFlowService pageFlowService, BaseSourceApi baseSourceApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy,
-                           ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi, ApplicationContext applicationContext) {
+                           ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi,
+                           ApplicationContext applicationContext, SystemPermissionService systemPermissionService,
+                           PermissionTypeService permissionTypeService, SystemUserService systemUserService) {
 		this.rootPath = rootPath;
-		this.iamApi = iamApi;
 		this.compileStrategy = compileStrategy;
 		this.pageCodeStrategy = pageCodeStrategy;
 		this.pageFlowCodeStrategy = pageFlowCodeStrategy;
@@ -134,6 +140,9 @@ public class PageServiceImpl implements PageService {
         this.projectDBService = projectDBService;
         this.cloudBeaverApi = cloudBeaverApi;
         this.applicationContext = applicationContext;
+        this.systemPermissionService = systemPermissionService;
+        this.permissionTypeService = permissionTypeService;
+        this.systemUserService = systemUserService;
     }
 
 	@Override
@@ -299,44 +308,46 @@ public class PageServiceImpl implements PageService {
 	public Restful<?> copyBaseSource(String projectName, String pageId, String parentCode) {
 		// 生成页面的物质编码
 		String code = materialCodeStrategy.getCode();
+        // 查询页面信息
+        ResponseEntity<Restful<PageResourceVo>> response = baseSourceApi.findByPageId(pageId);
+        if (Objects.isNull(response.getBody()) || !response.getBody().isSuccess()) {
+            return Restful.error("页面[" + pageId + "]不存在", null);
+        }
+        PageResourceVo data = response.getBody().getData();
+        // 从基础资源库中下载对应的页面
+        Resource resource = baseSourceApi.downloadFile(pageId);
+        if (Objects.isNull(resource) || !resource.exists()) {
+            return Restful.error("基础资源[" + pageId + "]不存在", null);
+        }
 		// 记录引用关系
 		List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+        String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, parentCode) + resource.getFilename();
 		try {
-			// 查询页面信息
-			ResponseEntity<Restful<PageResourceVo>> response = baseSourceApi.findByPageId(pageId);
-			if (Objects.isNull(response.getBody()) || !response.getBody().isSuccess()) {
-				return Restful.error("页面[" + pageId + "]不存在", null);
-			}
-			PageResourceVo data = response.getBody().getData();
-			// 从基础资源库中下载对应的页面
-			Resource resource = baseSourceApi.downloadFile(pageId);
-			if (Objects.isNull(resource) || !resource.exists()) {
-				return Restful.error("基础资源[" + pageId + "]不存在", null);
-			}
 			// 从输出流中获取到文件信息
-			String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
-			ZipUtil.unzip(resource.getInputStream(), new File(path), StandardCharsets.UTF_8);
+			ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
 
 			// 处理页面的info
-			File file = Arrays.stream(FileUtil.ls(path)).filter(item -> {
-				if (item.isDirectory()) {
-					return false;
-				}
-				return item.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG);
-			}).findFirst().orElseThrow(() -> new DasException("未找到页面文件"));
-			SceneUnitMetadata metadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			File file = Paths.get(tmpPath, data.getCode() + Constants.SUFFIX_PAGE_INFO).toFile();
+            if (!file.exists()) {
+                return Restful.error("基础资源[" + pageId + "]不存在", null);
+            }
+            PageMetadata metadata = FileUtil.readJsonToBean(file, PageMetadata.class);
 			// 设置引用关系
 			ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
 					.refCode(code)
 					.resourceCode(metadata.getMeta().getCode())
 					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
 			refItems.add(refItem);
-
-			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, path, new HashMap<>());
+            //保存其中的页面
+            Map<String, String> oldNewCodeMap = new HashMap<>();
+            copyPageTmpToTarget(parentCode, tmpPath, oldNewCodeMap, projectName);
+			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, tmpPath, oldNewCodeMap);
 		}catch (Exception e) {
 			log.error("复制基础资源失败", e);
 			return Restful.error("基础资源[" + pageId + "]下载失败", null);
-		}
+		}finally {
+            FileUtil.del(new File(tmpPath).getParent());
+        }
 		// 增加工程引用该页面的记录
 		try{
 			baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
@@ -346,7 +357,25 @@ public class PageServiceImpl implements PageService {
 		return Restful.ok("复制成功", code);
 	}
 
-	@Override
+    private void copyPageTmpToTarget(String parentCode, String tmpPath, Map<String, String> oldNewCodeMap, String projectName) {
+        tmpPath = tmpPath + File.separator + "page";
+        if (!FileUtil.exist(tmpPath)) {
+            return;
+        }
+        for (File file : FileUtil.ls(tmpPath)) {
+            //  不是目录则跳过 不是页面目录跳过
+            if (!file.isDirectory() || !file.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                continue;
+            }
+            // 目录的名称是页面的code
+            String oldPageCode = file.getName();
+            // 处理其页面逻辑流
+            ProjectUtil.copyTmpToPage(projectName, oldPageCode, rootPath, parentCode, file.getAbsolutePath(), oldNewCodeMap);
+        }
+
+    }
+
+    @Override
 	public Restful<?> findBaseSource() {
 		return baseSourceApi.find().getBody();
 	}
@@ -510,12 +539,13 @@ public class PageServiceImpl implements PageService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         String unitCode = OmlUtil.findBelong(omlMetadata.getReference(), code);
-		String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, unitCode);
-		File pageDirectoryFile = Paths.get(unitPath, code).toFile();
-		FileUtil.copy(FileUtil.ls(pageDirectoryFile.toPath()), temp);
+        String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, unitCode, code);
+        PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+        FileUtil.writeString(pageMetadata, Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PAGE_INFO).toFile());
         // 找到该页面下全部的逻辑流
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
-        ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata).stream().distinct().forEach(item -> {
+        pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
+        pageFlows.stream().distinct().forEach(item -> {
             OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
             if (Objects.isNull(reference)) {
                 return;
@@ -525,11 +555,12 @@ public class PageServiceImpl implements PageService {
             if (Objects.isNull(pageReference)) {
                 return;
             }
-            String flowUnitCode = pageReference.getBelong();
+            ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, temp.getAbsolutePath());
+            /*String flowUnitCode = pageReference.getBelong();
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
             pageFlowMetadata.getReference().setBelong(code);
-            FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));
+            FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));*/
         });
         return ZipUtil.zip(temp);
 	}
@@ -792,8 +823,8 @@ public class PageServiceImpl implements PageService {
 
 	private void addIamPermission(String projectName, String sceneCode, String pageCode, String pageName) {
 		URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
-		PermissionsDto parent = iamApi.findPermissionByCode(iamUri, sceneCode, projectName).getBody().getData();
-		IamTypeDto iamTypeDto = iamApi.findTypeByCode(iamUri, projectName).getBody().getData();
+		PermissionsDto parent = systemPermissionService.findPermissionByCode(sceneCode, projectName).getData();
+		IamTypeDto iamTypeDto = permissionTypeService.findTypeByCode(projectName).getData();
 		PermissionsDto permissionsDto = new PermissionsDto();
 		String permissionId = StrUtil.getPrimaryKey();
 		permissionsDto.setId(permissionId);
@@ -802,18 +833,18 @@ public class PageServiceImpl implements PageService {
 		permissionsDto.setCode(pageCode);
 		permissionsDto.setName(pageName);
 		permissionsDto.setHref(pageCode);
-		iamApi.addPermissions(iamUri, permissionsDto);
+		systemPermissionService.addPermissions(permissionsDto);
 
 		// 绑定
 		String token = TokenUtil.getToken();
-		ResponseEntity<DasResponse<IamAccountDto>> responseEntity = iamApi.findUserByToken(iamUri, token, token);
-		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getBody().getData().getRoles();
+		Restful<IamAccountDto> responseEntity = systemUserService.findUserByToken(token, token);
+		List<IamAccountDto.RoleEntity> roleEntities = responseEntity.getData().getRoles();
 		RolePermissionDto rolePermissionDto = new RolePermissionDto();
 		rolePermissionDto.setPermissionGroupId(Arrays.asList(permissionId));
 		for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
 			String roleId = roleEntity.getId();
 			rolePermissionDto.setRoleId(roleId);
-			iamApi.addRolePermission(iamUri, rolePermissionDto);
+			systemPermissionService.addRolePermission(rolePermissionDto);
 		}
 
 	}

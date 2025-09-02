@@ -2,10 +2,10 @@ package com.sunsheen.mom.generate.service.impl;
 
 import java.net.URI;
 
+import com.sunsheen.mom.system.service.SystemNavigationService;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.pojo.vo.SystemDefaultInfoVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.SystemService;
@@ -14,12 +14,12 @@ import com.sunsheen.mom.generate.service.SystemService;
 public class SystemServiceImpl implements SystemService {
 
     private final GlobalProperties globalProperties;
+    private final SystemNavigationService systemNavigationService;
     
-    private final IamApi iamApi;
 
-    public SystemServiceImpl(GlobalProperties globalProperties, IamApi iamApi) {
+    public SystemServiceImpl(GlobalProperties globalProperties, SystemNavigationService systemNavigationService) {
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
+        this.systemNavigationService = systemNavigationService;
     }
 
     @Override
@@ -35,8 +35,7 @@ public class SystemServiceImpl implements SystemService {
 	public Restful<?> navigation(String account) {
 		String iamUrl = globalProperties.getIam().getUrl();
 		URI uri = URI.create(iamUrl);
-		Object data = iamApi.findNavigation(uri, "mom-navagation-menu", account).getBody();
-		return Restful.builder().data(data).build();
+        return systemNavigationService.list("mom-navagation-menu", account);
 	}
     
     

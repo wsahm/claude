@@ -3,6 +3,7 @@ package com.sunsheen.mom.system.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.system.pojo.IamTypeDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
 
 import java.util.List;
 
@@ -44,5 +45,34 @@ public interface SystemPermissionService {
      * @return
      */
     Restful<List<IamTypeDto>> findTypeAll();
+
+    /**
+     * 根据权限类型查询权限树
+     * @param code
+     * @return
+     */
+    Restful<List<PermissionsDto>> findPermissionByType(String code);
+    /**
+     * 获取类型id下全部权限
+     */
+    Restful<List<PermissionsDto>> findAllPermission(String typeId);
+    /**
+     * 获取类型下全部权限
+     */
+    Restful<List<String>> codesByAccountAndType(String account, String type);
+    /**
+     * 添加权限
+     * @param permissionsDto
+     * @return
+     */
+    Restful<Boolean> addPermissions(PermissionsDto permissionsDto);
+    /**
+     * 添加角色权限关联关系
+     */
+    Restful<Boolean> addRolePermission(RolePermissionDto rolePermissionDto);
+
+    Restful<PermissionsDto> findPermissionByCode(String code, String typeCode);
+
+    Restful<Boolean> delPermission(String code, String typeCode);
 
 }

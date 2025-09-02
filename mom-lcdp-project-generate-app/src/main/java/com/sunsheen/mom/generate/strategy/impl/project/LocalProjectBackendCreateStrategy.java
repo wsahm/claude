@@ -2,16 +2,13 @@ package com.sunsheen.mom.generate.strategy.impl.project;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.create.ProjectCreateDto;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.NotificationService;
-import com.sunsheen.mom.generate.strategy.CreateProjectStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,16 +32,13 @@ public class LocalProjectBackendCreateStrategy implements CreateProjectBackendSt
 
     private final NotificationService notificationService;
 
-    private final IamApi iamApi;
 
     private final String rootPath;
 
-    public LocalProjectBackendCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
-                                             IamApi iamApi, NotificationService notificationService) {
+    public LocalProjectBackendCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties, NotificationService notificationService) {
         this.applicationContext = applicationContext;
         this.notificationService = notificationService;
         this.globalProperties = globalProperties;
-        this.iamApi = iamApi;
         this.rootPath = globalProperties.getProject().getRootPath();
     }
 

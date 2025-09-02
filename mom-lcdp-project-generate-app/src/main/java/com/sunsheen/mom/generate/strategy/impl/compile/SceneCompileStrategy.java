@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -22,7 +25,6 @@ import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.DomainMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
-import com.sunsheen.mom.generate.api.IamApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
@@ -46,16 +48,19 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 
 	private final BaseSourceApi baseSourceApi;
 
-	private final IamApi iamApi;
-
 	private final String rootPath;
+    private final SystemPermissionService systemPermissionService;
+    private final PermissionTypeService permissionTypeService;
+    private final SystemUserService systemUserService;
 
-	public SceneCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi, IamApi iamApi) {
+	public SceneCompileStrategy(GlobalProperties globalProperties, BaseSourceApi baseSourceApi, SystemPermissionService systemPermissionService, PermissionTypeService permissionTypeService, SystemUserService systemUserService) {
 		this.globalProperties = globalProperties;
 		this.baseSourceApi = baseSourceApi;
-		this.iamApi = iamApi;
+        this.systemPermissionService = systemPermissionService;
 		this.rootPath = globalProperties.getProject().getRootPath();
-	}
+        this.permissionTypeService = permissionTypeService;
+        this.systemUserService = systemUserService;
+    }
 
 	@Override
 	public OmlMetadata.Reference compile(String path) {
@@ -214,7 +219,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 				FileUtil.del(file);
 			}
 		}
-		IamUtil.deleteIamPermission(globalProperties, iamApi, projectName, code);
+		IamUtil.deleteIamPermission(globalProperties, systemPermissionService, projectName, code);
 	}
 
 	@Override
@@ -222,10 +227,10 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.BIZ_PARENT_FOLDER, newCode,
 				newCode + Constants.SUFFIX_SCEN_INFO).toString();
 		SceneMetadata sceneMetadata = getMetadata(path, SceneMetadata.class);
-		IamUtil.addIamPermissionGroup(globalProperties, iamApi, projectName, newCode,
+		IamUtil.addIamPermissionGroup(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, newCode,
 				sceneMetadata.getMeta().getName());
 		// 增加页面
-		IamUtil.addIamPermission(globalProperties, iamApi, projectName, sceneCode);
+		IamUtil.addIamPermission(globalProperties, systemPermissionService, permissionTypeService, systemUserService, projectName, sceneCode);
 	}
 
 	private void buildMeta(String projectName, String parentSceneCode, String code) {
