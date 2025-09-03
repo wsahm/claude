@@ -19,4 +19,7 @@ public class UseCaseDiagram {
 
     @Column(name = "scene_id")
     private Long sceneId;
+
+    @Column(name = "name")
+    private String name;
 }

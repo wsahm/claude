@@ -10,4 +10,6 @@ import java.util.List;
 @Repository
 public interface UseCaseDiagramRepository extends JpaRepository<UseCaseDiagram,Long>, JpaSpecificationExecutor<UseCaseDiagram> {
     List<UseCaseDiagram> findAllBySceneId(Long sceneId);
+
+    List<UseCaseDiagram> findBySceneId(Long sceneId);
 }

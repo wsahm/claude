@@ -4,9 +4,11 @@ import com.sunsheen.mom.design.constants.NavigationConstants;
 import com.sunsheen.mom.design.pojo.dto.Node;
 import com.sunsheen.mom.design.pojo.entity.Navigation;
 import com.sunsheen.mom.design.pojo.entity.Scene;
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
 import com.sunsheen.mom.design.pojo.enums.BusinessConstant;
 import com.sunsheen.mom.design.repository.NavigationRepository;
 import com.sunsheen.mom.design.repository.SceneRepository;
+import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
 import com.sunsheen.mom.design.service.NavigationService;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class NavigationServiceImpl implements NavigationService {
@@ -21,6 +24,8 @@ public class NavigationServiceImpl implements NavigationService {
     NavigationRepository navigationRepository;
     @Resource
     private SceneRepository sceneRepository;
+    @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;
 
     @Override
     public List<Node> getNavigation(Long id) {
@@ -38,12 +43,13 @@ public class NavigationServiceImpl implements NavigationService {
     private void traverseAndModifyNodes(List<Node> nodes) {
         if (nodes == null) return;
         for (Node node : nodes) {
-            // 业务逻辑
+            // 如果节点code为业务场景
             if (NavigationConstants.FACTORY_SCENE.equals(node.getCode())) {
                 // 插入业务场景
                 insertSceneNodes(node);
+                return;
             }
-            // 递归
+            // 递归下一层
             traverseAndModifyNodes(node.getChildren());
         }
     }
@@ -59,23 +65,56 @@ public class NavigationServiceImpl implements NavigationService {
             Node node1 = new Node();
             node1.setId(scene.getId());
             node1.setName(scene.getName());
-            node1.setCode(NavigationConstants.BUSINESS_SCENE+"."+scene.getName());
-            // 设置场景的固定目录
-            node1.setChildren(getSceneFixedDirectory());
+            node1.setCode(NavigationConstants.BUSINESS_SCENE+"."+scene.getId());
+            // 设置场景的目录
+            List<Node> scenedDirectory = getSceneFixedDirectory();
+            scenedDirectory.forEach(dr->{
+                //如果节点code为用例分析,插入用例图列表
+                if (BusinessConstant.USE_CASE_ANALYSIS.getCode().equals(dr.getCode().substring(0,5))){
+                    insertUseCaseDiagram(dr,scene.getId());
+                }
+                // todo插入其他分析类型
+            });
+            node1.setChildren(scenedDirectory);
             sceneNodes.add(node1);
         });
         node.setChildren(sceneNodes);
     }
 
+    /**
+     * 获取业务场景下的固定目录
+     * @return List<Node>
+     */
+
     private List<Node> getSceneFixedDirectory() {
         List<Node> fixedNodes = new ArrayList<>();
         for (BusinessConstant constant : BusinessConstant.values()){
             Node node = new Node();
-            node.setCode(constant.getCode());
+            node.setCode(constant.getCode()+"."+ UUID.randomUUID().toString().replace("-", "").substring(0,6));
             node.setName(constant.getName());
             fixedNodes.add(node);
         }
         return fixedNodes;
     }
+
+    /**
+     * 插入用例图列表
+     * @param node 节点
+     * @param sceneId 场景Id
+     */
+    private void insertUseCaseDiagram(Node node,Long sceneId) {
+        List<Node> useCaseDiagramNodes = new ArrayList<>();
+        List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+        bySceneId.forEach(uc->{
+            Node node1 = new Node();
+            node1.setName(uc.getName());
+            node1.setId(uc.getId());
+            node1.setCode(NavigationConstants.SCENE_USE_CASE+"."+uc.getId());
+            useCaseDiagramNodes.add(node1);
+        });
+        node.setChildren(useCaseDiagramNodes);
+    }
+
+
 
 }
