@@ -23,7 +23,7 @@ public class NavigationController {
     @Operation(summary = "获取导航树")
     @GetMapping("/get")
     public Restful getNavigation(){
-        List<Node> navigation = navigationService.getNavigation(1L);
+        List<Node> navigation = navigationService.getNavigation("1");
         return Restful.builder().data(navigation).build();
     }
 }

@@ -9,7 +9,7 @@ public class UseCaseDiagramCreateDto {
     /**
      * 场景Id
      */
-    private Long sceneId;
+    private String sceneId;
     /**
      * 场景单元Ids
      */

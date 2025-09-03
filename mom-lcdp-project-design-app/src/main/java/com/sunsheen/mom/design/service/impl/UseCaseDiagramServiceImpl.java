@@ -51,9 +51,9 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         // 添加业务用例，并与角色连接
         addBussinessUseCases(sceneUnitList);
         // 添加系统用例候选，与业务用例连接
-        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
         List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
-        List<Long> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
+        List<String> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
         List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBusinessUseCaseIdIn(bussinessUseCaseIdList);
         addSystemUseCases(systemUseCaseList);
         String xml = drawioBuilder.generateXml();
@@ -68,8 +68,11 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
-    public Restful getList(Long sceneId) {
+    public Restful getList(String sceneId) {
         List<UseCaseDiagram> allBySceneId = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        allBySceneId.forEach(uc->{
+            uc.setDiagramContent(null);
+        });
         return Restful.builder().data(allBySceneId).build();
     }
 
@@ -98,7 +101,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
      * 添加业务用例并自动布局、连接角色
      */
     private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList) {
-        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
         List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
         return businessUseCaseList.stream()
                 .map(businessUseCase -> {
@@ -114,7 +117,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
-    public Restful getContent(Long useCaseDiagramId) {
+    public Restful getContent(String useCaseDiagramId) {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).get();
         return Restful.builder().data(useCaseDiagram).build();
     }

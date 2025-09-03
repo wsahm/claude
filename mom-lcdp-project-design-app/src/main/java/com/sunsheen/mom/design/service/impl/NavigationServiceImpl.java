@@ -28,7 +28,7 @@ public class NavigationServiceImpl implements NavigationService {
     private UseCaseDiagramRepository useCaseDiagramRepository;
 
     @Override
-    public List<Node> getNavigation(Long id) {
+    public List<Node> getNavigation(String id) {
         Navigation navigation = navigationRepository.findById(id).orElseThrow(()->new RuntimeException("未找到导航数据"));
         List<Node> content = navigation.getContent();
         // 递归遍历节点，添加业务场景Id
@@ -101,7 +101,7 @@ public class NavigationServiceImpl implements NavigationService {
      * @param node 节点
      * @param sceneId 场景Id
      */
-    private void insertUseCaseDiagram(Node node,Long sceneId) {
+    private void insertUseCaseDiagram(Node node,String sceneId) {
         List<Node> useCaseDiagramNodes = new ArrayList<>();
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
         bySceneId.forEach(uc->{

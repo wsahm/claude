@@ -17,19 +17,19 @@ public class SceneController {
 
     @Operation(summary = "获取场景描述")
     @GetMapping("/description/{id}")
-    public Restful getSceneDescription(@PathVariable("id") Long id){
+    public Restful getSceneDescription(@PathVariable("id") String id){
         return sceneService.getscennDescription(id);
     }
 
     @Operation(summary = "获取场景单元列表")
     @GetMapping("/unit/list/{sceneId}")
-    public Restful getSceneUnitList(@PathVariable("sceneId") Long sceneId){
+    public Restful getSceneUnitList(@PathVariable("sceneId") String sceneId){
         return sceneService.getSceneUnitList(sceneId);
     }
 
     @Operation(summary = "获取场景单元详情")
     @GetMapping("/unit/detail/{sceneUnitId}")
-    public Restful getSceneUnitDetail(@PathVariable("sceneUnitId") Long sceneUnitId){
+    public Restful getSceneUnitDetail(@PathVariable("sceneUnitId") String sceneUnitId){
         return sceneService.getSceneUnitDetail(sceneUnitId);
     }
 }

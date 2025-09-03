@@ -10,7 +10,7 @@ public class SceneUnitInfoVo {
     /**
      * 主键ID
      */
-    private Long id;
+    private String id;
     /**
      * 场景单元名称
      */

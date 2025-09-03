@@ -4,16 +4,13 @@ import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.SceneUnit;
-import com.sunsheen.mom.design.pojo.entity.SceneUnitRelation;
 import com.sunsheen.mom.design.pojo.vo.SceneInfoVo;
 import com.sunsheen.mom.design.pojo.vo.SceneUnitInfoVo;
 import com.sunsheen.mom.design.pojo.vo.SceneUnitVo;
 import com.sunsheen.mom.design.repository.SceneRepository;
-import com.sunsheen.mom.design.repository.SceneUnitRelationRepository;
 import com.sunsheen.mom.design.repository.SceneUnitRepository;
 import com.sunsheen.mom.design.service.SceneService;
 import jakarta.annotation.Resource;
-import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -26,11 +23,9 @@ public class SceneServiceImpl implements SceneService {
     SceneRepository sceneRepository;
     @Resource
     SceneUnitRepository sceneUnitRepository;
-    @Resource
-    SceneUnitRelationRepository sceneUnitRelationRepository;
 
     @Override
-    public Restful getscennDescription(Long id) {
+    public Restful getscennDescription(String id) {
         Scene scene = sceneRepository.findById(id).get();
         SceneInfoVo sceneInfoVo = new SceneInfoVo();
         BeanUtil.copyProperties(scene,sceneInfoVo);
@@ -45,7 +40,7 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
-    public Restful getSceneUnitList(Long sceneId) {
+    public Restful getSceneUnitList(String sceneId) {
         List<SceneUnit> sceneUnitList = sceneUnitRepository.findBySceneId(sceneId);
         List<SceneUnitVo> vos= new ArrayList<>();
         sceneUnitList.forEach(x->{
@@ -55,26 +50,26 @@ public class SceneServiceImpl implements SceneService {
     }
 
     @Override
-    public Restful getSceneUnitDetail(Long sceneUnitId) {
-        SceneUnit sceneUnit = sceneUnitRepository.findById(sceneUnitId);
+    public Restful getSceneUnitDetail(String sceneUnitId) {
+        SceneUnit sceneUnit = sceneUnitRepository.findById(sceneUnitId).get();
         SceneUnitInfoVo sceneUnitInfoVo = new SceneUnitInfoVo();
         BeanUtil.copyProperties(sceneUnit,sceneUnitInfoVo);
-        // 设置前置场景单元
-       SceneUnitRelation byPostSceneUnitId = sceneUnitRelationRepository.findByPostSceneUnitId(sceneUnitId);
-        if (byPostSceneUnitId!=null){
-            SceneUnit byId = sceneUnitRepository.findById(byPostSceneUnitId.getPreSceneUnitId());
-            sceneUnitInfoVo.setPredecessorSceneUnit(byId.getName());
-        }
-        // 设置后置场景单元
-        List<SceneUnitRelation> byPreSceneUnitId = sceneUnitRelationRepository.findByPreSceneUnitId(sceneUnitId);
-        if (byPreSceneUnitId!=null&&!byPreSceneUnitId.isEmpty()){
-            List<String> postUnitList = new ArrayList<>();
-            for (SceneUnitRelation relation : byPreSceneUnitId){
-                SceneUnit sceneUnit1 = sceneUnitRepository.findById(relation.getPostSceneUnitId());
-                postUnitList.add(sceneUnit1.getName());
-            }
-            sceneUnitInfoVo.setSuccessorSceneUnit(postUnitList);
-        }
+//        // 设置前置场景单元
+//       SceneUnitRelation byPostSceneUnitId = sceneUnitRelationRepository.findByPostSceneUnitId(sceneUnitId);
+//        if (byPostSceneUnitId!=null){
+//            SceneUnit byId = sceneUnitRepository.findById(byPostSceneUnitId.getPreSceneUnitId());
+//            sceneUnitInfoVo.setPredecessorSceneUnit(byId.getName());
+//        }
+//        // 设置后置场景单元
+//        List<SceneUnitRelation> byPreSceneUnitId = sceneUnitRelationRepository.findByPreSceneUnitId(sceneUnitId);
+//        if (byPreSceneUnitId!=null&&!byPreSceneUnitId.isEmpty()){
+//            List<String> postUnitList = new ArrayList<>();
+//            for (SceneUnitRelation relation : byPreSceneUnitId){
+//                SceneUnit sceneUnit1 = sceneUnitRepository.findById(relation.getPostSceneUnitId());
+//                postUnitList.add(sceneUnit1.getName());
+//            }
+//            sceneUnitInfoVo.setSuccessorSceneUnit(postUnitList);
+//        }
         return Restful.builder().data(sceneUnitInfoVo).build();
     }
 }

@@ -8,6 +8,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SceneUnitVo {
-    private Long sceneUnitId;
+    private String sceneUnitId;
     private String sceneUnitName;
 }

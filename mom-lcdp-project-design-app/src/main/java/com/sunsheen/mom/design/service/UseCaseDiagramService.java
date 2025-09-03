@@ -6,7 +6,7 @@ import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 public interface UseCaseDiagramService {
     Restful generateCandidateSystemUseCase(UseCaseDiagramCreateDto useCaseDiagramCreateDto);
 
-    Restful getList(Long sceneId);
+    Restful getList(String sceneId);
 
-    Restful getContent(Long useCaseDiagramId);
+    Restful getContent(String useCaseDiagramId);
 }
