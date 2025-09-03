@@ -14,5 +14,9 @@ public class UseCaseDiagramCreateDto {
      * 场景单元Ids
      */
     private List<Long> sceneUnitId;
+    /**
+     * 用例图名称
+     */
+    private String name;
 
 }

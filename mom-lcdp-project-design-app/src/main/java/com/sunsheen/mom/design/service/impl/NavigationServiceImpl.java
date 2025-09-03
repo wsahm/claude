@@ -85,7 +85,6 @@ public class NavigationServiceImpl implements NavigationService {
      * 获取业务场景下的固定目录
      * @return List<Node>
      */
-
     private List<Node> getSceneFixedDirectory() {
         List<Node> fixedNodes = new ArrayList<>();
         for (BusinessConstant constant : BusinessConstant.values()){
@@ -114,7 +113,4 @@ public class NavigationServiceImpl implements NavigationService {
         });
         node.setChildren(useCaseDiagramNodes);
     }
-
-
-
 }

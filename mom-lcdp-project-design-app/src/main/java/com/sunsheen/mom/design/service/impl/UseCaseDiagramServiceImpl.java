@@ -61,6 +61,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
         useCaseDiagram.setDiagramContent(xml);
         useCaseDiagram.setSceneId(useCaseDiagramCreateDto.getSceneId());
+        useCaseDiagram.setName(useCaseDiagramCreateDto.getName());
         UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
         UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
         return Restful.builder().data(useCaseDiagramVo).build();

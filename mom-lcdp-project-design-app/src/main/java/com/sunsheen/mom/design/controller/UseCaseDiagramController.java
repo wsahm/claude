@@ -19,7 +19,7 @@ public class UseCaseDiagramController {
     UseCaseDiagramService useCaseDiagramService;
 
     @Operation(summary = "创建用例图")
-    @GetMapping("/create")
+    @PostMapping("/create")
     public Restful generateUseCaseDiagram(@RequestBody UseCaseDiagramCreateDto useCaseDiagramCreateDto){
         return useCaseDiagramService.generateCandidateSystemUseCase(useCaseDiagramCreateDto);
     }
