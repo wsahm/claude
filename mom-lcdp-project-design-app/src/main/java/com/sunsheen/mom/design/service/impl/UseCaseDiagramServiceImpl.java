@@ -162,6 +162,11 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         return Restful.builder().msg("删除成功").build();
     }
 
+    @Override
+    public List<UseCaseDiagram> getCompleteList(String sceneId) {
+        return useCaseDiagramRepository.findAllBySceneId(sceneId);
+    }
+
     /**
      * 生成唯一ID
      */

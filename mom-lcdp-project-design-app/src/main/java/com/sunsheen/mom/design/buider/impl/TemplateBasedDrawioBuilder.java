@@ -107,16 +107,4 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
             build();
         }
     }
-
-    // XML转义辅助方法
-    private String escapeXml(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
-    }
 }
