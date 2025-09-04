@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 
 public interface UseCaseDiagramService {
@@ -15,4 +16,6 @@ public interface UseCaseDiagramService {
     Restful getBusinessUseCaseInfo(String id);
 
     Restful addUseCaseDiagram(String sceneId, String name);
+
+    Restful addSystemUseCaseConfirm(SystemUseCaseConfirmAddDto systemUseCaseConfirm);
 }

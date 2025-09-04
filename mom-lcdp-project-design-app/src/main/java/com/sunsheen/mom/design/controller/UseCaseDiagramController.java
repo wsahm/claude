@@ -1,7 +1,9 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,9 +51,15 @@ public class UseCaseDiagramController {
     }
 
     @Operation(summary = "获取业务用例信息")
-    @GetMapping("/usecase/business/info")
-    public Restful getBusinessUseCaseInfo(@RequestParam("id")String id){
+    @GetMapping("/usecase/business/info/{id}")
+    public Restful getBusinessUseCaseInfo(@PathVariable("id")String id){
         return useCaseDiagramService.getBusinessUseCaseInfo(id);
+    }
+
+    @Operation(summary = "保存确认系统用例")
+    @PostMapping("/usecase/system/add")
+    public Restful addSystemUseCaseConfirm(@RequestBody SystemUseCaseConfirmAddDto systemUseCaseConfirm){
+        return useCaseDiagramService.addSystemUseCaseConfirm(systemUseCaseConfirm);
     }
 
 }

@@ -1,18 +1,14 @@
 package com.sunsheen.mom.design.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
-import com.sunsheen.mom.design.pojo.entity.BusinessUseCase;
-import com.sunsheen.mom.design.pojo.entity.SceneUnit;
-import com.sunsheen.mom.design.pojo.entity.SystemUseCase;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
-import com.sunsheen.mom.design.repository.BusinessUseCaseRepository;
-import com.sunsheen.mom.design.repository.SceneUnitRepository;
-import com.sunsheen.mom.design.repository.SystemUseCaseRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
@@ -38,6 +34,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private SystemUseCaseRepository systemUseCaseRepository;
     @Resource
     private UseCaseDiagramRepository useCaseDiagramRepository;
+    @Resource
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
 
 
     @Override
@@ -46,6 +44,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         useCaseDiagram.setSceneId(sceneId);
         useCaseDiagram.setName(name);
         UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+        return Restful.builder().data(save).build();
+    }
+
+    @Override
+    public Restful addSystemUseCaseConfirm(SystemUseCaseConfirmAddDto systemUseCaseConfirmDto) {
+        SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+        BeanUtil.copyProperties(systemUseCaseConfirmDto,systemUseCaseConfirm);
+        SystemUseCaseConfirm save = systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
         return Restful.builder().data(save).build();
     }
 
