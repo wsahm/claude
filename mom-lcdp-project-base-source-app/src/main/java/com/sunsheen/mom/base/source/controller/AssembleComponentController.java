@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.service.AssembleComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,8 +40,8 @@ public class AssembleComponentController {
 
     @Operation(summary = "服务分类树")
     @GetMapping("/tree")
-    public Restful<?> tree() {
-        return assembleComponentService.tree();
+    public Restful<?> tree(TreeQueryParams params) {
+        return assembleComponentService.tree(params);
     }
 
 }

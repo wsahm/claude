@@ -1,7 +1,7 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
-import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
@@ -34,7 +34,7 @@ public interface PageService {
      * 查询页面树
      * @return
      */
-    Restful<ComponentTreeVo> tree();
+    Restful<ComponentTreeVo> tree(TreeQueryParams params);
 
     /**
      * 编辑页面

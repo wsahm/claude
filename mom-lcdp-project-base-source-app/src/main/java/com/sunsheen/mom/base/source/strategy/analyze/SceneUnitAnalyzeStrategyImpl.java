@@ -48,6 +48,7 @@ public class SceneUnitAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resourceType.setCode(ResourceTypeEnums.sceneUnit.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
+        resource.setDomainCode(sceneUnitMetadata.getReference().getMainBizDomain());
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SCENE_UNIT_BUCKET.toString(), code, version, fileName);
 		ObjectDataMetadata objectDataMetadata = sceneUnitMetadata.getReference().getObjectData();

@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
@@ -34,8 +35,8 @@ public class BusinessComponentController {
 
 	@Operation(summary = "查找业务构件的树")
 	@GetMapping("tree")
-	public Restful<ComponentTreeVo> tree() {
-		return businessComponentService.tree();
+	public Restful<ComponentTreeVo> tree(TreeQueryParams params) {
+		return businessComponentService.tree(params);
 	}
 
 	@Operation(summary = "分页查询业务构件")

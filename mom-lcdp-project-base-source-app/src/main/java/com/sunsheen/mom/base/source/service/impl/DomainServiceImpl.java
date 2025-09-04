@@ -59,7 +59,7 @@ public class DomainServiceImpl implements DomainService {
 
 	private final IndustryRepository industryRepository;
 
-	private final Industry DEFAULT_INDUSTRY = new Industry("1", "标准化-ISO");
+	private final Industry DEFAULT_INDUSTRY = new Industry("2", "国际标准", "1");
 	private final ResourceService resourceService;
 
 	@Override
@@ -375,7 +375,7 @@ public class DomainServiceImpl implements DomainService {
 		if (null == industry) {
 			subResourceTreeVo.setIndustry(DEFAULT_INDUSTRY);
 		} else {
-			subResourceTreeVo.setIndustry(new Industry(industry.getId(), industry.getIndustryName()));
+			subResourceTreeVo.setIndustry(new Industry(industry.getId(), industry.getIndustryName(), industry.getParent()));
 		}
 		return subResourceTreeVo;
 	}

@@ -1,9 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,8 +8,8 @@ import org.hibernate.annotations.Comment;
 
 @Data
 @Entity
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "mom_industry")
 public class Industry {
 
@@ -25,4 +22,16 @@ public class Industry {
 	@Column(name = "industry_name", length = 32)
 	private String industryName;
 
+    @Comment("父级")
+    @ManyToOne
+    @JoinColumn(name = "parent")
+    private Industry parent;
+
+    public Industry(String id, String industryName, String parentId) {
+        this.id = id;
+        this.industryName = industryName;
+        Industry industry = new Industry();
+        industry.setId(parentId);
+        this.parent = industry;
+    }
 }

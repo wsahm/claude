@@ -1,9 +1,9 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 
 /**
  * @author ws
@@ -26,7 +26,7 @@ public interface DataModelService {
      * 查询数据模型树
      * @return
      */
-    Restful<?> tree();
+    Restful<?> tree(TreeQueryParams params);
 
     /**
      * 编辑数据模型

@@ -14,6 +14,10 @@ public class SceneUnitMetadata
 
 	@Data
 	public static class Reference extends BaseMetadata.Reference {
+        /**
+         * 主业务域
+         */
+        private String mainBizDomain;
 		/**
 		 * 主业务对象的编码
 		 */

@@ -9,18 +9,15 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.base.source.service.IamService;
-import com.sunsheen.mom.base.source.service.ReferenceService;
 import com.sunsheen.mom.base.source.service.ResourceService;
-import com.sunsheen.mom.base.source.utils.ComponentUtil;
-import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
@@ -58,18 +55,18 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
     private IamService iamService;
 
 	@Override
-	public Restful<ComponentTreeVo> tree() {
+	public Restful<ComponentTreeVo> tree(TreeQueryParams params) {
 		ComponentTreeVo componentTreeVo = new ComponentTreeVo();
 		componentTreeVo.setId("-1");
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(getChildren(resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name())));
+		componentTreeVo.setChildren(getChildren(resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name()), params));
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
 	}
-	private List<ComponentTreeVo> getChildren(List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources) {
+	private List<ComponentTreeVo> getChildren(List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources, TreeQueryParams params) {
 		List<ComponentTreeVo> result = new ArrayList<>();
 		if (resources == null || resources.isEmpty()) {
 			return result;
@@ -86,7 +83,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			component.setName(resource.getName());
 			if (Objects.nonNull(groupMap.get(resource.getId()))) {
 				List<com.sunsheen.mom.base.source.pojo.entity.Resource> children = groupMap.get(resource.getId()).stream().map(Reference::getResource).toList();
-				component.setChildren(getChildren(children));
+				component.setChildren(getChildren(children, params));
 			}else {
 				component.setChildren(new ArrayList<>());
 				if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()) &&

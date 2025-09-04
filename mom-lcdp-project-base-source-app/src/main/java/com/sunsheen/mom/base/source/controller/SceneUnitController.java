@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
@@ -60,7 +61,7 @@ public class SceneUnitController {
 
 	@Operation(summary = "场景分类树")
 	@GetMapping("/tree")
-	public Restful<?> tree() {
-		return sceneUnitService.tree();
+	public Restful<?> tree(TreeQueryParams params) {
+		return sceneUnitService.tree(params);
 	}
 }

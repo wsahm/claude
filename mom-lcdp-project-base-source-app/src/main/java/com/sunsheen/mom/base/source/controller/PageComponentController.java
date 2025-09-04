@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.controller;
 
 import java.util.List;
 
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,8 +47,8 @@ public class PageComponentController {
 
 	@Operation(summary = "查询页面构件的树")
 	@GetMapping("tree")
-	public Restful<ComponentTreeVo> tree() {
-		return pageComponentService.tree();
+	public Restful<ComponentTreeVo> tree(TreeQueryParams params) {
+		return pageComponentService.tree(params);
 	}
 
 	@Operation(summary = "编辑")

@@ -61,8 +61,6 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 
 //	private final ComponentGroupRepository componentGroupRepository;
 
-	private final Industry DEFAULT_INDUSTRY = new Industry("1", "标准化-ISO");
-
 	@Override
 	public void onApplicationEvent(ApplicationReadyEvent event) {
 		// 初始化存储目录
@@ -79,10 +77,12 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 	}
 
 	private void initIndustry() {
-		boolean b = industryRepository.existsById(DEFAULT_INDUSTRY.getId());
-		if (!b) {
-			industryRepository.save(DEFAULT_INDUSTRY);
-		}
+        for (Industry industry : BaseSourceConstants.DEFAULT_INDUSTRY) {
+            boolean b = industryRepository.existsById(industry.getId());
+            if (!b) {
+                industryRepository.save(industry);
+            }
+        }
 	}
 
 	private void initComponentGroup() {
@@ -194,7 +194,7 @@ public class PostStartupListener implements ApplicationListener<ApplicationReady
 				long now = System.currentTimeMillis();
 				resource.setCreateTime(now);
 				resource.setUpdateTime(now);
-				resource.setIndustry(DEFAULT_INDUSTRY);
+//				resource.setIndustry(DEFAULT_INDUSTRY);
 				resource.setBucket(BucketEnums.DOMAIN_BUCKET.toString());
 				resource.setBelong(Optional.ofNullable(domainMetadata.getReference())
 						.orElse(new DomainMetadata.Reference()).getBelong());

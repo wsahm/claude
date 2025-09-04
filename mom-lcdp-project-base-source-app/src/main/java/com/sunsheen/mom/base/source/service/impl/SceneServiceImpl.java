@@ -8,10 +8,11 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.utils.DataUtil;
 import org.apache.commons.io.FileUtils;
@@ -69,7 +70,7 @@ public class SceneServiceImpl implements SceneService {
 		int limit = resourceLimitDto.getLimit();
 		String name = resourceLimitDto.getName();
 		String code = resourceLimitDto.getCode();
-		String type = resourceLimitDto.getType();
+		String industryId = resourceLimitDto.getIndustryId();
 		Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
 			// 查询条件的集合
 			List<Predicate> list = new ArrayList<>();
@@ -79,11 +80,16 @@ public class SceneServiceImpl implements SceneService {
 			if (StrUtil.isNotEmpty(code)) {
 				list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
 			}
-			if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
-				list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
-			} else {
-				list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
-			}
+            // 行业
+            if (StrUtil.isNotEmpty(industryId)) {
+                boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), industryId));
+                Predicate predicate = criteriaBuilder.equal(root.get("industry").get("id"), industryId);
+                // 如果是标准行业则需要查询行业为null的资源
+                if (b) {
+                    predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), predicate);
+                }
+                list.add(predicate);
+            }
 			list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.scene.name()));
 			// 转数组
 			return criteriaBuilder.and(list.toArray(new Predicate[0]));
@@ -97,7 +103,7 @@ public class SceneServiceImpl implements SceneService {
 	public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
 		int page = Math.max(resourceLimitDto.getPage() - 1, 0);
 		int limit = resourceLimitDto.getLimit();
-		String type = StrUtil.isEmpty(resourceLimitDto.getType()) ? "1" : resourceLimitDto.getType();
+		String type = StrUtil.isEmpty(resourceLimitDto.getIndustryId()) ? "1" : resourceLimitDto.getIndustryId();
 		String id = resourceLimitDto.getId();
 		Optional<Resource> optional = resourceRepository.findById(id);
 		if (optional.isEmpty()) {
@@ -123,13 +129,13 @@ public class SceneServiceImpl implements SceneService {
 	}
 
 	@Override
-	public Restful<?> tree() {
+	public Restful<?> tree(TreeQueryParams params) {
 		ComponentTreeVo componentTreeVo = new ComponentTreeVo();
 		componentTreeVo.setId("-1");
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.scene);
+		List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.scene, params);
 		componentTreeVo.setChildren(domainTree);
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
@@ -144,10 +150,29 @@ public class SceneServiceImpl implements SceneService {
 					&& !r.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
 				continue;
 			}
-			if (BaseSourceConstants.OTHER_DOMAIN_CODE.equals(r.getCode())) {
-				result.addAll(resourceRepository.findAllByDomainCodeIsNullAndResourceType_Code(ResourceTypeEnums.scene.name()));
-			}
-			result.addAll(resourceRepository.findAllByDomainCodeAndResourceType_Code(r.getCode(), ResourceTypeEnums.scene.name()));
+            Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
+                // 查询条件的集合
+                List<Predicate> list = new ArrayList<>();
+                // 行业
+                if (StrUtil.isNotEmpty(type)) {
+                    boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), type));
+                    Predicate predicate = criteriaBuilder.equal(root.get("industry").get("id"), type);
+                    // 如果是标准行业则需要查询行业为null的资源
+                    if (b) {
+                        predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), predicate);
+                    }
+                    list.add(predicate);
+                }
+                Predicate predicate = criteriaBuilder.equal(root.get("domainCode"), r.getCode());
+                if (BaseSourceConstants.OTHER_DOMAIN_CODE.equals(r.getCode())) {
+                    predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("domainCode")), predicate);
+                }
+                list.add(predicate);
+                list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.scene.name()));
+                // 转数组
+                return criteriaBuilder.and(list.toArray(new Predicate[0]));
+            };
+			result.addAll(resourceRepository.findAll(specification));
 		}
 		return result;
 	}

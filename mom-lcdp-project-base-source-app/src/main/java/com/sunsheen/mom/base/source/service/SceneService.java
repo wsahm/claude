@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -18,6 +19,6 @@ public interface SceneService {
 	 * 场景分类树
 	 * @return
 	 */
-	Restful<?> tree();
+	Restful<?> tree(TreeQueryParams params);
 
 }
