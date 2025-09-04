@@ -35,4 +35,10 @@ public class UseCaseDiagramController {
     public Restful getContent(@PathVariable("useCaseDiagramId") String useCaseDiagramId){
         return useCaseDiagramService.getContent(useCaseDiagramId);
     }
+
+    @Operation(summary = "保存用例图")
+    @PostMapping("/save")
+    public Restful saveUseCaseDiagram(@RequestParam("useCaseDiagramId") String useCaseDiagramId,@RequestParam("content")String content){
+        return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramId,content);
+    }
 }

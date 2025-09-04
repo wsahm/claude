@@ -121,6 +121,18 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).get();
         return Restful.builder().data(useCaseDiagram).build();
     }
+
+    @Override
+    public Restful saveUseCaseDiagram(String useCaseDiagramId, String content) {
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
+        if (useCaseDiagram != null){
+            useCaseDiagram.setDiagramContent(content);
+            useCaseDiagramRepository.save(useCaseDiagram);
+
+        }
+        return Restful.builder().msg("保存成功").build();
+    }
+
     /**
      * 生成唯一ID
      */

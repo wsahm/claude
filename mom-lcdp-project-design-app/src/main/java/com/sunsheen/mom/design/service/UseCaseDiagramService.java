@@ -9,4 +9,6 @@ public interface UseCaseDiagramService {
     Restful getList(String sceneId);
 
     Restful getContent(String useCaseDiagramId);
+
+    Restful saveUseCaseDiagram(String useCaseDiagramId, String content);
 }
