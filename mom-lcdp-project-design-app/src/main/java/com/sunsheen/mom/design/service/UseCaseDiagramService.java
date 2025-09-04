@@ -18,4 +18,6 @@ public interface UseCaseDiagramService {
     Restful addUseCaseDiagram(String sceneId, String name);
 
     Restful addSystemUseCaseConfirm(SystemUseCaseConfirmAddDto systemUseCaseConfirm);
+
+    Restful deleteUseCaseDiagram(String useCaseDiagramId);
 }

@@ -48,14 +48,6 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
-    public Restful addSystemUseCaseConfirm(SystemUseCaseConfirmAddDto systemUseCaseConfirmDto) {
-        SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
-        BeanUtil.copyProperties(systemUseCaseConfirmDto,systemUseCaseConfirm);
-        SystemUseCaseConfirm save = systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
-        return Restful.builder().data(save).build();
-    }
-
-    @Override
     @Transactional
     public Restful generateCandidateSystemUseCase(UseCaseDiagramCreateDto useCaseDiagramCreateDto) {
         // 场景单元列表
@@ -156,6 +148,19 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         return  Restful.builder().data(businessUseCase).build();
     }
 
+    @Override
+    public Restful addSystemUseCaseConfirm(SystemUseCaseConfirmAddDto systemUseCaseConfirmDto) {
+        SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+        BeanUtil.copyProperties(systemUseCaseConfirmDto,systemUseCaseConfirm);
+        SystemUseCaseConfirm save = systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
+        return Restful.builder().data(save).build();
+    }
+
+    @Override
+    public Restful deleteUseCaseDiagram(String useCaseDiagramId) {
+        useCaseDiagramRepository.deleteById(useCaseDiagramId);
+        return Restful.builder().msg("删除成功").build();
+    }
 
     /**
      * 生成唯一ID
