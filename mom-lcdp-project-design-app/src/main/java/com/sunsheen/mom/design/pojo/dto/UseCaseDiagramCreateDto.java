@@ -15,8 +15,8 @@ public class UseCaseDiagramCreateDto {
      */
     private List<Long> sceneUnitId;
     /**
-     * 用例图名称
+     * 用例图Id
      */
-    private String name;
+    private String  useCaseDiagramId;
 
 }

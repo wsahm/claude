@@ -20,6 +20,12 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "创建用例图")
     @PostMapping("/create")
+    public Restful addUseCaseDiagram(@RequestParam("sceneId") String sceneId,@RequestParam("name")String name){
+        return useCaseDiagramService.addUseCaseDiagram(sceneId,name);
+    }
+
+    @Operation(summary = "生成用例图")
+    @PostMapping("/generate")
     public Restful generateUseCaseDiagram(@RequestBody UseCaseDiagramCreateDto useCaseDiagramCreateDto){
         return useCaseDiagramService.generateCandidateSystemUseCase(useCaseDiagramCreateDto);
     }
@@ -41,4 +47,11 @@ public class UseCaseDiagramController {
     public Restful saveUseCaseDiagram(@RequestParam("useCaseDiagramId") String useCaseDiagramId,@RequestParam("content")String content){
         return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramId,content);
     }
+
+    @Operation(summary = "获取业务用例信息")
+    @GetMapping("/usecase/business/info")
+    public Restful getBusinessUseCaseInfo(@RequestParam("id")String id){
+        return useCaseDiagramService.getBusinessUseCaseInfo(id);
+    }
+
 }

@@ -9,7 +9,7 @@ import com.sunsheen.mom.design.pojo.entity.SceneUnit;
 import com.sunsheen.mom.design.pojo.entity.SystemUseCase;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
-import com.sunsheen.mom.design.repository.BussinessUseCaseRepository;
+import com.sunsheen.mom.design.repository.BusinessUseCaseRepository;
 import com.sunsheen.mom.design.repository.SceneUnitRepository;
 import com.sunsheen.mom.design.repository.SystemUseCaseRepository;
 import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
@@ -33,12 +33,21 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Resource
     SceneUnitRepository sceneUnitRepository;
     @Resource
-    private BussinessUseCaseRepository bussinessUseCaseRepository;
+    private BusinessUseCaseRepository businessUseCaseRepository;
     @Resource
     private SystemUseCaseRepository systemUseCaseRepository;
-    @Autowired
+    @Resource
     private UseCaseDiagramRepository useCaseDiagramRepository;
 
+
+    @Override
+    public Restful addUseCaseDiagram(String sceneId, String name) {
+        UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
+        useCaseDiagram.setSceneId(sceneId);
+        useCaseDiagram.setName(name);
+        UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+        return Restful.builder().data(save).build();
+    }
 
     @Override
     @Transactional
@@ -52,19 +61,20 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         addBussinessUseCases(sceneUnitList);
         // 添加系统用例候选，与业务用例连接
         List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
-        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
         List<String> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
         List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBusinessUseCaseIdIn(bussinessUseCaseIdList);
         addSystemUseCases(systemUseCaseList);
         String xml = drawioBuilder.generateXml();
         // 保存xml
-        UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
-        useCaseDiagram.setDiagramContent(xml);
-        useCaseDiagram.setSceneId(useCaseDiagramCreateDto.getSceneId());
-        useCaseDiagram.setName(useCaseDiagramCreateDto.getName());
-        UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
-        UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
-        return Restful.builder().data(useCaseDiagramVo).build();
+        UseCaseDiagram useCaseDiagram1 = useCaseDiagramRepository.findById(useCaseDiagramCreateDto.getUseCaseDiagramId()).orElse(null);
+        if (useCaseDiagram1!=null){
+            useCaseDiagram1.setDiagramContent(xml);
+            UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram1);
+            UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
+            return Restful.builder().data(useCaseDiagramVo).build();
+        }
+        return Restful.builder().msg("创建失败").code(1).build();
     }
 
     @Override
@@ -102,7 +112,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
      */
     private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList) {
         List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
-        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
         return businessUseCaseList.stream()
                 .map(businessUseCase -> {
                     int index = businessUseCaseList.indexOf(businessUseCase);
@@ -132,6 +142,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         }
         return Restful.builder().msg("保存成功").build();
     }
+
+    @Override
+    public Restful getBusinessUseCaseInfo(String id) {
+        String bsId = id.replace(DrawioConstants.BUSINESS_USE_CASE, "");
+        BusinessUseCase businessUseCase = businessUseCaseRepository.findById(bsId).get();
+        return  Restful.builder().data(businessUseCase).build();
+    }
+
 
     /**
      * 生成唯一ID

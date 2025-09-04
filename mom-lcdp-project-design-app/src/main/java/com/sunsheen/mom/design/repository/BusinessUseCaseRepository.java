@@ -9,6 +9,6 @@ import java.util.Collection;
 import java.util.List;
 
 @Repository
-public interface BussinessUseCaseRepository extends JpaRepository<BusinessUseCase,Long>, JpaSpecificationExecutor<BusinessUseCase> {
+public interface BusinessUseCaseRepository extends JpaRepository<BusinessUseCase,String>, JpaSpecificationExecutor<BusinessUseCase> {
     List<BusinessUseCase> findBySceneUnitIdIn(Collection<String> sceneUnitIds);
 }

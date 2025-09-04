@@ -11,4 +11,8 @@ public interface UseCaseDiagramService {
     Restful getContent(String useCaseDiagramId);
 
     Restful saveUseCaseDiagram(String useCaseDiagramId, String content);
+
+    Restful getBusinessUseCaseInfo(String id);
+
+    Restful addUseCaseDiagram(String sceneId, String name);
 }
