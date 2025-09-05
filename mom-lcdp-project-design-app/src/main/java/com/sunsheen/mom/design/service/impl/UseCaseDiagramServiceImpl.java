@@ -154,6 +154,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     public Restful addSystemUseCaseConfirm(List<SystemUseCaseConfirmAddDto> systemUseCaseConfirmDto) {
         List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
         systemUseCaseConfirmDto.forEach(suc->{
+            SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(suc.getItemId());
+            if (byItemId!=null){
+                SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+                BeanUtil.copyProperties(suc,systemUseCaseConfirm);
+                systemUseCaseConfirm.setId(byItemId.getId());
+                systemUseCaseConfirms.add(systemUseCaseConfirm);
+                return;
+            }
             SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
             BeanUtil.copyProperties(suc,systemUseCaseConfirm);
             systemUseCaseConfirms.add(systemUseCaseConfirm);
@@ -171,6 +179,12 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Override
     public List<UseCaseDiagram> getCompleteList(String sceneId) {
         return useCaseDiagramRepository.findAllBySceneId(sceneId);
+    }
+
+    @Override
+    public Restful getSystemUseCaseConfirm(String itemId) {
+        SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(itemId);
+        return Restful.builder().data(byItemId).build();
     }
 
     /**

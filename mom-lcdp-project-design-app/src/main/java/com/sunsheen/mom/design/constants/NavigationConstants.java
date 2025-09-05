@@ -4,5 +4,6 @@ public class NavigationConstants {
     public static final String FACTORY_SCENE = "FS";
     public static final String SCENE_USE_CASE = "SUD";
     public static final String BUSINESS_SCENE = "CJ";
+    public static final String FLOW_DIAGRAM = "FAD";
 
 }

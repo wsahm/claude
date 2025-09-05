@@ -26,4 +26,6 @@ public interface UseCaseDiagramService {
     Restful deleteUseCaseDiagram(String useCaseDiagramId);
 
     List<UseCaseDiagram> getCompleteList(String sceneId);
+
+    Restful getSystemUseCaseConfirm(String itemId);
 }

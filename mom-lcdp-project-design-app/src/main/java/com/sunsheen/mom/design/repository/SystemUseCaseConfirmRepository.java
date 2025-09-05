@@ -12,4 +12,6 @@ import java.util.List;
 public interface SystemUseCaseConfirmRepository extends JpaRepository<SystemUseCaseConfirm,String>, JpaSpecificationExecutor<SystemUseCaseConfirm> {
 
     List<SystemUseCase> findByBusinessUseCaseIdIn(List<String> businessUseCaseIds);
+
+    SystemUseCaseConfirm findByItemId(String itemId);
 }

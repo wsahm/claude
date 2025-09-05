@@ -63,6 +63,12 @@ public class UseCaseDiagramController {
         return useCaseDiagramService.addSystemUseCaseConfirm(systemUseCaseConfirm);
     }
 
+    @Operation(summary = "获取确认系统用例详情")
+    @PostMapping("/usecase/system/detail/{itemId}")
+    public Restful getSystemUseCaseConfirm(@PathVariable("itemId") String itemId){
+        return useCaseDiagramService.getSystemUseCaseConfirm(itemId);
+    }
+
     @Operation(summary = "删除用例图")
     @DeleteMapping("/delete/{useCaseDiagramId}")
     public Restful deleteUseCaseDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){

@@ -97,4 +97,7 @@ public class SystemUseCaseConfirm {
      */
     @Column(name = "business_action", length = 1000)
     private String businessAction;
+
+    @Column(name = "item_id", length = 1000)
+    private String itemId;
 }

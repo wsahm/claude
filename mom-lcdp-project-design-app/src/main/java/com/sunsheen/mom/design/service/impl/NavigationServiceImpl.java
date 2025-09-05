@@ -74,7 +74,7 @@ public class NavigationServiceImpl implements NavigationService {
                     insertUseCaseDiagram(dr,scene.getId());
                 }
                 if(BusinessConstant.PROCESS.getCode().equals(dr.getCode().substring(0,5))){
-                    insertUseCaseDiagram(dr,scene.getId());
+                    insertFlowDiagram(dr,scene.getId());
                 }
                 // todo插入其他分析类型
             });
@@ -116,4 +116,22 @@ public class NavigationServiceImpl implements NavigationService {
         });
         node.setChildren(useCaseDiagramNodes);
     }
+    /**
+     * 插入用例图列表
+     * @param node 节点
+     * @param sceneId 场景Id
+     */
+    private void insertFlowDiagram(Node node,String sceneId) {
+        List<Node> useCaseDiagramNodes = new ArrayList<>();
+        List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+        bySceneId.forEach(uc->{
+            Node node1 = new Node();
+            node1.setName(uc.getName());
+            node1.setId(uc.getId());
+            node1.setCode(NavigationConstants.FLOW_DIAGRAM+"."+uc.getId());
+            useCaseDiagramNodes.add(node1);
+        });
+        node.setChildren(useCaseDiagramNodes);
+    }
+
 }
