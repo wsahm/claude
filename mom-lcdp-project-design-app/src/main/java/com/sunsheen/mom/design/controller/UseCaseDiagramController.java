@@ -3,6 +3,7 @@ package com.sunsheen.mom.design.controller;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
 import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,8 +47,8 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "保存用例图")
     @PostMapping("/save")
-    public Restful saveUseCaseDiagram(@RequestParam("useCaseDiagramId") String useCaseDiagramId,@RequestParam("content")String content){
-        return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramId,content);
+    public Restful saveUseCaseDiagram(@RequestBody UseCaseDiagramSavaDto useCaseDiagramSavaDto){
+        return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramSavaDto);
     }
 
     @Operation(summary = "获取业务用例信息")
@@ -58,7 +59,7 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "保存确认系统用例")
     @PostMapping("/usecase/system/add")
-    public Restful addSystemUseCaseConfirm(@RequestBody SystemUseCaseConfirmAddDto systemUseCaseConfirm){
+    public Restful addSystemUseCaseConfirm(@RequestBody List<SystemUseCaseConfirmAddDto> systemUseCaseConfirm){
         return useCaseDiagramService.addSystemUseCaseConfirm(systemUseCaseConfirm);
     }
 

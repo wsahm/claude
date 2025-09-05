@@ -22,7 +22,7 @@ public class SystemUseCaseConfirmAddDto {
     private String description;
 
     /**
-     * 场景单元ID
+     * 业务用例ID
      */
     private String businessUseCaseId;
 
@@ -44,7 +44,7 @@ public class SystemUseCaseConfirmAddDto {
     /**
      * 主要流程
      */
-    private String primary;
+    private String main;
 
     /**
      * 分支流程
@@ -75,4 +75,9 @@ public class SystemUseCaseConfirmAddDto {
      * 业务活动
      */
     private String businessAction;
+
+    /**
+     * 元素Id
+     */
+    private String itemId;
 }

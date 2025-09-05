@@ -55,7 +55,7 @@ public class NavigationServiceImpl implements NavigationService {
     }
 
     /**
-     * 插入场景Node
+     * 插入场景 Node
      * @param node 节点
      */
     private void insertSceneNodes(Node node){
@@ -71,6 +71,9 @@ public class NavigationServiceImpl implements NavigationService {
             scenedDirectory.forEach(dr->{
                 //如果节点code为用例分析,插入用例图列表
                 if (BusinessConstant.USE_CASE_ANALYSIS.getCode().equals(dr.getCode().substring(0,5))){
+                    insertUseCaseDiagram(dr,scene.getId());
+                }
+                if(BusinessConstant.PROCESS.getCode().equals(dr.getCode().substring(0,5))){
                     insertUseCaseDiagram(dr,scene.getId());
                 }
                 // todo插入其他分析类型

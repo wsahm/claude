@@ -59,8 +59,8 @@ public class SystemUseCaseConfirm {
     /**
      * 主要流程
      */
-    @Column(name = "primary", length = 2000)
-    private String primary;
+    @Column(name = "main", length = 2000)
+    private String main;
 
     /**
      * 分支流程

@@ -6,6 +6,7 @@ import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
 import com.sunsheen.mom.design.repository.*;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -131,10 +133,10 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
-    public Restful saveUseCaseDiagram(String useCaseDiagramId, String content) {
-        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
+    public Restful saveUseCaseDiagram(UseCaseDiagramSavaDto useCaseDiagramSavaDto) {
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramSavaDto.getUseCaseDiagramId()).orElse(null);
         if (useCaseDiagram != null){
-            useCaseDiagram.setDiagramContent(content);
+            useCaseDiagram.setDiagramContent(useCaseDiagramSavaDto.getContent());
             useCaseDiagramRepository.save(useCaseDiagram);
 
         }
@@ -149,10 +151,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
-    public Restful addSystemUseCaseConfirm(SystemUseCaseConfirmAddDto systemUseCaseConfirmDto) {
-        SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
-        BeanUtil.copyProperties(systemUseCaseConfirmDto,systemUseCaseConfirm);
-        SystemUseCaseConfirm save = systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
+    public Restful addSystemUseCaseConfirm(List<SystemUseCaseConfirmAddDto> systemUseCaseConfirmDto) {
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
+        systemUseCaseConfirmDto.forEach(suc->{
+            SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+            BeanUtil.copyProperties(suc,systemUseCaseConfirm);
+            systemUseCaseConfirms.add(systemUseCaseConfirm);
+        });
+        List<SystemUseCaseConfirm> save = systemUseCaseConfirmRepository.saveAll(systemUseCaseConfirms);
         return Restful.builder().data(save).build();
     }
 
