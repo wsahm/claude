@@ -25,6 +25,9 @@ public class DrawioDocument {
     private List<Actor> actors = new ArrayList<>();
     private List<UseCase> useCases = new ArrayList<>();
     private List<Connection> connections = new ArrayList<>();
+    private List<SwimmingLane> swimmingLanes = new ArrayList<>();
+    private List<SwimmingLaneElement> swimmingLaneElements = new ArrayList<>();
+    private List<SwimmingLaneTitle> swimmingLaneTitles = new ArrayList<>();
 
     public void addActor(Actor actor) {
         this.actors.add(actor);
@@ -38,5 +41,11 @@ public class DrawioDocument {
     public void addConnection(Connection connection) {
         this.connections.add(connection);
     }
+
+    public void addSwimmingLane(SwimmingLane swimmingLane){this.swimmingLanes.add(swimmingLane);}
+
+    public void addSwimmingLaneElement(SwimmingLaneElement swimmingLaneElement){this.swimmingLaneElements.add(swimmingLaneElement);}
+
+    public void addSwimmingLaneTitle(SwimmingLaneTitle swimmingLaneTitle){this.swimmingLaneTitles.add(swimmingLaneTitle);}
 
 }

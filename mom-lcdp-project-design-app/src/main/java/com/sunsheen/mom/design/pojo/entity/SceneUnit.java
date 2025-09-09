@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.pojo.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.GenericGenerator;
 
 @Entity
 @Table(name = "scene_unit")
@@ -11,9 +12,10 @@ public class SceneUnit {
      * 主键ID
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // 对应数据库 AUTO_INCREMENT
-    @Column(name = "id", nullable = false, unique = true)
-    private Long id;
+    @GeneratedValue(generator = "uuid")
+    @GenericGenerator(name = "uuid", strategy = "uuid")
+    @Column(name = "id", length = 16)
+    private String id;
     /**
      * 场景单元名称
      */
@@ -88,5 +90,5 @@ public class SceneUnit {
      * 场景id
      */
     @Column(name = "scene_id", columnDefinition = "JSON")
-    private Long sceneId;
+    private String sceneId;
 }

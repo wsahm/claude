@@ -13,6 +13,12 @@ public interface DrawioBuilder {
     DrawioBuilder addConnection(String id, String sourceId, String targetId);
     // 添加连接，带自定义样式
     DrawioBuilder addConnection(String id, String sourceId, String targetId, String style);
+    // 添加泳道
+    DrawioBuilder addSwimmingLane(String id, String name, int x, int y);
+    // 添加泳道元素
+    DrawioBuilder addSwimmingLaneElement(String id, String name, int x, int y);
+    // 添加泳道标题
+    DrawioBuilder addSwimmingLaneTitle(String id, String name, int x, int y,int width);
     // 构建文档对象
     DrawioBuilder build();
     // 使用默认模板生成XML

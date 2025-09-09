@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface NavigationRepository extends JpaRepository<Navigation,Long>, JpaSpecificationExecutor<Navigation> {
+public interface NavigationRepository extends JpaRepository<Navigation,String>, JpaSpecificationExecutor<Navigation> {
 }

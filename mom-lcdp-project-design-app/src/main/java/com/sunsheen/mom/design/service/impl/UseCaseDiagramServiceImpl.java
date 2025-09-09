@@ -1,18 +1,15 @@
 package com.sunsheen.mom.design.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
-import com.sunsheen.mom.design.pojo.entity.BusinessUseCase;
-import com.sunsheen.mom.design.pojo.entity.SceneUnit;
-import com.sunsheen.mom.design.pojo.entity.SystemUseCase;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
-import com.sunsheen.mom.design.repository.BussinessUseCaseRepository;
-import com.sunsheen.mom.design.repository.SceneUnitRepository;
-import com.sunsheen.mom.design.repository.SystemUseCaseRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
@@ -21,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -33,12 +31,23 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Resource
     SceneUnitRepository sceneUnitRepository;
     @Resource
-    private BussinessUseCaseRepository bussinessUseCaseRepository;
+    private BusinessUseCaseRepository businessUseCaseRepository;
     @Resource
     private SystemUseCaseRepository systemUseCaseRepository;
-    @Autowired
+    @Resource
     private UseCaseDiagramRepository useCaseDiagramRepository;
+    @Resource
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
 
+
+    @Override
+    public Restful addUseCaseDiagram(String sceneId, String name) {
+        UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
+        useCaseDiagram.setSceneId(sceneId);
+        useCaseDiagram.setName(name);
+        UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+        return Restful.builder().data(save).build();
+    }
 
     @Override
     @Transactional
@@ -51,24 +60,29 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         // 添加业务用例，并与角色连接
         addBussinessUseCases(sceneUnitList);
         // 添加系统用例候选，与业务用例连接
-        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
-        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
-        List<Long> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
+        List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<String> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
         List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBusinessUseCaseIdIn(bussinessUseCaseIdList);
         addSystemUseCases(systemUseCaseList);
         String xml = drawioBuilder.generateXml();
         // 保存xml
-        UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
-        useCaseDiagram.setDiagramContent(xml);
-        useCaseDiagram.setSceneId(useCaseDiagramCreateDto.getSceneId());
-        UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
-        UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
-        return Restful.builder().data(useCaseDiagramVo).build();
+        UseCaseDiagram useCaseDiagram1 = useCaseDiagramRepository.findById(useCaseDiagramCreateDto.getUseCaseDiagramId()).orElse(null);
+        if (useCaseDiagram1!=null){
+            useCaseDiagram1.setDiagramContent(xml);
+            UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram1);
+            UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
+            return Restful.builder().data(useCaseDiagramVo).build();
+        }
+        return Restful.builder().msg("创建失败").code(1).build();
     }
 
     @Override
-    public Restful getList(Long sceneId) {
+    public Restful getList(String sceneId) {
         List<UseCaseDiagram> allBySceneId = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        allBySceneId.forEach(uc->{
+            uc.setDiagramContent(null);
+        });
         return Restful.builder().data(allBySceneId).build();
     }
 
@@ -97,8 +111,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
      * 添加业务用例并自动布局、连接角色
      */
     private List<String> addBussinessUseCases(List<SceneUnit> sceneUnitList) {
-        List<Long> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
-        List<BusinessUseCase> businessUseCaseList = bussinessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
+        List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
+        List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
         return businessUseCaseList.stream()
                 .map(businessUseCase -> {
                     int index = businessUseCaseList.indexOf(businessUseCase);
@@ -113,10 +127,69 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
-    public Restful getContent(Long useCaseDiagramId) {
+    public Restful getContent(String useCaseDiagramId) {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).get();
+        if(useCaseDiagram == null){
+            return Restful.builder().msg("没有用例图数据").code(1).build();
+        }
         return Restful.builder().data(useCaseDiagram).build();
     }
+
+    @Override
+    public Restful saveUseCaseDiagram(UseCaseDiagramSavaDto useCaseDiagramSavaDto) {
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramSavaDto.getUseCaseDiagramId()).orElse(null);
+        if (useCaseDiagram != null){
+            useCaseDiagram.setDiagramContent(useCaseDiagramSavaDto.getContent());
+            useCaseDiagramRepository.save(useCaseDiagram);
+
+        }
+        return Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful getBusinessUseCaseInfo(String id) {
+        String bsId = id.replace(DrawioConstants.BUSINESS_USE_CASE, "");
+        BusinessUseCase businessUseCase = businessUseCaseRepository.findById(bsId).get();
+        return  Restful.builder().data(businessUseCase).build();
+    }
+
+    @Override
+    public Restful addSystemUseCaseConfirm(List<SystemUseCaseConfirmAddDto> systemUseCaseConfirmDto) {
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
+        systemUseCaseConfirmDto.forEach(suc->{
+            SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(suc.getItemId());
+            if (byItemId!=null){
+                SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+                BeanUtil.copyProperties(suc,systemUseCaseConfirm);
+                systemUseCaseConfirm.setId(byItemId.getId());
+                systemUseCaseConfirms.add(systemUseCaseConfirm);
+                return;
+            }
+            SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+            BeanUtil.copyProperties(suc,systemUseCaseConfirm);
+            systemUseCaseConfirms.add(systemUseCaseConfirm);
+        });
+        List<SystemUseCaseConfirm> save = systemUseCaseConfirmRepository.saveAll(systemUseCaseConfirms);
+        return Restful.builder().data(save).build();
+    }
+
+    @Override
+    public Restful deleteUseCaseDiagram(String useCaseDiagramId) {
+        useCaseDiagramRepository.deleteById(useCaseDiagramId);
+        return Restful.builder().msg("删除成功").build();
+    }
+
+    @Override
+    public List<UseCaseDiagram> getCompleteList(String sceneId) {
+        return useCaseDiagramRepository.findAllBySceneId(sceneId);
+    }
+
+    @Override
+    public Restful getSystemUseCaseConfirm(String itemId) {
+        SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(itemId);
+        return Restful.builder().data(byItemId).build();
+    }
+
     /**
      * 生成唯一ID
      */

@@ -2,14 +2,16 @@ package com.sunsheen.mom.design.pojo.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.GenericGenerator;
 
 @Data
 @Entity
 @Table(name = "business_use_case")
 public class BusinessUseCase {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // 自增主键
-    private Long id;
+    @GeneratedValue(generator = "uuid")
+    @GenericGenerator(name = "uuid", strategy = "uuid")
+    @Column(name = "id", length = 16)    private String id;
 
     /**
      * 用例名称
@@ -33,7 +35,7 @@ public class BusinessUseCase {
      * 场景单元ID
      */
     @Column(name = "scene_unit_id")
-    private Long sceneUnitId;
+    private String sceneUnitId;
 
     /**
      * 角色ID

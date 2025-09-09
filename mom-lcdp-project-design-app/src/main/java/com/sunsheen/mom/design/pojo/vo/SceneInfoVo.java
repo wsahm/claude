@@ -12,7 +12,7 @@ public class SceneInfoVo {
     /**
      * 主键ID
      */
-    private Long id;
+    private String id;
     /**
      * 场景名称
      */

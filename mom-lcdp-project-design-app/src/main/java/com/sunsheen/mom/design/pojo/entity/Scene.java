@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.pojo.entity;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.GenericGenerator;
 
 @Entity
 @Table(name = "scene")
@@ -10,9 +11,10 @@ public class Scene{
      * 主键ID
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false, unique = true)
-    private Long id;
+    @GeneratedValue(generator = "uuid")
+    @GenericGenerator(name = "uuid", strategy = "uuid")
+    @Column(name = "id", length = 16)
+    private String id;
     /**
      * 场景名称
      */

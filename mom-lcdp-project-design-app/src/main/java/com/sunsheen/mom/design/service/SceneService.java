@@ -4,9 +4,9 @@ import com.sunsheen.mom.common.pojo.Restful;
 import org.springframework.stereotype.Service;
 
 public interface SceneService {
-    Restful getscennDescription(Long id);
+    Restful getscennDescription(String id);
 
-    Restful getSceneUnitList(Long sceneId);
+    Restful getSceneUnitList(String sceneId);
 
-    Restful getSceneUnitDetail(Long sceneUnitId);
+    Restful getSceneUnitDetail(String sceneUnitId);
 }

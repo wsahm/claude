@@ -9,5 +9,5 @@ import java.util.Optional;
 
 @Repository
 public interface SceneRepository extends JpaRepository<Scene,String>, JpaSpecificationExecutor<Scene> {
-    Optional<Scene> findById(Long id);
+    Optional<Scene> findById(String id);
 }

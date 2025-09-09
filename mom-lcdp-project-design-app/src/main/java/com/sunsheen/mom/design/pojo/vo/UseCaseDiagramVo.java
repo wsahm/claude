@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class UseCaseDiagramVo {
-    private Long useCaseDiagramId;
+    private String useCaseDiagramId;
     private String content;
 }

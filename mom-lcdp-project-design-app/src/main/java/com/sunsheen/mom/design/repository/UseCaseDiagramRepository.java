@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface UseCaseDiagramRepository extends JpaRepository<UseCaseDiagram,Long>, JpaSpecificationExecutor<UseCaseDiagram> {
-    List<UseCaseDiagram> findAllBySceneId(Long sceneId);
+public interface UseCaseDiagramRepository extends JpaRepository<UseCaseDiagram,String>, JpaSpecificationExecutor<UseCaseDiagram> {
+    List<UseCaseDiagram> findAllBySceneId(String sceneId);
+
+    List<UseCaseDiagram> findBySceneId(String sceneId);
 }

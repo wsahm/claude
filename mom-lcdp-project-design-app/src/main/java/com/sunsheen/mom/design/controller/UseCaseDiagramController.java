@@ -1,7 +1,10 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
+import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,20 +22,57 @@ public class UseCaseDiagramController {
     UseCaseDiagramService useCaseDiagramService;
 
     @Operation(summary = "创建用例图")
-    @GetMapping("/create")
+    @PostMapping("/create")
+    public Restful addUseCaseDiagram(@RequestParam("sceneId") String sceneId,@RequestParam("name")String name){
+        return useCaseDiagramService.addUseCaseDiagram(sceneId,name);
+    }
+
+    @Operation(summary = "生成用例图")
+    @PostMapping("/generate")
     public Restful generateUseCaseDiagram(@RequestBody UseCaseDiagramCreateDto useCaseDiagramCreateDto){
         return useCaseDiagramService.generateCandidateSystemUseCase(useCaseDiagramCreateDto);
     }
 
     @Operation(summary = "获取用例图列表")
     @GetMapping("/list/{sceneId}")
-    public Restful getList(@PathVariable("sceneId") Long sceneId){
+    public Restful getList(@PathVariable("sceneId") String sceneId){
         return useCaseDiagramService.getList(sceneId);
     }
 
     @Operation(summary = "获取用例图")
     @GetMapping("/get/{useCaseDiagramId}")
-    public Restful getContent(@PathVariable("useCaseDiagramId") Long useCaseDiagramId){
+    public Restful getContent(@PathVariable("useCaseDiagramId") String useCaseDiagramId){
         return useCaseDiagramService.getContent(useCaseDiagramId);
     }
+
+    @Operation(summary = "保存用例图")
+    @PostMapping("/save")
+    public Restful saveUseCaseDiagram(@RequestBody UseCaseDiagramSavaDto useCaseDiagramSavaDto){
+        return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramSavaDto);
+    }
+
+    @Operation(summary = "获取业务用例信息")
+    @GetMapping("/usecase/business/info/{id}")
+    public Restful getBusinessUseCaseInfo(@PathVariable("id")String id){
+        return useCaseDiagramService.getBusinessUseCaseInfo(id);
+    }
+
+    @Operation(summary = "保存确认系统用例")
+    @PostMapping("/usecase/system/add")
+    public Restful addSystemUseCaseConfirm(@RequestBody List<SystemUseCaseConfirmAddDto> systemUseCaseConfirm){
+        return useCaseDiagramService.addSystemUseCaseConfirm(systemUseCaseConfirm);
+    }
+
+    @Operation(summary = "获取确认系统用例详情")
+    @PostMapping("/usecase/system/detail/{itemId}")
+    public Restful getSystemUseCaseConfirm(@PathVariable("itemId") String itemId){
+        return useCaseDiagramService.getSystemUseCaseConfirm(itemId);
+    }
+
+    @Operation(summary = "删除用例图")
+    @DeleteMapping("/delete/{useCaseDiagramId}")
+    public Restful deleteUseCaseDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){
+        return useCaseDiagramService.deleteUseCaseDiagram(useCaseDiagramId);
+    }
+
 }

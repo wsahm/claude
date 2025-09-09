@@ -7,11 +7,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SceneUnitRepository extends JpaRepository<SceneUnit,String>, JpaSpecificationExecutor<SceneUnit> {
-    List<SceneUnit> findBySceneId(Long sceneId);
-    SceneUnit findById(Long id);
-
+    List<SceneUnit> findBySceneId(String sceneId);
+    Optional<SceneUnit> findById(String id);
     List<SceneUnit> findByIdIn(Collection<Long> ids);
 }

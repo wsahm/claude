@@ -2,14 +2,17 @@ package com.sunsheen.mom.design.pojo.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.GenericGenerator;
 
 @Data
 @Entity
 @Table(name = "use_case_diagram")
 public class UseCaseDiagram {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(generator = "uuid")
+    @GenericGenerator(name = "uuid", strategy = "uuid")
+    @Column(name = "id", length = 16)
+    private String id;
 
     /**
      * 图表内容
@@ -18,5 +21,8 @@ public class UseCaseDiagram {
     private String diagramContent;
 
     @Column(name = "scene_id")
-    private Long sceneId;
+    private String sceneId;
+
+    @Column(name = "name")
+    private String name;
 }

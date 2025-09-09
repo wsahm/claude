@@ -13,6 +13,6 @@ public class Node {
     private String code;
     private String name;
     private Map<String, Object> attachments = new HashMap<>();
-    private Long id;
+    private String id;
     private List<Node> children = new ArrayList<>();
 }

@@ -9,10 +9,14 @@ public class UseCaseDiagramCreateDto {
     /**
      * 场景Id
      */
-    private Long sceneId;
+    private String sceneId;
     /**
      * 场景单元Ids
      */
     private List<Long> sceneUnitId;
+    /**
+     * 用例图Id
+     */
+    private String  useCaseDiagramId;
 
 }

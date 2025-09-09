@@ -1,10 +1,7 @@
 package com.sunsheen.mom.design.buider.impl;
 
 import com.sunsheen.mom.design.buider.DrawioBuilder;
-import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
-import com.sunsheen.mom.design.pojo.entity.drawio.Connection;
-import com.sunsheen.mom.design.pojo.entity.drawio.DrawioDocument;
-import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
+import com.sunsheen.mom.design.pojo.entity.drawio.*;
 import freemarker.template.Template;
 import freemarker.template.TemplateException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +73,27 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
     }
 
     @Override
+    public DrawioBuilder addSwimmingLane(String id, String name, int x, int y) {
+        SwimmingLane swimmingLane = new SwimmingLane(id, name, x, y);
+        document.addSwimmingLane(swimmingLane);
+        return this;
+    }
+
+    @Override
+    public DrawioBuilder addSwimmingLaneElement(String id, String name, int x, int y) {
+        SwimmingLaneElement swimmingLaneElement = new SwimmingLaneElement(id, name, x, y);
+        document.addSwimmingLaneElement(swimmingLaneElement);
+        return this;
+    }
+
+    @Override
+    public DrawioBuilder addSwimmingLaneTitle(String id, String name, int x, int y, int width) {
+        SwimmingLaneTitle swimmingLaneTitle = new SwimmingLaneTitle(id,name,x,y,width);
+        document.addSwimmingLaneTitle(swimmingLaneTitle);
+        return this;
+    }
+
+    @Override
     public DrawioBuilder build() {
         // 重置构建器以便创建新文档
         initializeDocument();
@@ -106,17 +124,5 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
         } finally {
             build();
         }
-    }
-
-    // XML转义辅助方法
-    private String escapeXml(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
     }
 }
