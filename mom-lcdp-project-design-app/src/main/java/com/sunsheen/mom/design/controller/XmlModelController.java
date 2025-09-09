@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "XML模型管理")
 @RestController
-@RequestMapping("/api/xml-model")
+@RequestMapping("/xml-model")
 @CrossOrigin(allowedHeaders = "*", origins = "*", methods = {})
 public class XmlModelController {
     @Resource

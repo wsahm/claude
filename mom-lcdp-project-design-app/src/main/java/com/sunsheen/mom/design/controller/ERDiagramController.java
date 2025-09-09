@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/er-diagram")
+@RequestMapping("/er-diagram")
 public class ERDiagramController {
 
     @Autowired
