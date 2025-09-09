@@ -129,6 +129,9 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Override
     public Restful getContent(String useCaseDiagramId) {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).get();
+        if(useCaseDiagram == null){
+            return Restful.builder().msg("没有用例图数据").code(1).build();
+        }
         return Restful.builder().data(useCaseDiagram).build();
     }
 

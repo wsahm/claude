@@ -26,6 +26,21 @@
                 <#list document.useCases as useCase>
                     <#include "useCase.ftl" />
                 </#list>
+
+                <!-- 泳道 -->
+                <#list document.swimmingLanes as swimmingLane>
+                    <#include "swimmingLane.ftl" />
+                </#list>
+
+                <!-- 泳道内元素 -->
+                <#list document.swimmingLaneElements as swimmingLaneElement>
+                    <#include "swimmingLaneElement.ftl" />
+                </#list>
+
+                <!-- 泳道标题 -->
+                <#list document.swimmingLaneTitles as swimmingLaneTitle>
+                    <#include "swimmingLaneTitle.ftl" />
+                </#list>
             </root>
         </mxGraphModel>
     </diagram>

@@ -15,4 +15,9 @@ public class DrawioConstants {
     public static final String ACTOR_TYPE = "actor";
     public static final String BUSINESS_USE_CASE_TYPE = "business_use_case";
     public static final String SYSTEM_USE_CASE_TYPE = "system_use_case";
+    public static final int SWIMMING_LANE_COLUMN_START_X = 160;
+    public static final int SWIMMING_LANE_START_Y = 150;
+    public static final String SWIMMING_LANE_ID_PREFIX = "SwimmingLane_";
+    public static final String SWIMMING_LANE_ELEMENT_ID_PREFIX = "SwimmingLaneElement_";
+    public static final String SWIMMING_LANE_TITLE_ID_PREFIX = "SwimmingLaneTitle";
 }
