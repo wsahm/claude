@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.strategy.analyze;
 
 import java.io.File;
 
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -42,6 +43,10 @@ public class SceneAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resourceType.setCode(ResourceTypeEnums.scene.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
+        resource.setDomainCode(sceneMetadata.getReference().getMainBizDomain());
+        Industry industry = new Industry();
+        industry.setId(sceneMetadata.getReference().getMainBizDomainType());
+        resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SCENE_BUCKET.toString(), code, version, fileName);
 		ObjectDataMetadata objectDataMetadata = sceneMetadata.getReference().getObjectData();

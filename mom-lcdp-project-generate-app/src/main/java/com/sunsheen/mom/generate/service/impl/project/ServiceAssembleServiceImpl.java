@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -363,13 +364,19 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 校验服务装配是否存在
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		String belong = OmlUtil.findBelong(workPath, frontName, code);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        String belong = OmlUtil.findBelong(omlMetadata.getReference(), code);
+        String sceneCode = OmlUtil.findBelong(omlMetadata.getReference(), belong);
+        String sceneInfoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneCode);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(sceneInfoPath), SceneMetadata.class);
 		String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, belong, code);
 		if (!FileUtil.exist(infoPath)) {
 			return Restful.error("服务装配[" + code + "]不存在");
 		}
 		ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
 		metadata.getReference().setBelong("");
+        metadata.getReference().setMainBizDomain(sceneMetadata.getReference().getMainBizDomain());
+        metadata.getReference().setMainBizDomainType(sceneMetadata.getReference().getMainBizDomainType());
 		// 组装模型信息
 		File tmpFile = FileUtil.mkdir(PathFactory.getProjectTmpPath(rootPath, projectName, code));
 		try {

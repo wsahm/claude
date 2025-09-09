@@ -46,10 +46,10 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
 
     private final JenkinsViewService jenkinsViewService;
 
-    public ProProjectCreateStrategy(@Nullable RepositoryService repositoryService,
+    public ProProjectCreateStrategy(RepositoryService repositoryService,
                                     ApplicationContext applicationContext,
-                                    @Nullable JenkinsService jenkinsService,
-                                    @Nullable GogsProperties gogsProperties,
+                                    JenkinsService jenkinsService,
+                                    GogsProperties gogsProperties,
                                     @Qualifier(ProjectConstants.ROOT_PATH) String rootPath, JenkinsProperties jenkinsProperties, JenkinsViewService jenkinsViewService) {
         this.repositoryService = repositoryService;
         this.applicationContext = applicationContext;
@@ -74,7 +74,7 @@ public class ProProjectCreateStrategy implements CreateProjectStrategy<ProCreate
         }
         proCreateMetadata.setProjectName(frontName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, frontName, proCreateMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, proCreateMetadata.getDescription(), gogsProperties.getIsPrivate());
         //初始化jenkins作业
         initJenkinsJob(applicationContext, jenkinsService, proCreateMetadata, reposDto.getCloneUrl(), projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
         String cloneUrl = reposDto.getCloneUrl();

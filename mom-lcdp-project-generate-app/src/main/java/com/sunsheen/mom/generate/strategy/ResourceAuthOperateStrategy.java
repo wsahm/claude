@@ -116,10 +116,11 @@ public interface ResourceAuthOperateStrategy {
     default IamAccountDto findIamAccount(GlobalProperties globalProperties, SystemUserService iamApi, String projectName, String rootPath) {
         URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, projectName);
         String token = TokenUtil.getToken();
+        String refreshToken = TokenUtil.getRefreshToken();
         if (StrUtil.isEmpty(token)) {
             throw new DasException("用户未登录！！！");
         }
-        Restful<IamAccountDto> userResp = iamApi.findUserByToken(token, token);
+        Restful<IamAccountDto> userResp = iamApi.findUserByToken(token, refreshToken);
         if (Objects.isNull(userResp.getData())) {
             throw new DasException("用户信息获取失败");
         }

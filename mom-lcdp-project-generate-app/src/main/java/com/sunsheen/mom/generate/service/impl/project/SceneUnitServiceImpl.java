@@ -220,6 +220,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 					.resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
 			refItems.add(refItem);
 			metadata.getMeta().setCode(code);
+            metadata.getReference().setBelong(parentCode);
             // 如果前端传了名称、描述那就替换掉
             if (StrUtil.isNotBlank(dto.getName())) {
                 metadata.getMeta().setName(dto.getName());
@@ -524,11 +525,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	@Override
 	public Restful<?> saveToBaseSource(String projectName, String code) {
 		if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-			return Restful.builder().msg("[" + code + "]此场景单元不存在").data(code).build();
+            return Restful.error("[" + code + "]此场景单元不存在");
 		}
 		File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
 		// 获取场景单元信息
 		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+        if (!FileUtil.exist(unitInfoPath)) {
+            return Restful.error("[" + code + "]此场景单元不存在");
+        }
 		SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
 		try {
 			// 压缩场景单元文件

@@ -105,7 +105,7 @@ public class ConformityProjectCreateStrategy implements CreateProjectStrategy<Ba
         OmlUtil.buildOml(applicationContext, workPath, frontName);
 
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, projectName, baseProjectMetadata.getDescription(), gogsProperties.getIsPrivate());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, rootPath, projectName, reposDto.getCloneUrl());
         //初始化jenkins作业

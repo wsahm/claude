@@ -779,20 +779,22 @@ public class ProjectUtil {
 
     public static void copyUnitToTarget(String rootPath, String projectName, String code, File temp, PmApi pmApi) {
         // 场景单元的目录
-        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
         String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
         FileUtil.mkdir(tmpPath);
         try {
-            // copy场景单元下的页面
-            copySceneUnitPageToTmp(projectName, code, rootPath);
             // copy场景单元的info文件
-            FileUtil.copy(unitInfoPath, tmpPath, true);
+            SceneUnitMetadata metadata = copyUnitInfo(rootPath, projectName, code, tmpPath);
+            if (Objects.isNull(metadata)) {
+                return;
+            }
+            // copy场景单元下的页面
+            copySceneUnitPageToTmp(projectName, code, rootPath, metadata);
             // copy场景单元下的数据模型文件
-            copySceneUnitDataModelToTmp(projectName, code, rootPath);
+            copySceneUnitDataModelToTmp(projectName, code, rootPath, metadata);
             // copy场景单元下的服务装配文件
-            copySceneUnitAssembleToTmp(projectName, code, rootPath);
+            copySceneUnitAssembleToTmp(projectName, code, rootPath, metadata);
             // copy场景单元下的作业流文件
-            copySceneUnitTaskToTmp(projectName, code, rootPath, pmApi);
+            copySceneUnitTaskToTmp(projectName, code, rootPath, pmApi, metadata);
             FileUtil.copy(FileUtil.ls(tmpPath), temp);
         }catch (Exception e) {
             log.error("场景单元压缩失败", e);
@@ -802,12 +804,29 @@ public class ProjectUtil {
         }
     }
 
-	/**
-	 * copy场景单元下的作业流到临时路径下
-	 * @param projectName
-	 * @param code
-	 */
-	public static void copySceneUnitTaskToTmp(String projectName, String code, String rootPath, PmApi pmApi) throws IOException {
+    private static SceneUnitMetadata copyUnitInfo(String rootPath, String projectName, String code, String tmpPath) {
+        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+        if (!FileUtil.exist(unitInfoPath)) {
+            return null;
+        }
+        SceneUnitMetadata metadata = FileUtil.readJsonToBean(Paths.get(unitInfoPath), SceneUnitMetadata.class);
+        String scene = metadata.getReference().getBelong();
+        String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, scene);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
+        metadata.getReference().setMainBizDomain(sceneMetadata.getReference().getMainBizDomain());
+        metadata.getReference().setMainBizDomainType(sceneMetadata.getReference().getMainBizDomainType());
+        FileUtil.writeString(metadata, Paths.get(tmpPath, code + Constants.SUFFIX_UNIT_INFO));
+        return metadata;
+    }
+
+    /**
+     * copy场景单元下的作业流到临时路径下
+     *
+     * @param projectName
+     * @param code
+     * @param metadata
+     */
+	public static void copySceneUnitTaskToTmp(String projectName, String code, String rootPath, PmApi pmApi, SceneUnitMetadata metadata) throws IOException {
 		// 存放路径
 		String tmpPath = PathFactory.getProjectSceneUnitTaskTmpPath(rootPath, projectName, code);
 		// 从pm中获取到该场景单元下的作业流
@@ -819,11 +838,11 @@ public class ProjectUtil {
 		List<ProcessDefinitionDto> dtos = JSON.parseArray(JSON.toJSONString(body.getData()),
 				ProcessDefinitionDto.class);
 		for (ProcessDefinitionDto dto : dtos) {
-			copyPmToTarget(pmApi, dto, code, tmpPath);
+			copyPmToTarget(pmApi, dto, code, tmpPath, metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
 		}
 	}
 
-	public static void copyPmToTarget(PmApi pmApi, ProcessDefinitionDto dto, String code, String tmpPath) throws IOException {
+	public static void copyPmToTarget(PmApi pmApi, ProcessDefinitionDto dto, String code, String tmpPath, String domainCode, String domainType) throws IOException {
 		// 下载作业流的配置
 		Resource resource = pmApi.downloadDefinition(dto.getId());
 		PmMetadata metadata = new PmMetadata();
@@ -835,19 +854,23 @@ public class ProjectUtil {
 		PmMetadata.Source source = new PmMetadata.Source();
 		source.setContent(resource.getContentAsString(StandardCharsets.UTF_8));
 		metadata.setSource(source);
-		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+		PmMetadata.Reference reference = new PmMetadata.Reference();
 		reference.setBelong(code);
+        reference.setMainBizDomain(domainCode);
+        reference.setMainBizDomainType(domainType);
 		metadata.setReference(reference);
 		// 保存到临时路径
 		FileUtil.writeString(metadata, new File(tmpPath + dto.getId() + Constants.SUFFIX_PM_JSON));
 	}
 
 	/**
-	 * copy场景单元下的服务装配到临时路径下
-	 * @param projectName
-	 * @param code
-	 */
-	public static void copySceneUnitAssembleToTmp(String projectName, String code, String rootPath) {
+     * copy场景单元下的服务装配到临时路径下
+     *
+     * @param projectName
+     * @param code
+     * @param metadata
+     */
+	public static void copySceneUnitAssembleToTmp(String projectName, String code, String rootPath, SceneUnitMetadata metadata) {
 		// 存放路径
 		String tmpPath = PathFactory.getProjectSceneUnitAssembleTmpPath(rootPath, projectName, code);
 		// 场景单元路径
@@ -864,33 +887,44 @@ public class ProjectUtil {
 				continue;
 			}
 			// copy到临时目录下
-			FileUtil.copy(file, new File(tmpPath), true);
+            String assembleCode = file.getName();
+            String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, code, assembleCode);
+            ServiceAssembleMetadata assembleMetadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
+            assembleMetadata.getReference().setBelong(code);
+            assembleMetadata.getReference().setMainBizDomain(metadata.getReference().getMainBizDomain());
+            assembleMetadata.getReference().setMainBizDomainType(metadata.getReference().getMainBizDomainType());
+            FileUtil.writeString(assembleMetadata, Paths.get(tmpPath, assembleCode + Constants.SUFFIX_SA_INFO));
 		}
 	}
 
 	/**
-	 * copy场景单元下的数据模型文件
-	 * @param projectName
-	 * @param code
-	 */
-	public static void copySceneUnitDataModelToTmp(String projectName, String code, String rootPath) {
+     * copy场景单元下的数据模型文件
+     *
+     * @param projectName
+     * @param code
+     * @param metadata
+     */
+	public static void copySceneUnitDataModelToTmp(String projectName, String code, String rootPath, SceneUnitMetadata metadata) {
 		// 存放路径
 		String tmpPath = PathFactory.getProjectSceneUnitDataModelTmpPath(rootPath, projectName, code);
 		// 读取场景单元的oml内容
 		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 		Set<String> dataModels = OmlUtil.findReference(omlMetadata.getReference(), code).getModel();
 		// 遍历引用的数据模型
-		copyDataModelToTarget(projectName, code, dataModels, tmpPath, rootPath, omlMetadata);
+		copyDataModelToTarget(projectName, code, dataModels, tmpPath, rootPath, omlMetadata,
+                metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
 	}
 
 	public static void copyDataModelToTarget(String projectName, String code, Collection<String> dataModels,
-											 String targetPath, String rootPath, OmlMetadata omlMetadata) {
+                                             String targetPath, String rootPath, OmlMetadata omlMetadata, String domainCode, String domainType) {
 		for (String dataModel : dataModels) {
 			String dataModelTmp = targetPath + File.separator + dataModel + File.separator;
 			// 创建目录
 			FileUtil.mkdir(dataModelTmp);
 			DataModelMetadata modelMetadata = FileUtil.readJsonToBean(new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, dataModel)), DataModelMetadata.class);
 			modelMetadata.getReference().setBelong(code);
+            modelMetadata.getReference().setMainBizDomain(domainCode);
+            modelMetadata.getReference().setMainBizDomainType(domainType);
 			// copy数据模型到临时目录下
 			FileUtil.writeString(modelMetadata, dataModelTmp + dataModel + Constants.SUFFIX_DM_INFO);
 			// 找到该模型下的json
@@ -931,11 +965,13 @@ public class ProjectUtil {
     }
 
 	/**
-	 * copy场景单元下的页面到临时路径下
-	 * @param projectName
-	 * @param code
-	 */
-	public static void copySceneUnitPageToTmp(String projectName, String code, String rootPath) {
+     * copy场景单元下的页面到临时路径下
+     *
+     * @param projectName
+     * @param code
+     * @param metadata
+     */
+	public static void copySceneUnitPageToTmp(String projectName, String code, String rootPath, SceneUnitMetadata metadata) {
 		// 存放路径
 		String tmpPath = PathFactory.getProjectSceneUnitPageTmpPath(rootPath, projectName, code);
         // 场景单元路径
@@ -954,11 +990,13 @@ public class ProjectUtil {
             }
             // copy其下页面逻辑流的引用
             String pageCode = file.getName();
-            copyPageToTmp(rootPath, projectName, code, pageCode, tmpPath, omlMetadata);
+            copyPageToTmp(rootPath, projectName, code, pageCode, tmpPath, omlMetadata,
+                    metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
         }
 	}
 
-    public static void copyPageToTmp(String rootPath, String projectName, String parentCode, String code, String tmpPath, OmlMetadata omlMetadata) {
+    public static void copyPageToTmp(String rootPath, String projectName, String parentCode, String code, String tmpPath,
+                                     OmlMetadata omlMetadata, String domainCode, String domainType) {
         File pageTmpInfo = Paths.get(tmpPath, code + Constants.SUFFIX_PAGE_INFO).toFile();
         if (pageTmpInfo.exists()) {
             return;
@@ -971,6 +1009,8 @@ public class ProjectUtil {
         String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), code);
         PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
         pageMetadata.getReference().setBelong(parentCode);
+        pageMetadata.getReference().setMainBizDomain(domainCode);
+        pageMetadata.getReference().setMainBizDomainType(domainType);
         // copy到临时目录下
 //        FileUtil.copy(file, new File(tmpPath), true);
         FileUtil.writeString(pageMetadata, Paths.get(tmpPath, code, code + Constants.SUFFIX_PAGE_INFO));
@@ -979,7 +1019,7 @@ public class ProjectUtil {
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), pageCode);
         pageFlows.addAll(getPageFlowRefs(pageFlows, omlMetadata));
         pageFlows.stream().distinct().forEach(item -> {
-            copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, tmpPath);
+            copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, tmpPath, domainCode, domainType);
         });
     }
 
@@ -992,7 +1032,8 @@ public class ProjectUtil {
      * @param projectName
      * @param tmpPath
      */
-    public static void copyPageFlowToTmp(OmlMetadata omlMetadata, String pageFlowCode, String pageCode, String rootPath, String projectName, String tmpPath) {
+    public static void copyPageFlowToTmp(OmlMetadata omlMetadata, String pageFlowCode, String pageCode,
+                                         String rootPath, String projectName, String tmpPath, String domainCode, String domainType) {
         OmlMetadata.Reference reference = omlMetadata.getReference().get(pageFlowCode);
         if (Objects.isNull(reference)) {
             return;
@@ -1012,7 +1053,7 @@ public class ProjectUtil {
         List<String> pageCodes = parsePageFlowInPageCode(content);
         pageCodes.remove(pageCode);
         for (String page : pageCodes) {
-            copyPageToTmp(rootPath, projectName, pageFlowCode, page, tmpPath, omlMetadata);
+            copyPageToTmp(rootPath, projectName, pageFlowCode, page, tmpPath, omlMetadata, domainCode, domainType);
         }
     }
 
@@ -1243,6 +1284,9 @@ public class ProjectUtil {
         // 保存到oml中
         OmlUtil.add(workPath, frontName, newCode, metadata.getMeta().getName(), unitCode);
 		// 检查后端文件中是否存在该服务装配的classname
+        if (Objects.isNull(metadata.getSource()) || StrUtil.isBlank(metadata.getSource().getClassName())) {
+            return;
+        }
 		String className = metadata.getSource().getClassName();
 		String backendAssemblePath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
 		if (FileUtil.exist(backendAssemblePath)) {

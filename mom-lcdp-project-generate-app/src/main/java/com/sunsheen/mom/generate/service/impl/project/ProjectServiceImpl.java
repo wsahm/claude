@@ -20,6 +20,7 @@ import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.system.service.PermissionTypeService;
@@ -1083,6 +1084,16 @@ public class ProjectServiceImpl implements ProjectService {
             return projectName.equals(item.getParent().getCode());
         }).toList();
         return Restful.okWithData(list);
+    }
+
+    @Override
+    public Restful<VcsUrlDto> getVcsUrl(String projectName) {
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        String backendName = StringFactory.getProjectBackendName(projectName);
+        VcsUrlDto vcsUrlDto = new VcsUrlDto();
+        vcsUrlDto.setFront(gogsProperties.getUrl(), gogsProperties.getOrgName(), frontName);
+        vcsUrlDto.setBackend(gogsProperties.getUrl(), gogsProperties.getOrgName(), backendName);
+        return Restful.okWithData(vcsUrlDto);
     }
 
     /**

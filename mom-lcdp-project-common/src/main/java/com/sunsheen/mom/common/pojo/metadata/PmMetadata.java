@@ -12,6 +12,17 @@ import java.util.Map;
  */
 @Data
 public class PmMetadata extends BaseMetadata<BaseMetadata.Meta, PmMetadata.Reference, PmMetadata.Source> {
+    @Data
+    public static class Reference extends BaseMetadata.Reference {
+        /**
+         * 主业务域
+         */
+        private String mainBizDomain;
+        /**
+         * 主业务域类型
+         */
+        private String mainBizDomainType;
+    }
 
     @Data
     public static class Source extends BaseMetadata.Source {

@@ -18,6 +18,10 @@ public class SceneUnitMetadata
          * 主业务域
          */
         private String mainBizDomain;
+        /**
+         * 主业务域类型
+         */
+        private String mainBizDomainType;
 		/**
 		 * 主业务对象的编码
 		 */

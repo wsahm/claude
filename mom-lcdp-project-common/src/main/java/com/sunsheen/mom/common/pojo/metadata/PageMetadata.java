@@ -26,6 +26,14 @@ public class PageMetadata extends BaseMetadata<PageMetadata.Meta, PageMetadata.R
          * 对象数据
          */
         private ObjectDataMetadata objectData;
+        /**
+         * 主业务域
+         */
+        private String mainBizDomain;
+        /**
+         * 主业务域类型
+         */
+        private String mainBizDomainType;
     }
 
     @Data

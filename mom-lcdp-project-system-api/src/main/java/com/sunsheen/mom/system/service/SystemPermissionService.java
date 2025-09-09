@@ -57,7 +57,7 @@ public interface SystemPermissionService {
      */
     Restful<List<PermissionsDto>> findAllPermission(String typeId);
     /**
-     * 获取类型下全部权限
+     * 获取用户在指定类型下全部权限
      */
     Restful<List<String>> codesByAccountAndType(String account, String type);
     /**

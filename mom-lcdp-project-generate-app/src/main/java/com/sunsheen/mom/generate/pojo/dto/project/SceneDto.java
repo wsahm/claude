@@ -61,6 +61,9 @@ public class SceneDto {
         @Schema(title = "主业务域")
         private Map<String, Object> mainBizDomain;
 
+        @Schema(title = "主业务域类型")
+        private String mainBizDomainType;
+
         @Schema(title = "业务活动图")
         private SceneFlowMetadata flow;
 

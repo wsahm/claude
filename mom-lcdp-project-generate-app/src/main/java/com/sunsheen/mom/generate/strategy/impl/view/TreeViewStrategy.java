@@ -7,6 +7,17 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +37,7 @@ import com.sunsheen.mom.generate.utils.TransformUtil;
 import cn.hutool.core.collection.CollUtil;
 import jakarta.annotation.Resource;
 
+@Slf4j
 @Service(ProjectConstants.TREE_VIEW)
 public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
@@ -34,6 +46,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 	@Autowired
 	private String rootPath;
+    @Resource
+    private GlobalProperties globalProperties;
+    @Resource
+    private SystemPermissionService systemPermissionService;
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
@@ -51,13 +67,11 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		for (ViewMenuEnums menuEnum : ViewMenuEnums.values()) {
 			Reference reference = ref.get(menuEnum.getKey());
 			// 不存在就创建一个
-			if (Objects.isNull(reference)) {
-				reference = new Reference();
-				reference.setName(menuEnum.getName());
-				reference.setCode(menuEnum.getKey());
-				reference.setBelong("");
-				OmlUtil.add(workPath, frontName, menuEnum.getKey(), reference);
-				ref.put(menuEnum.getKey(), reference);
+			if (Objects.isNull(reference) || reference.getCode().equals(ViewMenuEnums.VCS.getKey())) {
+                reference = initReference(menuEnum, rootPath, projectName, ref);
+                if (Objects.isNull(reference)) {
+                    continue;
+                }
 			}
 			if (menuEnum.equals(ViewMenuEnums.ENTERPRISE)) {
 				TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
@@ -74,12 +88,51 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
 				children.add(treeViewDto);
 			}
+            if (menuEnum.equals(ViewMenuEnums.VCS)) {
+                TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
+                treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
+                children.add(treeViewDto);
+            }
 		}
 
 		return result;
 	}
 
-	/**
+    private Reference initReference(ViewMenuEnums menuEnum, String rootPath, String projectName,
+                                    Map<String, Reference> ref) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        Reference reference = new Reference();
+        reference.setName(menuEnum.getName());
+        reference.setCode(menuEnum.getKey());
+        reference.setBelong("");
+        OmlUtil.add(workPath, frontName, menuEnum.getKey(), reference);
+        // 不是代码托管则直接创建
+        if (!menuEnum.equals(ViewMenuEnums.VCS)) {
+            ref.put(menuEnum.getKey(), reference);
+            return reference;
+        }
+        // 如果是则需要检查是否有iam权限
+        if (!globalProperties.getIam().getEnable()) {
+            ref.put(menuEnum.getKey(), reference);
+            return reference;
+        }
+        JWTPayload jwtPayload = JWTUtil.getJwtPayload();
+        Restful<List<String>> resp = systemPermissionService.codesByAccountAndType(jwtPayload.getAccount(), globalProperties.getIam().getProjectPermissionTypeCode());
+        if (!resp.isSuccess()) {
+            log.error("用户信息获取失败, 原因：{}", resp.getMsg());
+            throw new DasException("用户信息获取失败");
+        }
+        // 寻找是否有项目.gogs的权限
+        if (!resp.getData().contains(projectName + ".gogs")) {
+            return null;
+        }
+        ref.put(menuEnum.getKey(), reference);
+        return reference;
+    }
+
+    /**
 	 * 获取企业运营管控的子节点
 	 * @param code
 	 * @param ref

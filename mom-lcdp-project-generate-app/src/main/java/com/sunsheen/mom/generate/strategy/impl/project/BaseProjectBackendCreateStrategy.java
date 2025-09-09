@@ -87,7 +87,7 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, projectWorkPath, backendName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, backendName, baseProjectMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, backendName, baseProjectMetadata.getDescription(), gogsProperties.getIsPrivate());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, backendName, reposDto.getCloneUrl());
         //初始化jenkins作业

@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
@@ -43,6 +44,10 @@ public class BusinessAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resource.setResourceType(resourceType);
 		resource.setIcon(icon);
 		resource.setBelong(metadata.getReference().getBelong());
+        resource.setDomainCode(metadata.getSource().getDomainCode());
+        Industry industry = new Industry();
+        industry.setId(metadata.getSource().getDomainType());
+        resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, version, fileName);
 		//处理icon图标

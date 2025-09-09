@@ -10,6 +10,7 @@ import java.nio.file.Paths;
 import java.util.*;
 
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
@@ -539,8 +540,19 @@ public class PageServiceImpl implements PageService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         String unitCode = OmlUtil.findBelong(omlMetadata.getReference(), code);
+        // 场景编码
+        String sceneCode = OmlUtil.findBelong(omlMetadata.getReference(), unitCode);
+        // 读取场景元数据
+        String sceneInfoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneCode);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(sceneInfoPath), SceneMetadata.class);
+        String mainBizDomain = sceneMetadata.getReference().getMainBizDomain();
+        String mainBizDomainType = sceneMetadata.getReference().getMainBizDomainType();
+
         String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, unitCode, code);
         PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+        // 域和域类型使用场景的
+        pageMetadata.getReference().setMainBizDomain(mainBizDomain);
+        pageMetadata.getReference().setMainBizDomainType(mainBizDomainType);
         FileUtil.writeString(pageMetadata, Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_PAGE_INFO).toFile());
         // 找到该页面下全部的逻辑流
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
@@ -555,7 +567,9 @@ public class PageServiceImpl implements PageService {
             if (Objects.isNull(pageReference)) {
                 return;
             }
-            ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, temp.getAbsolutePath());
+            // 域和域类型使用场景的
+            ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath,
+                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType);
             /*String flowUnitCode = pageReference.getBelong();
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);

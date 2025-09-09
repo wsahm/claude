@@ -30,6 +30,7 @@ import com.sunsheen.mom.system.service.SystemNavigationService;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -74,6 +75,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
 
     private final PermissionTypeService permissionTypeService;
     private final SystemNavigationService systemNavigationService;
+    private final GogsProperties gogsProperties;
 
     public HistoryProjectCreateStrategy(GlobalProperties globalProperties,
                                         @Nullable RepositoryCodeService repositoryCodeService,
@@ -82,7 +84,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
                                         @Nullable JenkinsService jenkinsService,
                                         NotificationService notificationService, JenkinsProperties jenkinsProperties,
                                         JenkinsViewService jenkinsViewService, PermissionTypeService permissionTypeService,
-                                        SystemNavigationService systemNavigationService) {
+                                        SystemNavigationService systemNavigationService, GogsProperties gogsProperties) {
         this.repositoryCodeService = repositoryCodeService;
         this.applicationContext = applicationContext;
         this.repositoryService = repositoryService;
@@ -94,6 +96,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         this.jenkinsViewService = jenkinsViewService;
         this.permissionTypeService = permissionTypeService;
         this.systemNavigationService = systemNavigationService;
+        this.gogsProperties = gogsProperties;
     }
 
     @Override
@@ -138,7 +141,7 @@ public class HistoryProjectCreateStrategy implements CreateProjectStrategy {
         //修改pom.xml文件
         updPomXml(projectListVo.getProjectName(), projectName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, frontName, projectCreateDto.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, projectCreateDto.getDescription(), gogsProperties.getIsPrivate());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业
