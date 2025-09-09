@@ -1,19 +1,19 @@
 package com.sunsheen.mom.design.service;
 
 import com.sunsheen.mom.design.pojo.entity.Role;
-import com.sunsheen.mom.design.repository.RoleRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+import com.sunsheen.mom.design.pojo.entity.SystemRoleModuleRelation;
 
 import java.util.List;
 
-@Service
-public class RoleService {
+public interface RoleService {
 
-    @Autowired
-    private RoleRepository roleRepository;
+    List<Role> getAllRoles();
 
-    public List<Role> getAllRoles() {
-        return roleRepository.findAll();
-    }
+    Role saveRole(Role role, List<String> permissions, List<String> modules);
+
+    SystemRoleModuleRelation saveRolePermission(SystemRoleModuleRelation relation);
+
+    List<Role> getBusinessRoles();
+
+    List<SystemRoleModuleRelation> importRoleModulePermissions(String roleName, String roleCode, List<String> modules, List<String> permissions);
 }
