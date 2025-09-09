@@ -9,4 +9,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface FlowDiagramTotalRepository extends JpaRepository<FlowDiagramTotal,String>, JpaSpecificationExecutor<FlowDiagramTotal> {
     FlowDiagramTotal findBySceneId(String sceneId);
+
+    void deleteFlowDiagramTotalBySceneId(String sceneId);
 }

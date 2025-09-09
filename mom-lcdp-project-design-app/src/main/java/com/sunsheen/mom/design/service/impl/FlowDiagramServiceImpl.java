@@ -39,7 +39,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     private SceneRepository sceneRepository;
 
     @Override
-    public Restful getGeneralFlowDiagram(String sceneId) {
+    public Restful getGeneralFlowTotalDiagram(String sceneId) {
         FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(sceneId);
         // 如果没有图数据，生成图并返回
         if (flowDiagramTotal == null){
@@ -90,6 +90,12 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         // 构建泳道标题
         drawioBuilder.addSwimmingLaneTitle(DrawioConstants.SWIMMING_LANE_TITLE_ID_PREFIX,sceneName,DrawioConstants.SWIMMING_LANE_COLUMN_START_X,DrawioConstants.SWIMMING_LANE_START_Y-30,120*actorSet.size());
         return drawioBuilder.generateXml();
+    }
+
+    @Override
+    public Restful deleteFlowTotalDiagram(String sceneId) {
+        flowDiagramTotalRepository.deleteFlowDiagramTotalBySceneId(sceneId);
+        return Restful.builder().msg("删除总图成功").build();
     }
 
 }

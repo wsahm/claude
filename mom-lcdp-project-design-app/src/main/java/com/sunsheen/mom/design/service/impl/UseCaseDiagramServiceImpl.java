@@ -10,6 +10,7 @@ import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.FlowDiagramService;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
@@ -38,14 +39,19 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private UseCaseDiagramRepository useCaseDiagramRepository;
     @Resource
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+    @Resource
+    private FlowDiagramService flowDiagramService;
 
 
+    @Transactional
     @Override
     public Restful addUseCaseDiagram(String sceneId, String name) {
         UseCaseDiagram useCaseDiagram = new UseCaseDiagram();
         useCaseDiagram.setSceneId(sceneId);
         useCaseDiagram.setName(name);
         UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+        // 删除流程总图，保持同步
+        flowDiagramService.deleteFlowTotalDiagram(sceneId);
         return Restful.builder().data(save).build();
     }
 
@@ -74,6 +80,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
             return Restful.builder().data(useCaseDiagramVo).build();
         }
+        // 删除流程总图，保持同步
+        flowDiagramService.deleteFlowTotalDiagram(useCaseDiagramCreateDto.getSceneId());
         return Restful.builder().msg("创建失败").code(1).build();
     }
 
@@ -140,9 +148,11 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramSavaDto.getUseCaseDiagramId()).orElse(null);
         if (useCaseDiagram != null){
             useCaseDiagram.setDiagramContent(useCaseDiagramSavaDto.getContent());
-            useCaseDiagramRepository.save(useCaseDiagram);
-
+            UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+            // 删除流程总图，保持同步
+            flowDiagramService.deleteFlowTotalDiagram(save.getSceneId());
         }
+
         return Restful.builder().msg("保存成功").build();
     }
 
@@ -174,7 +184,13 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
+    @Transactional
     public Restful deleteUseCaseDiagram(String useCaseDiagramId) {
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
+        // 删除流程总图，保持同步
+        if (useCaseDiagram != null) {
+            flowDiagramService.deleteFlowTotalDiagram(useCaseDiagram.getSceneId());
+        }
         useCaseDiagramRepository.deleteById(useCaseDiagramId);
         return Restful.builder().msg("删除成功").build();
     }
