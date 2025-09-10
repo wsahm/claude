@@ -9,7 +9,14 @@ public interface RoleService {
 
     List<Role> getAllRoles();
 
-    Role saveRole(Role role, List<String> permissions, List<String> modules);
+    // 保存角色信息和权限关联数据
+    Role save(Role role, List<String> permissions, List<String> modules);
+
+    // 保存角色信息，若角色存在，则覆盖保存
+    Role saveRole(Role role);
+
+    // 删除角色信息
+    void deleteRole(Integer id);
 
     SystemRoleModuleRelation saveRolePermission(SystemRoleModuleRelation relation);
 

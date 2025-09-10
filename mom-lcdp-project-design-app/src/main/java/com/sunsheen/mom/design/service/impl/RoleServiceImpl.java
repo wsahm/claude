@@ -27,9 +27,9 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
-    public Role saveRole(Role role, List<String> permissions, List<String> modules) {
+    public Role save(Role role, List<String> permissions, List<String> modules) {
         // 1. 检查角色ID是否存在
-        //System.out.println("保存角色"+role);
+        System.out.println("保存角色"+role);
         if (role.getId() != 0 && roleRepository.existsById(role.getId())) {
             // 覆盖保存
             Role existingRole = roleRepository.findById(role.getId()).orElseThrow(() -> new RuntimeException("角色不存在"));
@@ -41,11 +41,35 @@ public class RoleServiceImpl implements RoleService {
         }
 
         // 2. 保存角色信息
+        System.out.println("保存角色信息");
         Role savedRole = roleRepository.save(role);
 
         //3. 保存权限关联数据
+        System.out.println("保存权限关联数据");
         saveRoleModuleRelations(savedRole.getId(), permissions);
         return savedRole;
+    }
+
+    @Override
+    public Role saveRole(Role role) {
+        // 检查角色是否存在
+        if (role.getId() != 0 && roleRepository.existsById(role.getId())) { 
+            // 存在则覆盖保存
+            Role existingRole = roleRepository.findById(role.getId()).orElseThrow(() -> new RuntimeException("角色不存在"));
+            existingRole.setName(role.getName());
+            existingRole.setCode(role.getCode());
+            existingRole.setDescription(role.getDescription());
+            existingRole.setType(role.getType());
+            role = existingRole;
+        }
+        return roleRepository.save(role);
+    }
+
+    // 删除角色信息
+    @Override
+    public void deleteRole(Integer id) {
+        //System.out.println("RoleServiceImpl::deleteRole");
+        roleRepository.deleteById(id);
     }
 
     @Override
