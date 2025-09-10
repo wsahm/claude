@@ -186,10 +186,5 @@ public interface ProjectService {
      */
     Restful<List<PermissionsDto>> getProjectPermissions(String projectName);
 
-    /**
-     * 获取项目前后端仓库地址
-     * @param projectName
-     * @return
-     */
-    Restful<VcsUrlDto> getVcsUrl(String projectName);
+
 }

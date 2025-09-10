@@ -208,10 +208,6 @@ public class ProjectController {
         return projectService.getProjectPermissions(projectName);
     }
 
-    @Operation(summary = "获取项目前后端仓库地址")
-    @GetMapping("/get-vcs-url")
-    public Restful<VcsUrlDto> getVcsUrl(@RequestParam("projectName") String projectName) {
-    	return projectService.getVcsUrl(projectName);
-    }
+
 
 }
