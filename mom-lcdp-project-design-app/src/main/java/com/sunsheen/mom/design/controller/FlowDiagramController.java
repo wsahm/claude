@@ -20,10 +20,14 @@ public class FlowDiagramController {
 
     @Operation(summary = "获取流程总图")
     @GetMapping("/general/{sceneId}")
-    public Restful getGeneralFlowDiagram(@PathVariable("sceneId")String sceneId){
+    public Restful getGeneralFlowDiagramTotl(@PathVariable("sceneId")String sceneId){
         return flowDiagramService.getGeneralFlowTotalDiagram(sceneId);
     }
 
-
+    @Operation(summary = "获取流程图")
+    @GetMapping("/get/{useCaseDiagramId}")
+    public Restful getGeneralFlowDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){
+        return flowDiagramService.getFlowDiagram(useCaseDiagramId);
+    }
 
 }
