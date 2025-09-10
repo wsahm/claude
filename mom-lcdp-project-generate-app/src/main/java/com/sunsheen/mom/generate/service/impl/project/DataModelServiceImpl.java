@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -336,10 +337,17 @@ public class DataModelServiceImpl implements DataModelService {
 	private File zipFile(File tmpFile, String projectName, String code) {
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		DataModelMetadata modelMetadata = FileUtil.readJsonToBean(
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        String unitCode = OmlUtil.findBelong(omlMetadata.getReference(), code);
+        String sceneCode = OmlUtil.findBelong(omlMetadata.getReference(), unitCode);
+        String sceneInfoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneCode);
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(sceneInfoPath), SceneMetadata.class);
+        DataModelMetadata modelMetadata = FileUtil.readJsonToBean(
 				new File(PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code)),
 				DataModelMetadata.class);
 		modelMetadata.getReference().setBelong("");
+        modelMetadata.getReference().setMainBizDomain(sceneMetadata.getReference().getMainBizDomain());
+        modelMetadata.getReference().setMainBizDomainType(sceneMetadata.getReference().getMainBizDomainType());
 		// copy数据模型到临时目录下
 		FileUtil.writeString(modelMetadata, tmpFile + File.separator + code + Constants.SUFFIX_DM_INFO);
 		// 找到该模型下的json

@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.http.MediaType;
@@ -206,5 +207,7 @@ public class ProjectController {
     public Restful<List<PermissionsDto>> getProjectPermissions(@RequestParam("projectName") String projectName) {
         return projectService.getProjectPermissions(projectName);
     }
+
+
 
 }

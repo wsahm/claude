@@ -27,5 +27,9 @@ public class BusinessComponentMetadata extends BaseCompMetadata<BusinessComponen
          * 所属域
          */
         private String domainCode;
+        /**
+         * 主业务域类型
+         */
+        private String domainType;
     }
 }

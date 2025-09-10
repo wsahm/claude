@@ -87,7 +87,7 @@ public class BaseProjectCreateStrategy implements CreateProjectStrategy<BaseProj
         // 编译工程各文件的引用关系,写入 ~/工程名-front/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, projectWorkPath, frontName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, frontName, baseProjectMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, baseProjectMetadata.getDescription(), gogsProperties.getIsPrivate());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业

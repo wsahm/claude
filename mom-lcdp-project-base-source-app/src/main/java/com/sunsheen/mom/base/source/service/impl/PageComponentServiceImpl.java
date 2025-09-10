@@ -13,8 +13,10 @@ import java.util.Optional;
 
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import org.apache.commons.io.FileUtils;
@@ -134,14 +136,14 @@ public class PageComponentServiceImpl implements PageComponentService {
     }
 
     @Override
-    public Restful<ComponentTreeVo> tree() {
+    public Restful<ComponentTreeVo> tree(TreeQueryParams params) {
         ComponentTreeVo componentTreeVo = new ComponentTreeVo();
         componentTreeVo.setId("-1");
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
         componentTreeVo.setChildren(findChildren(ResourceTypeEnums.pageComponent.name(),
-                resourceRepository.findAllByBucketOrderByUpdateTimeDesc(BucketEnums.PAGE_COMPONENT_BUCKET.getValue())));
+                resourceRepository.findAllByBucketOrderByUpdateTimeDesc(BucketEnums.PAGE_COMPONENT_BUCKET.getValue()), params));
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(
                 componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
@@ -161,7 +163,7 @@ public class PageComponentServiceImpl implements PageComponentService {
         }
     }
 
-    private List<ComponentTreeVo> findChildren(String pid, List<Resource> resources) {
+    private List<ComponentTreeVo> findChildren(String pid, List<Resource> resources, TreeQueryParams params) {
         List<ComponentTreeVo> result = new ArrayList<>();
 
         ResourceType resourceType = resourceTypeRepository.findByCode(pid);
@@ -171,6 +173,9 @@ public class PageComponentServiceImpl implements PageComponentService {
             List<Resource> pageComponent = resources.stream().filter(r -> r.getResourceType().getCode().equals(pid))
                     .toList();
             for (Resource r : pageComponent) {
+                if (!DataUtil.isIndustry(r, params.getIndustryId())) {
+                    continue;
+                }
                 ComponentTreeVo componentTreeVo = new ComponentTreeVo();
                 componentTreeVo.setId(r.getId());
                 componentTreeVo.setName(r.getName());
@@ -187,7 +192,7 @@ public class PageComponentServiceImpl implements PageComponentService {
                 componentTreeVo.setName(c.getName());
                 componentTreeVo.setParentId(pid);
                 componentTreeVo.setIsLeaf(false);
-                componentTreeVo.setChildren(findChildren(c.getCode(), resources));
+                componentTreeVo.setChildren(findChildren(c.getCode(), resources, params));
                 componentTreeVo.setNum(componentTreeVo.getChildren().size());
                 componentTreeVo.setComponentCount(
                         componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());

@@ -17,4 +17,6 @@ public class ResourceLimitDto extends BaseLimitDto {
 
     private String type;
 
+    private String industryId = "2";
+
 }

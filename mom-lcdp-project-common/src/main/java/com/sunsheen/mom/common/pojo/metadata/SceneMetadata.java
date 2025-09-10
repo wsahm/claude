@@ -23,6 +23,10 @@ public class SceneMetadata extends BaseMetadata<BaseMetadata.Meta, SceneMetadata
          * 主业务域
          */
         private String mainBizDomain;
+        /**
+         * 主业务域类型
+         */
+        private String mainBizDomainType;
 
         /**
          * 主业务对象

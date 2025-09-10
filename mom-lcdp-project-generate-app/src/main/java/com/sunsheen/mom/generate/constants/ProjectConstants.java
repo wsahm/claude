@@ -262,6 +262,7 @@ public class ProjectConstants {
 	public static final String FACTORY = "factory";
 	
 	public static final String MODEL = "model";
+    public static final String VCS = "warehouse";
 
 	public static final String UNIT = "unit";
 	

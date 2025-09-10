@@ -1,6 +1,11 @@
 package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -13,6 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.common.exception.DasException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +37,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.CharsetUtil;
 
+@Slf4j
 @Service
 public class OmlUtil {
 	/**
@@ -442,9 +450,23 @@ public class OmlUtil {
 	 */
 	public static OmlMetadata readOml(String rootPath, String projectName) {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-		String text = FileUtil.readString(path, CharsetUtil.CHARSET_UTF_8);
-		OmlMetadata metadata = JSON.parseObject(text, OmlMetadata.class);
-		return Optional.ofNullable(metadata).orElse(new OmlMetadata());
+        try (RandomAccessFile raf = new RandomAccessFile(path, "r");
+             FileChannel channel = raf.getChannel();
+             FileLock lock = channel.lock(0L, Long.MAX_VALUE, true)) {
+            try {
+                ByteBuffer buffer = ByteBuffer.allocate((int) channel.size());
+                channel.read(buffer);
+                buffer.flip();
+                String text = StandardCharsets.UTF_8.decode(buffer).toString();
+                OmlMetadata metadata = JSON.parseObject(text, OmlMetadata.class);
+                return Optional.ofNullable(metadata).orElse(new OmlMetadata());
+            }finally {
+                lock.release();
+            }
+        }catch (Exception e) {
+            log.error("读取Oml文件失败，原因：{}", e.getMessage(), e);
+            throw new DasException(e.getMessage());
+        }
 	}
 
 	/**
@@ -486,7 +508,25 @@ public class OmlUtil {
 	 */
 	public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-		FileUtil.writeString(JSON.toJSONString(metadata), path, CharsetUtil.CHARSET_UTF_8);
+        try (RandomAccessFile raf = new RandomAccessFile(path, "rw");
+             FileChannel channel = raf.getChannel()) {
+            String content = JSON.toJSONString(metadata);
+            // 独占写锁
+            FileLock lock = channel.lock();
+            try {
+                // 清空文件
+                channel.truncate(0);
+                // 覆盖写入 UTF-8 内容
+                byte[] data = content.getBytes(StandardCharsets.UTF_8);
+                channel.write(ByteBuffer.wrap(data), 0);
+                channel.force(true);
+            } finally {
+                lock.release();
+            }
+        }catch (Exception e) {
+            log.error("写入Oml文件失败，原因：{}", e.getMessage(), e);
+            throw new DasException(e.getMessage());
+        }
 	}
 
 	public static OmlMetadata updateOml(ApplicationContext applicationContext, String rootPath, String projectName,
@@ -528,8 +568,7 @@ public class OmlUtil {
         }
 		OmlMetadata omlMetadata = new OmlMetadata();
 		omlMetadata.setReference(result);
-		String oml = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-		FileUtil.writeString(JSON.toJSONString(omlMetadata), oml, CharsetUtil.CHARSET_UTF_8);
+        writeOml(omlMetadata, rootPath, projectName);
 		return omlMetadata;
 	}
 

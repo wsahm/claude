@@ -8,10 +8,14 @@ import lombok.Data;
 @Data
 public class Role {
 
+    public int getId() {
+        return id;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private Long id;
+    private int id;
 
     @Column(name = "name", length = 255)
     private String name;
@@ -21,4 +25,8 @@ public class Role {
 
     @Column(name = "description", length = 255)
     private String description;
+
+    //  类型，type=0，为业务角色；type=1，为系统角色
+    @Column(name = "type")
+    private int type;
 }

@@ -14,7 +14,6 @@ import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BaseCompMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BusinessComponentMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
@@ -107,17 +106,14 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
         FileUtil.mkdir(pageFlowTempPath);
         pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
         pageFlows.stream().distinct().forEach(pageFlow -> {
-            ProjectUtil.copyPageFlowToTmp(omlMetadata, pageFlow, code, rootPath, dto.getProjectName(), pageFlowTempPath);
-            /*String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, dto.getProjectName(), dto.getPageCode(), pageFlow, sceneUnitCode);
-            PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
-            // 将父级改为业务构件的code
-            pageFlowMetadata.getReference().setBelong(code);
-            FileUtil.writeString(pageFlowMetadata, pageFlowTempPath + File.separator + pageFlow + Constants.SUFFIX_PFLO_INFO);*/
+            ProjectUtil.copyPageFlowToTmp(omlMetadata, pageFlow, code, rootPath,
+                    dto.getProjectName(), pageFlowTempPath, dto.getDomainCode(), dto.getDomainType());
         });
 		// 3. 复制数据模型
 		List<String> dataModelList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
 		String dataModelTempPath = temp.getAbsolutePath() + File.separator + "model";
-		ProjectUtil.copyDataModelToTarget(dto.getProjectName(), code, dataModelList, dataModelTempPath, rootPath, omlMetadata);
+		ProjectUtil.copyDataModelToTarget(dto.getProjectName(), code, dataModelList, dataModelTempPath, rootPath, omlMetadata,
+                dto.getDomainCode(), dto.getDomainType());
 		// 4. 复制服务装配
 		List<String> servicceAssembleList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)).toList();
 		String saTempPath = temp.getAbsolutePath() + File.separator + "sa";
@@ -125,6 +121,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, dto.getProjectName(), sceneUnitCode, serviceAssembleCode);
 			ServiceAssembleMetadata assembleMetadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
 			assembleMetadata.getReference().setBelong(code);
+            assembleMetadata.getReference().setMainBizDomain(dto.getDomainCode());
+            assembleMetadata.getReference().setMainBizDomainType(dto.getDomainType());
 			FileUtil.writeString(assembleMetadata, saTempPath + File.separator + serviceAssembleCode + File.separator + serviceAssembleCode + Constants.SUFFIX_SA_INFO);
 		}
 		// 5. 复制作业流
@@ -139,7 +137,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 				throw new DasException("流程[" + pmId + "]不存在");
 			}
 			ProcessDefinitionDto processDefinitionDto = BeanUtil.toBean(pmInfo.getData(), ProcessDefinitionDto.class);
-			ProjectUtil.copyPmToTarget(pmApi, processDefinitionDto, code, pmTempPath);
+			ProjectUtil.copyPmToTarget(pmApi, processDefinitionDto, code, pmTempPath, dto.getDomainCode(), dto.getDomainType());
 		}
         // 处理实现上传的组件图片
         String storePath = globalProperties.getFileServer().getStorePath(ProjectConstants.ICON_UPLOAD);
@@ -167,6 +165,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		BusinessComponentMetadata.Source source = new BusinessComponentMetadata.Source();
 		source.setPageComponentsMetadata(dto.getComponent());
 		source.setRefComponents(dto.getRefComponents());
+        source.setDomainCode(dto.getDomainCode());
+        source.setDomainType(dto.getDomainType());
 		metadata.setMeta(meta);
 		metadata.setReference(reference);
 		metadata.setSource(source);

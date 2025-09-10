@@ -32,6 +32,14 @@ public class DataModelMetadata
 		 */
 		@Deprecated 
 		private List<String> unit;
+        /**
+         * 主业务域
+         */
+        private String mainBizDomain;
+        /**
+         * 主业务域类型
+         */
+        private String mainBizDomainType;
 	}
 	
 	@Data

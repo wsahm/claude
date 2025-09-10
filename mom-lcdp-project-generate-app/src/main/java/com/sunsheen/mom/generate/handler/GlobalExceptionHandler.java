@@ -21,10 +21,10 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(CheckException.class)
 	@ResponseStatus(HttpStatus.OK)
 	public ResponseEntity<Restful<?>> handlerCheckException(CheckException e) {
-		Restful<?> restful = Restful.builder().code(Restful.CODE_ERROR).msg(e.getMessage()).build();
-		// 处理自定义异常类型的方法
-		return ResponseEntity.ok().body(restful);
-	}
+        Restful<?> restful = Restful.builder().code(Restful.CODE_ERROR).msg(e.getMessage()).build();
+        // 处理自定义异常类型的方法
+        return ResponseEntity.ok().body(restful);
+    }
 	
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<Restful<?>> handleException(Exception e) {

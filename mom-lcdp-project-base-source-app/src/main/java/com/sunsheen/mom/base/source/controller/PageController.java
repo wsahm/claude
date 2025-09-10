@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.service.PageService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -35,8 +36,8 @@ public class PageController {
     }
     @Operation(summary = "查询页面树")
     @GetMapping("tree")
-    public Restful<ComponentTreeVo> tree() {
-        return pageService.tree();
+    public Restful<ComponentTreeVo> tree(TreeQueryParams params) {
+        return pageService.tree(params);
     }
 
     @Operation(summary = "编辑")

@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.strategy.analyze;
 import java.io.File;
 
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.service.RecommendService;
 import com.sunsheen.mom.common.exception.DasException;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,10 @@ public class SceneUnitAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resourceType.setCode(ResourceTypeEnums.sceneUnit.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
+        resource.setDomainCode(sceneUnitMetadata.getReference().getMainBizDomain());
+        Industry industry = new Industry();
+        industry.setId(sceneUnitMetadata.getReference().getMainBizDomainType());
+        resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SCENE_UNIT_BUCKET.toString(), code, version, fileName);
 		ObjectDataMetadata objectDataMetadata = sceneUnitMetadata.getReference().getObjectData();

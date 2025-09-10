@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.DataModelService;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -30,8 +31,8 @@ public class DataModelController {
 
     @Operation(summary = "查询树结构")
     @GetMapping("/tree")
-    public Restful<?> tree() {
-        return dataModelService.tree();
+    public Restful<?> tree(TreeQueryParams params) {
+        return dataModelService.tree(params);
     }
 
     @Operation(summary = "根据id查询")

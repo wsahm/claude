@@ -84,6 +84,7 @@ mom:
       password: ZF236417a #wutengda0121....
       token: fdba02b52c7e29ed62a67a9f29403b93a79142dc
       org-name: mom-lcdp-project
+      is-private: true
   jenkins:
     url: http://ci.das.sunsheen.cn
     username: hearken
@@ -111,7 +112,7 @@ mom:
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
   iam:
     url: http://portal.it.sunsheen.cn/das-iam
-    enable: true
+    enable: false
     project-permission-type-code: mom-project
     init-page-btn-list:
       - name: 导入
@@ -130,6 +131,8 @@ mom:
         suffix: flushed
       - name: 画布大小变化
         suffix: canvas
+      - name: 代码托管工具权限
+        suffix: gogs
   pm:
     url: http://172.18.194.144:8585/das-pm
   task-panel:

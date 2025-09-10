@@ -7,26 +7,20 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
-import com.sunsheen.mom.base.source.pojo.vo.SceneDetailsVo;
-import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.PageService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.utils.DataUtil;
-import com.sunsheen.mom.base.source.utils.TransformUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageCombineComponentMetadata;
-import com.sunsheen.mom.common.pojo.metadata.component.PageComponentsMetadata;
-import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -40,9 +34,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.stream.Collectors;
 
 
 @Slf4j
@@ -67,6 +59,7 @@ public class PageServiceImpl implements PageService {
         int limit = resourceLimitDto.getLimit();
         String name = resourceLimitDto.getName();
         String code = resourceLimitDto.getCode();
+        String type = resourceLimitDto.getType();
         Resource resource = StrUtil.isNotBlank(resourceLimitDto.getId())?resourceRepository.findById(resourceLimitDto.getId()).orElse(null):null;
 
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
@@ -91,6 +84,16 @@ public class PageServiceImpl implements PageService {
                 }else {
                     list.add(predicate);
                 }
+            }
+            // 行业
+            if (StrUtil.isNotEmpty(type)) {
+                boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), type));
+                Predicate predicate = criteriaBuilder.equal(root.get("industry").get("id"), type);
+                // 如果是标准行业则需要查询行业为null的资源
+                if (b) {
+                    predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), predicate);
+                }
+                list.add(predicate);
             }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.page.name()));
             // 转数组
@@ -132,13 +135,13 @@ public class PageServiceImpl implements PageService {
     }
 
     @Override
-    public Restful<ComponentTreeVo> tree() {
+    public Restful<ComponentTreeVo> tree(TreeQueryParams params) {
         ComponentTreeVo componentTreeVo = new ComponentTreeVo();
         componentTreeVo.setId("-1");
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.page);
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.page, params);
         componentTreeVo.setChildren(domainTree);
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());

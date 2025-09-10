@@ -4,6 +4,10 @@
 package com.sunsheen.mom.base.source.constants;
 
 
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
+
+import java.util.List;
+
 /**
  * @author zhengfan
  * @date 2024年4月8日
@@ -45,4 +49,6 @@ public class BaseSourceConstants {
 	 * 其它业务域的物质编码
 	 */
 	public final static String OTHER_DOMAIN_CODE = "YW.1.0006.";
+    public final static List<Industry> DEFAULT_INDUSTRY = List.of(new Industry("1", "标准", "-1"),
+            new Industry("2", "国际标准", "1"));
 }

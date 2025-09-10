@@ -91,6 +91,15 @@ public enum ResourceTypeEnums {
 		this.value = value;
 		this.belong = belong;
 	}
+    public static ResourceTypeEnums findByName(String name) {
+		ResourceTypeEnums[] resourceTypeEnums = ResourceTypeEnums.values();
+		for (ResourceTypeEnums enums : resourceTypeEnums) {
+			if (enums.name().equals(name)) {
+				return enums;
+			}
+		}
+		return null;
+	}
 
 	public static List<ResourceTypeEnums> findAllByPid(ResourceTypeEnums enums) {
 		return findAllByPid(enums.name());

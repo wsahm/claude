@@ -20,6 +20,7 @@ import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.system.service.PermissionTypeService;
@@ -1084,6 +1085,8 @@ public class ProjectServiceImpl implements ProjectService {
         }).toList();
         return Restful.okWithData(list);
     }
+
+
 
     /**
 	 * @param referenceMap

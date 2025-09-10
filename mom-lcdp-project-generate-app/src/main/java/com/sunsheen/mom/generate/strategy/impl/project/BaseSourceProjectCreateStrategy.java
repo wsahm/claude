@@ -22,6 +22,7 @@ import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.common.service.RepositoryService;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -61,6 +62,8 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
 
     private final PermissionTypeService permissionTypeService;
 
+    private final GogsProperties gogsProperties;
+
 
     public BaseSourceProjectCreateStrategy(ApplicationContext applicationContext, GlobalProperties globalProperties,
                                            @Nullable RepositoryService repositoryService,
@@ -68,7 +71,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
                                            @Nullable JenkinsService jenkinsService,
                                            NotificationService notificationService,
                                            @Qualifier(Constants.SUFFIX_SCEN_INFO) CompileStrategy compileStrategy, JenkinsProperties jenkinsProperties,
-                                           JenkinsViewService jenkinsViewService, PermissionTypeService permissionTypeService) {
+                                           JenkinsViewService jenkinsViewService, PermissionTypeService permissionTypeService, GogsProperties gogsProperties) {
 
         this.applicationContext = applicationContext;
         this.globalProperties = globalProperties;
@@ -81,6 +84,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         this.jenkinsProperties = jenkinsProperties;
         this.jenkinsViewService = jenkinsViewService;
         this.permissionTypeService = permissionTypeService;
+        this.gogsProperties = gogsProperties;
     }
 
     @Override
@@ -110,7 +114,7 @@ public class BaseSourceProjectCreateStrategy implements CreateProjectStrategy<Pr
         // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
         OmlUtil.buildOml(applicationContext, projectWorkPath, frontName);
         //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, frontName, projectBaseSourceMetadata.getDescription());
+        ReposDto reposDto = createRepos(repositoryService, frontName, projectBaseSourceMetadata.getDescription(), gogsProperties.getIsPrivate());
         //初始化本地仓库,初始化提交
         initRepository(repositoryService, repositoryCodeService, projectWorkPath, frontName, reposDto.getCloneUrl());
         //初始化jenkins作业

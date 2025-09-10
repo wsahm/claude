@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.strategy.analyze;
 
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
@@ -39,6 +40,10 @@ public class PmAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resourceType.setCode(ResourceTypeEnums.pm.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
+        resource.setDomainCode(metadata.getReference().getMainBizDomain());
+        Industry industry = new Industry();
+        industry.setId(metadata.getReference().getMainBizDomainType());
+        resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PM_COMPONENT_BUCKET.toString(), code, version, fileName);
 		return resource;

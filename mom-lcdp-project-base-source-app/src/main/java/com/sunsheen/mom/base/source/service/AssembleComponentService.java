@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.common.pojo.Restful;
 
 public interface AssembleComponentService {
@@ -37,5 +38,5 @@ public interface AssembleComponentService {
      * 获取服务组件树
      * @return
      */
-    Restful<?> tree();
+    Restful<?> tree(TreeQueryParams params);
 }

@@ -14,6 +14,8 @@ public class BusinessComponentDto {
 
     @Schema(title = "业务域组件所在域")
     private String domainCode;
+    @Schema(title = "业务域组件所在域类型")
+    private String domainType;
 
     @Schema(title = "页面code")
     private String pageCode;

@@ -17,5 +17,7 @@ public class ComponentLimitDto extends BaseLimitDto {
 	private String id;
 
 	private String type;
+
+    private String industryId = "2";
 	
 }

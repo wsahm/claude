@@ -288,6 +288,7 @@ public class SceneServiceImpl implements SceneService {
 			sceneMetadata.setSource(source);
 			// 从source中读取出来解析完放入ref
 			SceneMetadata.Reference reference = setSceneReference(projectName, sceneMetadata.getReference(), source);
+            reference.setMainBizDomainType(sceneContent.getMainBizDomainType());
 			sceneMetadata.setReference(reference);
 			// 获取新的物质编码
 //			String newCode = sceneCodeStrategy.update(code, reference.getMainBizDomain(),
@@ -1108,6 +1109,7 @@ public class SceneServiceImpl implements SceneService {
 		}
 		reference.setBelongDomain(mainBizDomain);
 		reference.setBelongSubDomain(mainBizDomain);
+
 //		reference.setBelongDomain(domainService.findBelongDomain(projectName, mainBizDomain).getData());
 //		reference.setBelongSubDomain(domainService.findBelongSubDomain(projectName, mainBizDomain).getData());
 		reference.setMainBizDomain(mainBizDomain);

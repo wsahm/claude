@@ -24,6 +24,17 @@ public interface RepositoryBranchService {
 		return null;
 	}
 
+    /**
+     * 创建本地分支
+     * @param projectPath
+     * @param repositoryName
+     * @param branchName
+     * @return
+     */
+    default Restful<?> createLocal(String projectPath, String repositoryName, String branchName) {
+        return null;
+    }
+
 	/**
 	 * 删除远程分支
 	 *
@@ -32,6 +43,17 @@ public interface RepositoryBranchService {
 	default Restful delete(String projectPath, String repositoryName, String branchName) {
 		return null;
 	}
+
+    /**
+     * 删除本地分支
+     * @param projectPath
+     * @param repositoryName
+     * @param branchName
+     * @return
+     */
+    default Restful<?> deleteLocal(String projectPath, String repositoryName, String branchName) {
+        return null;
+    }
 
 	/**
 	 * 分支列表
@@ -120,4 +142,14 @@ public interface RepositoryBranchService {
 	default Restful<List<Commit>> getCommitList(String projectPath, String repository, String branch) {
 		return null;
 	}
+
+    /**
+     * 切换分支
+     * @param projectPath
+     * @param repositoryName
+     * @return
+     */
+    default Restful<?> switchBranch(String projectPath, String repositoryName, String branchName) {
+        return null;
+    }
 }

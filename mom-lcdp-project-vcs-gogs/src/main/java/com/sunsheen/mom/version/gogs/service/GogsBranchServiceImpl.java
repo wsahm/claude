@@ -64,6 +64,17 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
     }
 
     @Override
+    public Restful<?> createLocal(String projectPath, String repositoryName, String branchName) {
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
+        try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+            GitUtil.createLocalBranch(git, branchName);
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
+        return Restful.builder().code(Restful.CODE_OK).msg("创建分支成功").build();
+    }
+
+    @Override
     public Restful delete(String projectPath, String repositoryName, String branchName) {
         String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
         try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
@@ -80,6 +91,17 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
             log.error(e.getMessage(), e);
         }
         return Restful.builder().code(Restful.CODE_OK).msg("删除远程分支成功").build();
+    }
+
+    @Override
+    public Restful<?> deleteLocal(String projectPath, String repositoryName, String branchName) {
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
+        try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+            GitUtil.deleteLocalBranch(git, branchName);
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
+        return Restful.builder().code(Restful.CODE_OK).msg("删除分支成功").build();
     }
 
     @Override
@@ -193,6 +215,17 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
             log.error(e.getMessage(), e);
         }
         return Restful.builder().code(Restful.CODE_OK).msg("获取提交列表成功").data(result).build();
+    }
+
+    @Override
+    public Restful<?> switchBranch(String projectPath, String repositoryName, String branchName) {
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogs.getUrl(), username, repositoryName);
+        try (Git git = GitUtil.getGit(projectPath, remoteUrl, username, password)) {
+            GitUtil.checkout(git, branchName);
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
+        return Restful.builder().code(Restful.CODE_OK).msg("创建分支成功").build();
     }
 
 }

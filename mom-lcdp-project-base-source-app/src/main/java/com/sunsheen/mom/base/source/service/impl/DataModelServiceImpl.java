@@ -7,6 +7,7 @@ import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.DaraModelDetailsVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
@@ -61,6 +62,8 @@ public class DataModelServiceImpl implements DataModelService {
         int page = Math.max(limitDto.getPage() - 1, 0);
         int limit = limitDto.getLimit();
         String vagueName = limitDto.getName();
+        String industryId = limitDto.getIndustryId();
+
         com.sunsheen.mom.base.source.pojo.entity.Resource resource = StrUtil.isNotBlank(limitDto.getType())?resourceRepository.findById(limitDto.getType()).orElse(null):null;
 
         Specification<com.sunsheen.mom.base.source.pojo.entity.Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
@@ -89,7 +92,16 @@ public class DataModelServiceImpl implements DataModelService {
                     && ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())) {
                 list.add(criteriaBuilder.equal(root.get("id"), limitDto.getType()));
             }
-
+            // 行业
+            if (StrUtil.isNotEmpty(industryId)) {
+                boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), industryId));
+                Predicate predicate = criteriaBuilder.equal(root.get("industry").get("id"), industryId);
+                // 如果是标准行业则需要查询行业为null的资源
+                if (b) {
+                    predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), predicate);
+                }
+                list.add(predicate);
+            }
             return criteriaBuilder.and(list.toArray(new Predicate[0]));
         };
         Page<?> leaf = resourceRepository.findAll(specification, PageRequest.of(page, limit));
@@ -98,13 +110,13 @@ public class DataModelServiceImpl implements DataModelService {
     }
 
     @Override
-    public Restful<?> tree() {
+    public Restful<?> tree(TreeQueryParams params) {
         ComponentTreeVo componentTreeVo = new ComponentTreeVo();
         componentTreeVo.setId("-1");
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.dataModel);
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.dataModel, params);
         componentTreeVo.setChildren(domainTree);
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());

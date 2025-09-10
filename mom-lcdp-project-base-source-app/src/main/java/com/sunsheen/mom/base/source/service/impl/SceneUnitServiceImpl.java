@@ -12,10 +12,10 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
-import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import org.apache.commons.io.FileUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -67,7 +67,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		String name = resourceLimitDto.getName();
 		String code = resourceLimitDto.getCode();
 		String type = resourceLimitDto.getType();
-		Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
+        String industryId = resourceLimitDto.getIndustryId();
+        Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
 			// 查询条件的集合
 			List<Predicate> list = new ArrayList<>();
 			if (StrUtil.isNotEmpty(name)) {
@@ -76,11 +77,16 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			if (StrUtil.isNotEmpty(code)) {
 				list.add(criteriaBuilder.like(root.get("code"), "%" + code + "%"));
 			}
-			if (!"1".equals(type) && StrUtil.isNotEmpty(type)) {
-				list.add(criteriaBuilder.equal(root.get("industry").get("id"), type));
-			} else {
-				list.add(criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), criteriaBuilder.equal(root.get("industry").get("id"), "1")));
-			}
+            // 行业
+            if (StrUtil.isNotEmpty(industryId)) {
+                boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), industryId));
+                Predicate predicate = criteriaBuilder.equal(root.get("industry").get("id"), industryId);
+                // 如果是标准行业则需要查询行业为null的资源
+                if (b) {
+                    predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), predicate);
+                }
+                list.add(predicate);
+            }
 			list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.sceneUnit.name()));
 			// 转数组
 			return criteriaBuilder.and(list.toArray(new Predicate[0]));
@@ -207,7 +213,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	public Restful<?> findByTree(ResourceLimitDto resourceLimitDto) {
 		int page = Math.max(resourceLimitDto.getPage() - 1, 0);
 		int limit = resourceLimitDto.getLimit();
-		String type = StrUtil.isEmpty(resourceLimitDto.getType()) ? "1" : resourceLimitDto.getType();
 		String id = resourceLimitDto.getId();
 		Optional<Resource> optional = resourceRepository.findById(id);
 		if (optional.isEmpty()) {
@@ -226,7 +231,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		} else {
 			return Restful.builder().msg("没有该场景单元！").build();
 		}
-		List<Resource> resources = getResourceByParent(subDomain, type);
+		List<Resource> resources = getResourceByParent(subDomain, resourceLimitDto.getIndustryId());
 		int count = resources.size();
 		resources = resources.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
 		return Restful.builder().count(count).data(resources).build();
@@ -240,13 +245,14 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	}
 
 	@Override
-	public Restful<?> tree() {
+	public Restful<?> tree(TreeQueryParams params) {
 		ComponentTreeVo componentTreeVo = new ComponentTreeVo();
 		componentTreeVo.setId("-1");
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.sceneUnit);
+		List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository,
+                ResourceTypeEnums.sceneUnit, params);
 		componentTreeVo.setChildren(domainTree);
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
@@ -261,10 +267,29 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 					&& !r.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
 				continue;
 			}
-			if (BaseSourceConstants.OTHER_DOMAIN_CODE.equals(r.getCode())) {
-				result.addAll(resourceRepository.findAllByDomainCodeIsNullAndResourceType_Code(ResourceTypeEnums.sceneUnit.name()));
-			}
-			result.addAll(resourceRepository.findAllByDomainCodeAndResourceType_Code(r.getCode(), ResourceTypeEnums.sceneUnit.name()));
+            Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
+                // 查询条件的集合
+                List<Predicate> list = new ArrayList<>();
+                // 行业
+                if (StrUtil.isNotEmpty(type)) {
+                    boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), type));
+                    Predicate predicate = criteriaBuilder.equal(root.get("industry").get("id"), type);
+                    // 如果是标准行业则需要查询行业为null的资源
+                    if (b) {
+                        predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("industry")), predicate);
+                    }
+                    list.add(predicate);
+                }
+                Predicate predicate = criteriaBuilder.equal(root.get("domainCode"), r.getCode());
+                if (BaseSourceConstants.OTHER_DOMAIN_CODE.equals(r.getCode())) {
+                    predicate = criteriaBuilder.or(criteriaBuilder.isNull(root.get("domainCode")), predicate);
+                }
+                list.add(predicate);
+                list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.sceneUnit.name()));
+                // 转数组
+                return criteriaBuilder.and(list.toArray(new Predicate[0]));
+            };
+            result.addAll(resourceRepository.findAll(specification));
 		}
 		return result;
 	}

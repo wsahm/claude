@@ -41,6 +41,6 @@ public class GlobalExceptionHandler {
 		Restful<?> restful = Restful.builder().status(HttpStatus.INTERNAL_SERVER_ERROR.value()).code(Restful.CODE_ERROR)
 				.msg("服务错误").data(e.getMessage()).build();
 		// 处理自定义异常类型的方法
-		return ResponseEntity.badRequest().body(restful);
+        return ResponseEntity.ok().body(restful);
 	}
 }
