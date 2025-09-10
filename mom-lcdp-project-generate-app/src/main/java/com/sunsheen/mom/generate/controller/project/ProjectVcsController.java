@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.service.ProjectVcsService;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,6 +73,12 @@ public class ProjectVcsController {
                                        @RequestParam("branchName") String branchName) {
         projectVcsService.switchBranch(projectName, type, branchName);
         return Restful.ok("切换分支成功");
+    }
+
+    @Operation(summary = "获取项目前后端仓库地址")
+    @GetMapping("/get-vcs-url")
+    public Restful<VcsUrlDto> getVcsUrl(@RequestParam("projectName") String projectName) {
+        return projectVcsService.getVcsUrl(projectName);
     }
 
 }

@@ -1086,15 +1086,7 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.okWithData(list);
     }
 
-    @Override
-    public Restful<VcsUrlDto> getVcsUrl(String projectName) {
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        String backendName = StringFactory.getProjectBackendName(projectName);
-        VcsUrlDto vcsUrlDto = new VcsUrlDto();
-        vcsUrlDto.setFront(gogsProperties.getUrl(), gogsProperties.getOrgName(), frontName);
-        vcsUrlDto.setBackend(gogsProperties.getUrl(), gogsProperties.getOrgName(), backendName);
-        return Restful.okWithData(vcsUrlDto);
-    }
+
 
     /**
 	 * @param referenceMap

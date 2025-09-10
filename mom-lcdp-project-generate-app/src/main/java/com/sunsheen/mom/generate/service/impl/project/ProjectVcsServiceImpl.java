@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service.impl.project;
 import com.sunsheen.jfids.das.spring.common.exception.DasException;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectVcsService;
 import com.sunsheen.mom.generate.service.VcsBranchService;
@@ -11,6 +12,7 @@ import com.sunsheen.mom.version.common.pojo.BranchListDto;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
+import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +28,9 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
     private RepositoryCodeService repositoryCodeService;
     @Resource
     private GlobalProperties globalProperties;
+    @Resource
+    private GogsProperties gogsProperties;
+
     @Override
     public Restful<String> getBranch(String projectName, String type) {
         String repoPath = getRepoPath(projectName, type);
@@ -83,6 +88,18 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
         if (restful.getCode() == Restful.CODE_ERROR) {
             throw new BusinessException(restful.getMsg());
         }
+    }
+
+    @Override
+    public Restful<VcsUrlDto> getVcsUrl(String projectName) {
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        String backendName = StringFactory.getProjectBackendName(projectName);
+        VcsUrlDto vcsUrlDto = new VcsUrlDto();
+        vcsUrlDto.setFront(gogsProperties.getUrl(), gogsProperties.getOrgName(),
+                frontName, getBranch(projectName, "2").getData());
+        vcsUrlDto.setBackend(gogsProperties.getUrl(), gogsProperties.getOrgName(),
+                backendName, getBranch(projectName, "2").getData());
+        return Restful.okWithData(vcsUrlDto);
     }
 
     /**

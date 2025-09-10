@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
 
 import java.util.List;
@@ -67,4 +68,11 @@ public interface ProjectVcsService {
      * @param branchName
      */
     void switchBranch(String projectName, String type, String branchName);
+
+    /**
+     * 获取项目前后端仓库地址
+     * @param projectName
+     * @return
+     */
+    Restful<VcsUrlDto> getVcsUrl(String projectName);
 }
