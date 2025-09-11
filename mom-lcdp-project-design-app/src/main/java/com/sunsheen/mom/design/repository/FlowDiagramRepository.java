@@ -11,4 +11,6 @@ import java.util.List;
 @Repository
 public interface FlowDiagramRepository extends JpaRepository<FlowDiagram,String>, JpaSpecificationExecutor<FlowDiagram> {
     FlowDiagram findByUseCaseDiagramId(String useCaseDiagramId);
+
+    void deleteByUseCaseDiagramId(String useCaseDiagramId);
 }

@@ -77,11 +77,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         if (useCaseDiagram1!=null){
             useCaseDiagram1.setDiagramContent(xml);
             UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram1);
+            // 删除流程图，保持同步
+            flowDiagramService.deleteFlowDiagram(save.getId());
             UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
             return Restful.builder().data(useCaseDiagramVo).build();
         }
         // 删除流程总图，保持同步
         flowDiagramService.deleteFlowTotalDiagram(useCaseDiagramCreateDto.getSceneId());
+        flowDiagramService.deleteFlowDiagram(useCaseDiagramCreateDto.getUseCaseDiagramId());
         return Restful.builder().msg("创建失败").code(1).build();
     }
 
@@ -144,13 +147,15 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     }
 
     @Override
+    @Transactional
     public Restful saveUseCaseDiagram(UseCaseDiagramSavaDto useCaseDiagramSavaDto) {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramSavaDto.getUseCaseDiagramId()).orElse(null);
         if (useCaseDiagram != null){
             useCaseDiagram.setDiagramContent(useCaseDiagramSavaDto.getContent());
             UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
-            // 删除流程总图，保持同步
+            // 删除流程图，保持同步
             flowDiagramService.deleteFlowTotalDiagram(save.getSceneId());
+            flowDiagramService.deleteFlowDiagram(useCaseDiagramSavaDto.getUseCaseDiagramId());
         }
 
         return Restful.builder().msg("保存成功").build();
@@ -190,6 +195,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         // 删除流程总图，保持同步
         if (useCaseDiagram != null) {
             flowDiagramService.deleteFlowTotalDiagram(useCaseDiagram.getSceneId());
+            flowDiagramService.deleteFlowDiagram(useCaseDiagramId);
         }
         useCaseDiagramRepository.deleteById(useCaseDiagramId);
         return Restful.builder().msg("删除成功").build();

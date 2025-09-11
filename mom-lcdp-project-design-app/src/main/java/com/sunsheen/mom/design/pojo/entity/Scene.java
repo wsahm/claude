@@ -55,4 +55,7 @@ public class Scene{
      */
     @Column(name = "flow_chart")
     private String flowChart;
+
+    @Column(name = "factory_id")
+    private String factoryId;
 }
