@@ -1,4 +1,4 @@
-<mxCell id="Actor_${swimmingLaneElement.id}"
+<mxCell id="${swimmingLaneElement.id}"
         value="${swimmingLaneElement.name?xml}"
         style="${swimmingLaneElement.style}"
         parent="1"

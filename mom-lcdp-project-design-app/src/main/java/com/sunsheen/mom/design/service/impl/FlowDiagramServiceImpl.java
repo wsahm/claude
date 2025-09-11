@@ -3,15 +3,11 @@ package com.sunsheen.mom.design.service.impl;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
-import com.sunsheen.mom.design.pojo.entity.FlowDiagram;
-import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
-import com.sunsheen.mom.design.pojo.entity.Scene;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
-import com.sunsheen.mom.design.repository.FlowDiagramRepository;
-import com.sunsheen.mom.design.repository.FlowDiagramTotalRepository;
-import com.sunsheen.mom.design.repository.SceneRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.FlowDiagramService;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
@@ -37,6 +33,8 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     private DrawioBuilder drawioBuilder;
     @Autowired
     private SceneRepository sceneRepository;
+    @Autowired
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
 
     @Override
     public Restful getGeneralFlowTotalDiagram(String sceneId) {
@@ -103,7 +101,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     public Restful getFlowDiagram(String useCaseDiagramId) {
         FlowDiagram byUseCaseDiagramId = flowDiagramRepository.findByUseCaseDiagramId(useCaseDiagramId);
         if (byUseCaseDiagramId!=null){
-            return Restful.builder().data(byUseCaseDiagramId.getContent()).build();
+            return Restful.builder().data(byUseCaseDiagramId).build();
         }
         // 获取角色、生成泳道
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
@@ -135,8 +133,31 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         FlowDiagram flowDiagram = new FlowDiagram();
         flowDiagram.setContent(result);
         flowDiagram.setUseCaseDiagramId(useCaseDiagramId);
+        FlowDiagram save = flowDiagramRepository.save(flowDiagram);
+        return Restful.builder().data(save).build();
+    }
+
+    @Override
+    public Restful getSystemUseCase(String itemId) {
+        SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(itemId);
+        return Restful.builder().data(byItemId).build();
+    }
+
+    @Override
+    public Restful saveFlowDiagram(FlowDiagramSaveDto flowDiagramSaveDto) {
+        FlowDiagram flowDiagram = new FlowDiagram(flowDiagramSaveDto.getFlowDiagramId(), flowDiagramSaveDto.getContent(), flowDiagramSaveDto.getUseCaseDiagramId());
         flowDiagramRepository.save(flowDiagram);
-        return Restful.builder().data(result).build();
+        return  Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful saveFlowDiagramTotal(FlowDiagramTotalSaveDto flowDiagramTotalSaveDto) {
+        FlowDiagramTotal flowDiagramTotal = new FlowDiagramTotal();
+        flowDiagramTotal.setId(flowDiagramTotalSaveDto.getTotalFlowDiagramId());
+        flowDiagramTotal.setContent(flowDiagramTotalSaveDto.getContent());
+        flowDiagramTotal.setSceneId(flowDiagramTotalSaveDto.getSceneId());
+        FlowDiagramTotal save = flowDiagramTotalRepository.save(flowDiagramTotal);
+        return Restful.builder().data(save).build();
     }
 
 }
