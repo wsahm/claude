@@ -34,4 +34,9 @@ public class Industry {
         industry.setId(parentId);
         this.parent = industry;
     }
+
+    public Industry(String id, String industryName) {
+        this.id = id;
+        this.industryName = industryName;
+    }
 }
