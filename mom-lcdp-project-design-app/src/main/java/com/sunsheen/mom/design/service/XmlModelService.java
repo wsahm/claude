@@ -7,5 +7,6 @@ public interface XmlModelService {
      */
     String generateXmlModel();
 
-    String generateUmlModel();
+    // 生成UML模型文件
+    String generateUmlModel(String sceneName);
 }

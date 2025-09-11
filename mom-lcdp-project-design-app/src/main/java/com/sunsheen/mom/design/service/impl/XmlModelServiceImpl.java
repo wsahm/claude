@@ -10,12 +10,16 @@ import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.controller.UseCaseDiagramController;
+import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.Scene;           // 引用场景
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;  // 引用用例图
 import com.sunsheen.mom.design.repository.SceneRepository;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import com.sunsheen.mom.design.service.XmlModelService;
+import com.sunsheen.mom.design.service.SystemRoleModuleRelationService;
+import com.sunsheen.mom.design.service.RoleService;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +32,7 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
+import javax.print.DocFlavor.STRING;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -48,6 +53,10 @@ public class XmlModelServiceImpl implements XmlModelService {
     private SceneRepository sceneRepository;
     @Autowired
     private UseCaseDiagramService useCaseDiagramService; // 注入接口而非实现类
+    @Autowired
+    private SystemRoleModuleRelationService systemRoleModuleRelationService;
+    @Autowired
+    private RoleService roleService;
     
     // 辅助类用于传递XML片段和参与者列表
     private static class ModelDefinitionResult {
@@ -74,6 +83,31 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
     }
 
+    // 缓存系统用户信息（替代C++中的结构体数组）
+    private List<SystemUser> systemUsers = new ArrayList<>();
+    // 系统用户ID映射（加速查询）
+    private Map<Integer, SystemUser> systemUserMap = new HashMap<>();
+    // 系统用户数据结构
+    private static class SystemUser {
+        private int roleId;         // 角色ID
+        private String roleName;    // 角色名称
+        private String umlActorId;  // UML Actor的xmi:id（预生成）
+
+        public SystemUser(int roleId, String roleName) {
+            this.roleId = roleId;
+            this.roleName = roleName;
+            // 预生成UML Actor的ID（固定格式）
+            this.umlActorId = "_SystemUser_" + roleId;
+        }
+
+        // Getter方法
+        public int getRoleId() { return roleId; }
+        public String getRoleName() { return roleName; }
+        public String getUmlActorId() { return umlActorId; }
+    }
+
+
+
     /**
      * 生成一个简单的 XML 模型文件
      *
@@ -96,19 +130,48 @@ public class XmlModelServiceImpl implements XmlModelService {
      * @return 返回生成的 UML 模型 XML 字符串
      */
     @Override
-    public String generateUmlModel() {
+    public String generateUmlModel(String sceneName) {
+        // 初始化方法，每生成一次模型都会调用一次
+        initDB();
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append(generateUmlModelHeader());
         
         // 获取模型定义、参与者列表和业务用例列表
-        ModelDefinitionResult modelResult = generateUmlModelDefinition();
+        ModelDefinitionResult modelResult = generateUmlModelDefinition(sceneName);
         xmlBuilder.append(modelResult.xmlContent);
+        
         
         // 传入参与者和业务用例列表生成Profile
         xmlBuilder.append(generateUmlProfileTagDefinition(modelResult.actorList, modelResult.useCaseList));
         
         xmlBuilder.append(generateUmlModelTail());
         return xmlBuilder.toString();
+    }
+
+    // 初始化方法，每生成一次模型都会调用一次
+    private void initDB() {
+        System.out.println("开始初始化系统用户信息...");
+        try {
+            // 从数据库获取所有需要的角色ID
+            List<Long> roleIdList = systemRoleModuleRelationService.getRoleIds();
+            if (roleIdList != null && !roleIdList.isEmpty()) {
+                for (Long roleId : roleIdList) {
+                    int id = roleId.intValue();
+                    Role role = roleService.getRoleById(id);
+                    if (role != null) {
+                        // 构建系统用户对象并加入缓存
+                        SystemUser user = new SystemUser(id, role.getName());
+                        systemUsers.add(user);
+                        systemUserMap.put(id, user);
+                    } else {
+                        System.out.println("未找到对应的角色信息的角色ID：" + id);
+                    }
+                }
+            }
+            //System.out.println("系统用户信息初始化完成，共加载数据条数："+systemUsers.size());
+        } catch (Exception e) {
+            System.out.println("初始化系统用户信息失败:"+e.getMessage());
+        }
     }
 
     /**
@@ -137,7 +200,7 @@ public class XmlModelServiceImpl implements XmlModelService {
      *
      * @return 返回 UML 模型定义的 XML 字符串
      */
-    private ModelDefinitionResult generateUmlModelDefinition() {
+    private ModelDefinitionResult generateUmlModelDefinition(String sceneName) {
         List<Scene> scenes = sceneRepository.findAll();
         StringBuilder xmlBuilder = new StringBuilder();
         List<ActorEntity> allActorList = new ArrayList<>();
@@ -145,12 +208,18 @@ public class XmlModelServiceImpl implements XmlModelService {
     
         if (!scenes.isEmpty()) {
             for (Scene scene : scenes) {
+                if(!sceneName.equals(scene.getName())) {
+                    continue;
+                }
                 xmlBuilder.append("  <uml:Model xmi:id=\"")
                         .append(scene.getId())
                         .append("\" name=\"")
                         .append(escapeXml(scene.getName()))
                         .append("\">\n");
                 
+                // 生成系统用户Package
+                xmlBuilder.append(generateSystemUserPackage());
+
                 // 获取当前场景的用例包和业务用例
                 UseCasePackageResult packageResult = generateSystemUseCasePackage(scene.getId());
                 xmlBuilder.append(packageResult.xmlContent);
@@ -177,7 +246,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("  <!-- UML Profile标签定义 -->\n");
 
-        // 1. 构建“参与者ID→系统用户ID”的映射
+        // 生成系统用户Profile
+        xmlBuilder.append(generateSystemUserProfileDefinition());
+
+        // 构建“参与者ID→系统用户ID”的映射
         Map<String, String> actorToSystemUserMap = new HashMap<>();
         for (ActorEntity actor : actorList) {
             if (actor.getId() == null || actor.getId().trim().isEmpty()) {
@@ -188,15 +260,41 @@ public class XmlModelServiceImpl implements XmlModelService {
             actorToSystemUserMap.put(actor.getId().trim(), systemUserId);
         }
 
-        // 2. 生成系统用例参与者Profile
+        // 生成系统用例参与者Profile
         xmlBuilder.append(generateSystemUseCaseActorProfileDefinition(actorList, actorToSystemUserMap));
 
-        // 3. 生成系统用例（业务用例）Profile（传入业务用例列表）
+        // 生成系统用例（业务用例）Profile（传入业务用例列表）
         xmlBuilder.append(generateSystemUseCaseProfileDefinition(useCaseList));
 
         return xmlBuilder.toString();
     }
 
+    // 生成系统用户Package（使用缓存的系统用户信息）
+    private String generateSystemUserPackage(){
+        StringBuilder xmlBuilder = new StringBuilder();
+        xmlBuilder.append("    <!-- 系统用户Package -->\n");
+        xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemUserPackageID\" name=\"SystemUser\">\n");
+        xmlBuilder.append("      <!-- 系统用户 -->\n");
+
+        // 直接使用初始化好的systemUsers列表，避免重复查询数据库
+        if (systemUsers.isEmpty()) {
+            xmlBuilder.append("      <!-- 无可用的系统用户数据 -->\n");
+        } else {
+            for (SystemUser user : systemUsers) {
+                xmlBuilder.append("      <!-- UML Actor表示 -->\n");
+                xmlBuilder.append("      <packagedElement xmi:type=\"uml:Actor\" xmi:id=\"")
+                        .append(user.getUmlActorId()) // 使用预生成的ID
+                        .append("\" name=\"")
+                        .append(escapeXml(user.getRoleName())) // 使用缓存的名称
+                        .append("\"/>\n");
+            }
+        }
+
+        xmlBuilder.append("    </packagedElement>\n");
+        //System.out.println(xmlBuilder.toString());
+
+        return xmlBuilder.toString();
+    }
     /**
      * 生成系统用例Package，使用新服务获取完整数据
      * @param sceneId 场景ID
@@ -363,6 +461,29 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
     }
 
+    // 生成系统用户Profile定义
+    private String generateSystemUserProfileDefinition() {
+        StringBuilder xmlBuilder = new StringBuilder();
+        xmlBuilder.append("  <!-- 系统用户Profile定义 -->\n");
+
+        // 直接使用初始化好的systemUsers列表，避免重复查询数据库
+        if (systemUsers.isEmpty()) {
+            xmlBuilder.append("      <!-- 无可用的系统用户数据 -->\n");
+        } else {
+            for (SystemUser user : systemUsers) {
+                xmlBuilder.append("  <SystemUserNode:SystemUser xmi:id=\"_SystemUserProfileId_")
+                        .append(user.getUmlActorId()) // 使用预生成的ID
+                        .append("\" name=\"")
+                        .append(escapeXml(user.getRoleName())) // 使用缓存的名称
+                        .append("\" base_Actor=\"")
+                        .append(user.getUmlActorId()) // 使用预生成的ID
+                        .append("\"/>\n");
+            }
+        }     
+
+        return xmlBuilder.toString();
+    }
+
     /**
      * 生成系统用例参与者 Profile 定义
      * 说明：
@@ -486,7 +607,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String target = mxCell.getAttribute("target"); // 关系目标节点ID
         String style = mxCell.getAttribute("style"); // 样式（辅助判断参与者：含shape=umlActor）
 
-        System.out.println("xml：type=" + type + "，shape=" + style);
+        //System.out.println("xml：type=" + type + "，shape=" + style);
         // 1. 提取参与者（Actor）：type=actor + style含shape=umlActor + ID以Actor_开头
         if ("actor".equals(type) && style.contains("shape=umlActor")) {
             ActorEntity actor = new ActorEntity();
