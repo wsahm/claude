@@ -26,4 +26,7 @@ public interface SystemRoleModuleRelationService {
      * @return 是否存在
      */
     boolean existsByRoleIdAndModuleId(Integer roleId, String moduleId);
+
+    // 获取角色id的数据列表
+    List<Long> getRoleIds();
 }

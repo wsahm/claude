@@ -32,4 +32,15 @@ public class SystemRoleModuleRelationServiceImpl implements SystemRoleModuleRela
     public boolean existsByRoleIdAndModuleId(Integer roleId, String moduleId) {
         return systemRoleModuleRelationRepository.existsByRoleIdAndModuleId(roleId, moduleId);
     }
+
+    // 获取角色id的数据列表
+    @Override
+    public List<Long> getRoleIds() {
+        //System.out.println("SystemRoleModuleRelationServiceImpl::getRoleIds");
+        return systemRoleModuleRelationRepository.findAll()
+                .stream()
+                .map(SystemRoleModuleRelation::getRoleId)
+                .distinct()
+                .collect(Collectors.toList());
+    }   
 }

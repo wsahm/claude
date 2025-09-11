@@ -23,4 +23,7 @@ public interface RoleService {
     List<Role> getBusinessRoles();
 
     List<SystemRoleModuleRelation> importRoleModulePermissions(String roleName, String roleCode, List<String> modules, List<String> permissions);
+
+    // 依据角色id获取角色信息
+    Role getRoleById(Integer id);
 }

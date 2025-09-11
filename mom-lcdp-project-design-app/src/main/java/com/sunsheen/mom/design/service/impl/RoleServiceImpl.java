@@ -129,4 +129,11 @@ public class RoleServiceImpl implements RoleService {
         //System.out.println(allRelations);
         return allRelations;
     }
+
+    // 根据角色id获取角色信息
+    @Override
+    public Role getRoleById(Integer id) {
+        //System.out.println("RoleServiceImpl::getRoleIds");
+        return roleRepository.findById(id).orElseThrow(() -> new RuntimeException("角色不存在"));
+    }
 }
