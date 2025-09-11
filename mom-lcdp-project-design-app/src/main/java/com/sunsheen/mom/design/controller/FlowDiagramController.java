@@ -1,17 +1,14 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
-import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
 import com.sunsheen.mom.design.service.FlowDiagramService;
-import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import com.sunsheen.mom.design.util.DrawioParser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(name = "流程图管理")
 @RestController
@@ -20,13 +17,34 @@ import java.util.List;
 public class FlowDiagramController {
     @Resource
     FlowDiagramService flowDiagramService;
-    @Resource
-    DrawioParser drawioParser;
 
     @Operation(summary = "获取流程总图")
     @GetMapping("/general/{sceneId}")
-    public Restful getGeneralFlowDiagram(@PathVariable("sceneId")String sceneId){
-        return flowDiagramService.getGeneralFlowDiagram(sceneId);
+    public Restful getGeneralFlowDiagramTotl(@PathVariable("sceneId")String sceneId){
+        return flowDiagramService.getGeneralFlowTotalDiagram(sceneId);
     }
 
+    @Operation(summary = "保存流程总图")
+    @GetMapping("/total/save")
+    public Restful saveFlowDiagramTotal(@RequestBody FlowDiagramTotalSaveDto flowDiagramTotalSaveDto){
+        return flowDiagramService.saveFlowDiagramTotal(flowDiagramTotalSaveDto);
+    }
+
+    @Operation(summary = "获取流程图")
+    @GetMapping("/get/{useCaseDiagramId}")
+    public Restful getGeneralFlowDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){
+        return flowDiagramService.getFlowDiagram(useCaseDiagramId);
+    }
+
+    @Operation(summary = "保存流程图")
+    @PostMapping("/save")
+    public Restful saveFlowDiagram(@RequestBody FlowDiagramSaveDto flowDiagramSaveDto){
+        return flowDiagramService.saveFlowDiagram(flowDiagramSaveDto);
+    }
+
+    @Operation(summary = "获取系统用例信息")
+    @GetMapping("system-usecase/get/{itemId}")
+    public Restful getSystemUseCase(@PathVariable("itemId")String itemId){
+        return flowDiagramService.getSystemUseCase(itemId);
+    }
 }

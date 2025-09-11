@@ -20,4 +20,6 @@ public class DrawioConstants {
     public static final String SWIMMING_LANE_ID_PREFIX = "SwimmingLane_";
     public static final String SWIMMING_LANE_ELEMENT_ID_PREFIX = "SwimmingLaneElement_";
     public static final String SWIMMING_LANE_TITLE_ID_PREFIX = "SwimmingLaneTitle";
+    public static final String DERIVATIVE_SYSTEM_USE_CASE_SYSTEM = "system";
+
 }

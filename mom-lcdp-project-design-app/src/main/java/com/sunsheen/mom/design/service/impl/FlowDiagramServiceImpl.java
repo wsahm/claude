@@ -3,25 +3,21 @@ package com.sunsheen.mom.design.service.impl;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
-import com.sunsheen.mom.design.pojo.entity.FlowDiagram;
-import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
-import com.sunsheen.mom.design.pojo.entity.Scene;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
-import com.sunsheen.mom.design.repository.FlowDiagramRepository;
-import com.sunsheen.mom.design.repository.FlowDiagramTotalRepository;
-import com.sunsheen.mom.design.repository.SceneRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.FlowDiagramService;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
+import jakarta.transaction.Transactional;
+import org.jdom2.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class FlowDiagramServiceImpl implements FlowDiagramService {
@@ -37,9 +33,11 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     private DrawioBuilder drawioBuilder;
     @Autowired
     private SceneRepository sceneRepository;
+    @Autowired
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
 
     @Override
-    public Restful getGeneralFlowDiagram(String sceneId) {
+    public Restful getGeneralFlowTotalDiagram(String sceneId) {
         FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(sceneId);
         // 如果没有图数据，生成图并返回
         if (flowDiagramTotal == null){
@@ -90,6 +88,76 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         // 构建泳道标题
         drawioBuilder.addSwimmingLaneTitle(DrawioConstants.SWIMMING_LANE_TITLE_ID_PREFIX,sceneName,DrawioConstants.SWIMMING_LANE_COLUMN_START_X,DrawioConstants.SWIMMING_LANE_START_Y-30,120*actorSet.size());
         return drawioBuilder.generateXml();
+    }
+
+    @Override
+    public Restful deleteFlowTotalDiagram(String sceneId) {
+        flowDiagramTotalRepository.deleteFlowDiagramTotalBySceneId(sceneId);
+        return Restful.builder().msg("删除总图成功").build();
+    }
+
+    @Override
+    @Transactional
+    public Restful getFlowDiagram(String useCaseDiagramId) {
+        FlowDiagram byUseCaseDiagramId = flowDiagramRepository.findByUseCaseDiagramId(useCaseDiagramId);
+        if (byUseCaseDiagramId!=null){
+            return Restful.builder().data(byUseCaseDiagramId).build();
+        }
+        // 获取角色、生成泳道
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
+        List<Actor> actors1 = drawioParser.getActors(useCaseDiagram.getDiagramContent());
+        List<Actor> actors = actors1.stream().distinct().toList();
+        for (int i = 0;i<actors.size();i++){
+            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+actors.get(i).getName(),actors.get(i).getName(),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i*120),DrawioConstants.SWIMMING_LANE_START_Y);
+            // 添加确认系统用例
+            List<Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent(), DrawioConstants.ACTOR_TYPE);
+            // 遍历每个确认系统用例，查询其角色是否与当前角色对应
+            int finalI = i;
+            derivativeSystemUseCaseList.forEach(ds->{
+                Map<String, Element> stringElementMap = drawioParser.getelementMap(useCaseDiagram.getDiagramContent());
+                Element parentByLevel = drawioParser.getParentByLevel(ds, stringElementMap, 3);
+                if (DrawioConstants.ACTOR_TYPE.equals(parentByLevel.getAttributeValue("type"))&&actors.get(finalI).getName().equals(parentByLevel.getAttributeValue("value")) ){
+                    // 如果确认系统用例的所属角色和当前角色匹配，则泳道添加此确认系统用例
+                    drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(finalI *120)+20,DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseList.indexOf(ds)+1));
+                }
+            });
+        }
+        // 添加系统泳道
+        drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+"System","系统",DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120),DrawioConstants.SWIMMING_LANE_START_Y);
+        // 添加确认系统用例
+        List<Element> derivativeSystemUseCaseSystemList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent(), DrawioConstants.DERIVATIVE_SYSTEM_USE_CASE_SYSTEM);
+        derivativeSystemUseCaseSystemList.forEach(ds->{
+            drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120+20),DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseSystemList.indexOf(ds)+1));
+        });
+        String result = drawioBuilder.generateXml();
+        FlowDiagram flowDiagram = new FlowDiagram();
+        flowDiagram.setContent(result);
+        flowDiagram.setUseCaseDiagramId(useCaseDiagramId);
+        FlowDiagram save = flowDiagramRepository.save(flowDiagram);
+        return Restful.builder().data(save).build();
+    }
+
+    @Override
+    public Restful getSystemUseCase(String itemId) {
+        SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(itemId);
+        return Restful.builder().data(byItemId).build();
+    }
+
+    @Override
+    public Restful saveFlowDiagram(FlowDiagramSaveDto flowDiagramSaveDto) {
+        FlowDiagram flowDiagram = new FlowDiagram(flowDiagramSaveDto.getFlowDiagramId(), flowDiagramSaveDto.getContent(), flowDiagramSaveDto.getUseCaseDiagramId());
+        flowDiagramRepository.save(flowDiagram);
+        return  Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful saveFlowDiagramTotal(FlowDiagramTotalSaveDto flowDiagramTotalSaveDto) {
+        FlowDiagramTotal flowDiagramTotal = new FlowDiagramTotal();
+        flowDiagramTotal.setId(flowDiagramTotalSaveDto.getTotalFlowDiagramId());
+        flowDiagramTotal.setContent(flowDiagramTotalSaveDto.getContent());
+        flowDiagramTotal.setSceneId(flowDiagramTotalSaveDto.getSceneId());
+        FlowDiagramTotal save = flowDiagramTotalRepository.save(flowDiagramTotal);
+        return Restful.builder().data(save).build();
     }
 
 }

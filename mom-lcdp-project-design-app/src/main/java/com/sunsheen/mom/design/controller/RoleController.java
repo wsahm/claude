@@ -36,10 +36,11 @@ public class RoleController {
     }
 
     @PostMapping("/save")
-    public ResponseEntity<Map<String, Object>> saveRole(@RequestBody Map<String, Object> requestBody) {
+    public ResponseEntity<Map<String, Object>> save(@RequestBody Map<String, Object> requestBody) {
         Map<String, Object> response = new HashMap<>(3);
         try {
             // 1. 解析请求体
+            System.out.println("解析请求体");
             Role role = new Role();
             role.setId((int) requestBody.get("id"));
             role.setName((String) requestBody.get("name"));
@@ -51,7 +52,8 @@ public class RoleController {
             List<String> modules = (List<String>) requestBody.get("modules");
 
             // 2. 保存角色和权限数据
-            Role savedRole = roleService.saveRole(role, permissions, modules);
+            System.out.println("保存角色和权限数据");
+            Role savedRole = roleService.save(role, permissions, modules);
 
             // 3. 构造响应
             response.put("id", savedRole.getId());
@@ -62,6 +64,47 @@ public class RoleController {
         } catch (Exception e) {
             response.put("success", false);
             response.put("message", "角色和权限保存失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    @PostMapping("/saveRole")
+    public ResponseEntity<Map<String, Object>> saveRole(@RequestBody Role role) {
+        Map<String, Object> response = new HashMap<>(3);
+        try {
+            Role savedRole = roleService.saveRole(role);
+            response.put("success", true);
+            response.put("message", "角色保存成功");
+            response.put("data", savedRole);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "角色保存失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }   
+    
+    // 通过传入的id删除对应的角色
+    @DeleteMapping("/deleteRole/{id}")
+    public ResponseEntity<Map<String, Object>> deleteRole(@PathVariable("id") String id) {
+        //System.out.println("RoleController::deleteRole"+id);
+        Map<String, Object> response = new HashMap<>(3);
+        // 验证ID格式
+        if (id == null || id.trim().isEmpty()) {
+            response.put("success", false);
+            response.put("message", "角色ID不能为空");
+            return ResponseEntity.badRequest().body(response);
+        }
+        try {
+            //System.out.println("RoleController::deleteRole,id不为空");
+            roleService.deleteRole(Integer.parseInt(id));       // 转换ID为整数
+            response.put("success", true);
+            response.put("message", "角色删除成功");
+            response.put("data", true);
+            return ResponseEntity.ok(response);
+        }catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "角色删除失败");
             return ResponseEntity.badRequest().body(response);
         }
     }

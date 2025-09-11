@@ -55,7 +55,7 @@ public class NavigationServiceImpl implements NavigationService {
     }
 
     /**
-     * 插入场景 Node
+     * 插入业务场景、设置固定目录、并在固定目录下插入各类列表
      * @param node 节点
      */
     private void insertSceneNodes(Node node){
@@ -75,6 +75,9 @@ public class NavigationServiceImpl implements NavigationService {
                 }
                 if(BusinessConstant.PROCESS.getCode().equals(dr.getCode().substring(0,5))){
                     insertFlowDiagram(dr,scene.getId());
+                }
+                if(BusinessConstant.TIME_SEQUENCE.getCode().equals(dr.getCode().substring(0,6))){
+                    insertSequenceDiagram(dr,scene.getId());
                 }
                 // todo插入其他分析类型
             });
@@ -133,5 +136,24 @@ public class NavigationServiceImpl implements NavigationService {
         });
         node.setChildren(useCaseDiagramNodes);
     }
+
+    /**
+     * 插入时序图列表
+     * @param node 节点
+     * @param sceneId 场景Id
+     */
+    private void insertSequenceDiagram(Node node,String sceneId) {
+        List<Node> useCaseDiagramNodes = new ArrayList<>();
+        List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+        bySceneId.forEach(uc->{
+            Node node1 = new Node();
+            node1.setName(uc.getName());
+            node1.setId(uc.getId());
+            node1.setCode(NavigationConstants.SEQUENCE_DIAGRAM+"."+uc.getId());
+            useCaseDiagramNodes.add(node1);
+        });
+        node.setChildren(useCaseDiagramNodes);
+    }
+
 
 }
