@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.strategy.impl.compile;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -43,8 +44,9 @@ public class PageCompileStrategy implements CompileStrategy<PageMetadata> {
         OmlMetadata.Reference reference = new OmlMetadata.Reference();
         reference.setCode(metadata.getMeta().getCode());
         reference.setName(metadata.getMeta().getName());
+        File file = new File(path);
         reference.setBelong(metadata.getReference().getBelong());
-        reference.setCreateTime(metadata.getMeta().getCreateTime());
+        reference.setBelong(file.getParentFile().getParentFile().getName());
         reference.setOriginal(Optional.ofNullable(metadata.getSource().getOriginal()).orElse(OriginalEnums.create.name()));
 //        List<PageCompMetadata> pageComp = Optional.ofNullable(pageMetadata.getComponent()).orElse(new ArrayList<>());
 //        for (PageCompMetadata p : pageComp) {

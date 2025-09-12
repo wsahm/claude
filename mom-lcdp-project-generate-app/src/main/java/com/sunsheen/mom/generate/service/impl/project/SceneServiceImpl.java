@@ -419,6 +419,7 @@ public class SceneServiceImpl implements SceneService {
                 File scenePath = Paths.get(scene.getPath(), scene.getName() + Constants.SUFFIX_SCEN_INFO).toFile();
                 SceneMetadata metadata = FileUtil.readJsonToBean(scenePath, SceneMetadata.class);
                 String oldCode = metadata.getMeta().getCode();
+                metadata.getReference().setBelong(parentCode);
                 String mainBizObject = metadata.getReference().getMainBizObject();
                 mainBizObject = StrUtil.isNotEmpty(mainBizObject) ? mainBizObject.substring(3) : "0.0000";
 
@@ -472,6 +473,8 @@ public class SceneServiceImpl implements SceneService {
         omlMetadata.getReference().put(newUnitCode, omlReference);
         OmlUtil.writeOml(omlMetadata, frontWork, frontName);
         // 保存info
+        unitMetadata.getMeta().setCode(newUnitCode);
+        unitMetadata.getReference().setBelong(scene);
         String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, newUnitCode);
         FileUtil.writeString(unitMetadata, unitInfoPath);
         // 处理解压场景单元中的页面
@@ -980,6 +983,7 @@ public class SceneServiceImpl implements SceneService {
                 value.getPageFlow().removeAll(pageFlowCodes);
             }
         });
+        child.add(code);
         for (String key : child) {
 			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 				File file = Paths.get(frontWork, frontName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, key,
@@ -991,7 +995,7 @@ public class SceneServiceImpl implements SceneService {
 				}
 
 				// 删文件
-				FileUtil.del(file);
+				FileUtil.del(file.getParent());
 				// 如果删除的场景中的引用版本不为空代表该场景是下载基础资源库中的，需要删除引用关系
 				if (StrUtil.isNotBlank(sceneMetadata.getReference().getBaseResourceVersion())) {
 					baseSourceApi.deleteProjectReferenceRecord(projectName, child);

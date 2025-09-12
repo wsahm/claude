@@ -398,6 +398,29 @@ public class TmpServiceImpl implements TmpService {
         return Restful.ok("");
     }
 
+    @Override
+    public Restful<?> setCodeBySceneUnitDirName(String projectName) {
+        String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+        String unit = frontWork + File.separator + ProjectConstants.BIZ_PARENT_UNIT;
+        for (File unitDir : FileUtil.ls(unit)) {
+            if (!unitDir.isDirectory()) {
+                continue;
+            }
+            String code = unitDir.getName();
+            if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                continue;
+            }
+            File file = Paths.get(unitDir.getAbsolutePath(), code + Constants.SUFFIX_UNIT_INFO).toFile();
+            if (!FileUtil.exist(file)) {
+                continue;
+            }
+            SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+            sceneUnitMetadata.getMeta().setCode(code);
+            FileUtil.writeString(sceneUnitMetadata, file);
+        }
+        return Restful.ok("");
+    }
+
     public static void delObjectDataByReference(String rootPath, String projectName, String code,
 												List<String> reference) {
 		for (String ref : reference) {

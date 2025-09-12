@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
+import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -208,6 +209,10 @@ public class ProjectController {
         return projectService.getProjectPermissions(projectName);
     }
 
-
+    @Operation(summary = "获取项目资源分类的数量")
+    @GetMapping("/get-project-resource-count")
+    public Restful<List<ProjectResourceCountVo>> getProjectResourceCount(@RequestParam("projectName") String projectName) {
+        return projectService.getProjectResourceCount(projectName);
+    }
 
 }

@@ -70,4 +70,11 @@ public interface TmpService {
      * @return
      */
     Restful<?> settle(String projectName);
+
+    /**
+     * 通过场景单元目录名设置场景单元编码
+     * @param projectName
+     * @return
+     */
+    Restful<?> setCodeBySceneUnitDirName(String projectName);
 }

@@ -84,4 +84,9 @@ public class TmpController {
     public Restful<?> settle(@RequestParam("projectName") String projectName) {
         return tmpService.settle(projectName);
     }
+
+    @GetMapping("/按照场景单元的所在目录名称设置其code")
+    public Restful<?> setCodeBySceneUnitDirName(@RequestParam("projectName") String projectName) {
+        return tmpService.setCodeBySceneUnitDirName(projectName);
+    }
 }

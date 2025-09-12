@@ -6,11 +6,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
@@ -23,6 +19,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
+import com.sunsheen.mom.generate.pojo.vo.*;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import com.sunsheen.mom.system.service.SystemUserService;
@@ -76,10 +73,6 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata.Reference;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
-import com.sunsheen.mom.generate.pojo.vo.ManageNodeVo;
-import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
-import com.sunsheen.mom.generate.pojo.vo.ProjectPublishStatusVo;
-import com.sunsheen.mom.generate.pojo.vo.ReqHierachyVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.service.NotificationService;
@@ -1086,6 +1079,17 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.okWithData(list);
     }
 
+    @Override
+    public Restful<List<ProjectResourceCountVo>> getProjectResourceCount(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        List<ProjectResourceCountVo> list = Arrays.stream(ResourceTypeEnums.values()).map(item -> {
+            int count = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), item.getResourceCodePrefix()).size();
+            return new ProjectResourceCountVo(item.getName(), count);
+        }).toList();
+        return Restful.okWithData(list);
+    }
 
 
     /**

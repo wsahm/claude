@@ -115,9 +115,9 @@ public class SceneController {
     @Log(msg = "导入场景", type = OperateLogTypeEnums.UPLOAD, codeFieldName = "parentCode")
     @Operation(summary = "导入场景")
     @PostMapping("/import/{projectName}/{parentCode}")
-    public Restful<?> importHpk(@RequestParam("file") MultipartFile file,
-                                @PathVariable("projectName") String projectName,
-                                @PathVariable("parentCode")String parentCode) {
+    public Restful<?> importHpk(@PathVariable("projectName") String projectName,
+                                @PathVariable("parentCode")String parentCode,
+                                @RequestParam("file") MultipartFile file) {
         return sceneService.importHpk(file, projectName, parentCode);
     }
 

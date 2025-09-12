@@ -6,6 +6,7 @@ import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
 import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
+import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -187,4 +188,10 @@ public interface ProjectService {
     Restful<List<PermissionsDto>> getProjectPermissions(String projectName);
 
 
+    /**
+     * 获取项目资源分类的数量
+     * @param projectName
+     * @return
+     */
+    Restful<List<ProjectResourceCountVo>> getProjectResourceCount(String projectName);
 }
