@@ -454,7 +454,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				deleteRefIds.add(resource.getId());
 			}
 			// 类名
-			resource.setCode(ComponentUtil.getCode(BaseSourceConstants.SERVICE_ASSEMBLE_CODE_PREFIX));
+			resource.setCode(BaseSourceConstants.SERVICE_ASSEMBLE_CODE_PREFIX + "-" + ComponentUtil.getCode(item.getClassname()));
 			resource.setName(ObjectUtil.defaultIfBlank(component.getDisplay(), component.getMemo(), component.getName()));
 			resource.setDescription(item.getComponent().getMemo());
 			resource.setFileName(fileName);
