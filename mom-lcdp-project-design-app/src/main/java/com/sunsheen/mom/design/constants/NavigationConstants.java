@@ -9,4 +9,7 @@ public class NavigationConstants {
     public static final String FACTORY_OPERATION_CODE = "factoryOperations";
     public static final String PAGE_DESIGN = "PD";
     public static final String UNIT = "DY";
+    public static final String VIEW_NODE = "VIEW.NODE";
+    public static final String PLOGIC_NODE = "PLOGIC.NODE";
+    public static final String BLOGIC_NODE = "BLOGIC.NODE";
 }

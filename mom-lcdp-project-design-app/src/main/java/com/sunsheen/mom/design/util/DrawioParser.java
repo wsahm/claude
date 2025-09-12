@@ -172,6 +172,21 @@ public class DrawioParser {
         }
         return derivativeSystemUseCaseList;
     }
+    public List<Element> getDerivativeSystemUseCase2(String diagramContent){
+        List<Element> derivativeSystemUseCaseList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        if (mxCellList == null) {
+            return null;
+        }
+        for (Element mxCell : mxCellList) {
+            // type属性
+            String cellType = mxCell.getAttributeValue("type");
+            if ("derivative_system_use_case".equals(cellType)) {
+                derivativeSystemUseCaseList.add(mxCell);
+            }
+        }
+        return derivativeSystemUseCaseList;
+    }
 
 
 }
