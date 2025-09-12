@@ -25,7 +25,7 @@ public class FlowDiagramController {
     }
 
     @Operation(summary = "保存流程总图")
-    @GetMapping("/total/save")
+    @PostMapping("/total/save")
     public Restful saveFlowDiagramTotal(@RequestBody FlowDiagramTotalSaveDto flowDiagramTotalSaveDto){
         return flowDiagramService.saveFlowDiagramTotal(flowDiagramTotalSaveDto);
     }

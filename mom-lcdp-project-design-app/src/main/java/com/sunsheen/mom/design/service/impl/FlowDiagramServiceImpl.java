@@ -91,6 +91,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     }
 
     @Override
+    @Transactional
     public Restful deleteFlowTotalDiagram(String sceneId) {
         flowDiagramTotalRepository.deleteFlowDiagramTotalBySceneId(sceneId);
         return Restful.builder().msg("删除总图成功").build();
@@ -158,6 +159,12 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         flowDiagramTotal.setSceneId(flowDiagramTotalSaveDto.getSceneId());
         FlowDiagramTotal save = flowDiagramTotalRepository.save(flowDiagramTotal);
         return Restful.builder().data(save).build();
+    }
+
+    @Override
+    public Restful deleteFlowDiagram(String usecaseDiagramId) {
+        flowDiagramRepository.deleteByUseCaseDiagramId(usecaseDiagramId);
+        return null;
     }
 
 }
