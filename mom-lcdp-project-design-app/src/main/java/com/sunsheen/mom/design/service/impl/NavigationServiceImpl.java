@@ -10,8 +10,11 @@ import com.sunsheen.mom.design.pojo.enums.BusinessConstant;
 import com.sunsheen.mom.design.pojo.enums.PageDesignEnums;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.NavigationService;
+import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 
+import org.jdom2.Element;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -30,6 +33,8 @@ public class NavigationServiceImpl implements NavigationService {
     private MajorRepository majorRepository;
     @Resource
     private FactoryRepository factoryRepository;
+    @Autowired
+    private DrawioParser drawioParser;
 
     @Override
     public List<Node> getNavigation(String id) {
@@ -139,6 +144,43 @@ public class NavigationServiceImpl implements NavigationService {
             Node node = new Node();
             node.setCode(constant.getCode()+"."+ id);
             node.setName(constant.getName());
+            // 加用例图中的确认系统用例
+            List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase2(useCaseDiagramRepository.findById(id).get().getDiagramContent());
+            if (derivativeSystemUseCase2!=null){
+                if(constant.getCode().equals(PageDesignEnums.VIEW.getCode())){
+                    List<Node> newnodes = new ArrayList<>();
+                    derivativeSystemUseCase2.forEach(duc->{
+                        Node node1 = new Node();
+                        node1.setId(duc.getAttributeValue("id"));
+                        node1.setName(duc.getAttributeValue("value"));
+                        node1.setCode(NavigationConstants.VIEW_NODE);
+                        newnodes.add(node1);
+                    });
+                    node.setChildren(newnodes);
+                }
+                if(constant.getCode().equals(PageDesignEnums.PLOGIC.getCode())){
+                    List<Node> newnodes = new ArrayList<>();
+                    derivativeSystemUseCase2.forEach(duc->{
+                        Node node1 = new Node();
+                        node1.setId(duc.getAttributeValue("id"));
+                        node1.setName(duc.getAttributeValue("value")+"页面逻辑");
+                        node1.setCode(NavigationConstants.PLOGIC_NODE);
+                        newnodes.add(node1);
+                    });
+                    node.setChildren(newnodes);
+                }
+                if(constant.getCode().equals(PageDesignEnums.BLOGIC.getCode())){
+                    List<Node> newnodes = new ArrayList<>();
+                    derivativeSystemUseCase2.forEach(duc->{
+                        Node node1 = new Node();
+                        node1.setId(duc.getAttributeValue("id"));
+                        node1.setName(duc.getAttributeValue("value")+"业务逻辑");
+                        node1.setCode(NavigationConstants.BLOGIC_NODE);
+                        newnodes.add(node1);
+                    });
+                    node.setChildren(newnodes);
+                }
+            }
             fixedNodes.add(node);
         }
         return fixedNodes;
@@ -209,8 +251,9 @@ public class NavigationServiceImpl implements NavigationService {
         });
         node.setChildren(useCaseDiagramNodes);
     }
+
     /**
-     * 插入用例图列表
+     * 插入流程图列表
      * @param node 节点
      * @param sceneId 场景Id
      */

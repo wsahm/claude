@@ -23,7 +23,7 @@ public class SystemUseCaseConfirm {
     /**
      * 用例编码
      */
-    @Column(name = "code", unique = true, nullable = false)
+    @Column(name = "code", unique = true)
     private String code;
 
     /**
@@ -49,6 +49,12 @@ public class SystemUseCaseConfirm {
      */
     @Column(name = "precondition", length = 1000)
     private String precondition;
+
+    /**
+     * 后置条件
+     */
+    @Column(name = "postcondition", length = 1000)
+    private String postcondition;
 
     /**
      * 事件描述

@@ -12,8 +12,10 @@ import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.FlowDiagramService;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
+import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
+import org.jdom2.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -41,6 +43,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     @Resource
     private FlowDiagramService flowDiagramService;
+    @Autowired
+    private DrawioParser drawioParser;
 
 
     @Transactional
@@ -153,12 +157,31 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         if (useCaseDiagram != null){
             useCaseDiagram.setDiagramContent(useCaseDiagramSavaDto.getContent());
             UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
+            // 解析确认系统用例
+            parseSystemUseCaseConfirm(useCaseDiagramSavaDto.getContent());
             // 删除流程图，保持同步
             flowDiagramService.deleteFlowTotalDiagram(save.getSceneId());
             flowDiagramService.deleteFlowDiagram(useCaseDiagramSavaDto.getUseCaseDiagramId());
         }
-
         return Restful.builder().msg("保存成功").build();
+    }
+
+    private void parseSystemUseCaseConfirm(String content) {
+        List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase2(content);
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
+        derivativeSystemUseCase2.forEach(duc->{
+            SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(duc.getAttributeValue("id"));
+            if (byItemId != null) {
+                return;
+            }
+            SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+            systemUseCaseConfirm.setItemId(duc.getAttributeValue("id"));
+            systemUseCaseConfirm.setName(duc.getAttributeValue("value"));
+            String bid = drawioParser.getParentByLevel(duc, drawioParser.getelementMap(content), 2).getAttributeValue("id");
+            systemUseCaseConfirm.setBusinessUseCaseId(bid);
+            systemUseCaseConfirms.add(systemUseCaseConfirm);
+        });
+        systemUseCaseConfirmRepository.saveAll(systemUseCaseConfirms);
     }
 
     @Override
@@ -174,6 +197,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         systemUseCaseConfirmDto.forEach(suc->{
             SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(suc.getItemId());
             if (byItemId!=null){
+                // 如果有数据
                 SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
                 BeanUtil.copyProperties(suc,systemUseCaseConfirm);
                 systemUseCaseConfirm.setId(byItemId.getId());

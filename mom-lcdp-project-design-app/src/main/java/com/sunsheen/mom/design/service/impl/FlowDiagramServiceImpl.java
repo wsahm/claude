@@ -141,6 +141,11 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     @Override
     public Restful getSystemUseCase(String itemId) {
         SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(itemId);
+        if (byItemId == null){
+            SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+            systemUseCaseConfirm.setItemId(itemId);
+            return Restful.builder().data(systemUseCaseConfirm).build();
+        }
         return Restful.builder().data(byItemId).build();
     }
 

@@ -14,7 +14,7 @@ public class SwimmingLane {
     private int y;
     private int width = 120;
     private int height = 490;
-    private String style = "rounded=0;whiteSpace=wrap;html=1;";
+    private String style = "swimlane;startSize=20;";
     private String type = "SwimmingLane";
     public SwimmingLane(String id, String name, int x, int y) {
         this.id = id;

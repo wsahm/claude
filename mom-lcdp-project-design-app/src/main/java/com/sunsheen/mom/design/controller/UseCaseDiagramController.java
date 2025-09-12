@@ -64,7 +64,7 @@ public class UseCaseDiagramController {
     }
 
     @Operation(summary = "获取确认系统用例详情")
-    @PostMapping("/usecase/system/detail/{itemId}")
+    @GetMapping("/usecase/system/detail/{itemId}")
     public Restful getSystemUseCaseConfirm(@PathVariable("itemId") String itemId){
         return useCaseDiagramService.getSystemUseCaseConfirm(itemId);
     }
