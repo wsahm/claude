@@ -10,13 +10,18 @@ import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.controller.UseCaseDiagramController;
+import com.sunsheen.mom.design.pojo.entity.BusinessObject;
 import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.Scene;           // 引用场景
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;  // 引用用例图
+import com.sunsheen.mom.design.pojo.entity.BusinessObjectDataItem;
+import com.sunsheen.mom.design.repository.BusinessObjectRepository;
 import com.sunsheen.mom.design.repository.SceneRepository;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import com.sunsheen.mom.design.service.XmlModelService;
 import com.sunsheen.mom.design.service.SystemRoleModuleRelationService;
+import com.sunsheen.mom.design.service.BusinessObjectService;
+import com.sunsheen.mom.design.service.BusinessObjectDataItemService;
 import com.sunsheen.mom.design.service.RoleService;
 
 import jakarta.annotation.PostConstruct;
@@ -57,6 +62,10 @@ public class XmlModelServiceImpl implements XmlModelService {
     private SystemRoleModuleRelationService systemRoleModuleRelationService;
     @Autowired
     private RoleService roleService;
+    @Autowired
+    private BusinessObjectService  businessObjectService;
+    @Autowired
+    private BusinessObjectDataItemService businessObjectDataItemService;
     
     // 辅助类用于传递XML片段和参与者列表
     private static class ModelDefinitionResult {
@@ -83,7 +92,38 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
     }
 
-    // 缓存系统用户信息（替代C++中的结构体数组）
+    // 缓存实体信息
+    private List<Entity> entities = new ArrayList<>();
+    // 实体ID映射
+    private Map<Integer, List<BusinessObjectDataItem>> entityDataItemMap = new HashMap<>();
+    // 实体的数据项数据结构
+    private static class EntityDataItem {
+        private int id; 
+        private String name; 
+        private String type; 
+        private String body; 
+    }
+    // 实体数据结构
+    private static class Entity {
+        private int id; 
+        private String name;        // 实体名
+        private String umlEntityId; // UML 实体的xmi:id（预生成）
+        private List<EntityDataItem> dataItems = new ArrayList<>(); 
+        //public Entity(int id, String name,List<EntityDataItem> dataItems) {
+        public Entity(int id, String name) {
+            this.id = id;
+            this.name = name;
+            // 预生成UML 实体的ID（固定格式）
+            this.umlEntityId = "_Entity_" + id;
+            //this.dataItems = dataItems;
+        }
+        public int getId() { return id; }
+        public String getName() { return name; }
+        public String getUmlEntityId() { return umlEntityId; }
+        // public List<EntityDataItem> getDataItems() { return dataItems; }
+    };
+
+    // 缓存系统用户信息
     private List<SystemUser> systemUsers = new ArrayList<>();
     // 系统用户ID映射（加速查询）
     private Map<Integer, SystemUser> systemUserMap = new HashMap<>();
@@ -105,8 +145,6 @@ public class XmlModelServiceImpl implements XmlModelService {
         public String getRoleName() { return roleName; }
         public String getUmlActorId() { return umlActorId; }
     }
-
-
 
     /**
      * 生成一个简单的 XML 模型文件
@@ -151,12 +189,20 @@ public class XmlModelServiceImpl implements XmlModelService {
     // 初始化方法，每生成一次模型都会调用一次
     private void initDB() {
         System.out.println("开始初始化系统用户信息...");
+        // 从数据库获取所有需要的角色ID
         try {
-            // 从数据库获取所有需要的角色ID
+            // 清空原有缓存，避免多次调用时累积重复数据
+            systemUsers.clear();
+            systemUserMap.clear();
             List<Long> roleIdList = systemRoleModuleRelationService.getRoleIds();
             if (roleIdList != null && !roleIdList.isEmpty()) {
                 for (Long roleId : roleIdList) {
                     int id = roleId.intValue();
+                    // 判断该roleId是否已存在于缓存中，避免重复添加
+                    if (systemUserMap.containsKey(id)) {
+                        System.out.println("角色ID已存在，跳过重复数据：" + id);
+                        continue;
+                    }
                     Role role = roleService.getRoleById(id);
                     if (role != null) {
                         // 构建系统用户对象并加入缓存
@@ -172,6 +218,31 @@ public class XmlModelServiceImpl implements XmlModelService {
         } catch (Exception e) {
             System.out.println("初始化系统用户信息失败:"+e.getMessage());
         }
+
+        // 从数据库获取所有需要的实体数据与实体的数据项数据
+        try {
+            entities.clear();
+            entityDataItemMap.clear();
+            // 获取所有业务对象数据
+            List<BusinessObject> objects = businessObjectService.findAll();
+            // 将业务对象转存为实体数据结构
+            entities = objects.stream().map(entity -> new Entity(entity.getId(), entity.getName())).collect(Collectors.toList());
+            if (entities != null && !entities.isEmpty()) {
+                // 遍历实体数据，获取每个实体ID对应的数据项数据
+                for (Entity entity : entities) {
+                    int id = entity.getId();
+                    // 依据实体ID获取所有数据项数据,实体ID与数据项数据是1对多的关系
+                    List<BusinessObjectDataItem> entityDataItems = businessObjectDataItemService.findByBusinessObjectId(id);
+                    // 处理实体数据与数据项数据
+                    
+                    // 保存实体数据与对应的数据项数据
+                    entityDataItemMap.put(id, entityDataItems);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("初始化实体信息失败:"+e.getMessage());
+        }
+
     }
 
     /**
@@ -205,7 +276,6 @@ public class XmlModelServiceImpl implements XmlModelService {
         StringBuilder xmlBuilder = new StringBuilder();
         List<ActorEntity> allActorList = new ArrayList<>();
         List<UseCaseEntity> allUseCaseList = new ArrayList<>(); // 汇总所有业务用例
-    
         if (!scenes.isEmpty()) {
             for (Scene scene : scenes) {
                 if(!sceneName.equals(scene.getName())) {
@@ -216,7 +286,12 @@ public class XmlModelServiceImpl implements XmlModelService {
                         .append("\" name=\"")
                         .append(escapeXml(scene.getName()))
                         .append("\">\n");
+                xmlBuilder.append("    <!-- 系统分析顶层Package -->\n");
+                xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemAnalyzePackageID\" name=\"SystemAnalyze\">\n");
                 
+                // 生成概念实体定义Package
+                xmlBuilder.append(generateConceptEntityPackage(scene.getId(), allActorList));
+
                 // 生成系统用户Package
                 xmlBuilder.append(generateSystemUserPackage());
 
@@ -224,14 +299,17 @@ public class XmlModelServiceImpl implements XmlModelService {
                 UseCasePackageResult packageResult = generateSystemUseCasePackage(scene.getId());
                 xmlBuilder.append(packageResult.xmlContent);
                 allActorList.addAll(packageResult.actorList);
-                allUseCaseList.addAll(packageResult.useCaseList); // 收集业务用例
+                allUseCaseList.addAll(packageResult.useCaseList); // 收集业务用例     
                 
+                xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
                 xmlBuilder.append("  </uml:Model>\n");
             }
         } else {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
             xmlBuilder.append("  </uml:Model>\n");
         }
+        
+
     
         return new ModelDefinitionResult(xmlBuilder.toString(), allActorList, allUseCaseList);
     }
@@ -269,6 +347,32 @@ public class XmlModelServiceImpl implements XmlModelService {
         return xmlBuilder.toString();
     }
 
+    // 生成概念实体定义Package
+    private String generateConceptEntityPackage(String sceneId, List<ActorEntity> actorList) {
+        StringBuilder xmlBuilder = new StringBuilder();
+        xmlBuilder.append("    <!-- 概念实体定义Package -->\n");
+        xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_ConceptEntity\" name=\"ConceptEntity\">\n");
+        // 遍历生成实体定义
+        for (Entity entity : entities) {
+            xmlBuilder.append("      <!-- 概念实体 -->\n");
+            xmlBuilder.append("      <packagedElement xmi:type=\"uml:Class\" xmi:id=\"")
+                    .append(entity.getUmlEntityId())
+                    .append("\" name=\"")
+                    .append(escapeXml(entity.getName()))
+                    .append("\">\n");
+
+            // // 遍历生成实体中的数据项
+            // for (EntityItem item : entity.getItems()) {
+            //     xmlBuilder.append("        <ownedAttribute xmi:type=\"uml:Property\" xmi:id=\"\" name=\"\" type=\"uml:String\">\n");
+            //     xmlBuilder.append("          <ownedComment xmi:type=\"uml:Comment\" xmi:id=\"\" body=\"\"/>\n");
+            //     xmlBuilder.append("        </ownedAttribute>\n");
+            // }
+
+            xmlBuilder.append("      </packagedElement>\n");
+        }
+        xmlBuilder.append("    </packagedElement>\n");
+        return xmlBuilder.toString();
+    }   
     // 生成系统用户Package（使用缓存的系统用户信息）
     private String generateSystemUserPackage(){
         StringBuilder xmlBuilder = new StringBuilder();
