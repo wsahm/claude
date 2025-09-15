@@ -28,9 +28,9 @@ public class BusinessObjectDataItem {
     private String remark;
 
     // Getters and Setters
-    // public Integer getId() {
-    //     return id;
-    // }
+    public Integer getId() {
+        return id;
+    }
 
     // public void setId(Integer id) {
     //     this.id = id;
@@ -44,25 +44,25 @@ public class BusinessObjectDataItem {
     //     this.businessObjectId = businessObjectId;
     // }
 
-    // public String getName() {
-    //     return name;
-    // }
+    public String getName() {
+        return name;
+    }
 
     // public void setName(String name) {
     //     this.name = name;
     // }
 
-    // public String getType() {
-    //     return type;
-    // }
+    public String getType() {
+        return type;
+    }
 
     // public void setType(String type) {
     //     this.type = type;
     // }
 
-    // public String getBusinessRules() {
-    //     return businessRules;
-    // }
+    public String getBusinessRules() {
+        return businessRules;
+    }
 
     // public void setBusinessRules(String businessRules) {
     //     this.businessRules = businessRules;
@@ -83,4 +83,11 @@ public class BusinessObjectDataItem {
     // public void setRemark(String remark) {
     //     this.remark = remark;
     // }
+
+    public String getUmlDataItemId() {
+        return name + "_" + id;
+    }
+    public String getUmlDataItemCommentId() {
+        return name + "_" + id + "_comment";
+    }
 }
