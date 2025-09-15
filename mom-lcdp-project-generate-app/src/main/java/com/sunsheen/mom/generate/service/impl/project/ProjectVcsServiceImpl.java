@@ -45,14 +45,18 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
 
     @Override
     public void createBranch(String projectName, String type, String branchName) {
+        pull(projectName, type);
         String repoPath = getRepoPath(projectName, type);
         repositoryBranchService.createLocal(repoPath, "", branchName);
+        push(projectName, type, "新建分支[" + branchName +  "]");
     }
 
     @Override
     public void deleteBranch(String projectName, String type, String branchName) {
+        pull(projectName, type);
         String repoPath = getRepoPath(projectName, type);
         repositoryBranchService.deleteLocal(repoPath, "", branchName);
+        push(projectName, type, "新建分支[" + branchName +  "]");
     }
 
     @Override

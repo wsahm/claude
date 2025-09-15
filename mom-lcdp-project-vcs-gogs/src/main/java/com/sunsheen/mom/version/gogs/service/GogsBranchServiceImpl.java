@@ -225,7 +225,7 @@ public class GogsBranchServiceImpl implements RepositoryBranchService {
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
-        return Restful.builder().code(Restful.CODE_OK).msg("创建分支成功").build();
+        return Restful.builder().code(Restful.CODE_OK).msg("切换分支成功").build();
     }
 
 }

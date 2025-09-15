@@ -1091,6 +1091,12 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.okWithData(list);
     }
 
+    @Override
+    public Restful all() {
+        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+        return Restful.okWithData(projects);
+    }
+
 
     /**
 	 * @param referenceMap

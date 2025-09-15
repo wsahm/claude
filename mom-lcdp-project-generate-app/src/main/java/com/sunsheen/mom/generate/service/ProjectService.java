@@ -194,4 +194,10 @@ public interface ProjectService {
      * @return
      */
     Restful<List<ProjectResourceCountVo>> getProjectResourceCount(String projectName);
+
+    /**
+     * 获取所有工程
+     * @return
+     */
+    Restful all();
 }
