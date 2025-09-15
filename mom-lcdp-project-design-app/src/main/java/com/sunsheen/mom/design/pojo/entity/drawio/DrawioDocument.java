@@ -28,6 +28,7 @@ public class DrawioDocument {
     private List<SwimmingLane> swimmingLanes = new ArrayList<>();
     private List<SwimmingLaneElement> swimmingLaneElements = new ArrayList<>();
     private List<SwimmingLaneTitle> swimmingLaneTitles = new ArrayList<>();
+    private List<Rectangle> rectangles = new ArrayList<>();
 
     public void addActor(Actor actor) {
         this.actors.add(actor);
@@ -48,4 +49,7 @@ public class DrawioDocument {
 
     public void addSwimmingLaneTitle(SwimmingLaneTitle swimmingLaneTitle){this.swimmingLaneTitles.add(swimmingLaneTitle);}
 
+    public void addRectangle(Rectangle rectangle){
+        this.rectangles.add(rectangle);
+    }
 }

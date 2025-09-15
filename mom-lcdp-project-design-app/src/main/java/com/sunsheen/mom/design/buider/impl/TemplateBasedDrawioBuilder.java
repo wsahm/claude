@@ -73,6 +73,13 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
     }
 
     @Override
+    public DrawioBuilder addRectangle(String id, String name, int x1, int y1, int width, int height, boolean isRounded) {
+        Rectangle rectangle = new Rectangle(id, name, x1, y1, width, height, isRounded);
+        document.addRectangle(rectangle);
+        return this;
+    }
+
+    @Override
     public DrawioBuilder addSwimmingLane(String id, String name, int x, int y) {
         SwimmingLane swimmingLane = new SwimmingLane(id, name, x, y);
         document.addSwimmingLane(swimmingLane);

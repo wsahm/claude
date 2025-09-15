@@ -19,6 +19,8 @@ public interface DrawioBuilder {
     DrawioBuilder addSwimmingLaneElement(String id, String name, int x, int y);
     // 添加泳道标题
     DrawioBuilder addSwimmingLaneTitle(String id, String name, int x, int y,int width);
+    // 添加矩形
+    public DrawioBuilder addRectangle(String id, String name, int x1, int y1, int width, int height, boolean isRounded);
     // 构建文档对象
     DrawioBuilder build();
     // 使用默认模板生成XML

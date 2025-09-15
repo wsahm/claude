@@ -34,5 +34,9 @@
         <#list document.swimmingLaneTitles as swimmingLaneTitle>
             <#include "swimmingLaneTitle.ftl" />
         </#list>
+
+        <#list document.rectangles as rectangle>
+            <#include "rectangle.ftl">
+        </#list>
     </root>
 </mxGraphModel>
