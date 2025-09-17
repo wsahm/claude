@@ -1220,13 +1220,15 @@ public class XmlModelServiceImpl implements XmlModelService {
                 Entity dstEntity = relation.getEntity2(); // 目标实体（对应dst属性）
                 String srcRelSymbol = relation.getEntity1Relation(); // 源实体关系符号（1/*）
                 String dstRelSymbol = relation.getEntity2Relation(); // 目标实体关系符号（1/*）
-                String srcUmlId = srcEntity.getUmlEntityId(); // 源实体UML ID（src属性值）
-                String dstUmlId = dstEntity.getUmlEntityId(); // 目标实体UML ID（dst属性值）
+                
+                // 使用实体的Profile ID（即<Entity:Entity>的xmi:id）作为src和dst属性值
+                String srcProfileId = srcEntity.getProfileId(); // 源实体<Entity:Entity>的xmi:id
+                String dstProfileId = dstEntity.getProfileId(); // 目标实体<Entity:Entity>的xmi:id
 
                 // 3.2 动态判断关系类型，匹配对应的UML Profile标签
                 String relationProfileTag; // 最终生成的Profile标签名
                 if ("1".equals(srcRelSymbol) && "1".equals(dstRelSymbol)) {
-                    // 一对一关系：匹配One2OneAssociation（纠正原笔误One2Ont）
+                    // 一对一关系：匹配One2OneAssociation
                     relationProfileTag = "One2OneAssociation";
                 } else if (("1".equals(srcRelSymbol) && "*".equals(dstRelSymbol)) 
                         || ("*".equals(srcRelSymbol) && "1".equals(dstRelSymbol))) {
@@ -1247,13 +1249,13 @@ public class XmlModelServiceImpl implements XmlModelService {
                 // 生成关系名称（格式：源实体_关系类型_目标实体，增强可读性）
                 String relationName = srcEntity.getName() + "_" + srcRelSymbol + ":" + dstRelSymbol + "_" + dstEntity.getName();
 
-                // 3.4 拼接关系Profile标签（严格遵循示例格式：xmi:id/base_Association/src/dst）
+                // 3.4 拼接关系Profile标签（使用修正后的src和dst属性值）
                 xmlBuilder.append("  <EntityRelationships:")
                         .append(relationProfileTag) // 动态插入匹配的标签名
                         .append(" xmi:id=\"").append(escapeXml(relationProfileXmiId)).append("\"")
                         .append(" base_Association=\"").append(escapeXml(relationBaseId)).append("\"") // 关联基础UML Association
-                        .append(" src=\"").append(escapeXml(srcUmlId)).append("\"") // 源实体UML ID
-                        .append(" dst=\"").append(escapeXml(dstUmlId)).append("\"") // 目标实体UML ID
+                        .append(" src=\"").append(escapeXml(srcProfileId)).append("\"") // 源实体<Entity:Entity>的xmi:id
+                        .append(" dst=\"").append(escapeXml(dstProfileId)).append("\"") // 目标实体<Entity:Entity>的xmi:id
                         .append(" name=\"").append(escapeXml(relationName)).append("\"") // 关系名称（可选，便于识别）
                         .append("/>\n");
             }
@@ -1405,7 +1407,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             List<String> executerIds = systemUsers.stream()
                     .map(SystemUser::getUmlActorId)
                     .collect(Collectors.toList());
-            String executers = String.join(",", executerIds);
+            String executers = String.join(" ", executerIds);
             
             // isfunction：功能点模块（如果包含功能点则为true）
             boolean isFunction = !module.getFunctionPoints().isEmpty();
