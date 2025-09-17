@@ -1,12 +1,14 @@
 
 package com.sunsheen.mom.design.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.buider.impl.TemplateBasedDrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
 import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
@@ -26,6 +28,13 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DrawioBuilder drawioBuilder;
     private final DataFlowDiagramRepository dataFlowDiagramRepository;
     private final UseCaseDiagramRepository useCaseDiagramRepository;
+
+    @Autowired
+    public DataFlowDiagramServiceImpl(TemplateBasedDrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository) {
+        this.drawioBuilder = drawioBuilder;
+        this.dataFlowDiagramRepository = dataFlowDiagramRepository;
+        this.useCaseDiagramRepository = useCaseDiagramRepository;
+    }
 
     @Override
     public Restful getDataFlowDiagram(String sceneId) {
@@ -51,11 +60,12 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         }
     }
 
-    @Autowired
-    public DataFlowDiagramServiceImpl(TemplateBasedDrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository) {
-        this.drawioBuilder = drawioBuilder;
-        this.dataFlowDiagramRepository = dataFlowDiagramRepository;
-        this.useCaseDiagramRepository = useCaseDiagramRepository;
+    @Override
+    public Restful save(DataFlowDiagramSaveDto dataFlowDiagramSaveDto) {
+        DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findById(dataFlowDiagramSaveDto.getId()).orElse(new DataFlowDiagram());
+        BeanUtil.copyProperties(dataFlowDiagramSaveDto,dataFlowDiagram);
+        dataFlowDiagramRepository.save(dataFlowDiagram);
+        return Restful.builder().msg("保存成功").build();
     }
 
     public String generateDFDFromJson(Map<String, Object> jsonData) {
