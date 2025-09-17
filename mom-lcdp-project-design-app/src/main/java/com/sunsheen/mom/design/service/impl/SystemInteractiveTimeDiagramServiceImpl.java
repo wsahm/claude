@@ -1,0 +1,136 @@
+package com.sunsheen.mom.design.service.impl;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.buider.DrawioBuilder;
+import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
+import com.sunsheen.mom.design.pojo.dto.SystemInteractiveTimeDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
+import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.FlowDiagramService;
+import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
+import com.sunsheen.mom.design.util.DrawioParser;
+import jakarta.annotation.Resource;
+import jakarta.transaction.Transactional;
+import org.jdom2.Element;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+@Service
+public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiveTimeService {
+    @Resource
+    SystemInteractiveTimeDiagramRepository sitDiagramRepository;
+    @Resource
+    DrawioParser drawioParser;
+    @Autowired
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+
+    @Override
+    @Transactional
+    public Restful getSITDiagram(String confirmUseCaseId, List<String> objects) {
+        String resultData = "";
+        SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmUseCaseId);
+        SystemInteractiveTimeDiagram returnSitd = new SystemInteractiveTimeDiagram();
+        if (systemInteractiveTimeDiagram == null) {
+            resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
+            returnSitd.setType("MermaidCode");
+        }
+        else {
+            resultData = systemInteractiveTimeDiagram.getContent();
+            returnSitd.setType("DrawioXml");
+        }
+
+        returnSitd.setContent(resultData);
+        return Restful.builder().data(returnSitd).build();
+    }
+
+    private String generateInitilizedMermaidCode(String confirmUseCaseId, List<String> objects) {
+        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
+
+        // 获取对象 角色-ui页面-中台服务（页面逻辑）-后台服务（服务装配）-实体
+        String systemUsecaseName = confirmSystemUseCase.getName();
+        // 获取角色
+        String role = confirmSystemUseCase.getRole();
+        // 获取交互操作
+        String funcSteps = confirmSystemUseCase.getMain();
+        // 数据表单实体
+        String tbObjectName = confirmSystemUseCase.getObject();
+        // 获取角色操作
+        List<String> opSteps = new ArrayList<>();
+        String regex = "(?<=\\d+\\.).*?(?=。)";//正则表达式提取 1.xx。 2.0xxx。
+        Pattern pattern = Pattern.compile(regex);
+        Matcher matcher = pattern.matcher(funcSteps);
+        while (matcher.find()) {
+            String step = matcher.group();
+            String realStep = step.replaceFirst(role, "");
+            opSteps.add(realStep);
+        }
+        // 生成mermaid代码
+        String sdActor = role;
+        String sdUiPage = "UI页面";
+        String sdMiddleService = systemUsecaseName + "-中台服务";
+        String sdBackService = systemUsecaseName + "-后台服务";
+        String sdObject = tbObjectName + "-实体";
+        // 声明
+        String sitdMermaidCode = String.format(
+                "sequenceDiagram" + System.lineSeparator() +
+                        "autonumber" + System.lineSeparator() + // 显示箭头序号
+                        "actor %s" + System.lineSeparator() +
+                        "participant %s" + System.lineSeparator() +
+                        "participant %s" + System.lineSeparator() +
+                        "participant %s" + System.lineSeparator(), sdActor, sdUiPage, sdMiddleService, sdBackService);
+        // 声明
+        String subSitdMermaid = String.format("participant %s" + System.lineSeparator(), sdObject);
+        sitdMermaidCode += subSitdMermaid;
+
+        sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdActor);
+        for (String opStep : opSteps) {
+            sitdMermaidCode += String.format("%s->>%s:%s" + System.lineSeparator(), sdActor, sdUiPage, opStep);
+            if (opSteps.indexOf(opStep) == opSteps.size() - 1) {
+                sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdUiPage);
+            }
+        }
+        sitdMermaidCode += String.format("%s->>%s:调用“%s”页面逻辑", sdUiPage, sdMiddleService, systemUsecaseName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdMiddleService);
+        sitdMermaidCode += String.format("%s->>%s:调用“%s”业务逻辑", sdMiddleService, sdBackService, systemUsecaseName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdBackService);
+        sitdMermaidCode += String.format("%s->>%s:调用“%s”", sdBackService, sdObject, tbObjectName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdObject);
+        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdObject, sdBackService, tbObjectName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdObject);
+        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdBackService, sdMiddleService, tbObjectName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdBackService);
+        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdMiddleService, sdUiPage, tbObjectName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdMiddleService);
+        sitdMermaidCode += String.format("%s->>%s:显示“%s”信息", sdUiPage, sdUiPage, tbObjectName);
+        sitdMermaidCode += System.lineSeparator();
+        sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdUiPage);
+        sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdActor);
+
+        return sitdMermaidCode;
+    }
+
+    @Override
+    public Restful saveSITDiagram(SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto) {
+        SystemInteractiveTimeDiagram sitDiagram = new SystemInteractiveTimeDiagram(generateId(), sitDiagramSaveDto.getContent(), sitDiagramSaveDto.getType(), sitDiagramSaveDto.getSystemUseCaseId());
+        sitDiagramRepository.save(sitDiagram);
+        return  Restful.builder().msg("保存成功").build();
+    }
+
+    private String generateId() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+}
