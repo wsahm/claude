@@ -81,6 +81,7 @@ public class SceneCompileStrategy implements CompileStrategy<SceneMetadata> {
 		}
 		reference.setBelong(belong);
 		reference.setPre(metadata.getReference().getPreScene());
+        reference.setDomain(metadata.getReference().getMainBizDomain());
 		return reference;
 	}
 

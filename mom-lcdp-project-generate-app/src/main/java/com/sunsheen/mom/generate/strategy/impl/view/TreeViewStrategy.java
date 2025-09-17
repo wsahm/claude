@@ -12,11 +12,10 @@ import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
-import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
-import com.sunsheen.mom.system.service.SystemUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -50,6 +49,9 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
     private GlobalProperties globalProperties;
     @Resource
     private SystemPermissionService systemPermissionService;
+
+    @Resource
+    private DomainService domainService;
 
 	@Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
@@ -200,6 +202,8 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 			children.add(factoryNode);
 			children.add(businessSceneNode);
 		}
+        Restful<List<ViewDto>> restful = domainService.list(projectName);
+        List<ViewDto> domainList = restful.getData();
 
 		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
 			String key = entry.getKey();
@@ -243,6 +247,10 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				continue;
 			}
 			if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+                // 场景需要增加所属主业务域
+                if (StrUtil.isNotBlank(value.getDomain())) {
+                    treeViewDto.addAttachment("domainName", getDomainNameByCode(value.getDomain(), domainList));
+                }
 				businessSceneNode.getChildren().add(treeViewDto);
 				continue;
 			}
@@ -252,7 +260,16 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		return children;
 	}
 
-	private TreeViewDto buildFactoryModelNode() {
+    private Object getDomainNameByCode(String domain, List<ViewDto> domainList) {
+        for (ViewDto item : domainList) {
+            if (item.getCode().equals(domain)) {
+                return item.getName();
+            }
+        }
+        return "";
+    }
+
+    private TreeViewDto buildFactoryModelNode() {
 		TreeViewDto res = new TreeViewDto();
 		res.setCode("factory-model");
 		res.setName("工厂模型");

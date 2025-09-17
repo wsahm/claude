@@ -55,7 +55,7 @@ public class DomainServiceImpl implements DomainService {
     }
 
     @Override
-    public Restful get(String projectName) {
+    public Restful<List<ViewDto>> get(String projectName) {
     	String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
 
@@ -64,9 +64,9 @@ public class DomainServiceImpl implements DomainService {
     		return new ViewDto(item.getCode(), item.getName());
     	}).toList();
         if (data.isEmpty()) {
-            return Restful.builder().msg("查询成功").data(initDomain(projectName)).build();
+            return Restful.<List<ViewDto>>builder().msg("查询成功").data(initDomain(projectName)).build();
         }
-        return Restful.builder().msg("查询成功").data(data).build();
+        return Restful.<List<ViewDto>>builder().msg("查询成功").data(data).build();
     }
 
     /**
@@ -151,6 +151,25 @@ public class DomainServiceImpl implements DomainService {
         // 更新oml
         OmlUtil.writeOml(omlMetadata, frontWork, frontName);
         return Restful.okWithData(viewDtos);
+    }
+
+    @Override
+    public Restful<List<ViewDto>> list(String projectName) {
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        File resourceFile = Paths.get(frontWork, frontName, ProjectConstants.DOMAIN_BIZ_PARENT_FOLDER_PATH).toFile();
+        Map map = FileUtil.readJsonToBean(resourceFile, Map.class);
+        List<DomainMetadata> domainMetadatas = new ArrayList<>();
+        for (Object item : map.values()) {
+            DomainMetadata metadata = BeanUtil.toBean(item, DomainMetadata.class);
+            domainMetadatas.add(metadata);
+        }
+        return Restful.okWithData(domainMetadatas.stream().map(item -> {
+            ViewDto dto = new ViewDto();
+            dto.setCode(item.getMeta().getCode());
+            dto.setName(item.getMeta().getName());
+            return dto;
+        }).toList());
     }
 
     private List<ViewDto> handlerTree(String code, List<DomainMetadata> domainMetadatas) {
