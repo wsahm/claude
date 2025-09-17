@@ -33,4 +33,24 @@ public class ERDiagramController {
             return ResponseEntity.badRequest().body(response); // 同样保持类型一致
         }
     }
+
+    @GetMapping("/sql")
+    public ResponseEntity<String> getSQL() {
+        String sql = "-- 创建test1表\n" +
+                "CREATE TABLE test1 (\n" +
+                "    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID，自增',\n" +
+                "    name VARCHAR(50) NOT NULL COMMENT '名称'\n" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT '测试表1';\n\n" +
+                "-- 创建test2表\n" +
+                "CREATE TABLE test2 (\n" +
+                "    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID，自增',\n" +
+                "    name VARCHAR(50) NOT NULL COMMENT '名称'\n" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT '测试表2';\n\n" +
+                "-- 创建test3表\n" +
+                "CREATE TABLE test3 (\n" +
+                "    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID，自增',\n" +
+                "    name VARCHAR(50) NOT NULL COMMENT '名称'\n" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT '测试表3';";
+        return ResponseEntity.ok(sql);
+    }
 }

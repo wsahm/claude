@@ -15,6 +15,7 @@ import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.Scene;           // 引用场景
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;  // 引用用例图
 import com.sunsheen.mom.design.pojo.entity.BusinessObjectDataItem;
+import com.sunsheen.mom.design.pojo.entity.BusinessObjectRelation;
 import com.sunsheen.mom.design.repository.BusinessObjectRepository;
 import com.sunsheen.mom.design.repository.SceneRepository;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
@@ -22,6 +23,7 @@ import com.sunsheen.mom.design.service.XmlModelService;
 import com.sunsheen.mom.design.service.SystemRoleModuleRelationService;
 import com.sunsheen.mom.design.service.BusinessObjectService;
 import com.sunsheen.mom.design.service.BusinessObjectDataItemService;
+import com.sunsheen.mom.design.service.BusinessObjectRelationService;
 import com.sunsheen.mom.design.service.RoleService;
 
 import jakarta.annotation.PostConstruct;
@@ -66,6 +68,8 @@ public class XmlModelServiceImpl implements XmlModelService {
     private BusinessObjectService  businessObjectService;
     @Autowired
     private BusinessObjectDataItemService businessObjectDataItemService;
+    @Autowired
+    private BusinessObjectRelationService businessObjectRelationService;
     
     // 辅助类用于传递XML片段和参与者列表
     private static class ModelDefinitionResult {
@@ -95,33 +99,213 @@ public class XmlModelServiceImpl implements XmlModelService {
     // 缓存实体信息
     private List<Entity> entities = new ArrayList<>();
     // 实体ID映射
-    private Map<Integer, List<BusinessObjectDataItem>> entityDataItemMap = new HashMap<>();
+    private Map<Integer, List<EntityDataItem>> entityDataItemMap = new HashMap<>();
+    // 实体关系
+    private List<EntityRelation> entityRelations = new ArrayList<>();
+    // 实体关系映射，用于快速查找特定实体的关联关系
+    private Map<Integer, List<EntityRelation>> entityRelationMap = new HashMap<>();
+    
     // 实体的数据项数据结构
     private static class EntityDataItem {
-        private int id; 
-        private String name; 
-        private String type; 
-        private String body; 
+        private int id;                // 数据项原始ID
+        private String name;           // 数据项名称
+        private String type;           // 数据项类型
+        private String body;           // 业务规则
+        private String umlId;          // 预生成的UML数据项ID（供全局使用）
+        private String umlCommentId;   // 预生成的UML注释ID（供全局使用）
+        private String textLength;     // 从数据项类型中提取的文本长度，例如VARCHAR(50)中的50
+        
+        // umlId和umlCommentId参数
+        public EntityDataItem(int id, String name, String type, String body, 
+                             String umlId, String umlCommentId) {
+            this.id = id;
+            this.name = name;
+            this.type = type;
+            this.body = body;
+            this.umlId = umlId;         // 赋值预生成的UML ID
+            this.umlCommentId = umlCommentId; // 赋值预生成的注释ID
+            this.textLength = extractTextLength(type);
+        }
+
+        // 从类型字符串中提取文本长度
+        private String extractTextLength(String type) {
+            if (type == null || type.trim().isEmpty()) {
+                return null; // 类型为空时返回null
+            }
+            
+            // 正则表达式：匹配类似VARCHAR(50)、CHAR(100)格式中的数字
+            // 分组1匹配括号内的数字，忽略前后空格
+            String regex = "\\s*\\(\\s*(\\d+)\\s*\\)\\s*";
+            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
+            java.util.regex.Matcher matcher = pattern.matcher(type);
+            
+            // 提取括号中的数字
+            if (matcher.find()) {
+                return matcher.group(1); // 返回捕获到的数字部分
+            }
+            
+            // 不匹配时返回null（如INT、DATE等无长度类型）
+            return null;
+        }
+        
+        // Getter方法：供所有模块获取预生成的ID
+        public int getId() { return id; }
+        public String getName() { return name; }
+        public String getType() { return type; }
+        public String getBody() { return body; }
+        public String getUmlId() { return umlId; }          // 暴露UML数据项ID接口
+        public String getUmlCommentId() { return umlCommentId; } // 暴露UML注释ID接口
+        public String getTextLength() { return textLength; }
     }
+    
     // 实体数据结构
     private static class Entity {
         private int id; 
         private String name;        // 实体名
         private String umlEntityId; // UML 实体的xmi:id（预生成）
         private List<EntityDataItem> dataItems = new ArrayList<>(); 
-        //public Entity(int id, String name,List<EntityDataItem> dataItems) {
+        private String profileId; // 实体Profile定义的ID（预生成）
+        private List<String> profileDataItemIds = new ArrayList<>(); // 实体属性Profile ID列表（预生成）
+
         public Entity(int id, String name) {
             this.id = id;
             this.name = name;
-            // 预生成UML 实体的ID（固定格式）
-            this.umlEntityId = "_Entity_" + id;
-            //this.dataItems = dataItems;
+            this.umlEntityId = "_Entity_" + id; // 预生成UML实体ID
+            // 初始化Profile ID：统一格式，确保唯一性
+            this.profileId = "_EntityProfile_" + id;
+            // 初始化数据项Profile ID列表（避免空指针）
+            this.profileDataItemIds = new ArrayList<>();
         }
+
+        // 补全所有Getter（关键：供外部方法获取Profile相关ID）
         public int getId() { return id; }
         public String getName() { return name; }
         public String getUmlEntityId() { return umlEntityId; }
-        // public List<EntityDataItem> getDataItems() { return dataItems; }
+        public List<EntityDataItem> getDataItems() { return dataItems; }
+        public String getProfileId() { return profileId; } // 获取实体Profile ID
+        public List<String> getProfileDataItemIds() { return profileDataItemIds; } // 获取数据项Profile ID列表
+
+        // 补全Setter
+        public void setDataItems(List<EntityDataItem> dataItems) {
+            this.dataItems = dataItems;
+        }
+        // 添加数据项Profile ID到列表（供initDB调用）
+        public void addProfileDataItemId(String profileDataItemId) {
+            this.profileDataItemIds.add(profileDataItemId);
+        }
     };
+    
+    // 实体数据关系结构
+    private static class EntityRelation {
+        private String id; 
+        private Entity entity1;
+        private Entity entity2;
+        private String entity1Relation; 
+        private String entity2Relation;
+        private String entity1Id; 
+        private String entity2Id; 
+        
+        // 构造函数：初始化实体关系基本信息
+        public EntityRelation(Entity entity1, Entity entity2) {
+            this.entity1 = entity1;
+            this.entity2 = entity2;
+            this.entity1Id = entity1.getUmlEntityId();
+            this.entity2Id = entity2.getUmlEntityId();
+            this.id = generateRelationId(entity1, entity2);
+        }
+
+        // 生成关系的唯一ID
+        private String generateRelationId(Entity entity1, Entity entity2) {
+            // 确保ID生成的一致性，无论实体顺序如何
+            int id1 = entity1.getId();
+            int id2 = entity2.getId();
+            if (id1 < id2) {
+                return "_Relation_" + id1 + "_" + id2;
+            } else {
+                return "_Relation_" + id2 + "_" + id1;
+            }
+        }
+
+        // 依据关系类型，生成实体关系
+        // 比如relationType为“1：N”，entity1Relation为“1”，entity2Relation为“*”
+        // 比如relationType为“N：M”，entity1Relation为“*”，entity2Relation为“*”
+        public void handleRelation(String relationType)  {
+            if (relationType == null || relationType.trim().isEmpty()) {
+                // 默认设置为一对一关系
+                this.entity1Relation = "1";
+                this.entity2Relation = "1";
+                return;
+            }
+            
+            // 标准化关系类型，去除空格
+            relationType = relationType.replaceAll("\\s+", "");
+            
+            switch (relationType) {
+                case "1:1":
+                case "1:0..1":
+                    this.entity1Relation = "1";
+                    this.entity2Relation = "1";
+                    break;
+                case "1:N":
+                case "1:0..*":
+                    this.entity1Relation = "1";
+                    this.entity2Relation = "*";
+                    break;
+                case "N:1":
+                case "0..*:1":
+                    this.entity1Relation = "*";
+                    this.entity2Relation = "1";
+                    break;
+                case "N:M":
+                case "*:*":
+                    this.entity1Relation = "*";
+                    this.entity2Relation = "*";
+                    break;
+                default:
+                    // 处理自定义关系或无法识别的关系类型
+                    parseCustomRelation(relationType);
+            }
+        }
+        
+        // 解析自定义关系类型
+        private void parseCustomRelation(String relationType) {
+            String[] parts = relationType.split(":");
+            if (parts.length == 2) {
+                this.entity1Relation = convertRelationSymbol(parts[0]);
+                this.entity2Relation = convertRelationSymbol(parts[1]);
+            } else {
+                // 无法解析的关系类型，默认设为多对多
+                this.entity1Relation = "*";
+                this.entity2Relation = "*";
+            }
+        }
+        
+        // 转换关系符号（如将"n"、"N"转换为"*"）
+        private String convertRelationSymbol(String symbol) {
+            if (symbol == null || symbol.isEmpty()) {
+                return "*";
+            }
+            
+            symbol = symbol.trim();
+            if (symbol.equalsIgnoreCase("n") || symbol.equalsIgnoreCase("m") || 
+                symbol.equals("*") || symbol.equals("0..*")) {
+                return "*";
+            } else if (symbol.equals("1") || symbol.equals("0..1") || symbol.equals("1..1")) {
+                return "1";
+            }
+            
+            return symbol;
+        }
+
+        public String getId() { return id; }
+        public Entity getEntity1() { return entity1; }
+        public Entity getEntity2() { return entity2; }
+        public String getEntity1Id() { return entity1Id; }
+        public String getEntity2Id() { return entity2Id; }
+        public String getEntity1Relation() { return entity1Relation; }
+        public String getEntity2Relation() { return entity2Relation; }
+        public String getMemberEnd() { return entity1Id + " " + entity2Id; }
+    }
 
     // 缓存系统用户信息
     private List<SystemUser> systemUsers = new ArrayList<>();
@@ -218,31 +402,155 @@ public class XmlModelServiceImpl implements XmlModelService {
         } catch (Exception e) {
             System.out.println("初始化系统用户信息失败:"+e.getMessage());
         }
+        // 实体及数据项初始化：核心优化点（预生成UML ID）
+        initDB_Entity();
+        // 初始化实体关系
+        initEntityRelations();
+    }
 
-        // 从数据库获取所有需要的实体数据与实体的数据项数据
+    // 初始化实体数据
+    private void initDB_Entity() {
         try {
             entities.clear();
             entityDataItemMap.clear();
-            // 获取所有业务对象数据
             List<BusinessObject> objects = businessObjectService.findAll();
-            // 将业务对象转存为实体数据结构
             entities = objects.stream().map(entity -> new Entity(entity.getId(), entity.getName())).collect(Collectors.toList());
+            
             if (entities != null && !entities.isEmpty()) {
-                // 遍历实体数据，获取每个实体ID对应的数据项数据
                 for (Entity entity : entities) {
-                    int id = entity.getId();
-                    // 依据实体ID获取所有数据项数据,实体ID与数据项数据是1对多的关系
-                    List<BusinessObjectDataItem> entityDataItems = businessObjectDataItemService.findByBusinessObjectId(id);
-                    // 处理实体数据与数据项数据
+                    int entityId = entity.getId();
+                    List<BusinessObjectDataItem> dbDataItems = businessObjectDataItemService.findByBusinessObjectId(entityId);
+                    List<EntityDataItem> entityDataItems = new ArrayList<>();
                     
-                    // 保存实体数据与对应的数据项数据
-                    entityDataItemMap.put(id, entityDataItems);
+                    if (dbDataItems != null && !dbDataItems.isEmpty()) {
+                        for (BusinessObjectDataItem dbItem : dbDataItems) {
+                            // 基础字段转换（无修改）
+                            int itemId = dbItem.getId() != null ? dbItem.getId() : 0;
+                            String itemName = dbItem.getName() != null ? dbItem.getName() : "未命名数据项";
+                            String itemType = dbItem.getType() != null ? dbItem.getType() : "uml:String";
+                            String itemBody = dbItem.getBusinessRules() != null ? dbItem.getBusinessRules() : "无业务规则";
+                            
+                            // 预生成UML ID（无修改）
+                            String umlDataItemId = "_Entity_" + entityId + "_DataItem_" + itemId;
+                            String umlCommentId = "_Entity_" + entityId + "_Comment_" + itemId;
+                            
+                            // 核心新增：生成数据项的Profile ID（统一格式）
+                            String dataItemProfileId = "_EntityDataItemProfile_" + entityId + "_" + itemId;
+                            
+                            // 创建EntityDataItem（无修改）
+                            entityDataItems.add(new EntityDataItem(
+                                itemId, itemName, itemType, itemBody, 
+                                umlDataItemId, umlCommentId
+                            ));
+                            
+                            // 核心新增：将数据项Profile ID添加到Entity的profileDataItemIds列表
+                            entity.addProfileDataItemId(dataItemProfileId);
+                        }
+                    }
+                    
+                    // 存入Map（无修改）
+                    entityDataItemMap.put(entityId, entityDataItems);
+                    entity.setDataItems(entityDataItems);
                 }
             }
         } catch (Exception e) {
             System.out.println("初始化实体信息失败:"+e.getMessage());
         }
+    }
+    
+    // 初始化实体关系
+    private void initEntityRelations() {
+        try {
+            // 清空缓存，避免重复数据
+            entityRelations.clear();
+            entityRelationMap.clear();
+            
+            // 1. 从数据库查询所有实体关系数据（依赖注入的Service）
+            List<BusinessObjectRelation> dbRelations = businessObjectRelationService.findAll();
+            if (dbRelations == null || dbRelations.isEmpty()) {
+                System.out.println("未从数据库查询到实体关系数据");
+                return;
+            }
+            
+            
+            // 2. 遍历数据库关系，逐个转换为EntityRelation
+            for (BusinessObjectRelation dbRelation : dbRelations) {
+                // 2.1 提取数据库关系的核心字段（字段名严格匹配实体类）
+                Integer sourceBoId = dbRelation.getSourceBusinessObjectId(); // 源业务对象ID
+                Integer targetBoId = dbRelation.getTargetBusinessObjectId(); // 目标业务对象ID
+                String relationType = dbRelation.getRelationType(); // 关系类型（1:1/1:N/N:M）
+                
+                //System.out.println(dbRelation);
 
+                // 2.2 空值校验：跳过无效数据（避免空指针）
+                if (sourceBoId == null || targetBoId == null || relationType == null) {
+                    System.out.println("跳过无效实体关系（存在空值）：" + dbRelation.getId());
+                    continue;
+                }
+                
+                // 2.3 根据业务对象ID，从缓存中找到对应的Entity对象
+                Entity entity1 = findEntityById(sourceBoId); // 源Entity
+                Entity entity2 = findEntityById(targetBoId); // 目标Entity
+                
+                // 2.4 校验Entity是否存在（避免关联不存在的实体）
+                if (entity1 == null) {
+                    System.out.println("未找到源实体（ID：" + sourceBoId + "），跳过关系：" + dbRelation.getId());
+                    continue;
+                }
+                if (entity2 == null) {
+                    System.out.println("未找到目标实体（ID：" + targetBoId + "），跳过关系：" + dbRelation.getId());
+                    continue;
+                }
+                
+                // 2.5 核心转换：创建EntityRelation并设置关系类型
+                EntityRelation entityRelation = new EntityRelation(entity1, entity2);
+                entityRelation.handleRelation(relationType); // 解析1:1/1:N等关系
+                
+                // 2.6 加入缓存（供后续生成UML使用）
+                entityRelations.add(entityRelation);
+                // 更新关系映射：方便按实体ID快速查询关联关系
+                entityRelationMap.computeIfAbsent(sourceBoId, k -> new ArrayList<>()).add(entityRelation);
+                entityRelationMap.computeIfAbsent(targetBoId, k -> new ArrayList<>()).add(entityRelation);
+                
+                //System.out.println("成功转换实体关系：" + entity1.getName() + "(" + relationType + ")" + entity2.getName());
+            }
+        } catch (Exception e) {
+            System.out.println("初始化实体关系失败:" + e.getMessage());
+            e.printStackTrace(); // 打印异常栈，便于排查问题
+        }
+    }
+
+    // 辅助方法：根据业务对象ID，从缓存的entities中找到对应的Entity
+    private Entity findEntityById(Integer businessObjectId) {
+        if (businessObjectId == null || entities.isEmpty()) {
+            return null;
+        }
+        // 遍历缓存的实体列表，匹配ID（业务对象ID=Entity的id）
+        for (Entity entity : entities) {
+            if (entity.getId() == businessObjectId.intValue()) {
+                return entity;
+            }
+        }
+        return null; // 未找到返回null
+    }
+    
+    // 实体关系数据结构（用于从数据库获取关系信息）
+    private static class EntityObjectRelation {
+        private int sourceId;        // 源实体ID
+        private int targetId;        // 目标实体ID
+        private String relationType; // 关系类型，如"1:N"、"N:M"等
+        
+        public int getSourceId() {
+            return sourceId;
+        }
+        
+        public int getTargetId() {
+            return targetId;
+        }
+        
+        public String getRelationType() {
+            return relationType;
+        }
     }
 
     /**
@@ -290,7 +598,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemAnalyzePackageID\" name=\"SystemAnalyze\">\n");
                 
                 // 生成概念实体定义Package
-                xmlBuilder.append(generateConceptEntityPackage(scene.getId(), allActorList));
+                xmlBuilder.append(generateConceptEntityPackage(scene.getId()));
 
                 // 生成系统用户Package
                 xmlBuilder.append(generateSystemUserPackage());
@@ -324,6 +632,9 @@ public class XmlModelServiceImpl implements XmlModelService {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("  <!-- UML Profile标签定义 -->\n");
 
+        // 生成实体Profile，包含实体、实体属性、实体关系
+        xmlBuilder.append(generateEntityProfileDefinition());
+
         // 生成系统用户Profile
         xmlBuilder.append(generateSystemUserProfileDefinition());
 
@@ -347,32 +658,113 @@ public class XmlModelServiceImpl implements XmlModelService {
         return xmlBuilder.toString();
     }
 
-    // 生成概念实体定义Package
-    private String generateConceptEntityPackage(String sceneId, List<ActorEntity> actorList) {
+    /**
+     * 生成概念实体定义Package（修复Map遍历、UML ID生成、空值校验问题）
+     * @param sceneId 场景ID（用于后续扩展场景级数据过滤，当前保留）
+     * @return 概念实体Package的XML字符串
+     */
+    private String generateConceptEntityPackage(String sceneId) {
         StringBuilder xmlBuilder = new StringBuilder();
-        xmlBuilder.append("    <!-- 概念实体定义Package -->\n");
-        xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_ConceptEntity\" name=\"ConceptEntity\">\n");
-        // 遍历生成实体定义
-        for (Entity entity : entities) {
-            xmlBuilder.append("      <!-- 概念实体 -->\n");
-            xmlBuilder.append("      <packagedElement xmi:type=\"uml:Class\" xmi:id=\"")
-                    .append(entity.getUmlEntityId())
-                    .append("\" name=\"")
-                    .append(escapeXml(entity.getName()))
-                    .append("\">\n");
+        xmlBuilder.append("      <!-- 概念实体定义Package：包含实体及关联数据项 -->\n");
+        xmlBuilder.append("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_ConceptEntity\" name=\"ConceptEntity\">\n");
 
-            // // 遍历生成实体中的数据项
-            // for (EntityItem item : entity.getItems()) {
-            //     xmlBuilder.append("        <ownedAttribute xmi:type=\"uml:Property\" xmi:id=\"\" name=\"\" type=\"uml:String\">\n");
-            //     xmlBuilder.append("          <ownedComment xmi:type=\"uml:Comment\" xmi:id=\"\" body=\"\"/>\n");
-            //     xmlBuilder.append("        </ownedAttribute>\n");
-            // }
+        if (entities.isEmpty()) {
+            xmlBuilder.append("        <!-- 无可用概念实体数据 -->\n");
+        } else {
+            for (Entity entity : entities) {
+                xmlBuilder.append("        <!-- 概念实体：").append(escapeXml(entity.getName())).append(" -->\n");
+                xmlBuilder.append("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"")
+                        .append(escapeXml(entity.getUmlEntityId()))
+                        .append("\" name=\"")
+                        .append(escapeXml(entity.getName()))
+                        .append("\">\n");
 
-            xmlBuilder.append("      </packagedElement>\n");
+                int entityId = entity.getId();
+                List<EntityDataItem> dataItemList = entityDataItemMap.getOrDefault(entityId, new ArrayList<>());
+
+                if (dataItemList.isEmpty()) {
+                    xmlBuilder.append("          <!-- 该实体无关联数据项 -->\n");
+                } else {
+                    xmlBuilder.append("          <!-- 实体数据项（UML Property） -->\n");
+                    for (EntityDataItem dataItem : dataItemList) {
+                        // 核心优化：直接调用接口获取预生成的ID，不再动态生成
+                        String umlDataItemId = dataItem.getUmlId();         // 获取预生成的数据项ID
+                        String umlCommentId = dataItem.getUmlCommentId();   // 获取预生成的注释ID
+
+                        // 数据项属性标签：直接使用预生成的ID
+                        xmlBuilder.append("          <ownedAttribute xmi:type=\"uml:Property\" xmi:id=\"")
+                                .append(escapeXml(umlDataItemId))  // 不再动态生成，直接引用
+                                .append("\" name=\"")
+                                .append(escapeXml(dataItem.getName()))
+                                .append("\" type=\"")
+                                .append(escapeXml(dataItem.getType() != null ? dataItem.getType() : "uml:String"))
+                                .append("\">\n");
+
+                        // 数据项注释标签：直接使用预生成的注释ID
+                        String businessRule = dataItem.getBody() != null ? dataItem.getBody() : "无业务规则";
+                        xmlBuilder.append("            <ownedComment xmi:type=\"uml:Comment\" xmi:id=\"")
+                                .append(escapeXml(umlCommentId))  // 不再动态生成，直接引用
+                                .append("\" body=\"")
+                                .append(escapeXml(businessRule))
+                                .append("\"/>\n");
+
+                        xmlBuilder.append("          </ownedAttribute>\n");
+                    }
+                }                
+                xmlBuilder.append("        </packagedElement>\n");
+                // 生成实体关系数据
+                List<EntityRelation> relationList = entityRelationMap.getOrDefault(entityId, new ArrayList<>());
+                if (relationList.isEmpty()) {
+                    xmlBuilder.append("          <!-- 该实体无关联关系 -->\n");
+                } else {
+                    xmlBuilder.append("        <!-- 实体关系定义 --> -->\n");
+                    for (EntityRelation relation : relationList) {
+                        // 避免重复生成同一关系
+                        if (entity.getId() != relation.getEntity1().getId()) {
+                            continue;
+                        }
+                        
+                        xmlBuilder.append("        <packagedElement xmi:type=\"uml:Association\" xmi:id=\"")
+                                .append(escapeXml(relation.getId()))
+                                .append("\" memberEnd=\"")
+                                .append(escapeXml(relation.getMemberEnd()))
+                                .append("\">\n");   
+
+                        // 实体数据1
+                        xmlBuilder.append("          <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
+                                .append(escapeXml(relation.getEntity1Id()))
+                                .append("\" name=\"")
+                                .append(relation.getEntity1().getName())
+                                .append("\" type=\"")
+                                .append(relation.getEntity1().getUmlEntityId())
+                                .append("\" association=\"")
+                                .append(relation.getId())
+                                .append("\" upper=\"")
+                                .append(relation.getEntity1Relation())                                                                
+                                .append("\"/>\n");
+                        
+                        // 实体数据2
+                        xmlBuilder.append("          <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
+                                .append(escapeXml(relation.getEntity2Id()))
+                                .append("\" name=\"")
+                                .append(relation.getEntity2().getName())
+                                .append("\" type=\"")
+                                .append(relation.getEntity2().getUmlEntityId()) // 实体的UML ID
+                                .append("\" association=\"")
+                                .append(relation.getId()) // 实体关系的ID
+                                .append("\" upper=\"")
+                                .append(relation.getEntity2Relation())   // 1对1，多对多，1对多的关系
+                                .append("\"/>\n");
+
+                        xmlBuilder.append("        </packagedElement>\n");    
+                    }
+                }
+            }
         }
-        xmlBuilder.append("    </packagedElement>\n");
+
+        xmlBuilder.append("      </packagedElement>\n");
         return xmlBuilder.toString();
-    }   
+    }
     // 生成系统用户Package（使用缓存的系统用户信息）
     private String generateSystemUserPackage(){
         StringBuilder xmlBuilder = new StringBuilder();
@@ -565,6 +957,87 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
     }
 
+    // 生成实体Profile定义
+    private String generateEntityProfileDefinition() {
+        StringBuilder xmlBuilder = new StringBuilder();
+        xmlBuilder.append("  <!-- 实体Profile定义 -->\n");
+        
+        if (entities.isEmpty()) {
+            xmlBuilder.append("      <!-- 无可用的实体数据 -->\n");
+        } else {
+            for (Entity entity : entities) {
+                // 核心修复1：替换无效的getProperties()，使用getProfileDataItemIds()
+                List<String> dataItemProfileIds = entity.getProfileDataItemIds();
+                // 核心修复2：用String.join避免末尾多余空格（替代手动拼接）
+                String strDataItemProfiles = String.join(" ", dataItemProfileIds);
+                
+                // 实体Profile标签：使用预生成的profileId和profileDataItemIds
+                xmlBuilder.append("  <Entity:Entity xmi:id=\"")
+                        .append(escapeXml(entity.getProfileId())) // 使用预生成的实体Profile ID
+                        .append("\" properties=\"")
+                        .append(escapeXml(strDataItemProfiles)) // 数据项Profile ID列表（无多余空格）
+                        .append("\" name=\"")
+                        .append(escapeXml(entity.getName())) // 实体名称（转义，避免XML错误）
+                        .append("\" base_Class=\"")
+                        .append(escapeXml(entity.getUmlEntityId())) // 核心修复3：引用UML实体ID（xmi:id），而非原始ID
+                        .append("\"/>\n");
+            }
+        }
+
+        // 生成实体属性Profile（遍历profileDataItemIds，为每个数据项生成Profile）
+        xmlBuilder.append("  <!-- 实体属性Profile定义 -->\n");
+        if (entities.isEmpty()) {
+            xmlBuilder.append("      <!-- 无可用的实体属性数据 -->\n");
+        } else {
+            for (Entity entity : entities) {
+                List<String> dataItemProfileIds = entity.getProfileDataItemIds();
+                List<EntityDataItem> dataItems = entity.getDataItems();
+                
+                // 遍历数据项，关联Profile ID和数据项信息
+                for (int i = 0; i < dataItems.size() && i < dataItemProfileIds.size(); i++) {
+                    EntityDataItem dataItem = dataItems.get(i);
+                    String dataItemProfileId = dataItemProfileIds.get(i);
+                    
+                    // 实体属性Profile标签
+                    xmlBuilder.append("  <Entity:EntityProperty xmi:id=\"")
+                            .append(escapeXml(dataItemProfileId)) // 数据项Profile ID
+                            .append("\" base_Property=\"")
+                            .append(escapeXml(dataItem.getUmlId())) // 数据项ID
+                            .append("\" name=\"")
+                            .append(escapeXml(dataItem.getName())) // 数据项名称
+                            .append("\" isAllowedEmpty=\"")
+                            .append("false") 
+                            .append("\" type=\"")
+                            .append(escapeXml(dataItem.getType() != null ? dataItem.getType() : "uml:String")) // 数据项类型
+                            .append("\" textLength=\"")
+                            .append(escapeXml(dataItem.getTextLength() != null ? dataItem.getTextLength() : "")) // 文本长度
+                            .append("\" businessRule=\"")
+                            .append(escapeXml(dataItem.getBody())) // 业务规则
+                            .append("\" isPrimary=\"\" dataExample=\"\"/>\n");
+                }
+            }
+        }
+
+        // 生成实体关系Profile定义
+        xmlBuilder.append("  <!-- 实体关系Profile定义 -->\n");
+        if (entityRelations.isEmpty()) {
+            xmlBuilder.append("      <!-- 无可用的实体关系数据 -->\n");
+        } else {
+            for (EntityRelation relation : entityRelations) {
+                xmlBuilder.append("  <EntityRelationships:EntityRelationship xmi:id=\"")
+                        .append(escapeXml(relation.getId() + "_profile"))
+                        .append("\" name=\"")
+                        .append(escapeXml(relation.getEntity1().getName() + "_" + relation.getEntity2().getName()))
+                        .append("\" base_Association=\"")
+                        .append(escapeXml(relation.getId()))
+                        .append("\" relationType=\"")
+                        .append(escapeXml(relation.getEntity1Relation() + ":" + relation.getEntity2Relation()))
+                        .append("\"/>\n");
+            }
+        }
+
+        return xmlBuilder.toString();
+    }
     // 生成系统用户Profile定义
     private String generateSystemUserProfileDefinition() {
         StringBuilder xmlBuilder = new StringBuilder();

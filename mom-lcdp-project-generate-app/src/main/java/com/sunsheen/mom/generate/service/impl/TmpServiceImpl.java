@@ -421,6 +421,27 @@ public class TmpServiceImpl implements TmpService {
         return Restful.ok("");
     }
 
+    @Override
+    public Restful<?> initSceneDomain(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        for (String key : omlMetadata.getReference().keySet()) {
+            if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+                continue;
+            }
+            Reference reference = omlMetadata.getReference().get(key);
+            String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, key);
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
+            reference.setDomain(sceneMetadata.getReference().getMainBizDomain());
+        }
+        OmlUtil.writeOml(omlMetadata, workPath, frontName);
+        return Restful.ok("");
+    }
+
     public static void delObjectDataByReference(String rootPath, String projectName, String code,
 												List<String> reference) {
 		for (String ref : reference) {

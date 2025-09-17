@@ -77,4 +77,11 @@ public interface TmpService {
      * @return
      */
     Restful<?> setCodeBySceneUnitDirName(String projectName);
+
+    /**
+     * 初始化场景在oml中的业务域
+     * @param projectName
+     * @return
+     */
+    Restful<?> initSceneDomain(String projectName);
 }

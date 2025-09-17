@@ -21,6 +21,7 @@ import java.io.InputStreamReader;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,6 +35,8 @@ import java.util.regex.Pattern;
 public class ServiceAssembleRunHandler{
     // 存储所有会话的进程（会话ID -> 进程）
     private static final Map<String, Process> SESSION_PROCESS_MAP = new ConcurrentHashMap<>();
+    // 标记日志读取线程是否应继续运行
+    private static final Map<String, AtomicBoolean> SESSION_RUNNING_FLAG = new ConcurrentHashMap<>();
 
     private static final ExecutorService executorService = new ThreadPoolExecutor(5,
             20,
@@ -120,15 +123,17 @@ public class ServiceAssembleRunHandler{
             builder.redirectErrorStream(true);
             Process process = builder.start();
             SESSION_PROCESS_MAP.put(session.getId(), process);
+            SESSION_RUNNING_FLAG.put(session.getId(), new AtomicBoolean(true));
             // 异步读取日志
             executorService.execute(() -> {
+                AtomicBoolean running = SESSION_RUNNING_FLAG.get(session.getId());
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(process.getInputStream()))) {
                     String line;
                     String port = "未知端口";
                     String contextPath = "";
                     boolean addressInfoSent = false;
-                    while ((line = reader.readLine()) != null) {
+                    while (running.get() && (line = reader.readLine()) != null) {
                         sendMessage(session, line);
                         // 匹配端口和上下文路径
                         // 提取端口
@@ -161,6 +166,7 @@ public class ServiceAssembleRunHandler{
                     sendErrorMessage(session, "读取日志失败: " + e.getMessage());
                 } finally {
                     closeSession(session, CloseReason.CloseCodes.NORMAL_CLOSURE, "进程结束");
+                    SESSION_RUNNING_FLAG.remove(session.getId());
                 }
             });
         } catch (IOException e) {
@@ -171,6 +177,11 @@ public class ServiceAssembleRunHandler{
     }
 
     private static void stopJarProcess(String sessionId) {
+        // 设置停止标志
+        AtomicBoolean running = SESSION_RUNNING_FLAG.get(sessionId);
+        if (running != null) {
+            running.set(false);
+        }
         Process process = SESSION_PROCESS_MAP.remove(sessionId);
         if (Objects.isNull(process)) {
             return;

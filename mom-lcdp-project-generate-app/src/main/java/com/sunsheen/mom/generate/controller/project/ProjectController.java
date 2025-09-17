@@ -61,6 +61,12 @@ public class ProjectController {
 		return projectService.list(pageProjectDto);
 	}
 
+    @Operation(summary = "查询全部工程")
+    @GetMapping("all")
+    public Restful all() {
+        return projectService.all();
+    }
+
 	@GetMapping("find/{projectName}")
 	public Restful findProjectByCode(@PathVariable("projectName") String projectName) {
 		return projectService.findProjectByCode(projectName);

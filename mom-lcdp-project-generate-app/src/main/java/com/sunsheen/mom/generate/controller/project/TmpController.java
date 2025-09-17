@@ -89,4 +89,12 @@ public class TmpController {
     public Restful<?> setCodeBySceneUnitDirName(@RequestParam("projectName") String projectName) {
         return tmpService.setCodeBySceneUnitDirName(projectName);
     }
+
+
+    @GetMapping("/init-scene-domain")
+    public Restful<?> initSceneDomain(@RequestParam("projectName") String projectName) {
+        return tmpService.initSceneDomain(projectName);
+    }
+
+
 }
