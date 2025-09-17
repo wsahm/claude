@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.event.publisher.UseCaseDiagramUpdateEventPublisher;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
@@ -43,8 +44,10 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     @Resource
     private FlowDiagramService flowDiagramService;
-    @Autowired
+    @Resource
     private DrawioParser drawioParser;
+    @Autowired
+    private UseCaseDiagramUpdateEventPublisher useCaseDiagramUpdateEventPublisher;
 
 
     @Transactional
@@ -82,13 +85,12 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             useCaseDiagram1.setDiagramContent(xml);
             UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram1);
             // 删除流程图，保持同步
-            flowDiagramService.deleteFlowDiagram(save.getId());
+            useCaseDiagramUpdateEventPublisher.onUseCaseDiagramUpdate(useCaseDiagramCreateDto.getSceneId(),useCaseDiagramCreateDto.getUseCaseDiagramId());
             UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
             return Restful.builder().data(useCaseDiagramVo).build();
         }
         // 删除流程总图，保持同步
-        flowDiagramService.deleteFlowTotalDiagram(useCaseDiagramCreateDto.getSceneId());
-        flowDiagramService.deleteFlowDiagram(useCaseDiagramCreateDto.getUseCaseDiagramId());
+        useCaseDiagramUpdateEventPublisher.onUseCaseDiagramUpdate(useCaseDiagramCreateDto.getSceneId(),useCaseDiagramCreateDto.getUseCaseDiagramId());
         return Restful.builder().msg("创建失败").code(1).build();
     }
 
@@ -160,14 +162,13 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             // 解析确认系统用例
             parseSystemUseCaseConfirm(useCaseDiagramSavaDto.getContent());
             // 删除流程图，保持同步
-            flowDiagramService.deleteFlowTotalDiagram(save.getSceneId());
-            flowDiagramService.deleteFlowDiagram(useCaseDiagramSavaDto.getUseCaseDiagramId());
+            useCaseDiagramUpdateEventPublisher.onUseCaseDiagramUpdate(save.getSceneId(),save.getId());
         }
         return Restful.builder().msg("保存成功").build();
     }
 
     private void parseSystemUseCaseConfirm(String content) {
-        List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase2(content);
+        List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(content);
         List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
         derivativeSystemUseCase2.forEach(duc->{
             SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(duc.getAttributeValue("id"));
@@ -193,23 +194,22 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
 
     @Override
     public Restful addSystemUseCaseConfirm(List<SystemUseCaseConfirmAddDto> systemUseCaseConfirmDto) {
-        List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
         systemUseCaseConfirmDto.forEach(suc->{
             SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(suc.getItemId());
             if (byItemId!=null){
                 // 如果有数据
                 SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
+                BeanUtil.copyProperties(byItemId,systemUseCaseConfirm);
                 BeanUtil.copyProperties(suc,systemUseCaseConfirm);
                 systemUseCaseConfirm.setId(byItemId.getId());
-                systemUseCaseConfirms.add(systemUseCaseConfirm);
+                systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
                 return;
             }
             SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
             BeanUtil.copyProperties(suc,systemUseCaseConfirm);
-            systemUseCaseConfirms.add(systemUseCaseConfirm);
+            systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
         });
-        List<SystemUseCaseConfirm> save = systemUseCaseConfirmRepository.saveAll(systemUseCaseConfirms);
-        return Restful.builder().data(save).build();
+        return Restful.builder().msg("保存确认系统用例成功").build();
     }
 
     @Override
@@ -218,8 +218,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
         // 删除流程总图，保持同步
         if (useCaseDiagram != null) {
-            flowDiagramService.deleteFlowTotalDiagram(useCaseDiagram.getSceneId());
-            flowDiagramService.deleteFlowDiagram(useCaseDiagramId);
+            useCaseDiagramUpdateEventPublisher.onUseCaseDiagramUpdate(useCaseDiagram.getSceneId(),useCaseDiagram.getId());
         }
         useCaseDiagramRepository.deleteById(useCaseDiagramId);
         return Restful.builder().msg("删除成功").build();

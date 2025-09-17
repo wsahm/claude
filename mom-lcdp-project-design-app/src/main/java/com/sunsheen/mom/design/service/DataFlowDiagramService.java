@@ -7,4 +7,6 @@ public interface DataFlowDiagramService {
     Restful getDataFlowDiagram(String sceneId);
 
     Restful save(DataFlowDiagramSaveDto dataFlowDiagramSaveDto);
+
+    Restful getObjects(String sceneId);
 }

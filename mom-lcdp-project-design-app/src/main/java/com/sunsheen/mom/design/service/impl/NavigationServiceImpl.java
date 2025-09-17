@@ -3,6 +3,7 @@ package com.sunsheen.mom.design.service.impl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.constants.NavigationConstants;
 import com.sunsheen.mom.design.pojo.dto.Node;
 import com.sunsheen.mom.design.pojo.entity.*;
@@ -33,8 +34,10 @@ public class NavigationServiceImpl implements NavigationService {
     private MajorRepository majorRepository;
     @Resource
     private FactoryRepository factoryRepository;
-    @Autowired
+    @Resource
     private DrawioParser drawioParser;
+    @Resource
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
 
     @Override
     public List<Node> getNavigation(String id) {
@@ -145,7 +148,7 @@ public class NavigationServiceImpl implements NavigationService {
             node.setCode(constant.getCode()+"."+ id);
             node.setName(constant.getName());
             // 加用例图中的确认系统用例
-            List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase2(useCaseDiagramRepository.findById(id).get().getDiagramContent());
+            List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(useCaseDiagramRepository.findById(id).get().getDiagramContent());
             if (derivativeSystemUseCase2!=null){
                 if(constant.getCode().equals(PageDesignEnums.VIEW.getCode())){
                     List<Node> newnodes = new ArrayList<>();
@@ -280,9 +283,25 @@ public class NavigationServiceImpl implements NavigationService {
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
         bySceneId.forEach(uc->{
             Node node1 = new Node();
+            List<Node> node1Children = new ArrayList<>();
             node1.setName(uc.getName());
             node1.setId(uc.getId());
             node1.setCode(NavigationConstants.SEQUENCE_DIAGRAM+"."+uc.getId());
+            List<Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(uc.getDiagramContent());
+            if (derivativeSystemUseCase!=null) {
+                derivativeSystemUseCase.forEach(duc->{
+                    String itemId = duc.getAttributeValue("id");
+                    SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(itemId);
+                    if (systemUseCaseConfirm!=null){
+                        Node childrenNode = new Node();
+                        childrenNode.setId(systemUseCaseConfirm.getId());
+                        childrenNode.setName(systemUseCaseConfirm.getName());
+                        childrenNode.setCode(NavigationConstants.SEQUENCE_DIAGRAM_CHILDREN+"."+systemUseCaseConfirm.getId());
+                        node1Children.add(childrenNode);;
+                    }
+                });
+                node1.setChildren(node1Children);
+            }
             useCaseDiagramNodes.add(node1);
         });
         node.setChildren(useCaseDiagramNodes);

@@ -2,6 +2,7 @@
 package com.sunsheen.mom.design.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -17,10 +18,7 @@ import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
@@ -274,7 +272,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
                 if (source.contains(DrawioConstants.DFD_DATA_STORE_NAME)&&destination.contains(DrawioConstants.DFD_PROCESS_NAME)){
                     if (flowSource.contains(source)) continue;
                     drawioBuilder.addConnection(id,source,"",DrawioConstants.DFD1_TARGETPOINTX_DS,100*(cntDS)+DrawioConstants.DFD1_TARGETPOINTY_DS_START,DrawioConstants.DFD1_TARGETPOINT_EE_STYLE)
-                            .addText(DrawioConstants.TEXT_PREFIX+id,(String) flow.get("name"),id);;
+                            .addText(DrawioConstants.TEXT_PREFIX+id,(String) flow.get("name"),id);
                     flowSource.add(source);
                     cntDS++;
                 }
@@ -296,5 +294,22 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         return false;
     }
 
-
+    @Override
+    public Restful getObjects(String sceneId) {
+        List<String> objects = new ArrayList<>();
+        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        String content = bySceneId.getContent();
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            Map<String, Object> jsonData = objectMapper.readValue(content, new TypeReference<Map<String, Object>>(){});
+            List<Map<String, Object>> dataStores = (List<Map<String, Object>>) jsonData.get("data_stores");
+            for (Map<String, Object> store : dataStores) {
+                String name = (String) store.get("name");
+                objects.add(name);
+            }
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+        return Restful.builder().data(objects).build();
+    }
 }

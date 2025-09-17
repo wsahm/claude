@@ -28,4 +28,10 @@ public class DataFlowDiagramController {
         return dataFlowDiagramService.save(dataFlowDiagramSaveDto);
     }
 
+    @GetMapping("/objects/get/{sceneId}")
+    @Operation(summary = "获取对象库")
+    public Restful getObjects(@PathVariable("sceneId")String sceneId){
+        return  dataFlowDiagramService.getObjects(sceneId);
+    }
+
 }

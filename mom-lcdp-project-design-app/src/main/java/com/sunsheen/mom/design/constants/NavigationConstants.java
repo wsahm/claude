@@ -6,6 +6,7 @@ public class NavigationConstants {
     public static final String BUSINESS_SCENE = "CJ";
     public static final String FLOW_DIAGRAM = "FAD";
     public static final String SEQUENCE_DIAGRAM = "TIA";
+    public static final String SEQUENCE_DIAGRAM_CHILDREN = "SITD";
     public static final String FACTORY_OPERATION_CODE = "factoryOperations";
     public static final String PAGE_DESIGN = "PD";
     public static final String UNIT = "DY";
