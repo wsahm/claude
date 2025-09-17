@@ -80,6 +80,20 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
     }
 
     @Override
+    public DrawioBuilder addConnection(String id, String sourceId, String targetId, Integer targetPointX, Integer targetPointY, String style) {
+        Connection connection = new Connection(id, sourceId, targetId,targetPointX,targetPointY,style);
+        document.addConnection(connection);
+        return this;
+    }
+
+    @Override
+    public DrawioBuilder addText(String id, String value, String parent) {
+        Text text = new Text(id, value, parent);
+        document.addText(text);
+        return this;
+    }
+
+    @Override
     public DrawioBuilder addSwimmingLane(String id, String name, int x, int y) {
         SwimmingLane swimmingLane = new SwimmingLane(id, name, x, y);
         document.addSwimmingLane(swimmingLane);

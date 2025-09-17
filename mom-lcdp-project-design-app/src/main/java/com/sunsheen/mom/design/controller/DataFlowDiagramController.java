@@ -1,7 +1,11 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+
+import com.sunsheen.mom.design.service.DataFlowDiagramService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "数据流图管理")
@@ -9,8 +13,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/data-flow")
 @CrossOrigin(allowedHeaders = "*", origins = "*", methods = {})
 public class DataFlowDiagramController {
+    @Resource
+    DataFlowDiagramService dataFlowDiagramService;
     @GetMapping("/get/{sceneId}")
+    @Operation(summary = "获取DFD图")
     public Restful getDataFlowDiagram(@PathVariable("sceneId")String sceneId){
-        return null;
+        return dataFlowDiagramService.getDataFlowDiagram(sceneId);
     }
 }

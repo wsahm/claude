@@ -21,17 +21,28 @@ public class DrawioConstants {
     public static final String SWIMMING_LANE_ELEMENT_ID_PREFIX = "SwimmingLaneElement_";
     public static final String SWIMMING_LANE_TITLE_ID_PREFIX = "SwimmingLaneTitle";
     public static final String DERIVATIVE_SYSTEM_USE_CASE_SYSTEM = "system";
-
     // DFD相关常量
+    public static final String TEXT_PREFIX = "Text_";
     public static final int DFD_EXTERNAL_ENTITY_X = 50;
     public static final int DFD_PROCESS_X = 300;
-    public static final int DFD_DATA_STORE_X = 600;
-    public static final int DFD_START_Y = 100;
+    public static final int DFD_DATA_STORE_X = 800;
+    public static final int DFD_START_Y = 200;
     public static final int DFD_EXTERNAL_ENTITY_SPACING_X = 250;
-    public static final int DFD_EXTERNAL_ENTITY_SPACING_Y = 150;
+    public static final int DFD_EXTERNAL_ENTITY_SPACING_Y = 120;
     public static final int DFD_PROCESS_SPACING_Y = 90;
-    public static final int DFD_DATA_STORE_SPACING_Y = 80;
-    public static final String DFD_PROCESS_STYLE = "shape=rectangle;whiteSpace=wrap;html=1;align=center;";
-    public static final String DFD_DATA_STORE_STYLE = "shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;fillColor=none;align=left;spacingLeft=5;";
+    public static final int DFD_DATA_STORE_SPACING_Y = 100;
+    public static final int DFD1_TARGETPOINTX_EE = 300;
+    public static final int DFD1_TARGETPOINTY_EE = 110;
+    public static final int DFD1_TARGETPOINTX_DS = 650;
+    public static final int DFD1_TARGETPOINTY_DS_START = 240;
+    public static final String DFD1_TARGETPOINT_EE_STYLE = "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;";
+    public static final String DFD_EXTERNAL_ENTITY_TYPE = "externalEntity";
+    public static final String DFD_PROCESS_STYLE = "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start";
+    public static final String DFD_DATA_STORE_STYLE = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
+    public static final String DFD_DATA_STORE_NAME = "DS";
+    public static final String DFD_PROCESS_NAME = "P";
+    public static final String DFD_EXTERNAL_ENTITIES = "EE";
+
+
 
 }

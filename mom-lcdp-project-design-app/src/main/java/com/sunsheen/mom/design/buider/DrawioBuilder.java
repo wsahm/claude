@@ -13,6 +13,10 @@ public interface DrawioBuilder {
     DrawioBuilder addConnection(String id, String sourceId, String targetId);
     // 添加连接，带自定义样式
     DrawioBuilder addConnection(String id, String sourceId, String targetId, String style);
+    // 添加连接，带自定义样式，带targetPoint
+    DrawioBuilder addConnection(String id, String sourceId, String targetId,Integer targetPointX,Integer targetPointY, String style);
+    // 添加文字
+    DrawioBuilder addText(String id,String value,String parent);
     // 添加泳道
     DrawioBuilder addSwimmingLane(String id, String name, int x, int y);
     // 添加泳道元素
