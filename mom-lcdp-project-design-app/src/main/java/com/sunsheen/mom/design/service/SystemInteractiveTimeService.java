@@ -13,4 +13,6 @@ public interface SystemInteractiveTimeService {
 
     Restful saveSITDiagram(SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto);
 
+    public List<String> getAllSITDiagramIds();
+
 }

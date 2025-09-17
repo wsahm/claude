@@ -35,6 +35,7 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
     @Override
     @Transactional
     public Restful getSITDiagram(String confirmUseCaseId, List<String> objects) {
+        System.out.println("getSITDiagram-confirmUseCaseId:"+confirmUseCaseId);
         String resultData = "";
         SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmUseCaseId);
         SystemInteractiveTimeDiagram returnSitd = new SystemInteractiveTimeDiagram();
@@ -52,6 +53,7 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
     }
 
     private String generateInitilizedMermaidCode(String confirmUseCaseId, List<String> objects) {
+        System.out.println("confirmUseCaseId:"+confirmUseCaseId);
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
 
         // 获取对象 角色-ui页面-中台服务（页面逻辑）-后台服务（服务装配）-实体
@@ -132,5 +134,16 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
 
     private String generateId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+
+    @Override
+    // 获取所有的交互图中的id数据
+    public List<String> getAllSITDiagramIds() {
+        List<SystemInteractiveTimeDiagram> sitDiagramList = sitDiagramRepository.findAll();
+        List<String> sitDiagramIdList = new ArrayList<>();
+        for (SystemInteractiveTimeDiagram sitDiagram : sitDiagramList) {
+            sitDiagramIdList.add(sitDiagram.getId());
+        }
+        return sitDiagramIdList;
     }
 }
