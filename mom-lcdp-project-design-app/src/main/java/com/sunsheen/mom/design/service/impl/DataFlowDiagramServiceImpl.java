@@ -1,0 +1,290 @@
+
+package com.sunsheen.mom.design.service.impl;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.buider.DrawioBuilder;
+import com.sunsheen.mom.design.buider.impl.TemplateBasedDrawioBuilder;
+import com.sunsheen.mom.design.constants.DrawioConstants;
+import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
+import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.service.DataFlowDiagramService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
+
+    private final DrawioBuilder drawioBuilder;
+    private final DataFlowDiagramRepository dataFlowDiagramRepository;
+    private final UseCaseDiagramRepository useCaseDiagramRepository;
+
+    @Override
+    public Restful getDataFlowDiagram(String sceneId) {
+        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        if(bySceneId.getDfd0DrawioContent()!=null&&bySceneId.getDfd1DrawioContent()!=null){
+            bySceneId.setContent(null);
+            return Restful.builder().data(bySceneId).build();
+        }
+        try {
+            String content = bySceneId.getContent();
+            ObjectMapper objectMapper = new ObjectMapper();
+            Map<String, Object> jsonData = objectMapper.readValue(content, new TypeReference<Map<String, Object>>(){});
+            String xmlResult = generateDFDFromJson(jsonData);
+            String xmlResultDFD1 = generateDFDF1romJson(jsonData,sceneId);
+            bySceneId.setDfd0DrawioContent(xmlResult);
+            bySceneId.setDfd1DrawioContent(xmlResultDFD1);
+            DataFlowDiagram save = dataFlowDiagramRepository.save(bySceneId);
+            save.setContent(null);
+            return Restful.builder().data(save).build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Restful.error("生成DFD图失败: " + e.getMessage());
+        }
+    }
+
+    @Autowired
+    public DataFlowDiagramServiceImpl(TemplateBasedDrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository) {
+        this.drawioBuilder = drawioBuilder;
+        this.dataFlowDiagramRepository = dataFlowDiagramRepository;
+        this.useCaseDiagramRepository = useCaseDiagramRepository;
+    }
+
+    public String generateDFDFromJson(Map<String, Object> jsonData) {
+        // 添加外部实体
+        addExternalEntities(jsonData);
+        // 添加处理过程
+        addProcesses(jsonData);
+        // 添加数据存储
+        addDataStores(jsonData);
+        // 添加数据流连接
+        addDataFlows(jsonData);
+        // 生成并返回XML
+        return drawioBuilder.generateXml();
+    }
+
+    public String generateDFDF1romJson(Map<String, Object> jsonData,String sceneId) {
+        // 添加外部实体
+        addDFD1ExternalEntities(jsonData);
+        // 添加处理过程
+        addDfd1Processes(sceneId);
+        // 添加数据存储
+        addDfd1DataStores(jsonData);
+        // 添加数据流连接
+        addDfd1DataFlows(jsonData);
+        // 生成并返回XML
+        return drawioBuilder.generateXml();
+    }
+
+    private void addExternalEntities(Map<String, Object> jsonData) {
+        List<Map<String, Object>> externalEntities = (List<Map<String, Object>>) jsonData.get("external_entities");
+        if (externalEntities != null) {
+            // 计算左侧垂直排列的坐标
+            int x = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
+            int y = DrawioConstants.DFD_START_Y;
+            int index = 0;
+
+            for (Map<String, Object> entity : externalEntities) {
+                String id = (String) entity.get("id");
+                String name = (String) entity.get("name");
+                // 左侧垂直排列，避免重叠
+                int posX = x;
+                int posY = y + index * DrawioConstants.DFD_EXTERNAL_ENTITY_SPACING_Y;
+                drawioBuilder.addUseCase(id, name, posX, posY,DrawioConstants.DFD_EXTERNAL_ENTITY_TYPE,"rounded=0;whiteSpace=wrap;html=1;");
+                index++;
+            }
+        }
+    }
+
+    private void addProcesses(Map<String, Object> jsonData) {
+        List<Map<String, Object>> processes = (List<Map<String, Object>>) jsonData.get("processes");
+        if (processes != null) {
+            // 在顶部横向排列处理过程
+            int y = DrawioConstants.DFD_START_Y - 100 ;
+            int index = 0;
+            int startX = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
+            for (Map<String, Object> process : processes) {
+                String id = (String) process.get("id");
+                String name = (String) process.get("name");
+
+                // 在顶部横向居中排列处理过程
+                int posX = startX + index * 150;
+                int posY = y;
+
+                // 使用矩形表示处理过程
+                drawioBuilder.addUseCase(id, name, posX, posY, "process",
+                        DrawioConstants.DFD_PROCESS_STYLE);
+                index++;
+            }
+        }
+    }
+
+    private void addDataStores(Map<String, Object> jsonData) {
+        List<Map<String, Object>> dataStores = (List<Map<String, Object>>) jsonData.get("data_stores");
+        if (dataStores != null) {
+            // 计算右侧垂直排列的坐标
+            int x = DrawioConstants.DFD_DATA_STORE_X;
+            int y = DrawioConstants.DFD_START_Y;
+            int index = 0;
+
+            for (Map<String, Object> store : dataStores) {
+                String id = (String) store.get("id");
+                String name = (String) store.get("name");
+
+                // 右侧垂直排列，避免重叠
+                int posX = x;
+                int posY = y + index * DrawioConstants.DFD_DATA_STORE_SPACING_Y;
+
+                // 使用特定样式表示数据存储（数据库形状）
+                drawioBuilder.addUseCase(id, name, posX, posY, "datastore",
+                        DrawioConstants.DFD_DATA_STORE_STYLE);
+                index++;
+            }
+        }
+    }
+
+    private void addDataFlows(Map<String, Object> jsonData) {
+        List<Map<String, Object>> dataFlows = (List<Map<String, Object>>) jsonData.get("data_flows");
+        if (dataFlows != null) {
+            for (Map<String, Object> flow : dataFlows) {
+                String id = (String) flow.get("id");
+                String source = (String) flow.get("source");
+                String name = (String) flow.get("name");
+                String destination = (String) flow.get("destination");
+                if (source.contains(DrawioConstants.DFD_EXTERNAL_ENTITIES)&&destination.contains(DrawioConstants.DFD_PROCESS_NAME)){
+                    drawioBuilder.addConnection(id, source, destination,"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;")
+                            .addText(DrawioConstants.TEXT_PREFIX+id,name,id);
+                } else if (source.contains(DrawioConstants.DFD_PROCESS_NAME)&&destination.contains(DrawioConstants.DFD_EXTERNAL_ENTITIES)) {
+                    drawioBuilder.addConnection(id, source, destination,"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;").addText(DrawioConstants.TEXT_PREFIX+id,name,id);;
+                } else if (source.contains(DrawioConstants.DFD_PROCESS_NAME)&&destination.contains(DrawioConstants.DFD_DATA_STORE_NAME)){
+                    drawioBuilder.addConnection(id, source, destination,"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;").addText(DrawioConstants.TEXT_PREFIX+id,name,id);;
+                } else if (source.contains(DrawioConstants.DFD_DATA_STORE_NAME)&&destination.contains(DrawioConstants.DFD_PROCESS_NAME)) {
+                    drawioBuilder.addConnection(id, source, destination,"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;").addText(DrawioConstants.TEXT_PREFIX+id,name,id);;
+                } else if(source.contains(DrawioConstants.DFD_EXTERNAL_ENTITIES)&&destination.contains(DrawioConstants.DFD_DATA_STORE_NAME)){
+                    drawioBuilder.addConnection(id, source, destination,"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;").addText(DrawioConstants.TEXT_PREFIX+id,name,id);;
+                } else if (source.contains(DrawioConstants.DFD_DATA_STORE_NAME)&&destination.contains(DrawioConstants.DFD_EXTERNAL_ENTITIES)) {
+                    drawioBuilder.addConnection(id, source, destination,"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;").addText(DrawioConstants.TEXT_PREFIX+id,name,id);;
+                }
+            }
+        }
+    }
+
+    private void addDfd1Processes(String sceneId) {
+        List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+        int index = 0;
+        for (UseCaseDiagram useCaseDiagram : bySceneId) {
+            int y = DrawioConstants.DFD_START_Y - 100;
+            int startX = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
+            String id = useCaseDiagram.getId();
+            String name = useCaseDiagram.getName();
+            // 在顶部横向居中排列处理过程
+            int posX = startX + index * 150;
+            int posY = y;
+            // 使用矩形表示处理过程
+            drawioBuilder.addUseCase(id, name, posX, posY, "process",
+                    DrawioConstants.DFD_PROCESS_STYLE);
+            index++;
+        }
+    }
+    private void addDFD1ExternalEntities(Map<String, Object> jsonData) {
+        List<Map<String, Object>> externalEntities = (List<Map<String, Object>>) jsonData.get("external_entities");
+        if (externalEntities != null) {
+            // 计算左侧垂直排列的坐标
+            int x = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
+            int y = DrawioConstants.DFD_START_Y;
+            int index = 0;
+
+            for (Map<String, Object> entity : externalEntities) {
+                if (!hasConnectionWithProcess((String)entity.get("id"),jsonData)) {
+                    continue;
+                }
+                String id = (String) entity.get("id");
+                String name = (String) entity.get("name");
+                // 左侧垂直排列，避免重叠
+                int posX = x;
+                int posY = y + index * DrawioConstants.DFD_EXTERNAL_ENTITY_SPACING_Y;
+                drawioBuilder.addUseCase(id, name, posX, posY,DrawioConstants.DFD_EXTERNAL_ENTITY_TYPE,"rounded=0;whiteSpace=wrap;html=1;");
+                index++;
+            }
+        }
+    }
+
+    private void addDfd1DataStores(Map<String, Object> jsonData) {
+        List<Map<String, Object>> dataStores = (List<Map<String, Object>>) jsonData.get("data_stores");
+        if (dataStores != null) {
+            // 计算右侧垂直排列的坐标
+            int x = DrawioConstants.DFD_DATA_STORE_X;
+            int y = DrawioConstants.DFD_START_Y;
+            int index = 0;
+
+            for (Map<String, Object> store : dataStores) {
+                if (!hasConnectionWithProcess((String)store.get("id"),jsonData)) {
+                    continue;
+                }
+                String id = (String) store.get("id");
+                String name = (String) store.get("name");
+
+                // 右侧垂直排列，避免重叠
+                int posX = x;
+                int posY = y + index * DrawioConstants.DFD_DATA_STORE_SPACING_Y;
+
+                // 使用特定样式表示数据存储（数据库形状）
+                drawioBuilder.addUseCase(id, name, posX, posY, "datastore",
+                        DrawioConstants.DFD_DATA_STORE_STYLE);
+                index++;
+            }
+        }
+    }
+
+    private void addDfd1DataFlows(Map<String, Object> jsonData) {
+        List<Map<String, Object>> dataFlows = (List<Map<String, Object>>) jsonData.get("data_flows");
+        Set<String> flowSource = new HashSet<>();
+        if (dataFlows != null) {
+            int cntEE = 2;
+            int cntDS = 0;
+            for (Map<String, Object> flow : dataFlows) {
+                String id = (String) flow.get("id");
+                String source = (String) flow.get("source");
+                String destination = (String) flow.get("destination");
+                if (source.contains(DrawioConstants.DFD_EXTERNAL_ENTITIES)&&destination.contains(DrawioConstants.DFD_PROCESS_NAME)){
+                    if (flowSource.contains(source)) continue;
+                     drawioBuilder.addConnection(id,source,"",DrawioConstants.DFD1_TARGETPOINTX_EE,120*(cntEE),DrawioConstants.DFD1_TARGETPOINT_EE_STYLE)
+                             .addText(DrawioConstants.TEXT_PREFIX+id,(String) flow.get("name"),id);
+                    flowSource.add(source);
+                    cntEE++;
+                }
+                if (source.contains(DrawioConstants.DFD_DATA_STORE_NAME)&&destination.contains(DrawioConstants.DFD_PROCESS_NAME)){
+                    if (flowSource.contains(source)) continue;
+                    drawioBuilder.addConnection(id,source,"",DrawioConstants.DFD1_TARGETPOINTX_DS,100*(cntDS)+DrawioConstants.DFD1_TARGETPOINTY_DS_START,DrawioConstants.DFD1_TARGETPOINT_EE_STYLE)
+                            .addText(DrawioConstants.TEXT_PREFIX+id,(String) flow.get("name"),id);;
+                    flowSource.add(source);
+                    cntDS++;
+                }
+            }
+        }
+    }
+
+    private boolean hasConnectionWithProcess(String id,Map<String, Object> jsonData) {
+        List<Map<String, Object>> dataFlows = (List<Map<String, Object>>) jsonData.get("data_flows");
+        if (dataFlows != null) {
+            for (Map<String, Object> flow : dataFlows) {
+                String source = (String)flow.get("source");
+                String destination = (String)flow.get("destination");
+                if (source.equals(id)&&destination.contains(DrawioConstants.DFD_PROCESS_NAME)||source.contains(DrawioConstants.DFD_PROCESS_NAME)&&destination.equals(id)){
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+
+}

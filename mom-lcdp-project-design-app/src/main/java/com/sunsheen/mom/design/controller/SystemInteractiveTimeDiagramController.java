@@ -1,0 +1,39 @@
+package com.sunsheen.mom.design.controller;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.dto.SystemInteractiveTimeDiagramSaveDto;
+import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Tag(name = "系统交互时序图管理")
+@RestController
+@RequestMapping("/system-interface-time-diagram")
+@CrossOrigin(allowedHeaders = "*", origins = "*", methods = {})
+public class SystemInteractiveTimeDiagramController {
+    @Resource
+    SystemInteractiveTimeService SITDiagramService;
+    @Operation(summary = "并获取系统交互时序图")
+    @GetMapping("/get/{systemUseCaseId}")
+    public Restful getSitDiagram(@RequestParam("systemUseCaseId")String useCaseDiagramId){
+        return SITDiagramService.getSITDiagram(useCaseDiagramId, null);
+    }
+
+    @Operation(summary = "选取多个实体对象，并获取系统交互时序图")
+    @GetMapping("/get/")
+    @ResponseBody
+    public Restful getSitDiagram(@RequestParam("systemUseCaseId")String useCaseDiagramId, @RequestParam("objects")List<String> objects){
+        return SITDiagramService.getSITDiagram(useCaseDiagramId, objects);
+    }
+
+    @Operation(summary = "保存系统时序交互图")
+    @PostMapping("/save")
+    public Restful saveFlowDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
+        return SITDiagramService.saveSITDiagram(sitDiagramSaveDto);
+    }
+}

@@ -1,0 +1,16 @@
+package com.sunsheen.mom.design.service;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
+import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
+import com.sunsheen.mom.design.pojo.dto.SystemInteractiveTimeDiagramSaveDto;
+
+import java.util.List;
+
+public interface SystemInteractiveTimeService {
+
+    Restful getSITDiagram(String useCaseDiagramId, List<String> objects);
+
+    Restful saveSITDiagram(SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto);
+
+}

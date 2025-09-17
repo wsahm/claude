@@ -38,5 +38,10 @@
         <#list document.rectangles as rectangle>
             <#include "rectangle.ftl">
         </#list>
+
+        <!-- 文本 -->
+        <#list document.texts as text>
+            <#include "text.ftl" />
+        </#list>
     </root>
 </mxGraphModel>
