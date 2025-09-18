@@ -77,7 +77,10 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         String sdUiPage = "UI页面";
         String sdMiddleService = systemUsecaseName + "-中台服务";
         String sdBackService = systemUsecaseName + "-后台服务";
-        String sdObject = tbObjectName + "-实体";
+        List<String> sdObjects = new ArrayList<>();
+        for (String objectStr : objects) {
+            sdObjects.add(objectStr + "-实体");
+        }
         // 声明
         String sitdMermaidCode = String.format(
                 "sequenceDiagram" + System.lineSeparator() +
@@ -87,7 +90,10 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
                         "participant %s" + System.lineSeparator() +
                         "participant %s" + System.lineSeparator(), sdActor, sdUiPage, sdMiddleService, sdBackService);
         // 声明
-        String subSitdMermaid = String.format("participant %s" + System.lineSeparator(), sdObject);
+        String subSitdMermaid = "";
+        for (String entityStr : sdObjects) {
+            subSitdMermaid += String.format("participant %s" + System.lineSeparator(), entityStr);
+        }
         sitdMermaidCode += subSitdMermaid;
 
         sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdActor);
@@ -103,12 +109,14 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         sitdMermaidCode += String.format("%s->>%s:调用“%s”业务逻辑", sdMiddleService, sdBackService, systemUsecaseName);
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdBackService);
-        sitdMermaidCode += String.format("%s->>%s:调用“%s”", sdBackService, sdObject, tbObjectName);
-        sitdMermaidCode += System.lineSeparator();
-        sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdObject);
-        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdObject, sdBackService, tbObjectName);
-        sitdMermaidCode += System.lineSeparator();
-        sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdObject);
+        for (String entityStr : sdObjects) {
+            sitdMermaidCode += String.format("%s->>%s:调用“%s”", sdBackService, entityStr, entityStr.replace("-实体", ""));
+            sitdMermaidCode += System.lineSeparator();
+            sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), entityStr);
+            sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", entityStr, sdBackService, entityStr.replace("-实体", ""));
+            sitdMermaidCode += System.lineSeparator();
+            sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), entityStr);
+        }
         sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdBackService, sdMiddleService, tbObjectName);
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdBackService);
@@ -119,18 +127,46 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdUiPage);
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdActor);
-
         return sitdMermaidCode;
     }
 
     @Override
     public Restful saveSITDiagram(SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto) {
-        SystemInteractiveTimeDiagram sitDiagram = new SystemInteractiveTimeDiagram(generateId(), sitDiagramSaveDto.getContent(), sitDiagramSaveDto.getType(), sitDiagramSaveDto.getSystemUseCaseId());
-        sitDiagramRepository.save(sitDiagram);
-        return  Restful.builder().msg("保存成功").build();
+        SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(sitDiagramSaveDto.getSystemUseCaseId());
+        if (systemInteractiveTimeDiagram == null) {
+            SystemInteractiveTimeDiagram sitDiagram = new SystemInteractiveTimeDiagram(
+                    generateId(),
+                    sitDiagramSaveDto.getContent(),
+                    sitDiagramSaveDto.getType(),
+                    sitDiagramSaveDto.getSystemUseCaseId());
+            sitDiagramRepository.save(sitDiagram);
+            return  Restful.builder().msg("保存成功").build();
+        }
+        else {
+            SystemInteractiveTimeDiagram sitDiagram = new SystemInteractiveTimeDiagram(
+                    systemInteractiveTimeDiagram.getId(),
+                    sitDiagramSaveDto.getContent(),
+                    sitDiagramSaveDto.getType(),
+                    sitDiagramSaveDto.getSystemUseCaseId()
+            );
+            sitDiagramRepository.save(sitDiagram);
+            return  Restful.builder().msg("更新成功").build();
+        }
     }
 
     private String generateId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+
+    @Override
+    public Restful getConfirmSystemUseCaseData(String confirmUseCaseDiagramId) {
+        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseDiagramId);
+        return Restful.builder().data(confirmSystemUseCase).build();
+    }
+
+    @Override
+    public Restful deleteSitDiagram(String useCaseDiagramId){
+        sitDiagramRepository.deleteSystemInteractiveTimeDiagramBySystemUseCaseId(useCaseDiagramId);
+        return null;
     }
 }

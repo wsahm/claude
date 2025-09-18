@@ -13,4 +13,7 @@ public interface SystemInteractiveTimeService {
 
     Restful saveSITDiagram(SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto);
 
+    Restful getConfirmSystemUseCaseData(String useCaseDiagramId);
+
+    Restful deleteSitDiagram(String useCaseDiagramId);
 }

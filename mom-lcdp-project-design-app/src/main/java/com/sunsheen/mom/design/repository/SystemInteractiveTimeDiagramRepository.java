@@ -9,5 +9,5 @@ import org.springframework.stereotype.Repository;
 public interface SystemInteractiveTimeDiagramRepository extends JpaRepository<SystemInteractiveTimeDiagram,String>, JpaSpecificationExecutor<SystemInteractiveTimeDiagram>{
     SystemInteractiveTimeDiagram findBySystemUseCaseId(String systemUseCaseId);
 
-    void deleteFlowDiagramTotalBySystemUseCaseId(String systemUseCaseId);
+    void deleteSystemInteractiveTimeDiagramBySystemUseCaseId(String systemUseCaseId);
 }

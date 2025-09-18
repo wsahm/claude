@@ -18,7 +18,7 @@ import java.util.List;
 public class SystemInteractiveTimeDiagramController {
     @Resource
     SystemInteractiveTimeService SITDiagramService;
-    @Operation(summary = "并获取系统交互时序图")
+    @Operation(summary = "获取系统交互时序图")
     @GetMapping("/get/{systemUseCaseId}")
     public Restful getSitDiagram(@RequestParam("systemUseCaseId")String useCaseDiagramId){
         return SITDiagramService.getSITDiagram(useCaseDiagramId, null);
@@ -31,9 +31,20 @@ public class SystemInteractiveTimeDiagramController {
         return SITDiagramService.getSITDiagram(useCaseDiagramId, objects);
     }
 
+    @Operation(summary = "获取确认的系统用例信息")
+    @GetMapping("/getSysUseCase/{systemUseCaseId}")
+    public Restful getConfirmSystemUseCaseData(@PathVariable("systemUseCaseId")String useCaseDiagramId){
+        return SITDiagramService.getConfirmSystemUseCaseData(useCaseDiagramId);
+    }
+
     @Operation(summary = "保存系统时序交互图")
     @PostMapping("/save")
-    public Restful saveFlowDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
+    public Restful saveSitDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
+        return SITDiagramService.saveSITDiagram(sitDiagramSaveDto);
+    }
+    @Operation(summary = "删除系统时序交互图")
+    @PostMapping("/delete")
+    public Restful deleteSitDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
         return SITDiagramService.saveSITDiagram(sitDiagramSaveDto);
     }
 }
