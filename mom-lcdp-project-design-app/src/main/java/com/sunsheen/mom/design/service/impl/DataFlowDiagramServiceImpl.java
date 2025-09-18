@@ -37,6 +37,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     @Override
     public Restful getDataFlowDiagram(String sceneId) {
         DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        if(bySceneId == null) return Restful.builder().msg("未找到DFD数据").build();
         if(bySceneId.getDfd0DrawioContent()!=null&&bySceneId.getDfd1DrawioContent()!=null){
             bySceneId.setContent(null);
             return Restful.builder().data(bySceneId).build();
