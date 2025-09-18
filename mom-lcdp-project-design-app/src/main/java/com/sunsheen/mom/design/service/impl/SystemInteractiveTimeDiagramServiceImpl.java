@@ -53,7 +53,9 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
 
     private String generateInitilizedMermaidCode(String confirmUseCaseId, List<String> objects) {
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
-
+        if (confirmSystemUseCase == null) {
+            return "sequenceDiagram" + System.lineSeparator();
+        }
         // 获取对象 角色-ui页面-中台服务（页面逻辑）-后台服务（服务装配）-实体
         String systemUsecaseName = confirmSystemUseCase.getName();
         // 获取角色
