@@ -127,6 +127,7 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdUiPage);
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdActor);
+
         return sitdMermaidCode;
     }
 
@@ -168,5 +169,16 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
     public Restful deleteSitDiagram(String useCaseDiagramId){
         sitDiagramRepository.deleteSystemInteractiveTimeDiagramBySystemUseCaseId(useCaseDiagramId);
         return null;
+    }
+
+    @Override
+    // 获取所有的交互图中的id数据
+    public List<String> getAllSITDiagramIds() {
+        List<SystemInteractiveTimeDiagram> sitDiagramList = sitDiagramRepository.findAll();
+        List<String> sitDiagramIdList = new ArrayList<>();
+        for (SystemInteractiveTimeDiagram sitDiagram : sitDiagramList) {
+            sitDiagramIdList.add(sitDiagram.getId());
+        }
+        return sitDiagramIdList;
     }
 }

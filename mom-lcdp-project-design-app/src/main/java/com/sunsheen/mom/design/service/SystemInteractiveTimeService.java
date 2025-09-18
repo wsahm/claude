@@ -16,4 +16,6 @@ public interface SystemInteractiveTimeService {
     Restful getConfirmSystemUseCaseData(String useCaseDiagramId);
 
     Restful deleteSitDiagram(String useCaseDiagramId);
+    public List<String> getAllSITDiagramIds();
+
 }
