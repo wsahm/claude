@@ -46,7 +46,7 @@ public class FunctionalModuleServiceImpl implements FunctionalModuleService {
             String moduleId = generateId();
             String moduleName = useCaseDiagram.getName();
             List<Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
-            if (derivativeSystemUseCaseList != null && derivativeSystemUseCaseList.isEmpty()){
+            if (derivativeSystemUseCaseList == null || derivativeSystemUseCaseList.isEmpty()){
                 moduleX += 20;
                 drawioBuilder.addRectangle(moduleId, moduleName, moduleX, moduleY, 120, 30, false);
                 moduleX += 120;
