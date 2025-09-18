@@ -1,27 +1,19 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.design.buider.DrawioBuilder;
-import com.sunsheen.mom.design.constants.DrawioConstants;
-import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
-import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
 import com.sunsheen.mom.design.pojo.dto.SystemInteractiveTimeDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.*;
-import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import com.sunsheen.mom.design.repository.*;
-import com.sunsheen.mom.design.service.FlowDiagramService;
 import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
-import org.jdom2.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 @Service
 public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiveTimeService {
@@ -171,6 +163,34 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
     public Restful deleteSitDiagram(String useCaseDiagramId){
         sitDiagramRepository.deleteSystemInteractiveTimeDiagramBySystemUseCaseId(useCaseDiagramId);
         return null;
+    }
+
+    @Override
+    public Restful getSystemInteractiveInfomation(String useCaseItemId) {
+        // 1、查询系统用例确认表
+        SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(useCaseItemId);
+        String confirmUseCaseId = systemUseCaseConfirm.getId();
+        // 2、通过system_use_case_id，查询 系统时序交互图表
+        SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmUseCaseId);
+        if (systemInteractiveTimeDiagram == null) {
+            return null;
+        }
+        // 功能描述
+        String funcDescript = systemUseCaseConfirm.getMain();
+        // 交互描述
+        String interactiveDescript = drawioParser.getInteractiveDescriptBySITD(systemInteractiveTimeDiagram.getContent());
+        // 微服务、后端
+        String serviceName = systemUseCaseConfirm.getName();
+        // 实体
+        List<String> objectList = drawioParser.getInteractiveEntitysBySITD(systemInteractiveTimeDiagram.getContent());
+
+        FunctionViewInfo functionViewInfo = new FunctionViewInfo();
+        functionViewInfo.setFunctionDescript(funcDescript);
+        functionViewInfo.setInteractiveDescript(interactiveDescript);
+        functionViewInfo.setMicroServiceName("中台服务-" + serviceName);
+        functionViewInfo.setBackServiceName("后台服务-" + serviceName);
+        functionViewInfo.setEntityNames(String.join(",", objectList));
+        return Restful.builder().data(functionViewInfo).build();
     }
 
     @Override

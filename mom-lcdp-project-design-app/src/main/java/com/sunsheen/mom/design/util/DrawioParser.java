@@ -11,10 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Component
 public class DrawioParser {
@@ -192,5 +189,59 @@ public class DrawioParser {
         return derivativeSystemUseCaseList;
     }
 
+    public String getInteractiveDescriptBySITD(String diagramContent){
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        StringBuilder interactiveDescript = new StringBuilder();
+        if (mxCellList == null) {
+            return interactiveDescript.toString();
+        }
+        HashMap<Integer, String> stepMaps = new HashMap<Integer, String>();
+        for (Element mxCell : mxCellList) { // 获取消息步骤序号标识
+            String cellProp = mxCell.getAttributeValue("style");
+            if (cellProp != null && cellProp.compareTo("ellipse;aspect=fixed;fillColor=#000000;align=center;fontColor=#FFFFFF;") == 0) {
+                stepMaps.put(Integer.parseInt(mxCell.getAttributeValue("value")), mxCell.getAttributeValue("parent"));
+            }
+        }
+        for (Integer key : stepMaps.keySet()) {
+            for (Element stepCell : mxCellList) { // 获取时序消息
+                String stepCellIdProp = stepCell.getAttributeValue("id");
+                if (stepCellIdProp != null && stepCellIdProp.equals(stepMaps.get(key))) {
+                    String edgeProp = stepCell.getAttributeValue("edge");
+                    String parentProp = stepCell.getAttributeValue("parent");
+                    // 判断 edge为1、parent为1 的是消息
+                    if (edgeProp != null && parentProp != null && edgeProp.equals("1") && parentProp.equals("1")) {
+                        String sourceProp = stepCell.getAttributeValue("source");
+                        String valueProp = stepCell.getAttributeValue("value");
+                        for (Element stepValueCell : mxCellList) { // 获取 消息发送者
+                            String stepValueId = stepValueCell.getAttributeValue("id");
+                            if (stepValueId != null && stepValueId.equals(sourceProp)) {
+                                String value = stepValueCell.getAttributeValue("value");
+                                interactiveDescript.append(String.format("%d.%s%s", key, value, valueProp));
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        return interactiveDescript.toString();
+    }
+
+    public List<String>  getInteractiveEntitysBySITD(String diagramContent){
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        List<String> resultList = new ArrayList<String>();
+        for (Element mxCell : mxCellList) { // 获取消息步骤序号标识
+            String cellProp = mxCell.getAttributeValue("style");
+            if (cellProp != null && cellProp.startsWith("shape=umlLifeline;perimeter=lifelinePerimeter;")) {
+                String cellValueProp = mxCell.getAttributeValue("value");
+                if (cellValueProp.endsWith("-实体")) {
+                    String entityName = cellValueProp.substring(0, cellValueProp.length() - "-实体".length());
+                    resultList.add(entityName);
+                }
+            }
+        }
+        return resultList;
+    }
 
 }
