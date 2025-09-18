@@ -119,13 +119,13 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             sitdMermaidCode += System.lineSeparator();
             sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), entityStr);
         }
-        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdBackService, sdMiddleService, tbObjectName);
+        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdBackService, sdMiddleService, String.join(",", objects.toString()));
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdBackService);
-        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdMiddleService, sdUiPage, tbObjectName);
+        sitdMermaidCode += String.format("%s-->>%s:返回“%s”数据", sdMiddleService, sdUiPage, String.join(",", objects.toString()));
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdMiddleService);
-        sitdMermaidCode += String.format("%s->>%s:显示“%s”信息", sdUiPage, sdUiPage, tbObjectName);
+        sitdMermaidCode += String.format("%s->>%s:显示“%s”信息", sdUiPage, sdUiPage, String.join(",", objects.toString()));
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdUiPage);
         sitdMermaidCode += String.format("deactivate %s" + System.lineSeparator(), sdActor);
