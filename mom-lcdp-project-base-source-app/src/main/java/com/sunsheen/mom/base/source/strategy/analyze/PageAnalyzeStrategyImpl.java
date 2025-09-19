@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.strategy.analyze;
 
 import java.io.File;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import org.springframework.stereotype.Service;
 
@@ -46,6 +47,9 @@ public class PageAnalyzeStrategyImpl implements AnalyzeStrategy {
         resource.setDomainCode(pageMetadata.getReference().getMainBizDomain());
         Industry industry = new Industry();
         industry.setId(pageMetadata.getReference().getMainBizDomainType());
+        if (StrUtil.isBlank(industry.getId())) {
+            industry = null;
+        }
         resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PAGE_BUCKET.toString(), code, version, fileName);
