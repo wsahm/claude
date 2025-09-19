@@ -2,9 +2,11 @@ package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.service.SceneService;
+import com.sunsheen.mom.design.util.SceneDataParser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "场景管理")
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 public class SceneController {
     @Resource
     SceneService sceneService;
+    @Autowired
+    private SceneDataParser sceneDataParser;
 
     @Operation(summary = "获取场景描述")
     @GetMapping("/description/{id}")

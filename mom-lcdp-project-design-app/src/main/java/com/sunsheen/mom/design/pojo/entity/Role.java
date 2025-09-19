@@ -28,5 +28,5 @@ public class Role {
 
     //  类型，type=0，为业务角色；type=1，为系统角色
     @Column(name = "type")
-    private int type;
+    private Integer type;
 }
