@@ -1,24 +1,25 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import java.io.File;
+import java.nio.file.Paths;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.sunsheen.jfids.das.spring.common.exception.DasException;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.ProjectVcsService;
-import com.sunsheen.mom.generate.service.VcsBranchService;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
 import com.sunsheen.mom.version.gogs.properties.GogsProperties;
-import jakarta.annotation.Resource;
-import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.util.List;
+import jakarta.annotation.Resource;
 
 @Service
 public class ProjectVcsServiceImpl implements ProjectVcsService {

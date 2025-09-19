@@ -54,22 +54,6 @@ public class SceneServiceImpl implements SceneService {
         SceneUnit sceneUnit = sceneUnitRepository.findById(sceneUnitId).get();
         SceneUnitInfoVo sceneUnitInfoVo = new SceneUnitInfoVo();
         BeanUtil.copyProperties(sceneUnit,sceneUnitInfoVo);
-//        // 设置前置场景单元
-//       SceneUnitRelation byPostSceneUnitId = sceneUnitRelationRepository.findByPostSceneUnitId(sceneUnitId);
-//        if (byPostSceneUnitId!=null){
-//            SceneUnit byId = sceneUnitRepository.findById(byPostSceneUnitId.getPreSceneUnitId());
-//            sceneUnitInfoVo.setPredecessorSceneUnit(byId.getName());
-//        }
-//        // 设置后置场景单元
-//        List<SceneUnitRelation> byPreSceneUnitId = sceneUnitRelationRepository.findByPreSceneUnitId(sceneUnitId);
-//        if (byPreSceneUnitId!=null&&!byPreSceneUnitId.isEmpty()){
-//            List<String> postUnitList = new ArrayList<>();
-//            for (SceneUnitRelation relation : byPreSceneUnitId){
-//                SceneUnit sceneUnit1 = sceneUnitRepository.findById(relation.getPostSceneUnitId());
-//                postUnitList.add(sceneUnit1.getName());
-//            }
-//            sceneUnitInfoVo.setSuccessorSceneUnit(postUnitList);
-//        }
         return Restful.builder().data(sceneUnitInfoVo).build();
     }
 }

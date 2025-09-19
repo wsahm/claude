@@ -7,5 +7,8 @@
         <#if connection.targetPointX?? && connection.targetPointY??>
             <mxPoint x="${connection.targetPointX}" y="${connection.targetPointY}" as="targetPoint" />
         </#if>
+        <#if (connection.targetPointX?? && connection.targetPointX?trim != "") && (connection.targetPointY?? && connection.targetPointY?trim != "") && (connection.sourceId?? && connection.sourceId?trim == "") &&(connection.targetId?? && connection.targetId?trim != "")>
+            <mxPoint x="${connection.targetPointX}" y="${connection.targetPointY}" as="sourcePoint" />
+        </#if>
     </mxGeometry>
 </mxCell>

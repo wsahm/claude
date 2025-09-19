@@ -10,4 +10,6 @@ import java.util.List;
 @Repository
 public interface FactoryRepository extends JpaRepository<Factory, String>, JpaSpecificationExecutor<Factory> {
     List<Factory> findByMajorId(String majorId);
+
+    Factory findByName(String name);
 }

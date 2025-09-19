@@ -16,20 +16,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
-import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
-import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
-import com.sunsheen.mom.generate.service.DataModelService;
-import com.sunsheen.mom.system.pojo.IamTypeDto;
-import com.sunsheen.mom.system.pojo.PermissionsDto;
-import com.sunsheen.mom.system.pojo.RolePermissionDto;
-import com.sunsheen.mom.system.service.PermissionTypeService;
-import com.sunsheen.mom.system.service.SystemPermissionService;
-import com.sunsheen.mom.system.service.SystemUserService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -40,7 +31,6 @@ import com.sunsheen.mom.common.exception.SceneException;
 import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
@@ -51,20 +41,22 @@ import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.BaseSourceDownload;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DataModelService;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.service.SceneService;
-import com.sunsheen.mom.generate.service.TaskService;
 import com.sunsheen.mom.generate.strategy.CompileStrategy;
 import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneCodeStrategy;
@@ -76,6 +68,12 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.generate.utils.TmpUtil;
 import com.sunsheen.mom.generate.utils.TransformUtil;
+import com.sunsheen.mom.system.pojo.IamTypeDto;
+import com.sunsheen.mom.system.pojo.PermissionsDto;
+import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.service.PermissionTypeService;
+import com.sunsheen.mom.system.service.SystemPermissionService;
+import com.sunsheen.mom.system.service.SystemUserService;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
@@ -83,8 +81,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.http.HttpUtil;
-import org.springframework.util.Assert;
-import org.springframework.web.multipart.MultipartFile;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -101,7 +98,6 @@ public class SceneServiceImpl implements SceneService {
 
 	private final BaseSourceApi baseSourceApi;
 
-	private final TaskService taskService;
 
 	private final GlobalProperties globalProperties;
 
@@ -123,7 +119,7 @@ public class SceneServiceImpl implements SceneService {
     private final PermissionTypeService permissionTypeService;
     private final SystemUserService systemUserService;
 
-	public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, TaskService taskService,
+	public SceneServiceImpl(BaseSourceApi baseSourceApi, GlobalProperties globalProperties, 
                             DomainService domainService, SceneCodeStrategy sceneCodeStrategy,
                             SceneUnitCodeStrategy sceneUnitCodeStrategy, PmApi pmApi,
                             ApplicationContext applicationContext, DataModelService dataModelService,
@@ -131,7 +127,6 @@ public class SceneServiceImpl implements SceneService {
                             SystemUserService systemUserService) {
 		this.baseSourceApi = baseSourceApi;
 		this.globalProperties = globalProperties;
-		this.taskService = taskService;
 		this.domainService = domainService;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.sceneCodeStrategy = sceneCodeStrategy;
@@ -550,25 +545,6 @@ public class SceneServiceImpl implements SceneService {
 		}
 	}
 
-	/**
-	 * 通知其他服务
-	 */
-	private void notificationService(String projectName, String newCode, String code,
-			Map<String, ObjectDataMetadata> flowDataMetadataMap, SceneMetadata.Source source) {
-		List<ObjectDataMetadata.Service> notificationService = new ArrayList<>();
-		for (String str : flowDataMetadataMap.keySet()) {
-			notificationService.addAll(flowDataMetadataMap.get(str).getService());
-		}
-		notificationService.addAll(Optional.ofNullable(source.getObjectData().getService()).orElse(new ArrayList<>()));
-		// 通知任务面板
-		sendTask(projectName, notificationService);
-		// 添加hkdas虚服务
-		addDasService(projectName, notificationService);
-		if (!newCode.equals(code)) {
-			// 如果物质编码更新了,那么同步更新iam权限组
-			updIamPermission(projectName, code, newCode);
-		}
-	}
 
 	/**
 	 * 复写节点数据
@@ -797,18 +773,6 @@ public class SceneServiceImpl implements SceneService {
 		});
 	}
 
-	private void sendTask(String projectName, List<ObjectDataMetadata.Service> services) {
-		List<TaskDto> taskDtos = new ArrayList<>();
-		for (ObjectDataMetadata.Service service : services) {
-			TaskDto taskDto = new TaskDto();
-			taskDto.setId(service.getCode());
-			taskDto.setTitle(service.getCode());
-			taskDto.setDescription(service.getType());
-			taskDto.setProjectName(projectName);
-			taskDtos.add(taskDto);
-		}
-		taskService.addTask(taskDtos);
-	}
 
 	/**
 	 * 物质编码更改后,同步更新oml文件和其关联文件
