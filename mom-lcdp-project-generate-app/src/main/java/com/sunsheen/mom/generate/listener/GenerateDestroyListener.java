@@ -6,6 +6,7 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.jfids.das.spring.registry.client.api.RegistryApi;
 import com.sunsheen.mom.generate.websocket.ServiceAssembleRunHandler;
+import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -19,8 +20,10 @@ import java.nio.file.Paths;
 @Component
 public class GenerateDestroyListener implements DisposableBean {
     private final Logger logger = LoggerFactory.getLogger(GenerateDestroyListener.class);
+    @Resource
+    private ServiceAssembleRunHandler serviceAssembleRunHandler;
     @Override
     public void destroy() throws Exception {
-        ServiceAssembleRunHandler.terminateAllProcesses();
+        serviceAssembleRunHandler.terminateAllProcesses();
     }
 }

@@ -449,7 +449,7 @@ public class OmlUtil {
 	 * @return
 	 */
 	public static OmlMetadata readOml(String rootPath, String projectName) {
-		/*String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
         try (RandomAccessFile raf = new RandomAccessFile(path, "r");
              FileChannel channel = raf.getChannel();
              FileLock lock = channel.lock(0L, Long.MAX_VALUE, true)) {
@@ -466,9 +466,9 @@ public class OmlUtil {
         }catch (Exception e) {
             log.error("读取Oml文件失败，原因：{}", e.getMessage(), e);
             throw new DasException(e.getMessage());
-        }*/
-        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        return FileUtil.readJsonToBean(new File(path), OmlMetadata.class);
+        }
+//        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
+//        return FileUtil.readJsonToBean(new File(path), OmlMetadata.class);
 	}
 
 	/**
@@ -510,7 +510,7 @@ public class OmlUtil {
 	 */
 	public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
 		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-       /* try (RandomAccessFile raf = new RandomAccessFile(path, "rw");
+        try (RandomAccessFile raf = new RandomAccessFile(path, "rw");
              FileChannel channel = raf.getChannel()) {
             String content = JSON.toJSONString(metadata);
             // 独占写锁
@@ -528,8 +528,8 @@ public class OmlUtil {
         }catch (Exception e) {
             log.error("写入Oml文件失败，原因：{}", e.getMessage(), e);
             throw new DasException(e.getMessage());
-        }*/
-        FileUtil.writeString(metadata, path);
+        }
+//        FileUtil.writeString(metadata, path);
 	}
 
 	public static OmlMetadata updateOml(ApplicationContext applicationContext, String rootPath, String projectName,

@@ -113,6 +113,13 @@ public class SceneUnitController {
         return sceneUnitService.saveToBaseSource(projectName, code);
     }
 
+    @Log(msg = "将选中的场景单元分为四个重构候选模板场景单元上传至基础资源库", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
+    @Operation(summary = "将选中的场景单元分为四个重构候选模板场景单元上传至基础资源库")
+    @GetMapping("/split-to-base-source")
+    public Restful<?> splitToBaseSource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return sceneUnitService.splitToBaseSource(projectName, code);
+    }
+
     @Operation(summary = "获取基础资源库中全部的场景单元")
     @GetMapping("/list-base-source")
     public Restful<?> listBaseSource() {
