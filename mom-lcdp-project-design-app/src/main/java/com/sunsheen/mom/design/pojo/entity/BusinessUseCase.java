@@ -12,82 +12,69 @@ public class BusinessUseCase {
     @GeneratedValue(generator = "uuid")
     @GenericGenerator(name = "uuid", strategy = "uuid")
     @Column(name = "id", length = 16)    private String id;
-
     /**
      * 用例名称
      */
     @Column(name = "name", nullable = false)
     private String name;
-
     /**
      * 用例编码
      */
     @Column(name = "code", unique = true, nullable = false)
     private String code;
-
     /**
      * 用例描述
      */
     @Column(name = "description", length = 1000)
     private String description;
-
     /**
-     * 场景单元ID
-     */
-    @Column(name = "scene_unit_id")
-    private String sceneUnitId;
-
-    /**
-     * 角色ID
+     * 角色
      */
     @Column(name = "role")
     private String role;
-
     /**
      * 前置条件
      */
     @Column(name = "precondition", length = 1000)
     private String precondition;
-
     /**
      * 事件描述
      */
     @Column(name = "event", length = 1000)
     private String event;
-
     /**
      * 主要流程
      */
     @Column(name = "main", length = 2000)
     private String main;
-
     /**
      * 分支流程
      */
     @Column(name = "branch", length = 2000)
     private String branch;
-
     /**
      * 异常处理
      */
     @Column(name = "exception", length = 1000)
     private String exception;
-
     /**
      * 操作对象
      */
     @Column(name = "object")
     private String object;
-
     /**
      * 备注信息
      */
     @Column(name = "note", length = 1000)
     private String note;
-
     /**
      * 业务规则
      */
     @Column(name = "rule", length = 1000)
     private String rule;
+    /**
+     * 场景单元ID
+     */
+    @Column(name = "scene_unit_id")
+    private String sceneUnitId;
 }

@@ -1163,14 +1163,15 @@ public class ProjectUtil {
 		for (File file : FileUtil.ls(oldFileDir)) {
 			if (file.isFile() && file.getName().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
 				String name = file.getName().replace(Constants.SUFFIX_PFLO_INFO, "");
-				scripts.add(new PageMetadata.Script(name, name));
+				scripts.add(new PageMetadata.Script(name.replace(".", "_"), name));
 			}
 		}
 		copyTmpToPageFlow(scripts, rootPath, projectName, newCode, parentCode,
 				oldFileDir, oldNewCodeMap);
+        String infoJson = ProjectUtil.replacementOldCode(JSON.toJSONString(pageMetadata), oldNewCodeMap);
 		// 保存页面信息
 		String infoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, parentCode, newCode);
-		FileUtil.writeString(pageMetadata, infoPath);
+		FileUtil.writeString(infoJson, infoPath);
 		// 删除临时文件
 		FileUtil.del(oldFileDir);
 	}

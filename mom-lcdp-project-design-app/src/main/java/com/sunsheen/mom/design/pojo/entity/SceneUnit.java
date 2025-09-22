@@ -72,14 +72,14 @@ public class SceneUnit {
     @Column(name = "related_business_objects", length = 255)
     private String relatedBusinessObjects;
     /**
-     * 输入输出（JSON格式，方案1：用String存储）
+     * 输入输出（JSON格式 用String存储）
      */
     @Column(name = "input_output", columnDefinition = "JSON")
     private Object inputOutput;
     /**
      * 外部接口
      */
-    @Column(name = "external_interfaces", columnDefinition = "JSON")
+    @Column(name = "external_interfaces", length = 255)
     private String externalInterfaces;
     /**
      * 系统设备
@@ -91,4 +91,11 @@ public class SceneUnit {
      */
     @Column(name = "scene_id", columnDefinition = "JSON")
     private String sceneId;
+
+    @Column(name = "predecessor_scene_unit", columnDefinition = "JSON")
+    private String predecessorSceneUnit;
+
+    @Column(name = "successor_scene_unit", columnDefinition = "JSON")
+    private String successorSceneUnit;
+
 }

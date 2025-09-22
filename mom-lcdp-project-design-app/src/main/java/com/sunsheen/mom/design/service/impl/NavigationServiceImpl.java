@@ -214,6 +214,9 @@ public class NavigationServiceImpl implements NavigationService {
                 if(BusinessConstant.TIME_SEQUENCE.getCode().equals(dr.getCode().substring(0,6))){
                     insertSequenceDiagram(dr,scene.getId());
                 }
+                if(BusinessConstant.FUNCTION.getCode().equals(dr.getCode().substring(0,3))){
+                    dr.setCode(BusinessConstant.FUNCTION.getCode()+"."+scene.getId());
+                }
                 // todo插入其他分析类型
             });
             node1.setChildren(scenedDirectory);

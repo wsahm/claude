@@ -4,24 +4,15 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
-import com.sunsheen.mom.common.exception.DasException;
-import com.sunsheen.mom.common.exception.UploadException;
-import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
-import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
-import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
-import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
-import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
-import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
-import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
-import com.sunsheen.mom.generate.service.*;
-import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
-import com.sunsheen.mom.system.service.PermissionTypeService;
-import com.sunsheen.mom.system.service.SystemPermissionService;
-import com.sunsheen.mom.system.service.SystemUserService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
@@ -32,8 +23,12 @@ import com.alibaba.fastjson2.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.SceneUnitException;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
+import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
@@ -44,16 +39,25 @@ import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.TaskDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
 import com.sunsheen.mom.generate.pojo.enums.OriginalEnums;
+import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
+import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ReferenceVo;
+import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DataModelService;
+import com.sunsheen.mom.generate.service.SceneService;
+import com.sunsheen.mom.generate.service.SceneUnitService;
+import com.sunsheen.mom.generate.strategy.MaterialCodeStrategy;
 import com.sunsheen.mom.generate.utils.DomainUtil;
 import com.sunsheen.mom.generate.utils.ObjectDataUtil;
 import com.sunsheen.mom.generate.utils.OmlUtil;
@@ -68,6 +72,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.http.HttpUtil;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -78,8 +83,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	private final static String DYNAMIC = "dynamic";
 
 	private final GlobalProperties globalProperties;
-
-	private final TaskService taskService;
 
 	private final String rootPath;
 
@@ -97,13 +100,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
     private final ApplicationContext applicationContext;
 
-	public SceneUnitServiceImpl(GlobalProperties globalProperties, TaskService taskService,
+	public SceneUnitServiceImpl(GlobalProperties globalProperties, 
                                 BaseSourceApi baseSourceApi, SceneService sceneService, PmApi pmApi, DataModelService dataModelService,
                                 @Qualifier("scene-unit") MaterialCodeStrategy materialCodeStrategy,
                                 @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy pageFlowCodeStrategy,
                                 @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pageCodeStrategy, ApplicationContext applicationContext) {
 		this.globalProperties = globalProperties;
-		this.taskService = taskService;
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.baseSourceApi = baseSourceApi;
 		this.sceneService = sceneService;
@@ -286,7 +288,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		return Restful.okWithData(list);
 	}
 
-	@Override
+
+
+    @Override
 	public Restful delete(String projectName, String code) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -378,14 +382,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			e.printStackTrace();
 			throw new SceneUnitException(e.getMessage(), e.fillInStackTrace());
 		}
-	}
-
-	// 通知服务
-	private void notificationService(String projectName, SceneUnitMetadata.Source source) {
-		// 通知任务面板
-		sendTask(projectName, source);
-		// 天假HKDAS虚服务
-		addDasService(projectName, source);
 	}
 
 	@Override
@@ -555,6 +551,17 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		}
 	}
 
+    @Override
+    public Restful<?> splitToBaseSource(String projectName, String code) {
+        // 先把这个场景单元复制到临时存储目录下
+        File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
+        ProjectUtil.copyUnitToTarget(rootPath, projectName, code, temp, pmApi);
+        // 拆分场景单元
+
+        
+        return null;
+    }
+
 	private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
 		if (CollUtil.isEmpty(flowDataMetadataMap)) {
 			return;
@@ -597,26 +604,5 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		});
 	}
 
-	private void sendTask(String projectName, SceneUnitMetadata.Source source) {
-		List<ObjectDataMetadata.Service> services = Optional.ofNullable(source.getFlowData())
-				.map(stringFlowDataMetadataMap -> {
-					List<ObjectDataMetadata.Service> s1 = new ArrayList<>();
-					for (ObjectDataMetadata flowDataMetadata : stringFlowDataMetadataMap.values()) {
-						s1.addAll(flowDataMetadata.getService());
-					}
-					return s1;
-				}).orElse(new ArrayList<>());
-
-		List<TaskDto> taskDtos = new ArrayList<>();
-		for (ObjectDataMetadata.Service service : services) {
-			TaskDto taskDto = new TaskDto();
-			taskDto.setId(service.getCode());
-			taskDto.setTitle(service.getCode());
-			taskDto.setDescription(service.getType());
-			taskDto.setProjectName(projectName);
-			taskDtos.add(taskDto);
-		}
-		taskService.addTask(taskDtos);
-	}
 
 }

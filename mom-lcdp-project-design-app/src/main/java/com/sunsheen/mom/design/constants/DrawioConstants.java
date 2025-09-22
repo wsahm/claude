@@ -24,6 +24,7 @@ public class DrawioConstants {
     // DFD相关常量
     public static final String TEXT_PREFIX = "Text_";
     public static final int DFD_EXTERNAL_ENTITY_X = 50;
+    public static final int DFD_PROCESS_START_X = 120;
     public static final int DFD_PROCESS_X = 300;
     public static final int DFD_DATA_STORE_X = 800;
     public static final int DFD_START_Y = 200;

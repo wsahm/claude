@@ -23,7 +23,7 @@ public class SystemUseCase {
     /**
      * 用例编码
      */
-    @Column(name = "code", unique = true, nullable = false)
+    @Column(name = "code", unique = true)
     private String code;
 
     /**

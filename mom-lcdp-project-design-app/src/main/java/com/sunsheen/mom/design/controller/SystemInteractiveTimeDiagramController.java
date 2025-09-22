@@ -47,4 +47,11 @@ public class SystemInteractiveTimeDiagramController {
     public Restful deleteSitDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
         return SITDiagramService.saveSITDiagram(sitDiagramSaveDto);
     }
+
+    @Operation(summary = "获取时序交互信息")
+    @GetMapping("/getSysInterInfo/{itemId}")
+    public Restful getFunctionInteractiveInfo(@PathVariable("itemId")String itemId){
+        return SITDiagramService.getSystemInteractiveInfomation(itemId);
+    }
+
 }

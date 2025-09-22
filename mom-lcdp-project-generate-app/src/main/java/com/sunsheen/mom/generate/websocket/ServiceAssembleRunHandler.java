@@ -1,23 +1,37 @@
 package com.sunsheen.mom.generate.websocket;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.RuntimeUtil;
 import cn.hutool.system.SystemUtil;
 import com.sunsheen.jfids.das.spring.common.Const;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ProcessUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.api.DasGatewayApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.gateway.AddRouteDto;
+import com.sunsheen.mom.generate.pojo.dto.gateway.DeleteRouteDto;
+import com.sunsheen.mom.generate.pojo.dto.gateway.GateResourceDto;
+import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
+import jakarta.annotation.Resource;
 import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.*;
@@ -37,6 +51,8 @@ public class ServiceAssembleRunHandler{
     private static final Map<String, Process> SESSION_PROCESS_MAP = new ConcurrentHashMap<>();
     // 标记日志读取线程是否应继续运行
     private static final Map<String, AtomicBoolean> SESSION_RUNNING_FLAG = new ConcurrentHashMap<>();
+    // 存储所有会话的端口号（会话ID -> 端口号）
+    private static final Map<String, Map<String, String>> SESSION_PARAMS_MAP = new ConcurrentHashMap<>();
 
     private static final ExecutorService executorService = new ThreadPoolExecutor(5,
             20,
@@ -107,7 +123,18 @@ public class ServiceAssembleRunHandler{
                 log.error(errorMsg);
                 sendErrorMessage(session, errorMsg);
                 closeSession(session, CloseReason.CloseCodes.CANNOT_ACCEPT, errorMsg);
+                return;
             }
+            DasGatewayApi dasGatewayApi = SpringContextUtils.getBean(DasGatewayApi.class);
+            DasResponse<List<GateResourceDto>> resp = dasGatewayApi.gatewayList("", "");
+            if (!resp.getStatus()) {
+                String errorMsg = "获取网关列表失败，原因：" + resp.getMsg();
+                log.error(errorMsg);
+                sendErrorMessage(session, errorMsg);
+                closeSession(session, CloseReason.CloseCodes.CANNOT_ACCEPT, errorMsg);
+                return;
+            }
+            String gatewayId = resp.getData().getFirst().getAppId();
 
             log.info("启动JAR进程: project={}, path={}", projectName, jarFile.getAbsolutePath());
             sendMessage(session, "[INFO] 正在启动服务: " + projectName);
@@ -115,9 +142,9 @@ public class ServiceAssembleRunHandler{
             // 创建ProcessBuilder
             ProcessBuilder builder = new ProcessBuilder();
             if (SystemUtil.getOsInfo().isWindows()) {
-                builder.command("cmd.exe", "/c", "java -jar " + jarFile.getName());
+                builder.command("cmd.exe", "/c", "java -Ddas.application.registry.client.enabled=false -jar " + jarFile.getName());
             }else {
-                builder.command("/bin/bash", "-c", "java -jar " + jarFile.getName());
+                builder.command("/bin/bash", "-c", "java -Ddas.application.registry.client.enabled=false -jar " + jarFile.getName());
             }
             builder.directory(workDir);
             builder.redirectErrorStream(true);
@@ -152,7 +179,22 @@ public class ServiceAssembleRunHandler{
                         }
                         // 获取本机ip
                         String address = Const.PROVIDER_ADDRESS;
-                        sendMessage(session, "[INFO] 服务访问地址: #{http://" + address + ":" + port + contextPath + "}");
+                        String appCode = StrUtil.getPrimaryKey();
+                        String restPrefix = contextPath + "-" + RandomUtil.randomString(6);
+                        // 记录服务的信息
+                        SESSION_PARAMS_MAP.put(session.getId(), Map.of("address", address, "port", port,
+                                "contextPath", contextPath, "gatewayId", gatewayId,
+                                "appCode", appCode));
+                        // 向网关中添加映射
+                        AddRouteDto addRouteDto = new AddRouteDto();
+                        addRouteDto.setAppCode(appCode);
+                        addRouteDto.setGatewayAppId(gatewayId);
+                        addRouteDto.setDestination("http://" + address + ":" + port + contextPath);
+                        addRouteDto.setRestPrefix(restPrefix);
+                        DasResponse<String> response = dasGatewayApi.addRoute(addRouteDto, "", "");
+
+                        String gatewayUrl = SpringContextUtils.getBean(GlobalProperties.class).getGateway().getUrl();
+                        sendMessage(session, "[INFO] 服务访问地址: #{" + gatewayUrl + restPrefix + "}");
                         addressInfoSent = true;
                     }
                     // 进程正常结束
@@ -167,6 +209,8 @@ public class ServiceAssembleRunHandler{
                 } finally {
                     closeSession(session, CloseReason.CloseCodes.NORMAL_CLOSURE, "进程结束");
                     SESSION_RUNNING_FLAG.remove(session.getId());
+                    SESSION_PARAMS_MAP.remove(session.getId());
+                    SESSION_PROCESS_MAP.remove(session.getId());
                 }
             });
         } catch (IOException e) {
@@ -176,13 +220,15 @@ public class ServiceAssembleRunHandler{
         }
     }
 
-    private static void stopJarProcess(String sessionId) {
+    private void stopJarProcess(String sessionId) {
         // 设置停止标志
         AtomicBoolean running = SESSION_RUNNING_FLAG.get(sessionId);
         if (running != null) {
             running.set(false);
         }
         Process process = SESSION_PROCESS_MAP.remove(sessionId);
+        SESSION_RUNNING_FLAG.remove(sessionId);
+        Map<String, String> params = SESSION_PARAMS_MAP.remove(sessionId);
         if (Objects.isNull(process)) {
             return;
         }
@@ -197,7 +243,18 @@ public class ServiceAssembleRunHandler{
                     process.destroyForcibly();
                 }
             }
+            if (Objects.nonNull(params)) {
+                String address = params.get("address");
+                String port = params.get("port");
+                String contextPath = params.get("contextPath");
+                String gatewayId = params.get("gatewayId");
+                String appCode = params.get("appCode");
+                DeleteRouteDto dto = new DeleteRouteDto("GW001" + appCode+ "@http@" + address + "@" + port, gatewayId);
+                DasGatewayApi dasGatewayApi = SpringContextUtils.getBean(DasGatewayApi.class);
+                DasResponse<String> response = dasGatewayApi.deleteRoute(dto, "", "");
+            }
         }catch (Exception e) {
+            e.printStackTrace();
             Thread.currentThread().interrupt();
             log.warn("等待进程终止时被中断，强制结束: sessionId={}", sessionId);
             process.destroyForcibly();
@@ -240,10 +297,10 @@ public class ServiceAssembleRunHandler{
     /**
      * 应用关闭时终止所有进程
      */
-    public static void terminateAllProcesses() {
+    public void terminateAllProcesses() {
         log.info("应用正在关闭，终止所有JAR进程...");
 
         // 首先关闭所有WebSocket会话
-        SESSION_PROCESS_MAP.keySet().forEach(ServiceAssembleRunHandler::stopJarProcess);
+        SESSION_PROCESS_MAP.keySet().forEach(this::stopJarProcess);
     }
 }

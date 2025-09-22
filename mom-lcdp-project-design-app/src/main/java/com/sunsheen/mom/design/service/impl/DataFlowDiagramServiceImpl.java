@@ -37,6 +37,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     @Override
     public Restful getDataFlowDiagram(String sceneId) {
         DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        if(bySceneId == null) return Restful.builder().msg("未找到DFD数据").build();
         if(bySceneId.getDfd0DrawioContent()!=null&&bySceneId.getDfd1DrawioContent()!=null){
             bySceneId.setContent(null);
             return Restful.builder().data(bySceneId).build();
@@ -99,7 +100,6 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             int x = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
             int y = DrawioConstants.DFD_START_Y;
             int index = 0;
-
             for (Map<String, Object> entity : externalEntities) {
                 String id = (String) entity.get("id");
                 String name = (String) entity.get("name");
@@ -116,17 +116,15 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         List<Map<String, Object>> processes = (List<Map<String, Object>>) jsonData.get("processes");
         if (processes != null) {
             // 在顶部横向排列处理过程
-            int y = DrawioConstants.DFD_START_Y - 100 ;
+            int y = DrawioConstants.DFD_START_Y - 130;
             int index = 0;
-            int startX = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
+            int startX = DrawioConstants.DFD_PROCESS_START_X;
             for (Map<String, Object> process : processes) {
                 String id = (String) process.get("id");
                 String name = (String) process.get("name");
-
                 // 在顶部横向居中排列处理过程
-                int posX = startX + index * 150;
+                int posX = startX + index * 120;
                 int posY = y;
-
                 // 使用矩形表示处理过程
                 drawioBuilder.addUseCase(id, name, posX, posY, "process",
                         DrawioConstants.DFD_PROCESS_STYLE);
@@ -142,17 +140,13 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             int x = DrawioConstants.DFD_DATA_STORE_X;
             int y = DrawioConstants.DFD_START_Y;
             int index = 0;
-
             for (Map<String, Object> store : dataStores) {
                 String id = (String) store.get("id");
                 String name = (String) store.get("name");
-
                 // 右侧垂直排列，避免重叠
-                int posX = x;
                 int posY = y + index * DrawioConstants.DFD_DATA_STORE_SPACING_Y;
-
-                // 使用特定样式表示数据存储（数据库形状）
-                drawioBuilder.addUseCase(id, name, posX, posY, "datastore",
+                // 使用特定样式表示数据存储
+                drawioBuilder.addUseCase(id, name, x, posY, "datastore",
                         DrawioConstants.DFD_DATA_STORE_STYLE);
                 index++;
             }
@@ -189,19 +183,19 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
         int index = 0;
         for (UseCaseDiagram useCaseDiagram : bySceneId) {
-            int y = DrawioConstants.DFD_START_Y - 100;
-            int startX = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
+            int y = DrawioConstants.DFD_START_Y - 130;
+            int startX = DrawioConstants.DFD_PROCESS_START_X;
             String id = useCaseDiagram.getId();
             String name = useCaseDiagram.getName();
             // 在顶部横向居中排列处理过程
             int posX = startX + index * 150;
-            int posY = y;
             // 使用矩形表示处理过程
-            drawioBuilder.addUseCase(id, name, posX, posY, "process",
+            drawioBuilder.addUseCase(id, name, posX, y, "process",
                     DrawioConstants.DFD_PROCESS_STYLE);
             index++;
         }
     }
+
     private void addDFD1ExternalEntities(Map<String, Object> jsonData) {
         List<Map<String, Object>> externalEntities = (List<Map<String, Object>>) jsonData.get("external_entities");
         if (externalEntities != null) {
@@ -209,7 +203,6 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             int x = DrawioConstants.DFD_EXTERNAL_ENTITY_X;
             int y = DrawioConstants.DFD_START_Y;
             int index = 0;
-
             for (Map<String, Object> entity : externalEntities) {
                 if (!hasConnectionWithProcess((String)entity.get("id"),jsonData)) {
                     continue;
@@ -232,19 +225,16 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             int x = DrawioConstants.DFD_DATA_STORE_X;
             int y = DrawioConstants.DFD_START_Y;
             int index = 0;
-
             for (Map<String, Object> store : dataStores) {
                 if (!hasConnectionWithProcess((String)store.get("id"),jsonData)) {
                     continue;
                 }
                 String id = (String) store.get("id");
                 String name = (String) store.get("name");
-
                 // 右侧垂直排列，避免重叠
                 int posX = x;
                 int posY = y + index * DrawioConstants.DFD_DATA_STORE_SPACING_Y;
-
-                // 使用特定样式表示数据存储（数据库形状）
+                // 使用特定样式表示数据存储
                 drawioBuilder.addUseCase(id, name, posX, posY, "datastore",
                         DrawioConstants.DFD_DATA_STORE_STYLE);
                 index++;
@@ -276,6 +266,13 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
                     flowSource.add(source);
                     cntDS++;
                 }
+//                if (source.contains(DrawioConstants.DFD_PROCESS_NAME)&&destination.contains(DrawioConstants.DFD_DATA_STORE_NAME)){
+//                    if (flowSource.contains(source)) continue;
+//                    drawioBuilder.addConnection(id,"",destination,200,100*(cntDS)+DrawioConstants.DFD1_TARGETPOINTY_DS_START,DrawioConstants.DFD1_TARGETPOINT_EE_STYLE)
+//                            .addText(DrawioConstants.TEXT_PREFIX+id,(String) flow.get("name"),id);
+//                    flowSource.add(source);
+//                    cntDS++;
+//                }
             }
         }
     }

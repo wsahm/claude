@@ -59,7 +59,7 @@ public class LogEntity {
     /**
      * 请求参数
      */
-    @Column(name = "params", columnDefinition = "longtext")
+    @Column(name = "params", columnDefinition = "text")
     private String params;
     /**
      * 调用的方法
