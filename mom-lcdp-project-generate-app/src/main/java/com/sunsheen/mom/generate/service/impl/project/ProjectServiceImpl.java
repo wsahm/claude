@@ -1042,7 +1042,7 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public Restful<?> findReqHierarchy(String projectName) {
+	public Restful<ReqHierachyVo> findReqHierarchy(String projectName) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		// TODO 从业务流程图获取场景关联数据
@@ -1055,7 +1055,7 @@ public class ProjectServiceImpl implements ProjectService {
 		List<ReqHierachyVo.Role> roles = buildHReqRole(projectName);
 		List<ReqHierachyVo.DataObject> objects = buildReqHObject(referenceMap);
 		ReqHierachyVo res = new ReqHierachyVo(scenes, sceneUnits, interfaces, roles, objects);
-		return Restful.builder().data(res).build();
+		return Restful.okWithData(res);
 	}
 
     @Override

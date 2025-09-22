@@ -7,6 +7,7 @@ import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
+import com.sunsheen.mom.generate.pojo.vo.ReqHierachyVo;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -178,7 +179,7 @@ public interface ProjectService {
 	 * @param projectName
 	 * @return
 	 */
-	Restful<?> findReqHierarchy(String projectName);
+    Restful<ReqHierachyVo> findReqHierarchy(String projectName);
 
     /**
      * 获取项目的权限

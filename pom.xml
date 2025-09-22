@@ -17,6 +17,7 @@
     <module>mom-lcdp-project-tj-client</module>
     <module>mom-lcdp-project-design-app</module>
       <module>mom-lcdp-project-build-project-util</module>
+      <module>mom-lcdp-project-recommend</module>
   </modules>
   <properties>
     <mom.version>0.2.0</mom.version>
