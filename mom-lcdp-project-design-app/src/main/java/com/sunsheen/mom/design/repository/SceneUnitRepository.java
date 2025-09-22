@@ -14,4 +14,8 @@ public interface SceneUnitRepository extends JpaRepository<SceneUnit,String>, Jp
     List<SceneUnit> findBySceneId(String sceneId);
     Optional<SceneUnit> findById(String id);
     List<SceneUnit> findByIdIn(Collection<Long> ids);
+
+    List<SceneUnit> findByName(String name);
+
+    SceneUnit findByNameAndSceneId(String name, String sceneId);
 }

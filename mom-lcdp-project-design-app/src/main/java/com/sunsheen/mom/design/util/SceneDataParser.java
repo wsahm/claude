@@ -64,36 +64,83 @@ public class SceneDataParser {
         // 保存场景
         List<SceneParseDto> scenes = sceneDataParseDto.getScene();
         for (SceneParseDto sceneParseDto : scenes){
-            Scene scene = new Scene();
-            BeanUtil.copyProperties(sceneParseDto,scene);
-            scene.setFactoryId(factoryId);
-            scene.setName(sceneParseDto.getSceneName());
-            scene.setCode(sceneParseDto.getSceneNumber());
-            Scene saveScene = sceneRepository.save(scene);
+            Scene saveScene;
+            Scene byNameScene = sceneRepository.findByName(sceneParseDto.getSceneName());
+            if(byNameScene!=null){
+                String id = byNameScene.getId();
+                BeanUtil.copyProperties(sceneParseDto,byNameScene);
+                byNameScene.setId(id);
+                byNameScene.setFactoryId(factoryId);
+                byNameScene.setName(sceneParseDto.getSceneName());
+                byNameScene.setCode(sceneParseDto.getSceneNumber());
+                saveScene = sceneRepository.save(byNameScene);
+            }else {
+                Scene scene = new Scene();
+                BeanUtil.copyProperties(sceneParseDto,scene);
+                scene.setFactoryId(factoryId);
+                scene.setName(sceneParseDto.getSceneName());
+                scene.setCode(sceneParseDto.getSceneNumber());
+                saveScene = sceneRepository.save(scene);
+            }
             if (sceneParseDto.getSceneUnits() == null) continue;
             // 保存场景单元
             for (SceneUnitParseDto sceneUnitParseDto : sceneParseDto.getSceneUnits()){
                 SceneUnit sceneUnit = new SceneUnit();
-                BeanUtil.copyProperties(sceneUnitParseDto,sceneUnit);
-                sceneUnit.setName(sceneUnitParseDto.getSceneUnit());
-                // 前后置场景单元
-                String collect = sceneUnitParseDto.getPredecessorSceneUnit().stream().collect(Collectors.joining(";"));
-                sceneUnit.setPredecessorSceneUnit(collect);
-                String collect1 = sceneUnitParseDto.getSuccessorSceneUnit().stream().collect(Collectors.joining(";"));
-                sceneUnit.setSuccessorSceneUnit(collect1);
-                sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitParseDto.getInputOutput()));
-                sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitParseDto.getSystemEquipment()));
-                sceneUnit.setSceneId(saveScene.getId());
+                SceneUnit byNameAndSceneId = sceneUnitRepository.findByNameAndSceneId(sceneUnitParseDto.getSceneUnit(), saveScene.getId());
+                if (byNameAndSceneId != null) {
+                    BeanUtil.copyProperties(sceneUnitParseDto,sceneUnit);
+                    sceneUnit.setId(byNameAndSceneId.getId());
+                    sceneUnit.setName(sceneUnitParseDto.getSceneUnit());
+                    // 前后置场景单元
+                    String collect = sceneUnitParseDto.getPredecessorSceneUnit().stream().collect(Collectors.joining(";"));
+                    sceneUnit.setPredecessorSceneUnit(collect);
+                    String collect1 = sceneUnitParseDto.getSuccessorSceneUnit().stream().collect(Collectors.joining(";"));
+                    sceneUnit.setSuccessorSceneUnit(collect1);
+                    sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitParseDto.getInputOutput()));
+                    sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitParseDto.getSystemEquipment()));
+                    sceneUnit.setSceneId(saveScene.getId());
+                }else {
+                    BeanUtil.copyProperties(sceneUnitParseDto,sceneUnit);
+                    sceneUnit.setName(sceneUnitParseDto.getSceneUnit());
+                    // 前后置场景单元
+                    String collect = sceneUnitParseDto.getPredecessorSceneUnit().stream().collect(Collectors.joining(";"));
+                    sceneUnit.setPredecessorSceneUnit(collect);
+                    String collect1 = sceneUnitParseDto.getSuccessorSceneUnit().stream().collect(Collectors.joining(";"));
+                    sceneUnit.setSuccessorSceneUnit(collect1);
+                    sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitParseDto.getInputOutput()));
+                    sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitParseDto.getSystemEquipment()));
+                    sceneUnit.setSceneId(saveScene.getId());
+                }
                 SceneUnit saveSceneUnit = sceneUnitRepository.save(sceneUnit);
                 if (sceneUnitParseDto.getBusinessUseCases() == null) continue;
                 // 保存业务用例
                 for(BusinessUseCaseParseDto businessUseCaseParseDto : sceneUnitParseDto.getBusinessUseCases()){
                     BusinessUseCase businessUseCase = new BusinessUseCase();
-                    BeanUtil.copyProperties(businessUseCaseParseDto,businessUseCase);
-                    businessUseCase.setSceneUnitId(saveSceneUnit.getId());
-                    BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
-                    List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
-                    systemUseCaseRepository.saveAll(systemUseCases);
+                    BusinessUseCase byNameAndSceneUnitId = businessUseCaseRepository.findByNameAndSceneUnitId(businessUseCaseParseDto.getName(), saveSceneUnit.getSceneId());
+                    if (byNameAndSceneUnitId !=null){
+                        BeanUtil.copyProperties(businessUseCaseParseDto,businessUseCase);
+                        businessUseCase.setId(byNameAndSceneUnitId.getId());
+                        businessUseCase.setSceneUnitId(saveSceneUnit.getId());
+                        BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
+                        List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
+                        for (SystemUseCase systemUseCase : systemUseCases){
+                            SystemUseCase byNameAndBusinessUseCaseId = systemUseCaseRepository.findByNameAndBusinessUseCaseId(systemUseCase.getName(), systemUseCase.getBusinessUseCaseId());
+                            if (byNameAndBusinessUseCaseId != null){
+                                systemUseCase.setId(byNameAndBusinessUseCaseId.getId());
+                                systemUseCaseRepository.save(systemUseCase);
+                            }else {
+                                systemUseCaseRepository.save(systemUseCase);
+                            }
+                        }
+                    }else {
+                        BeanUtil.copyProperties(businessUseCaseParseDto,businessUseCase);
+                        businessUseCase.setSceneUnitId(saveSceneUnit.getId());
+                        BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
+                        List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
+                        for (SystemUseCase systemUseCase : systemUseCases){
+                            systemUseCaseRepository.save(systemUseCase);
+                        }
+                    }
                 }
             }
         }
