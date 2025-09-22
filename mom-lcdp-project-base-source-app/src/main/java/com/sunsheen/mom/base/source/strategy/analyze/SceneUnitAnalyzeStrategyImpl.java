@@ -52,6 +52,9 @@ public class SceneUnitAnalyzeStrategyImpl implements AnalyzeStrategy {
         resource.setDomainCode(sceneUnitMetadata.getReference().getMainBizDomain());
         Industry industry = new Industry();
         industry.setId(sceneUnitMetadata.getReference().getMainBizDomainType());
+        if (StrUtil.isBlank(industry.getId())) {
+            industry = null;
+        }
         resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.SCENE_UNIT_BUCKET.toString(), code, version, fileName);

@@ -66,4 +66,12 @@ public interface SceneUnitService {
 	 * @return
 	 */
     Restful<?> listAutoFormPageUnit(String projectName);
+
+    /**
+     * 将选中的场景单元分为四个重构候选模板场景单元上传至基础资源库
+     * @param projectName
+     * @param code
+     * @return
+     */
+    Restful<?> splitToBaseSource(String projectName, String code);
 }

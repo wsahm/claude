@@ -288,7 +288,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		return Restful.okWithData(list);
 	}
 
-	@Override
+
+
+    @Override
 	public Restful delete(String projectName, String code) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
@@ -548,6 +550,17 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			FileUtil.clean(temp.getParentFile());
 		}
 	}
+
+    @Override
+    public Restful<?> splitToBaseSource(String projectName, String code) {
+        // 先把这个场景单元复制到临时存储目录下
+        File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
+        ProjectUtil.copyUnitToTarget(rootPath, projectName, code, temp, pmApi);
+        // 拆分场景单元
+
+        
+        return null;
+    }
 
 	private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
 		if (CollUtil.isEmpty(flowDataMetadataMap)) {

@@ -47,6 +47,9 @@ public class BusinessAnalyzeStrategyImpl implements AnalyzeStrategy {
         resource.setDomainCode(metadata.getSource().getDomainCode());
         Industry industry = new Industry();
         industry.setId(metadata.getSource().getDomainType());
+        if (StrUtil.isBlank(industry.getId())) {
+            industry = null;
+        }
         resource.setIndustry(industry);
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.BUSINESS_COMPONENT_BUCKET.toString(), code, version, fileName);

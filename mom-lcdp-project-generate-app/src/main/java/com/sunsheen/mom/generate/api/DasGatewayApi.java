@@ -3,14 +3,17 @@
  */
 package com.sunsheen.mom.generate.api;
 
+import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
+import com.sunsheen.mom.generate.pojo.dto.gateway.AddRouteDto;
+import com.sunsheen.mom.generate.pojo.dto.gateway.DeleteRouteDto;
+import com.sunsheen.mom.generate.pojo.dto.gateway.GateResourceDto;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * @author zhengfan
@@ -25,8 +28,8 @@ public interface DasGatewayApi {
 	 * @return
 	 */
 	@GetMapping(value = "/das-registry/gateway-resource")
-	ResponseEntity<String> gatewayList(@RequestHeader("das-access-token") String token,
-			@RequestHeader("das-access-refresh-token") String refreshToken);
+	DasResponse<List<GateResourceDto>> gatewayList(@RequestHeader("das-access-token") String token,
+                                                  @RequestHeader("das-access-refresh-token") String refreshToken);
 
 	/**
 	 * 网关路由搜索
@@ -73,4 +76,26 @@ public interface DasGatewayApi {
 			@RequestParam("appId") String appId, @RequestBody MultiValueMap<String, Object> formData,
 			@RequestHeader("das-access-token") String token,
 			@RequestHeader("das-access-refresh-token") String refreshToken);
+
+    /**
+     * 添加路由
+     *
+     * @param formData
+     * @return
+     */
+    @PostMapping(value = "/das-registry/gateway-resource/routes",  consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    DasResponse<String> addRoute(@RequestBody AddRouteDto formData,
+                                @RequestHeader("das-access-token") String token,
+                                @RequestHeader("das-access-refresh-token") String refreshToken);
+
+    /**
+     * 删除路由
+     *
+     * @param routeId
+     * @return
+     */
+    @DeleteMapping(value = "/das-registry/gateway-resource/routes",  consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    DasResponse<String> deleteRoute(@RequestBody DeleteRouteDto params,
+                                  @RequestHeader("das-access-token") String token,
+                                  @RequestHeader("das-access-refresh-token") String refreshToken);
 }

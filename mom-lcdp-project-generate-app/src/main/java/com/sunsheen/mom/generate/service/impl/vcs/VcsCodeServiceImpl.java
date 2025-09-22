@@ -134,16 +134,16 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 		String baseWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
 
-		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(baseWork, frontName).toString(), frontName);
-		if (Restful.CODE_OK != pullRestful.getCode()) {
-			throw new BusinessException(pullRestful.getMsg());
-		}
-
 		Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(baseWork, frontName).toString(), "",
 				msg);
 		if (commitRestful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(commitRestful.getMsg());
 		}
+
+        Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(baseWork, frontName).toString(), frontName);
+        if (Restful.CODE_OK != pullRestful.getCode()) {
+            throw new BusinessException(pullRestful.getMsg());
+        }
 
 		Restful<?> pushRestful = repositoryCodeService.push(Paths.get(baseWork, frontName).toString(), frontName);
 		if (pushRestful.getCode() == Restful.CODE_ERROR) {
@@ -156,17 +156,17 @@ public class VcsCodeServiceImpl implements VcsCodeService {
 		String backendWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String backendName = StringFactory.getProjectBackendName(projectName);
 
-		Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
-				backendName);
-		if (Restful.CODE_OK != pullRestful.getCode()) {
-			throw new BusinessException(pullRestful.getMsg());
-		}
-
 		Restful<Commit> commitRestful = repositoryCodeService.commit(Paths.get(backendWork, backendName).toString(), "",
 				msg);
 		if (commitRestful.getCode() == Restful.CODE_ERROR) {
 			throw new BusinessException(commitRestful.getMsg());
 		}
+
+        Restful<?> pullRestful = repositoryCodeService.pull(Paths.get(backendWork, backendName).toString(),
+                backendName);
+        if (Restful.CODE_OK != pullRestful.getCode()) {
+            throw new BusinessException(pullRestful.getMsg());
+        }
 
 		Restful<?> pushRestful = repositoryCodeService.push(Paths.get(backendWork, backendName).toString(),
 				backendName);
