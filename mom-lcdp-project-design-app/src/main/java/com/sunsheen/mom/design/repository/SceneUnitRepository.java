@@ -5,7 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,7 +12,7 @@ import java.util.Optional;
 public interface SceneUnitRepository extends JpaRepository<SceneUnit,String>, JpaSpecificationExecutor<SceneUnit> {
     List<SceneUnit> findBySceneId(String sceneId);
     Optional<SceneUnit> findById(String id);
-    List<SceneUnit> findByIdIn(Collection<Long> ids);
+    List<SceneUnit> findByIdIn(List<String> ids);
 
     List<SceneUnit> findByName(String name);
 

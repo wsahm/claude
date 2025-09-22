@@ -38,9 +38,11 @@ public class UseCaseDiagramUpdateEventObserver {
     public void handleDeleteDFD1(UseCaseDiagramUpdateEvent useCaseDiagramUpdateEvent){
         if (useCaseDiagramUpdateEvent.getSceneId()!=null){
             DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(useCaseDiagramUpdateEvent.getSceneId());
-            bySceneId.setDfd1DrawioContent(null);
-            dataFlowDiagramRepository.save(bySceneId);
+            if (bySceneId!=null){
+                bySceneId.setDfd1DrawioContent(null);
+                dataFlowDiagramRepository.save(bySceneId);
+            }
+
         }
     }
-
 }
