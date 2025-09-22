@@ -1,67 +1,38 @@
 package com.sunsheen.mom.design.service.impl;
 
-import java.util.Map;
-import java.util.Set;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.design.controller.UseCaseDiagramController;
-import com.sunsheen.mom.design.pojo.entity.BusinessObject;
-import com.sunsheen.mom.design.pojo.entity.Role;
-import com.sunsheen.mom.design.pojo.entity.Scene;           // 引用场景
-import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;  // 引用用例图
-import com.sunsheen.mom.design.pojo.entity.BusinessObjectDataItem;
-import com.sunsheen.mom.design.pojo.entity.BusinessObjectRelation;
-import com.sunsheen.mom.design.repository.BusinessObjectRepository;
-import com.sunsheen.mom.design.repository.SceneRepository;
-import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
-
-import com.sunsheen.mom.design.service.UseCaseDiagramService;
-import com.sunsheen.mom.design.service.XmlModelService;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.*;
 import com.sunsheen.mom.design.util.DrawioParser;
-import com.sunsheen.mom.design.service.SystemRoleModuleRelationService;
-import com.sunsheen.mom.design.service.BusinessObjectService;
-import com.sunsheen.mom.design.service.BusinessObjectDataItemService;
-import com.sunsheen.mom.design.service.BusinessObjectRelationService;
-import com.sunsheen.mom.design.service.RoleService;
-import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
-
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
-import org.xml.sax.InputSource;
+import org.w3c.dom.*;
 import org.xml.sax.SAXException;
 
-import javax.print.DocFlavor.STRING;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
 /**
  * XML 模型服务实现类
  * 提供生成 XML 模型和 UML 模型的功能
  */
 @Service
 public class XmlModelServiceImpl implements XmlModelService {
-
+    @Resource
+    FlowDiagramRepository flowDiagramRepository;
     @Resource
     private SceneRepository sceneRepository;
     @Autowired
@@ -71,7 +42,7 @@ public class XmlModelServiceImpl implements XmlModelService {
     @Autowired
     private RoleService roleService;
     @Autowired
-    private BusinessObjectService  businessObjectService;
+    private BusinessObjectService businessObjectService;
     @Autowired
     private BusinessObjectDataItemService businessObjectDataItemService;
     @Autowired
@@ -84,13 +55,15 @@ public class XmlModelServiceImpl implements XmlModelService {
     private SystemInteractiveTimeService systemInteractiveTimeService;
     @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
-    
+    @Autowired
+    private FlowDiagramTotalRepository flowDiagramTotalRepository;
+
     // 辅助类用于传递XML片段和参与者列表
     private static class ModelDefinitionResult {
         String xmlContent;
         List<ActorEntity> actorList;
         List<UseCaseEntity> useCaseList; // 收集所有业务用例
-    
+
         ModelDefinitionResult(String xmlContent, List<ActorEntity> actorList, List<UseCaseEntity> useCaseList) {
             this.xmlContent = xmlContent;
             this.actorList = actorList;
@@ -102,7 +75,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String xmlContent;
         List<ActorEntity> actorList;
         List<UseCaseEntity> useCaseList; // 当前Package中的业务用例
-    
+
         UseCasePackageResult(String xmlContent, List<ActorEntity> actorList, List<UseCaseEntity> useCaseList) {
             this.xmlContent = xmlContent;
             this.actorList = actorList;
@@ -118,7 +91,7 @@ public class XmlModelServiceImpl implements XmlModelService {
     private List<EntityRelation> entityRelations = new ArrayList<>();
     // 实体关系映射，用于快速查找特定实体的关联关系
     private Map<Integer, List<EntityRelation>> entityRelationMap = new HashMap<>();
-    
+
     // 实体的数据项数据结构
     private static class EntityDataItem {
         private int id;                // 数据项原始ID
@@ -128,10 +101,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         private String umlId;          // 预生成的UML数据项ID（供全局使用）
         private String umlCommentId;   // 预生成的UML注释ID（供全局使用）
         private String textLength;     // 从数据项类型中提取的文本长度，例如VARCHAR(50)中的50
-        
+
         // umlId和umlCommentId参数
-        public EntityDataItem(int id, String name, String type, String body, 
-                             String umlId, String umlCommentId) {
+        public EntityDataItem(int id, String name, String type, String body,
+                              String umlId, String umlCommentId) {
             this.id = id;
             this.name = name;
             this.type = convertType(type);
@@ -145,7 +118,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         private String convertType(String type) {
             // 1. 统一预处理：去除首尾空格，转为小写（避免大小写和空格导致的匹配问题）
             String rawDbType = (type == null) ? "" : type.trim().toLowerCase();
-            
+
             // 2. 空值/空字符串处理：默认返回Text并提示
             if (rawDbType.isEmpty()) {
                 System.out.println("警告：数据项ID=" + id + "的类型为空，默认转换为Text");
@@ -185,38 +158,58 @@ public class XmlModelServiceImpl implements XmlModelService {
             if (type == null || type.trim().isEmpty()) {
                 return null; // 类型为空时返回null
             }
-            
+
             // 正则表达式：匹配类似VARCHAR(50)、CHAR(100)格式中的数字
             // 分组1匹配括号内的数字，忽略前后空格
             String regex = "\\s*\\(\\s*(\\d+)\\s*\\)\\s*";
             java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
             java.util.regex.Matcher matcher = pattern.matcher(type);
-            
+
             // 提取括号中的数字
             if (matcher.find()) {
                 return matcher.group(1); // 返回捕获到的数字部分
             }
-            
+
             // 不匹配时返回null（如INT、DATE等无长度类型）
             return null;
         }
-        
+
         // Getter方法：供所有模块获取预生成的ID
-        public int getId() { return id; }
-        public String getName() { return name; }
-        public String getType() { return type; }
-        public String getBody() { return body; }
-        public String getUmlId() { return umlId; }          // 暴露UML数据项ID接口
-        public String getUmlCommentId() { return umlCommentId; } // 暴露UML注释ID接口
-        public String getTextLength() { return textLength; }
+        public int getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public String getType() {
+            return type;
+        }
+
+        public String getBody() {
+            return body;
+        }
+
+        public String getUmlId() {
+            return umlId;
+        }          // 暴露UML数据项ID接口
+
+        public String getUmlCommentId() {
+            return umlCommentId;
+        } // 暴露UML注释ID接口
+
+        public String getTextLength() {
+            return textLength;
+        }
     }
-    
+
     // 实体数据结构
     private static class Entity {
-        private int id; 
+        private int id;
         private String name;        // 实体名
         private String umlEntityId; // UML 实体的xmi:id（预生成）
-        private List<EntityDataItem> dataItems = new ArrayList<>(); 
+        private List<EntityDataItem> dataItems = new ArrayList<>();
         private String profileId; // 实体Profile定义的ID（预生成）
         private List<String> profileDataItemIds = new ArrayList<>(); // 实体属性Profile ID列表（预生成）
 
@@ -231,32 +224,53 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
 
         // 补全所有Getter（关键：供外部方法获取Profile相关ID）
-        public int getId() { return id; }
-        public String getName() { return name; }
-        public String getUmlEntityId() { return umlEntityId; }
-        public List<EntityDataItem> getDataItems() { return dataItems; }
-        public String getProfileId() { return profileId; } // 获取实体Profile ID
-        public List<String> getProfileDataItemIds() { return profileDataItemIds; } // 获取数据项Profile ID列表
+        public int getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public String getUmlEntityId() {
+            return umlEntityId;
+        }
+
+        public List<EntityDataItem> getDataItems() {
+            return dataItems;
+        }
+
+        public String getProfileId() {
+            return profileId;
+        } // 获取实体Profile ID
+
+        public List<String> getProfileDataItemIds() {
+            return profileDataItemIds;
+        } // 获取数据项Profile ID列表
 
         // 补全Setter
         public void setDataItems(List<EntityDataItem> dataItems) {
             this.dataItems = dataItems;
         }
+
         // 添加数据项Profile ID到列表（供initDB调用）
         public void addProfileDataItemId(String profileDataItemId) {
             this.profileDataItemIds.add(profileDataItemId);
         }
-    };
+    }
+
+    ;
+
     // 实体数据关系结构
     private static class EntityRelation {
-        private String id; 
+        private String id;
         private Entity entity1;
         private Entity entity2;
-        private String entity1Relation; 
+        private String entity1Relation;
         private String entity2Relation;
-        private String entity1Id; 
-        private String entity2Id; 
-        
+        private String entity1Id;
+        private String entity2Id;
+
         // 构造函数：初始化实体关系基本信息
         public EntityRelation(Entity entity1, Entity entity2) {
             this.entity1 = entity1;
@@ -281,17 +295,17 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 依据关系类型，生成实体关系
         // 比如relationType为“1：N”，entity1Relation为“1”，entity2Relation为“*”
         // 比如relationType为“N：M”，entity1Relation为“*”，entity2Relation为“*”
-        public void handleRelation(String relationType)  {
+        public void handleRelation(String relationType) {
             if (relationType == null || relationType.trim().isEmpty()) {
                 // 默认设置为一对一关系
                 this.entity1Relation = "1";
                 this.entity2Relation = "1";
                 return;
             }
-            
+
             // 标准化关系类型，去除空格
             relationType = relationType.replaceAll("\\s+", "");
-            
+
             switch (relationType) {
                 case "1:1":
                 case "1:0..1":
@@ -318,7 +332,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     parseCustomRelation(relationType);
             }
         }
-        
+
         // 解析自定义关系类型
         private void parseCustomRelation(String relationType) {
             String[] parts = relationType.split(":");
@@ -331,38 +345,62 @@ public class XmlModelServiceImpl implements XmlModelService {
                 this.entity2Relation = "*";
             }
         }
-        
+
         // 转换关系符号（如将"n"、"N"转换为"*"）
         private String convertRelationSymbol(String symbol) {
             if (symbol == null || symbol.isEmpty()) {
                 return "*";
             }
-            
+
             symbol = symbol.trim();
-            if (symbol.equalsIgnoreCase("n") || symbol.equalsIgnoreCase("m") || 
-                symbol.equals("*") || symbol.equals("0..*")) {
+            if (symbol.equalsIgnoreCase("n") || symbol.equalsIgnoreCase("m") ||
+                    symbol.equals("*") || symbol.equals("0..*")) {
                 return "*";
             } else if (symbol.equals("1") || symbol.equals("0..1") || symbol.equals("1..1")) {
                 return "1";
             }
-            
+
             return symbol;
         }
 
-        public String getId() { return id; }
-        public Entity getEntity1() { return entity1; }
-        public Entity getEntity2() { return entity2; }
-        public String getEntity1Id() { return entity1Id; }
-        public String getEntity2Id() { return entity2Id; }
-        public String getEntity1Relation() { return entity1Relation; }
-        public String getEntity2Relation() { return entity2Relation; }
-        public String getMemberEnd() { return entity1Id + " " + entity2Id; }
+        public String getId() {
+            return id;
+        }
+
+        public Entity getEntity1() {
+            return entity1;
+        }
+
+        public Entity getEntity2() {
+            return entity2;
+        }
+
+        public String getEntity1Id() {
+            return entity1Id;
+        }
+
+        public String getEntity2Id() {
+            return entity2Id;
+        }
+
+        public String getEntity1Relation() {
+            return entity1Relation;
+        }
+
+        public String getEntity2Relation() {
+            return entity2Relation;
+        }
+
+        public String getMemberEnd() {
+            return entity1Id + " " + entity2Id;
+        }
     }
 
     // 缓存系统用户信息
     private List<SystemUser> systemUsers = new ArrayList<>();
     // 系统用户ID映射（加速查询）
     private Map<Integer, SystemUser> systemUserMap = new HashMap<>();
+
     // 系统用户数据结构
     private static class SystemUser {
         private int roleId;         // 角色ID
@@ -377,29 +415,44 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
 
         // Getter方法
-        public int getRoleId() { return roleId; }
-        public String getRoleName() { return roleName; }
-        public String getUmlActorId() { return umlActorId; }
+        public int getRoleId() {
+            return roleId;
+        }
+
+        public String getRoleName() {
+            return roleName;
+        }
+
+        public String getUmlActorId() {
+            return umlActorId;
+        }
     }
 
 
     // 缓存功能模块信息
     private List<FunctionModule> functionModules = new ArrayList<>();
+
     // 功能点结构
     private static class FunctionPoint {
-        private String id;                 
-        private String name; 
-        
+        private String id;
+        private String name;
+
         public FunctionPoint(String id, String name) {
             this.id = id;
             this.name = name;
         }
 
         // Getter方法
-        public String getId() { return id; }
-        public String getName() { return name; }
+        public String getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
 
     }
+
     // 功能模块结构，一个模块包含多个功能点
     private static class FunctionModule {
         private String id;                        // 模块ID（关联用例图ID，确保唯一）
@@ -420,10 +473,21 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
 
         // Getter方法（新增umlPackageId获取）
-        public String getId() { return id; }
-        public String getName() { return name; }
-        public List<FunctionPoint> getFunctionPoints() { return functionPoints; }
-        public String getUmlPackageId() { return umlPackageId; } // 对外提供UML ID
+        public String getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public List<FunctionPoint> getFunctionPoints() {
+            return functionPoints;
+        }
+
+        public String getUmlPackageId() {
+            return umlPackageId;
+        } // 对外提供UML ID
     }
 
     // 系统交互数据结构
@@ -433,7 +497,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String name;
         String type; // user, entity, middleService, backendService, uiPage
         List<String> coveredBy = new ArrayList<>();
-        
+
         LifelineInfo(String id, String name, String type) {
             this.id = id;
             this.name = name;
@@ -468,15 +532,17 @@ public class XmlModelServiceImpl implements XmlModelService {
         initDB();
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append(generateUmlModelHeader());
-        
+
         // 获取模型定义、参与者列表和业务用例列表
         ModelDefinitionResult modelResult = generateUmlModelDefinition(sceneName);
         xmlBuilder.append(modelResult.xmlContent);
-        
-        
+
+
         // 传入参与者和业务用例列表生成Profile
-        xmlBuilder.append(generateUmlProfileTagDefinition(modelResult.actorList, modelResult.useCaseList));
-        
+        xmlBuilder.append(generateUmlProfileTagDefinition(modelResult.actorList, modelResult.useCaseList, sceneName));
+
+        System.out.println(xmlBuilder);
+
         xmlBuilder.append(generateUmlModelTail());
         return xmlBuilder.toString();
     }
@@ -511,7 +577,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             }
             //System.out.println("系统用户信息初始化完成，共加载数据条数："+systemUsers.size());
         } catch (Exception e) {
-            System.out.println("初始化系统用户信息失败:"+e.getMessage());
+            System.out.println("初始化系统用户信息失败:" + e.getMessage());
         }
         // 实体及数据项初始化：核心优化点（预生成UML ID）
         initDB_Entity();
@@ -529,13 +595,13 @@ public class XmlModelServiceImpl implements XmlModelService {
             entityDataItemMap.clear();
             List<BusinessObject> objects = businessObjectService.findAll();
             entities = objects.stream().map(entity -> new Entity(entity.getId(), entity.getName())).collect(Collectors.toList());
-            
+
             if (entities != null && !entities.isEmpty()) {
                 for (Entity entity : entities) {
                     int entityId = entity.getId();
                     List<BusinessObjectDataItem> dbDataItems = businessObjectDataItemService.findByBusinessObjectId(entityId);
                     List<EntityDataItem> entityDataItems = new ArrayList<>();
-                    
+
                     if (dbDataItems != null && !dbDataItems.isEmpty()) {
                         for (BusinessObjectDataItem dbItem : dbDataItems) {
                             // 基础字段转换（无修改）
@@ -543,57 +609,57 @@ public class XmlModelServiceImpl implements XmlModelService {
                             String itemName = dbItem.getName() != null ? dbItem.getName() : "未命名数据项";
                             String itemType = dbItem.getType() != null ? dbItem.getType() : "uml:String";
                             String itemBody = dbItem.getBusinessRules() != null ? dbItem.getBusinessRules() : "无业务规则";
-                            
+
                             // 预生成UML ID（无修改）
                             String umlDataItemId = "_Entity_" + entityId + "_DataItem_" + itemId;
                             String umlCommentId = "_Entity_" + entityId + "_Comment_" + itemId;
-                            
+
                             // 核心新增：生成数据项的Profile ID（统一格式）
                             String dataItemProfileId = "_EntityDataItemProfile_" + entityId + "_" + itemId;
-                            
+
                             // 创建EntityDataItem（无修改）
                             entityDataItems.add(new EntityDataItem(
-                                itemId, itemName, itemType, itemBody, 
-                                umlDataItemId, umlCommentId
+                                    itemId, itemName, itemType, itemBody,
+                                    umlDataItemId, umlCommentId
                             ));
-                            
+
                             // 核心新增：将数据项Profile ID添加到Entity的profileDataItemIds列表
                             entity.addProfileDataItemId(dataItemProfileId);
                         }
                     }
-                    
+
                     // 存入Map（无修改）
                     entityDataItemMap.put(entityId, entityDataItems);
                     entity.setDataItems(entityDataItems);
                 }
             }
         } catch (Exception e) {
-            System.out.println("初始化实体信息失败:"+e.getMessage());
+            System.out.println("初始化实体信息失败:" + e.getMessage());
         }
     }
-    
+
     // 初始化实体关系
     private void initEntityRelations() {
         try {
             // 清空缓存，避免重复数据
             entityRelations.clear();
             entityRelationMap.clear();
-            
+
             // 1. 从数据库查询所有实体关系数据（依赖注入的Service）
             List<BusinessObjectRelation> dbRelations = businessObjectRelationService.findAll();
             if (dbRelations == null || dbRelations.isEmpty()) {
                 System.out.println("未从数据库查询到实体关系数据");
                 return;
             }
-            
-            
+
+
             // 2. 遍历数据库关系，逐个转换为EntityRelation
             for (BusinessObjectRelation dbRelation : dbRelations) {
                 // 2.1 提取数据库关系的核心字段（字段名严格匹配实体类）
                 Integer sourceBoId = dbRelation.getSourceBusinessObjectId(); // 源业务对象ID
                 Integer targetBoId = dbRelation.getTargetBusinessObjectId(); // 目标业务对象ID
                 String relationType = dbRelation.getRelationType(); // 关系类型（1:1/1:N/N:M）
-                
+
                 //System.out.println(dbRelation);
 
                 // 2.2 空值校验：跳过无效数据（避免空指针）
@@ -601,11 +667,11 @@ public class XmlModelServiceImpl implements XmlModelService {
                     System.out.println("跳过无效实体关系（存在空值）：" + dbRelation.getId());
                     continue;
                 }
-                
+
                 // 2.3 根据业务对象ID，从缓存中找到对应的Entity对象
                 Entity entity1 = findEntityById(sourceBoId); // 源Entity
                 Entity entity2 = findEntityById(targetBoId); // 目标Entity
-                
+
                 // 2.4 校验Entity是否存在（避免关联不存在的实体）
                 if (entity1 == null) {
                     System.out.println("未找到源实体（ID：" + sourceBoId + "），跳过关系：" + dbRelation.getId());
@@ -615,17 +681,17 @@ public class XmlModelServiceImpl implements XmlModelService {
                     System.out.println("未找到目标实体（ID：" + targetBoId + "），跳过关系：" + dbRelation.getId());
                     continue;
                 }
-                
+
                 // 2.5 核心转换：创建EntityRelation并设置关系类型
                 EntityRelation entityRelation = new EntityRelation(entity1, entity2);
                 entityRelation.handleRelation(relationType); // 解析1:1/1:N等关系
-                
+
                 // 2.6 加入缓存（供后续生成UML使用）
                 entityRelations.add(entityRelation);
                 // 更新关系映射：方便按实体ID快速查询关联关系
                 entityRelationMap.computeIfAbsent(sourceBoId, k -> new ArrayList<>()).add(entityRelation);
                 entityRelationMap.computeIfAbsent(targetBoId, k -> new ArrayList<>()).add(entityRelation);
-                
+
                 //System.out.println("成功转换实体关系：" + entity1.getName() + "(" + relationType + ")" + entity2.getName());
             }
         } catch (Exception e) {
@@ -640,16 +706,16 @@ public class XmlModelServiceImpl implements XmlModelService {
             functionModules.clear();
             // 获取用例图信息，用例图即为模块
             List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findBySceneId("1");
-            System.out.println("用例图数量："+useCaseDiagramList.size());
+            System.out.println("用例图数量：" + useCaseDiagramList.size());
             for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
-                String moduleId = useCaseDiagram.getName()+"_ModuleId";
+                String moduleId = useCaseDiagram.getName() + "_ModuleId";
                 String moduleName = useCaseDiagram.getName();
                 List<FunctionPoint> functionPointList = new ArrayList<>();
                 List<org.jdom2.Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
                 for (org.jdom2.Element derivativeSystemUseCase : derivativeSystemUseCaseList) {
-                    if(derivativeSystemUseCase.isRootElement())
+                    if (derivativeSystemUseCase.isRootElement())
                         continue;
-                    String useCaseId = derivativeSystemUseCase.getAttributeValue("value")+"_ID";
+                    String useCaseId = derivativeSystemUseCase.getAttributeValue("value") + "_ID";
                     String useCaseName = derivativeSystemUseCase.getAttributeValue("value");
                     functionPointList.add(new FunctionPoint(useCaseId, useCaseName));
                 }
@@ -658,7 +724,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 functionModules.add(functionModule);
             }
         } catch (Exception e) {
-            System.out.println("初始化功能模块信息失败:"+e.getMessage());
+            System.out.println("初始化功能模块信息失败:" + e.getMessage());
         }
     }
 
@@ -675,7 +741,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
         return null; // 未找到返回null
     }
-    
+
     /**
      * 生成 UML 模型头
      *
@@ -708,8 +774,9 @@ public class XmlModelServiceImpl implements XmlModelService {
         List<ActorEntity> allActorList = new ArrayList<>();
         List<UseCaseEntity> allUseCaseList = new ArrayList<>(); // 汇总所有业务用例
         if (!scenes.isEmpty()) {
-            for (Scene scene : scenes) {
-                if(!sceneName.equals(scene.getName())) {
+            for (int j = 0; j < scenes.size(); j++) {
+                Scene scene = scenes.get(j);
+                if (!sceneName.equals(scene.getName())) {
                     continue;
                 }
                 xmlBuilder.append("  <uml:Model xmi:id=\"")
@@ -719,7 +786,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                         .append("\">\n");
                 xmlBuilder.append("    <!-- 系统分析顶层Package -->\n");
                 xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemAnalyzePackageID\" name=\"SystemAnalyze\">\n");
-                
+
                 // 生成概念实体定义Package
                 xmlBuilder.append(generateConceptEntityPackage(scene.getId()));
 
@@ -744,7 +811,73 @@ public class XmlModelServiceImpl implements XmlModelService {
                 // 使用测试数据
                 System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
                 xmlBuilder.append(generateSystemInteractionPackage("818285ea993d6ec701993d7477e00002"));
-                
+
+                // 流程分析图 【安杨】
+                // 根据 scene_id 查询flow_diagram_total表里面数据
+                String scene_id = scene.getId();
+                String name = scene.getName();
+                FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
+                if (flowDiagramTotal != null) {
+                    String content = flowDiagramTotal.getContent();
+                    // 查找所有type=SwimmingLaneElement的节点
+                    List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
+
+                    List<String> opaqueAction_xml_list = new ArrayList<>();
+
+                    // 生成node
+                    String node = "";
+                    for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
+                        Map<String, Object> swimmingLaneElementDataMap = swimmingLaneElementDataList.get(i);
+//                        String id = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
+                        String id = swimmingLaneElementDataMap.get("id").toString();
+                        if (i == swimmingLaneElementDataList.size() - 1) {
+                            node += id;
+                        } else {
+                            node += id + " ";
+                        }
+
+                        // 判断上下节点
+                        String incoming = ""; // 上节点
+                        String outgoing = ""; // 下节点
+                        if (i == 0) {
+                            // 第一个节点
+                            incoming = "_Node_Start";
+                            if (swimmingLaneElementDataList.size() > 1) {
+                                outgoing = swimmingLaneElementDataList.get(1).get("id").toString();
+                            } else {
+                                outgoing = "_Node_End";
+                            }
+                        } else if (i == swimmingLaneElementDataList.size() - 1) {
+                            // 最后一个节点
+                            incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
+                            outgoing = "_Node_End";
+
+                        } else {
+                            // 中间节点
+                            incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
+                            outgoing = swimmingLaneElementDataList.get((i + 1)).get("id").toString();
+                        }
+
+                        String value = swimmingLaneElementDataMap.get("value").toString();
+                        String opaqueAction_xml = "<node xmi:type=\"uml:OpaqueAction\" xmi:id=\"" + id + "\" " +
+                                "name=\" " + value + " \" incoming=\"" + incoming + "\" outgoing=\"" + outgoing + "\"/>";
+                        opaqueAction_xml_list.add(opaqueAction_xml);
+
+                    }
+                    String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + (j + 1)
+                            + "\" name=\"" + name + "\" node=\"" + node + "\" >";
+                    String packagedElement_xml_end = "</packagedElement>";
+
+
+                    xmlBuilder.append("      ").append("<!-- 1. 流程分析图：UML Activity-->").append("\n");
+                    xmlBuilder.append("      ").append(packagedElement_xml_start).append("\n");
+                    for (String opaqueAction_xml : opaqueAction_xml_list) {
+                        xmlBuilder.append("        ").append(opaqueAction_xml).append("\n");
+                    }
+                    xmlBuilder.append("      ").append(packagedElement_xml_end).append("\n");
+                }
+
+
                 xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
                 xmlBuilder.append("  </uml:Model>\n");
             }
@@ -752,17 +885,78 @@ public class XmlModelServiceImpl implements XmlModelService {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
             xmlBuilder.append("  </uml:Model>\n");
         }
-            
         return new ModelDefinitionResult(xmlBuilder.toString(), allActorList, allUseCaseList);
     }
 
+
+    /**
+     * 在xml字符串中 找所有的 type="SwimmingLaneElement" 的节点
+     *
+     * @param content XML字符串
+     * @return 节点ListMap
+     */
+    public static List<Map<String, Object>> parseLaneInnerCells(String content) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (InputStream in = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8))) {
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            // 基础安全&兼容设置
+            dbf.setNamespaceAware(false);
+            dbf.setIgnoringComments(true);       // 不需要依赖注释了
+            dbf.setCoalescing(true);
+            dbf.setIgnoringElementContentWhitespace(true);
+
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            Document doc = db.parse(in);
+
+            XPathFactory xpf = XPathFactory.newInstance();
+            XPath xp = xpf.newXPath();
+
+            // 直接选取所有泳道内元素
+            NodeList nodes = (NodeList) xp.evaluate("//mxCell[@type='SwimmingLaneElement']",
+                    doc, XPathConstants.NODESET);
+
+            for (int i = 0; i < nodes.getLength(); i++) {
+                Element el = (Element) nodes.item(i);
+                Map<String, Object> map = new LinkedHashMap<>();
+
+                // 收集 mxCell 的所有属性
+                NamedNodeMap attrs = el.getAttributes();
+                for (int j = 0; j < attrs.getLength(); j++) {
+                    Node a = attrs.item(j);
+                    map.put(a.getNodeName(), a.getNodeValue());
+                }
+
+                // 收集第一个 mxGeometry 的属性（若存在）
+                NodeList geos = el.getElementsByTagName("mxGeometry");
+                if (geos.getLength() > 0) {
+                    Element geo = (Element) geos.item(0);
+                    Map<String, String> geoMap = new LinkedHashMap<>();
+                    NamedNodeMap gattrs = geo.getAttributes();
+                    for (int k = 0; k < gattrs.getLength(); k++) {
+                        Node ga = gattrs.item(k);
+                        geoMap.put(ga.getNodeName(), ga.getNodeValue());
+                    }
+                    map.put("geometry", geoMap);
+                }
+
+                result.add(map);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+
+
     /**
      * 生成UML Profile标签定义（整合参与者和业务用例）
-     * @param actorList 所有参与者列表
+     *
+     * @param actorList   所有参与者列表
      * @param useCaseList 所有业务用例列表
+     * @param sceneName
      * @return 整合后的Profile XML
      */
-    private String generateUmlProfileTagDefinition(List<ActorEntity> actorList, List<UseCaseEntity> useCaseList) {
+    private String generateUmlProfileTagDefinition(List<ActorEntity> actorList, List<UseCaseEntity> useCaseList, String sceneName) {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("  <!-- UML Profile标签定义 -->\n");
 
@@ -800,11 +994,81 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 使用测试数据
         System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
         xmlBuilder.append(generateSystemInteractionProfileDefinition("818285ea993d6ec701993d7477e00002"));
+
+
+        List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAll();
+
+        // 流程
+        List<Scene> scenes = sceneRepository.findAll();
+        if (!scenes.isEmpty()) {
+            for (int j = 0; j < scenes.size(); j++) {
+                Scene scene = scenes.get(j);
+                if (!sceneName.equals(scene.getName())) {
+                    continue;
+                }
+                // 根据 scene_id 查询flow_diagram_total表里面数据 【安杨】
+                String scene_id = scene.getId();
+                FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
+                if (flowDiagramTotal != null) {
+                    String content = flowDiagramTotal.getContent();
+                    // 查找所有type= SwimmingLaneElement 的节点
+                    List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
+
+                    List<String> processNode_xml_list = new ArrayList<>();
+
+                    // 生成node
+                    String node = "";
+                    for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
+                        Map<String, Object> swimmingLaneElementDataMap = swimmingLaneElementDataList.get(i);
+                        String id = "_ProcProfile_Node_" + swimmingLaneElementDataMap.get("id").toString();
+                        String value = swimmingLaneElementDataMap.get("value").toString();
+                        if (i == swimmingLaneElementDataList.size() - 1) {
+                            node += id;
+                        } else {
+                            node += id + " ";
+                        }
+                        String relatedSystemUseCase = "";
+                        for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+                            String sceneId = useCaseDiagram.getSceneId();
+                            String name1 = useCaseDiagram.getName();
+                            if (scene_id.equals(sceneId) && name1.equals(value)) {
+                                relatedSystemUseCase = useCaseDiagram.getId();
+                                break;
+                            }
+                        }
+
+//                        String relatedSystemUseCase = "_SystemUseCase_" + swimmingLaneElementDataMap.get("id").toString() + (i + 1);
+                        String base_ActivityNode = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
+                        String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
+                        processNode_xml_list.add(processNode_xml);
+
+                    }
+                    String processAnalyze_xml_start = "<ProcessNode:ProcessAnalyze xmi:id=\"_ProcProfile_Analyze_" + (j + 1) + "\" " +
+                            "nodeList=\"" + node + "\" " +
+                            "relatedBusinessScenario=\"" + scene_id + "\" base_Activity=\"_ProcFlow_Activity_" + (j + 1) + "\"/>";
+
+
+                    xmlBuilder.append("  ").append("<!-- 2. 流程分析图：UML Profile 定义（关联业务场景与节点） -->").append("\n");
+                    xmlBuilder.append("  ").append(processAnalyze_xml_start).append("\n");
+                    for (String processNode_xml : processNode_xml_list) {
+                        xmlBuilder.append("  ").append(processNode_xml).append("\n");
+                    }
+                }
+
+
+                xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
+                xmlBuilder.append("  </uml:Model>\n");
+            }
+        }
+
+//        System.out.println(xmlBuilder);
+
         return xmlBuilder.toString();
     }
 
     /**
      * 生成概念实体定义Package（修复Map遍历、UML ID生成、空值校验问题）
+     *
      * @param sceneId 场景ID（用于后续扩展场景级数据过滤，当前保留）
      * @return 概念实体Package的XML字符串
      */
@@ -855,7 +1119,7 @@ public class XmlModelServiceImpl implements XmlModelService {
 
                         xmlBuilder.append("          </ownedAttribute>\n");
                     }
-                }                
+                }
                 xmlBuilder.append("        </packagedElement>\n");
                 // 生成实体关系数据
                 List<EntityRelation> relationList = entityRelationMap.getOrDefault(entityId, new ArrayList<>());
@@ -868,12 +1132,12 @@ public class XmlModelServiceImpl implements XmlModelService {
                         if (entity.getId() != relation.getEntity1().getId()) {
                             continue;
                         }
-                        
+
                         xmlBuilder.append("        <packagedElement xmi:type=\"uml:Association\" xmi:id=\"")
                                 .append(escapeXml(relation.getId()))
                                 .append("\" memberEnd=\"")
                                 .append(escapeXml(relation.getMemberEnd()))
-                                .append("\">\n");   
+                                .append("\">\n");
 
                         // 实体数据1
                         xmlBuilder.append("          <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
@@ -885,9 +1149,9 @@ public class XmlModelServiceImpl implements XmlModelService {
                                 .append("\" association=\"")
                                 .append(relation.getId())
                                 .append("\" upper=\"")
-                                .append(relation.getEntity1Relation())                                                                
+                                .append(relation.getEntity1Relation())
                                 .append("\"/>\n");
-                        
+
                         // 实体数据2
                         xmlBuilder.append("          <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
                                 .append(escapeXml(relation.getEntity2Id()))
@@ -901,7 +1165,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                                 .append(relation.getEntity2Relation())   // 1对1，多对多，1对多的关系
                                 .append("\"/>\n");
 
-                        xmlBuilder.append("        </packagedElement>\n");    
+                        xmlBuilder.append("        </packagedElement>\n");
                     }
                 }
             }
@@ -910,8 +1174,9 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("      </packagedElement>\n");
         return xmlBuilder.toString();
     }
+
     // 生成系统用户Package（使用缓存的系统用户信息）
-    private String generateSystemUserPackage(){
+    private String generateSystemUserPackage() {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("      <!-- 系统用户Package -->\n");
         xmlBuilder.append("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemUserPackageID\" name=\"SystemUser\">\n");
@@ -936,8 +1201,10 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
     }
+
     /**
      * 生成系统用例Package，使用新服务获取完整数据
+     *
      * @param sceneId 场景ID
      */
     private UseCasePackageResult generateSystemUseCasePackage(String sceneId) {
@@ -946,7 +1213,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         List<UseCaseEntity> packageUseCaseList = new ArrayList<>(); // 当前Package的业务用例
         xmlBuilder.append("      <!-- 系统用例Package -->\n");
         xmlBuilder.append("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemUseCasePackageID\" name=\"SystemUseCase\">\n");
-    
+
         try {
             List<UseCaseDiagram> completeDiagrams = useCaseDiagramService.getCompleteList(sceneId);
             if (completeDiagrams == null || completeDiagrams.isEmpty()) {
@@ -954,23 +1221,23 @@ public class XmlModelServiceImpl implements XmlModelService {
                 xmlBuilder.append("      </packagedElement>\n");
                 return new UseCasePackageResult(xmlBuilder.toString(), packageActorList, packageUseCaseList);
             }
-    
+
             for (UseCaseDiagram diagram : completeDiagrams) {
-                if (diagram.getId() == null || diagram.getId().trim().isEmpty() || 
-                    diagram.getDiagramContent() == null || diagram.getDiagramContent().trim().isEmpty()) {
+                if (diagram.getId() == null || diagram.getId().trim().isEmpty() ||
+                        diagram.getDiagramContent() == null || diagram.getDiagramContent().trim().isEmpty()) {
                     continue;
                 }
-    
+
                 UseCasePackageResult diagramResult = generateUseCaseDiagramPackage(diagram);
                 xmlBuilder.append(diagramResult.xmlContent);
                 packageActorList.addAll(diagramResult.actorList);
                 packageUseCaseList.addAll(diagramResult.useCaseList); // 收集当前图的业务用例
             }
-    
+
         } catch (Exception e) {
             xmlBuilder.append("        <!-- 获取用例图内容失败：").append(escapeXml(e.getMessage())).append(" -->\n");
         }
-    
+
         xmlBuilder.append("      </packagedElement>\n");
         return new UseCasePackageResult(xmlBuilder.toString(), packageActorList, packageUseCaseList);
     }
@@ -981,7 +1248,7 @@ public class XmlModelServiceImpl implements XmlModelService {
      * @param useCaseDiagram 用例图实体（含 draw.io XML 格式的 content 字段）
      * @return 返回用例图 Package 的 XML 字符串
      */
-    private UseCasePackageResult generateUseCaseDiagramPackage(UseCaseDiagram useCaseDiagram) {        
+    private UseCasePackageResult generateUseCaseDiagramPackage(UseCaseDiagram useCaseDiagram) {
         StringBuilder xmlBuilder = new StringBuilder();
         List<ActorEntity> actorList = new ArrayList<>();
         List<UseCaseEntity> useCaseList = new ArrayList<>(); // 当前图解析出的业务用例
@@ -992,16 +1259,16 @@ public class XmlModelServiceImpl implements XmlModelService {
                 .append("\" name=\"")
                 .append(escapeXml(diagramName))
                 .append("\">\n");
-    
+
         String content = useCaseDiagram.getDiagramContent();
         if (content != null && !content.isEmpty()) {
             try {
                 Document drawioDoc = parseDrawioXml(content);
                 Element rootElement = drawioDoc.getDocumentElement();
                 NodeList mxCellList = rootElement.getElementsByTagName("mxCell");
-    
+
                 List<AssociationEntity> associationList = new ArrayList<>();
-    
+
                 // 解析并填充参与者和业务用例
                 for (int i = 0; i < mxCellList.getLength(); i++) {
                     Node node = mxCellList.item(i);
@@ -1010,18 +1277,18 @@ public class XmlModelServiceImpl implements XmlModelService {
                         parseMxCellElement(mxCell, actorList, useCaseList, associationList); // 解析到useCaseList
                     }
                 }
-    
+
                 generateParticipantPackage(actorList, xmlBuilder);
                 generateUseCaseXml(useCaseList, associationList, xmlBuilder);
                 generateAssociationXml(associationList, actorList, useCaseList, xmlBuilder);
-    
+
             } catch (Exception e) {
                 xmlBuilder.append("          <!-- 用例图XML解析失败：").append(escapeXml(e.getMessage())).append(" -->\n");
             }
         } else {
             xmlBuilder.append("          <!-- 用例图content为空 -->\n");
         }
-    
+
         xmlBuilder.append("        </packagedElement>\n");
         return new UseCasePackageResult(xmlBuilder.toString(), actorList, useCaseList); // 返回当前图的业务用例
     }
@@ -1036,7 +1303,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     .append("xmi:id=\"").append(escapeXml(actor.getId())).append("\" ")
                     .append("name=\"").append(actor.getName()).append("\"/>\n");
         }
-    }    
+    }
 
     /**
      * 生成用例（UML UseCase）XML片段（区分业务/系统用例）
@@ -1105,15 +1372,15 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 系统功能模块Package -->\n");
         // 1. 生成系统模块图的根Class（系统模块图表示）
         String systemModuleDiagramClassId = "_SystemModuleDiagram_Class";
-        xmlBuilder.append(String.format("      <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"系统模块图\">\n", 
-                                    systemModuleDiagramClassId));
-        
+        xmlBuilder.append(String.format("      <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"系统模块图\">\n",
+                systemModuleDiagramClassId));
+
         // 2. 生成每个功能模块对应的UML Class（系统模块定义）
         for (FunctionModule module : functionModules) {
-            xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"%s\"/>\n", 
-                                        module.getUmlPackageId(), module.getName()));
+            xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"%s\"/>\n",
+                    module.getUmlPackageId(), module.getName()));
         }
-        
+
         xmlBuilder.append("        <!-- 模块间层级关系的Association -->\n");
         // 3. 生成模块间层级关系的Association（示例：简单层级，实际需根据业务关系调整）
         // 假设存在父模块与子模块的层级关系，这里简化处理为第一个模块是父模块，其余为子模块
@@ -1124,38 +1391,38 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String associationId = "_Association_" + parentModule.getId() + "_" + childModule.getId();
                 String ownedEnd1Id = "_OwnedEnd_" + childModule.getId() + "_" + parentModule.getId();
                 String ownedEnd2Id = "_OwnedEnd_" + parentModule.getId() + "_" + childModule.getId();
-                
-                xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Association\" xmi:id=\"%s\" memberEnd=\"%s %s\">\n", 
-                                            associationId, ownedEnd1Id, ownedEnd2Id));
-                xmlBuilder.append(String.format("            <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"%s\" name=\"%s\" type=\"%s\" association=\"%s\"/>\n", 
-                                            ownedEnd1Id, childModule.getName(), childModule.getUmlPackageId(), associationId));
-                xmlBuilder.append(String.format("            <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"%s\" name=\"%s\" type=\"%s\" association=\"%s\"/>\n", 
-                                            ownedEnd2Id, parentModule.getName(), parentModule.getUmlPackageId(), associationId));
+
+                xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Association\" xmi:id=\"%s\" memberEnd=\"%s %s\">\n",
+                        associationId, ownedEnd1Id, ownedEnd2Id));
+                xmlBuilder.append(String.format("            <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"%s\" name=\"%s\" type=\"%s\" association=\"%s\"/>\n",
+                        ownedEnd1Id, childModule.getName(), childModule.getUmlPackageId(), associationId));
+                xmlBuilder.append(String.format("            <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"%s\" name=\"%s\" type=\"%s\" association=\"%s\"/>\n",
+                        ownedEnd2Id, parentModule.getName(), parentModule.getUmlPackageId(), associationId));
                 xmlBuilder.append("        </packagedElement>\n");
             }
         }
-        
+
         // 4. 生成模块与用例映射的UML Class
         xmlBuilder.append("        <!-- 模块与用例映射 -->\n");
         for (FunctionModule module : functionModules) {
             for (FunctionPoint point : module.getFunctionPoints()) {
                 String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + point.getId();
-                xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleUseCaseMappingfor%s\"/>\n", 
-                                            mappingClassId, point.getName()));
+                xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleUseCaseMappingfor%s\"/>\n",
+                        mappingClassId, point.getName()));
             }
         }
-        
+
         // 5. 生成模块与业务边界映射的UML Class（简化：每个模块对应一个边界映射）
         xmlBuilder.append("        <!-- 模块与业务边界映射 -->\n");
         for (FunctionModule module : functionModules) {
             String boundaryMappingClassId = "_ModuleBoundaryMapping_" + module.getId();
-            xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleBoundaryMappingfor%s\"/>\n", 
-                                        boundaryMappingClassId, module.getName()));
+            xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleBoundaryMappingfor%s\"/>\n",
+                    boundaryMappingClassId, module.getName()));
         }
 
         // 系统模块图关闭标签
         xmlBuilder.append("      </packagedElement>\n");
-        
+
         return xmlBuilder.toString();
     }
 
@@ -1166,35 +1433,35 @@ public class XmlModelServiceImpl implements XmlModelService {
         if (confirmSystemUseCase == null) {
             throw new IllegalArgumentException("系统用例确认信息不存在: " + confirmUseCaseId);
         }
-        
+
         StringBuilder xmlBuilder = new StringBuilder();
-        xmlBuilder.append("      <!-- 系统交互图Package -->\n");        
+        xmlBuilder.append("      <!-- 系统交互图Package -->\n");
         // 2. 系统交互根包
         xmlBuilder.append("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemInteractionPackage\" name=\"SystemInteraction\">\n");
-        
+
         // 3. 系统交互图（Interaction）
         String interactionId = "_SystemInteraction_" + generateId();
         xmlBuilder.append("        <packagedElement xmi:type=\"uml:Interaction\" xmi:id=\"").append(interactionId)
                 .append("\" name=\"").append(confirmSystemUseCase.getName()).append("交互图\">\n");
-        
+
         // 4. 提取业务信息
         String role = confirmSystemUseCase.getRole();
         String systemUsecaseName = confirmSystemUseCase.getName();
         String tbObjectName = confirmSystemUseCase.getObject();
         List<String> opSteps = extractOperationSteps(confirmSystemUseCase.getMain(), role);
-        
+
         // 5. 生成所有交互对象的Lifeline
         List<LifelineInfo> lifelineInfos = generateLifelines(xmlBuilder, role, systemUsecaseName, tbObjectName);
-        
+
         // 6. 生成消息及事件片段（基于实际业务步骤）
         generateMessagesAndEvents(xmlBuilder, lifelineInfos, opSteps, systemUsecaseName, tbObjectName);
-        
+
         // 7. 生成组合片段（根据业务流程可能的分支）
         //generateCombinedFragments(xmlBuilder, lifelineInfos);
-        
+
         // 8. 生成执行规约（对应完整的系统交互流程）
         //generateExecutionSpecifications(xmlBuilder, lifelineInfos);
-        
+
         xmlBuilder.append("        </packagedElement>\n");
         xmlBuilder.append("      </packagedElement>\n");
 
@@ -1204,6 +1471,7 @@ public class XmlModelServiceImpl implements XmlModelService {
     /**
      * 生成完整的实体相关Profile定义
      * 包含：实体Profile、实体属性Profile、实体关系Profile（按1:1/1:N/N:M动态匹配UML标签）
+     *
      * @return 实体相关Profile的XML字符串
      */
     private String generateEntityProfileDefinition() {
@@ -1282,7 +1550,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 Entity dstEntity = relation.getEntity2(); // 目标实体（对应dst属性）
                 String srcRelSymbol = relation.getEntity1Relation(); // 源实体关系符号（1/*）
                 String dstRelSymbol = relation.getEntity2Relation(); // 目标实体关系符号（1/*）
-                
+
                 // 使用实体的Profile ID（即<Entity:Entity>的xmi:id）作为src和dst属性值
                 String srcProfileId = srcEntity.getProfileId(); // 源实体<Entity:Entity>的xmi:id
                 String dstProfileId = dstEntity.getProfileId(); // 目标实体<Entity:Entity>的xmi:id
@@ -1292,7 +1560,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 if ("1".equals(srcRelSymbol) && "1".equals(dstRelSymbol)) {
                     // 一对一关系：匹配One2OneAssociation
                     relationProfileTag = "One2OneAssociation";
-                } else if (("1".equals(srcRelSymbol) && "*".equals(dstRelSymbol)) 
+                } else if (("1".equals(srcRelSymbol) && "*".equals(dstRelSymbol))
                         || ("*".equals(srcRelSymbol) && "1".equals(dstRelSymbol))) {
                     // 一对多关系：匹配One2MultiAssociation（包含1:N和N:1）
                     relationProfileTag = "One2MultiAssociation";
@@ -1325,6 +1593,7 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
     }
+
     // 生成系统用户Profile定义
     private String generateSystemUserProfileDefinition() {
         StringBuilder xmlBuilder = new StringBuilder();
@@ -1343,7 +1612,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                         .append(user.getUmlActorId()) // 使用预生成的ID
                         .append("\"/>\n");
             }
-        }     
+        }
 
         return xmlBuilder.toString();
     }
@@ -1356,11 +1625,11 @@ public class XmlModelServiceImpl implements XmlModelService {
      * - name：参与者的真实名称（如 工长，与参与者名称保持一致）
      * - associatedSystemUser：关联的SystemUser标签（系统用户）的唯一ID（如 _SystemUser_工长）
      *
-     * @param actorList 参与者列表（提供base_Actor和name的数据源）
+     * @param actorList            参与者列表（提供base_Actor和name的数据源）
      * @param actorToSystemUserMap 参与者ID→系统用户ID的映射（提供associatedSystemUser的数据源）
      * @return 返回所有系统用例参与者的Profile定义XML字符串（支持多参与者）
      */
-    private String generateSystemUseCaseActorProfileDefinition(List<ActorEntity> actorList,Map<String, String> actorToSystemUserMap) {
+    private String generateSystemUseCaseActorProfileDefinition(List<ActorEntity> actorList, Map<String, String> actorToSystemUserMap) {
         StringBuilder xmlBuilder = new StringBuilder();
         if (actorList.isEmpty() || actorToSystemUserMap.isEmpty()) {
             xmlBuilder.append("  <!-- 无有效参与者数据，不生成系统用例参与者Profile -->\n");
@@ -1376,7 +1645,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             String systemUserId = actorToSystemUserMap.getOrDefault(actorId, ""); // 从映射获取系统用户ID
 
             // 跳过无效数据（参与者ID/名称为空，或无对应系统用户ID）
-            if (actorId == null || actorId.trim().isEmpty() 
+            if (actorId == null || actorId.trim().isEmpty()
                     || actorName == null || actorName.trim().isEmpty()
                     || systemUserId.trim().isEmpty()) {
                 xmlBuilder.append("  <!-- 跳过无效参与者：ID=").append(actorId).append("，名称=").append(actorName).append(" -->\n");
@@ -1411,40 +1680,40 @@ public class XmlModelServiceImpl implements XmlModelService {
     private String generateSystemUseCaseProfileDefinition(List<UseCaseEntity> useCaseList) {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("  <!-- 业务用例Profile定义 -->\n");
-        
+
         // 校验用例列表
         if (useCaseList == null || useCaseList.isEmpty()) {
             xmlBuilder.append("  <!-- 无业务用例数据 -->\n");
             return xmlBuilder.toString();
         }
-        
+
         // 遍历所有业务用例生成XML节点
         for (UseCaseEntity useCase : useCaseList) {
             // 跳过ID或名称为空的无效用例
-            if (useCase.getId() == null || useCase.getId().trim().isEmpty() || 
-                useCase.getName() == null || useCase.getName().trim().isEmpty()) {
+            if (useCase.getId() == null || useCase.getId().trim().isEmpty() ||
+                    useCase.getName() == null || useCase.getName().trim().isEmpty()) {
                 continue;
             }
-            
+
             // 生成唯一xmi:id（使用用例ID加前缀确保唯一性）
             String xmiId = "systemUseCase_" + useCase.getId().trim();
             // 转义特殊字符避免XML格式错误
             String escapedName = escapeXml(useCase.getName().trim());
-            
+
             xmlBuilder.append("  <SystemUseCaseNode:SystemUseCase ")
                     .append("xmi:id=\"").append(xmiId).append("\" ")
                     .append("name=\"").append(escapedName).append("\" ")
                     .append("type=\"FunctionUseCase\" ")
                     .append("base_UseCase=\"").append(useCase.getId().trim()).append("\"/>\n");
         }
-        
+
         return xmlBuilder.toString();
     }
 
     // 生成系统模块相关的profile定义
     private String generateSystemModuleProfileDefinition() {
         StringBuilder xmlBuilder = new StringBuilder();
-    
+
         xmlBuilder.append("  <!-- 系统模块Profile定义 -->\n");
         // 1. 系统模块图Profile（SystemModuleDiagram）
         String systemModuleDiagramClassId = "_SystemModuleDiagram_Class";
@@ -1453,33 +1722,33 @@ public class XmlModelServiceImpl implements XmlModelService {
         List<String> moduleProfileIds = new ArrayList<>();
         // 收集所有层级关系的hasSubModule id作为hierarchy数组
         List<String> hierarchyIds = new ArrayList<>();
-        
-        xmlBuilder.append(String.format("<SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" ", 
-                                       systemModuleDiagramId, systemModuleDiagramClassId));
+
+        xmlBuilder.append(String.format("<SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" ",
+                systemModuleDiagramId, systemModuleDiagramClassId));
         xmlBuilder.append("modules=\"\" hierarchy=\"\" businessScenario=\"默认业务场景\"/>\n");
-        
+
         // 2. 系统模块Profile（SystemModule）
         Map<String, String> moduleToProfileIdMap = new HashMap<>(); // 模块ID到Profile ID的映射
         for (FunctionModule module : functionModules) {
             String moduleProfileId = "_SystemModule_" + module.getId();
             moduleToProfileIdMap.put(module.getId(), moduleProfileId);
             moduleProfileIds.add(moduleProfileId);
-            
+
             // 收集可执行角色的Profile id（假设系统用户的umlActorId对应角色Profile id）
             List<String> executerIds = systemUsers.stream()
                     .map(SystemUser::getUmlActorId)
                     .collect(Collectors.toList());
             String executers = String.join(" ", executerIds);
-            
+
             // isfunction：功能点模块（如果包含功能点则为true）
             boolean isFunction = !module.getFunctionPoints().isEmpty();
-            
-            xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ", 
-                                           moduleProfileId, module.getUmlPackageId()));
-            xmlBuilder.append(String.format("executer=\"%s\" isfunction=\"%s\"/>\n", 
-                                           executers, isFunction));
+
+            xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
+                    moduleProfileId, module.getUmlPackageId()));
+            xmlBuilder.append(String.format("executer=\"%s\" isfunction=\"%s\"/>\n",
+                    executers, isFunction));
         }
-        
+
         // 3. 模块层级关系Profile（hasSubModule）
         if (functionModules.size() > 1) {
             FunctionModule parentModule = functionModules.get(0);
@@ -1490,12 +1759,12 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String associationId = "_Association_" + parentModule.getId() + "_" + childModule.getId();
                 String hasSubModuleId = "_hasSubModule_" + parentModule.getId() + "_" + childModule.getId();
                 hierarchyIds.add(hasSubModuleId);
-                
-                xmlBuilder.append(String.format("  <SystemModuleRelationships:hasSubModule xmi:id=\"%s\" superModule=\"%s\" subModule=\"%s\" base_Association=\"%s\"/>\n", 
-                                               hasSubModuleId, parentProfileId, childProfileId, associationId));
+
+                xmlBuilder.append(String.format("  <SystemModuleRelationships:hasSubModule xmi:id=\"%s\" superModule=\"%s\" subModule=\"%s\" base_Association=\"%s\"/>\n",
+                        hasSubModuleId, parentProfileId, childProfileId, associationId));
             }
         }
-        
+
         // 4. 模块与用例映射Profile（ModuleUseCaseMapping）
         for (FunctionModule module : functionModules) {
             String moduleProfileId = moduleToProfileIdMap.get(module.getId());
@@ -1504,12 +1773,12 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String mappingId = "_ModuleUseCaseMapping_" + UUID.randomUUID().toString().replace("-", "");
                 // 假设用例的Profile id为功能点ID（实际需关联真实用例ID）
                 String useCaseId = "_UseCase_" + point.getId();
-                
-                xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id=\"%s\" usecase=\"%s\" module=\"%s\" base_Class=\"%s\"/>\n", 
-                                               mappingId, useCaseId, moduleProfileId, mappingClassId));
+
+                xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id=\"%s\" usecase=\"%s\" module=\"%s\" base_Class=\"%s\"/>\n",
+                        mappingId, useCaseId, moduleProfileId, mappingClassId));
             }
         }
-        
+
         // 5. 模块与业务边界映射Profile（ModuleBoundaryMapping）
         for (FunctionModule module : functionModules) {
             String moduleProfileId = moduleToProfileIdMap.get(module.getId());
@@ -1517,20 +1786,20 @@ public class XmlModelServiceImpl implements XmlModelService {
             String boundaryMappingId = "_ModuleBoundaryMapping_" + UUID.randomUUID().toString().replace("-", "");
             // 假设业务边界的Profile id为模块关联的边界ID（实际需关联真实边界ID）
             String boundaryId = "_Boundary_" + module.getId();
-            
-            xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n", 
-                                           boundaryMappingId, boundaryMappingClassId, moduleProfileId, boundaryId));
+
+            xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n",
+                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, boundaryId));
         }
-        
+
         // 更新系统模块图的modules和hierarchy属性（需要重新构建该标签，因为依赖子元素）
         // 这里采用替换方式处理，实际可优化为一次性构建
         String modulesStr = String.join(",", moduleProfileIds);
         String hierarchyStr = String.join(",", hierarchyIds);
         String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
-                                               systemModuleDiagramId, systemModuleDiagramClassId, modulesStr, hierarchyStr);
+                systemModuleDiagramId, systemModuleDiagramClassId, modulesStr, hierarchyStr);
         return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
     }
-    
+
     // 生成系统交互Profile定义
     private String generateSystemInteractionProfileDefinition(String confirmUseCaseId) {
         // 1. 获取系统用例确认信息
@@ -1545,7 +1814,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String systemUsecaseName = confirmSystemUseCase.getName();
         String tbObjectName = confirmSystemUseCase.getObject();
         List<String> opSteps = extractOperationSteps(confirmSystemUseCase.getMain(), role);
-        
+
         // 2. 生成用户对象Profile
         String userLifelineId = "_Lifeline_User_" + generateId();
         String userProfileId = "_Profile_User_" + generateId();
@@ -1553,7 +1822,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("name=\"").append(role).append("\" ");
         xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
-        
+
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
         String uiPageProfileId = "_Profile_UIPage_" + generateId();
@@ -1562,7 +1831,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("base_Lifeline=\"").append(uiPageLifelineId).append("\" ");
         xmlBuilder.append("associatedPage=\"").append(getAssociatedPageId(systemUsecaseName)).append("\" ");
         xmlBuilder.append("associatedComponent=\"").append(getAssociatedComponentId(systemUsecaseName)).append("\"/>\n");
-        
+
         // 4. 生成实体对象Profile
         String entityLifelineId = "_Lifeline_Entity_" + generateId();
         String entityProfileId = "_Profile_Entity_" + generateId();
@@ -1571,29 +1840,29 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
         xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
-        
+
         // 5. 生成中台服务Profile
         String middleServiceLifelineId = "_Lifeline_MiddleService_" + generateId();
         String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleServiceProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(systemUsecaseName).append("-中台服务\" base_Lifeline=\"").append(middleServiceLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(systemUsecaseName).append("中台服务\"/>\n");
-        
+
         // 6. 生成后台服务Profile
         String backendServiceLifelineId = "_Lifeline_BackendService_" + generateId();
         String backendServiceProfileId = "_Profile_BackendService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:BackendService xmi:id=\"").append(backendServiceProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(systemUsecaseName).append("-后台服务\" base_Lifeline=\"").append(backendServiceLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(systemUsecaseName).append("后台服务\"/>\n");
-        
+
         // 7. 生成系统交互消息Profile（基于实际业务步骤）
-        generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId, 
-                                          middleServiceProfileId, backendServiceProfileId, 
-                                          entityProfileId, opSteps, systemUsecaseName, tbObjectName);
-        
+        generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
+                middleServiceProfileId, backendServiceProfileId,
+                entityProfileId, opSteps, systemUsecaseName, tbObjectName);
+
         // 8. 生成组合片段Profile
         //generateCombinedFragmentProfiles(xmlBuilder);
-        
+
         return xmlBuilder.toString();
 
     }
@@ -1607,7 +1876,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 忽略 XML 命名空间（draw.io XML 无复杂命名空间，避免解析干扰）
         factory.setNamespaceAware(false);
         DocumentBuilder builder = factory.newDocumentBuilder();
-        
+
         // 将字符串转为输入流解析
         try (InputStream inputStream = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8))) {
             return builder.parse(inputStream);
@@ -1617,7 +1886,7 @@ public class XmlModelServiceImpl implements XmlModelService {
     /**
      * 解析单个 mxCell 元素，分类提取参与者、用例、关系
      */
-    private void parseMxCellElement(Element mxCell, List<ActorEntity> actorList, 
+    private void parseMxCellElement(Element mxCell, List<ActorEntity> actorList,
                                     List<UseCaseEntity> useCaseList, List<AssociationEntity> associationList) {
         String id = mxCell.getAttribute("id");
         String type = mxCell.getAttribute("type"); // 元素类型（actor/business_use_case/system_use_case）
@@ -1666,10 +1935,11 @@ public class XmlModelServiceImpl implements XmlModelService {
 
     /**
      * 生成关联关系XML：仅保留参与者与业务用例的关系，严格映射drawio原始ID
+     *
      * @param associationList 连接线关联关系（含drawio原始ID）
-     * @param actorList 参与者列表（用于验证参与者ID）
-     * @param useCaseList 用例列表（用于验证业务用例ID）
-     * @param xmlBuilder XML构建器
+     * @param actorList       参与者列表（用于验证参与者ID）
+     * @param useCaseList     用例列表（用于验证业务用例ID）
+     * @param xmlBuilder      XML构建器
      */
     private void generateAssociationXml(List<AssociationEntity> associationList,
                                         List<ActorEntity> actorList,
@@ -1791,10 +2061,21 @@ public class XmlModelServiceImpl implements XmlModelService {
         private String name; // 参与者名称（如工长）
 
         // Getter & Setter
-        public String getId() { return id; }
-        public void setId(String id) { this.id = id; }
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
+        public String getId() {
+            return id;
+        }
+
+        public void setId(String id) {
+            this.id = id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
     }
 
     /**
@@ -1806,12 +2087,29 @@ public class XmlModelServiceImpl implements XmlModelService {
         private String type; // 用例类型：business=业务用例，system=系统用例
 
         // Getter & Setter
-        public String getId() { return id; }
-        public void setId(String id) { this.id = id; }
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
-        public String getType() { return type; }
-        public void setType(String type) { this.type = type; }
+        public String getId() {
+            return id;
+        }
+
+        public void setId(String id) {
+            this.id = id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public String getType() {
+            return type;
+        }
+
+        public void setType(String type) {
+            this.type = type;
+        }
     }
 
     /**
@@ -1823,20 +2121,38 @@ public class XmlModelServiceImpl implements XmlModelService {
         private String targetId; // 目标节点ID（如BusinessUseCases_1、SystemUseCase_1）
 
         // Getter & Setter
-        public String getId() { return id; }
-        public void setId(String id) { this.id = id; }
-        public String getSourceId() { return sourceId; }
-        public void setSourceId(String sourceId) { this.sourceId = sourceId; }
-        public String getTargetId() { return targetId; }
-        public void setTargetId(String targetId) { this.targetId = targetId; }
+        public String getId() {
+            return id;
+        }
+
+        public void setId(String id) {
+            this.id = id;
+        }
+
+        public String getSourceId() {
+            return sourceId;
+        }
+
+        public void setSourceId(String sourceId) {
+            this.sourceId = sourceId;
+        }
+
+        public String getTargetId() {
+            return targetId;
+        }
+
+        public void setTargetId(String targetId) {
+            this.targetId = targetId;
+        }
     }
 
     // ------------------------------ 内部系统交互处理 ------------------------------
 
     /**
      * 提取操作步骤
+     *
      * @param funcSteps 功能步骤字符串
-     * @param role 角色名称
+     * @param role      角色名称
      * @return 提取后的操作步骤列表
      */
     private List<String> extractOperationSteps(String funcSteps, String role) {
@@ -1844,12 +2160,12 @@ public class XmlModelServiceImpl implements XmlModelService {
         if (funcSteps == null || funcSteps.isEmpty()) {
             return opSteps;
         }
-        
+
         // 使用正则表达式提取步骤（如：1.xx。 2.xx。）
         String regex = "(?<=\\d+\\.).*?(?=。)";
         Pattern pattern = Pattern.compile(regex);
         Matcher matcher = pattern.matcher(funcSteps);
-        
+
         while (matcher.find()) {
             String step = matcher.group();
             // 移除步骤中的角色名称
@@ -1858,17 +2174,17 @@ public class XmlModelServiceImpl implements XmlModelService {
             }
             opSteps.add(step);
         }
-        
+
         return opSteps;
     }
 
     /**
      * 生成所有交互对象的Lifeline，基于实际业务角色和用例
      */
-    private List<LifelineInfo> generateLifelines(StringBuilder xmlBuilder, String role, 
-                                                String systemUsecaseName, String tbObjectName) {
+    private List<LifelineInfo> generateLifelines(StringBuilder xmlBuilder, String role,
+                                                 String systemUsecaseName, String tbObjectName) {
         List<LifelineInfo> lifelines = new ArrayList<>();
-        
+
         // 1. 用户Lifeline
         String userLifelineId = "_Lifeline_User_" + generateId();
         LifelineInfo userInfo = new LifelineInfo(userLifelineId, role, "user");
@@ -1876,7 +2192,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(userLifelineId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" coveredBy=\"");
         xmlBuilder.append(String.join(" ", userInfo.coveredBy)).append("\"/>\n");
-        
+
         // 2. UI页面Lifeline
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
         LifelineInfo uiPageInfo = new LifelineInfo(uiPageLifelineId, systemUsecaseName + "页面", "uiPage");
@@ -1884,7 +2200,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(uiPageLifelineId).append("\" ");
         xmlBuilder.append("name=\"").append(systemUsecaseName).append("页面\" coveredBy=\"");
         xmlBuilder.append(String.join(" ", uiPageInfo.coveredBy)).append("\"/>\n");
-        
+
         // 3. 中台服务Lifeline
         String middleLifelineId = "_Lifeline_MiddleService_" + generateId();
         LifelineInfo middleInfo = new LifelineInfo(middleLifelineId, systemUsecaseName + "-中台服务", "middleService");
@@ -1892,7 +2208,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("name=\"").append(systemUsecaseName).append("-中台服务\" coveredBy=\"");
         xmlBuilder.append(String.join(" ", middleInfo.coveredBy)).append("\"/>\n");
-        
+
         // 4. 后台服务Lifeline
         String backendLifelineId = "_Lifeline_BackendService_" + generateId();
         LifelineInfo backendInfo = new LifelineInfo(backendLifelineId, systemUsecaseName + "-后台服务", "backendService");
@@ -1900,7 +2216,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(backendLifelineId).append("\" ");
         xmlBuilder.append("name=\"").append(systemUsecaseName).append("-后台服务\" coveredBy=\"");
         xmlBuilder.append(String.join(" ", backendInfo.coveredBy)).append("\"/>\n");
-        
+
         // 5. 实体对象Lifeline
         String entityLifelineId = "_Lifeline_Entity_" + generateId();
         LifelineInfo entityInfo = new LifelineInfo(entityLifelineId, tbObjectName + "-实体", "entity");
@@ -1908,7 +2224,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(entityLifelineId).append("\" ");
         xmlBuilder.append("name=\"").append(tbObjectName).append("-实体\" coveredBy=\"");
         xmlBuilder.append(String.join(" ", entityInfo.coveredBy)).append("\"/>\n");
-        
+
         return lifelines;
     }
 
@@ -1916,22 +2232,22 @@ public class XmlModelServiceImpl implements XmlModelService {
      * 生成消息及事件片段，基于实际业务流程步骤
      */
     private void generateMessagesAndEvents(StringBuilder xmlBuilder, List<LifelineInfo> lifelines,
-                                        List<String> opSteps, String systemUsecaseName, String tbObjectName) {
+                                           List<String> opSteps, String systemUsecaseName, String tbObjectName) {
         // 获取各参与者的Lifeline
         LifelineInfo userLifeline = lifelines.stream().filter(l -> "user".equals(l.type)).findFirst().orElse(null);
         LifelineInfo uiPageLifeline = lifelines.stream().filter(l -> "uiPage".equals(l.type)).findFirst().orElse(null);
         LifelineInfo middleLifeline = lifelines.stream().filter(l -> "middleService".equals(l.type)).findFirst().orElse(null);
         LifelineInfo backendLifeline = lifelines.stream().filter(l -> "backendService".equals(l.type)).findFirst().orElse(null);
         LifelineInfo entityLifeline = lifelines.stream().filter(l -> "entity".equals(l.type)).findFirst().orElse(null);
-        
-        if (userLifeline == null || uiPageLifeline == null || middleLifeline == null || 
-            backendLifeline == null || entityLifeline == null) {
+
+        if (userLifeline == null || uiPageLifeline == null || middleLifeline == null ||
+                backendLifeline == null || entityLifeline == null) {
             throw new IllegalStateException("无法找到必要的Lifeline信息");
         }
-        
+
         // 存储所有消息ID，用于后续生成执行规约
         List<String> messageIds = new ArrayList<>();
-        
+
         // 1. 生成用户到UI页面的消息（基于操作步骤）
         int stepNumber = 1;
         for (String opStep : opSteps) {
@@ -1939,149 +2255,149 @@ public class XmlModelServiceImpl implements XmlModelService {
             String receiveEventId = "_ReceiveEvent_" + generateId();
             String messageId = "_Message_" + generateId();
             messageIds.add(messageId);
-            
+
             // 发送事件片段
             xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(sendEventId).append("\" ");
             xmlBuilder.append("name=\"步骤").append(stepNumber).append("发送\" covered=\"").append(userLifeline.id).append("\" message=\"").append(messageId).append("\"/>\n");
-            
+
             // 接收事件片段
             xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(receiveEventId).append("\" ");
             xmlBuilder.append("name=\"步骤").append(stepNumber).append("接收\" covered=\"").append(uiPageLifeline.id).append("\" message=\"").append(messageId).append("\"/>\n");
-            
+
             // 消息定义
             xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(messageId).append("\" ");
             xmlBuilder.append("name=\"").append(opStep).append("\" sendEvent=\"").append(sendEventId).append("\" receiveEvent=\"").append(receiveEventId).append("\"/>\n");
-            
+
             // 更新coveredBy
             userLifeline.coveredBy.add(sendEventId);
             uiPageLifeline.coveredBy.add(receiveEventId);
-            
+
             stepNumber++;
         }
-        
+
         // 2. UI页面到中台服务的消息
         String ui2middleSendId = "_SendEvent_" + generateId();
         String ui2middleReceiveId = "_ReceiveEvent_" + generateId();
         String ui2middleMsgId = "_Message_" + generateId();
         messageIds.add(ui2middleMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(ui2middleSendId).append("\" ");
         xmlBuilder.append("name=\"调用页面逻辑发送\" covered=\"").append(uiPageLifeline.id).append("\" message=\"").append(ui2middleMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(ui2middleReceiveId).append("\" ");
         xmlBuilder.append("name=\"调用页面逻辑接收\" covered=\"").append(middleLifeline.id).append("\" message=\"").append(ui2middleMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(ui2middleMsgId).append("\" ");
         xmlBuilder.append("name=\"调用").append(systemUsecaseName).append("页面逻辑\" sendEvent=\"").append(ui2middleSendId).append("\" receiveEvent=\"").append(ui2middleReceiveId).append("\"/>\n");
-        
+
         uiPageLifeline.coveredBy.add(ui2middleSendId);
         middleLifeline.coveredBy.add(ui2middleReceiveId);
-        
+
         // 3. 中台服务到后台服务的消息
         String middle2backendSendId = "_SendEvent_" + generateId();
         String middle2backendReceiveId = "_ReceiveEvent_" + generateId();
         String middle2backendMsgId = "_Message_" + generateId();
         messageIds.add(middle2backendMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(middle2backendSendId).append("\" ");
         xmlBuilder.append("name=\"调用业务逻辑发送\" covered=\"").append(middleLifeline.id).append("\" message=\"").append(middle2backendMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(middle2backendReceiveId).append("\" ");
         xmlBuilder.append("name=\"调用业务逻辑接收\" covered=\"").append(backendLifeline.id).append("\" message=\"").append(middle2backendMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(middle2backendMsgId).append("\" ");
         xmlBuilder.append("name=\"调用").append(systemUsecaseName).append("业务逻辑\" sendEvent=\"").append(middle2backendSendId).append("\" receiveEvent=\"").append(middle2backendReceiveId).append("\"/>\n");
-        
+
         middleLifeline.coveredBy.add(middle2backendSendId);
         backendLifeline.coveredBy.add(middle2backendReceiveId);
-        
+
         // 4. 后台服务到实体的消息
         String backend2entitySendId = "_SendEvent_" + generateId();
         String backend2entityReceiveId = "_ReceiveEvent_" + generateId();
         String backend2entityMsgId = "_Message_" + generateId();
         messageIds.add(backend2entityMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(backend2entitySendId).append("\" ");
         xmlBuilder.append("name=\"调用实体发送\" covered=\"").append(backendLifeline.id).append("\" message=\"").append(backend2entityMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(backend2entityReceiveId).append("\" ");
         xmlBuilder.append("name=\"调用实体接收\" covered=\"").append(entityLifeline.id).append("\" message=\"").append(backend2entityMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(backend2entityMsgId).append("\" ");
         xmlBuilder.append("name=\"调用").append(tbObjectName).append("\" sendEvent=\"").append(backend2entitySendId).append("\" receiveEvent=\"").append(backend2entityReceiveId).append("\"/>\n");
-        
+
         backendLifeline.coveredBy.add(backend2entitySendId);
         entityLifeline.coveredBy.add(backend2entityReceiveId);
-        
+
         // 5. 实体到后台服务的返回消息
         String entity2backendSendId = "_SendEvent_" + generateId();
         String entity2backendReceiveId = "_ReceiveEvent_" + generateId();
         String entity2backendMsgId = "_Message_" + generateId();
         messageIds.add(entity2backendMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(entity2backendSendId).append("\" ");
         xmlBuilder.append("name=\"返回实体数据发送\" covered=\"").append(entityLifeline.id).append("\" message=\"").append(entity2backendMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(entity2backendReceiveId).append("\" ");
         xmlBuilder.append("name=\"返回实体数据接收\" covered=\"").append(backendLifeline.id).append("\" message=\"").append(entity2backendMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(entity2backendMsgId).append("\" ");
         xmlBuilder.append("name=\"返回").append(tbObjectName).append("数据\" sendEvent=\"").append(entity2backendSendId).append("\" receiveEvent=\"").append(entity2backendReceiveId).append("\"/>\n");
-        
+
         entityLifeline.coveredBy.add(entity2backendSendId);
         backendLifeline.coveredBy.add(entity2backendReceiveId);
-        
+
         // 6. 后台服务到中台服务的返回消息
         String backend2middleSendId = "_SendEvent_" + generateId();
         String backend2middleReceiveId = "_ReceiveEvent_" + generateId();
         String backend2middleMsgId = "_Message_" + generateId();
         messageIds.add(backend2middleMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(backend2middleSendId).append("\" ");
         xmlBuilder.append("name=\"返回业务数据发送\" covered=\"").append(backendLifeline.id).append("\" message=\"").append(backend2middleMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(backend2middleReceiveId).append("\" ");
         xmlBuilder.append("name=\"返回业务数据接收\" covered=\"").append(middleLifeline.id).append("\" message=\"").append(backend2middleMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(backend2middleMsgId).append("\" ");
         xmlBuilder.append("name=\"返回").append(tbObjectName).append("数据\" sendEvent=\"").append(backend2middleSendId).append("\" receiveEvent=\"").append(backend2middleReceiveId).append("\"/>\n");
-        
+
         backendLifeline.coveredBy.add(backend2middleSendId);
         middleLifeline.coveredBy.add(backend2middleReceiveId);
-        
+
         // 7. 中台服务到UI页面的返回消息
         String middle2uiSendId = "_SendEvent_" + generateId();
         String middle2uiReceiveId = "_ReceiveEvent_" + generateId();
         String middle2uiMsgId = "_Message_" + generateId();
         messageIds.add(middle2uiMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(middle2uiSendId).append("\" ");
         xmlBuilder.append("name=\"返回页面数据发送\" covered=\"").append(middleLifeline.id).append("\" message=\"").append(middle2uiMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(middle2uiReceiveId).append("\" ");
         xmlBuilder.append("name=\"返回页面数据接收\" covered=\"").append(uiPageLifeline.id).append("\" message=\"").append(middle2uiMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(middle2uiMsgId).append("\" ");
         xmlBuilder.append("name=\"返回").append(tbObjectName).append("数据\" sendEvent=\"").append(middle2uiSendId).append("\" receiveEvent=\"").append(middle2uiReceiveId).append("\"/>\n");
-        
+
         middleLifeline.coveredBy.add(middle2uiSendId);
         uiPageLifeline.coveredBy.add(middle2uiReceiveId);
-        
+
         // 8. UI页面显示数据
         String uiSelfSendId = "_SendEvent_" + generateId();
         String uiSelfReceiveId = "_ReceiveEvent_" + generateId();
         String uiSelfMsgId = "_Message_" + generateId();
         messageIds.add(uiSelfMsgId);
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(uiSelfSendId).append("\" ");
         xmlBuilder.append("name=\"显示数据发送\" covered=\"").append(uiPageLifeline.id).append("\" message=\"").append(uiSelfMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"").append(uiSelfReceiveId).append("\" ");
         xmlBuilder.append("name=\"显示数据接收\" covered=\"").append(uiPageLifeline.id).append("\" message=\"").append(uiSelfMsgId).append("\"/>\n");
-        
+
         xmlBuilder.append("            <message xmi:type=\"uml:Message\" xmi:id=\"").append(uiSelfMsgId).append("\" ");
         xmlBuilder.append("name=\"显示").append(tbObjectName).append("信息\" sendEvent=\"").append(uiSelfSendId).append("\" receiveEvent=\"").append(uiSelfReceiveId).append("\"/>\n");
-        
+
         uiPageLifeline.coveredBy.add(uiSelfSendId);
         uiPageLifeline.coveredBy.add(uiSelfReceiveId);
     }
@@ -2089,27 +2405,27 @@ public class XmlModelServiceImpl implements XmlModelService {
     /**
      * 生成系统交互消息Profile，基于实际消息流程
      */
-    private void generateInteractionMessageProfiles(StringBuilder xmlBuilder, String userProfileId, 
-                                                String uiPageProfileId, String middleServiceProfileId,
-                                                String backendServiceProfileId, String entityProfileId,
-                                                List<String> opSteps, String systemUsecaseName, String tbObjectName) {
+    private void generateInteractionMessageProfiles(StringBuilder xmlBuilder, String userProfileId,
+                                                    String uiPageProfileId, String middleServiceProfileId,
+                                                    String backendServiceProfileId, String entityProfileId,
+                                                    List<String> opSteps, String systemUsecaseName, String tbObjectName) {
         int sequence = 1;
         String preMessageId = "";
-        
+
         // 1. 生成用户到UI页面的消息Profile（基于操作步骤）
         for (String opStep : opSteps) {
             String messageProfileId = "_Profile_Message_" + generateId();
             String messageId = "_Message_" + generateId(); // 应关联实际消息ID
-            
+
             xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(messageProfileId).append("\" ");
             xmlBuilder.append("source=\"").append(userProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
             xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
             xmlBuilder.append("messageType=\"userInteract\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
-            
+
             preMessageId = messageProfileId;
             sequence++;
         }
-        
+
         // 2. UI页面到中台服务的消息Profile
         String ui2middleMsgProfileId = "_Profile_Message_" + generateId();
         String ui2middleMsgId = "_Message_" + generateId();
@@ -2117,10 +2433,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("source=\"").append(uiPageProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(ui2middleMsgId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"page2middleRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
-        
+
         preMessageId = ui2middleMsgProfileId;
         sequence++;
-        
+
         // 3. 中台服务到后台服务的消息Profile
         String middle2backendMsgProfileId = "_Profile_Message_" + generateId();
         String middle2backendMsgId = "_Message_" + generateId();
@@ -2128,10 +2444,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(middle2backendMsgId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"middle2backendRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
-        
+
         preMessageId = middle2backendMsgProfileId;
         sequence++;
-        
+
         // 4. 后台服务到实体的消息Profile
         String backend2entityMsgProfileId = "_Profile_Message_" + generateId();
         String backend2entityMsgId = "_Message_" + generateId();
@@ -2139,10 +2455,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(entityProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(backend2entityMsgId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"backend2entityRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
-        
+
         preMessageId = backend2entityMsgProfileId;
         sequence++;
-        
+
         // 5. 实体到后台服务的返回消息Profile
         String entity2backendMsgProfileId = "_Profile_Message_" + generateId();
         String entity2backendMsgId = "_Message_" + generateId();
@@ -2150,10 +2466,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("source=\"").append(entityProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(entity2backendMsgId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"entity2backendReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
-        
+
         preMessageId = entity2backendMsgProfileId;
         sequence++;
-        
+
         // 6. 后台服务到中台服务的返回消息Profile
         String backend2middleMsgProfileId = "_Profile_Message_" + generateId();
         String backend2middleMsgId = "_Message_" + generateId();
@@ -2161,10 +2477,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(backend2middleMsgId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"backend2middleReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
-        
+
         preMessageId = backend2middleMsgProfileId;
         sequence++;
-        
+
         // 7. 中台服务到UI页面的返回消息Profile
         String middle2uiMsgProfileId = "_Profile_Message_" + generateId();
         String middle2uiMsgId = "_Message_" + generateId();
