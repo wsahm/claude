@@ -1,5 +1,8 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.*;
@@ -57,6 +60,8 @@ public class XmlModelServiceImpl implements XmlModelService {
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     @Autowired
     private FlowDiagramTotalRepository flowDiagramTotalRepository;
+    @Autowired
+    private DataFlowDiagramRepository dataFlowDiagramRepository;
 
     // 辅助类用于传递XML片段和参与者列表
     private static class ModelDefinitionResult {
@@ -527,23 +532,33 @@ public class XmlModelServiceImpl implements XmlModelService {
      * @return 返回生成的 UML 模型 XML 字符串
      */
     @Override
-    public String generateUmlModel(String sceneName) {
+    public String generateUmlModel(String sceneId) {
+
+        // 获取 scene 对象
+        Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
+        if (sceneOptional.isEmpty()) {
+            return null;
+        }
+        Scene scene = sceneOptional.get();
+
         // 初始化方法，每生成一次模型都会调用一次
         initDB();
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append(generateUmlModelHeader());
 
         // 获取模型定义、参与者列表和业务用例列表
-        ModelDefinitionResult modelResult = generateUmlModelDefinition(sceneName);
+        ModelDefinitionResult modelResult = generateUmlModelDefinition(scene);
         xmlBuilder.append(modelResult.xmlContent);
 
 
         // 传入参与者和业务用例列表生成Profile
-        xmlBuilder.append(generateUmlProfileTagDefinition(modelResult.actorList, modelResult.useCaseList, sceneName));
+        xmlBuilder.append(generateUmlProfileTagDefinition(modelResult.actorList, modelResult.useCaseList, scene));
+
+        xmlBuilder.append(generateUmlModelTail());
 
         System.out.println(xmlBuilder);
 
-        xmlBuilder.append(generateUmlModelTail());
+
         return xmlBuilder.toString();
     }
 
@@ -768,123 +783,158 @@ public class XmlModelServiceImpl implements XmlModelService {
      *
      * @return 返回 UML 模型定义的 XML 字符串
      */
-    private ModelDefinitionResult generateUmlModelDefinition(String sceneName) {
-        List<Scene> scenes = sceneRepository.findAll();
+    private ModelDefinitionResult generateUmlModelDefinition(Scene scene) {
         StringBuilder xmlBuilder = new StringBuilder();
         List<ActorEntity> allActorList = new ArrayList<>();
         List<UseCaseEntity> allUseCaseList = new ArrayList<>(); // 汇总所有业务用例
-        if (!scenes.isEmpty()) {
-            for (int j = 0; j < scenes.size(); j++) {
-                Scene scene = scenes.get(j);
-                if (!sceneName.equals(scene.getName())) {
-                    continue;
-                }
-                xmlBuilder.append("  <uml:Model xmi:id=\"")
-                        .append(scene.getId())
-                        .append("\" name=\"")
-                        .append(escapeXml(scene.getName()))
-                        .append("\">\n");
-                xmlBuilder.append("    <!-- 系统分析顶层Package -->\n");
-                xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemAnalyzePackageID\" name=\"SystemAnalyze\">\n");
+        if (scene != null) {
+            xmlBuilder.append("  <uml:Model xmi:id=\"")
+                    .append(scene.getId())
+                    .append("\" name=\"")
+                    .append(escapeXml(scene.getName()))
+                    .append("\">\n");
+            xmlBuilder.append("    <!-- 系统分析顶层Package -->\n");
+            xmlBuilder.append("    <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemAnalyzePackageID\" name=\"SystemAnalyze\">\n");
 
-                // 生成概念实体定义Package
-                xmlBuilder.append(generateConceptEntityPackage(scene.getId()));
+            // 生成概念实体定义Package
+            xmlBuilder.append(generateConceptEntityPackage(scene.getId()));
 
-                // 生成系统用户Package
-                xmlBuilder.append(generateSystemUserPackage());
+            // 生成系统用户Package
+            xmlBuilder.append(generateSystemUserPackage());
 
-                // 获取当前场景的用例包和业务用例
-                UseCasePackageResult packageResult = generateSystemUseCasePackage(scene.getId());
-                xmlBuilder.append(packageResult.xmlContent);
-                allActorList.addAll(packageResult.actorList);
-                allUseCaseList.addAll(packageResult.useCaseList); // 收集业务用例
+            // 获取当前场景的用例包和业务用例
+            UseCasePackageResult packageResult = generateSystemUseCasePackage(scene.getId());
+            xmlBuilder.append(packageResult.xmlContent);
+            allActorList.addAll(packageResult.actorList);
+            allUseCaseList.addAll(packageResult.useCaseList); // 收集业务用例
 
-                // 生成功能模块Package
-                xmlBuilder.append(generateFunctionModulePackage(scene.getId()));
+            // 生成功能模块Package
+            xmlBuilder.append(generateFunctionModulePackage(scene.getId()));
 
-                // 生成系统交互Package
-                List<String> idList = systemInteractiveTimeService.getAllSITDiagramIds();
-                //System.out.println("生成系统交互Package：" +idList);
-                // for (String id : idList) {
-                //     xmlBuilder.append(generateSystemInteractionPackage(id));
-                // }
-                // 使用测试数据
-                System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
-                xmlBuilder.append(generateSystemInteractionPackage("818285ea993d6ec701993d7477e00002"));
+            // 生成系统交互Package
+            List<String> idList = systemInteractiveTimeService.getAllSITDiagramIds();
+            //System.out.println("生成系统交互Package：" +idList);
+            // for (String id : idList) {
+            //     xmlBuilder.append(generateSystemInteractionPackage(id));
+            // }
+            // 使用测试数据
+            System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
+            xmlBuilder.append(generateSystemInteractionPackage("818285ea993d6ec701993d7477e00002"));
 
-                // 流程分析图 【安杨】
-                // 根据 scene_id 查询flow_diagram_total表里面数据
-                String scene_id = scene.getId();
-                String name = scene.getName();
-                FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
-                if (flowDiagramTotal != null) {
-                    String content = flowDiagramTotal.getContent();
-                    // 查找所有type=SwimmingLaneElement的节点
-                    List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
+            // 流程分析 【ay】
+            // 根据 scene_id 查询flow_diagram_total表里面数据
+            String scene_id = scene.getId();
+            String scene_name = scene.getName();
+            FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
+            if (flowDiagramTotal != null) {
+                String content = flowDiagramTotal.getContent();
+                // 查找所有type=SwimmingLaneElement的节点
+                List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
 
-                    List<String> opaqueAction_xml_list = new ArrayList<>();
+                List<String> opaqueAction_xml_list = new ArrayList<>();
 
-                    // 生成node
-                    String node = "";
-                    for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
-                        Map<String, Object> swimmingLaneElementDataMap = swimmingLaneElementDataList.get(i);
+                // 生成node
+                String node = "";
+                for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
+                    Map<String, Object> swimmingLaneElementDataMap = swimmingLaneElementDataList.get(i);
 //                        String id = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
-                        String id = swimmingLaneElementDataMap.get("id").toString();
-                        if (i == swimmingLaneElementDataList.size() - 1) {
-                            node += id;
-                        } else {
-                            node += id + " ";
-                        }
+                    String id = swimmingLaneElementDataMap.get("id").toString();
+                    if (i == swimmingLaneElementDataList.size() - 1) {
+                        node += id;
+                    } else {
+                        node += id + " ";
+                    }
 
-                        // 判断上下节点
-                        String incoming = ""; // 上节点
-                        String outgoing = ""; // 下节点
-                        if (i == 0) {
-                            // 第一个节点
-                            incoming = "_Node_Start";
-                            if (swimmingLaneElementDataList.size() > 1) {
-                                outgoing = swimmingLaneElementDataList.get(1).get("id").toString();
-                            } else {
-                                outgoing = "_Node_End";
-                            }
-                        } else if (i == swimmingLaneElementDataList.size() - 1) {
-                            // 最后一个节点
-                            incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
+                    // 判断上下节点
+                    String incoming = ""; // 上节点
+                    String outgoing = ""; // 下节点
+                    if (i == 0) {
+                        // 第一个节点
+                        incoming = "_Node_Start";
+                        if (swimmingLaneElementDataList.size() > 1) {
+                            outgoing = swimmingLaneElementDataList.get(1).get("id").toString();
+                        } else {
                             outgoing = "_Node_End";
-
-                        } else {
-                            // 中间节点
-                            incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
-                            outgoing = swimmingLaneElementDataList.get((i + 1)).get("id").toString();
                         }
+                    } else if (i == swimmingLaneElementDataList.size() - 1) {
+                        // 最后一个节点
+                        incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
+                        outgoing = "_Node_End";
 
-                        String value = swimmingLaneElementDataMap.get("value").toString();
-                        String opaqueAction_xml = "<node xmi:type=\"uml:OpaqueAction\" xmi:id=\"" + id + "\" " +
-                                "name=\" " + value + " \" incoming=\"" + incoming + "\" outgoing=\"" + outgoing + "\"/>";
-                        opaqueAction_xml_list.add(opaqueAction_xml);
-
+                    } else {
+                        // 中间节点
+                        incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
+                        outgoing = swimmingLaneElementDataList.get((i + 1)).get("id").toString();
                     }
-                    String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + (j + 1)
-                            + "\" name=\"" + name + "\" node=\"" + node + "\" >";
-                    String packagedElement_xml_end = "</packagedElement>";
 
+                    String value = swimmingLaneElementDataMap.get("value").toString();
+                    String opaqueAction_xml = "<node xmi:type=\"uml:OpaqueAction\" xmi:id=\"" + id + "\" " +
+                            "name=\" " + value + " \" incoming=\"" + incoming + "\" outgoing=\"" + outgoing + "\"/>";
+                    opaqueAction_xml_list.add(opaqueAction_xml);
 
-                    xmlBuilder.append("      ").append("<!-- 1. 流程分析图：UML Activity-->").append("\n");
-                    xmlBuilder.append("      ").append(packagedElement_xml_start).append("\n");
-                    for (String opaqueAction_xml : opaqueAction_xml_list) {
-                        xmlBuilder.append("        ").append(opaqueAction_xml).append("\n");
-                    }
-                    xmlBuilder.append("      ").append(packagedElement_xml_end).append("\n");
                 }
+                String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + scene.getId()
+                        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" >";
+                String packagedElement_xml_end = "</packagedElement>";
 
 
-                xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
-                xmlBuilder.append("  </uml:Model>\n");
+                xmlBuilder.append("      ").append("<!-- 流程分析图-->").append("\n");
+                xmlBuilder.append("      ").append(packagedElement_xml_start).append("\n");
+                for (String opaqueAction_xml : opaqueAction_xml_list) {
+                    xmlBuilder.append("        ").append(opaqueAction_xml).append("\n");
+                }
+                xmlBuilder.append("      ").append(packagedElement_xml_end).append("\n");
             }
+            xmlBuilder.append("    </packagedElement>\n");
+
+
+            // 数据流分析 【ay】
+            xmlBuilder.append("\n    <!-- 数据流分析 --> \n");
+            xmlBuilder.append("    <uml:Model xmi:id=\"_model_root\" name=\"DFD1Model\"> \n");
+            xmlBuilder.append("     <packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "DFD1Model_").append(scene_id).append("\" name=\"").append(scene.getName()).append("\"> \n");
+            DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene_id);
+            if (dataFlowDiagram != null && !dataFlowDiagram.getContent().isEmpty()) {
+                String content = dataFlowDiagram.getContent();
+                JSONObject contentJSONObject = JSON.parseObject(content);
+
+
+                // 1.处理过程节点 2.数据存储节点 3.数据源节点 4.数据流节点 5.控制流节点 6.处理过程与数据存储之间的流
+                String[] keyNameArr = {"processes", "data_stores", "external_entities", "data_flows", "控制流节点key待定", "处理过程与数据存储之间的流key待定"};
+                String[] xmlKeyNameArr = {"OpaqueAction", "DataStoreNode", "InputPin", "ObjectFlow", "ControlFlow", "ObjectFlow"};
+                String[] nameArr = {"处理过程节点", "数据存储节点", "数据源节点", "数据流节点", "控制流节点", "处理过程与数据存储之间的流"};
+                for (int i = 0; i < keyNameArr.length; i++) {
+                    String key = keyNameArr[i];
+                    xmlBuilder.append("      <!-- ").append(nameArr[i]).append(" --> \n"); // 注释
+                    JSONArray jSONArray = contentJSONObject.getJSONArray(key);
+                    if (jSONArray != null && !jSONArray.isEmpty()) {
+                        for (int j = 0; j < jSONArray.size(); j++) {
+                            JSONObject jSONObject = jSONArray.getJSONObject(j);
+                            String id = jSONObject.getString("id");
+                            String name = jSONObject.getString("name");
+                            if (key.contains("processes") || key.contains("data_stores") || key.contains("external_entities")) {
+                                xmlBuilder.append("      <node xmi:type=\"uml:").append(xmlKeyNameArr[i]).append("\" xmi:id=\"").append(id).append("\" name=\"").append(name).append("\"/> \n");
+                            } else if (key.contains("ObjectFlow") || key.contains("ControlFlow")) {
+                                String source = jSONObject.getString("source");
+                                String destination = jSONObject.getString("destination");
+                                xmlBuilder.append("      <edge xmi:type=\"uml:ObjectFlow\" xmi:id=\""+id+"\" source=\""+source+"\" target=\""+destination+"\"/> \n");
+                            }
+                        }
+                    }
+                }
+            }
+            xmlBuilder.append("    </packagedElement>\n");
+
+
+            xmlBuilder.append("\n");
+
+            xmlBuilder.append("  </uml:Model>\n");
         } else {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
             xmlBuilder.append("  </uml:Model>\n");
         }
+
+//        System.out.println(xmlBuilder);
+
         return new ModelDefinitionResult(xmlBuilder.toString(), allActorList, allUseCaseList);
     }
 
@@ -953,10 +1003,10 @@ public class XmlModelServiceImpl implements XmlModelService {
      *
      * @param actorList   所有参与者列表
      * @param useCaseList 所有业务用例列表
-     * @param sceneName
+     * @param scene       对象
      * @return 整合后的Profile XML
      */
-    private String generateUmlProfileTagDefinition(List<ActorEntity> actorList, List<UseCaseEntity> useCaseList, String sceneName) {
+    private String generateUmlProfileTagDefinition(List<ActorEntity> actorList, List<UseCaseEntity> useCaseList, Scene scene) {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("  <!-- UML Profile标签定义 -->\n");
 
@@ -998,68 +1048,63 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAll();
 
-        // 流程
-        List<Scene> scenes = sceneRepository.findAll();
-        if (!scenes.isEmpty()) {
-            for (int j = 0; j < scenes.size(); j++) {
-                Scene scene = scenes.get(j);
-                if (!sceneName.equals(scene.getName())) {
-                    continue;
+        // 流程分析 【ay】
+        // 根据 scene_id 查询flow_diagram_total表里面数据
+        String scene_id = scene.getId();
+        FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
+        if (flowDiagramTotal != null) {
+            String content = flowDiagramTotal.getContent();
+            // 查找所有type= SwimmingLaneElement 的节点
+            List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
+
+            List<String> processNode_xml_list = new ArrayList<>();
+
+            // 生成node
+            String node = "";
+            for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
+                Map<String, Object> swimmingLaneElementDataMap = swimmingLaneElementDataList.get(i);
+                String id = "_ProcProfile_Node_" + swimmingLaneElementDataMap.get("id").toString();
+                String value = swimmingLaneElementDataMap.get("value").toString();
+                if (i == swimmingLaneElementDataList.size() - 1) {
+                    node += id;
+                } else {
+                    node += id + " ";
                 }
-                // 根据 scene_id 查询flow_diagram_total表里面数据 【安杨】
-                String scene_id = scene.getId();
-                FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
-                if (flowDiagramTotal != null) {
-                    String content = flowDiagramTotal.getContent();
-                    // 查找所有type= SwimmingLaneElement 的节点
-                    List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
-
-                    List<String> processNode_xml_list = new ArrayList<>();
-
-                    // 生成node
-                    String node = "";
-                    for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
-                        Map<String, Object> swimmingLaneElementDataMap = swimmingLaneElementDataList.get(i);
-                        String id = "_ProcProfile_Node_" + swimmingLaneElementDataMap.get("id").toString();
-                        String value = swimmingLaneElementDataMap.get("value").toString();
-                        if (i == swimmingLaneElementDataList.size() - 1) {
-                            node += id;
-                        } else {
-                            node += id + " ";
-                        }
-                        String relatedSystemUseCase = "";
-                        for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
-                            String sceneId = useCaseDiagram.getSceneId();
-                            String name1 = useCaseDiagram.getName();
-                            if (scene_id.equals(sceneId) && name1.equals(value)) {
-                                relatedSystemUseCase = useCaseDiagram.getId();
-                                break;
-                            }
-                        }
+                String relatedSystemUseCase = "";
+                for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+                    String sceneId = useCaseDiagram.getSceneId();
+                    String name1 = useCaseDiagram.getName();
+                    if (scene_id.equals(sceneId) && name1.equals(value)) {
+                        relatedSystemUseCase = useCaseDiagram.getId();
+                        break;
+                    }
+                }
 
 //                        String relatedSystemUseCase = "_SystemUseCase_" + swimmingLaneElementDataMap.get("id").toString() + (i + 1);
-                        String base_ActivityNode = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
-                        String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
-                        processNode_xml_list.add(processNode_xml);
+                String base_ActivityNode = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
+                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
+                processNode_xml_list.add(processNode_xml);
 
-                    }
-                    String processAnalyze_xml_start = "<ProcessNode:ProcessAnalyze xmi:id=\"_ProcProfile_Analyze_" + (j + 1) + "\" " +
-                            "nodeList=\"" + node + "\" " +
-                            "relatedBusinessScenario=\"" + scene_id + "\" base_Activity=\"_ProcFlow_Activity_" + (j + 1) + "\"/>";
-
-
-                    xmlBuilder.append("  ").append("<!-- 2. 流程分析图：UML Profile 定义（关联业务场景与节点） -->").append("\n");
-                    xmlBuilder.append("  ").append(processAnalyze_xml_start).append("\n");
-                    for (String processNode_xml : processNode_xml_list) {
-                        xmlBuilder.append("  ").append(processNode_xml).append("\n");
-                    }
-                }
-
-
-                xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
-                xmlBuilder.append("  </uml:Model>\n");
             }
+            String processAnalyze_xml_start = "<ProcessNode:ProcessAnalyze xmi:id=\"_ProcProfile_Analyze_" + scene.getId() + "\" " +
+                    "nodeList=\"" + node + "\" " +
+                    "relatedBusinessScenario=\"" + scene_id + "\" base_Activity=\"_ProcFlow_Activity_" + scene.getId() + "\"/>";
+
+
+            xmlBuilder.append("  ").append("<!-- 2. 流程分析图：UML Profile 定义（关联业务场景与节点） -->").append("\n");
+            xmlBuilder.append("  ").append(processAnalyze_xml_start).append("\n");
+            for (String processNode_xml : processNode_xml_list) {
+                xmlBuilder.append("  ").append(processNode_xml).append("\n");
+            }
+
+
+            xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
+            xmlBuilder.append("  </uml:Model>\n");
         }
+
+        // 数据流分析 【ay】
+
+
 
 //        System.out.println(xmlBuilder);
 
@@ -2162,7 +2207,8 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
 
         // 使用正则表达式提取步骤（如：1.xx。 2.xx。）
-        String regex = "(?<=\\d+\\.).*?(?=。)";
+//        String regex = "(?<=\\d+\\.).*?(?=。)";
+        String regex = "\\d+\\.(.*?)。";  // 捕获组 (.*?) 表示非贪婪匹配
         Pattern pattern = Pattern.compile(regex);
         Matcher matcher = pattern.matcher(funcSteps);
 
