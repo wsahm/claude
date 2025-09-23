@@ -27,4 +27,25 @@ public class ERDiagramService {
                     return erDiagramRepository.save(erDiagram);
                 });
     }
+
+
+    // 按照 id 更新，如果没有就新增
+    public ERDiagram saveOrUpdateById(ERDiagram newDiagram) {
+        Long id = newDiagram.getId();
+
+        return erDiagramRepository.findById(id)
+                .map(existingDiagram -> {
+                    // 更新已有记录
+                    existingDiagram.setName(newDiagram.getName());
+                    existingDiagram.setContent(newDiagram.getContent());
+                    System.out.println("更新记录：id=" + id + "，name=" + existingDiagram.getName());
+                    return erDiagramRepository.save(existingDiagram);
+                })
+                .orElseGet(() -> {
+                    // 新增记录
+                    System.out.println("新增记录：id=" + id + "，name=" + newDiagram.getName());
+                    return erDiagramRepository.save(newDiagram);
+                });
+    }
+
 }
