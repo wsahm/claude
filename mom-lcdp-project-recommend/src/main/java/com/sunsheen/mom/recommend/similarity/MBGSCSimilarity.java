@@ -1,8 +1,8 @@
 // MBGSCSimilarity.java
 package com.sunsheen.mom.recommend.similarity;
 
-import com.graphsimilarity.model.Graph;
-import com.graphsimilarity.model.GraphNode;
+import com.sunsheen.mom.recommend.model.Graph;
+import com.sunsheen.mom.recommend.model.GraphNode;
 
 import java.util.HashMap;
 import java.util.HashSet;

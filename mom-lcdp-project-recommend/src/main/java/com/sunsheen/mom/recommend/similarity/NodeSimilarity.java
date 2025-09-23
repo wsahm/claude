@@ -1,7 +1,7 @@
 // NodeSimilarity.java
 package com.sunsheen.mom.recommend.similarity;
 
-import com.graphsimilarity.model.GraphNode;
+import com.sunsheen.mom.recommend.model.GraphNode;
 import org.apache.commons.text.similarity.LevenshteinDistance;
 
 import java.util.Map;

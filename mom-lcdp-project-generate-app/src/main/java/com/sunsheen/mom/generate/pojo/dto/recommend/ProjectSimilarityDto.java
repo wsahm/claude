@@ -13,6 +13,10 @@ public class ProjectSimilarityDto {
      */
     private String name;
     /**
+     * 工程名别名
+     */
+    private String nameAs;
+    /**
      * 分数
      */
     private Double score;

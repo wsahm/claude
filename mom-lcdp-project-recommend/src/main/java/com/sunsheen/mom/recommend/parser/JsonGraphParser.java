@@ -3,9 +3,9 @@ package com.sunsheen.mom.recommend.parser;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.graphsimilarity.model.Graph;
-import com.graphsimilarity.model.GraphEdge;
-import com.graphsimilarity.model.GraphNode;
+import com.sunsheen.mom.recommend.model.Graph;
+import com.sunsheen.mom.recommend.model.GraphEdge;
+import com.sunsheen.mom.recommend.model.GraphNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
