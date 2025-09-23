@@ -68,8 +68,8 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				moduleChldren.add(modelDto);
 
 				// 获取属于当前场景单元的流程
-//				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流", buildProcessNode(key));
-//				moduleChldren.add(processDto);
+				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流", buildProcessNode(key));
+				moduleChldren.add(processDto);
 
 				TreeViewDto serviceAssembleDto = new TreeViewDto(key + "-SA", "服务装配",
 						buildUnitChildrenNode(key, ref, Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA));
