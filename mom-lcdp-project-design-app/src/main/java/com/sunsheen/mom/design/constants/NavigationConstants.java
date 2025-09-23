@@ -8,6 +8,7 @@ public class NavigationConstants {
     public static final String SEQUENCE_DIAGRAM = "TIA";
     public static final String SEQUENCE_DIAGRAM_CHILDREN = "SITD";
     public static final String FACTORY_OPERATION_CODE = "factoryOperations";
+    public static final String ENTERPRISE = "enterprise";
     public static final String PAGE_DESIGN = "PD";
     public static final String UNIT = "DY";
     public static final String VIEW_NODE = "VIEW.NODE";
