@@ -556,7 +556,7 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         xmlBuilder.append(generateUmlModelTail());
 
-        System.out.println(xmlBuilder);
+//        System.out.println(xmlBuilder);
 
 
         return xmlBuilder.toString();
