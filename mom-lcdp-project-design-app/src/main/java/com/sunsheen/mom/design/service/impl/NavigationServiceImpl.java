@@ -61,7 +61,7 @@ public class NavigationServiceImpl implements NavigationService {
         for (Node node : nodes) {
             // 如果Node为企业运营管控
             if (NavigationConstants.ENTERPRISE.equals(node.getCode())){
-                hadleEnterprise(node);
+                handleEnterprise(node);
             }
             // 如果Node为工厂业务运行
             if (NavigationConstants.FACTORY_OPERATION_CODE.equals(node.getCode())){
@@ -73,7 +73,7 @@ public class NavigationServiceImpl implements NavigationService {
     }
 
     // 处理企业运营管控层级
-    private void hadleEnterprise(Node node) throws JsonProcessingException {
+    private void handleEnterprise(Node node) throws JsonProcessingException {
         List<Node> modifiedContent = new ArrayList<>();
         // 查找待添加的专业和工厂
         List<Major> majors = majorRepository.findAll();
