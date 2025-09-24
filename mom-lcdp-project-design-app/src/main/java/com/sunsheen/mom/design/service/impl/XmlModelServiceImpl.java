@@ -889,7 +889,7 @@ public class XmlModelServiceImpl implements XmlModelService {
 
             // 数据流分析 【ay】
             xmlBuilder.append("\n    <!-- 数据流分析 --> \n");
-            xmlBuilder.append("    <uml:Model xmi:id=\"_model_root\" name=\"DFD1Model\"> \n");
+//            xmlBuilder.append("    <uml:Model xmi:id=\"_model_root\" name=\"DFD1Model\"> \n");
             xmlBuilder.append("     <packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "DFD1Model_").append(scene_id).append("\" name=\"").append(scene.getName()).append("\"> \n");
             DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene_id);
             if (dataFlowDiagram != null && !dataFlowDiagram.getContent().isEmpty()) {
@@ -1098,7 +1098,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             }
 
 
-            xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
+//            xmlBuilder.append("    </packagedElement>\n"); // SystemAnalyzePackage
             xmlBuilder.append("  </uml:Model>\n");
         }
 
