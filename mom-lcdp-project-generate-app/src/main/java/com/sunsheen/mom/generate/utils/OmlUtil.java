@@ -5,6 +5,7 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -463,12 +464,13 @@ public class OmlUtil {
             }finally {
                 lock.release();
             }
+        }catch (OverlappingFileLockException e) {
+            log.error("文件被占用，请稍后再试！");
+            throw new DasException("文件被占用，请稍后再试！");
         }catch (Exception e) {
             log.error("读取Oml文件失败，原因：{}", e.getMessage(), e);
             throw new DasException(e.getMessage());
         }
-//        String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-//        return FileUtil.readJsonToBean(new File(path), OmlMetadata.class);
 	}
 
 	/**
@@ -525,11 +527,13 @@ public class OmlUtil {
             } finally {
                 lock.release();
             }
+        }catch (OverlappingFileLockException e) {
+            log.error("文件被占用，请稍后再试！");
+            throw new DasException("文件被占用，请稍后再试！");
         }catch (Exception e) {
             log.error("写入Oml文件失败，原因：{}", e.getMessage(), e);
             throw new DasException(e.getMessage());
         }
-//        FileUtil.writeString(metadata, path);
 	}
 
 	public static OmlMetadata updateOml(ApplicationContext applicationContext, String rootPath, String projectName,
@@ -767,7 +771,7 @@ public class OmlUtil {
 	/**
 	 * @param rootPath
 	 * @param projectName
-	 * @param unitCode
+	 * @param unitCodes
 	 * @param code
 	 */
 	public static void removeReferenceValueByModel(String rootPath, String projectName, List<String> unitCodes,

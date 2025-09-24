@@ -19,7 +19,7 @@ public class MomTaskPanelApiAspect {
         this.momTaskPanelApi = momTaskPanelApi;
     }
 
-    @Around("execution(*  com.sunsheen.mom.generate.service.impl.TaskServiceImpl.*(..))")
+//    @Around("execution(*  com.sunsheen.mom.generate.service.impl.TaskServiceImpl.*(..))")
     public Object checkMomTaskPanelApi(ProceedingJoinPoint joinPoint) throws Throwable {
         if (momTaskPanelApi == null) {
             // Return an empty Restful object
