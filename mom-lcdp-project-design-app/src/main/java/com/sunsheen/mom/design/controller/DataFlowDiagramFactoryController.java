@@ -23,7 +23,7 @@ public class DataFlowDiagramFactoryController {
     }
 
     @PostMapping("/save")
-    @Operation(summary = "获取工厂数据流图")
+    @Operation(summary = "保存工厂数据流图")
     public Restful saveDataFlowDiagramFactory(@RequestBody DataFlowDiagramFactory dataFlowDiagramFactory){
         return dataFlowDiagramService.saveDataFlowDiagramFactory(dataFlowDiagramFactory);
     }
