@@ -885,7 +885,6 @@ public class XmlModelServiceImpl implements XmlModelService {
                 }
                 xmlBuilder.append("      ").append(packagedElement_xml_end).append("\n");
             }
-            xmlBuilder.append("    </packagedElement>\n");
 
 
             // 数据流分析 【ay】
@@ -923,6 +922,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 }
             }
             xmlBuilder.append("    </packagedElement>\n");
+
 
 
             xmlBuilder.append("\n");
