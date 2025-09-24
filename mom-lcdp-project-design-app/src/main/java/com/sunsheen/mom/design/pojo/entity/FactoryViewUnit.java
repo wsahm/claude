@@ -14,7 +14,7 @@ public class FactoryViewUnit {
     @GeneratedValue(generator = "uuid")
     @GenericGenerator(name = "uuid", strategy = "uuid")
     @Column(name = "id", length = 16)
-    private Long id;
+    private String id;
 
     @Column(name = "view_unit_name")
     private String viewUnitName;

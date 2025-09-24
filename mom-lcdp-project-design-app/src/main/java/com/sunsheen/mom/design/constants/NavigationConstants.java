@@ -14,4 +14,5 @@ public class NavigationConstants {
     public static final String VIEW_NODE = "VIEW.NODE";
     public static final String PLOGIC_NODE = "PLOGIC.NODE";
     public static final String BLOGIC_NODE = "BLOGIC.NODE";
+    public static final String PRODUCTION_CONTROL = "PFV.SCGK";
 }

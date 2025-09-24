@@ -9,6 +9,8 @@ import com.sunsheen.mom.design.pojo.dto.Node;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.enums.BusinessConstant;
 import com.sunsheen.mom.design.pojo.enums.PageDesignEnums;
+import com.sunsheen.mom.design.pojo.enums.ProductionControlEnums;
+import com.sunsheen.mom.design.pojo.enums.ProductionControlL2Enums;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.NavigationService;
 import com.sunsheen.mom.design.util.DrawioParser;
@@ -38,6 +40,10 @@ public class NavigationServiceImpl implements NavigationService {
     private DrawioParser drawioParser;
     @Resource
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+    @Autowired
+    private FactoryViewRepository factoryViewRepository;
+    @Autowired
+    private FactoryViewUnitRepository factoryViewUnitRepository;
 
     @Override
     public List<Node> getNavigation(String id) {
@@ -98,13 +104,63 @@ public class NavigationServiceImpl implements NavigationService {
                         .replace("factoryCode", factory.getCode())
                         .replace("factoryName", factory.getName());
                 List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
-                // 递归构建
+                // 构建子数据
+                traverseEnterpriseFactory(factoryNodeContent,factory.getId());
                 factoryList.addAll(factoryNodeContent);
             }
             majorNode.getFirst().setChildren(factoryList);
             modifiedContent.addAll(majorNode);
         }
         node.setChildren(modifiedContent);
+    }
+
+    private void traverseEnterpriseFactory(List<Node> nodes,String factoryId) {
+        if (nodes == null) return;
+        for (Node node : nodes){
+            // 处理生产管控
+            if (NavigationConstants.PRODUCTION_CONTROL.equals(node.getCode())){
+                // 第一层 viewNodes 工厂视图
+                List<Node> viewNodes = new ArrayList<>();
+                List<FactoryView> factoryViews = factoryViewRepository.findByFactoryId(factoryId);
+                for (FactoryView factoryView : factoryViews){
+                    // 第二层 factoryViewNode 固定层级（视图分析、视图设计）
+                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + ".", factoryView.getName(), null, factoryView.getId(), null);
+                    List<Node> factoryViewNodeChildren = new ArrayList<>();
+                    for(ProductionControlEnums productionControlEnums:ProductionControlEnums.values()){
+                        // 第三层
+                        Node nodeL1 = new Node(productionControlEnums.getCode(), productionControlEnums.getName(), null, null, null);
+                        if (productionControlEnums.getCode().equals("VA")){
+                            List<Node> L2 = new ArrayList<>();
+                            // 第四层
+                            for(ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()){
+                                L2.add(new Node(productionControlL2Enums.getCode(),productionControlL2Enums.getName(),null,null,null));
+                            }
+                            nodeL1.setChildren(L2);
+                        }
+                        factoryViewNodeChildren.add(nodeL1);
+                    }
+                    factoryViewNode.setChildren(factoryViewNodeChildren);
+                    viewNodes.add(factoryViewNode);
+                }
+                node.setChildren(viewNodes);
+            }
+            // 处理用例分析
+            if (ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode().equals(node.getCode())){
+                List<Node> usecases = new ArrayList<>();
+                List<FactoryView> factoryViews = factoryViewRepository.findByFactoryId(factoryId);
+                List<String> list = factoryViews.stream().map(FactoryView::getId).toList();
+                List<FactoryViewUnit> factoryViewUnits = factoryViewUnitRepository.findByViewIdIn(list);
+                for (FactoryViewUnit factoryViewUnit : factoryViewUnits){
+                    usecases.add(new Node(NavigationConstants.SCENE_USE_CASE+"."+factoryViewUnit.getId(),factoryViewUnit.getViewUnitName(),null,factoryViewUnit.getId(),null));
+                }
+                node.setChildren(usecases);
+            }
+
+            // 继续递归
+            traverseEnterpriseFactory(node.getChildren(),factoryId);
+
+        }
+
     }
 
     // 处理工厂业务运行层级
