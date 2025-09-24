@@ -22,7 +22,8 @@ public class XmlModelController {
     @Operation(summary = "获取XML模型")
     @GetMapping("/generate")
     public String generateUmlModel(@Parameter(description = "当前节点的场景名称", required = true)
-            @RequestParam("sceneName") String sceneName) {
-        return xmlModelService.generateUmlModel(sceneName);
+            @RequestParam("sceneId") String sceneId) {
+
+        return xmlModelService.generateUmlModel(sceneId);
     }
 }

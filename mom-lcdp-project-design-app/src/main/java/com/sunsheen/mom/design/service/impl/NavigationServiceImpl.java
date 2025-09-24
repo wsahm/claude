@@ -53,45 +53,99 @@ public class NavigationServiceImpl implements NavigationService {
     }
 
     /**
-     * 递归方法
+     * 主处理方法 递归
      * @param nodes 节点
      */
     private void traverseAndModifyNodes(List<Node> nodes) throws JsonProcessingException {
         if (nodes == null) return;
         for (Node node : nodes) {
+            // 如果Node为企业运营管控
+            if (NavigationConstants.ENTERPRISE.equals(node.getCode())){
+                handleEnterprise(node);
+            }
             // 如果Node为工厂业务运行
             if (NavigationConstants.FACTORY_OPERATION_CODE.equals(node.getCode())){
-                List<Node> modifiedContent = new ArrayList<>();
-                // 查找待添加的专业和工厂
-                List<Major> majors = majorRepository.findAll();
-                for (Major major : majors){
-                    List<Factory> factories = factoryRepository.findByMajorId(major.getId());
-                    for (Factory factory : factories){
-                        Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
-                        ObjectMapper objectMapper = new ObjectMapper();
-                        List<Node> content = navigation.getContent();
-                        String jsonString = objectMapper.writeValueAsString(content);
-                        String replace = jsonString.replace("majorCode", major.getCode())
-                                .replace("majorName", major.getName())
-                                .replace("majorId",major.getId())
-                                .replace("factoryId", factory.getId())
-                                .replace("factoryCode", factory.getCode())
-                                .replace("factoryName", factory.getName());
-                        List<Node> nodeContent = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
-                        // 递归构建场景
-                        traverseAndModifyNodes4Scene(nodeContent,factory.getId());
-                        modifiedContent.addAll(nodeContent);
-                    }
-                }
-                node.setChildren(modifiedContent);
+                hadlefactoryOperations(node);
             }
             // 递归下一层
             traverseAndModifyNodes(node.getChildren());
         }
     }
 
+    // 处理企业运营管控层级
+    private void handleEnterprise(Node node) throws JsonProcessingException {
+        List<Node> modifiedContent = new ArrayList<>();
+        // 查找待添加的专业和工厂
+        List<Major> majors = majorRepository.findAll();
+        for (Major major : majors){
+            Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
+            // 构建major数据
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<Node> content = navigation.getContent();
+            String jsonString = objectMapper.writeValueAsString(content);
+            String replace = jsonString.replace("majorCode", major.getCode())
+                    .replace("majorName", major.getName());
+            List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
+            List<Node> factoryList = new ArrayList<>();
+            List<Factory> factories = factoryRepository.findByMajorId(major.getId());
+            for (Factory factory : factories){
+                // 构建工厂数据
+                Navigation factoryNavigation = navigationRepository.findById("4").orElseThrow(()->new RuntimeException("未找到导航数据"));
+                List<Node> factoryContent = factoryNavigation.getContent();
+                String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
+                String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
+                        .replace("factoryId", factory.getId())
+                        .replace("factoryCode", factory.getCode())
+                        .replace("factoryName", factory.getName());
+                List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
+                // 递归构建场景
+
+                factoryList.addAll(factoryNodeContent);
+            }
+            majorNode.getFirst().setChildren(factoryList);
+            modifiedContent.addAll(majorNode);
+        }
+        node.setChildren(modifiedContent);
+    }
+
+    // 处理工厂业务运行层级
+    private void hadlefactoryOperations(Node node) throws JsonProcessingException {
+        List<Node> modifiedContent = new ArrayList<>();
+        // 查找待添加的专业和工厂
+        List<Major> majors = majorRepository.findAll();
+        for (Major major : majors){
+            Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
+            // 构建major数据
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<Node> content = navigation.getContent();
+            String jsonString = objectMapper.writeValueAsString(content);
+            String replace = jsonString.replace("majorCode", major.getCode())
+                    .replace("majorName", major.getName());
+            List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
+            List<Node> factoryList = new ArrayList<>();
+            List<Factory> factories = factoryRepository.findByMajorId(major.getId());
+            for (Factory factory : factories){
+                // 构建工厂数据
+                Navigation factoryNavigation = navigationRepository.findById("3").orElseThrow(()->new RuntimeException("未找到导航数据"));
+                List<Node> factoryContent = factoryNavigation.getContent();
+                String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
+                String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
+                        .replace("factoryId", factory.getId())
+                        .replace("factoryCode", factory.getCode())
+                        .replace("factoryName", factory.getName());
+                List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
+                // 递归构建场景
+                traverseAndModifyNodes4Scene(factoryNodeContent,factory.getId());
+                factoryList.addAll(factoryNodeContent);
+            }
+            majorNode.getFirst().setChildren(factoryList);
+            modifiedContent.addAll(majorNode);
+        }
+        node.setChildren(modifiedContent);
+    }
+
     /**
-     * 递归构建业务场景、页面设计
+     * 工厂业务运行下，构建业务场景、页面设计
      * @param nodes 节点
      */
     private void traverseAndModifyNodes4Scene(List<Node> nodes,String factoryId) throws JsonProcessingException {
@@ -101,7 +155,6 @@ public class NavigationServiceImpl implements NavigationService {
             if (NavigationConstants.FACTORY_SCENE.equals(node.getCode())) {
                 // 插入业务场景
                 insertSceneNodes(node,factoryId);
-
             }
             // 如果节点code为页面设计
             if (NavigationConstants.PAGE_DESIGN.equals(node.getCode())) {
@@ -113,6 +166,7 @@ public class NavigationServiceImpl implements NavigationService {
         }
     }
 
+    // 插入页面设计
     private void insertPageDesign(Node node, String factoryId) {
         List<Node> sceneNodes = new ArrayList<>();
         List<Scene> all = sceneRepository.findByFactoryId(factoryId);

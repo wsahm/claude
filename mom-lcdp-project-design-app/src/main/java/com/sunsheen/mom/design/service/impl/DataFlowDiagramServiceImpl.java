@@ -11,7 +11,9 @@ import com.sunsheen.mom.design.buider.impl.TemplateBasedDrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
+import com.sunsheen.mom.design.pojo.entity.DataFlowDiagramFactory;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.repository.DataFlowDiagramFactoryRepository;
 import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
 import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
@@ -26,12 +28,14 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DrawioBuilder drawioBuilder;
     private final DataFlowDiagramRepository dataFlowDiagramRepository;
     private final UseCaseDiagramRepository useCaseDiagramRepository;
+    private final DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(TemplateBasedDrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository) {
+    public DataFlowDiagramServiceImpl(TemplateBasedDrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
+        this.dataFlowDiagramFactoryRepository = dataFlowDiagramFactoryRepository;
     }
 
     @Override
@@ -308,5 +312,17 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             throw new RuntimeException(e);
         }
         return Restful.builder().data(objects).build();
+    }
+
+    @Override
+    public Restful getDataFlowDiagramFactory(String factoryId) {
+        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(factoryId);
+        return Restful.builder().data(byFactoryId).build();
+    }
+
+    @Override
+    public Restful saveDataFlowDiagramFactory(DataFlowDiagramFactory dataFlowDiagramFactory) {
+        DataFlowDiagramFactory save = dataFlowDiagramFactoryRepository.save(dataFlowDiagramFactory);
+        return Restful.builder().msg("保存成功").data(save).build();
     }
 }
