@@ -40,9 +40,9 @@ public class NavigationServiceImpl implements NavigationService {
     private DrawioParser drawioParser;
     @Resource
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
-    @Autowired
+    @Resource
     private FactoryViewRepository factoryViewRepository;
-    @Autowired
+    @Resource
     private FactoryViewUnitRepository factoryViewUnitRepository;
 
     @Override
@@ -127,13 +127,23 @@ public class NavigationServiceImpl implements NavigationService {
                     Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + ".", factoryView.getName(), null, factoryView.getId(), null);
                     List<Node> factoryViewNodeChildren = new ArrayList<>();
                     for(ProductionControlEnums productionControlEnums:ProductionControlEnums.values()){
-                        // 第三层
+                        // 第三层 固定菜单
                         Node nodeL1 = new Node(productionControlEnums.getCode(), productionControlEnums.getName(), null, null, null);
+                        // 如果是视图分析
                         if (productionControlEnums.getCode().equals("VA")){
                             List<Node> L2 = new ArrayList<>();
                             // 第四层
                             for(ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()){
                                 L2.add(new Node(productionControlL2Enums.getCode(),productionControlL2Enums.getName(),null,null,null));
+                            }
+                            nodeL1.setChildren(L2);
+                        }
+                        // 如果是视图设计
+                        if (productionControlEnums.getCode().equals("VD")){
+                            List<Node> L2 = new ArrayList<>();
+                            // 第四层
+                            for(PageDesignEnums pageDesignEnums : PageDesignEnums.values()){
+                                L2.add(new Node(pageDesignEnums.getCode(),pageDesignEnums.getName(),null,null,null));
                             }
                             nodeL1.setChildren(L2);
                         }
@@ -151,7 +161,18 @@ public class NavigationServiceImpl implements NavigationService {
                 List<String> list = factoryViews.stream().map(FactoryView::getId).toList();
                 List<FactoryViewUnit> factoryViewUnits = factoryViewUnitRepository.findByViewIdIn(list);
                 for (FactoryViewUnit factoryViewUnit : factoryViewUnits){
-                    usecases.add(new Node(NavigationConstants.SCENE_USE_CASE+"."+factoryViewUnit.getId(),factoryViewUnit.getViewUnitName(),null,factoryViewUnit.getId(),null));
+                    usecases.add(new Node(NavigationConstants.SCENE_USE_CASE_FACTORY+"."+factoryViewUnit.getId(),factoryViewUnit.getViewUnitName(),null,factoryViewUnit.getId(),null));
+                }
+                node.setChildren(usecases);
+            }
+            // 处理时序分析
+            if (ProductionControlL2Enums.TIME_SEQUENCE.getCode().equals(node.getCode())){
+                List<Node> usecases = new ArrayList<>();
+                List<FactoryView> factoryViews = factoryViewRepository.findByFactoryId(factoryId);
+                List<String> list = factoryViews.stream().map(FactoryView::getId).toList();
+                List<FactoryViewUnit> factoryViewUnits = factoryViewUnitRepository.findByViewIdIn(list);
+                for (FactoryViewUnit factoryViewUnit : factoryViewUnits){
+                    usecases.add(new Node(NavigationConstants.SCENE_USE_CASE_FACTORY+"."+factoryViewUnit.getId(),factoryViewUnit.getViewUnitName(),null,factoryViewUnit.getId(),null));
                 }
                 node.setChildren(usecases);
             }
