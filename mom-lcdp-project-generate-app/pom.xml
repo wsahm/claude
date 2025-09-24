@@ -151,6 +151,12 @@
             <version>8.1.3.140</version>
         </dependency>
 
+        <dependency>
+            <groupId>com.sunsheen.mom</groupId>
+            <artifactId>mom-lcdp-project-recommend</artifactId>
+            <version>0.2.0</version>
+        </dependency>
+
     </dependencies>
     <build>
         <plugins>

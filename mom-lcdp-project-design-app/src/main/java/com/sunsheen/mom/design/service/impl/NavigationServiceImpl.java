@@ -98,8 +98,7 @@ public class NavigationServiceImpl implements NavigationService {
                         .replace("factoryCode", factory.getCode())
                         .replace("factoryName", factory.getName());
                 List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
-                // 递归构建场景
-
+                // 递归构建
                 factoryList.addAll(factoryNodeContent);
             }
             majorNode.getFirst().setChildren(factoryList);
