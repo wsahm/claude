@@ -11,4 +11,5 @@ import java.util.List;
 
 @Repository
 public interface FactoryViewUnitRepository extends JpaRepository<FactoryViewUnit,String>, JpaSpecificationExecutor<FactoryViewUnit> {
+    List<FactoryViewUnit> findByViewIdIn(Collection<String> viewIds);
 }

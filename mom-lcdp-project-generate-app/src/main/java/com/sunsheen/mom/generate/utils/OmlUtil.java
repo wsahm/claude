@@ -1,14 +1,15 @@
 package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.common.exception.DasException;
@@ -442,38 +444,10 @@ public class OmlUtil {
 				.collect(Collectors.toList());
 	}
 
-	/**
-	 * 读取 oml文件
-	 *
-	 * @param rootPath    根目录
-	 * @param projectName 工程名字
-	 * @return
-	 */
-	public static OmlMetadata readOml(String rootPath, String projectName) {
-		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        try (RandomAccessFile raf = new RandomAccessFile(path, "r");
-             FileChannel channel = raf.getChannel();
-             FileLock lock = channel.lock(0L, Long.MAX_VALUE, true)) {
-            try {
-                ByteBuffer buffer = ByteBuffer.allocate((int) channel.size());
-                channel.read(buffer);
-                buffer.flip();
-                String text = StandardCharsets.UTF_8.decode(buffer).toString();
-                OmlMetadata metadata = JSON.parseObject(text, OmlMetadata.class);
-                return Optional.ofNullable(metadata).orElse(new OmlMetadata());
-            }finally {
-                lock.release();
-            }
-        }catch (OverlappingFileLockException e) {
-            log.error("文件被占用，请稍后再试！");
-            throw new DasException("文件被占用，请稍后再试！");
-        }catch (Exception e) {
-            log.error("读取Oml文件失败，原因：{}", e.getMessage(), e);
-            throw new DasException(e.getMessage());
-        }
-	}
 
-	/**
+
+
+    /**
 	 * 根据物质编码查找直属域
 	 *
 	 * @param rootPath    根目录
@@ -511,30 +485,43 @@ public class OmlUtil {
 	 * @param projectName 工程名字
 	 */
 	public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
-		String path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH).toString();
-        try (RandomAccessFile raf = new RandomAccessFile(path, "rw");
-             FileChannel channel = raf.getChannel()) {
-            String content = JSON.toJSONString(metadata);
-            // 独占写锁
-            FileLock lock = channel.lock();
-            try {
-                // 清空文件
-                channel.truncate(0);
-                // 覆盖写入 UTF-8 内容
-                byte[] data = content.getBytes(StandardCharsets.UTF_8);
-                channel.write(ByteBuffer.wrap(data), 0);
-                channel.force(true);
-            } finally {
-                lock.release();
+        Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH);
+        String content = JSON.toJSONString(metadata);
+        // 在同一目录创建唯一临时文件，避免并发写互相覆盖 tmp
+        try {
+            Path dir = path.getParent();
+            Path tmp = Files.createTempFile(dir, path.getFileName().toString(), ".tmp");
+            // 写入并强制刷盘
+            try (FileChannel ch = FileChannel.open(tmp,
+                    StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer bb = ByteBuffer.wrap(content.getBytes(StandardCharsets.UTF_8));
+                while (bb.hasRemaining()) {
+                    ch.write(bb);
+                }
+                ch.force(true); // 强制写入磁盘
             }
-        }catch (OverlappingFileLockException e) {
-            log.error("文件被占用，请稍后再试！");
-            throw new DasException("文件被占用，请稍后再试！");
-        }catch (Exception e) {
-            log.error("写入Oml文件失败，原因：{}", e.getMessage(), e);
-            throw new DasException(e.getMessage());
+            // 原子替换；若不支持再回退（见注意）
+            try {
+                Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                // 回退：尽管回退可能非原子，这里尽量用 REPLACE_EXISTING
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("写 OML 失败", e);
         }
 	}
+    /**
+     * 读取 oml文件
+     *
+     * @param rootPath    根目录
+     * @param projectName 工程名字
+     * @return
+     */
+    public static OmlMetadata readOml(String rootPath, String projectName) {
+        Path filePath = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH);
+        return FileUtil.readJsonToBean(filePath, OmlMetadata.class);
+    }
 
 	public static OmlMetadata updateOml(ApplicationContext applicationContext, String rootPath, String projectName,
 			String type) {

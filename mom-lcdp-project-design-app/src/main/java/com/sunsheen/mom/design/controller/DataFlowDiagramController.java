@@ -24,7 +24,7 @@ public class DataFlowDiagramController {
 
     @PostMapping("/save")
     @Operation(summary = "保存DFD图")
-    public Restful saveDataFlowDiagram(@RequestBody DataFlowDiagramSaveDto dataFlowDiagramSaveDto){ 
+    public Restful saveDataFlowDiagram(@RequestBody DataFlowDiagramSaveDto dataFlowDiagramSaveDto){
         return dataFlowDiagramService.save(dataFlowDiagramSaveDto);
     }
 
