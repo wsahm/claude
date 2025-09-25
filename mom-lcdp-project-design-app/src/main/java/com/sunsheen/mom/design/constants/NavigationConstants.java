@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.constants;
 
 public class NavigationConstants {
+    public static final String FACTORY = "PROF";
     public static final String FACTORY_SCENE = "FS";
     public static final String SCENE_USE_CASE = "SUD";
     public static final String SCENE_USE_CASE_FACTORY = "SUDF";
