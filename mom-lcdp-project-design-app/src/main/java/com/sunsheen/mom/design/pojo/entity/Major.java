@@ -17,4 +17,7 @@ public class Major {
 
     @Column(name = "code", length = 255)
     private String code;
+
+    @Column(name = "project_name", length = 255)
+    private String projectName;
 }

@@ -18,6 +18,12 @@ public class Factory {
     @Column(name = "code", length = 255)
     private String code;
 
+    @Column(name = "description", length = 255)
+    private String description;
+
+    @Column(name = "physical_model", length = 255)
+    private String physicalModel;
+
     @Column(name = "major_id", length = 255)
     private String majorId;
 }

@@ -1,9 +1,11 @@
 package com.sunsheen.mom.design.pojo.entity;
 
 import jakarta.persistence.*;
+import lombok.Data;
 
 @Entity
 @Table(name = "business_object_data_item")
+@Data
 public class BusinessObjectDataItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

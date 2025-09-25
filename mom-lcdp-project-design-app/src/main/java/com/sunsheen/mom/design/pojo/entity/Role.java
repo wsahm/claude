@@ -29,4 +29,11 @@ public class Role {
     //  类型，type=0，为业务角色；type=1，为系统角色
     @Column(name = "type")
     private Integer type;
+
+    @Column(name = "job_responsibilities", columnDefinition = "JSON")
+    private Object jobResponsibilities;
+    @Column(name = "business_scope", columnDefinition = "JSON")
+    private Object businessScope;
+    @Column(name = "skill_requirements", columnDefinition = "JSON")
+    private Object skillRequirements;
 }
