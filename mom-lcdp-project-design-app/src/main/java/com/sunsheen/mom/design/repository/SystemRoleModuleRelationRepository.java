@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.repository;
 
 import com.sunsheen.mom.design.pojo.entity.SystemRoleModuleRelation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -14,4 +15,8 @@ public interface SystemRoleModuleRelationRepository extends JpaRepository<System
     boolean existsByRoleIdAndModuleId(@Param("roleId") Integer roleId, @Param("moduleId") String moduleId);
 
     List<SystemRoleModuleRelation> findByRoleId(Integer roleId);
+
+    @Modifying
+    int deleteByRoleId(Integer roleId); // 在调用处开启事务（@Transactional）
+
 }
