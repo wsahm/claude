@@ -51,10 +51,25 @@ public class Scene{
     @Column(name = "other_objects", length = 255)
     private String otherObjects;
     /**
+     * 业务域名称
+     */
+    @Column(name = "business_area_name", length = 255)
+    private String businessAreaName;
+    /**
      * 其他业务对象
      */
     @Column(name = "flow_chart")
     private String flowChart;
+    /**
+     * 状态图
+     */
+    @Column(name = "state_diagram", columnDefinition = "JSON")
+    private String stateDiagram;
+    /**
+     * 活动图
+     */
+    @Column(name = "activity_diagram", columnDefinition = "JSON")
+    private String activityDiagram;
 
     @Column(name = "factory_id")
     private String factoryId;

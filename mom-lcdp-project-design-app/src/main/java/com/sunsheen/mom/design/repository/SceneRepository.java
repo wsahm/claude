@@ -15,4 +15,6 @@ public interface SceneRepository extends JpaRepository<Scene,String>, JpaSpecifi
     List<Scene> findByFactoryId(String factoryId);
 
     Scene findByName(String name);
+
+    Scene findByNameAndBusinessAreaNameAndFactoryId(String name, String businessAreaName, String factoryId);
 }

@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BusinessObjectRepository extends JpaRepository<BusinessObject, Integer> {
+    BusinessObject findByNameAndProjectId(String name, String projectId);
 }

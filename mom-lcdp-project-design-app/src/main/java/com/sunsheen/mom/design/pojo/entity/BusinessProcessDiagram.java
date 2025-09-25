@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
-@Table(name = "factory")
+@Table(name = "business_process_diagram")
 @Data
 public class BusinessProcessDiagram {
     @Id
@@ -21,10 +21,10 @@ public class BusinessProcessDiagram {
     @Column(name = "description", length = 255)
     private String description;
 
-    @Column(name = "process_diagram", length = 255)
+    @Column(name = "process_diagram", columnDefinition = "JSON")
     private String processDiagram;
 
-    @Column(name = "data_flow_diagram", length = 255)
+    @Column(name = "data_flow_diagram", columnDefinition = "JSON")
     private String dataFlowDiagram;
 
     @Column(name = "factory_id", length = 255)

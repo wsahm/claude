@@ -10,7 +10,7 @@ public class Major {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private String id;
+    private int id;
 
     @Column(name = "name", length = 255)
     private String name;
@@ -18,6 +18,6 @@ public class Major {
     @Column(name = "code", length = 255)
     private String code;
 
-    @Column(name = "project_name", length = 255)
-    private String projectName;
+    @Column(name = "project_id", length = 255)
+    private String projectId;
 }

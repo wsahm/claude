@@ -89,7 +89,7 @@ public class SceneUnit {
     /**
      * 场景id
      */
-    @Column(name = "scene_id", columnDefinition = "JSON")
+    @Column(name = "scene_id", length = 255)
     private String sceneId;
 
     @Column(name = "predecessor_scene_unit", columnDefinition = "JSON")
@@ -97,5 +97,20 @@ public class SceneUnit {
 
     @Column(name = "successor_scene_unit", columnDefinition = "JSON")
     private String successorSceneUnit;
+    /**
+     * 业务用例图
+     */
+    @Column(name = "usecase_diagram", columnDefinition = "JSON")
+    private String usecaseDiagram;
+    /**
+     * 场景id
+     */
+    @Column(name = "type_name", length = 255)
+    private String typeName;
+    /**
+     * 场景id
+     */
+    @Column(name = "area_name", length = 255)
+    private String areaName;
 
 }

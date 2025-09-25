@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
-@Table(name = "factory")
+@Table(name = "factory_physics_model")
 @Data
 public class FactoryPhysicsModel {
     @Id
@@ -12,21 +12,21 @@ public class FactoryPhysicsModel {
     @Column(name = "id")
     private String id;
 
-    @Column(name = "region", columnDefinition = "json")
+    @Column(name = "region", columnDefinition = "JSON")
     private String region;
 
-    @Column(name = "product_line", length = 255)
+    @Column(name = "product_line", columnDefinition = "JSON")
     private String productLine;
 
-    @Column(name = "storage", length = 255)
+    @Column(name = "storage", columnDefinition = "JSON")
     private String storage;
 
-    @Column(name = "device", length = 255)
+    @Column(name = "device", columnDefinition = "JSON")
     private String device;
 
-    @Column(name = "role", length = 255)
+    @Column(name = "role", columnDefinition = "JSON")
     private String role;
 
-    @Column(name = "factory_id", length = 255)
+    @Column(name = "factory_id")
     private String factoryId;
 }

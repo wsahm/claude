@@ -7,11 +7,6 @@ import lombok.Data;
 @Table(name = "role")
 @Data
 public class Role {
-
-    public int getId() {
-        return id;
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -36,4 +31,6 @@ public class Role {
     private Object businessScope;
     @Column(name = "skill_requirements", columnDefinition = "JSON")
     private Object skillRequirements;
+    @Column(name = "project_id", length = 255)
+    private String projectId;
 }

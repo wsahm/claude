@@ -21,9 +21,9 @@ public class Factory {
     @Column(name = "description", length = 255)
     private String description;
 
-    @Column(name = "physical_model", length = 255)
+    @Column(name = "physical_model")
     private String physicalModel;
 
-    @Column(name = "major_id", length = 255)
+    @Column(name = "major_id")
     private String majorId;
 }

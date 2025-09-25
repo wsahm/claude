@@ -93,7 +93,7 @@ public class NavigationServiceImpl implements NavigationService {
                     .replace("majorName", major.getName());
             List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
             List<Node> factoryList = new ArrayList<>();
-            List<Factory> factories = factoryRepository.findByMajorId(major.getId());
+            List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
             for (Factory factory : factories){
                 // 构建工厂数据
                 Navigation factoryNavigation = navigationRepository.findById("4").orElseThrow(()->new RuntimeException("未找到导航数据"));
@@ -199,7 +199,7 @@ public class NavigationServiceImpl implements NavigationService {
                     .replace("majorName", major.getName());
             List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
             List<Node> factoryList = new ArrayList<>();
-            List<Factory> factories = factoryRepository.findByMajorId(major.getId());
+            List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
             for (Factory factory : factories){
                 // 构建工厂数据
                 Navigation factoryNavigation = navigationRepository.findById("3").orElseThrow(()->new RuntimeException("未找到导航数据"));

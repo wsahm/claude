@@ -56,6 +56,8 @@ public class FactoryDataParser {
     private MajorRepository majorRepository;
     @Autowired
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
+    @Autowired
+    private ProjectRepository projectRepository;
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData() {
@@ -68,12 +70,23 @@ public class FactoryDataParser {
             String content = new String(bytes, StandardCharsets.UTF_8);
             EnterpriseDto enterpriseDto = objectMapper.readValue(content, new TypeReference<EnterpriseDto>() {
             });
+            String projectId = "123456";
             for (ProjectDto projectDto : enterpriseDto.getProjects()) {
                 String projectName = projectDto.getName();
-                saveRoles(projectDto.getRoles(), projectName);
-                saveObjects(projectDto.getObjects(), projectName);
-                saveSpeciality(projectDto.getSpecialities(), projectName);
-//            saveFactoryView(factoryDataParseDto.getFactoryView(), factoryId);
+                Project byProjectId = projectRepository.getByMomrcProjectId(projectId);
+                if (byProjectId == null) {
+                    Project project = new Project();
+                    project.setProjectName(projectName);
+                    project.setMomrcProjectId(projectId);
+                    projectRepository.save(project);
+                }
+                else {
+                    byProjectId.setProjectName(projectName);
+                    projectRepository.save(byProjectId);
+                }
+                saveRoles(projectDto.getRoles(), projectId);
+                saveObjects(projectDto.getObjects(), projectId);
+                saveSpeciality(projectDto.getSpecialities(), projectId);
             }
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
@@ -83,96 +96,281 @@ public class FactoryDataParser {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void saveSceneData(List<SceneParseDto> scenes, String factoryId) throws JsonProcessingException {
-        // 保存场景
-        if (scenes == null || scenes.isEmpty()) {
-            return;
+    protected void saveRoles(List<RoleDto> roles, String projectId) {
+        for (RoleDto roleDto : roles) {
+            Role role = roleRepository.findByNameAndProjectId(roleDto.getRoleName(), projectId);
+            if (role == null) {
+                Role businessRole = new Role();
+                businessRole.setName(roleDto.getRoleName());
+                businessRole.setCode(roleDto.getRoleCode());
+                businessRole.setDescription(roleDto.getRoleDescription());
+                businessRole.setType(0);
+                businessRole.setJobResponsibilities(roleDto.getJobResponsibilities());
+                businessRole.setSkillRequirements(roleDto.getSkillRequirements());
+                businessRole.setBusinessScope(roleDto.getBusinessScope());
+                businessRole.setProjectId(projectId);
+                roleRepository.save(businessRole);
+            }
+            else {
+                role.setCode(roleDto.getRoleCode());
+                role.setDescription(roleDto.getRoleDescription());
+                role.setType(0);
+                role.setJobResponsibilities(roleDto.getJobResponsibilities());
+                role.setSkillRequirements(roleDto.getSkillRequirements());
+                role.setBusinessScope(roleDto.getBusinessScope());
+                roleRepository.save(role);
+            }
         }
-        for (SceneParseDto sceneParseDto : scenes){
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    protected void saveObjects(List<BusinessObjectDto> objectDtos, String projectId) {
+        for (BusinessObjectDto objectDto : objectDtos) {
+            BusinessObject saveedBusinessObject;
+            BusinessObject byNameAndProjectName = businessObjectRepository.findByNameAndProjectId(objectDto.getName(), projectId);
+            if (byNameAndProjectName == null) {
+                BusinessObject businessObject = new BusinessObject();
+                businessObject.setName(objectDto.getName());
+                businessObject.setDescription(objectDto.getDescription());
+                businessObject.setType(0);
+                businessObject.setProjectId(projectId);
+                saveedBusinessObject = businessObjectRepository.save(businessObject);
+            }
+            else {
+                byNameAndProjectName.setDescription(objectDto.getDescription());
+                saveedBusinessObject = businessObjectRepository.save(byNameAndProjectName);
+            }
+            for (DataItemDto dataItemDto : objectDto.getItems()) {
+                BusinessObjectDataItem byNameAndBusinessObjectId = businessObjectDataItemRepository.findByNameAndBusinessObjectId(dataItemDto.getName(), saveedBusinessObject.getId());
+                if (byNameAndBusinessObjectId == null) {
+                    BusinessObjectDataItem businessObjectDataItem = new BusinessObjectDataItem();
+                    businessObjectDataItem.setName(dataItemDto.getName());
+                    businessObjectDataItem.setType(dataItemDto.getType());
+                    businessObjectDataItem.setBusinessRules(dataItemDto.getMultiple());
+                    businessObjectDataItem.setDataSources(dataItemDto.getFormat());
+                    businessObjectDataItem.setRemark(dataItemDto.getComment());
+                    businessObjectDataItem.setBusinessObjectId(saveedBusinessObject.getId());
+                    businessObjectDataItemRepository.save(businessObjectDataItem);
+                }
+                else {
+                    byNameAndBusinessObjectId.setType(dataItemDto.getType());
+                    byNameAndBusinessObjectId.setBusinessRules(dataItemDto.getMultiple());
+                    byNameAndBusinessObjectId.setDataSources(dataItemDto.getFormat());
+                    byNameAndBusinessObjectId.setRemark(dataItemDto.getComment());
+                    businessObjectDataItemRepository.save(byNameAndBusinessObjectId);
+                }
+            }
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    protected void saveSpeciality(List<SpecialityDto> specialityDtos, String projectId) throws JsonProcessingException {
+        for (SpecialityDto specialityDto : specialityDtos) {
+            String majorId = String.valueOf(saveMajorData(specialityDto.getName(), projectId));
+            saveFactoryData(specialityDto.getFactories(), majorId);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public int saveMajorData(String majorName, String projectId) {
+        Major major = majorRepository.findByNameAndProjectId(majorName, projectId);
+        if (major == null) {
+            major = new Major();
+            major.setName(majorName);
+//            major.setCode("");
+            major.setProjectId(projectId);
+            major = majorRepository.save(major);
+        }
+        return major.getId();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void saveFactoryData(List<FactoryDto> factoryDtos, String majorId) throws JsonProcessingException {
+        for (FactoryDto factoryDto : factoryDtos) {
+            // 名称 + majorId 查询工厂id
+            Factory factory = factoryRepository.findByMajorIdAndName(majorId, factoryDto.getName());
+            if (factory == null) {
+                factory = new Factory();
+                factory.setMajorId(majorId);
+                factory.setCode(factoryDto.getCode());
+                factory.setName(factoryDto.getName());
+                factory.setDescription(factoryDto.getDescription());
+                factory.setPhysicalModel(factoryDto.getPhysicalModel()); // 图片数据
+                factory = factoryRepository.save(factory);
+            }
+            else {
+                factory.setCode(factoryDto.getCode());
+                factory.setDescription(factoryDto.getDescription());
+                factory.setPhysicalModel(factoryDto.getPhysicalModel());
+                factory = factoryRepository.save(factory);
+            }
+            String factoryId = factory.getId();
+            // 保存物理模型
+            FactoryPhysicsModel byFactoryId = factoryPhysicsModelRepository.findByFactoryId(factoryId);
+            if (byFactoryId == null) {
+                FactoryPhysicsModel physicsModel = new FactoryPhysicsModel();
+                physicsModel.setFactoryId(factoryId);
+                physicsModel.setRegion(objectMapper.writeValueAsString(factoryDto.getRegions()));
+                physicsModel.setProductLine(objectMapper.writeValueAsString(factoryDto.getProductLines()));
+                physicsModel.setStorage(objectMapper.writeValueAsString(factoryDto.getStorages()));
+                physicsModel.setDevice(objectMapper.writeValueAsString(factoryDto.getDevices()));
+                physicsModel.setRole(objectMapper.writeValueAsString(factoryDto.getRoles()));
+                factoryPhysicsModelRepository.save(physicsModel);
+            }
+            else {
+                byFactoryId.setRegion(objectMapper.writeValueAsString(factoryDto.getRegions()));
+                byFactoryId.setProductLine(objectMapper.writeValueAsString(factoryDto.getProductLines()));
+                byFactoryId.setStorage(objectMapper.writeValueAsString(factoryDto.getStorages()));
+                byFactoryId.setDevice(objectMapper.writeValueAsString(factoryDto.getDevices()));
+                byFactoryId.setRole(objectMapper.writeValueAsString(factoryDto.getRoles()));
+                factoryPhysicsModelRepository.save(byFactoryId);
+            }
+            // 保存业务流程中的 数据流图和流程图
+            for (BusinessProcessDto businessProcessDto : factoryDto.getBusinessProcesses()) {
+                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
+                if (businessProcessDiagram == null) {
+                    businessProcessDiagram = new BusinessProcessDiagram();
+                    businessProcessDiagram.setFactoryId(factoryId);
+                    businessProcessDiagram.setName(businessProcessDto.getName());
+                    businessProcessDiagram.setProcessDiagram(objectMapper.writeValueAsString(businessProcessDto.getProcessDiagram()));
+                    businessProcessDiagram.setDataFlowDiagram(objectMapper.writeValueAsString(businessProcessDto.getDataFlowDiagram()));
+                    businessProcessDiagramRepository.save(businessProcessDiagram);
+                } else {
+                    businessProcessDiagram.setName(businessProcessDto.getName());
+                    businessProcessDiagram.setProcessDiagram(objectMapper.writeValueAsString(businessProcessDto.getProcessDiagram()));
+                    businessProcessDiagram.setDataFlowDiagram(objectMapper.writeValueAsString(businessProcessDto.getDataFlowDiagram()));
+                    businessProcessDiagramRepository.save(businessProcessDiagram);
+                }
+            }
+            // 保存业务的场景信息
+            for (BusinessAreaDto businessAreaDto : factoryDto.getBusinessAreas()) {
+                saveBusinessSceneData(businessAreaDto, factoryId);
+            }
+        }
+    }
+
+    public void saveBusinessSceneData(BusinessAreaDto businessAreaDto, String factoryId) throws JsonProcessingException {
+        String businessAreaName = businessAreaDto.getName();
+        for (BusinessSceneDto businessSceneDto : businessAreaDto.getBusinessScenes()) {
             Scene saveScene;
-            Scene byNameScene = sceneRepository.findByName(sceneParseDto.getSceneName());
-            if(byNameScene!=null){
-                String id = byNameScene.getId();
-                BeanUtil.copyProperties(sceneParseDto,byNameScene);
-                byNameScene.setId(id);
-                byNameScene.setFactoryId(factoryId);
-                byNameScene.setName(sceneParseDto.getSceneName());
-                byNameScene.setCode(sceneParseDto.getSceneNumber());
-//                byNameScene.setFlowChart(sceneParseDto.getActivityDiagram());
+            Scene byNameScene = sceneRepository.findByNameAndBusinessAreaNameAndFactoryId(businessSceneDto.getSceneName(), businessAreaName, factoryId);
+            if(byNameScene != null){
+                byNameScene.setCode(businessSceneDto.getCode());
+                byNameScene.setDescription(businessSceneDto.getDescribe());
+                byNameScene.setMainObject(businessSceneDto.getMainBusinessObject());
+                byNameScene.setOtherObjects(businessSceneDto.getOtherBusinessObject());
+                byNameScene.setBusinessRules(getBusinessRules(businessSceneDto.getRules()));
+                byNameScene.setStateDiagram(objectMapper.writeValueAsString(businessSceneDto.getStateDiagram()));
+                byNameScene.setActivityDiagram(objectMapper.writeValueAsString(businessSceneDto.getActivityDiagram()));
                 saveScene = sceneRepository.save(byNameScene);
-            }else {
+            }
+            else {
                 Scene scene = new Scene();
-                BeanUtil.copyProperties(sceneParseDto,scene);
-                scene.setFactoryId(factoryId);
-                scene.setName(sceneParseDto.getSceneName());
-                scene.setCode(sceneParseDto.getSceneNumber());
+                scene.setName(businessSceneDto.getSceneName());
+                scene.setCode(businessSceneDto.getCode());
+                scene.setDescription(businessSceneDto.getDescribe());
+                scene.setBusinessAreaName(businessAreaName);
+                scene.setMainObject(businessSceneDto.getMainBusinessObject());
+                scene.setOtherObjects(businessSceneDto.getOtherBusinessObject());
+                scene.setBusinessRules(getBusinessRules(businessSceneDto.getRules()));
+                scene.setStateDiagram(objectMapper.writeValueAsString(businessSceneDto.getStateDiagram()));
+                scene.setActivityDiagram(objectMapper.writeValueAsString(businessSceneDto.getActivityDiagram()));
                 saveScene = sceneRepository.save(scene);
             }
-            if (sceneParseDto.getSceneUnits() == null) continue;
+            if (businessSceneDto.getSceneUnitAreas() == null) continue;
+            for (SceneUnitAreaDto sceneUnitAreaDto : businessSceneDto.getSceneUnitAreas()) {
+                saveSceneUnitArea(sceneUnitAreaDto, saveScene.getId());
+            }
+        }
+    }
+
+    private String getBusinessRules(List<RuleDto> rules) {
+        StringBuilder businessRule = new StringBuilder();
+        for (RuleDto ruleDto : rules) {
+            businessRule.append(ruleDto.getRule()).append("；");
+        }
+        return businessRule.toString();
+    }
+
+    public void saveSceneUnitArea(SceneUnitAreaDto sceneUnitAreaDto, String sceneId) throws JsonProcessingException {
+        String typeName = sceneUnitAreaDto.getName();
+        for (SceneUnitDto sceneUnitDto : sceneUnitAreaDto.getSceneUnits()) {
             // 保存场景单元
-            for (SceneUnitParseDto sceneUnitParseDto : sceneParseDto.getSceneUnits()){
-                SceneUnit sceneUnit = new SceneUnit();
-                SceneUnit byNameAndSceneId = sceneUnitRepository.findByNameAndSceneId(sceneUnitParseDto.getSceneUnit(), saveScene.getId());
-                if (byNameAndSceneId != null) {
-                    BeanUtil.copyProperties(sceneUnitParseDto,sceneUnit);
-                    sceneUnit.setId(byNameAndSceneId.getId());
-                    sceneUnit.setName(sceneUnitParseDto.getSceneUnit());
-                    // 前后置场景单元
-                    String collect = sceneUnitParseDto.getPredecessorSceneUnit().stream().collect(Collectors.joining(";"));
-                    sceneUnit.setPredecessorSceneUnit(collect);
-                    String collect1 = sceneUnitParseDto.getSuccessorSceneUnit().stream().collect(Collectors.joining(";"));
-                    sceneUnit.setSuccessorSceneUnit(collect1);
-                    sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitParseDto.getInputOutput()));
-                    sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitParseDto.getSystemEquipment()));
-                    sceneUnit.setSceneId(saveScene.getId());
-                }else {
-                    BeanUtil.copyProperties(sceneUnitParseDto,sceneUnit);
-                    sceneUnit.setName(sceneUnitParseDto.getSceneUnit());
-                    // 前后置场景单元
-                    String collect = sceneUnitParseDto.getPredecessorSceneUnit().stream().collect(Collectors.joining(";"));
-                    sceneUnit.setPredecessorSceneUnit(collect);
-                    String collect1 = sceneUnitParseDto.getSuccessorSceneUnit().stream().collect(Collectors.joining(";"));
-                    sceneUnit.setSuccessorSceneUnit(collect1);
-                    sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitParseDto.getInputOutput()));
-                    sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitParseDto.getSystemEquipment()));
-                    sceneUnit.setSceneId(saveScene.getId());
-                }
-                SceneUnit saveSceneUnit = sceneUnitRepository.save(sceneUnit);
-                if (sceneUnitParseDto.getBusinessUseCases() == null) continue;
-                // 保存业务用例
-                for(BusinessUseCaseParseDto businessUseCaseParseDto : sceneUnitParseDto.getBusinessUseCases()){
-                    BusinessUseCase businessUseCase = new BusinessUseCase();
-                    BusinessUseCase byNameAndSceneUnitId = businessUseCaseRepository.findByNameAndSceneUnitId(businessUseCaseParseDto.getName(), saveSceneUnit.getSceneId());
-                    if (byNameAndSceneUnitId !=null){
-                        BeanUtil.copyProperties(businessUseCaseParseDto,businessUseCase);
-                        businessUseCase.setId(byNameAndSceneUnitId.getId());
-                        businessUseCase.setSceneUnitId(saveSceneUnit.getId());
-                        BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
-                        List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
-                        for (SystemUseCase systemUseCase : systemUseCases){
-                            SystemUseCase byNameAndBusinessUseCaseId = systemUseCaseRepository.findByNameAndBusinessUseCaseId(systemUseCase.getName(), systemUseCase.getBusinessUseCaseId());
-                            if (byNameAndBusinessUseCaseId != null){
-                                systemUseCase.setId(byNameAndBusinessUseCaseId.getId());
-                                systemUseCaseRepository.save(systemUseCase);
-                            }else {
-                                systemUseCaseRepository.save(systemUseCase);
-                            }
-                        }
-                    }else {
-                        BeanUtil.copyProperties(businessUseCaseParseDto,businessUseCase);
-                        businessUseCase.setSceneUnitId(saveSceneUnit.getId());
-                        BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
-                        List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
-                        for (SystemUseCase systemUseCase : systemUseCases){
+            SceneUnit sceneUnit = new SceneUnit();
+            SceneUnit byNameAndSceneId = sceneUnitRepository.findByNameAndSceneId(sceneUnitDto.getName(), sceneId);
+            if (byNameAndSceneId != null) {
+                sceneUnit.setId(byNameAndSceneId.getId());
+                sceneUnit.setName(sceneUnitDto.getName());
+                sceneUnit.setTypeName(typeName);
+                sceneUnit.setAreaName(sceneUnitDto.getArea());
+                sceneUnit.setSceneUnitNumber(sceneUnitDto.getCode());
+                sceneUnit.setStartState(sceneUnitDto.getStartState());
+                sceneUnit.setEndState(sceneUnitDto.getEndState());
+                sceneUnit.setUserRole(sceneUnitDto.getRole());
+                sceneUnit.setUpstreamScene(sceneUnitDto.getUpScene());
+                // 前后置场景单元
+                sceneUnit.setPredecessorSceneUnit(sceneUnitDto.getFrontSceneUnit());
+                sceneUnit.setSuccessorSceneUnit(sceneUnitDto.getAfterSceneUnit());
+                sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitDto.getObiects()));
+//                sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitDto.getSystemEquipment()));
+                sceneUnit.setUsecaseDiagram(objectMapper.writeValueAsString(sceneUnitDto.getUsecaseDiagram()));
+                sceneUnit.setSceneId(sceneId);
+            } else {
+                sceneUnit.setName(sceneUnitDto.getName());
+                sceneUnit.setTypeName(typeName);
+                sceneUnit.setAreaName(sceneUnitDto.getArea());
+                sceneUnit.setSceneUnitNumber(sceneUnitDto.getCode());
+                sceneUnit.setStartState(sceneUnitDto.getStartState());
+                sceneUnit.setEndState(sceneUnitDto.getEndState());
+                sceneUnit.setUserRole(sceneUnitDto.getRole());
+                sceneUnit.setUpstreamScene(sceneUnitDto.getUpScene());
+                // 前后置场景单元
+                sceneUnit.setPredecessorSceneUnit(sceneUnitDto.getFrontSceneUnit());
+                sceneUnit.setSuccessorSceneUnit(sceneUnitDto.getAfterSceneUnit());
+                sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitDto.getObiects()));
+//                sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitDto.getSystemEquipment()));
+                sceneUnit.setUsecaseDiagram(objectMapper.writeValueAsString(sceneUnitDto.getUsecaseDiagram()));
+                sceneUnit.setSceneId(sceneId);
+            }
+            SceneUnit saveSceneUnit = sceneUnitRepository.save(sceneUnit);
+            if (sceneUnitDto.getUsecaseDiagram() == null) continue;
+            // 保存业务用例
+            for (NodeDto nodeDto : sceneUnitDto.getUsecaseDiagram().getNodes()) {
+                UsecaseInfoDto usecaseInfoDto = nodeDto.getUsecaseInfo();
+                if (usecaseInfoDto == null) continue;
+                BusinessUseCase businessUseCase = new BusinessUseCase();
+                BusinessUseCase byNameAndSceneUnitId = businessUseCaseRepository.findByNameAndSceneUnitId(usecaseInfoDto.getName(), saveSceneUnit.getSceneId());
+                if (byNameAndSceneUnitId != null) {
+                    BeanUtil.copyProperties(usecaseInfoDto, businessUseCase);
+                    businessUseCase.setId(byNameAndSceneUnitId.getId());
+                    businessUseCase.setSceneUnitId(saveSceneUnit.getId());
+                    BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
+                    List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
+                    for (SystemUseCase systemUseCase : systemUseCases) {
+                        SystemUseCase byNameAndBusinessUseCaseId = systemUseCaseRepository.findByNameAndBusinessUseCaseId(systemUseCase.getName(), systemUseCase.getBusinessUseCaseId());
+                        if (byNameAndBusinessUseCaseId != null) {
+                            systemUseCase.setId(byNameAndBusinessUseCaseId.getId());
+                            systemUseCaseRepository.save(systemUseCase);
+                        } else {
                             systemUseCaseRepository.save(systemUseCase);
                         }
+                    }
+                } else {
+                    BeanUtil.copyProperties(usecaseInfoDto, businessUseCase);
+                    businessUseCase.setSceneUnitId(saveSceneUnit.getId());
+                    BusinessUseCase saveBusinessUseCase = businessUseCaseRepository.save(businessUseCase);
+                    List<SystemUseCase> systemUseCases = parseSystemUseCase(businessUseCase.getMain(), saveBusinessUseCase.getId());
+                    for (SystemUseCase systemUseCase : systemUseCases) {
+                        systemUseCaseRepository.save(systemUseCase);
                     }
                 }
             }
         }
     }
 
-    protected List<SystemUseCase> parseSystemUseCase(String main,String bId) {
+    public List<SystemUseCase> parseSystemUseCase(String main,String bId) {
+        List<SystemUseCase> systemUseCases = new ArrayList<>();
+        if (main == null) return systemUseCases;
         List<Role> all = roleRepository.findAll();
         List<String> roleNames = all.stream().map(Role::getName).collect(Collectors.toList());
         // 先按数字编号分割
@@ -192,7 +390,6 @@ public class FactoryDataParser {
                 }
             }
         }
-        List<SystemUseCase> systemUseCases = new ArrayList<>();
         for (String step : steps) {
             // 找到第一个句号的位置
             int periodIndex = step.indexOf('。');
@@ -219,109 +416,5 @@ public class FactoryDataParser {
             }
         }
         return systemUseCases;
-    }
-
-    protected void saveRoles(List<RoleDto> roles, String fId) {
-        for (RoleDto roleDto : roles) {
-            Role businessRole = new Role();
-            businessRole.setName(roleDto.getRoleName());
-            businessRole.setCode(roleDto.getRoleCode());
-            businessRole.setType(0);
-            businessRole.setJobResponsibilities(roleDto.getJobResponsibilities());
-            businessRole.setSkillRequirements(roleDto.getSkillRequirements());
-            businessRole.setBusinessScope(roleDto.getBusinessScope());
-            roleRepository.save(businessRole);
-        }
-    }
-
-    protected void saveObjects(List<BusinessObjectDto> objectDtos, String fId) {
-        for (BusinessObjectDto objectDto : objectDtos) {
-            BusinessObject businessObject = new BusinessObject();
-            businessObject.setName(objectDto.getName());
-            businessObject.setDescription(objectDto.getDescription());
-            businessObject.setType(0);
-            businessObjectRepository.save(businessObject);
-            for (DataItemDto dataItemDto : objectDto.getItems()) {
-                BusinessObjectDataItem businessObjectDataItem = new BusinessObjectDataItem();
-                businessObjectDataItem.setName(dataItemDto.getName());
-                businessObjectDataItem.setType(dataItemDto.getType());
-                businessObjectDataItem.setBusinessRules(dataItemDto.getMultiple());
-                businessObjectDataItem.setDataSources(dataItemDto.getFormat());
-                businessObjectDataItem.setRemark(dataItemDto.getComment());
-                businessObjectDataItem.setBusinessObjectId(businessObject.getId());
-                businessObjectDataItemRepository.save(businessObjectDataItem);
-            }
-        }
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    protected void saveSpeciality(List<SpecialityDto> specialityDtos, String projectName) {
-        for (SpecialityDto specialityDto : specialityDtos) {
-            String majorId = saveMajorData(specialityDto.getName(), projectName);
-            saveFactoryData(specialityDto.getFactories(), majorId);
-        }
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public String saveMajorData(String majorName, String projectName) {
-        Major major = majorRepository.findByNameAndProjectName(majorName, projectName);
-        if (major == null) {
-            major = new Major();
-            major.setName(majorName);
-            major.setProjectName(projectName);
-            majorRepository.save(major);
-        }
-        return major.getId();
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public void saveFactoryData(List<FactoryDto> factoryDtos, String majorId) {
-        for (FactoryDto factoryDto : factoryDtos) {
-            // 名称 + majorId 查询工厂id
-            Factory factory = factoryRepository.findByMajorIdAndName(majorId, factoryDto.getName());
-            if (factory == null) {
-                factory = new Factory();
-                factory.setMajorId(majorId);
-                factory.setCode(factoryDto.getCode());
-                factory.setName(factoryDto.getName());
-                factory.setDescription(factoryDto.getDescription());
-                factory.setPhysicalModel(factoryDto.getPhysicalModel());
-                factory = factoryRepository.save(factory);
-            }
-            else {
-                factory.setCode(factoryDto.getCode());
-                factory.setDescription(factoryDto.getDescription());
-                factory.setPhysicalModel(factoryDto.getPhysicalModel());
-                factoryRepository.save(factory);
-            }
-            String factoryId = factory.getId();
-            // 保存物理模型
-            FactoryPhysicsModel physicsModel = new FactoryPhysicsModel();
-            physicsModel.setFactoryId(factoryId);
-            physicsModel.setRegion(factoryDto.getRegions().toString());
-            physicsModel.setProductLine(factoryDto.getProductLines().toString());
-            physicsModel.setStorage(factoryDto.getStorages().toString());
-            physicsModel.setDevice(factoryDto.getDevices().toString());
-            physicsModel.setRole(factoryDto.getRoles().toString());
-            factoryPhysicsModelRepository.save(physicsModel);
-            // 保存业务流程中的 数据流图和流程图
-            for (BusinessProcessDto businessProcessDto : factoryDto.getBusinessProcesses()) {
-                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
-                if (businessProcessDiagram == null) {
-                    businessProcessDiagram = new BusinessProcessDiagram();
-                    businessProcessDiagram.setFactoryId(factoryId);
-                    businessProcessDiagram.setName(businessProcessDto.getName());
-                    businessProcessDiagram.setProcessDiagram(businessProcessDto.getProcessDiagram().toString());
-                    businessProcessDiagram.setDataFlowDiagram(businessProcessDto.getDataFlowDiagram().toString());
-                    businessProcessDiagramRepository.save(businessProcessDiagram);
-                } else {
-                    businessProcessDiagram.setName(businessProcessDto.getName());
-                    businessProcessDiagram.setProcessDiagram(businessProcessDto.getProcessDiagram().toString());
-                    businessProcessDiagram.setDataFlowDiagram(businessProcessDto.getDataFlowDiagram().toString());
-                    businessProcessDiagramRepository.save(businessProcessDiagram);
-                }
-            }
-            // 保存业务的场景信息
-        }
     }
 }
