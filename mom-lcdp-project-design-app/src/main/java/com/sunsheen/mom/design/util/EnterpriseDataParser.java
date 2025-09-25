@@ -54,6 +54,12 @@ public class EnterpriseDataParser {
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
     @Autowired
     private ProjectRepository projectRepository;
+    @Autowired
+    private OperationControlViewRepository operationControlViewRepository;;
+    @Autowired
+    private OperationControlAreaRepository operationControlAreaRepository;
+    @Autowired
+    private OperationControlUnitRepository operationControlUnitRepository;
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData(String jsonContent, String projectId) {
@@ -74,12 +80,60 @@ public class EnterpriseDataParser {
                     byProjectId.setProjectName(projectName);
                     projectRepository.save(byProjectId);
                 }
+                saveControlAreas(projectDto.getOperationControlAreas(), projectId);
+                saveControlViews(projectDto.getOperationControlViews(), projectId);
                 saveRoles(projectDto.getRoles(), projectId);
                 saveObjects(projectDto.getObjects(), projectId);
                 saveSpeciality(projectDto.getSpecialities(), projectId);
             }
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    protected void saveControlAreas(List<OperationControlAreaDto> operationControlAreaDtos, String projectId) {
+        for (OperationControlAreaDto operationControlAreaDto : operationControlAreaDtos) {
+            OperationControlArea byNameAndProjectId =operationControlAreaRepository.findByNameAndProjectId(operationControlAreaDto.getName(), projectId);
+            if (byNameAndProjectId == null) {
+                OperationControlArea operationControlArea = new OperationControlArea();
+                operationControlArea.setName(operationControlAreaDto.getName());
+                operationControlArea.setProjectId(projectId);
+                byNameAndProjectId = operationControlAreaRepository.save(operationControlArea);
+            }
+            Integer areaId = byNameAndProjectId.getId();
+            for (OperationControlUnitDto operationControlUnitDto : operationControlAreaDto.getOperationControlUnits()) {
+                OperationControlUnit byNameAndAreaId = operationControlUnitRepository.findByNameAndAreaId(operationControlUnitDto.getName(), areaId);
+                if (byNameAndAreaId == null) {
+                    OperationControlUnit operationControlUnit = new OperationControlUnit();
+                    BeanUtil.copyProperties(operationControlUnitDto, operationControlUnit);
+                    operationControlUnit.setAreaId(areaId);
+                    operationControlUnitRepository.save(operationControlUnit);
+                }
+                else {
+                    String unitId = String.valueOf(byNameAndAreaId.getId());
+                    BeanUtil.copyProperties(operationControlUnitDto, byNameAndAreaId);
+                    byNameAndAreaId.setAreaId(areaId);
+                    byNameAndAreaId.setId(Integer.valueOf(unitId));
+                    operationControlUnitRepository.save(byNameAndAreaId);
+                }
+            }
+        }
+    }
+
+    protected void saveControlViews(List<DiagramDto> operationControlViews, String projectId) throws JsonProcessingException {
+        for (DiagramDto operationControlViewDto : operationControlViews) {
+            OperationControlView byNameAndProjectId = operationControlViewRepository.findByNameAndProjectId(operationControlViewDto.getName(), projectId);
+            if (byNameAndProjectId == null) {
+                OperationControlView operationControlView = new OperationControlView();
+                operationControlView.setName(operationControlViewDto.getName());
+                operationControlView.setProjectId(projectId);
+                operationControlView.setContent(objectMapper.writeValueAsString(operationControlViewDto));
+                operationControlViewRepository.save(operationControlView);
+            }
+            else {
+                byNameAndProjectId.setContent(objectMapper.writeValueAsString(operationControlViewDto));
+                operationControlViewRepository.save(byNameAndProjectId);
+            }
         }
     }
 
