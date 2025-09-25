@@ -5,6 +5,8 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.api.MomrcApi;
 import com.sunsheen.mom.design.pojo.dto.TaskFileDto;
 import com.sunsheen.mom.design.service.TaskService;
+import com.sunsheen.mom.design.util.EnterpriseDataParser;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +15,9 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class TaskServiceImpl implements TaskService {
     private final MomrcApi momrcApi;
+
+    @Autowired
+    private EnterpriseDataParser factoryDataParser;
 
     public TaskServiceImpl(MomrcApi momrcApi) {
         this.momrcApi = momrcApi;
@@ -31,7 +36,7 @@ public class TaskServiceImpl implements TaskService {
             // 转换为String
             String jsonString = new String(fileData, StandardCharsets.UTF_8);
 
-
+            factoryDataParser.parseData(jsonString, projectId);
         } catch (Exception e) {
             e.printStackTrace();
         }

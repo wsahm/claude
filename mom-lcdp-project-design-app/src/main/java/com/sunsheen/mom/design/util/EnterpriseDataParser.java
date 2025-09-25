@@ -12,16 +12,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
-public class FactoryDataParser {
+public class EnterpriseDataParser {
     @Resource
     SceneSourceRepository sceneSourceRepository;
     @Resource
@@ -60,17 +56,11 @@ public class FactoryDataParser {
     private ProjectRepository projectRepository;
 
     @Transactional(rollbackFor = Exception.class)
-    public void parseData() {
-        String path = this.getClass().getClassLoader().getResource("").getPath();
-        path = path.replaceFirst("/", "");
-        path += "jsondata/0529YS_data.json";
+    public void parseData(String jsonContent, String projectId) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
-            byte[] bytes = Files.readAllBytes(Paths.get(path));
-            String content = new String(bytes, StandardCharsets.UTF_8);
-            EnterpriseDto enterpriseDto = objectMapper.readValue(content, new TypeReference<EnterpriseDto>() {
+            EnterpriseDto enterpriseDto = objectMapper.readValue(jsonContent, new TypeReference<EnterpriseDto>() {
             });
-            String projectId = "123456";
             for (ProjectDto projectDto : enterpriseDto.getProjects()) {
                 String projectName = projectDto.getName();
                 Project byProjectId = projectRepository.getByMomrcProjectId(projectId);
@@ -89,8 +79,6 @@ public class FactoryDataParser {
                 saveSpeciality(projectDto.getSpecialities(), projectId);
             }
         } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
