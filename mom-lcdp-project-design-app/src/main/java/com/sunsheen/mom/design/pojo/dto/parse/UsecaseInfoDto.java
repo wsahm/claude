@@ -15,18 +15,18 @@ public class UsecaseInfoDto {
     private String role;
 //    @JsonProperty("前置条件")
     private String precondition;
-//    @JsonProperty("业务事件")
+    @JsonProperty("businessEvent")
     private String event;
-//    @JsonProperty("主过程描述")
+    @JsonProperty("mainProcessDescription")
     private String main;
-//    @JsonProperty("分支过程描述")
+    @JsonProperty("extensionProcessDescription")
     private String branch;
 //    @JsonProperty("异常过程描述")
     private String exception;
-//    @JsonProperty("业务规则")
+    @JsonProperty("businessRule")
     private String rule;
-//    @JsonProperty("涉及的业务对象")
+    @JsonProperty("businessObject")
     private String object;
-//    @JsonProperty("注释和说明")
+    @JsonProperty("annotation")
     private String note;
 }

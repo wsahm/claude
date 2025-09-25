@@ -11,6 +11,10 @@ public class OperationControlUnitDto {
     private String mainAction;
     private String description;
     private String formula;
+    private String actors;
+    private String indexes;
+    private String area;
+
     private List<InterfaceDto> inputObjects;
     private List<InterfaceDto> interfaces;
     private List<InterfaceDto> outputObjects;

@@ -16,6 +16,7 @@ public class SceneUnitDto {
     private String endState;
     private String role;
     private String upScene;
+    private String relateScene;
     private List<InterfaceDto> interfaces;
     private List<ObjectRefDto> obiects;
     private DiagramDto usecaseDiagram;
