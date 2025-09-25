@@ -2,6 +2,8 @@ package com.sunsheen.mom.design.pojo.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.util.UUID;
+
 
 @Entity
 @Table(name = "major")
@@ -20,4 +22,11 @@ public class Major {
 
     @Column(name = "project_id", length = 255)
     private String projectId;
+
+    @PrePersist
+    public void generateCode() {
+        if (this.code == null || this.code.isEmpty()) {
+            this.code = "PRO." + UUID.randomUUID().toString();
+        }
+    }
 }
