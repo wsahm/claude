@@ -17,4 +17,6 @@ public class NavigationConstants {
     public static final String PLOGIC_NODE = "PLOGIC.NODE";
     public static final String BLOGIC_NODE = "BLOGIC.NODE";
     public static final String PRODUCTION_CONTROL = "PFV.SCGK";
+    public static final String ROLE_PERMISSION = "NPYX";
+    public static final String ERD = "ERD";
 }
