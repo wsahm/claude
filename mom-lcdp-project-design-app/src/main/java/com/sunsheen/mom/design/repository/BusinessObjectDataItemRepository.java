@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface BusinessObjectDataItemRepository extends JpaRepository<BusinessObjectDataItem, Integer> {
     List<BusinessObjectDataItem> findByBusinessObjectId(Integer businessObjectId);
+
+    BusinessObjectDataItem findByNameAndBusinessObjectId(String name, Integer businessObjectId);
 }

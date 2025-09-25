@@ -5,14 +5,14 @@ import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 
 @Entity
-@Table(name = "factory_view_unit")
+@Table(name = "factory_view")
 @Data
 public class FactoryView {
     @Id
     @GeneratedValue(generator = "uuid")
     @GenericGenerator(name = "uuid", strategy = "uuid")
     @Column(name = "id", length = 16)
-    private Long id;
+    private String id;
 
     @Column(name = "name")
     private String name;

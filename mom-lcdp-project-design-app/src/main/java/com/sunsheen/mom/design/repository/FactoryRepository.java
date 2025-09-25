@@ -12,4 +12,6 @@ public interface FactoryRepository extends JpaRepository<Factory, String>, JpaSp
     List<Factory> findByMajorId(String majorId);
 
     Factory findByName(String name);
+
+    Factory findByMajorIdAndName(String majorId, String name);
 }

@@ -11,4 +11,6 @@ import java.util.Optional;
 public interface RoleRepository extends JpaRepository<Role, Integer> {
     List<Role> findByType(int type);
     Optional<Role> findByCode(String code);
+
+    Role findByNameAndProjectId(String name, String projectId);
 }

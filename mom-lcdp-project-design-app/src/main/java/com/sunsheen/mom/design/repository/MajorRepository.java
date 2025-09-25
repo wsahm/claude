@@ -11,4 +11,5 @@ import java.util.Optional;
 
 @Repository
 public interface MajorRepository extends JpaRepository<Major, String>, JpaSpecificationExecutor<Major> {
+    Major findByNameAndProjectId(String name, String projectId);
 }

@@ -4,9 +4,9 @@ import lombok.Getter;
 
 @Getter
 public enum PageDesignEnums {
-    VIEW("VIEW", "视图"),
-    PLOGIC("PLOGIC", "页面逻辑"),
-    BLOGIC("BLOGIC", "业务逻辑");
+    VIEW("VIEW.ENT", "视图"),
+    PLOGIC("PLOGIC.ENT", "页面逻辑"),
+    BLOGIC("BLOGIC.ENT", "业务逻辑");
     private final String code;
     private final String name;
 

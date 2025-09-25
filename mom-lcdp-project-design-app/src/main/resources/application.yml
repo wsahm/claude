@@ -55,4 +55,7 @@ logging:
   #  config: classpath:logback-das.xml
   level:
     root: info
+momrc:
+  url: http://momrc.it.sunsheen.cn/
+  context: /momtc/api/v1/
 

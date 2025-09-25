@@ -7,15 +7,10 @@ import lombok.Data;
 @Table(name = "role")
 @Data
 public class Role {
-
-    public int getId() {
-        return id;
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private int id;
+    private Integer id;
 
     @Column(name = "name", length = 255)
     private String name;
@@ -29,4 +24,13 @@ public class Role {
     //  类型，type=0，为业务角色；type=1，为系统角色
     @Column(name = "type")
     private Integer type;
+
+    @Column(name = "job_responsibilities", columnDefinition = "JSON")
+    private Object jobResponsibilities;
+    @Column(name = "business_scope", columnDefinition = "JSON")
+    private Object businessScope;
+    @Column(name = "skill_requirements", columnDefinition = "JSON")
+    private Object skillRequirements;
+    @Column(name = "project_id", length = 255)
+    private String projectId;
 }
