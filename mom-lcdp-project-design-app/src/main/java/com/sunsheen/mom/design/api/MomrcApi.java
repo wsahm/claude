@@ -13,9 +13,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
-/**
- * @author wensong
- */
 @FeignClient(name = "momrc", url = "${momrc.url}")
 public interface MomrcApi {
 	@GetMapping(value = "/momtc/api/v1/web/portalTaskInfo/detail?id={id}")

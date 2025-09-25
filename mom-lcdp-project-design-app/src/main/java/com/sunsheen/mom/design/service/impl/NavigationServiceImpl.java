@@ -90,7 +90,8 @@ public class NavigationServiceImpl implements NavigationService {
             List<Node> content = navigation.getContent();
             String jsonString = objectMapper.writeValueAsString(content);
             String replace = jsonString.replace("majorCode", major.getCode())
-                    .replace("majorName", major.getName());
+                    .replace("majorName", major.getName())
+                    .replace("majorId", major.getId().toString());
             List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
             List<Node> factoryList = new ArrayList<>();
             List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
@@ -101,7 +102,7 @@ public class NavigationServiceImpl implements NavigationService {
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
-                        .replace("factoryCode", factory.getCode())
+                        .replace("factoryCode", NavigationConstants.FACTORY+"."+factory.getCode())
                         .replace("factoryName", factory.getName());
                 List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
                 // 构建子数据
@@ -196,7 +197,8 @@ public class NavigationServiceImpl implements NavigationService {
             List<Node> content = navigation.getContent();
             String jsonString = objectMapper.writeValueAsString(content);
             String replace = jsonString.replace("majorCode", major.getCode())
-                    .replace("majorName", major.getName());
+                    .replace("majorName", major.getName())
+                    .replace("majorId", major.getId().toString());
             List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
             List<Node> factoryList = new ArrayList<>();
             List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
@@ -207,7 +209,7 @@ public class NavigationServiceImpl implements NavigationService {
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
-                        .replace("factoryCode", factory.getCode())
+                        .replace("factoryCode", NavigationConstants.FACTORY+"."+factory.getCode())
                         .replace("factoryName", factory.getName());
                 List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
                 // 递归构建场景
