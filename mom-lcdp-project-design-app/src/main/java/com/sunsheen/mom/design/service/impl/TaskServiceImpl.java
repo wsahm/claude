@@ -36,7 +36,7 @@ public class TaskServiceImpl implements TaskService {
             // 转换为String
             String jsonString = new String(fileData, StandardCharsets.UTF_8);
 
-            factoryDataParser.parseData(jsonString, projectId);
+            factoryDataParser.parseData(jsonString, projectId, taskId);
         } catch (Exception e) {
             e.printStackTrace();
         }

@@ -58,4 +58,6 @@ logging:
 momrc:
   url: http://momrc.it.sunsheen.cn/
   context: /momtc/api/v1/
+momdev:
+  url: http://portal.das.sunsheen.cn/
 
