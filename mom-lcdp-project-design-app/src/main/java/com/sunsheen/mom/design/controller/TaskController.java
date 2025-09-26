@@ -7,8 +7,10 @@ import com.sunsheen.mom.design.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Tag(name = "任务信息管理")
 @RestController
@@ -28,10 +30,9 @@ public class TaskController {
     }
 
     @Operation(summary = "拉取文件并解析")
-    @PostMapping("/parse")
-    public Restful parse(@RequestParam("taskId") String taskId,@RequestParam("projectId") String projectId){
-        taskService.pullAndParse(taskId,projectId);
-        return null;
+    @GetMapping(value = "/parse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter parse(@RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId){
+        return taskService.pullAndParse(taskId,projectId);
     }
 
 }

@@ -41,7 +41,7 @@ public class SseSession {
         SseEmitter sseEmitter = sceneMap.get(taskId);
         if (sseEmitter != null) {
             try {
-                sseEmitter.send(data);
+                sseEmitter.send(SseEmitter.event().data(data));
                 return true;
             } catch (IOException e) {
                 return false;
