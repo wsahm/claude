@@ -27,33 +27,37 @@ public class ERDiagramController {
     /**
      * 实体分析 - 保存数据
      *
-     * @param navigation_id 目录节点id
-     * @param scene_name    场景名字（上级目录节点name） 比如：工序检验任务执行
-     * @param json_data     表结构的JSON 数据
+     * @param factory_id     工厂id
+     * @param factory_name   工厂name
+     * @param json_data      表结构的JSON 数据
+     * @param picture_base64 ER图片base64编码
      * @return true或false
      */
     @PostMapping("/save")
     public ResponseEntity<Map<String, Object>> saveERDiagram(
-            @RequestParam(name = "navigation_id") Long navigation_id,
-            @RequestParam(name = "scene_name") String scene_name,
-            @RequestParam(name = "json_data") String json_data) {
+            @RequestParam(name = "factory_id") Long factory_id,
+            @RequestParam(name = "factory_name") String factory_name,
+            @RequestParam(name = "json_data") String json_data,
+            @RequestParam(name = "picture_base64") String picture_base64) {
         Map<String, Object> response = new LinkedHashMap<>();
         try {
             ERDiagram erDiagram = new ERDiagram();
-            erDiagram.setId(navigation_id);
-            erDiagram.setName(scene_name);
+            erDiagram.setId(factory_id);
+            erDiagram.setName(factory_name);
             erDiagram.setContent(json_data);
+            erDiagram.setPicture_base64(picture_base64);
 
             ERDiagram saved = erDiagramService.saveOrUpdateById(erDiagram);
             if (saved != null) {
                 response.put("success", true);
                 response.put("message", "保存成功");
-            }else {
+            } else {
                 response.put("success", false);
                 response.put("message", "保存失败");
             }
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            e.printStackTrace();
             response.put("success", false);
             response.put("message", "保存失败：" + e.getMessage());
             return ResponseEntity.badRequest().body(response);
@@ -63,20 +67,20 @@ public class ERDiagramController {
     /**
      * 实体分析 - 查询表数据
      *
-     * @param navigation_id 目录节点id 【可以为空，查询默认的sql】
+     * @param factory_id 工厂id
      * @return 数据SQL或关系SQL
      */
     @GetMapping("/sql")
-    public ResponseEntity<Map<String, Object>> getSQL(@RequestParam(value = "navigation_id", required = false) Long navigation_id) {
+    public ResponseEntity<Map<String, Object>> getSQL(@RequestParam(value = "factory_id", required = false) Long factory_id) {
         Map<String, Object> response = new LinkedHashMap<>();
         Map<String, Object> retDataMap = new LinkedHashMap<>();
         try {
             String type = "sql";
             String data = "";
 
-            if (navigation_id != null) {
-                // 去查询数据库有没有这个目录节点的JSON
-                Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findById(navigation_id);
+            if (factory_id != null) {
+                // 去查询数据库有没有这个工程的JSON
+                Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findById(factory_id);
                 if (erDiagramOptional.isPresent()) {
                     type = "json";
                     data = erDiagramOptional.get().getContent();
@@ -98,7 +102,36 @@ public class ERDiagramController {
             response.put("message", "查询失败：" + e.getMessage());
             return ResponseEntity.badRequest().body(response);
         }
+    }
 
+    /**
+     * 实体分析 - ER图片查询
+     *
+     * @param factory_id 工厂id
+     * @return 图片Base64编码
+     */
+    @GetMapping("/erPictureQuery")
+    public ResponseEntity<Map<String, Object>> erPictureQuery(@RequestParam(value = "factory_id") Long factory_id) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        try {
+
+            String picture_base64 = "";
+            // 去查询数据库有没有这个工程的JSON
+            Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findById(factory_id);
+            if (erDiagramOptional.isPresent()) {
+                picture_base64 = erDiagramOptional.get().getPicture_base64();
+            }
+
+            // 返回数据
+            response.put("success", true);
+            response.put("message", "查询成功");
+            response.put("data", picture_base64);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "查询失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
     }
 
     // 获取默认的SQL
@@ -108,7 +141,7 @@ public class ERDiagramController {
                 -- 创建数据库
                 CREATE DATABASE IF NOT EXISTS low_code_platform DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
                 USE low_code_platform;
-                
+                                
                 -- 1. 系统基础模块
                 -- 1.1 用户表
                 CREATE TABLE `sys_user` (
@@ -124,7 +157,7 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_username` (`username`),
                   KEY `idx_status` (`status`)
                 ) ENGINE=InnoDB COMMENT='系统用户表';
-                
+                                
                 -- 1.2 角色表
                 CREATE TABLE `sys_role` (
                   `id` bigint NOT NULL COMMENT '角色ID',
@@ -136,7 +169,7 @@ public class ERDiagramController {
                   PRIMARY KEY (`id`),
                   UNIQUE KEY `uk_role_code` (`role_code`)
                 ) ENGINE=InnoDB COMMENT='角色表';
-                
+                                
                 -- 1.3 用户角色关联表（多对多）
                 CREATE TABLE `sys_user_role` (
                   `id` bigint NOT NULL COMMENT 'ID',
@@ -146,7 +179,7 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_user_role` (`user_id`,`role_id`),
                   KEY `idx_role_id` (`role_id`)
                 ) ENGINE=InnoDB COMMENT='用户角色关联表';
-                
+                                
                 -- 1.4 权限表
                 CREATE TABLE `sys_permission` (
                   `id` bigint NOT NULL COMMENT '权限ID',
@@ -156,7 +189,7 @@ public class ERDiagramController {
                   PRIMARY KEY (`id`),
                   UNIQUE KEY `uk_perm_code` (`perm_code`)
                 ) ENGINE=InnoDB COMMENT='权限表';
-                
+                                
                 -- 1.5 角色权限关联表（多对多）
                 CREATE TABLE `sys_role_permission` (
                   `id` bigint NOT NULL COMMENT 'ID',
@@ -166,8 +199,8 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_role_perm` (`role_id`,`perm_id`),
                   KEY `idx_perm_id` (`perm_id`)
                 ) ENGINE=InnoDB COMMENT='角色权限关联表';
-               
-                
+                               
+                                
                 -- 2. 在线协同设计模块
                 -- 2.1 项目表（协同设计的载体）
                 CREATE TABLE `collab_project` (
@@ -182,7 +215,7 @@ public class ERDiagramController {
                   KEY `idx_creator_id` (`creator_id`),
                   KEY `idx_status` (`status`)
                 ) ENGINE=InnoDB COMMENT='协同项目表';
-                
+                                
                 -- 2.2 项目成员表（控制项目权限）
                 CREATE TABLE `collab_project_member` (
                   `id` bigint NOT NULL COMMENT 'ID',
@@ -194,7 +227,7 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_project_user` (`project_id`,`user_id`),
                   KEY `idx_user_id` (`user_id`)
                 ) ENGINE=InnoDB COMMENT='项目成员表';
-                
+                                
                 -- 2.3 操作日志表（用于协同同步和版本回溯）
                 CREATE TABLE `collab_operation_log` (
                   `id` bigint NOT NULL COMMENT '日志ID',
@@ -210,7 +243,7 @@ public class ERDiagramController {
                   KEY `idx_project_resource` (`project_id`,`resource_type`,`resource_id`),
                   KEY `idx_timestamp` (`timestamp`)
                 ) ENGINE=InnoDB COMMENT='协同操作日志表';
-                
+                                
                 -- 2.4 版本快照表
                 CREATE TABLE `collab_version` (
                   `id` bigint NOT NULL COMMENT '版本ID',
@@ -226,8 +259,8 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_resource_version` (`resource_type`,`resource_id`,`version_num`),
                   KEY `idx_project_id` (`project_id`)
                 ) ENGINE=InnoDB COMMENT='资源版本快照表';
-                
-                
+                                
+                                
                 -- 3. 场景与用例设计模块
                 -- 3.1 场景表
                 CREATE TABLE `case_scenario` (
@@ -243,7 +276,7 @@ public class ERDiagramController {
                   KEY `idx_project_id` (`project_id`),
                   KEY `idx_creator_id` (`creator_id`)
                 ) ENGINE=InnoDB COMMENT='业务场景表';
-                
+                                
                 -- 3.2 用例表
                 CREATE TABLE `case_use_case` (
                   `id` bigint NOT NULL COMMENT '用例ID',
@@ -263,7 +296,7 @@ public class ERDiagramController {
                   KEY `idx_scenario_id` (`scenario_id`),
                   KEY `idx_project_id` (`project_id`)
                 ) ENGINE=InnoDB COMMENT='用例表';
-                
+                                
                 -- 3.3 用例图数据（Draw.io XML）
                 CREATE TABLE `case_diagram` (
                   `id` bigint NOT NULL COMMENT '图ID',
@@ -274,8 +307,8 @@ public class ERDiagramController {
                   PRIMARY KEY (`id`),
                   UNIQUE KEY `uk_scenario` (`scenario_id`)
                 ) ENGINE=InnoDB COMMENT='用例图数据表';
-                
-                
+                                
+                                
                 -- 4. 流程设计模块
                 -- 4.1 流程表
                 CREATE TABLE `flow_definition` (
@@ -291,7 +324,7 @@ public class ERDiagramController {
                   PRIMARY KEY (`id`),
                   KEY `idx_project_id` (`project_id`)
                 ) ENGINE=InnoDB COMMENT='流程定义表';
-               
+                               
                 -- 4.2 流程节点表
                 CREATE TABLE `flow_node` (
                   `id` bigint NOT NULL COMMENT '节点ID',
@@ -305,7 +338,7 @@ public class ERDiagramController {
                   PRIMARY KEY (`id`),
                   KEY `idx_flow_id` (`flow_id`)
                 ) ENGINE=InnoDB COMMENT='流程节点表';
-                
+                                
                 -- 4.3 流程连线表
                 CREATE TABLE `flow_edge` (
                   `id` bigint NOT NULL COMMENT '连线ID',
@@ -318,7 +351,7 @@ public class ERDiagramController {
                   KEY `idx_flow_id` (`flow_id`),
                   KEY `idx_source_target` (`source_node_id`,`target_node_id`)
                 ) ENGINE=InnoDB COMMENT='流程连线表';
-                
+                                
                 -- 4.4 流程与用例关联表
                 CREATE TABLE `flow_node_case` (
                   `id` bigint NOT NULL COMMENT 'ID',
@@ -329,7 +362,7 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_node_case` (`node_id`,`case_id`),
                   KEY `idx_flow_id` (`flow_id`)
                 ) ENGINE=InnoDB COMMENT='流程节点与用例关联表';
-                
+                                
                 -- 4.5 流程图数据（Draw.io XML）
                 CREATE TABLE `flow_diagram` (
                   `id` bigint NOT NULL COMMENT '图ID',
@@ -339,8 +372,8 @@ public class ERDiagramController {
                   PRIMARY KEY (`id`),
                   UNIQUE KEY `uk_flow` (`flow_id`)
                 ) ENGINE=InnoDB COMMENT='流程图数据表';
-                
-                
+                                
+                                
                 -- 5. 数据设计模块
                 -- 5.1 实体表（ER图实体）
                 CREATE TABLE `data_entity` (
@@ -356,7 +389,7 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_project_code` (`project_id`,`entity_code`),
                   KEY `idx_project_id` (`project_id`)
                 ) ENGINE=InnoDB COMMENT='数据实体表';
-                
+                                
                 -- 5.2 实体属性表
                 CREATE TABLE `data_entity_property` (
                   `id` bigint NOT NULL COMMENT '属性ID',
@@ -372,7 +405,7 @@ public class ERDiagramController {
                   UNIQUE KEY `uk_entity_code` (`entity_id`,`prop_code`),
                   KEY `idx_entity_id` (`entity_id`)
                 ) ENGINE=InnoDB COMMENT='实体属性表';
-                
+                                
                 -- 5.3 实体关系表（ER图关系）
                 CREATE TABLE `data_entity_relation` (
                   `id` bigint NOT NULL COMMENT '关系ID',
@@ -387,7 +420,7 @@ public class ERDiagramController {
                   KEY `idx_project_id` (`project_id`),
                   KEY `idx_source_target` (`source_entity_id`,`target_entity_id`)
                 ) ENGINE=InnoDB COMMENT='实体关系表';
-                
+                                
                 -- 5.4 ER图数据（Draw.io XML）
                 CREATE TABLE `data_er_diagram` (
                   `id` bigint NOT NULL COMMENT '图ID',

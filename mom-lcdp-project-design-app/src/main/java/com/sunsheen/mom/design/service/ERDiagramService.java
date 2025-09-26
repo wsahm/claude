@@ -38,6 +38,7 @@ public class ERDiagramService {
                     // 更新已有记录
                     existingDiagram.setName(newDiagram.getName());
                     existingDiagram.setContent(newDiagram.getContent());
+                    existingDiagram.setPicture_base64(newDiagram.getPicture_base64());
                     System.out.println("更新记录：id=" + id + "，name=" + existingDiagram.getName());
                     return erDiagramRepository.save(existingDiagram);
                 })
