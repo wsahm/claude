@@ -64,7 +64,6 @@ public class EnterpriseDataParser {
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData(String jsonContent, String projectId, String taskId) throws JsonProcessingException {
-        SseSession.AddSse(taskId);
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             EnterpriseDto enterpriseDto = objectMapper.readValue(jsonContent, new TypeReference<EnterpriseDto>() {
@@ -98,7 +97,6 @@ public class EnterpriseDataParser {
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
-        SseSession.RemoveSse(taskId);
     }
 
     private void FeedbackSchedulePercentage(String taskId, String info, Integer percentage) {
@@ -108,7 +106,7 @@ public class EnterpriseDataParser {
         SseSession.SendSse(taskId, sseInfoVo);
     }
 
-    protected void saveControlAreas(List<OperationControlAreaDto> operationControlAreaDtos, String projectId) {
+    protected void saveControlAreas(List<OperationControlAreaDto> operationControlAreaDtos, String projectId) throws JsonProcessingException {
         for (OperationControlAreaDto operationControlAreaDto : operationControlAreaDtos) {
             OperationControlArea byNameAndProjectId =operationControlAreaRepository.findByNameAndProjectId(operationControlAreaDto.getName(), projectId);
             if (byNameAndProjectId == null) {
@@ -122,13 +120,32 @@ public class EnterpriseDataParser {
                 OperationControlUnit byNameAndAreaId = operationControlUnitRepository.findByNameAndAreaId(operationControlUnitDto.getName(), areaId);
                 if (byNameAndAreaId == null) {
                     OperationControlUnit operationControlUnit = new OperationControlUnit();
-                    BeanUtil.copyProperties(operationControlUnitDto, operationControlUnit);
+                    operationControlUnit.setName(operationControlUnitDto.getName());
+                    operationControlUnit.setDescription(operationControlUnitDto.getDescription());
+                    operationControlUnit.setActors(operationControlUnitDto.getActors());
+                    operationControlUnit.setActionType(operationControlUnitDto.getActionType());
+                    operationControlUnit.setArea(operationControlUnitDto.getArea());
+                    operationControlUnit.setFormula(operationControlUnitDto.getFormula());
+                    operationControlUnit.setIndexes(operationControlUnitDto.getIndexes());
+                    operationControlUnit.setMainAction(operationControlUnitDto.getMainAction());
+                    operationControlUnit.setInputObjects(objectMapper.writeValueAsString(operationControlUnitDto.getInputObjects()));
+                    operationControlUnit.setOutputObjects(objectMapper.writeValueAsString(operationControlUnitDto.getOutputObjects()));
+                    operationControlUnit.setInterfaces(objectMapper.writeValueAsString(operationControlUnitDto.getInterfaces()));
                     operationControlUnit.setAreaId(areaId);
                     operationControlUnitRepository.save(operationControlUnit);
                 }
                 else {
                     String unitId = String.valueOf(byNameAndAreaId.getId());
-                    BeanUtil.copyProperties(operationControlUnitDto, byNameAndAreaId);
+                    byNameAndAreaId.setDescription(operationControlUnitDto.getDescription());
+                    byNameAndAreaId.setActors(operationControlUnitDto.getActors());
+                    byNameAndAreaId.setActionType(operationControlUnitDto.getActionType());
+                    byNameAndAreaId.setArea(operationControlUnitDto.getArea());
+                    byNameAndAreaId.setFormula(operationControlUnitDto.getFormula());
+                    byNameAndAreaId.setIndexes(operationControlUnitDto.getIndexes());
+                    byNameAndAreaId.setMainAction(operationControlUnitDto.getMainAction());
+                    byNameAndAreaId.setInputObjects(objectMapper.writeValueAsString(operationControlUnitDto.getInputObjects()));
+                    byNameAndAreaId.setOutputObjects(objectMapper.writeValueAsString(operationControlUnitDto.getOutputObjects()));
+                    byNameAndAreaId.setInterfaces(objectMapper.writeValueAsString(operationControlUnitDto.getInterfaces()));
                     byNameAndAreaId.setAreaId(areaId);
                     byNameAndAreaId.setId(Integer.valueOf(unitId));
                     operationControlUnitRepository.save(byNameAndAreaId);

@@ -1,5 +1,7 @@
 package com.sunsheen.mom.design.service;
 
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
 public interface TaskService {
-    void pullAndParse(String taskId, String projectId);
+    SseEmitter pullAndParse(String taskId, String projectId);
 }
