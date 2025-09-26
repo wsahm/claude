@@ -351,6 +351,7 @@ public class EnterpriseDataParser {
                 scene.setBusinessRules(getBusinessRules(businessSceneDto.getRules()));
                 scene.setStateDiagram(objectMapper.writeValueAsString(businessSceneDto.getStateDiagram()));
                 scene.setActivityDiagram(objectMapper.writeValueAsString(businessSceneDto.getActivityDiagram()));
+                scene.setFactoryId(factoryId);
                 saveScene = sceneRepository.save(scene);
             }
             if (businessSceneDto.getSceneUnitAreas() == null) continue;
@@ -415,7 +416,7 @@ public class EnterpriseDataParser {
                 UsecaseInfoDto usecaseInfoDto = nodeDto.getUsecaseInfo();
                 if (usecaseInfoDto == null) continue;
                 BusinessUseCase businessUseCase = new BusinessUseCase();
-                BusinessUseCase byNameAndSceneUnitId = businessUseCaseRepository.findByNameAndSceneUnitId(usecaseInfoDto.getName(), saveSceneUnit.getSceneId());
+                BusinessUseCase byNameAndSceneUnitId = businessUseCaseRepository.findByNameAndSceneUnitId(usecaseInfoDto.getName(), saveSceneUnit.getId());
                 if (byNameAndSceneUnitId != null) {
                     BeanUtil.copyProperties(usecaseInfoDto, businessUseCase);
                     businessUseCase.setId(byNameAndSceneUnitId.getId());
