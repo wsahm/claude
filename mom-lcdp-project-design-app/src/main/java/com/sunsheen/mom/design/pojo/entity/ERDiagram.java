@@ -18,28 +18,7 @@ public class ERDiagram {
     @Column(name = "name", nullable = false, unique = true)
     private String name;
 
-    // Getters and Setters
-    public Long getId() {
-        return id;
-    }
+    @Column(name = "picture_base64", columnDefinition = "mediumtext")
+    private String picture_base64;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
 }
