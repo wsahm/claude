@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.pojo.dto.parse.*;
 import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
 import com.sunsheen.mom.design.repository.*;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,11 +63,13 @@ public class EnterpriseDataParser {
     private OperationControlUnitRepository operationControlUnitRepository;
 
     @Transactional(rollbackFor = Exception.class)
-    public void parseData(String jsonContent, String projectId) {
+    public void parseData(String jsonContent, String projectId, String taskId) throws JsonProcessingException {
+        SseSession.AddSse(taskId);
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             EnterpriseDto enterpriseDto = objectMapper.readValue(jsonContent, new TypeReference<EnterpriseDto>() {
             });
+            FeedbackSchedulePercentage(taskId, "数据解析存储...", 10);
             for (ProjectDto projectDto : enterpriseDto.getProjects()) {
                 String projectName = projectDto.getName();
                 Project byProjectId = projectRepository.getByMomrcProjectId(projectId);
@@ -80,15 +83,29 @@ public class EnterpriseDataParser {
                     byProjectId.setProjectName(projectName);
                     projectRepository.save(byProjectId);
                 }
+                FeedbackSchedulePercentage(taskId, "企业域解析存储...", 20);
                 saveControlAreas(projectDto.getOperationControlAreas(), projectId);
+                FeedbackSchedulePercentage(taskId, "企业视图解析存储...", 30);
                 saveControlViews(projectDto.getOperationControlViews(), projectId);
+                FeedbackSchedulePercentage(taskId, "业务角色解析存储...", 50);
                 saveRoles(projectDto.getRoles(), projectId);
+                FeedbackSchedulePercentage(taskId, "业务对象解析存储...", 70);
                 saveObjects(projectDto.getObjects(), projectId);
+                FeedbackSchedulePercentage(taskId, "业务流程、场景及场景单元解析存储...", 80);
                 saveSpeciality(projectDto.getSpecialities(), projectId);
+                FeedbackSchedulePercentage(taskId, "解析存储...", 100);
             }
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
+        SseSession.RemoveSse(taskId);
+    }
+
+    private void FeedbackSchedulePercentage(String taskId, String info, Integer percentage) {
+        SseInfoVo sseInfoVo = new SseInfoVo();
+        sseInfoVo.setPercentage(percentage);
+        sseInfoVo.setOp(info);
+        SseSession.SendSse(taskId, sseInfoVo);
     }
 
     protected void saveControlAreas(List<OperationControlAreaDto> operationControlAreaDtos, String projectId) {
