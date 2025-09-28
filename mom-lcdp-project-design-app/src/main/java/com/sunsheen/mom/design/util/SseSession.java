@@ -13,7 +13,7 @@ public class SseSession {
     private static final Map<String, SseEmitter> sceneMap = new HashMap<String, SseEmitter>();
 
     public static SseEmitter AddSse(String taskId){
-        SseEmitter sseEmitter = new SseEmitter(0L);
+        SseEmitter sseEmitter = new SseEmitter(300_000L);
         sseEmitter.onCompletion(() -> {
             // 已完成
             System.out.println(taskId + "：已完成，推送服务！");
@@ -48,5 +48,12 @@ public class SseSession {
             }
         }
         return false;
+    }
+
+    public static void completeSse(String taskId){
+        SseEmitter sseEmitter = sceneMap.get(taskId);
+        if(sseEmitter != null){
+            sseEmitter.complete();
+        }
     }
 }

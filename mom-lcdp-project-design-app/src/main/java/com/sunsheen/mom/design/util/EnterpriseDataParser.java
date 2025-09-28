@@ -93,6 +93,7 @@ public class EnterpriseDataParser {
                 FeedbackSchedulePercentage(taskId, "业务流程、场景及场景单元解析存储...", 80);
                 saveSpeciality(projectDto.getSpecialities(), projectId);
                 FeedbackSchedulePercentage(taskId, "解析存储...", 100);
+                SseSession.completeSse(taskId);
             }
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
