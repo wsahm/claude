@@ -71,39 +71,42 @@ public class ERDiagramController {
      * @return 数据SQL或关系SQL
      */
     @GetMapping("/sql")
-    public ResponseEntity<Map<String, Object>> getSQL(@RequestParam(value = "factory_id", required = false) Long factory_id) {
+    public ResponseEntity<Map<String, Object>> getSQL(
+        @RequestParam(value = "factory_id", required = false) Long factory_id,
+        @RequestParam(value = "type", required = false) String type){
         Map<String, Object> response = new LinkedHashMap<>();
         Map<String, Object> retDataMap = new LinkedHashMap<>();
         try {
-            String type = "sql";
             String data = "";
             //System.out.println("factory_id:"+factory_id);
-            if (factory_id != null) {
-                // 去查询数据库有没有这个工程的JSON
-                Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findById(factory_id);
-                if (erDiagramOptional.isPresent()) {
-                    type = "json";
-                    data = erDiagramOptional.get().getContent();
-                }
-                else{
-                  // 没有找到，则返回默认的SQL
-                  data = getDefaultSQL(factory_id);
-                }
+            // 根据请求参数动态处理
+            if ("sql".equalsIgnoreCase(type)) {
+                // type=sql时生成SQL
+                data = erDiagramService.generateSql(factory_id);
+                retDataMap.put("type", "sql");
             } else {
-              data = getDefaultSQL(factory_id);
+                // type=json或未指定时按原逻辑处理
+                if (factory_id != null) {
+                    Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findById(factory_id);
+                    if (erDiagramOptional.isPresent()) {
+                        data = erDiagramOptional.get().getContent();
+                        retDataMap.put("type", "json");
+                    } else {
+                        data = getDefaultSQL(factory_id);
+                    }
+                } else {
+                    data = getDefaultSQL(factory_id);
+                }
+                retDataMap.put("type", "json");
             }
-
-            //System.out.println("data:"+data);
-
-            // 组装数据
-            retDataMap.put("type", type);
+            
             retDataMap.put("data", data);
-
-            // 返回数据
             response.put("success", true);
             response.put("message", "查询成功");
             response.put("data", retDataMap);
             
+            //System.out.println("data:"+data);
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             e.printStackTrace();
