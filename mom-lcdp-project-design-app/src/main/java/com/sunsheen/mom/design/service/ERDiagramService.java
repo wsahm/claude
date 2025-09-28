@@ -49,4 +49,14 @@ public class ERDiagramService {
                 });
     }
 
+    // 依据ID获取ER图的图片资源
+    public String getPictureBase64ById(Long id) {
+
+        return erDiagramRepository.findById(id)
+                .map(existingDiagram -> {
+                    return existingDiagram.getPicture_base64();
+                }
+                ).orElse(null);                
+    }
+
 }
