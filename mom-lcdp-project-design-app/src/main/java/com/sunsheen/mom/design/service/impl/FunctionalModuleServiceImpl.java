@@ -60,7 +60,8 @@ public class FunctionalModuleServiceImpl implements FunctionalModuleService {
             List<Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
 
             if (derivativeSystemUseCaseList != null && !derivativeSystemUseCaseList.isEmpty()){
-                if (functionX > 820){ // 大于页宽度时换行布局
+                int lastFunctionX = functionX + (derivativeSystemUseCaseList.size() * 40); //
+                if (functionX > 827 || lastFunctionX > 827){ // 大于页宽度时换行布局、功能点的宽度大于 827
                     functionX = 10;
                     moduleY = functionY + fHeight + 20;
                     functionY = moduleY + 60;
