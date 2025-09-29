@@ -4,6 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.copy.CopySceneUnitDto;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 
 import java.io.File;
@@ -74,4 +75,11 @@ public interface SceneUnitService {
      * @return
      */
     Restful<?> splitToBaseSource(String projectName, String code);
+
+    /**
+     * 复制场景单元
+     * @param copyDto
+     * @return
+     */
+    Restful<?> copy(CopySceneUnitDto copyDto);
 }

@@ -166,16 +166,19 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 		if (CollUtil.isEmpty(data)) {
 			return;
 		}
-		CollUtil.sort(data, (o1, o2) -> {
-			long sub = o2.getAttachmentLong(CREATE_TIME) - o1.getAttachmentLong(CREATE_TIME);
-			if (sub > 0L) {
-				return 1;
-			}
-			if (sub == 0L) {
-				return 0;
-			}
-			return -1;
-		});
+        CollUtil.sort(data, (o1, o2) -> {
+            if (Objects.isNull(o1.getAttachments()) || Objects.isNull(o2.getAttachments())) {
+                return 0;
+            }
+            long sub = o2.getAttachmentLong(CREATE_TIME) - o1.getAttachmentLong(CREATE_TIME);
+            if (sub > 0L) {
+                return 1;
+            }
+            if (sub == 0L) {
+                return 0;
+            }
+            return -1;
+        });
 		for (TreeViewDto item : data) {
 			sortByCreateTime(item.getChildren());
 		}
@@ -218,7 +221,7 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 			// 对场景单元做特殊处理，后续根据活动分组
 			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-				List<TreeViewDto> viewDtos = unitViewStrategy.view(rootPath, projectName, key).getChildren();
+				List<TreeViewDto> viewDtos = unitViewStrategy.view(key, ref);
 				for (TreeViewDto view : viewDtos) {
 					view.setAttachments(
 							Map.of("activity", Objects.isNull(value.getActivity()) ? "" : value.getActivity()));

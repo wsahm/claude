@@ -38,46 +38,49 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 		this.pmApi = pmApi;
 	}
 
-	@Override
+    @Override
+    public List<TreeViewDto> view( String nodeCode, Map<String, OmlMetadata.Reference> ref) {
+        List<TreeViewDto> children = new ArrayList<>();
+        for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
+            String key = entry.getKey();
+            Reference value = entry.getValue();
+
+            if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)
+                    && (StrUtil.isBlank(nodeCode) || key.equals(nodeCode))) {
+                TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
+                List<TreeViewDto> moduleChldren = new ArrayList<>();
+                treeViewDto.setChildren(moduleChldren);
+                TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图",
+                        buildUnitChildrenNode(key, ref, Constants.PAGE_CODE_PREFIX_PG));
+                moduleChldren.add(pageDto);
+                TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型", buildModelNode(value, ref));
+                moduleChldren.add(modelDto);
+
+                // 获取属于当前场景单元的流程
+                TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流", buildProcessNode(key));
+                moduleChldren.add(processDto);
+
+                TreeViewDto serviceAssembleDto = new TreeViewDto(key + "-SA", "服务装配",
+                        buildUnitChildrenNode(key, ref, Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA));
+                moduleChldren.add(serviceAssembleDto);
+                children.add(treeViewDto);
+            }
+
+        }
+        return children;
+    }
+
+    @Override
 	public TreeViewDto view(String rootPath, String projectName, String nodeCode) {
 		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
 
 		BaseProjectMetadata metadata = ProjectUtil.readDotProject(rootPath, projectName);
 		TreeViewDto result = new TreeViewDto();
 		result.setCode(projectName);
 		result.setName(metadata.getProjectAsName());
-		List<TreeViewDto> children = new ArrayList<>();
-		result.setChildren(children);
-		OmlMetadata oml = OmlUtil.readOml(workPath, frontName);
-		Map<String, OmlMetadata.Reference> ref = oml.getReference();
-
-		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
-			String key = entry.getKey();
-			Reference value = entry.getValue();
-
-			if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)
-					&& (StrUtil.isBlank(nodeCode) || key.equals(nodeCode))) {
-				TreeViewDto treeViewDto = new TreeViewDto(value.getCode(), value.getName());
-				List<TreeViewDto> moduleChldren = new ArrayList<>();
-				treeViewDto.setChildren(moduleChldren);
-				TreeViewDto pageDto = new TreeViewDto(key + "-VIEW", "视图",
-						buildUnitChildrenNode(key, ref, Constants.PAGE_CODE_PREFIX_PG));
-				moduleChldren.add(pageDto);
-				TreeViewDto modelDto = new TreeViewDto(key + "-DM", "数据模型", buildModelNode(value, ref));
-				moduleChldren.add(modelDto);
-
-				// 获取属于当前场景单元的流程
-				TreeViewDto processDto = new TreeViewDto(key + "-PR", "作业流", buildProcessNode(key));
-				moduleChldren.add(processDto);
-
-				TreeViewDto serviceAssembleDto = new TreeViewDto(key + "-SA", "服务装配",
-						buildUnitChildrenNode(key, ref, Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA));
-				moduleChldren.add(serviceAssembleDto);
-				children.add(treeViewDto);
-			}
-
-		}
+		result.setChildren(view(nodeCode, oml.getReference()));
 		return result;
 	}
 
@@ -139,7 +142,6 @@ public class UnitViewStrategy implements ViewStrategy<TreeViewDto> {
 				treeViewDto.setChildren(ProjectUtil.buildChildrenNode(key, ref));
 				children.add(treeViewDto);
 			}
-
 		}
 		return children;
 	}

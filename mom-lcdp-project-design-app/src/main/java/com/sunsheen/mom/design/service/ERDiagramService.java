@@ -89,7 +89,7 @@ public class ERDiagramService {
             List<BusinessObjectDataItem> dataItems = businessObjectDataItemRepository.findByBusinessObjectId(bo.getId());
 
             // 开始构建CREATE TABLE语句
-            sqlBuilder.append("CREATE TABLE \'").append(tableName).append("\' (\n");
+            sqlBuilder.append("CREATE TABLE `").append(tableName).append("` (\n");
             
             // 遍历字段生成列定义
             for (int i = 0; i < dataItems.size(); i++) {

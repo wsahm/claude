@@ -100,9 +100,9 @@ mom:
       view-name: MOM
   gateway:
     #url: 127.0.0.1:9999
-    url: http://gateway.das.sunsheen.cn
+    url: http://172.18.194.58:10000
   registry:
-    url: http://172.18.194.144:9999
+    url: http://172.18.194.58:9999
   container:
     url: http://192.168.7.12:9920/das-container
   base-source:
@@ -134,7 +134,7 @@ mom:
       - name: 代码托管工具权限
         suffix: gogs
   pm:
-    url: http://172.18.194.144:8585/das-pm
+    url: http://172.18.194.58:8585/das-pm
   task-panel:
     url: ${mom.gateway.url}/task-manage
   das-app:
