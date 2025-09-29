@@ -435,22 +435,19 @@ public class ProjectUtil {
 	 * @return
 	 */
 	public static List<TreeViewDto> buildChildrenNode(String code, Map<String, OmlMetadata.Reference> ref) {
-		List<TreeViewDto> children = new ArrayList<>();
-		for (Map.Entry<String, OmlMetadata.Reference> entry : ref.entrySet()) {
-			String key = entry.getKey();
-			Reference value = entry.getValue();
-			String belong = value.getBelong();
-			if (code.equals(belong)) {
-				TreeViewDto treeViewDto = new TreeViewDto();
-				treeViewDto.setCode(key);
-				treeViewDto.setName(value.getName());
-				treeViewDto.addAttachment(ProjectConstants.CREATE_TIME, value.getCreateTime());
-				treeViewDto.setChildren(buildChildrenNode(key, ref));
-				children.add(treeViewDto);
-			}
-
-		}
-		return children;
+        return ref.entrySet().parallelStream().filter(entry -> {
+            String belong = entry.getValue().getBelong();
+            return code.equals(belong);
+        }).map(entry -> {
+            String key = entry.getKey();
+            Reference value = entry.getValue();
+            TreeViewDto treeViewDto = new TreeViewDto();
+            treeViewDto.setCode(key);
+            treeViewDto.setName(value.getName());
+            treeViewDto.addAttachment(ProjectConstants.CREATE_TIME, value.getCreateTime());
+            treeViewDto.setChildren(buildChildrenNode(key, ref));
+            return treeViewDto;
+        }).collect(Collectors.toList());
 	}
 
 	/**

@@ -100,7 +100,7 @@ mom:
       view-name: MOM
   gateway:
     #url: 127.0.0.1:9999
-    url: http://gateway.das.sunsheen.cn
+    url: http://172.18.194.58:10000
   registry:
     url: http://172.18.194.58:9999
   container:
