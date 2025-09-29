@@ -2,7 +2,6 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -18,7 +17,6 @@ import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.generate.pojo.dto.momrc.DeviseProjectDataDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
-import com.sunsheen.mom.generate.service.ProjectService;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -978,6 +976,7 @@ public class ProjectUtil {
      * @param projectName
      * @param code
      * @param metadata
+     * @param codeSet
      */
 	public static void copySceneUnitPageToTmp(String projectName, String code, String rootPath, SceneUnitMetadata metadata) {
 		// 存放路径
@@ -985,6 +984,7 @@ public class ProjectUtil {
         // 场景单元路径
         String unitPath = PathFactory.getProjectSceneUnitPath(rootPath, projectName, code);
         OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
+        Set<String> codeSet = new HashSet<>();
         // 遍历场景单元下的页面
         for (File file : FileUtil.ls(unitPath)) {
             // 不是目录则跳过
@@ -999,12 +999,17 @@ public class ProjectUtil {
             // copy其下页面逻辑流的引用
             String pageCode = file.getName();
             copyPageToTmp(rootPath, projectName, code, pageCode, tmpPath, omlMetadata,
-                    metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
+                    metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType(), codeSet);
         }
 	}
 
     public static void copyPageToTmp(String rootPath, String projectName, String parentCode, String code, String tmpPath,
-                                     OmlMetadata omlMetadata, String domainCode, String domainType) {
+                                     OmlMetadata omlMetadata, String domainCode, String domainType, Set<String> codeSet) {
+        // 解决循环依赖问题
+        if (codeSet.contains(code)) {
+            return;
+        }
+        codeSet.add(code);
         File pageTmpInfo = Paths.get(tmpPath, code + Constants.SUFFIX_PAGE_INFO).toFile();
         if (pageTmpInfo.exists()) {
             return;
@@ -1027,7 +1032,7 @@ public class ProjectUtil {
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), pageCode);
         pageFlows.addAll(getPageFlowRefs(pageFlows, omlMetadata));
         pageFlows.stream().distinct().forEach(item -> {
-            copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, tmpPath, domainCode, domainType);
+            copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath, projectName, tmpPath, domainCode, domainType, codeSet);
         });
     }
 
@@ -1041,7 +1046,12 @@ public class ProjectUtil {
      * @param tmpPath
      */
     public static void copyPageFlowToTmp(OmlMetadata omlMetadata, String pageFlowCode, String pageCode,
-                                         String rootPath, String projectName, String tmpPath, String domainCode, String domainType) {
+                                         String rootPath, String projectName, String tmpPath, String domainCode,
+                                         String domainType, Set<String> codeSet) {
+        if (codeSet.contains(pageFlowCode)) {
+            return;
+        }
+        codeSet.add(pageFlowCode);
         OmlMetadata.Reference reference = omlMetadata.getReference().get(pageFlowCode);
         if (Objects.isNull(reference)) {
             return;
@@ -1061,7 +1071,7 @@ public class ProjectUtil {
         List<String> pageCodes = parsePageFlowInPageCode(content);
         pageCodes.remove(pageCode);
         for (String page : pageCodes) {
-            copyPageToTmp(rootPath, projectName, pageFlowCode, page, tmpPath, omlMetadata, domainCode, domainType);
+            copyPageToTmp(rootPath, projectName, pageFlowCode, page, tmpPath, omlMetadata, domainCode, domainType, codeSet);
         }
     }
 
@@ -1160,7 +1170,12 @@ public class ProjectUtil {
         pageMetadata.getReference().setBelong(parentCode);
 		oldNewCodeMap.put(code, newCode);
 		// 保存到oml中
-		OmlUtil.add(workPath, frontName, newCode, pageMetadata.getMeta().getName(), parentCode);
+        try {
+            OmlUtil.add(workPath, frontName, newCode, pageMetadata.getMeta().getName(), parentCode);
+        }catch (Exception e) {
+            e.printStackTrace();
+            throw e;
+        }
         ProjectUtil.delSceneUnitNode(rootPath, projectName, parentCode, code);
 		// 添加到父级的结构图中
 		AddDto addDto = AddDto.builder().projectName(projectName).name(pageMetadata.getMeta()
@@ -1366,6 +1381,9 @@ public class ProjectUtil {
         // 修改场景单元中对数据模型的引用
         List<String> newDataModels = new ArrayList<>();
         for (String dataModel : metadata.getReference().getDataModels()) {
+            if (!oldNewCodeMap.containsKey(dataModel)) {
+                continue;
+            }
             newDataModels.add(oldNewCodeMap.get(dataModel));
             modelSet.add(oldNewCodeMap.get(dataModel));
         }
@@ -1618,7 +1636,7 @@ public class ProjectUtil {
     public static void createFromDeviseProjectData(String rootPath, String projectName, String tmpPath) {
         Map<String, String> newOldCodeMap = new HashMap<>();
         // 读目录中的工程结构文件
-        File projectStructureFile = FileUtil.file(tmpPath, "projectStructure.json");
+        File projectStructureFile = FileUtil.file(tmpPath, "structure.json");
         if (!projectStructureFile.exists()) {
             throw new RuntimeException("工程结构文件不存在");
         }
@@ -1647,11 +1665,15 @@ public class ProjectUtil {
         }
         ResourceTypeEnums typeEnums = ResourceTypeEnums.findByCodePrefix(reference.getType());
         MaterialCodeStrategy codeStrategy = SpringContextUtils.getBean(typeEnums.getCodeStrategy(), MaterialCodeStrategy.class);
-        String code = codeStrategy.getCode("", "");
+        String belong = newOldCodeMap.get(reference.getBelong());
+        String code = codeStrategy.getCode(typeEnums.equals(ResourceTypeEnums.SCENE_UNIT)?belong:"", "");
         newOldCodeMap.put(reference.getCode(), code);
         // 填入基础信息
         BaseMetadata baseMetadata = initMetadata(typeEnums, reference, tmp);
-        baseMetadata.getReference().setBelong(newOldCodeMap.get(reference.getBelong()));
+        baseMetadata.getReference().setBelong(belong);
+        if (typeEnums.equals(ResourceTypeEnums.SPECIALIZED)) {
+            baseMetadata.getReference().setBelong(ProjectConstants.FACTORY_OPERATIONS);
+        }
         BaseMetadata.Meta meta = baseMetadata.getMeta();
         meta.setCode(code);
         meta.setName(reference.getName());
@@ -1668,7 +1690,7 @@ public class ProjectUtil {
     }
 
     private static BaseMetadata initMetadata(ResourceTypeEnums typeEnums, DeviseProjectDataDto reference, String tmp) {
-        File file = Paths.get(tmp, reference.getCode() + ".json").toFile();
+        File file = Paths.get(tmp, reference.getCode()).toFile();
         if (!file.exists()) {
             try {
                 BaseMetadata metadata = typeEnums.getMetadataClass().getDeclaredConstructor().newInstance();

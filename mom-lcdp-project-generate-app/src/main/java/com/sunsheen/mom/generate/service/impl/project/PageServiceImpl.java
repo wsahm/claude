@@ -569,7 +569,7 @@ public class PageServiceImpl implements PageService {
             }
             // 域和域类型使用场景的
             ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath,
-                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType);
+                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, new HashSet<>());
             /*String flowUnitCode = pageReference.getBelong();
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);

@@ -1,10 +1,9 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -13,16 +12,15 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import cn.hutool.core.util.ZipUtil;
+import cn.hutool.core.util.*;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.generate.api.*;
-import com.sunsheen.mom.generate.pojo.dto.container.CreateProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
+import com.sunsheen.mom.generate.pojo.dto.momrc.MrcProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcTaskAchieveDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.vo.*;
@@ -107,9 +105,6 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
-import cn.hutool.core.util.CharsetUtil;
-import cn.hutool.core.util.NumberUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.setting.yaml.YamlUtil;
 
@@ -1117,7 +1112,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful<?> createFromDevise(String taskId) {
+    public Restful<?> createFromDevise(String taskId, String projectId) {
         // 校验该项目是否已经创建
         List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
         Optional<BaseProjectMetadata> metadata = projects.stream().filter(item -> {
@@ -1127,12 +1122,17 @@ public class ProjectServiceImpl implements ProjectService {
             return Restful.error("项目已存在", metadata);
         }
         // 从任务平台中获取设计平台上传的工程结构
-        Restful<MrcTaskAchieveDto> taskAchieve = momrcApi.getTaskAchieve(taskId);
+        Restful<List<MrcTaskAchieveDto>> taskAchieve = momrcApi.getTaskAchieve(taskId);
         if (!Objects.equals(taskAchieve.getCode(), 200)) {
             return Restful.error(taskAchieve.getMsg());
         }
-        MrcTaskAchieveDto data = taskAchieve.getData();
+        if (Objects.isNull(taskAchieve.getData()) || taskAchieve.getData().isEmpty()) {
+            logger.error("任务平台中没有[{}]任务", taskId);
+            return Restful.error("任务平台中不存在对应的任务");
+        }
+        MrcTaskAchieveDto data = taskAchieve.getData().getFirst();
         String tmpPath = Paths.get(rootPath, "tmp", StrUtil.getPrimaryKey()).toString();
+        String projectName = "";
         try {
             try {
                 // 下载工程文件
@@ -1143,11 +1143,15 @@ public class ProjectServiceImpl implements ProjectService {
                 return Restful.error("下载工程文件失败");
             }
             // 创建工程
-            String projectName = createFromDevise(taskId, tmpPath);
+            projectName = createFromDevise(taskId, tmpPath, projectId);
             // 创建工程结构数据
             ProjectUtil.createFromDeviseProjectData(rootPath, projectName, tmpPath);
             // 构建oml
             build(projectName, "");
+        }catch (Exception e) {
+            if (StrUtil.isNotBlank(projectName)) {
+                delete(projectName, "");
+            }
         }finally {
             FileUtil.del(tmpPath);
         }
@@ -1199,19 +1203,19 @@ public class ProjectServiceImpl implements ProjectService {
      * @param tmpPath
      * @return
      */
-    private String createFromDevise(String taskId, String tmpPath) {
-        // 从tmp中找工程的描述文件
-        File file = Paths.get(tmpPath, ".project").toFile();
-        if (!FileUtil.exist(file)) {
-            throw new ProjectException("没有找到工程描述文件");
+    private String createFromDevise(String taskId, String tmpPath, String projectId) {
+        Restful<MrcProjectDto> result = momrcApi.getMrcEngineering(projectId);
+        if (!Objects.equals(result.getCode(), 200)) {
+            logger.error("获取工程信息失败{}", result.getMsg());
+            throw new ProjectException("获取工程信息失败");
         }
-        BaseProjectMetadata metadata = FileUtil.readJsonToBean(file, BaseProjectMetadata.class);
+        MrcProjectDto projectDto = result.getData();
         ProjectCreateDto dto = new ProjectCreateDto();
-        dto.setId(metadata.getId());
+        dto.setId(projectDto.getId());
         dto.setTaskId(taskId);
-        dto.setProjectName(metadata.getProjectName());
-        dto.setProjectAsName(metadata.getProjectAsName());
-        dto.setDescription(metadata.getDescription());
+        dto.setProjectName(projectDto.getCode() + "_" + RandomUtil.randomString(4));
+        dto.setProjectAsName(projectDto.getName());
+        dto.setDescription(projectDto.getDescription());
         dto.setProjectMode(ProjectConstants.PROJECT_MODE_BASE);
         dto.setType(ProjectTypeEnums.SEPARATE.getType());
         // 部署节点 默认取hkdas的第一个，后续要修改由用户修改

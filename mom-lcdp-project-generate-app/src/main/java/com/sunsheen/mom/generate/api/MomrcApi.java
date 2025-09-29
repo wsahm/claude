@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.api;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.dto.momrc.MrcProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcTaskAchieveDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcUserOperationLogDto;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -29,14 +30,14 @@ public interface MomrcApi {
      * @param dto
      * @return
      */
-    @PostMapping("/momtc/api/v1/web/mtcOperatingLog/add")
+    @PutMapping("/momtc/api/v1/web/mtcOperatingLog/add")
     Restful createMrcScene(@RequestBody MrcUserOperationLogDto dto);
 
     /**
      * 根据任务获取前置任务成果的接口
      */
     @GetMapping("/momtc/api/v1/taskAchieve/get")
-    Restful<MrcTaskAchieveDto> getTaskAchieve(@RequestParam("taskId") String taskId);
+    Restful<List<MrcTaskAchieveDto>> getTaskAchieve(@RequestParam("taskId") String taskId);
 
     /**
      * 下载文件
@@ -45,4 +46,12 @@ public interface MomrcApi {
      */
     @GetMapping("{path}")
     Resource downloadFile(@PathVariable("path") String path);
+
+    /**
+     * 获取项目信息
+     * @param projectId
+     * @return
+     */
+    @GetMapping("/interface/api/v1/web/mrcEngineering/{projectId}")
+    Restful<MrcProjectDto> getMrcEngineering(@PathVariable("projectId") String projectId);
 }

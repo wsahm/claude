@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.sunsheen.mom.generate.pojo.dto.project.copy.CopySceneUnitDto;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
@@ -145,7 +146,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		meta.setUpdateTime(dateTime);
 		SceneUnitMetadata.Reference reference = new SceneUnitMetadata.Reference();
 		reference.setBelong(addDto.getParentCode());
-		SceneUnitMetadata sn = new SceneUnitMetadata();
+        // 初始化场景单元域和域分类为场景的
+        String sceneInfoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, addDto.getParentCode());
+        SceneMetadata metadata = FileUtil.readJsonToBean(new File(sceneInfoPath), SceneMetadata.class);
+        reference.setMainBizDomain(metadata.getReference().getMainBizDomain());
+        reference.setMainBizDomainType(metadata.getReference().getMainBizDomainType());
+        SceneUnitMetadata sn = new SceneUnitMetadata();
 		sn.setMeta(meta);
 		sn.setReference(reference);
 		sn.setSource(new SceneUnitMetadata.Source());
@@ -562,7 +568,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         return null;
     }
 
-	private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
+    @Override
+    public Restful<?> copy(CopySceneUnitDto copyDto) {
+        return null;
+    }
+
+    private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {
 		if (CollUtil.isEmpty(flowDataMetadataMap)) {
 			return;
 		}
