@@ -2,15 +2,23 @@ package com.sunsheen.mom.generate.utils;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.generate.pojo.dto.momrc.DeviseProjectDataDto;
+import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.generate.service.ProjectService;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -1599,5 +1607,79 @@ public class ProjectUtil {
             dto.setTypeName(unitMetadata.getMeta().getName());
             pmApi.changeType(dto);
         }
+    }
+
+    /**
+     * 创建工程结构数据
+     * @param rootPath
+     * @param projectName
+     * @param tmpPath
+     */
+    public static void createFromDeviseProjectData(String rootPath, String projectName, String tmpPath) {
+        Map<String, String> newOldCodeMap = new HashMap<>();
+        // 读目录中的工程结构文件
+        File projectStructureFile = FileUtil.file(tmpPath, "projectStructure.json");
+        if (!projectStructureFile.exists()) {
+            throw new RuntimeException("工程结构文件不存在");
+        }
+        // 读取工程结构文件
+        List<DeviseProjectDataDto> references = FileUtil.readJsonToList(projectStructureFile, DeviseProjectDataDto.class);
+        Map<String, DeviseProjectDataDto> map = references.stream().collect(Collectors.toMap(DeviseProjectDataDto::getCode, Function.identity(), (k1, k2) -> k1));
+        OmlMetadata omlMetadata = new OmlMetadata();
+        // 处理其中的每个数据
+        for (DeviseProjectDataDto reference : references) {
+            buildReference(rootPath, projectName, reference, omlMetadata, newOldCodeMap, references, map, tmpPath);
+        }
+    }
+
+    private static void buildReference(String rootPath, String projectName,DeviseProjectDataDto reference,
+                                       OmlMetadata omlMetadata, Map<String, String> newOldCodeMap,
+                                       List<DeviseProjectDataDto> references, Map<String, DeviseProjectDataDto> map, String tmp) {
+        if (Objects.isNull(reference)) {
+            return;
+        }
+        if (newOldCodeMap.containsKey(reference.getCode())) {
+            return;
+        }
+        // 如果父级资源没有创建则先创建
+        if (!newOldCodeMap.containsKey(reference.getBelong())) {
+            buildReference(rootPath, projectName, map.get(reference.getBelong()), omlMetadata, newOldCodeMap, references, map, tmp);
+        }
+        ResourceTypeEnums typeEnums = ResourceTypeEnums.findByCodePrefix(reference.getType());
+        MaterialCodeStrategy codeStrategy = SpringContextUtils.getBean(typeEnums.getCodeStrategy(), MaterialCodeStrategy.class);
+        String code = codeStrategy.getCode("", "");
+        newOldCodeMap.put(reference.getCode(), code);
+        // 填入基础信息
+        BaseMetadata baseMetadata = initMetadata(typeEnums, reference, tmp);
+        baseMetadata.getReference().setBelong(newOldCodeMap.get(reference.getBelong()));
+        BaseMetadata.Meta meta = baseMetadata.getMeta();
+        meta.setCode(code);
+        meta.setName(reference.getName());
+        meta.setCreateTime(System.currentTimeMillis());
+        JWTPayload jwtPayload = JWTUtil.getJwtPayload();
+        meta.setCreator(jwtPayload.getAccount());
+        DeviseProjectDataDto parent = map.get(baseMetadata.getReference().getBelong());
+        String ext = "";
+        if (Objects.nonNull(parent)) {
+            ext = newOldCodeMap.get(parent.getBelong());
+        }
+        String path = ResourceTypeEnums.getMetadataPath(typeEnums, rootPath, projectName, code, baseMetadata.getReference().getBelong(), ext);
+        FileUtil.writeString(baseMetadata, path);
+    }
+
+    private static BaseMetadata initMetadata(ResourceTypeEnums typeEnums, DeviseProjectDataDto reference, String tmp) {
+        File file = Paths.get(tmp, reference.getCode() + ".json").toFile();
+        if (!file.exists()) {
+            try {
+                BaseMetadata metadata = typeEnums.getMetadataClass().getDeclaredConstructor().newInstance();
+                metadata.setReference(new BaseMetadata.Reference());
+                metadata.setMeta(new BaseMetadata.Meta());
+                metadata.setSource(new BaseMetadata.Source());
+                return metadata;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return FileUtil.readJsonToBean(file, typeEnums.getMetadataClass());
     }
 }

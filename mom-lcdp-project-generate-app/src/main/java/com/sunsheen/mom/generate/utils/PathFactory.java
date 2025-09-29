@@ -460,6 +460,27 @@ public class PathFactory {
     public static String getProjectTmpPath(String rootPath, String projectName, String code) {
         return getProjectWorkPath(rootPath, projectName) + File.separator + ProjectConstants.TMP_DIR + File.separator + code + StrUtil.getPrimaryKey() + File.separator;
     }
-    
-    
+
+
+    /**
+     * 专业 json 文件路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectSpecializedInfoPath(String rootPath, String projectName, String code) {
+        return Paths.get(getProjectFrontWork(rootPath, projectName), ProjectConstants.BIZ_PARENT_FACTORY, ProjectConstants.FACTORY_SPECIALIZED_DIR, code, code + Constants.SUFFIX_PRO_INFO).toString();
+    }
+
+    /**
+     * 工厂 json 文件路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectFactoryInfoPath(String rootPath, String projectName, String code) {
+        return Paths.get(getProjectFrontWork(rootPath, projectName), ProjectConstants.BIZ_PARENT_FACTORY, ProjectConstants.FACTORY_DIR, code, code + Constants.SUFFIX_PRO_FAC_INFO).toString();
+    }
 }

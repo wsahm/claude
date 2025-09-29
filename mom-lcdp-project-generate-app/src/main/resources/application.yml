@@ -155,6 +155,7 @@ mom:
     - DAS-IAM-SPRING-APP
     - DAS-REGISTRY-SPRING-APP
     - DAS-MANAGER-SPRING-APP
+#  任务协同平台
   momrc:
     url: http://momrc.it.sunsheen.cn
   navigation:

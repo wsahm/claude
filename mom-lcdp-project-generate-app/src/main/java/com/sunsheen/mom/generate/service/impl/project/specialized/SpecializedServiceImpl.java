@@ -46,8 +46,8 @@ public class SpecializedServiceImpl implements SpecializedService {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
 
-        File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY,
-                ProjectConstants.FACTORY_SPECIALIZED_DIR, code, code + Constants.SUFFIX_PRO_INFO).toFile());
+        String infoPath = PathFactory.getProjectSpecializedInfoPath(rootPath, projectName, code);
+        File file = FileUtil.touch(infoPath);
         BaseMetadata.Meta meta = BeanUtil.copyProperties(addDto, BaseMetadata.Meta.class);
         long dateTime = DateUtil.current();
         meta.setVersion("1.0");
@@ -72,8 +72,8 @@ public class SpecializedServiceImpl implements SpecializedService {
     public Restful rename(String projectName, String code, String name) {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
-        File file = FileUtil.touch(Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FACTORY,
-                ProjectConstants.FACTORY_SPECIALIZED_DIR, code, code + Constants.SUFFIX_PRO_INFO).toFile());
+        String infoPath = PathFactory.getProjectSpecializedInfoPath(rootPath, projectName, code);
+        File file = FileUtil.touch(infoPath);
         ProjectUtil.rename(frontWork, frontName, code, file.toPath(), name);
 
         return Restful.builder().msg("专业[" + code + "]重命名成功").build();

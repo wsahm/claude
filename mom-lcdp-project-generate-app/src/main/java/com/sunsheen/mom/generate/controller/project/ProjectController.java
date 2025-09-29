@@ -2,6 +2,7 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
@@ -219,6 +220,26 @@ public class ProjectController {
     @GetMapping("/get-project-resource-count")
     public Restful<List<ProjectResourceCountVo>> getProjectResourceCount(@RequestParam("projectName") String projectName) {
         return projectService.getProjectResourceCount(projectName);
+    }
+
+    @Operation(summary = "根据工程id拿工程信息")
+    @GetMapping("/get-project-by-id")
+    public Restful<?> getProjectById(@RequestParam("projectId") String projectId) {
+        return projectService.getProjectById(projectId);
+    }
+
+    @ValidatorLock(projectNameKey = "taskId")
+    @Operation(summary = "获取设计平台的项目信息创建项目")
+    @GetMapping("/create-from-devise")
+    public Restful<?> createFromDevise(@RequestParam("taskId") String taskId) {
+    	return projectService.createFromDevise(taskId);
+    }
+
+    @ValidatorLock(projectNameKey = "targetProjectName")
+    @Operation(summary = "复制项目")
+    @PostMapping("/copy-project")
+    public Restful<?> copyProject(@RequestBody CopyProjectDto copyProjectDto) {
+    	return projectService.copyProject(copyProjectDto);
     }
 
 }

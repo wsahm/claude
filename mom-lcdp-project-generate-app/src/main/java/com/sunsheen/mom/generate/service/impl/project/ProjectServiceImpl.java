@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -12,10 +13,15 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
+import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.generate.api.*;
+import com.sunsheen.mom.generate.pojo.dto.container.CreateProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
+import com.sunsheen.mom.generate.pojo.dto.momrc.MrcTaskAchieveDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
+import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
@@ -27,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
@@ -1095,6 +1102,127 @@ public class ProjectServiceImpl implements ProjectService {
     public Restful all() {
         List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
         return Restful.okWithData(projects);
+    }
+
+    @Override
+    public Restful<?> getProjectById(String projectId) {
+        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+        BaseProjectMetadata metadata = projects.stream().filter(item -> {
+            if (StrUtil.isEmpty(item.getId())) {
+                return false;
+            }
+            return item.getId().equals(projectId);
+        }).findFirst().orElseThrow(() -> new DasException("项目不存在"));
+        return Restful.okWithData(metadata);
+    }
+
+    @Override
+    public Restful<?> createFromDevise(String taskId) {
+        // 校验该项目是否已经创建
+        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+        Optional<BaseProjectMetadata> metadata = projects.stream().filter(item -> {
+            return taskId.equals(item.getTaskId());
+        }).findFirst();
+        if (metadata.isPresent()) {
+            return Restful.error("项目已存在", metadata);
+        }
+        // 从任务平台中获取设计平台上传的工程结构
+        Restful<MrcTaskAchieveDto> taskAchieve = momrcApi.getTaskAchieve(taskId);
+        if (!Objects.equals(taskAchieve.getCode(), 200)) {
+            return Restful.error(taskAchieve.getMsg());
+        }
+        MrcTaskAchieveDto data = taskAchieve.getData();
+        String tmpPath = Paths.get(rootPath, "tmp", StrUtil.getPrimaryKey()).toString();
+        try {
+            try {
+                // 下载工程文件
+                Resource resource = momrcApi.downloadFile(data.getFileUrl());
+                ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
+            }catch (Exception e) {
+                logger.error("下载工程文件失败", e);
+                return Restful.error("下载工程文件失败");
+            }
+            // 创建工程
+            String projectName = createFromDevise(taskId, tmpPath);
+            // 创建工程结构数据
+            ProjectUtil.createFromDeviseProjectData(rootPath, projectName, tmpPath);
+            // 构建oml
+            build(projectName, "");
+        }finally {
+            FileUtil.del(tmpPath);
+        }
+        return Restful.ok("创建成功");
+    }
+
+    @Override
+    public Restful<?> copyProject(CopyProjectDto copyProjectDto) {
+        File file = new File(PathFactory.getProjectWorkPath(rootPath, copyProjectDto.getProjectName()));
+        // 校验复制的项目是否存在
+        if (!file.exists()) {
+            return Restful.error("复制的项目不存在");
+        }
+        File projectInfoFile = Paths.get(rootPath, copyProjectDto.getProjectName(), ProjectConstants.DOT_PROJECT).toFile();
+        //校验项目描述文件是否存在
+        if (!FileUtil.exist(projectInfoFile)) {
+            return Restful.error("复制的项目不存在");
+        }
+        BaseProjectMetadata metadata = FileUtil.readJsonToBean(projectInfoFile, BaseProjectMetadata.class);
+        // 先创建目标工程
+        ProjectCreateDto dto = BeanUtil.copyProperties(metadata, ProjectCreateDto.class);
+        dto.setDeployNodes(copyProjectDto.getTargetProjectDeployNodes());
+        dto.setProjectName(copyProjectDto.getTargetProjectName());
+        dto.setProjectAsName(copyProjectDto.getTargetProjectAsName());
+        dto.setDescription(copyProjectDto.getTargetProjectDesc());
+        create(dto);
+        // 再覆盖目标工程中的文件
+        File targetProjectFile = new File(PathFactory.getProjectWorkPath(rootPath, copyProjectDto.getTargetProjectName()));
+        FileUtil.mkdir(targetProjectFile);
+        for (File item : FileUtil.ls(PathFactory.getProjectFrontWork(rootPath, copyProjectDto.getProjectName()))) {
+            if (item.getName().equals(".git")) {
+                continue;
+            }
+            FileUtil.copy(item.getAbsolutePath(), PathFactory.getProjectFrontWork(rootPath, copyProjectDto.getTargetProjectName()), true);
+        }
+        for (File item : FileUtil.ls(PathFactory.getProjectBackendWork(rootPath, copyProjectDto.getProjectName()))) {
+            if (item.getName().equals(".git")) {
+                continue;
+            }
+            FileUtil.copy(item.getAbsolutePath(), PathFactory.getProjectBackendWork(rootPath, copyProjectDto.getTargetProjectName()), true);
+        }
+
+        return Restful.ok("复制成功");
+    }
+
+    /**
+     * 从设计平台创建项目
+     * @param taskId
+     * @param tmpPath
+     * @return
+     */
+    private String createFromDevise(String taskId, String tmpPath) {
+        // 从tmp中找工程的描述文件
+        File file = Paths.get(tmpPath, ".project").toFile();
+        if (!FileUtil.exist(file)) {
+            throw new ProjectException("没有找到工程描述文件");
+        }
+        BaseProjectMetadata metadata = FileUtil.readJsonToBean(file, BaseProjectMetadata.class);
+        ProjectCreateDto dto = new ProjectCreateDto();
+        dto.setId(metadata.getId());
+        dto.setTaskId(taskId);
+        dto.setProjectName(metadata.getProjectName());
+        dto.setProjectAsName(metadata.getProjectAsName());
+        dto.setDescription(metadata.getDescription());
+        dto.setProjectMode(ProjectConstants.PROJECT_MODE_BASE);
+        dto.setType(ProjectTypeEnums.SEPARATE.getType());
+        // 部署节点 默认取hkdas的第一个，后续要修改由用户修改
+        List<ManageNodeVo> data = getDeployableNodes().getData();
+        if (data.isEmpty()) {
+            throw new ProjectException("没有可用的部署节点");
+        }
+        ManageNodeVo vo = data.getFirst();
+        dto.setDeployNodes(vo.getAppId());
+        create(dto);
+        return dto.getProjectName();
     }
 
 

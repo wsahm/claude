@@ -484,7 +484,7 @@ public class OmlUtil {
 	 * @param rootPath    根目录
 	 * @param projectName 工程名字
 	 */
-	public static void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
+	public static synchronized void writeOml(OmlMetadata metadata, String rootPath, String projectName) {
         Path path = Paths.get(rootPath, projectName, ProjectConstants.DOT_OML_RELATIVE_PATH);
         String content = JSON.toJSONString(metadata);
         // 在同一目录创建唯一临时文件，避免并发写互相覆盖 tmp

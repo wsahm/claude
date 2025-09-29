@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Paths;
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.exception.DasException;
@@ -21,6 +22,7 @@ import com.sunsheen.mom.version.gogs.properties.GogsProperties;
 
 import jakarta.annotation.Resource;
 
+@Slf4j
 @Service
 public class ProjectVcsServiceImpl implements ProjectVcsService {
     @Resource
@@ -49,7 +51,7 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
         pull(projectName, type);
         String repoPath = getRepoPath(projectName, type);
         repositoryBranchService.createLocal(repoPath, "", branchName);
-        push(projectName, type, "新建分支[" + branchName +  "]");
+        repositoryBranchService.create(repoPath, "", branchName, branchName);
     }
 
     @Override
@@ -57,7 +59,12 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
         pull(projectName, type);
         String repoPath = getRepoPath(projectName, type);
         repositoryBranchService.deleteLocal(repoPath, "", branchName);
-        push(projectName, type, "新建分支[" + branchName +  "]");
+        try {
+            repositoryBranchService.delete(repoPath, "", branchName);
+        }catch (Exception e) {
+            log.error("删除工程[{}]本地分支[{}]失败", projectName, branchName, e);
+        }
+        switchBranch(projectName, type, "master");
     }
 
     @Override
@@ -101,9 +108,9 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
         String backendName = StringFactory.getProjectBackendName(projectName);
         VcsUrlDto vcsUrlDto = new VcsUrlDto();
         vcsUrlDto.setFront(gogsProperties.getUrl(), gogsProperties.getOrgName(),
-                frontName, getBranch(projectName, "2").getData());
+                frontName, getBranch(projectName, "0").getData());
         vcsUrlDto.setBackend(gogsProperties.getUrl(), gogsProperties.getOrgName(),
-                backendName, getBranch(projectName, "2").getData());
+                backendName, getBranch(projectName, "1").getData());
         return Restful.okWithData(vcsUrlDto);
     }
 
@@ -116,7 +123,7 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
     private String getRepoPath(String projectName, String type) {
         String rootPath = globalProperties.getProject().getRootPath();
         String projectPath = StringFactory.getProjectFrontName(projectName);
-        if (!"1".equals(type)) {
+        if ("1".equals(type)) {
             projectPath = StringFactory.getProjectBackendName(projectName);
         }
         File file = Paths.get(rootPath, projectName, projectPath).toFile();
