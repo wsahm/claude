@@ -1,11 +1,11 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.DesignDataDto;
 import com.sunsheen.mom.design.api.MomDevelopmentApi;
-import com.sunsheen.mom.design.pojo.dto.CustomMultipartFile;
-import com.sunsheen.mom.design.pojo.dto.MomDevTreeNode;
-import com.sunsheen.mom.design.pojo.dto.PageDesignInfoDto;
-import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
+import com.sunsheen.mom.design.buider.impl.DevelopmentPlatformDataBuilder;
+import com.sunsheen.mom.design.pojo.dto.*;
 import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
 import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
 import com.sunsheen.mom.design.pojo.entity.PageDesignView;
@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 @Service
 public class PageDesignServiceImpl implements PageDesignService {
@@ -34,12 +35,16 @@ public class PageDesignServiceImpl implements PageDesignService {
     MomDevelopmentApi momDevelopmentApi;
     @Resource
     RecommendRepository recommendRepository;
-    @Autowired
+    @Resource
     private PageDesignViewRepository pageDesignViewRepository;
-    @Autowired
+    @Resource
     private PageDesignPLRepository pageDesignPLRepository;
-    @Autowired
+    @Resource
     private PageDesignSARepository pageDesignSARepository;
+    @Resource
+    private DevelopmentPlatformDataBuilder developmentPlatformDataBuilder;
+    @Resource
+    private ObjectMapper objectMapper;
 
     @Override
     public Restful getRecommandList() {
@@ -175,14 +180,21 @@ public class PageDesignServiceImpl implements PageDesignService {
 
 
     @Override
-    public PageDesignView getView(String itemId) {
-        return pageDesignViewRepository.findByItemId(itemId);
+    public PageDesignView getView(String UseCaseDiagramId) {
+        return pageDesignViewRepository.findByUseCaseDiagramId(UseCaseDiagramId);
     }
 
     @Override
     public Restful saveView(PageDesignView pageDesignView) {
-        pageDesignViewRepository.save(pageDesignView);
-        return Restful.builder().msg("保存成功").build();
+        PageDesignView save;
+        PageDesignView byItemId = pageDesignViewRepository.findByUseCaseDiagramId(pageDesignView.getUseCaseDiagramId());
+        if (byItemId != null){
+            pageDesignView.setId(byItemId.getId());
+            save = pageDesignViewRepository.save(pageDesignView);
+        }else {
+            save =pageDesignViewRepository.save(pageDesignView);
+        }
+        return Restful.builder().data(save).msg("保存成功").build();
     }
 
     @Override
@@ -193,8 +205,16 @@ public class PageDesignServiceImpl implements PageDesignService {
 
     @Override
     public Restful savePL(PageDesignPL pageDesignPL) {
-        pageDesignPLRepository.save(pageDesignPL);
-        return Restful.builder().msg("保存成功").build();
+        PageDesignPL save;
+        PageDesignPL byItemId = pageDesignPLRepository.findByItemId(pageDesignPL.getItemId());
+        if (byItemId != null){
+            pageDesignPL.setId(byItemId.getId());
+            save = pageDesignPLRepository.save(pageDesignPL);
+        }else {
+            save =pageDesignPLRepository.save(pageDesignPL);
+        }
+        return Restful.builder().data(save).msg("保存成功").build();
+
     }
 
     @Override
@@ -205,8 +225,64 @@ public class PageDesignServiceImpl implements PageDesignService {
 
     @Override
     public Restful saveSA(PageDesignSA pageDesignSA) {
-        pageDesignSARepository.save(pageDesignSA);
-        return Restful.builder().msg("保存成功").build();
+        PageDesignSA save;
+        PageDesignSA byItemId = pageDesignSARepository.findByItemId(pageDesignSA.getItemId());
+        if (byItemId != null){
+            pageDesignSA.setId(byItemId.getId());
+            save = pageDesignSARepository.save(pageDesignSA);
+        }else {
+            save =pageDesignSARepository.save(pageDesignSA);
+        }
+        return Restful.builder().data(save).msg("保存成功").build();
     }
 
+    @Override
+    public byte[] createAndZipFiles(String projectId) throws IOException {
+        // 创建内存中的ZIP输出流
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+        // 构建结构文件
+        List<DesignDataDto> designDataDtos = developmentPlatformDataBuilder.buildStructureData(projectId);
+
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            // 结构文件
+            if (designDataDtos!=null){
+                String structure = objectMapper.writeValueAsString(designDataDtos);
+                ZipEntry pgEntry = new ZipEntry("structure" + ".json");
+                zos.putNextEntry(pgEntry);
+                zos.write(structure.getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+
+            // 页面文件
+            List<DesignDataOutputDto> designDataOutputDtos = developmentPlatformDataBuilder.buildDesignData(projectId);
+            for (DesignDataOutputDto designDataOutputDto : designDataOutputDtos){
+                ZipEntry pgEntry = new ZipEntry(designDataOutputDto.getName());
+                zos.putNextEntry(pgEntry);
+                zos.write(designDataOutputDto.getContent().getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+
+//
+//            // 创建PG文件 (id + .page.info)
+//            if (pageDesignView != null && pageDesignView.getContent() != null) {
+//                ZipEntry pgEntry = new ZipEntry(pageDesignView.getId() + ".page.info");
+//                zos.putNextEntry(pgEntry);
+//                zos.write(pageDesignView.getContent().getBytes(StandardCharsets.UTF_8));
+//                zos.closeEntry();
+//            }
+//
+//            // 创建PL文件 (id + .pflo.info)
+//            for (PageDesignPL pl : pageDesignPLs) {
+//                if (pl.getContent() != null) {
+//                    ZipEntry plEntry = new ZipEntry(pl.getId() + ".pflo.info");
+//                    zos.putNextEntry(plEntry);
+//                    zos.write(pl.getContent().getBytes(StandardCharsets.UTF_8));
+//                    zos.closeEntry();
+//                }
+//            }
+        }
+        
+        return baos.toByteArray();
+    }
 }

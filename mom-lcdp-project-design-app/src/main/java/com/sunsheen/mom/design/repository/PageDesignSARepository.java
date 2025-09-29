@@ -11,4 +11,6 @@ import java.util.List;
 @Repository
 public interface PageDesignSARepository extends JpaRepository<PageDesignSA,String>, JpaSpecificationExecutor<PageDesignSA> {
     PageDesignSA findByItemId(String itemId);
+
+    List<PageDesignSA> findByUseCaseDiagramId(String useCaseDiagramId);
 }

@@ -17,6 +17,9 @@ public class PageDesignView {
     @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "item_id")
-    private String itemId;
+    @Column(name = "name")
+    private String name;
+
+    @Column(name = "usecase_diagram_id")
+    private String useCaseDiagramId;
 }
