@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 /**
  * 构件的物质编码
  */
-@Service("component")
+@Service(ProjectConstants.COMPONENT_CODE_STRATEGY)
 public class ComponentCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = Constants.COMPONENT_CODE_PREFIX_CP;

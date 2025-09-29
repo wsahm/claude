@@ -3,7 +3,6 @@
  */
 package com.sunsheen.mom.generate.aop;
 
-import java.io.File;
 import java.lang.reflect.Method;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
@@ -19,8 +18,10 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson.JSON;
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
+import com.sunsheen.mom.generate.api.MomrcApi;
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
+import com.sunsheen.mom.generate.pojo.dto.momrc.MrcUserOperationLogDto;
 import com.sunsheen.mom.generate.pojo.entity.LogEntity;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.generate.service.OperateLogService;
@@ -32,7 +33,6 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cloud.commons.util.IdUtils;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
@@ -83,10 +83,14 @@ public class LogAspect {
 
     private final OperateLogService operateLogService;
 
-	public LogAspect(GlobalProperties globalProperties, VcsCodeService vcsCodeService, OperateLogService operateLogService) {
+    private final MomrcApi momrcApi;
+
+	public LogAspect(GlobalProperties globalProperties, VcsCodeService vcsCodeService,
+                     OperateLogService operateLogService, MomrcApi momrcApi) {
 		this.rootPath = globalProperties.getProject().getRootPath();
 		this.vcsCodeService = vcsCodeService;
         this.operateLogService = operateLogService;
+        this.momrcApi = momrcApi;
         this.gitExecutor = createGitThreadPool();
 		this.fileLogExecutor = createFileLogExecutor();
 	}
@@ -155,13 +159,15 @@ public class LogAspect {
 	}
 
 	private Object validate(ProceedingJoinPoint joinpoint, Log log) throws Throwable {
+        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
+                .getRequestAttributes();
+        if (requestAttributes == null || requestAttributes.getResponse() == null) {
+            // 如果不是从前段过来的，没有request，则直接放行
+            return joinpoint.proceed(joinpoint.getArgs());
+        }
+        // 发送操作日志给任务协同平台
+//        sendLogToMrc(requestAttributes.getRequest(), joinpoint.getArgs(), log);
 		if (log.interceptor() == LogAopEnums.BEFORE) {
-			ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
-					.getRequestAttributes();
-			if (requestAttributes == null || requestAttributes.getResponse() == null) {
-				// 如果不是从前段过来的，没有request，则直接放行
-				return joinpoint.proceed(joinpoint.getArgs());
-			}
 			writeLog(requestAttributes, joinpoint, log);
 			return joinpoint.proceed(joinpoint.getArgs());
 		}
@@ -169,13 +175,6 @@ public class LogAspect {
 		if (!(result instanceof Result<?> res) || !res.isSuccess()) {
             return result;
         }
-
-        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder
-				.getRequestAttributes();
-		if (requestAttributes == null || requestAttributes.getResponse() == null) {
-			// 如果不是从前段过来的，没有request，则直接放行
-			return result;
-		}
 		writeLog(requestAttributes, joinpoint, log);
 		return result;
 	}
@@ -218,6 +217,36 @@ public class LogAspect {
 
 		}
 	}
+
+    /**
+     * 发送日志到任务协同平台
+     *
+     * @param request
+     * @param args
+     * @param log
+     */
+    private void sendLogToMrc(HttpServletRequest request, Object[] args, Log log) {
+        String taskId = getValueByKey(request, args, "taskId", Integer.MAX_VALUE);
+        if (StrUtil.isBlank(taskId)) {
+            return;
+        }
+        JWTPayload jwtPayload = JWTUtil.getJwtPayload();
+        // 组装数据
+        MrcUserOperationLogDto dto = new MrcUserOperationLogDto();
+        dto.setOperationTime(DateUtil.now());
+        dto.setTaskId(taskId);
+        dto.setUserId(jwtPayload.getId());
+        dto.setUserName(jwtPayload.getName());
+        String code = getValueByKey(request, args, log.codeFieldName(), Integer.MAX_VALUE);
+        dto.setOperatingContent(log.msg() + (StrUtil.isBlank(code) ? "" : "，物质编码为[" + code + "]"));
+        dto.setPlatformId("4");
+        try {
+            momrcApi.createMrcScene(dto);
+        } catch (Exception e) {
+            logger.error("发送操作日志失败：{}", e.getMessage(), e);
+        }
+    }
+
     private LogEntity formatLog(ProceedingJoinPoint joinpoint, HttpServletRequest request, Log log) {
         LogEntity logEntity = new LogEntity();
         logEntity.setId(IdUtil.getSnowflakeNextIdStr());

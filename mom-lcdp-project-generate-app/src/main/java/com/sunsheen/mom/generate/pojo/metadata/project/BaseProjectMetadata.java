@@ -6,6 +6,11 @@ import lombok.Data;
 
 @Data
 public class BaseProjectMetadata extends BaseMetadata {
+    @Schema(description = "创建项目的任务id，从设计平台创建的项目有该标")
+    private String taskId;
+
+    @Schema(description = "项目id，从设计平台创建的项目有该标识，不作为项目的唯一标识")
+    private String id;
 
     @Schema(description = "图标存放的文件地址")
     private String icon;

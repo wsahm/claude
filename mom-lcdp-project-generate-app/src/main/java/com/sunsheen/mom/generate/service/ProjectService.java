@@ -5,6 +5,7 @@ import java.util.List;
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
 import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
 import com.sunsheen.mom.generate.pojo.vo.ReqHierachyVo;
@@ -201,4 +202,25 @@ public interface ProjectService {
      * @return
      */
     Restful all();
+
+    /**
+     * 根据工程id拿工程信息
+     * @param projectId
+     * @return
+     */
+    Restful<?> getProjectById(String projectId);
+
+    /**
+     * 获取设计平台的项目信息创建项目
+     * @param taskId 任务协同平台的创建项目任务id
+     * @return
+     */
+    Restful<?> createFromDevise(String taskId);
+
+    /**
+     * 复制项目
+     * @param copyProjectDto
+     * @return
+     */
+    Restful<?> copyProject(CopyProjectDto copyProjectDto);
 }

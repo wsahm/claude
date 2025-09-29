@@ -11,13 +11,8 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.List;
-import java.util.Objects;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
@@ -62,6 +57,7 @@ import cn.hutool.json.JSONUtil;
  */
 public interface CreateProjectStrategy<T extends BaseMetadata> {
     ThreadPoolExecutor EXECUTOR = new ThreadPoolExecutor(5, 10, 5, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
+    Map<String, CountDownLatch> GIT_CREATE_REPOS_STATUS = new ConcurrentHashMap<>();
 
     Restful createProject(ProjectCreateDto projectCreateDto) throws RuntimeException;
 
@@ -119,10 +115,17 @@ public interface CreateProjectStrategy<T extends BaseMetadata> {
         // 提交代码
         // 提交代码异步执行
         EXECUTOR.execute(() -> {
-            Restful<Commit> restful = repositoryCodeService.commitAndPush(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
-            if (restful.getCode()!=Restful.CODE_OK) {
-                throw new BusinessException(restful.getMsg());
+            GIT_CREATE_REPOS_STATUS.put(projectName, new CountDownLatch(1));
+            try {
+                Restful<Commit> restful = repositoryCodeService.commitAndPush(path.toString(), cloneUrl, ProjectConstants.FIRST_COMMIT_VALUE);
+                if (restful.getCode()!=Restful.CODE_OK) {
+                    throw new BusinessException(restful.getMsg());
+                }
+            }finally {
+                GIT_CREATE_REPOS_STATUS.get(projectName).countDown();
+                GIT_CREATE_REPOS_STATUS.remove(projectName);
             }
+
         });
     }
 

@@ -6,10 +6,17 @@ import com.sunsheen.mom.design.pojo.dto.CustomMultipartFile;
 import com.sunsheen.mom.design.pojo.dto.MomDevTreeNode;
 import com.sunsheen.mom.design.pojo.dto.PageDesignInfoDto;
 import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
+import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
+import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
+import com.sunsheen.mom.design.pojo.entity.PageDesignView;
 import com.sunsheen.mom.design.pojo.entity.Recommend;
+import com.sunsheen.mom.design.repository.PageDesignPLRepository;
+import com.sunsheen.mom.design.repository.PageDesignSARepository;
+import com.sunsheen.mom.design.repository.PageDesignViewRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.service.PageDesignService;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,6 +34,12 @@ public class PageDesignServiceImpl implements PageDesignService {
     MomDevelopmentApi momDevelopmentApi;
     @Resource
     RecommendRepository recommendRepository;
+    @Autowired
+    private PageDesignViewRepository pageDesignViewRepository;
+    @Autowired
+    private PageDesignPLRepository pageDesignPLRepository;
+    @Autowired
+    private PageDesignSARepository pageDesignSARepository;
 
     @Override
     public Restful getRecommandList() {
@@ -90,7 +103,6 @@ public class PageDesignServiceImpl implements PageDesignService {
         return Restful.builder().msg("未获取到有效数据").build();
     }
 
-
     private void unzipFile(File zipFile, File destDir) throws IOException {
         try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
             ZipEntry zipEntry;
@@ -118,8 +130,6 @@ public class PageDesignServiceImpl implements PageDesignService {
             }
         }
     }
-
-
 
     private List<PageDesignInfoDto> readInfoFiles(File extractDir) throws IOException {
         List<PageDesignInfoDto> jsonContents = new ArrayList<>();
@@ -163,5 +173,40 @@ public class PageDesignServiceImpl implements PageDesignService {
         return content.toString();
     }
 
+
+    @Override
+    public PageDesignView getView(String itemId) {
+        return pageDesignViewRepository.findByItemId(itemId);
+    }
+
+    @Override
+    public Restful saveView(PageDesignView pageDesignView) {
+        pageDesignViewRepository.save(pageDesignView);
+        return Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful getPL(String itemId) {
+        PageDesignPL pageDesignPL = pageDesignPLRepository.findByItemId(itemId);
+        return Restful.builder().data(pageDesignPL).build();
+    }
+
+    @Override
+    public Restful savePL(PageDesignPL pageDesignPL) {
+        pageDesignPLRepository.save(pageDesignPL);
+        return Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful getSA(String itemId) {
+        PageDesignSA pageDesignSA = pageDesignSARepository.findByItemId(itemId);
+        return Restful.builder().data(pageDesignSA).build();
+    }
+
+    @Override
+    public Restful saveSA(PageDesignSA pageDesignSA) {
+        pageDesignSARepository.save(pageDesignSA);
+        return Restful.builder().msg("保存成功").build();
+    }
 
 }
