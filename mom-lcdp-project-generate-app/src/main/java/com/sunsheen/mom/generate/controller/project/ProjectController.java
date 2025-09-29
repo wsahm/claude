@@ -117,6 +117,7 @@ public class ProjectController {
 		return projectService.view(projectName, type, nodeCode);
 	}
 
+    @Log(msg = "构建OMl")
 	@ValidatorLock
 	@Operation(summary = "构建OMl")
 	@PostMapping("build/{projectName}")
@@ -228,12 +229,14 @@ public class ProjectController {
         return projectService.getProjectById(projectId);
     }
 
+    @Log(msg = "获取设计平台项目信息创建项目")
     @ValidatorLock(projectNameKey = "taskId")
     @Operation(summary = "获取设计平台的项目信息创建项目")
     @GetMapping("/create-from-devise")
-    public Restful<?> createFromDevise(@RequestParam("taskId") String taskId) {
-    	return projectService.createFromDevise(taskId);
+    public Restful<?> createFromDevise(@RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId) {
+    	return projectService.createFromDevise(taskId, projectId);
     }
+
 
     @ValidatorLock(projectNameKey = "targetProjectName")
     @Operation(summary = "复制项目")

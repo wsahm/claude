@@ -107,7 +107,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
         pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
         pageFlows.stream().distinct().forEach(pageFlow -> {
             ProjectUtil.copyPageFlowToTmp(omlMetadata, pageFlow, code, rootPath,
-                    dto.getProjectName(), pageFlowTempPath, dto.getDomainCode(), dto.getDomainType());
+                    dto.getProjectName(), pageFlowTempPath, dto.getDomainCode(),
+                    dto.getDomainType(), new HashSet<>());
         });
 		// 3. 复制数据模型
 		List<String> dataModelList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();

@@ -7,6 +7,7 @@ import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.copy.CopySceneUnitDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
@@ -138,6 +139,12 @@ public class SceneUnitController {
     @GetMapping("/list-auto-form-page-unit")
     public Restful<?> listAutoFormPageUnit(@RequestParam("projectName") String projectName) {
         return sceneUnitService.listAutoFormPageUnit(projectName);
+    }
+
+    @Operation(summary = "复制场景单元")
+    @PostMapping("/copy")
+    public Restful<?> copy(@RequestBody CopySceneUnitDto copyDto) {
+    	return sceneUnitService.copy(copyDto);
     }
 
 }

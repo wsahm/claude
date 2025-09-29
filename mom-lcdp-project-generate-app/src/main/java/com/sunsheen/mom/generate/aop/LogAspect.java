@@ -166,7 +166,7 @@ public class LogAspect {
             return joinpoint.proceed(joinpoint.getArgs());
         }
         // 发送操作日志给任务协同平台
-//        sendLogToMrc(requestAttributes.getRequest(), joinpoint.getArgs(), log);
+        sendLogToMrc(requestAttributes.getRequest(), joinpoint.getArgs(), log);
 		if (log.interceptor() == LogAopEnums.BEFORE) {
 			writeLog(requestAttributes, joinpoint, log);
 			return joinpoint.proceed(joinpoint.getArgs());
@@ -228,6 +228,10 @@ public class LogAspect {
     private void sendLogToMrc(HttpServletRequest request, Object[] args, Log log) {
         String taskId = getValueByKey(request, args, "taskId", Integer.MAX_VALUE);
         if (StrUtil.isBlank(taskId)) {
+            return;
+        }
+        String token = JWTUtil.getToken();
+        if (StrUtil.isBlank(token)) {
             return;
         }
         JWTPayload jwtPayload = JWTUtil.getJwtPayload();
