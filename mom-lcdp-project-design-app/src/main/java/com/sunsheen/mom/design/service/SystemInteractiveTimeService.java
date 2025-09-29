@@ -8,6 +8,7 @@ import com.sunsheen.mom.design.pojo.dto.SystemInteractiveTimeDiagramSaveDto;
 import java.util.List;
 
 public interface SystemInteractiveTimeService {
+    Restful getModuleRelateObjects(String sceneId, String moduleName);
 
     Restful getSITDiagram(String useCaseDiagramId, List<String> objects);
 

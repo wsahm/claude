@@ -244,4 +244,49 @@ public class DrawioParser {
         return resultList;
     }
 
+    public List<String>  getObjectsOfDataFlowDiagramByModuleName(String diagramContent, String moduleName){
+        List<String> resultList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        // 获取功能模块Cell
+        String moduleId = "";
+        for (Element mxCell : mxCellList) {
+            String cellStyle = mxCell.getAttributeValue("style");
+            if (cellStyle != null && cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start") == 0) {
+                String cellName = mxCell.getAttributeValue("value");
+                if (cellName != null && cellName.compareTo(moduleName) == 0) {
+                    moduleId = mxCell.getAttributeValue("id");
+                    break;
+                }
+            }
+        }
+        List<Element> mxCellList2 = new ArrayList<>();
+        // 获取其关联的Cell连接线
+        for (Element mxCell : mxCellList) {
+            String cellEdge = mxCell.getAttributeValue("edge");
+            if (cellEdge != null && cellEdge.compareTo("1") == 0) {
+                String target = mxCell.getAttributeValue("target");
+                String source = mxCell.getAttributeValue("source");
+                if (target.compareTo(moduleId) == 0 || source.compareTo(moduleId) == 0) {
+                    mxCellList2.add(mxCell);
+                }
+            }
+        }
+        // 获取其关联的Cell
+        // 筛选出数据表对象实体
+        for (Element mxCell : mxCellList2) {
+            String target = mxCell.getAttributeValue("target");
+            String source = mxCell.getAttributeValue("source");
+            for (Element mxCell2 : mxCellList) {
+                String cellid = mxCell2.getAttributeValue("id");
+                if (cellid.compareTo(target) == 0 || cellid.compareTo(source) == 0) {
+                    String cellStyle = mxCell2.getAttributeValue("style");
+                    if (cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;") == 0) {
+                        resultList.add(mxCell2.getAttributeValue("value"));
+                    }
+                }
+            }
+        }
+        return resultList;
+    }
+
 }

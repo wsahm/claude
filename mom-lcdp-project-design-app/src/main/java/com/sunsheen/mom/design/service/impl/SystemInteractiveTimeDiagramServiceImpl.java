@@ -23,6 +23,18 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
     DrawioParser drawioParser;
     @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+    @Autowired
+    private DataFlowDiagramRepository dataFlowDiagramRepository;
+
+    @Override
+    public Restful getModuleRelateObjects(String sceneId, String moduleName) {
+        List<String> objects = new ArrayList<>();
+        DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(sceneId);
+        if (dataFlowDiagram != null) {
+            objects = drawioParser.getObjectsOfDataFlowDiagramByModuleName(dataFlowDiagram.getDfd1DrawioContent(), moduleName);
+        }
+        return Restful.builder().data(objects).build();
+    }
 
     @Override
     @Transactional
