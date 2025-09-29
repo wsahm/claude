@@ -1,5 +1,7 @@
 package com.sunsheen.mom.design.service;
 
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+
 import java.util.Map;
 
 /**
@@ -23,4 +25,11 @@ public interface GenerateDocService {
      * @return 生成的文件路径
      */
     String generateProjectDesignDoc(String projectId, String targetPath);
+
+    /**
+     * 生成项目设计文档 【返回文档对象】
+     * @param projectId projectId 项目ID
+     * @return
+     */
+    public XWPFDocument generateProjectDesignDocForDownload(String projectId);
 }

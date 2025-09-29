@@ -7,11 +7,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.HttpServletResponse;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 文档生成控制器
@@ -47,4 +53,35 @@ public class GenerateDocController {
         }
         return result;
     }
+
+
+    /**
+     * 生成文件，返回给前端文件
+     * @param projectId 项目id
+     * @param response 返回对象
+     */
+    @GetMapping("/project-design_download_file")
+    @Operation(summary = "生成项目设计文档", description = "根据项目ID生成项目设计文档")
+    public void generateProjectDesignDocDownloadFile(@Parameter(description = "项目ID，必填")
+                                  @RequestParam(name = "projectId") String projectId,
+                                  HttpServletResponse response) {
+        try {
+            // 调用服务生成文档对象
+            XWPFDocument document = generateDocService.generateProjectDesignDocForDownload(projectId);
+
+            // 设置响应头
+            String fileName = URLEncoder.encode("项目设计文档.docx", StandardCharsets.UTF_8);
+            response.setContentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            response.setHeader("Content-Disposition", "attachment; filename=" + fileName);
+
+            // 写入响应流
+            try (ServletOutputStream out = response.getOutputStream()) {
+                document.write(out);
+                out.flush();
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("下载失败: " + e.getMessage(), e);
+        }
+    }
+
 }
