@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -30,8 +31,34 @@ public class PageDesignPictureController {
     /**
      * 视图-图片保存
      *
-     * @param parent_directory   父目录节点id 例如：提检申请节点id
-     * @param picture_base64 ER图片base64编码
+     * @param directory_id 父目录节点id 或 页面逻辑列表id
+     * @return 图片列表
+     */
+    @GetMapping("/queryPicture")
+    public ResponseEntity<Map<String, Object>> queryPicture(@RequestParam(name = "directory_id") String directory_id) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        try {
+
+            List<PageDesignPicture> data = pageDesignPictureService.queryByDirectoryId(directory_id);
+
+            response.put("success", true);
+            response.put("message", "查询成功");
+            response.put("data", data);
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "查询失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    /**
+     * 视图-图片保存
+     *
+     * @param parent_directory 父目录节点id 例如：提检申请节点id
+     * @param picture_base64   ER图片base64编码
      * @return true或false
      */
     @PostMapping("/viewPictureSave")

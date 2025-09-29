@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -16,9 +17,7 @@ public interface PageDesignPictureRepository extends JpaRepository<PageDesignPic
     Optional<PageDesignPicture> findByTypeAndDirectoryId(@Param("type") String type,
                                                          @Param("dirId") String directoryId);
 
-    // 如果上面 JPQL 因为字段名风格问题不稳，也可以用原生 SQL：
-    // @Query(value = "select * from page_design_picture where type = :type and directory_id = :dirId limit 1",
-    //        nativeQuery = true)
-    // Optional<PageDesignPicture> findByTypeAndDirectoryId(@Param("type") String type,
-    //                                                      @Param("dirId") String directoryId);
+
+    @Query("select p from PageDesignPicture p where p.directory_id = :dirId")
+    List<PageDesignPicture> findByDirectoryId(@Param("dirId") String directoryId);  // 新增这个方法
 }

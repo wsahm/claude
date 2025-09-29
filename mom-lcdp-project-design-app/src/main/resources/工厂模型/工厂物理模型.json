@@ -1,0 +1,225 @@
+{
+    "regionModel": {
+        "rowList": [
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.region.model.RegionRowModel",
+                "id": 792994618,
+                "code": "A.E.0529.S.LJZY.F.RBC0.Z.GXJY",
+                "name": "工序检验区",
+                "description": "",
+                "rowHeight": 30
+            }
+        ],
+        "relationTable": {
+            "backingMap": {
+                "class": "linked-hash-map"
+            },
+            "factory": {
+                "class": "com.google.common.collect.HashBasedTableFactory",
+                "expectedSize": 0
+            }
+        },
+        "col1Width": 100,
+        "col2Width": 100,
+        "col3Width": 100,
+        "row1height": 30,
+        "showName": ""
+    },
+    "productLineModel": {
+        "rowList": [
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.productline.model.ProductLineRowModel",
+                "id": -1750019894,
+                "code": "A.E.0529.S.LJZY.F.RBC0.L.GXJY",
+                "name": "工序检验产线",
+                "target": "",
+                "mode": "",
+                "rowHeight": 30
+            }
+        ],
+        "relationTable": {
+            "backingMap": {
+                "class": "linked-hash-map"
+            },
+            "factory": {
+                "class": "com.google.common.collect.HashBasedTableFactory",
+                "expectedSize": 0
+            }
+        },
+        "col1Width": 100,
+        "col2Width": 100,
+        "col3Width": 100,
+        "col4Width": 100,
+        "row1height": 30,
+        "showName": ""
+    },
+    "storageModel": {
+        "rowList": [
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.storage.model.StorageRowModel",
+                "id": -982587533,
+                "code": "A.E.0529.S.LJZY.F.RBC0.W.BHGK",
+                "name": "不合格库",
+                "type": "",
+                "strategy": "",
+                "capacity": "",
+                "require": "",
+                "position": "",
+                "rowHeight": 30
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.storage.model.StorageRowModel",
+                "id": 1112307976,
+                "code": "A.E.0529.S.LJZY.F.RBC0.W.DJK0",
+                "name": "待检库",
+                "type": "",
+                "strategy": "",
+                "capacity": "",
+                "require": "",
+                "position": "",
+                "rowHeight": 30
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.storage.model.StorageRowModel",
+                "id": 1720329196,
+                "code": "A.E.0529.S.LJZY.F.RBC0.W.HGPK",
+                "name": "合格品库",
+                "type": "",
+                "strategy": "",
+                "capacity": "",
+                "require": "",
+                "position": "",
+                "rowHeight": 30
+            }
+        ],
+        "relationTable": {
+            "backingMap": {
+                "class": "linked-hash-map"
+            },
+            "factory": {
+                "class": "com.google.common.collect.HashBasedTableFactory",
+                "expectedSize": 0
+            }
+        },
+        "col1Width": 100,
+        "col2Width": 100,
+        "col3Width": 100,
+        "col4Width": 100,
+        "col5Width": 100,
+        "col6Width": 100,
+        "col7Width": 100,
+        "row1height": 30,
+        "showName": ""
+    },
+    "deviceModel": {
+        "rowList": [
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.device.model.DeviceRowModel",
+                "id": -1963501107,
+                "code": "A.E.0529.S.LJZY.F.RBC0.Q.LXCS",
+                "name": "力学测试仪",
+                "description": "",
+                "type": "",
+                "model": "",
+                "state": "",
+                "effective": "",
+                "rowHeight": 30
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.device.model.DeviceRowModel",
+                "id": -1424833885,
+                "code": "A.E.0529.S.LJZY.F.RBC0.Q.ZNLJ",
+                "name": "智能量具",
+                "description": "",
+                "type": "",
+                "model": "",
+                "state": "",
+                "effective": "",
+                "rowHeight": 30
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.device.model.DeviceRowModel",
+                "id": -1163724505,
+                "code": "A.E.0529.S.LJZY.F.RBC0.Q.TM/R",
+                "name": "条码/RFID读写器",
+                "description": "",
+                "type": "",
+                "model": "",
+                "state": "",
+                "effective": "",
+                "rowHeight": 30
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.device.model.DeviceRowModel",
+                "id": 1246979277,
+                "code": "A.E.0529.S.LJZY.F.RBC0.Q.PDA/",
+                "name": "PDA/工业移动终端",
+                "description": "",
+                "type": "",
+                "model": "",
+                "state": "",
+                "effective": "",
+                "rowHeight": 30
+            }
+        ],
+        "relationTable": {
+            "backingMap": {
+                "class": "linked-hash-map"
+            },
+            "factory": {
+                "class": "com.google.common.collect.HashBasedTableFactory",
+                "expectedSize": 0
+            }
+        },
+        "col1Width": 100,
+        "col2Width": 100,
+        "col3Width": 100,
+        "col4Width": 100,
+        "col5Width": 100,
+        "col6Width": 100,
+        "col7Width": 100,
+        "row1height": 30,
+        "showName": ""
+    },
+    "roleModel": {
+        "rowList": [
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.role.model.RoleRowModel",
+                "id": 1151513159,
+                "code": "A.E.0529.R.ZLZG",
+                "name": "质量主管",
+                "rowHeight": 30,
+                "relation": "/_enterprise_0529YS/_business_actor/ 质量主管.sdt"
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.role.model.RoleRowModel",
+                "id": 2017830178,
+                "code": "A.E.0529.R.JYZZ",
+                "name": "检验组长",
+                "rowHeight": 30,
+                "relation": "/_enterprise_0529YS/_business_actor/ 检验组长.sdt"
+            },
+            {
+                "_class": "com.sunsheen.jfids.studio.uml.factorymodel.role.model.RoleRowModel",
+                "id": 1218984203,
+                "code": "A.E.0529.R.JYRY",
+                "name": "检验人员",
+                "rowHeight": 30,
+                "relation": "/_enterprise_0529YS/_business_actor/ 检验人员.sdt"
+            }
+        ],
+        "relationTable": {
+            "backingMap": {
+                "class": "linked-hash-map"
+            },
+            "factory": {
+                "class": "com.google.common.collect.HashBasedTable$Factory",
+                "expectedSize": 0
+            }
+        },
+        "col1Width": 100,
+        "col2Width": 100,
+        "row1height": 30,
+        "showName": ""
+    }
+}

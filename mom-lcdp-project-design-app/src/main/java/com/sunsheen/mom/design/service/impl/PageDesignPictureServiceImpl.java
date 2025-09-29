@@ -6,6 +6,7 @@ import com.sunsheen.mom.design.service.PageDesignPictureService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -33,4 +34,11 @@ public class PageDesignPictureServiceImpl implements PageDesignPictureService {
             return pageDesignPictureRepository.save(picture);
         }
     }
+
+    @Override
+    public List<PageDesignPicture> queryByDirectoryId(String directoryId) {
+        return pageDesignPictureRepository.findByDirectoryId(directoryId);
+    }
+
+
 }

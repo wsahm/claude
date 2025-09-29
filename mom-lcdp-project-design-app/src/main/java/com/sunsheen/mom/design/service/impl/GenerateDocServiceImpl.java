@@ -1,42 +1,36 @@
 package com.sunsheen.mom.design.service.impl;
 
-import com.sunsheen.mom.design.service.GenerateDocService;
-import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
-import com.sunsheen.mom.design.pojo.entity.WordChapter;
+import com.sunsheen.mom.design.pojo.entity.PageDesignPicture;
 import com.sunsheen.mom.design.pojo.entity.WordImage;
 import com.sunsheen.mom.design.pojo.entity.WordSectionContent;
+import com.sunsheen.mom.design.repository.PageDesignPictureRepository;
 import com.sunsheen.mom.design.repository.WordChapterRepository;
 import com.sunsheen.mom.design.repository.WordImageRepository;
 import com.sunsheen.mom.design.repository.WordSectionContentRepository;
 import com.sunsheen.mom.design.service.ERDiagramService;
-import freemarker.template.Configuration;
-import freemarker.template.Template;
-import freemarker.template.TemplateException;
+import com.sunsheen.mom.design.service.GenerateDocService;
+import com.sunsheen.mom.design.service.PageDesignPictureService;
 import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.poi.util.Units;
-import org.apache.poi.xwpf.usermodel.*;
-import org.openxmlformats.schemas.wordprocessingml.x2006.main.*;
+import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
-import java.io.*;
-import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * 文档生成服务实现类
@@ -58,9 +52,14 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     //@Autowired
     @Resource
     private ERDiagramService erDiagramService;
+
+    @Autowired
+    private PageDesignPictureService pageDesignPictureService;
     
 
     private static final String TEMP_FILE_PATH = System.getProperty("java.io.tmpdir") + "/doc-generate/";
+    @Autowired
+    private PageDesignPictureRepository pageDesignPictureRepository;
 
 
     /**
@@ -115,6 +114,38 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             cleanTempFiles();
         }
     }
+
+    /**
+     * 生成项目设计文档并返回 XWPFDocument 对象（供前端下载用）
+     * @param projectId 项目ID
+     * @return XWPFDocument 对象
+     */
+    @Override
+    public XWPFDocument generateProjectDesignDocForDownload(String projectId) {
+        Assert.hasText(projectId, "项目ID不能为空");
+
+        log.info("开始生成项目设计文档对象，项目ID:{}", projectId);
+
+        try {
+            // 创建Word文档
+            XWPFDocument document = new XWPFDocument();
+
+            // 构建数据模型
+            Map<String, Object> dataModel = buildProjectDesignDataModel(projectId);
+
+            // 生成文档内容
+            generateDocumentContent(document, dataModel);
+
+            log.info("项目设计文档对象生成成功，项目ID:{}", projectId);
+            return document;
+        } catch (Exception e) {
+            log.error("项目设计文档对象生成失败，项目ID:{}", projectId, e);
+            throw new RuntimeException("文档生成失败: " + e.getMessage(), e);
+        } finally {
+            cleanTempFiles();
+        }
+    }
+
 
     /**
      * 生成文档内容
@@ -174,8 +205,21 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
         createHeading3(document, "4.1.1. 提检表单视图");
         if (dataModel.containsKey("image411")) {
-            WordImage image411 = (WordImage) dataModel.get("image411");
-            addImageToDocument(document, image411.getImageBlob(), "图 4.1.1 提检表单视图");
+
+            // 查询-提检表单视图-图片
+            String directory_id = "40288a889926e106019927edd8fb0005";
+            String pictureBase64 = "";
+            List<PageDesignPicture> pageDesignPictureList = pageDesignPictureService.queryByDirectoryId(directory_id);
+            if(pageDesignPictureList!=null&&!pageDesignPictureList.isEmpty()){
+                pictureBase64 = pageDesignPictureList.getFirst().getPicture_base64();
+            }
+            if(!pictureBase64.isEmpty()){
+
+                WordImage image411 = base64ToWordImage(pictureBase64);
+//                WordImage image411 = (WordImage) dataModel.get("image411");
+
+                addImageToDocument(document, image411.getImageBlob(), "图 4.1.1 提检表单视图");
+            }
         }
 
         createHeading3(document, "4.1.2. 检验结果列表视图");
@@ -294,6 +338,27 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         createNormalParagraph(document, "描述" + moduleName + "的业务逻辑设计，包括核心业务流程、核心数据处理、核心算法实现等。");
         addImagesToSection(document, moduleCode + ".5"); // 新增图片插入逻辑
     }
+
+    // 将 Base64 字符串转成 WordImage 对象
+    public WordImage base64ToWordImage(String base64) {
+        if (base64 == null || base64.isEmpty()) {
+            return null;
+        }
+
+        if (base64.startsWith("data:image")) {
+            // 去掉头部，只保留逗号后的部分
+            base64 = base64.substring(base64.indexOf(",") + 1);
+        }
+
+        // Base64 解码成字节数组
+        byte[] imageBytes = Base64.getDecoder().decode(base64);
+
+        // 构造 WordImage 对象
+        WordImage wordImage = new WordImage();
+        wordImage.setImageBlob(imageBytes);
+        return wordImage;
+    }
+
 
     /**
      * 根据子章节代码查询图片并插入文档
