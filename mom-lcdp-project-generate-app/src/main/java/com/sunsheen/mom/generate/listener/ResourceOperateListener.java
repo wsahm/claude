@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.listener;
 
-import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;

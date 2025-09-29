@@ -1,14 +1,17 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
+import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
+import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
+import com.sunsheen.mom.design.pojo.entity.PageDesignView;
 import com.sunsheen.mom.design.service.PageDesignService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
 
 @Tag(name = "页面设计管理")
 @RestController
@@ -20,8 +23,51 @@ public class PageDisgnController {
     PageDesignService pageDesignService;
 
     @Operation(summary = "获取推荐列表")
-    @PostMapping("/recommand/list")
+    @GetMapping("/recommand/list")
     public Restful recommandList(){
         return pageDesignService.getRecommandList();
     }
+
+    @Operation(summary = "获取选定文件")
+    @PostMapping("/recommand/get")
+    public Restful getFileContent(@RequestBody RecommendRequest recommendRequest) throws IOException {
+        return pageDesignService.getContent(recommendRequest);
+    }
+
+    @Operation(summary = "获取视图")
+    @GetMapping("/view/get/{itemId}")
+    public Restful getView(@PathVariable("itemId") String itemId){
+        return Restful.builder().data(pageDesignService.getView(itemId)).build();
+    }
+
+    @Operation(summary = "保存视图")
+    @PostMapping("/view/save")
+    public Restful saveView(@RequestBody PageDesignView pageDesignView){
+        return pageDesignService.saveView(pageDesignView);
+    }
+
+    @Operation(summary = "获取页面逻辑")
+    @GetMapping("/pl/get/{itemId}")
+    public Restful getPL(@PathVariable("itemId") String itemId){
+        return pageDesignService.getPL(itemId);
+    }
+
+    @Operation(summary = "保存页面逻辑")
+    @PostMapping("/pl/save")
+    public Restful savePL(@RequestBody PageDesignPL pageDesignPL){
+        return pageDesignService.savePL(pageDesignPL);
+    }
+
+    @Operation(summary = "获取业务逻辑")
+    @GetMapping("/sa/get/{itemId}")
+    public Restful getSA(@PathVariable("itemId") String itemId){
+        return pageDesignService.getSA(itemId);
+    }
+
+    @Operation(summary = "保存业务逻辑")
+    @PostMapping("/sa/save")
+    public Restful saveSA(@RequestBody PageDesignSA pageDesignSA){
+        return pageDesignService.saveSA(pageDesignSA);
+    }
+
 }

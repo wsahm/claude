@@ -26,6 +26,8 @@ import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -92,14 +94,21 @@ public class ProjectBaseDeleteStrategy implements ProjectDeleteStrategy {
         }
         if (ObjectUtil.isNotEmpty(repositoryService)) {
             try {
+                // 删除仓库时等待创建线程结束
                 Restful<Boolean> result = repositoryService.isReposExistInOrg(frontName, gogsProperties.getOrgName());
                 if (result.getData()) {
+                    CountDownLatch countDownLatch = CreateProjectStrategy.GIT_CREATE_REPOS_STATUS.get(frontName);
+                    if (Objects.nonNull(countDownLatch)) {
+                        countDownLatch.await();
+                    }
                     repositoryService.delOrgRepos(frontName, gogsProperties.getOrgName());
                 }
                 result = repositoryService.isReposExistInOrg(backendName, gogsProperties.getOrgName());
                 if (result.getData()) {
-                    // 删除仓库时等待创建线程结束
-                    CreateProjectStrategy.EXECUTOR.awaitTermination(5, TimeUnit.MINUTES);
+                    CountDownLatch countDownLatch = CreateProjectStrategy.GIT_CREATE_REPOS_STATUS.get(backendName);
+                    if (Objects.nonNull(countDownLatch)) {
+                        countDownLatch.await();
+                    }
                     repositoryService.delOrgRepos(backendName, gogsProperties.getOrgName());
                     log.info("代码仓库[{}]删除成功!", projectName);
                 }

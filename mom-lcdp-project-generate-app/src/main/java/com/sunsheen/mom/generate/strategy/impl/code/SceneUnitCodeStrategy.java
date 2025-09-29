@@ -16,7 +16,7 @@ import cn.hutool.core.util.RandomUtil;
 /**
  * 场景单元的物质编码
  */
-@Service("scene-unit")
+@Service(ProjectConstants.SCENE_UNIT_CODE_STRATEGY)
 public class SceneUnitCodeStrategy implements MaterialCodeStrategy {
 
 	private final static String ONE_CODE = Constants.SCENE_UNIT_CODE_PREFIX_DY;

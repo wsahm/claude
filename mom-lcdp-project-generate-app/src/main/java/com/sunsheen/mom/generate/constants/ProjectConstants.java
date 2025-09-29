@@ -586,4 +586,12 @@ public class ProjectConstants {
      */
     public static final String SRC_VIEWS = "src" + File.separator + "views";
 
+    /**
+     * 创建场景单元的物资编码bean的名称
+     */
+    public static final String SCENE_UNIT_CODE_STRATEGY = "scene-unit";
+    /**
+     * 业务构件的物资编码bean的名称
+     */
+    public static final String COMPONENT_CODE_STRATEGY = "component";
 }

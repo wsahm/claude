@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 /**
  * 场景的物质编码
  */
-@Service("scene")
+@Service(ProjectConstants.SCENE)
 public class SceneCodeStrategy implements MaterialCodeStrategy {
 
     private final static String ONE_CODE = Constants.SCENE_CODE_PREFIX_CJ;
