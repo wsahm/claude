@@ -299,6 +299,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     public Restful getObjects(String sceneId) {
         List<String> objects = new ArrayList<>();
         DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        if (bySceneId == null) return Restful.builder().msg("无数据").build();
         String content = bySceneId.getContent();
         ObjectMapper objectMapper = new ObjectMapper();
         try {

@@ -426,11 +426,12 @@ public class NavigationServiceImpl implements NavigationService {
             if (derivativeSystemUseCase!=null) {
                 derivativeSystemUseCase.forEach(duc->{
                     String itemId = duc.getAttributeValue("id");
+                    String ducName = duc.getAttributeValue("value");
                     SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(itemId);
                     if (systemUseCaseConfirm!=null){
                         Node childrenNode = new Node();
                         childrenNode.setId(systemUseCaseConfirm.getId());
-                        childrenNode.setName(systemUseCaseConfirm.getName());
+                        childrenNode.setName(ducName);
                         childrenNode.setCode(NavigationConstants.SEQUENCE_DIAGRAM_CHILDREN+"."+systemUseCaseConfirm.getId());
                         node1Children.add(childrenNode);;
                     }

@@ -9,4 +9,5 @@ import java.util.List;
 
 @Repository
 public interface RecommendRepository extends JpaRepository<Recommend, String> {
+    Recommend findByProjectId(String projectId);
 }

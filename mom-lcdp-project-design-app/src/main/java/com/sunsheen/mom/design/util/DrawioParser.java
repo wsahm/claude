@@ -182,6 +182,9 @@ public class DrawioParser {
         for (Element mxCell : mxCellList) {
             // type属性
             String cellType = mxCell.getAttributeValue("type");
+            String Class1 = mxCell.getAttributeValue("class");
+            // 如果为排除项 跳过
+            if (Class1!=null && Class1.equals("exclusion")) continue;
             if ("derivative_system_use_case".equals(cellType)) {
                 derivativeSystemUseCaseList.add(mxCell);
             }

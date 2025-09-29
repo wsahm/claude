@@ -6,7 +6,9 @@ import lombok.Getter;
 public enum PageDesignEnums {
     VIEW("VIEW.ENT", "视图"),
     PLOGIC("PLOGIC.ENT", "页面逻辑"),
-    BLOGIC("BLOGIC.ENT", "业务逻辑");
+    BLOGIC("BLOGIC.ENT", "业务逻辑"),
+    TIME_SEQUENCE("SE.TIAP", "视图时序交互分析");
+
     private final String code;
     private final String name;
 

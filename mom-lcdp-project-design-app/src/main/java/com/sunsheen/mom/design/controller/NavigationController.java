@@ -24,6 +24,7 @@ public class NavigationController {
     NavigationService navigationService;
     @Resource
     ProjectRepository projectRepository;
+
     @Operation(summary = "获取导航树")
     @GetMapping("/get")
     @ResponseBody
@@ -39,6 +40,7 @@ public class NavigationController {
             result.put("name", "项目1");
         }
         result.put("attachments",null);
+        result.put("id","projectId");
         result.put("children",navigation);
         return Restful.builder().data(result).build();
     }
