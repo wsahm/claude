@@ -18,6 +18,14 @@ import java.util.List;
 public class SystemInteractiveTimeDiagramController {
     @Resource
     SystemInteractiveTimeService SITDiagramService;
+
+    @Operation(summary = "获取指定用例模块设计的相关实体")
+    @GetMapping("/getRelateOs/")
+    @ResponseBody
+    public Restful getModuleRelateObjects(@RequestParam("sceneId")String sceneId, @RequestParam("usecaseModuleName")String usecaseModuleName){
+        return SITDiagramService.getModuleRelateObjects(sceneId, usecaseModuleName);
+    }
+
     @Operation(summary = "获取系统交互时序图")
     @GetMapping("/get/{systemUseCaseId}")
     public Restful getSitDiagram(@RequestParam("systemUseCaseId")String useCaseDiagramId){
