@@ -8,4 +8,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProjectRepository extends JpaRepository<Project,String>, JpaSpecificationExecutor<Project> {
     Project getByMomrcProjectId(String momrcProjectId);
+
+    Project findByMomrcProjectId(String momrcProjectId);
 }

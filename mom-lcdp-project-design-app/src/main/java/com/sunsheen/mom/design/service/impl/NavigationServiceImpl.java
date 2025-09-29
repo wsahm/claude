@@ -46,12 +46,12 @@ public class NavigationServiceImpl implements NavigationService {
     private FactoryViewUnitRepository factoryViewUnitRepository;
 
     @Override
-    public List<Node> getNavigation(String id) {
+    public List<Node> getNavigation(String id, String taskId, String projectId) {
         Navigation navigation = navigationRepository.findById(id).orElseThrow(()->new RuntimeException("未找到导航数据"));
         List<Node> content = navigation.getContent();
         // 递归遍历节点，添加业务场景Id
         try {
-            traverseAndModifyNodes(content);
+            traverseAndModifyNodes(content, taskId, projectId);
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
@@ -62,27 +62,27 @@ public class NavigationServiceImpl implements NavigationService {
      * 主处理方法 递归
      * @param nodes 节点
      */
-    private void traverseAndModifyNodes(List<Node> nodes) throws JsonProcessingException {
+    private void traverseAndModifyNodes(List<Node> nodes, String taskId, String projectId) throws JsonProcessingException {
         if (nodes == null) return;
         for (Node node : nodes) {
             // 如果Node为企业运营管控
             if (NavigationConstants.ENTERPRISE.equals(node.getCode())){
-                handleEnterprise(node);
+                handleEnterprise(node, projectId);
             }
             // 如果Node为工厂业务运行
             if (NavigationConstants.FACTORY_OPERATION_CODE.equals(node.getCode())){
-                hadlefactoryOperations(node);
+                hadlefactoryOperations(node, projectId);
             }
             // 递归下一层
-            traverseAndModifyNodes(node.getChildren());
+            traverseAndModifyNodes(node.getChildren(), taskId, projectId);
         }
     }
 
     // 处理企业运营管控层级
-    private void handleEnterprise(Node node) throws JsonProcessingException {
+    private void handleEnterprise(Node node, String projectId) throws JsonProcessingException {
         List<Node> modifiedContent = new ArrayList<>();
         // 查找待添加的专业和工厂
-        List<Major> majors = majorRepository.findAll();
+        List<Major> majors = majorRepository.findByProjectId(projectId);
         for (Major major : majors){
             Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
             // 构建major数据
@@ -186,10 +186,10 @@ public class NavigationServiceImpl implements NavigationService {
     }
 
     // 处理工厂业务运行层级
-    private void hadlefactoryOperations(Node node) throws JsonProcessingException {
+    private void hadlefactoryOperations(Node node, String projectId) throws JsonProcessingException {
         List<Node> modifiedContent = new ArrayList<>();
         // 查找待添加的专业和工厂
-        List<Major> majors = majorRepository.findAll();
+        List<Major> majors = majorRepository.findByProjectId(projectId);
         for (Major major : majors){
             Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
             // 构建major数据
