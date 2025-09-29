@@ -16,7 +16,7 @@ public interface PageDesignService {
 
     Restful getContent(RecommendRequest recommendRequest) throws IOException;
 
-    PageDesignView getView(String itemId);
+    PageDesignView getView(String UseCaseDiagramId);
 
     Restful saveView(PageDesignView pageDesignView);
 
@@ -27,4 +27,11 @@ public interface PageDesignService {
     Restful getSA(String itemId);
 
     Restful saveSA(PageDesignSA pageDesignSA);
+    
+    /**
+     * 将PL和PG内容创建为文件并压缩为压缩包
+     * @param useCaseDiagramId 用例图ID
+     * @return 压缩包文件的字节数组
+     */
+    byte[] createAndZipFiles(String useCaseDiagramId) throws IOException;
 }

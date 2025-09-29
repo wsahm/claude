@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.buider.impl.DevelopmentPlatformDataBuilder;
 import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
 import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
 import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
@@ -9,6 +10,10 @@ import com.sunsheen.mom.design.service.PageDesignService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -35,9 +40,9 @@ public class PageDisgnController {
     }
 
     @Operation(summary = "获取视图")
-    @GetMapping("/view/get/{itemId}")
-    public Restful getView(@PathVariable("itemId") String itemId){
-        return Restful.builder().data(pageDesignService.getView(itemId)).build();
+    @GetMapping("/view/get/{useCaseDiagramId}")
+    public Restful getView(@PathVariable("useCaseDiagramId") String useCaseDiagramId){
+        return Restful.builder().data(pageDesignService.getView(useCaseDiagramId)).build();
     }
 
     @Operation(summary = "保存视图")
@@ -69,5 +74,20 @@ public class PageDisgnController {
     public Restful saveSA(@RequestBody PageDesignSA pageDesignSA){
         return pageDesignService.saveSA(pageDesignSA);
     }
-
+    
+    @Operation(summary = "创建并下载文件压缩包")
+    @GetMapping("/download/{projectId}")
+    public ResponseEntity<byte[]> downloadFiles(@PathVariable("projectId") String projectId) {
+        try {
+            byte[] zipData = pageDesignService.createAndZipFiles(projectId);
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+            headers.setContentDispositionFormData("attachment", "design-files.zip");
+            
+            return new ResponseEntity<>(zipData, headers, HttpStatus.OK);
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
 }
