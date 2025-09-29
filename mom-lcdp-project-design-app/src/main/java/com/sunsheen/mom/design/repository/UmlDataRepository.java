@@ -6,7 +6,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface UmlDataRepository extends JpaRepository<UmlData, String> {
+    // // 依据场景id获取指定的uml数据    
+    // List<UmlData> findBySceneId(String sceneId);
+    // 依据id获取数据
+    Optional<UmlData> findById(String id);
 }
