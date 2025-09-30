@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.constants.NavigationConstants;
@@ -45,7 +46,7 @@ public class NavigationServiceImpl implements NavigationService {
 
     @Override
     public List<Node> getNavigation(String id, String taskId, String projectId) {
-        Navigation navigation = navigationRepository.findById(id).orElseThrow(()->new RuntimeException("未找到导航数据"));
+        Navigation navigation = navigationRepository.findById(id).orElseThrow(() -> new RuntimeException("未找到导航数据"));
         List<Node> content = navigation.getContent();
         // 递归遍历节点，添加业务场景Id
         try {
@@ -58,17 +59,18 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 主处理方法 递归
+     *
      * @param nodes 节点
      */
     private void traverseAndModifyNodes(List<Node> nodes, String taskId, String projectId) throws JsonProcessingException {
         if (nodes == null) return;
         for (Node node : nodes) {
             // 如果Node为企业运营管控
-            if (NavigationConstants.ENTERPRISE.equals(node.getCode())){
+            if (NavigationConstants.ENTERPRISE.equals(node.getCode())) {
                 handleEnterprise(node, projectId);
             }
             // 如果Node为工厂业务运行
-            if (NavigationConstants.FACTORY_OPERATION_CODE.equals(node.getCode())){
+            if (NavigationConstants.FACTORY_OPERATION_CODE.equals(node.getCode())) {
                 hadlefactoryOperations(node, projectId);
             }
             // 递归下一层
@@ -81,8 +83,8 @@ public class NavigationServiceImpl implements NavigationService {
         List<Node> modifiedContent = new ArrayList<>();
         // 查找待添加的专业和工厂
         List<Major> majors = majorRepository.findByProjectId(projectId);
-        for (Major major : majors){
-            Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
+        for (Major major : majors) {
+            Navigation navigation = navigationRepository.findById("2").orElseThrow(() -> new RuntimeException("未找到导航数据"));
             // 构建major数据
             ObjectMapper objectMapper = new ObjectMapper();
             List<Node> content = navigation.getContent();
@@ -90,21 +92,23 @@ public class NavigationServiceImpl implements NavigationService {
             String replace = jsonString.replace("majorCode", major.getCode())
                     .replace("majorName", major.getName())
                     .replace("majorId", major.getId().toString());
-            List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
+            List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {
+            });
             List<Node> factoryList = new ArrayList<>();
             List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
-            for (Factory factory : factories){
+            for (Factory factory : factories) {
                 // 构建工厂数据
-                Navigation factoryNavigation = navigationRepository.findById("4").orElseThrow(()->new RuntimeException("未找到导航数据"));
+                Navigation factoryNavigation = navigationRepository.findById("4").orElseThrow(() -> new RuntimeException("未找到导航数据"));
                 List<Node> factoryContent = factoryNavigation.getContent();
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
-                        .replace("factoryCode", NavigationConstants.FACTORY+"."+factory.getCode())
+                        .replace("factoryCode", NavigationConstants.FACTORY + "." + factory.getCode())
                         .replace("factoryName", factory.getName());
-                List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
+                List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {
+                });
                 // 构建子数据
-                traverseEnterpriseFactory(factoryNodeContent,projectId);
+                traverseEnterpriseFactory(factoryNodeContent, projectId);
                 factoryList.addAll(factoryNodeContent);
             }
             majorNode.getFirst().setChildren(factoryList);
@@ -113,36 +117,47 @@ public class NavigationServiceImpl implements NavigationService {
         node.setChildren(modifiedContent);
     }
 
-    private void traverseEnterpriseFactory(List<Node> nodes,String projectId) {
+    private void traverseEnterpriseFactory(List<Node> nodes, String projectId) {
         if (nodes == null) return;
-        for (Node node : nodes){
+        for (Node node : nodes) {
             // 处理生产管控
-            if (NavigationConstants.PRODUCTION_CONTROL.equals(node.getCode())){
+            if (NavigationConstants.PRODUCTION_CONTROL.equals(node.getCode())) {
                 // 第一层 生产管控视图
                 List<Node> viewNodes = new ArrayList<>();
                 List<OperationControlView> operationControlViews = operationControlViewRepository.findByProjectId(projectId);
-                for (OperationControlView operationControlView : operationControlViews){
+                for (OperationControlView operationControlView : operationControlViews) {
                     // 添加视图
-                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + "."+operationControlView.getId(), operationControlView.getName(), null, operationControlView.getId().toString(), null);
+                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + "." + operationControlView.getId(), operationControlView.getName(), null, operationControlView.getId().toString(), null);
                     List<Node> factoryViewNodeChildren = new ArrayList<>();
                     //  添加视图下固定菜单
-                    for(ProductionControlEnums productionControlEnums:ProductionControlEnums.values()){
+                    for (ProductionControlEnums productionControlEnums : ProductionControlEnums.values()) {
                         Node nodeL1 = new Node(productionControlEnums.getCode(), productionControlEnums.getName(), null, null, null);
                         // 如果是视图分析
-                        if (productionControlEnums.getCode().equals("VA")){
+                        if (productionControlEnums.getCode().equals("VA")) {
                             List<Node> L2 = new ArrayList<>();
                             // 添加固定菜单
-                            for(ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()){
-                                L2.add(new Node(productionControlL2Enums.getCode(),productionControlL2Enums.getName(),null,null,null));
+                            for (ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()) {
+                                Node fixed = new Node(productionControlL2Enums.getCode() + operationControlView.getId(), productionControlL2Enums.getName(), null, null, null);
                                 // 添加视图单元
+                                List<Node> unitnodes = new ArrayList<>();
+                                if (productionControlL2Enums.equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
+                                    String content = operationControlView.getContent();
+                                    List<String> nodesName = getNodesName(content);
+                                    nodesName.forEach(name->{
+                                        unitnodes.add(new Node("SUDP"+operationControlView.getId(),name,null,null,null));
+                                    });
+                                }
+                                fixed.setChildren(unitnodes);
+                                L2.add(fixed);
                             }
                             nodeL1.setChildren(L2);
                         }
                         // 如果是视图设计
-                        if (productionControlEnums.getCode().equals("VD")){
+                        if (productionControlEnums.getCode().equals("VD")) {
                             List<Node> L2 = new ArrayList<>();
-                            for(PageDesignEnums pageDesignEnums : PageDesignEnums.values()){
-                                L2.add(new Node(pageDesignEnums.getCode(),pageDesignEnums.getName(),null,null,null));
+                            for (PageDesignEnums pageDesignEnums : PageDesignEnums.values()) {
+                                L2.add(new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null));
+                                String content = operationControlView.getContent();
                             }
                             nodeL1.setChildren(L2);
                         }
@@ -177,7 +192,7 @@ public class NavigationServiceImpl implements NavigationService {
 //            }
 
             // 继续递归
-            traverseEnterpriseFactory(node.getChildren(),projectId);
+            traverseEnterpriseFactory(node.getChildren(), projectId);
 
         }
 
@@ -188,8 +203,8 @@ public class NavigationServiceImpl implements NavigationService {
         List<Node> modifiedContent = new ArrayList<>();
         // 查找待添加的专业和工厂
         List<Major> majors = majorRepository.findByProjectId(projectId);
-        for (Major major : majors){
-            Navigation navigation = navigationRepository.findById("2").orElseThrow(()->new RuntimeException("未找到导航数据"));
+        for (Major major : majors) {
+            Navigation navigation = navigationRepository.findById("2").orElseThrow(() -> new RuntimeException("未找到导航数据"));
             // 构建major数据
             ObjectMapper objectMapper = new ObjectMapper();
             List<Node> content = navigation.getContent();
@@ -197,21 +212,23 @@ public class NavigationServiceImpl implements NavigationService {
             String replace = jsonString.replace("majorCode", major.getCode())
                     .replace("majorName", major.getName())
                     .replace("majorId", major.getId().toString());
-            List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {});
+            List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {
+            });
             List<Node> factoryList = new ArrayList<>();
             List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
-            for (Factory factory : factories){
+            for (Factory factory : factories) {
                 // 构建工厂数据
-                Navigation factoryNavigation = navigationRepository.findById("3").orElseThrow(()->new RuntimeException("未找到导航数据"));
+                Navigation factoryNavigation = navigationRepository.findById("3").orElseThrow(() -> new RuntimeException("未找到导航数据"));
                 List<Node> factoryContent = factoryNavigation.getContent();
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
-                        .replace("factoryCode", NavigationConstants.FACTORY+"."+factory.getCode())
+                        .replace("factoryCode", NavigationConstants.FACTORY + "." + factory.getCode())
                         .replace("factoryName", factory.getName());
-                List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {});
+                List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {
+                });
                 // 递归构建场景
-                traverseAndModifyNodes4Scene(factoryNodeContent,factory.getId());
+                traverseAndModifyNodes4Scene(factoryNodeContent, factory.getId());
                 factoryList.addAll(factoryNodeContent);
             }
             majorNode.getFirst().setChildren(factoryList);
@@ -222,23 +239,24 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 工厂业务运行下，构建业务场景、页面设计
+     *
      * @param nodes 节点
      */
-    private void traverseAndModifyNodes4Scene(List<Node> nodes,String factoryId) throws JsonProcessingException {
+    private void traverseAndModifyNodes4Scene(List<Node> nodes, String factoryId) throws JsonProcessingException {
         if (nodes == null) return;
         for (Node node : nodes) {
             // 如果节点code为业务场景
             if (NavigationConstants.FACTORY_SCENE.equals(node.getCode())) {
                 // 插入业务场景
-                insertSceneNodes(node,factoryId);
+                insertSceneNodes(node, factoryId);
             }
             // 如果节点code为页面设计
             if (NavigationConstants.PAGE_DESIGN.equals(node.getCode())) {
                 // 插入页面设计
-                insertPageDesign(node,factoryId);
+                insertPageDesign(node, factoryId);
             }
             // 递归下一层
-            traverseAndModifyNodes4Scene(node.getChildren(),factoryId);
+            traverseAndModifyNodes4Scene(node.getChildren(), factoryId);
         }
     }
 
@@ -246,17 +264,17 @@ public class NavigationServiceImpl implements NavigationService {
     private void insertPageDesign(Node node, String factoryId) {
         List<Node> sceneNodes = new ArrayList<>();
         List<Scene> all = sceneRepository.findByFactoryId(factoryId);
-        all.forEach(scene->{
+        all.forEach(scene -> {
             Node sceneNode = new Node();
             sceneNode.setId(scene.getId());
             sceneNode.setName(scene.getName());
-            sceneNode.setCode(NavigationConstants.BUSINESS_SCENE+"."+scene.getId());
+            sceneNode.setCode(NavigationConstants.BUSINESS_SCENE + "." + scene.getId());
             List<Node> usecaseNodes = new ArrayList<>();
             List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
-            useCaseDiagrams.forEach(uc->{
+            useCaseDiagrams.forEach(uc -> {
                 Node ucNode = new Node();
                 ucNode.setId(uc.getId());
-                ucNode.setCode(NavigationConstants.UNIT+"."+uc.getId());
+                ucNode.setCode(NavigationConstants.UNIT + "." + uc.getId());
                 ucNode.setName(uc.getName());
                 ucNode.setChildren(generatePageDesignFixedMenu(uc.getId()));
                 usecaseNodes.add(ucNode);
@@ -268,21 +286,22 @@ public class NavigationServiceImpl implements NavigationService {
     }
 
     /**
-     *  生成页面设计固定菜单
+     * 生成页面设计固定菜单
+     *
      * @return
      */
     private List<Node> generatePageDesignFixedMenu(String id) {
         List<Node> fixedNodes = new ArrayList<>();
-        for (PageDesignEnums constant : PageDesignEnums.values()){
+        for (PageDesignEnums constant : PageDesignEnums.values()) {
             Node node = new Node();
-            node.setCode(constant.getCode()+"."+ id);
+            node.setCode(constant.getCode() + "." + id);
             node.setName(constant.getName());
             // 加用例图中的确认系统用例
             List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(useCaseDiagramRepository.findById(id).get().getDiagramContent());
-            if (derivativeSystemUseCase2!=null){
-                if(constant.getCode().equals(PageDesignEnums.VIEW.getCode())){
+            if (derivativeSystemUseCase2 != null) {
+                if (constant.getCode().equals(PageDesignEnums.VIEW.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
-                    derivativeSystemUseCase2.forEach(duc->{
+                    derivativeSystemUseCase2.forEach(duc -> {
                         Node node1 = new Node();
                         node1.setId(duc.getAttributeValue("id"));
                         node1.setName(duc.getAttributeValue("value"));
@@ -291,23 +310,23 @@ public class NavigationServiceImpl implements NavigationService {
                     });
                     node.setChildren(newnodes);
                 }
-                if(constant.getCode().equals(PageDesignEnums.PLOGIC.getCode())){
+                if (constant.getCode().equals(PageDesignEnums.PLOGIC.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
-                    derivativeSystemUseCase2.forEach(duc->{
+                    derivativeSystemUseCase2.forEach(duc -> {
                         Node node1 = new Node();
                         node1.setId(duc.getAttributeValue("id"));
-                        node1.setName(duc.getAttributeValue("value")+"页面逻辑");
+                        node1.setName(duc.getAttributeValue("value") + "页面逻辑");
                         node1.setCode(NavigationConstants.PLOGIC_NODE);
                         newnodes.add(node1);
                     });
                     node.setChildren(newnodes);
                 }
-                if(constant.getCode().equals(PageDesignEnums.BLOGIC.getCode())){
+                if (constant.getCode().equals(PageDesignEnums.BLOGIC.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
-                    derivativeSystemUseCase2.forEach(duc->{
+                    derivativeSystemUseCase2.forEach(duc -> {
                         Node node1 = new Node();
                         node1.setId(duc.getAttributeValue("id"));
-                        node1.setName(duc.getAttributeValue("value")+"业务逻辑");
+                        node1.setName(duc.getAttributeValue("value") + "业务逻辑");
                         node1.setCode(NavigationConstants.BLOGIC_NODE);
                         newnodes.add(node1);
                     });
@@ -321,31 +340,32 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 插入业务场景、设置固定目录、并在固定目录下插入各类列表
+     *
      * @param node 节点
      */
-    private void insertSceneNodes(Node node,String factoryId){
+    private void insertSceneNodes(Node node, String factoryId) {
         List<Node> sceneNodes = new ArrayList<>();
         List<Scene> all = sceneRepository.findByFactoryId(factoryId);
-        all.forEach(scene->{
+        all.forEach(scene -> {
             Node node1 = new Node();
             node1.setId(scene.getId());
             node1.setName(scene.getName());
-            node1.setCode(NavigationConstants.BUSINESS_SCENE+"."+scene.getId());
+            node1.setCode(NavigationConstants.BUSINESS_SCENE + "." + scene.getId());
             // 设置场景的目录
             List<Node> scenedDirectory = getSceneFixedDirectory();
-            scenedDirectory.forEach(dr->{
+            scenedDirectory.forEach(dr -> {
                 //如果节点code为用例分析,插入用例图列表
-                if (BusinessConstant.USE_CASE_ANALYSIS.getCode().equals(dr.getCode().substring(0,5))){
-                    insertUseCaseDiagram(dr,scene.getId());
+                if (BusinessConstant.USE_CASE_ANALYSIS.getCode().equals(dr.getCode().substring(0, 5))) {
+                    insertUseCaseDiagram(dr, scene.getId());
                 }
-                if(BusinessConstant.PROCESS.getCode().equals(dr.getCode().substring(0,5))){
-                    insertFlowDiagram(dr,scene.getId());
+                if (BusinessConstant.PROCESS.getCode().equals(dr.getCode().substring(0, 5))) {
+                    insertFlowDiagram(dr, scene.getId());
                 }
-                if(BusinessConstant.TIME_SEQUENCE.getCode().equals(dr.getCode().substring(0,6))){
-                    insertSequenceDiagram(dr,scene.getId());
+                if (BusinessConstant.TIME_SEQUENCE.getCode().equals(dr.getCode().substring(0, 6))) {
+                    insertSequenceDiagram(dr, scene.getId());
                 }
-                if(BusinessConstant.FUNCTION.getCode().equals(dr.getCode().substring(0,3))){
-                    dr.setCode(BusinessConstant.FUNCTION.getCode()+"."+scene.getId());
+                if (BusinessConstant.FUNCTION.getCode().equals(dr.getCode().substring(0, 3))) {
+                    dr.setCode(BusinessConstant.FUNCTION.getCode() + "." + scene.getId());
                 }
                 // todo插入其他分析类型
             });
@@ -357,13 +377,14 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 获取业务场景下的固定目录
+     *
      * @return List<Node>
      */
     private List<Node> getSceneFixedDirectory() {
         List<Node> fixedNodes = new ArrayList<>();
-        for (BusinessConstant constant : BusinessConstant.values()){
+        for (BusinessConstant constant : BusinessConstant.values()) {
             Node node = new Node();
-            node.setCode(constant.getCode()+"."+ UUID.randomUUID().toString().replace("-", "").substring(0,6));
+            node.setCode(constant.getCode() + "." + UUID.randomUUID().toString().replace("-", "").substring(0, 6));
             node.setName(constant.getName());
             fixedNodes.add(node);
         }
@@ -372,17 +393,18 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 插入用例图列表
-     * @param node 节点
+     *
+     * @param node    节点
      * @param sceneId 场景Id
      */
-    private void insertUseCaseDiagram(Node node,String sceneId) {
+    private void insertUseCaseDiagram(Node node, String sceneId) {
         List<Node> useCaseDiagramNodes = new ArrayList<>();
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
-        bySceneId.forEach(uc->{
+        bySceneId.forEach(uc -> {
             Node node1 = new Node();
             node1.setName(uc.getName());
             node1.setId(uc.getId());
-            node1.setCode(NavigationConstants.SCENE_USE_CASE+"."+uc.getId());
+            node1.setCode(NavigationConstants.SCENE_USE_CASE + "." + uc.getId());
             useCaseDiagramNodes.add(node1);
         });
         node.setChildren(useCaseDiagramNodes);
@@ -390,17 +412,18 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 插入流程图列表
-     * @param node 节点
+     *
+     * @param node    节点
      * @param sceneId 场景Id
      */
-    private void insertFlowDiagram(Node node,String sceneId) {
+    private void insertFlowDiagram(Node node, String sceneId) {
         List<Node> useCaseDiagramNodes = new ArrayList<>();
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
-        bySceneId.forEach(uc->{
+        bySceneId.forEach(uc -> {
             Node node1 = new Node();
             node1.setName(uc.getName());
             node1.setId(uc.getId());
-            node1.setCode(NavigationConstants.FLOW_DIAGRAM+"."+uc.getId());
+            node1.setCode(NavigationConstants.FLOW_DIAGRAM + "." + uc.getId());
             useCaseDiagramNodes.add(node1);
         });
         node.setChildren(useCaseDiagramNodes);
@@ -408,30 +431,32 @@ public class NavigationServiceImpl implements NavigationService {
 
     /**
      * 插入时序图列表
-     * @param node 节点
+     *
+     * @param node    节点
      * @param sceneId 场景Id
      */
-    private void insertSequenceDiagram(Node node,String sceneId) {
+    private void insertSequenceDiagram(Node node, String sceneId) {
         List<Node> useCaseDiagramNodes = new ArrayList<>();
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
-        bySceneId.forEach(uc->{
+        bySceneId.forEach(uc -> {
             Node node1 = new Node();
             List<Node> node1Children = new ArrayList<>();
             node1.setName(uc.getName());
             node1.setId(uc.getId());
-            node1.setCode(NavigationConstants.SEQUENCE_DIAGRAM+"."+uc.getId());
+            node1.setCode(NavigationConstants.SEQUENCE_DIAGRAM + "." + uc.getId());
             List<Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(uc.getDiagramContent());
-            if (derivativeSystemUseCase!=null) {
-                derivativeSystemUseCase.forEach(duc->{
+            if (derivativeSystemUseCase != null) {
+                derivativeSystemUseCase.forEach(duc -> {
                     String itemId = duc.getAttributeValue("id");
                     String ducName = duc.getAttributeValue("value");
                     SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(itemId);
-                    if (systemUseCaseConfirm!=null){
+                    if (systemUseCaseConfirm != null) {
                         Node childrenNode = new Node();
                         childrenNode.setId(systemUseCaseConfirm.getId());
                         childrenNode.setName(ducName);
-                        childrenNode.setCode(NavigationConstants.SEQUENCE_DIAGRAM_CHILDREN+"."+systemUseCaseConfirm.getId());
-                        node1Children.add(childrenNode);;
+                        childrenNode.setCode(NavigationConstants.SEQUENCE_DIAGRAM_CHILDREN + "." + systemUseCaseConfirm.getId());
+                        node1Children.add(childrenNode);
+                        ;
                     }
                 });
                 node1.setChildren(node1Children);
@@ -441,5 +466,32 @@ public class NavigationServiceImpl implements NavigationService {
         node.setChildren(useCaseDiagramNodes);
     }
 
+    private List<String> getNodesName(String content){
+        List<String> nodeNames = new ArrayList<>();
 
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // 解析字符串为JsonNode
+        JsonNode rootNode = null;
+        try {
+            rootNode = objectMapper.readTree(content);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+
+        // 获取nodes数组
+        JsonNode nodesArray = rootNode.get("nodes");
+
+        // 遍历nodes数组，提取每个node的name
+        if (nodesArray != null && nodesArray.isArray()) {
+            for (JsonNode node : nodesArray) {
+                JsonNode nameNode = node.get("name");
+                if (nameNode != null && nameNode.isTextual()) {
+                    nodeNames.add(nameNode.asText());
+                }
+            }
+        }
+
+        return nodeNames;
+    }
 }
