@@ -1148,14 +1148,19 @@ public class ProjectServiceImpl implements ProjectService {
             ProjectUtil.createFromDeviseProjectData(rootPath, projectName, tmpPath);
             // 构建oml
             build(projectName, "");
+            // 读取该项目的描述文件
+            BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
+            return Restful.ok("创建成功", project);
         }catch (Exception e) {
+            logger.error("获取设计平台的项目信息创建项目[{}]失败，创建任务id[{}]", projectId, taskId, e);
             if (StrUtil.isNotBlank(projectName)) {
                 delete(projectName, "");
             }
+            throw e;
         }finally {
             FileUtil.del(tmpPath);
         }
-        return Restful.ok("创建成功");
+
     }
 
     @Override

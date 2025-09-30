@@ -5,10 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.system.service.PermissionTypeService;
@@ -81,8 +78,8 @@ public class SceneUnitCompileStrategy implements CompileStrategy<SceneUnitMetada
 		if (StrUtil.isEmpty(belong)) {
 			belong = Paths.get(path).getParent().getParent().getFileName().toString();
 		}
-		reference.setModel(Optional.ofNullable(metadata.getReference().getDataModels())
-				.orElse(new ArrayList<>()).stream().collect(Collectors.toSet()));
+		reference.setModel(new HashSet<>(Optional.ofNullable(metadata.getReference().getDataModels())
+                .orElse(new ArrayList<>())));
 		reference.setBelong(belong);
 		return reference;
 	}

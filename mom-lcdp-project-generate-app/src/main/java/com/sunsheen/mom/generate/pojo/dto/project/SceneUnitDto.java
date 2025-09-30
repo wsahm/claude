@@ -7,7 +7,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
 import java.util.Map;
 
 @Data
@@ -43,6 +42,9 @@ public class SceneUnitDto {
 
 		@Schema(title = "场景单元描述")
 		private String describe;
+
+        @Schema(title = "主业务域")
+        private String mainDomain;
 
 		@Schema(title = "结构图数据")
 		private SceneUnitMetadata.Flow flow;

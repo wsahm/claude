@@ -77,7 +77,8 @@ public enum ResourceTypeEnums {
 	assemble("服务"),
 
 	pageFlowBaseComponent("页面逻辑流基础构件", pageFlowComponent.name()),
-	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name());
+	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name()),
+    reconstitutionTemplate("重构候选模板");
 
 	private String value;
 

@@ -2,9 +2,9 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.CopyResourceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
-import com.sunsheen.mom.generate.pojo.dto.project.copy.CopySceneUnitDto;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
 
 import java.io.File;
@@ -27,12 +27,14 @@ public interface SceneUnitService {
     Restful<File> zipHpk(String filename, List<String> codes);
 
 	/**
-	 * 将选中的场景保存到基础资源库中
-	 * @param projectName
-	 * @param code
-	 * @return
-	 */
-	Restful<?> saveToBaseSource(String projectName, String code);
+     * 将选中的场景保存到基础资源库中
+     *
+     * @param projectName
+     * @param code
+     * @param mainBizDomain
+     * @return
+     */
+	Restful<?> saveToBaseSource(String projectName, String code, String mainBizDomain);
 
 	/**
 	 * @param projectName
@@ -81,5 +83,5 @@ public interface SceneUnitService {
      * @param copyDto
      * @return
      */
-    Restful<?> copy(CopySceneUnitDto copyDto);
+    Restful<?> copy(CopyResourceDto copyDto);
 }
