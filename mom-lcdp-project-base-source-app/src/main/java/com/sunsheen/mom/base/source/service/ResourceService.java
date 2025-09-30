@@ -53,4 +53,11 @@ public interface ResourceService {
 	 * @return
 	 */
     Restful<Resource> findLatestByCode(String code);
+
+    /**
+     * 查询资源的概要信息
+     * @param id
+     * @return
+     */
+    Restful<Resource> findById(String id);
 }

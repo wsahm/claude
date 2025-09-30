@@ -39,6 +39,12 @@ public class ResourceController {
 	public Restful findAll(@PathVariable("id") String id) {
 		return resourceService.find(id);
 	}
+
+    @Operation(summary = "查询资源的概要信息")
+    @GetMapping("/find-summary/{id}")
+    public Restful<Resource> findSummary(@PathVariable("id") String id) {
+        return resourceService.findById(id);
+    }
 	
 	@GetMapping("/find")
 	public Restful<?> find(ComponentLimitDto limitDto) {

@@ -97,4 +97,13 @@ public class PageFlowController {
 	public Restful rename(@RequestBody PageFlowDto pageFlowDto) {
 		return pageFlowService.rename(pageFlowDto.getProjectName(), pageFlowDto.getCode(), pageFlowDto.getName());
 	}
+
+    @ValidatorLock
+    @Log(msg = "从资源库中下载页面逻辑流", type = OperateLogTypeEnums.DOWNLOAD)
+    @Operation(summary = "从资源库中下载页面逻辑流")
+    @GetMapping("/base-source/copy")
+    public Restful copyBaseSource(@RequestParam("projectName") String projectName, @RequestParam("pageFlowId") String pageFlowId,
+                                  @RequestParam("parentCode") String parentCode) {
+        return pageFlowService.copyBaseSource(projectName, pageFlowId, parentCode);
+    }
 }

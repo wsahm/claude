@@ -1,16 +1,23 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
+import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
 import com.sunsheen.mom.generate.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -91,7 +98,82 @@ public class PageFlowServiceImpl implements PageFlowService {
 		return Restful.okWithData(res);
 	}
 
-	@Override
+    @Override
+    public Restful copyBaseSource(String projectName, String pageFlowId, String parentCode) {
+        // 校验父级是否是页面
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        Reference reference = omlMetadata.getReference().get(parentCode);
+        if (Objects.isNull(reference) || !reference.getCode().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+            return Restful.error("父级页面不存在", null);
+        }
+        Reference unitRef = omlMetadata.getReference().get(reference.getBelong());
+        if (Objects.isNull(unitRef)) {
+            return Restful.error("父级页面[" + parentCode + "]所在的场景单元不存在", null);
+        }
+        Restful<BaseSourceDto> restful = baseSourceApi.findResourceSummary(pageFlowId);
+        if (!restful.isSuccess()) {
+            return Restful.error(restful.getMsg(), null);
+        }
+        BaseSourceDto data = restful.getData();
+        if (!"pageFlowComponent".equals(data.getBucket())) {
+            return Restful.error("资源[" + pageFlowId + "]不是页面逻辑流构件", null);
+        }
+        // 生成页面逻辑流的物质编码
+        String code = pageFlowCodeStrategy.getCode();
+        // 从基础资源库中下载对应的页面
+        Resource resource = baseSourceApi.downloadFile(pageFlowId);
+        if (Objects.isNull(resource) || !resource.exists()) {
+            return Restful.error("基础资源[" + pageFlowId + "]不存在", null);
+        }
+        // 记录引用关系
+        List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+        String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, parentCode) + resource.getFilename();
+        try {
+            // 从输出流中获取到文件信息
+            ZipUtil.unzip(resource.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
+            // 取第一个文件
+            File file = Paths.get(tmpPath, data.getCode() + Constants.SUFFIX_PFLO_INFO).toFile();
+            if (!file.exists()) {
+                return Restful.error("基础资源[" + pageFlowId + "]不存在", null);
+            }
+            PageFlowMetadata metadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
+            // 设置引用关系
+            ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+                    .refCode(code)
+                    .resourceCode(metadata.getMeta().getCode())
+                    .resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+            refItems.add(refItem);
+            //保存
+            if (Objects.isNull(metadata.getMeta())) {
+                return Restful.error("基础资源[" + pageFlowId + "]基础信息不存在");
+            }
+            if (Objects.isNull(metadata.getReference())) {
+                return Restful.error("基础资源[" + pageFlowId + "]引用信息不存在");
+            }
+            metadata.getMeta().setCode(code);
+            metadata.getReference().setBelong(parentCode);
+            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, parentCode, code, unitRef.getCode());
+            FileUtil.writeString(metadata, flowInfoPath);
+            // 写到OML中
+            OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
+        }catch (Exception e) {
+            log.error("复制基础资源失败", e);
+            return Restful.error("基础资源[" + pageFlowId + "]下载失败", null);
+        }finally {
+            FileUtil.del(new File(tmpPath).getParent());
+        }
+        // 增加工程引用该页面的记录
+        try{
+            baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+        }catch (Exception e) {
+            log.error("增加工程引用[{}]页面的记录失败", pageFlowId, e);
+        }
+        return Restful.ok("复制成功", code);
+    }
+
+    @Override
 	public Restful get(String projectName, String code) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
