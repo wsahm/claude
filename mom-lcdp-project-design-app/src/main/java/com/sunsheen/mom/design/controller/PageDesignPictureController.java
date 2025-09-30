@@ -1,19 +1,16 @@
 package com.sunsheen.mom.design.controller;
 
-import com.sunsheen.mom.design.pojo.entity.ERDiagram;
-import com.sunsheen.mom.design.pojo.entity.PageDesignPicture;
-import com.sunsheen.mom.design.repository.ERDiagramRepository;
-import com.sunsheen.mom.design.repository.PageDesignPictureRepository;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.ERDiagramService;
 import com.sunsheen.mom.design.service.PageDesignPictureService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * 页面设计-图片保存
@@ -27,6 +24,12 @@ public class PageDesignPictureController {
 
     @Autowired
     private PageDesignPictureRepository pageDesignPictureRepository;
+    @Autowired
+    private PageDesignViewRepository pageDesignViewRepository;
+    @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;
+    @Autowired
+    private PageDesignPLRepository pageDesignPLRepository;
 
     /**
      * 视图-图片保存
@@ -52,6 +55,48 @@ public class PageDesignPictureController {
             response.put("message", "查询失败：" + e.getMessage());
             return ResponseEntity.badRequest().body(response);
         }
+    }
+
+    @Operation(summary = "获取场景汇总页的页面视图图片")
+    @GetMapping("/scenePageView/{sceneId}")
+    public Restful getScenePageView(@PathVariable("sceneId") String sceneId){
+        List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        List<Map<String, String>> pageViewList = new ArrayList<>();
+        for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+            String useCaseId = useCaseDiagram.getId();
+            Optional<PageDesignPicture> pageDesignPicture = pageDesignPictureRepository.findByTypeAndDirectoryId("page", useCaseId);
+            PageDesignView pageDesignView = pageDesignViewRepository.findByUseCaseDiagramId(useCaseId);
+            Map<String, String> pageView = new HashMap<>();
+            pageDesignPicture.ifPresent(pageDesignPicture1 -> {
+                pageView.put("img", pageDesignPicture1.getPicture_base64());
+            });
+            if (pageDesignView!=null){
+                pageView.put("title", pageDesignView.getName());
+            }
+            pageViewList.add(pageView);
+        }
+        return Restful.builder().data(pageViewList).build();
+    }
+
+    @Operation(summary = "获取场景汇总页的页面逻辑图片")
+    @GetMapping("/scenePageLogic/{sceneId}")
+    public Restful scenePageLogic(@PathVariable("sceneId") String sceneId){
+        List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        List<Map<String, String>> pageLogicList = new ArrayList<>();
+        for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+            String useCaseId = useCaseDiagram.getId();
+            List<PageDesignPL> pageDesignPLList = pageDesignPLRepository.findByUseCaseDiagramId(useCaseId);
+            for (PageDesignPL pageDesignPL : pageDesignPLList) {
+                Map<String, String> pageLogic = new HashMap<>();
+                Optional<PageDesignPicture> pageDesignPicture = pageDesignPictureRepository.findByTypeAndDirectoryId("page_logic", pageDesignPL.getItemId());
+                pageDesignPicture.ifPresent(pageDesignPicture1 -> {
+                    pageLogic.put("img", pageDesignPicture1.getPicture_base64());
+                    pageLogic.put("title", pageDesignPL.getName());
+                });
+                pageLogicList.add(pageLogic);
+            }
+        }
+        return Restful.builder().data(pageLogicList).build();
     }
 
     /**
