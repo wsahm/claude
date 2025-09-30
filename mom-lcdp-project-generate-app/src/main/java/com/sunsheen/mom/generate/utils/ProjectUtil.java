@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.common.exception.ProjectException;
 import com.sunsheen.mom.generate.pojo.dto.momrc.DeviseProjectDataDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import org.jetbrains.annotations.NotNull;
@@ -769,18 +770,20 @@ public class ProjectUtil {
 		}
 	}
 	/**
-	 * 场景压缩
-	 * @param temp
-	 * @param projectName
-	 * @param code
-	 * @return
-	 */
-	public static File sceneZipFile(File temp, String projectName, String code, String rootPath, PmApi pmApi) {
-        copyUnitToTarget(rootPath, projectName, code, temp, pmApi);
+     * 场景压缩
+     *
+     * @param temp
+     * @param projectName
+     * @param code
+     * @param mainBizDomain
+     * @return
+     */
+	public static File sceneUnitZipFile(File temp, String projectName, String code, String rootPath, PmApi pmApi, String mainBizDomain) {
+        copyUnitToTarget(rootPath, projectName, code, temp, pmApi, mainBizDomain);
 		return ZipUtil.zip(temp);
 	}
 
-    public static void copyUnitToTarget(String rootPath, String projectName, String code, File temp, PmApi pmApi) {
+    public static void copyUnitToTarget(String rootPath, String projectName, String code, File temp, PmApi pmApi, String mainBizDomain) {
         // 场景单元的目录
         String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
         FileUtil.mkdir(tmpPath);
@@ -789,6 +792,9 @@ public class ProjectUtil {
             SceneUnitMetadata metadata = copyUnitInfo(rootPath, projectName, code, tmpPath);
             if (Objects.isNull(metadata)) {
                 return;
+            }
+            if (StrUtil.isNotBlank(mainBizDomain)) {
+                metadata.getReference().setMainBizDomain(mainBizDomain);
             }
             // copy场景单元下的页面
             copySceneUnitPageToTmp(projectName, code, rootPath, metadata);
@@ -818,6 +824,15 @@ public class ProjectUtil {
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
         metadata.getReference().setMainBizDomain(sceneMetadata.getReference().getMainBizDomain());
         metadata.getReference().setMainBizDomainType(sceneMetadata.getReference().getMainBizDomainType());
+        // 校验引用的数据模型是否存在
+        if (Objects.nonNull(metadata.getReference()) && Objects.nonNull(metadata.getReference().getDataModels())) {
+            // 不存在的过滤掉
+            List<String> list = metadata.getReference().getDataModels().stream().filter(dataModel -> {
+                String modelInfoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, dataModel);
+                return FileUtil.exist(modelInfoPath);
+            }).collect(Collectors.toList());
+            metadata.getReference().setDataModels(list);
+        }
         FileUtil.writeString(metadata, Paths.get(tmpPath, code + Constants.SUFFIX_UNIT_INFO));
         return metadata;
     }
@@ -912,7 +927,10 @@ public class ProjectUtil {
 		String tmpPath = PathFactory.getProjectSceneUnitDataModelTmpPath(rootPath, projectName, code);
 		// 读取场景单元的oml内容
 		OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
-		Set<String> dataModels = OmlUtil.findReference(omlMetadata.getReference(), code).getModel();
+        Set<String> dataModels = new HashSet<>();
+        if (Objects.nonNull(metadata.getReference()) && Objects.nonNull(metadata.getReference().getDataModels())) {
+            dataModels.addAll(metadata.getReference().getDataModels());
+        }
 		// 遍历引用的数据模型
 		copyDataModelToTarget(projectName, code, dataModels, tmpPath, rootPath, omlMetadata,
                 metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
@@ -1699,6 +1717,19 @@ public class ProjectUtil {
                 throw new RuntimeException(e);
             }
         }
-        return FileUtil.readJsonToBean(file, typeEnums.getMetadataClass());
+        BaseMetadata baseMetadata = FileUtil.readJsonToBean(file, typeEnums.getMetadataClass());
+        if (Objects.isNull(baseMetadata.getMeta())) {
+            log.error("{}的基础数据字段为空，请检查", reference.getCode());
+            throw new ProjectException(reference.getCode() + "的数据结构错误，请检查");
+        }
+        if (Objects.isNull(baseMetadata.getSource())) {
+            log.error("{}的源数据字段为空，请检查", reference.getCode());
+            throw new ProjectException(reference.getCode() + "的数据结构错误，请检查");
+        }
+        if (Objects.isNull(baseMetadata.getReference())) {
+            log.error("{}的引用关系字段为空，请检查", reference.getCode());
+            throw new ProjectException(reference.getCode() + "的数据结构错误，请检查");
+        }
+        return baseMetadata;
     }
 }

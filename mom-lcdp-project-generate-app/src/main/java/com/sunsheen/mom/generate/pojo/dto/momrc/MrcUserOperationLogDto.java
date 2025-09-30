@@ -18,7 +18,7 @@ public class MrcUserOperationLogDto {
     /**
      * 操作时间
      */
-    private String operationTime;
+    private String operatingTime;
     /**
      * 操作的内容
      */

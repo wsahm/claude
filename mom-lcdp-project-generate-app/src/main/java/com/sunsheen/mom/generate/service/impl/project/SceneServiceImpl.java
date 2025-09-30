@@ -366,7 +366,7 @@ public class SceneServiceImpl implements SceneService {
                     }
                     File temp = Paths.get(workPath, frontName, ProjectConstants.TMP_DIR, frontName, code, unitCode).toFile();
                     FileUtil.mkdir(temp);
-                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi);
+                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi, "");
                 }
             }
             File zipFile = ZipUtil.zip(tmpObjectDir.toFile());

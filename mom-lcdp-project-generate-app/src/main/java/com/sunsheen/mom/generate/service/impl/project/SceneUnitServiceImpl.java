@@ -13,7 +13,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-import com.sunsheen.mom.generate.pojo.dto.project.copy.CopySceneUnitDto;
+import com.sunsheen.mom.generate.pojo.dto.project.*;
+import com.sunsheen.mom.generate.strategy.impl.copy.CopyUnitStrategy;
+import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
@@ -41,10 +43,6 @@ import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.api.PmApi;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
-import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
-import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
-import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
-import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.pojo.dto.view.ViewDto;
@@ -368,6 +366,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			if (source.getMainBizObject() != null) {
 				reference.setMainBizObject(source.getMainBizObject().getOrDefault("code", "").toString());
 			}
+            reference.setMainBizDomain(sceneUnitDto.getSceneUnit().getMainDomain());
 			// 修改元数据
 			BaseMetadata.Meta meta = unit.getMeta();
 			meta.setName(sceneUnit.getName());
@@ -413,6 +412,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		// 组装场景单元本身对象（人机料法环）
 		String belong = unitMetadata.getReference().getBelong();
 		unitDto.setObjectData(findObjectData(frontWork, frontName, belong, code));
+        unitDto.setMainDomain(unitMetadata.getReference().getMainBizDomain());
 
 		return Restful.builder().msg("读取场景单元内容成功").data(unitDto).build();
 	}
@@ -525,7 +525,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	}
 
 	@Override
-	public Restful<?> saveToBaseSource(String projectName, String code) {
+	public Restful<?> saveToBaseSource(String projectName, String code, String mainBizDomain) {
 		if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
             return Restful.error("[" + code + "]此场景单元不存在");
 		}
@@ -538,7 +538,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
 		try {
 			// 压缩场景单元文件
-			File zip = ProjectUtil.sceneZipFile(temp, projectName, code, rootPath, pmApi);
+			File zip = ProjectUtil.sceneUnitZipFile(temp, projectName, code, rootPath, pmApi, mainBizDomain);
 			// 组装资源上传信息
 			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
 			resourceUploadDto.setType("sceneUnit");
@@ -561,7 +561,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful<?> splitToBaseSource(String projectName, String code) {
         // 先把这个场景单元复制到临时存储目录下
         File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
-        ProjectUtil.copyUnitToTarget(rootPath, projectName, code, temp, pmApi);
+        ProjectUtil.copyUnitToTarget(rootPath, projectName, code, temp, pmApi, "");
         // 拆分场景单元
 
         
@@ -569,8 +569,10 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     }
 
     @Override
-    public Restful<?> copy(CopySceneUnitDto copyDto) {
-        return null;
+    public Restful<?> copy(CopyResourceDto copyDto) {
+        CopyUnitStrategy strategy = SpringContextUtils.getBean(CopyUnitStrategy.class);
+        strategy.copy(copyDto);
+        return Restful.ok("复制成功");
     }
 
     private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {

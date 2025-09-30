@@ -237,7 +237,7 @@ public class LogAspect {
         JWTPayload jwtPayload = JWTUtil.getJwtPayload();
         // 组装数据
         MrcUserOperationLogDto dto = new MrcUserOperationLogDto();
-        dto.setOperationTime(DateUtil.now());
+        dto.setOperatingTime(DateUtil.now());
         dto.setTaskId(taskId);
         dto.setUserId(jwtPayload.getId());
         dto.setUserName(jwtPayload.getName());

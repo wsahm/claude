@@ -21,6 +21,8 @@ public class CopyResourceDto {
     private String copyCode;
     @Schema(title = "项目名")
     private String projectName;
+    @Schema(title = "目标项目名，不传就用源项目")
+    private String targetProjectName;
     @Schema(title = "新资源的父级")
     private String parentCode;
     @Schema(title = "新资源的名称")

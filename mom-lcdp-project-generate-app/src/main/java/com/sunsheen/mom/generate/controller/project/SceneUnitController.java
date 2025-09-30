@@ -5,9 +5,9 @@ import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
+import com.sunsheen.mom.generate.pojo.dto.project.CopyResourceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.dto.project.SceneUnitDto;
-import com.sunsheen.mom.generate.pojo.dto.project.copy.CopySceneUnitDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.pojo.vo.RepeatBaseResourceVo;
@@ -110,8 +110,10 @@ public class SceneUnitController {
     @Log(msg = "将选中的场景单元保存到基础资源库中", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @Operation(summary = "将选中的场景单元保存到基础资源库中")
     @GetMapping("/save-to-base-source")
-    public Restful<?> saveToBaseSource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-        return sceneUnitService.saveToBaseSource(projectName, code);
+    public Restful<?> saveToBaseSource(@RequestParam("projectName") String projectName,
+                                       @RequestParam("code") String code,
+                                       @RequestParam(value = "mainBizDomain", required = false) String mainBizDomain) {
+        return sceneUnitService.saveToBaseSource(projectName, code, mainBizDomain);
     }
 
     @Log(msg = "将选中的场景单元分为四个重构候选模板场景单元上传至基础资源库", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
@@ -143,7 +145,7 @@ public class SceneUnitController {
 
     @Operation(summary = "复制场景单元")
     @PostMapping("/copy")
-    public Restful<?> copy(@RequestBody CopySceneUnitDto copyDto) {
+    public Restful<?> copy(@RequestBody CopyResourceDto copyDto) {
     	return sceneUnitService.copy(copyDto);
     }
 
