@@ -2,6 +2,7 @@ package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.dto.ResourceKeywordDto;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
+import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 
 import java.util.List;
 
@@ -12,7 +13,7 @@ public interface RecommendService {
      * @param type
      * @return
      */
-    List<?> find(String type, String inputKeyword);
+    List<RecommendVo> find(String type, String inputKeyword);
 
     /**
      * 新增或修改构件关键字

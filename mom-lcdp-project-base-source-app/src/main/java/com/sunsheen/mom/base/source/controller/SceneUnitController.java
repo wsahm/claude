@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
@@ -64,4 +65,10 @@ public class SceneUnitController {
 	public Restful<?> tree(TreeQueryParams params) {
 		return sceneUnitService.tree(params);
 	}
+
+    @Operation(summary = "推荐与场景单元相似的，并给出场景单元下的页面和页面逻辑流")
+    @GetMapping("/recommend")
+    public Restful<List<ComponentTreeVo>> recommend(@RequestParam("keyword") String keyword) {
+        return sceneUnitService.recommend(keyword);
+    }
 }

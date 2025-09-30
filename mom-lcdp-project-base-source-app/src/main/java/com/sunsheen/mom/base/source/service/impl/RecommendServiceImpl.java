@@ -39,7 +39,7 @@ public class RecommendServiceImpl implements RecommendService {
     private static final int BATCH_SIZE = 5000;
 
     @Override
-    public List<?> find(String type, String inputKeywords) {
+    public List<RecommendVo> find(String type, String inputKeywords) {
         // 拆分输入关键词（如果是逗号分隔的多个关键词）
         List<String> inputWords = HanLP.extractKeyword(inputKeywords, 10);
 

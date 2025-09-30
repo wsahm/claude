@@ -54,6 +54,7 @@ public class DataUtil {
             ComponentTreeVo componentTreeVo = new ComponentTreeVo();
             componentTreeVo.setId(resource.getId());
             componentTreeVo.setName(resource.getName());
+            componentTreeVo.setVersion(resource.getVersion());
             componentTreeVo.setIsLeaf(false);
             componentTreeVo.setChildren(new ArrayList<>());
             componentTreeVo.setResourceType(BeanUtil.toBean(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
@@ -69,6 +70,7 @@ public class DataUtil {
                     pageTreeVo.setNum(1);
                     pageTreeVo.setComponentCount(1);
                     pageTreeVo.setChildren(new ArrayList<>());
+                    pageTreeVo.setVersion(page.getVersion());
                     pageTreeVo.setResourceType(BeanUtil.toBean(page.getResourceType(), ResourceTreeVo.ResourceType.class));
                     componentTreeVo.getChildren().add(pageTreeVo);
                 }

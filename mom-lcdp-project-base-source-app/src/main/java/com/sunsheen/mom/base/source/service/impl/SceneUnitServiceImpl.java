@@ -14,6 +14,9 @@ import java.util.stream.Collectors;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
+import com.sunsheen.mom.base.source.service.RecommendService;
 import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import org.apache.commons.io.FileUtils;
@@ -59,6 +62,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 	private final StorageStrategy storageStrategy;
 
 	private final IamService iamService;
+
+    private final RecommendService recommendService;
 
 	@Override
 	public Restful findAll(ResourceLimitDto resourceLimitDto) {
@@ -260,7 +265,52 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		return Restful.okWithData(componentTreeVo);
 	}
 
-	private List<Resource> getResourceByParent(List<Resource> subDomain, String type) {
+    @Override
+    public Restful<List<ComponentTreeVo>> recommend(String keyword) {
+        // 推荐出场景单元
+        List<RecommendVo> list = recommendService.find(ResourceTypeEnums.sceneUnit.name(), keyword);
+        // 找到这些场景单元的子元素
+        List<ComponentTreeVo> result = new ArrayList<>();
+        for (RecommendVo recommendVo : list) {
+            ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+            Resource resource = recommendVo.getResource();
+            componentTreeVo.setId(resource.getId());
+            componentTreeVo.setName(resource.getName());
+            componentTreeVo.setVersion(resource.getVersion());
+            List<ComponentTreeVo> children = getUnitChildren(resource);
+            componentTreeVo.setChildren(children);
+            componentTreeVo.setResourceType(BeanUtil.toBean(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
+            result.add(componentTreeVo);
+        }
+        return Restful.okWithData(result);
+    }
+
+    private List<ComponentTreeVo> getUnitChildren(Resource resource) {
+        List<Reference> list = referenceRepository.findByParent(resource);
+        List<ComponentTreeVo> result = new ArrayList<>();
+        if (list.isEmpty()) {
+            return result;
+        }
+        for (Reference reference : list) {
+            ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+            Resource ref = reference.getResource();
+            if (!ResourceTypeEnums.page.name().equals(ref.getResourceType().getCode())
+                    && !ResourceTypeEnums.pageFlowComponent.name().equals(ref.getBucket())) {
+                continue;
+            }
+            componentTreeVo.setId(ref.getId());
+            componentTreeVo.setName(ref.getName());
+            componentTreeVo.setVersion(ref.getVersion());
+            List<ComponentTreeVo> children = getUnitChildren(ref);
+            componentTreeVo.setChildren(children);
+            componentTreeVo.setResourceType(BeanUtil.toBean(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
+            componentTreeVo.setParentId(resource.getId());
+            result.add(componentTreeVo);
+        }
+        return result;
+    }
+
+    private List<Resource> getResourceByParent(List<Resource> subDomain, String type) {
 		List<Resource> result = new ArrayList<>();
 		for (Resource r : subDomain) {
 			if (!r.getResourceType().getCode().equals(ResourceTypeEnums.domain.name())

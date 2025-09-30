@@ -1,6 +1,7 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.SceneUnitDetailsVo;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -31,4 +32,11 @@ public interface SceneUnitService {
 	 * @return
 	 */
     Restful<?> tree(TreeQueryParams params);
+
+    /**
+     * 推荐与场景单元相似的，并给出场景单元下的页面和页面逻辑流
+     * @param keyword
+     * @return
+     */
+    Restful<List<ComponentTreeVo>> recommend(String keyword);
 }
