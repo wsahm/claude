@@ -46,7 +46,7 @@ public class DesignDocumentController {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
             // 防止中文乱码，文件名需要转码
-            String filename = java.net.URLEncoder.encode("设计文档-文档模板.docx", "UTF-8");
+            String filename = java.net.URLEncoder.encode("设计文档.docx", "UTF-8");
             headers.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"");
 
             return new ResponseEntity<>(fileBytes, headers, HttpStatus.OK);
