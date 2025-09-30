@@ -25,7 +25,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -46,6 +48,8 @@ public class PageDesignServiceImpl implements PageDesignService {
     private DevelopmentPlatformDataBuilder developmentPlatformDataBuilder;
     @Resource
     private ObjectMapper objectMapper;
+    @Autowired
+    private freemarker.template.Configuration freemarkerConfig;
 
     @Override
     public Restful getRecommandList() {
@@ -186,14 +190,16 @@ public class PageDesignServiceImpl implements PageDesignService {
     }
 
     @Override
-	@Log
 	public Restful saveView(PageDesignView pageDesignView) {
 		PageDesignView save;
 		PageDesignView byItemId = pageDesignViewRepository.findByUseCaseDiagramId(pageDesignView.getUseCaseDiagramId());
 		if (byItemId != null){
 			pageDesignView.setId(byItemId.getId());
-			save = pageDesignViewRepository.save(pageDesignView);
+            String content = generateMetadata(pageDesignView);
+            pageDesignView.setContent(content);
+            save = pageDesignViewRepository.save(pageDesignView);
 		}else {
+            pageDesignView.setContent(generateMetadata(pageDesignView));
 			save =pageDesignViewRepository.save(pageDesignView);
 		}
 		return Restful.builder().data(save).msg("保存成功").build();
@@ -211,8 +217,10 @@ public class PageDesignServiceImpl implements PageDesignService {
         PageDesignPL byItemId = pageDesignPLRepository.findByItemId(pageDesignPL.getItemId());
         if (byItemId != null){
             pageDesignPL.setId(byItemId.getId());
+            pageDesignPL.setContent(generateMetadata(pageDesignPL));
             save = pageDesignPLRepository.save(pageDesignPL);
         }else {
+            pageDesignPL.setContent(generateMetadata(pageDesignPL));
             save =pageDesignPLRepository.save(pageDesignPL);
         }
         return Restful.builder().data(save).msg("保存成功").build();
@@ -231,8 +239,10 @@ public class PageDesignServiceImpl implements PageDesignService {
         PageDesignSA byItemId = pageDesignSARepository.findByItemId(pageDesignSA.getItemId());
         if (byItemId != null){
             pageDesignSA.setId(byItemId.getId());
+            pageDesignSA.setContent(generateMetadata(pageDesignSA));
             save = pageDesignSARepository.save(pageDesignSA);
         }else {
+            pageDesignSA.setContent(generateMetadata(pageDesignSA));
             save =pageDesignSARepository.save(pageDesignSA);
         }
         return Restful.builder().data(save).msg("保存成功").build();
@@ -264,27 +274,74 @@ public class PageDesignServiceImpl implements PageDesignService {
                 zos.write(designDataOutputDto.getContent().getBytes(StandardCharsets.UTF_8));
                 zos.closeEntry();
             }
-
-//
-//            // 创建PG文件 (id + .page.info)
-//            if (pageDesignView != null && pageDesignView.getContent() != null) {
-//                ZipEntry pgEntry = new ZipEntry(pageDesignView.getId() + ".page.info");
-//                zos.putNextEntry(pgEntry);
-//                zos.write(pageDesignView.getContent().getBytes(StandardCharsets.UTF_8));
-//                zos.closeEntry();
-//            }
-//
-//            // 创建PL文件 (id + .pflo.info)
-//            for (PageDesignPL pl : pageDesignPLs) {
-//                if (pl.getContent() != null) {
-//                    ZipEntry plEntry = new ZipEntry(pl.getId() + ".pflo.info");
-//                    zos.putNextEntry(plEntry);
-//                    zos.write(pl.getContent().getBytes(StandardCharsets.UTF_8));
-//                    zos.closeEntry();
-//                }
-//            }
         }
         
         return baos.toByteArray();
+    }
+
+    /**
+     * 根据PageDesignView生成元数据JSON字符串
+     */
+    public String generateMetadata(PageDesignView pageDesignView) {
+        try {
+            // 创建数据模型
+            Map<String, Object> dataModel = new HashMap<>();
+            dataModel.put("id", pageDesignView.getId());
+            dataModel.put("name", pageDesignView.getName());
+            dataModel.put("source", pageDesignView.getContent());
+
+            // 获取模板并处理
+            freemarker.template.Template template = freemarkerConfig.getTemplate("metadata.ftl");
+            try (StringWriter writer = new StringWriter()) {
+                template.process(dataModel, writer);
+                return writer.toString();
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("生成元数据失败", e);
+        }
+    }
+
+    /**
+     * 根据PageDesignView生成元数据JSON字符串
+     */
+    public String generateMetadata(PageDesignPL pageDesignPL) {
+        try {
+            // 创建数据模型
+            Map<String, Object> dataModel = new HashMap<>();
+            dataModel.put("id", pageDesignPL.getId());
+            dataModel.put("name", pageDesignPL.getName());
+            dataModel.put("source", pageDesignPL.getContent());
+
+            // 获取模板并处理
+            freemarker.template.Template template = freemarkerConfig.getTemplate("metadata.ftl");
+            try (StringWriter writer = new StringWriter()) {
+                template.process(dataModel, writer);
+                return writer.toString();
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("生成元数据失败", e);
+        }
+    }
+
+    /**
+     * 根据PageDesignView生成元数据JSON字符串
+     */
+    public String generateMetadata(PageDesignSA pageDesignSA) {
+        try {
+            // 创建数据模型
+            Map<String, Object> dataModel = new HashMap<>();
+            dataModel.put("id", pageDesignSA.getId());
+            dataModel.put("name", pageDesignSA.getName());
+            dataModel.put("source", pageDesignSA.getContent());
+
+            // 获取模板并处理
+            freemarker.template.Template template = freemarkerConfig.getTemplate("metadata.ftl");
+            try (StringWriter writer = new StringWriter()) {
+                template.process(dataModel, writer);
+                return writer.toString();
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("生成元数据失败", e);
+        }
     }
 }

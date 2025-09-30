@@ -122,17 +122,19 @@ public class NavigationServiceImpl implements NavigationService {
                 List<Node> viewNodes = new ArrayList<>();
                 List<OperationControlView> operationControlViews = operationControlViewRepository.findByProjectId(projectId);
                 for (OperationControlView operationControlView : operationControlViews){
-                    // 第二层 factoryViewNode 固定层级（视图分析、视图设计）
-                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + ".", operationControlView.getName(), null, operationControlView.getId().toString(), null);
+                    // 添加视图
+                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + "."+operationControlView.getId(), operationControlView.getName(), null, operationControlView.getId().toString(), null);
                     List<Node> factoryViewNodeChildren = new ArrayList<>();
+                    //  添加视图下固定菜单
                     for(ProductionControlEnums productionControlEnums:ProductionControlEnums.values()){
-                        // 第三层 固定菜单
                         Node nodeL1 = new Node(productionControlEnums.getCode(), productionControlEnums.getName(), null, null, null);
                         // 如果是视图分析
                         if (productionControlEnums.getCode().equals("VA")){
                             List<Node> L2 = new ArrayList<>();
+                            // 添加固定菜单
                             for(ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()){
                                 L2.add(new Node(productionControlL2Enums.getCode(),productionControlL2Enums.getName(),null,null,null));
+                                // 添加视图单元
                             }
                             nodeL1.setChildren(L2);
                         }
