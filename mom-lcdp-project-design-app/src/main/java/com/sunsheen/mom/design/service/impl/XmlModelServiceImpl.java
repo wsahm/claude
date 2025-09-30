@@ -11,8 +11,10 @@ import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.*;
+import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
+import javax.xml.namespace.NamespaceContext;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -22,6 +24,7 @@ import javax.xml.xpath.XPathFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -62,6 +65,9 @@ public class XmlModelServiceImpl implements XmlModelService {
     private FlowDiagramTotalRepository flowDiagramTotalRepository;
     @Autowired
     private DataFlowDiagramRepository dataFlowDiagramRepository;
+    @Autowired
+    private UmlDataRepository umlDataRepository;
+
 
     // 辅助类用于传递XML片段和参与者列表
     private static class ModelDefinitionResult {
@@ -660,6 +666,8 @@ public class XmlModelServiceImpl implements XmlModelService {
         public List<XmlFlow> getControlFlows() { return controlFlows; }
     }
 
+    // 需求UML存储缓存
+    private Map<String, String> tagIdCache = new HashMap<>();
     /**
      * 生成一个简单的 XML 模型文件
      *
@@ -691,6 +699,17 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
         Scene scene = sceneOptional.get();
 
+        // 检查需求uml是否存在，需求uml固定id为1
+        UmlData umlData = umlDataRepository.findById("1").get();
+        if(umlData != null){
+            String umlContent = umlData.getContent();
+            // 初始化xml中的数据
+            initRequirementUML(umlContent);
+        }
+        else{
+            System.out.println("需求UML模型不存在,当前查询的场景id：" + sceneId);
+        }
+
         // 初始化方法，每生成一次模型都会调用一次
         initDB(scene);
         StringBuilder xmlBuilder = new StringBuilder();
@@ -707,9 +726,21 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append(generateUmlModelTail());
 
 //        System.out.println(xmlBuilder);
-
-
+    
         return xmlBuilder.toString();
+    }
+
+    // 初始化需求uml
+    private void initRequirementUML(String data) {
+        // 初始化
+        tagIdCache.clear();
+        // 规则1：提取BusinessRoleNode:BusinessRole节点的信息，信息结构包含节点名，id，name
+        parseUml(data);
+
+        // 查询示例
+        String id = getIdByTagNameAndName("BusinessObjectNode:BusinessObject", "合格证");
+        System.out.println("ID for BusinessObjectNode:BusinessObject:合格证: " + id);
+
     }
 
     // 初始化方法，每生成一次模型都会调用一次
@@ -873,7 +904,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             functionModules.clear();
             // 获取用例图信息，用例图即为模块
             List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findBySceneId(sceneId);
-            System.out.println("用例图数量：" + useCaseDiagramList.size());
+            //System.out.println("用例图数量：" + useCaseDiagramList.size());
             for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
                 String moduleId = useCaseDiagram.getName() + "_ModuleId";
                 String moduleName = useCaseDiagram.getName();
@@ -902,7 +933,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             // 获取图形化的xml数据
             String sceneId = scene.getId();
             DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(sceneId);   
-            System.out.println("sceneId:"+sceneId);         
+            //System.out.println("sceneId:"+sceneId);         
             String content = "";
             if (dataFlowDiagram != null && !dataFlowDiagram.getDfd1DrawioContent().isEmpty()) {
                 content = dataFlowDiagram.getDfd1DrawioContent();
@@ -914,7 +945,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             
             // 清理XML内容，移除前言前的所有字符
             content = cleanXmlContent(content);
-            System.out.println(content);
+            //System.out.println(content);
     
             // 解析drawio格式的XML内容
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -2249,6 +2280,9 @@ public class XmlModelServiceImpl implements XmlModelService {
 
             xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
                     moduleProfileId, module.getUmlPackageId()));
+            xmlBuilder.append(String.format("name=\"%s\" ",module.getName()));
+            // 暂时没有模块描述，先注释掉
+            // xmlBuilder.append(String.format("description=\"%s\" ",module.getDescription()));
             xmlBuilder.append(String.format("executer=\"%s\" isfunction=\"%s\"/>\n",
                     executers, isFunction));
         }
@@ -2297,8 +2331,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         // 更新系统模块图的modules和hierarchy属性（需要重新构建该标签，因为依赖子元素）
         // 这里采用替换方式处理，实际可优化为一次性构建
-        String modulesStr = String.join(",", moduleProfileIds);
-        String hierarchyStr = String.join(",", hierarchyIds);
+        String modulesStr = String.join(" ", moduleProfileIds);
+        String hierarchyStr = String.join(" ", hierarchyIds);
         String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
                 systemModuleDiagramId, systemModuleDiagramClassId, modulesStr, hierarchyStr);
         return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
@@ -2395,10 +2429,19 @@ public class XmlModelServiceImpl implements XmlModelService {
         for (DataFlowDiagramInfo diagramInfo : dataFlowDiagramInfos) {
             xmlBuilder.append("  <!-- 数据源 Profile -->\n");
             for (XmlNode node : diagramInfo.getInputPins()) {
-                xmlBuilder.append("  <DataflowOneNode：DataSource xmi:id=\"").append(node.getProId()).append("\" ")
-                        .append("relatedObject=\"业务对象Pro_ID\" relatedRole=\"角色对象Pro_ID\" ")
-                        .append("base_ObjectNode=\"")
-                        .append(node.getUmlId()).append("\"/>\n");
+                xmlBuilder.append("  <DataflowOneNode：DataSource xmi:id=\"").append(node.getProId()).append("\" ");
+                // 如果不存在业务对象的id值，则不生成relatedObject属性
+                String relatedObjectId = getIdByTagNameAndName("BusinessObjectNode:BusinessObject",node.getName());
+                if (relatedObjectId != null) {
+                    xmlBuilder.append("relatedObject=\"").append(relatedObjectId).append("\" ");
+                }
+                // 如果不存在角色的id值，则不生成relatedRole属性
+                String relatedRoleId = getIdByTagNameAndName("BusinessRoleNode:BusinessRole",node.getName());
+                if (relatedRoleId != null) {
+                    xmlBuilder.append("relatedRole=\"").append(relatedRoleId).append("\" ");
+                }
+                
+                xmlBuilder.append("base_ObjectNode=\"").append(node.getUmlId()).append("\"/>\n");
             }
 
             xmlBuilder.append("  <!-- 数据存储 Profile -->\n");
@@ -3210,5 +3253,69 @@ public class XmlModelServiceImpl implements XmlModelService {
     private String extractKeywords(String entityName) {
         // 实际实现中可能需要更复杂的逻辑
         return entityName.split(" ")[0];
+    }
+
+
+    // 解析XML文件
+    public void parseUml(String xmlContent) {
+        try {
+            // 创建支持命名空间的解析工厂
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            
+            // 解析XML内容
+            InputSource inputSource = new InputSource(new StringReader(xmlContent));
+            Document document = builder.parse(inputSource);
+            
+            // 配置XPath命名空间上下文
+            XPathFactory xPathFactory = XPathFactory.newInstance();
+            XPath xpath = xPathFactory.newXPath();
+            NamespaceContext nsContext = new NamespaceContext() {
+                @Override
+                public String getNamespaceURI(String prefix) {
+                    return switch (prefix) {
+                        case "BusinessObjectNode" -> "http://DataModel.BusinessObject/schemas/BusinessObjectNode/_S3o3oCy8EfCfD_nfswUzEA/0";
+                        case "BusinessRoleNode" -> "http://DataModel.BusinessRole/schemas/BusinessRoleNode/_S3rT5Cy8EfCfD_nfswUzEA/0";
+                        default -> null;
+                    };
+                }
+                @Override public String getPrefix(String uri) { return null; }
+                @Override public Iterator getPrefixes(String uri) { return null; }
+            };
+            xpath.setNamespaceContext(nsContext);
+
+            // 定义需要解析的标签列表
+            String[] targetTags = {
+                "BusinessObjectNode:BusinessObject",
+                "BusinessRoleNode:BusinessRole"
+            };
+
+            for (String tagName : targetTags) {
+                String expression = "//" + tagName;
+                NodeList nodeList = (NodeList) xpath.evaluate(expression, document, XPathConstants.NODESET);
+
+                for (int i = 0; i < nodeList.getLength(); i++) {
+                    Node node = nodeList.item(i);
+                    if (node.getNodeType() == Node.ELEMENT_NODE) {
+                        Element element = (Element) node;
+                        String id = element.getAttribute("xmi:id");
+                        String name = element.getAttribute("name");
+                        
+                        if (!id.isEmpty() && !name.isEmpty()) {
+                            tagIdCache.put(tagName + ":" + name, id);
+                            //System.out.println("Parsed [" + tagName + "]: " + name + " -> " + id);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse XML", e);
+        }
+    }
+
+    public String getIdByTagNameAndName(String tagName, String name) {
+        String key = tagName + ":" + name;
+        return tagIdCache.get(key);
     }
 }
