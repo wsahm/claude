@@ -7,6 +7,7 @@ import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageComponentVo;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
+import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
 import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import feign.Headers;
@@ -77,7 +78,7 @@ public interface BaseSourceApi {
 	 * @return
 	 */
 	@GetMapping("/resource/find/{id}")
-	ResponseEntity<Restful> findResource(@PathVariable("id") String id);
+	ResponseEntity<Restful<?>> findResource(@PathVariable("id") String id);
 
 	/**
 	 * 获取页面详情
@@ -134,5 +135,13 @@ public interface BaseSourceApi {
 	 */
 	@GetMapping("/object-data/find-all/data")
 	ResponseEntity<Restful<?>> findAllData();
+
+    /**
+     * 获取资源摘要
+     * @param id
+     * @return
+     */
+    @GetMapping("/resource/find-summary/{id}")
+    Restful<BaseSourceDto> findResourceSummary(@PathVariable("id") String id);
 
 }

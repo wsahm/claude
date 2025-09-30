@@ -25,7 +25,6 @@ public class BaseSourceConstants {
 	public final static String SCENE_BUCKET = "scene";
 	public final static String PAGE_BUCKET = "page";
 	public final static String SERVICE_BUCKET = "service";
-	public final static String PAGE_FLOW_BUCKET = "pageFlow";
 	public final static String SCENE_UNIT_BUCKET = "sceneUnit";
 	public final static String ROLE_BUCKET = "role";
 	public final static String DATA_BUCKET = "data";

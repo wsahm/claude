@@ -46,4 +46,13 @@ public interface PageFlowService {
      * @return
      */
     Restful search(String projectName, String keyword);
+
+    /**
+     * 从资源库中下载页面逻辑流
+     * @param projectName
+     * @param pageFlowId
+     * @param parentCode
+     * @return
+     */
+    Restful copyBaseSource(String projectName, String pageFlowId, String parentCode);
 }

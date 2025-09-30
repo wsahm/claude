@@ -25,7 +25,7 @@ import com.sunsheen.mom.base.source.task.FileClearTask;
 import cn.hutool.core.util.ZipUtil;
 import lombok.RequiredArgsConstructor;
 
-@Service("download" + BaseSourceConstants.PAGE_FLOW_BUCKET)
+@Service("download" + BaseSourceConstants.PAGE_FLOW_COMPONENT_BUCKET)
 @RequiredArgsConstructor
 public class PageFlowDownloadStrategy implements DownloadStrategy {
 

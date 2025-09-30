@@ -212,8 +212,17 @@ public class ResourceServiceImpl implements ResourceService {
 		return Restful.okWithData(list.getFirst());
 	}
 
+    @Override
+    public Restful<Resource> findById(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.error("资源不存在");
+        }
+        return Restful.okWithData(optional.get());
+    }
 
-	@Override
+
+    @Override
 	public Restful findChildren(String id, List<String> skip) {
 		if (!resourceRepository.existsById(id)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("此资源不存在").build();
