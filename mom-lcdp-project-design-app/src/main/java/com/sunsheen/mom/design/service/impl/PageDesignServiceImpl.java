@@ -15,6 +15,7 @@ import com.sunsheen.mom.design.repository.PageDesignSARepository;
 import com.sunsheen.mom.design.repository.PageDesignViewRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.service.PageDesignService;
+import com.sunsheen.mom.design.annotation.Log;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -185,17 +186,18 @@ public class PageDesignServiceImpl implements PageDesignService {
     }
 
     @Override
-    public Restful saveView(PageDesignView pageDesignView) {
-        PageDesignView save;
-        PageDesignView byItemId = pageDesignViewRepository.findByUseCaseDiagramId(pageDesignView.getUseCaseDiagramId());
-        if (byItemId != null){
-            pageDesignView.setId(byItemId.getId());
-            save = pageDesignViewRepository.save(pageDesignView);
-        }else {
-            save =pageDesignViewRepository.save(pageDesignView);
-        }
-        return Restful.builder().data(save).msg("保存成功").build();
-    }
+	@Log
+	public Restful saveView(PageDesignView pageDesignView) {
+		PageDesignView save;
+		PageDesignView byItemId = pageDesignViewRepository.findByUseCaseDiagramId(pageDesignView.getUseCaseDiagramId());
+		if (byItemId != null){
+			pageDesignView.setId(byItemId.getId());
+			save = pageDesignViewRepository.save(pageDesignView);
+		}else {
+			save =pageDesignViewRepository.save(pageDesignView);
+		}
+		return Restful.builder().data(save).msg("保存成功").build();
+	}
 
     @Override
     public Restful getPL(String itemId) {
