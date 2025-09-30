@@ -30,6 +30,8 @@ public class PageDesignPictureController {
     private UseCaseDiagramRepository useCaseDiagramRepository;
     @Autowired
     private PageDesignPLRepository pageDesignPLRepository;
+    @Autowired
+    private PageDesignSARepository pageDesignSARepository;
 
     /**
      * 视图-图片保存
@@ -69,6 +71,7 @@ public class PageDesignPictureController {
             Map<String, String> pageView = new HashMap<>();
             pageDesignPicture.ifPresent(pageDesignPicture1 -> {
                 pageView.put("img", pageDesignPicture1.getPicture_base64());
+                pageView.put("module", useCaseDiagram.getName());
             });
             if (pageDesignView!=null){
                 pageView.put("title", pageDesignView.getName());
@@ -95,10 +98,33 @@ public class PageDesignPictureController {
                     pageLogic.put("img", pageDesignPicture1.getPicture_base64());
                 });
                 pageLogic.put("title", pageDesignPL.getName());
+                pageLogic.put("module", useCaseDiagram.getName());
                 pageLogicList.add(pageLogic);
             }
         }
         return Restful.builder().data(pageLogicList).build();
+    }
+
+    @Operation(summary = "获取场景汇总页的业务逻辑图片")
+    @GetMapping("/sceneBusinessLogic/{sceneId}")
+    public Restful sceneBusinessLogic(@PathVariable("sceneId") String sceneId){
+        List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        List<Map<String, String>> businessLogicList = new ArrayList<>();
+        for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+            String useCaseId = useCaseDiagram.getId();
+            List<PageDesignSA> pageDesignSAList = pageDesignSARepository.findByUseCaseDiagramId(useCaseId);
+            for (PageDesignSA pageDesignSA : pageDesignSAList) {
+                Map<String, String> businessLogic = new HashMap<>();
+                Optional<PageDesignPicture> pageDesignPicture = pageDesignPictureRepository.findByTypeAndDirectoryId("service_logic", pageDesignSA.getItemId());
+                pageDesignPicture.ifPresent(pageDesignPicture1 -> {
+                    businessLogic.put("img", pageDesignPicture1.getPicture_base64());
+                });
+                businessLogic.put("title", pageDesignSA.getName());
+                businessLogic.put("module", useCaseDiagram.getName());
+                businessLogicList.add(businessLogic);
+            }
+        }
+        return Restful.builder().data(businessLogicList).build();
     }
 
     /**

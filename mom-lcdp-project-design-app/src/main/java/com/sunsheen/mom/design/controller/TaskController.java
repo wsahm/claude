@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.api.MomrcApi;
 import com.sunsheen.mom.design.pojo.dto.TaskDetailDto;
 import com.sunsheen.mom.design.service.TaskService;
@@ -31,7 +32,8 @@ public class TaskController {
 
     @Operation(summary = "拉取文件并解析")
     @GetMapping(value = "/parse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter parse(@RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId){
+    @Log
+    public SseEmitter parse(@Log(param = "taskId") @RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId) {
         return taskService.pullAndParse(taskId,projectId);
     }
 

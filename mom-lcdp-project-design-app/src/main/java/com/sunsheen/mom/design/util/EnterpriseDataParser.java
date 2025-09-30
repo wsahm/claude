@@ -44,11 +44,7 @@ public class EnterpriseDataParser {
     @Autowired
     private DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository;
     @Autowired
-    private FactoryViewUnitRepository factoryViewUnitRepository;
-    @Autowired
     private FactoryPhysicsModelRepository factoryPhysicsModelRepository;
-    @Autowired
-    private FactoryViewRepository factoryViewRepository;
     @Autowired
     private MajorRepository majorRepository;
     @Autowired

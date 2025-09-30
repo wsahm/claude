@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface OperationControlViewRepository extends JpaRepository<OperationControlView, String>, JpaSpecificationExecutor<OperationControlView> {
     OperationControlView findByNameAndProjectId(String name, String projectId);
+    List<OperationControlView> findByProjectId(String projectId);
 }
