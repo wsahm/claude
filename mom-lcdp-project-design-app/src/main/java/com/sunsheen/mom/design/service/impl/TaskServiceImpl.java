@@ -52,6 +52,7 @@ public class TaskServiceImpl implements TaskService {
                     SseEmitter sseEmitter = SseSession.AddSse(taskId);
                     new Thread(()->{
                         try {
+                            // 解析数据
                             factoryDataParser.parseData(jsonString, projectId, taskId);
                             SseSession.RemoveSse(taskId);
                         } catch (Exception e) {
