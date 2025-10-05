@@ -15,9 +15,7 @@ import com.sunsheen.mom.design.repository.PageDesignSARepository;
 import com.sunsheen.mom.design.repository.PageDesignViewRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.service.PageDesignService;
-import com.sunsheen.mom.design.annotation.Log;
 import jakarta.annotation.Resource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,12 +46,13 @@ public class PageDesignServiceImpl implements PageDesignService {
     private DevelopmentPlatformDataBuilder developmentPlatformDataBuilder;
     @Resource
     private ObjectMapper objectMapper;
-    @Autowired
+    @Resource
     private freemarker.template.Configuration freemarkerConfig;
 
     @Override
-    public Restful getRecommandList() {
-        Recommend recommend = recommendRepository.findById("1").orElse(null);
+    public Restful getRecommandList(String projectId, String name) {
+        Recommend recommend = recommendRepository.findByProjectId(projectId);
+        if (recommend == null) return Restful.builder().msg("请从需求平台获取推荐文件，上传至任务成果物").build();
         String content = recommend.getContent();
         // 将字符串转换为 MultipartFile
         MultipartFile file = new CustomMultipartFile(
@@ -64,7 +63,73 @@ public class PageDesignServiceImpl implements PageDesignService {
         );
         ResponseEntity<Restful<List<MomDevTreeNode>>> recommend1 = momDevelopmentApi.getRecommend(file);
         List<MomDevTreeNode> data = recommend1.getBody().getData();
+
+        for (MomDevTreeNode node1 : data){
+            // 过滤数据 移除第二层节点及其子节点中不包含name中任何字的节点
+            if (name != null && !name.trim().isEmpty() && node1 != null) {
+                node1.setChildren(filterSecondLevelNodes(node1.getChildren(), name));
+            }
+        }
+
         return Restful.builder().data(data).build();
+    }
+
+    /**
+     * 过滤第二层节点
+     */
+    private List<MomDevTreeNode> filterSecondLevelNodes(List<MomDevTreeNode> nodes, String name) {
+        if (nodes == null || name == null) return nodes;
+
+        List<MomDevTreeNode> filteredNodes = new ArrayList<>();
+
+        for (MomDevTreeNode node : nodes) {
+            // 检查第二层节点及其子节点是否包含name中的任何字
+            if (containsAnyCharInSubtree(node, name)) {
+                // 如果包含，保留该节点
+                filteredNodes.add(node);
+            }
+            // 如果不包含，则跳过（相当于移除）
+        }
+
+        return filteredNodes;
+    }
+
+    /**
+     * 递归 检查节点及其子节点中是否包含指定字符串中的任何字
+     */
+    private boolean containsAnyCharInSubtree(MomDevTreeNode node, String searchStr) {
+        if (node == null || searchStr == null) return false;
+
+        // 检查当前节点名称是否包含searchStr中的任何字
+        if (containsAnyChar(node.getName(), searchStr)) {
+            return true;
+        }
+
+        // 递归检查子节点
+        if (node.getChildren() != null) {
+            for (MomDevTreeNode child : node.getChildren()) {
+                if (containsAnyCharInSubtree(child, searchStr)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 检查字符串是否包含目标字符串中的任何字
+     */
+    private boolean containsAnyChar(String text, String target) {
+        if (text == null || target == null) return false;
+
+        for (int i = 0; i < target.length(); i++) {
+            if (text.contains(String.valueOf(target.charAt(i)))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Override
@@ -74,7 +139,7 @@ public class PageDesignServiceImpl implements PageDesignService {
             if (recommendRequest.getResourceCode() == null) {
                 recommendRequest.setResourceCode(new ArrayList<>());
             }
-            
+
             List<RecommendRequest> requestList = new ArrayList<>();
             requestList.add(recommendRequest);
             // 获取压缩包数据
@@ -190,20 +255,20 @@ public class PageDesignServiceImpl implements PageDesignService {
     }
 
     @Override
-	public Restful saveView(PageDesignView pageDesignView) {
-		PageDesignView save;
-		PageDesignView byItemId = pageDesignViewRepository.findByUseCaseDiagramId(pageDesignView.getUseCaseDiagramId());
-		if (byItemId != null){
-			pageDesignView.setId(byItemId.getId());
+    public Restful saveView(PageDesignView pageDesignView) {
+        PageDesignView save;
+        PageDesignView byItemId = pageDesignViewRepository.findByUseCaseDiagramId(pageDesignView.getUseCaseDiagramId());
+        if (byItemId != null){
+            pageDesignView.setId(byItemId.getId());
             String content = generateMetadata(pageDesignView);
             pageDesignView.setContent(content);
             save = pageDesignViewRepository.save(pageDesignView);
-		}else {
+        }else {
             pageDesignView.setContent(generateMetadata(pageDesignView));
-			save =pageDesignViewRepository.save(pageDesignView);
-		}
-		return Restful.builder().data(save).msg("保存成功").build();
-	}
+            save =pageDesignViewRepository.save(pageDesignView);
+        }
+        return Restful.builder().data(save).msg("保存成功").build();
+    }
 
     @Override
     public Restful getPL(String itemId) {
@@ -275,7 +340,7 @@ public class PageDesignServiceImpl implements PageDesignService {
                 zos.closeEntry();
             }
         }
-        
+
         return baos.toByteArray();
     }
 

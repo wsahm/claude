@@ -72,11 +72,12 @@ public class TaskServiceImpl implements TaskService {
                 if (byProjectIdRecommend!=null){
                     byProjectIdRecommend.setContent(jsonString);
                     recommendRepository.save(byProjectIdRecommend);
+                }else {
+                    Recommend recommend = new Recommend();
+                    recommend.setContent(jsonString);
+                    recommend.setProjectId(projectId);
+                    recommendRepository.save(recommend);
                 }
-                Recommend recommend = new Recommend();
-                recommend.setContent(jsonString);
-                recommend.setProjectId(projectId);
-                recommendRepository.save(recommend);
             } else if ("xml".equals(fileSuffix)) {
                 ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
                 byte[] fileData = fileResponse.getBody();

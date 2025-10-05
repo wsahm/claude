@@ -29,8 +29,8 @@ public class PageDisgnController {
 
     @Operation(summary = "获取推荐列表")
     @GetMapping("/recommand/list")
-    public Restful recommandList(){
-        return pageDesignService.getRecommandList();
+    public Restful recommandList(@RequestParam("projectId")String projectId,@RequestParam("name")String name){
+        return pageDesignService.getRecommandList(projectId,name);
     }
 
     @Operation(summary = "获取选定文件")

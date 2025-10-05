@@ -1,10 +1,10 @@
 {
 "meta": {
-"code": "${id}",
+"code": "${id!''}",
 "createTime": 1748345255779,
 "creator": "设计平台",
 "describe": "",
-"name": "${name}",
+"name": "${name!''}",
 "updateTime": 1753697055317,
 "version": "1.0"
 },

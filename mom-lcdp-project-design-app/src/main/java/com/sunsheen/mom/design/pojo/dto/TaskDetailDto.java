@@ -67,5 +67,5 @@ public class TaskDetailDto {
     private String schemaName;
     private String schemaId;
     private String errorMsg;
-    private Boolean overdue;
+    private String overdue;
 }
