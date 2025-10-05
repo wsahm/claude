@@ -43,6 +43,8 @@ public class NavigationServiceImpl implements NavigationService {
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     @Autowired
     private OperationControlViewRepository operationControlViewRepository;
+    @Autowired
+    private OperationControlViewUnitRepository operationControlViewUnitRepository;
 
     @Override
     public List<Node> getNavigation(String id, String taskId, String projectId) {
@@ -137,15 +139,16 @@ public class NavigationServiceImpl implements NavigationService {
                             List<Node> L2 = new ArrayList<>();
                             // 添加固定菜单
                             for (ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()) {
-                                Node fixed = new Node(productionControlL2Enums.getCode() + operationControlView.getId(), productionControlL2Enums.getName(), null, null, null);
+                                Node fixed = new Node(productionControlL2Enums.getCode()+ "." + operationControlView.getId(), productionControlL2Enums.getName(), null, null, null);
                                 // 添加视图单元
                                 List<Node> unitnodes = new ArrayList<>();
-                                if (productionControlL2Enums.equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
-                                    String content = operationControlView.getContent();
-                                    List<String> nodesName = getNodesName(content);
-                                    nodesName.forEach(name->{
-                                        unitnodes.add(new Node("SUDP"+operationControlView.getId(),name,null,null,null));
-                                    });
+                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
+                                    List<OperationControlViewUnit> byOperationControlViewId = operationControlViewUnitRepository.findByOperationControlViewId(operationControlView.getId());
+                                    if (byOperationControlViewId!=null){
+                                        byOperationControlViewId.forEach(operationControlViewUnit->{
+                                            unitnodes.add(new Node("SUDP."+operationControlViewUnit.getId(),operationControlViewUnit.getName(),null,null,null));
+                                        });
+                                    }
                                 }
                                 fixed.setChildren(unitnodes);
                                 L2.add(fixed);
@@ -456,7 +459,6 @@ public class NavigationServiceImpl implements NavigationService {
                         childrenNode.setName(ducName);
                         childrenNode.setCode(NavigationConstants.SEQUENCE_DIAGRAM_CHILDREN + "." + systemUseCaseConfirm.getId());
                         node1Children.add(childrenNode);
-                        ;
                     }
                 });
                 node1.setChildren(node1Children);

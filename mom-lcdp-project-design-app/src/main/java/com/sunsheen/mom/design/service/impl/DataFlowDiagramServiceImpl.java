@@ -40,7 +40,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
 
     @Override
     public Restful getDataFlowDiagram(String sceneId) {
-        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId("2c9e30819985439401998544994e0005");
         if(bySceneId == null) return Restful.builder().msg("未找到DFD数据").build();
         if(bySceneId.getDfd0DrawioContent()!=null&&bySceneId.getDfd1DrawioContent()!=null){
             bySceneId.setContent(null);
@@ -317,7 +317,8 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
 
     @Override
     public Restful getDataFlowDiagramFactory(String factoryId) {
-        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(factoryId);
+        // todo 目前是假数据，需重写解析数据流图代码
+        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId("1");
         return Restful.builder().data(byFactoryId).build();
     }
 

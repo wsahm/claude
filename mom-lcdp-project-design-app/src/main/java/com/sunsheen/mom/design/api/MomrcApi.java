@@ -1,6 +1,3 @@
-/**
- * 
- */
 package com.sunsheen.mom.design.api;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -14,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import java.util.List;
 
 @FeignClient(name = "momrc", url = "${momrc.url}")
 public interface MomrcApi {

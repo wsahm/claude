@@ -8,6 +8,7 @@ import com.sunsheen.mom.design.pojo.dto.parse.*;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.OperationControlUnitService;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -57,6 +58,10 @@ public class EnterpriseDataParser {
     private OperationControlAreaRepository operationControlAreaRepository;
     @Autowired
     private OperationControlUnitRepository operationControlUnitRepository;
+    @Resource
+    private OperationControlUnitService operationControlUnitService;
+    @Resource
+    private OperationControlViewUnitRepository operationControlViewUnitRepository;
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData(String jsonContent, String projectId, String taskId) throws JsonProcessingException {
@@ -159,11 +164,34 @@ public class EnterpriseDataParser {
                 operationControlView.setName(operationControlViewDto.getName());
                 operationControlView.setProjectId(projectId);
                 operationControlView.setContent(objectMapper.writeValueAsString(operationControlViewDto));
-                operationControlViewRepository.save(operationControlView);
+                OperationControlView save = operationControlViewRepository.save(operationControlView);
+                // 解析视图单元并保存
+                List<OperationControlViewUnit> operationControlViewUnits = operationControlUnitService.getNameAndCode(save.getContent());
+                if (operationControlViewUnits!=null){
+                    for (OperationControlViewUnit operationControlViewUnit : operationControlViewUnits){
+                        operationControlViewUnit.setOperationControlViewId(save.getId());
+                    }
+                    operationControlViewUnitRepository.saveAll(operationControlViewUnits);
+                }
+
             }
             else {
                 byNameAndProjectId.setContent(objectMapper.writeValueAsString(operationControlViewDto));
-                operationControlViewRepository.save(byNameAndProjectId);
+                OperationControlView save = operationControlViewRepository.save(byNameAndProjectId);
+                // 解析视图单元并保存
+                List<OperationControlViewUnit> operationControlViewUnits = operationControlUnitService.getNameAndCode(save.getContent());
+                if (operationControlViewUnits!=null){
+                    for (OperationControlViewUnit operationControlViewUnit : operationControlViewUnits){
+                        operationControlViewUnit.setOperationControlViewId(save.getId());
+                        OperationControlViewUnit operationControlViewUnit1 = operationControlViewUnitRepository.findByNameAndCode(operationControlViewUnit.getName(), operationControlViewUnit.getCode());
+                        if (operationControlViewUnit1!=null){
+                            operationControlViewUnit.setId(operationControlViewUnit1.getId());
+                            operationControlViewUnitRepository.save(operationControlViewUnit);
+                        }else {
+                            operationControlViewUnitRepository.save(operationControlViewUnit);
+                        }
+                    }
+                }
             }
         }
     }

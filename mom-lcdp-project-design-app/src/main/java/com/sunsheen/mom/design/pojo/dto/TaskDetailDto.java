@@ -1,12 +1,14 @@
 package com.sunsheen.mom.design.pojo.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class TaskDetailDto {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
@@ -65,5 +67,5 @@ public class TaskDetailDto {
     private String schemaName;
     private String schemaId;
     private String errorMsg;
-    private Boolean overdue;
+    private String overdue;
 }
