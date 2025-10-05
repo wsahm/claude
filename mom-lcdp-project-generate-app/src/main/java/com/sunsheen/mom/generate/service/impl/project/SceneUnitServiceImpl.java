@@ -526,36 +526,40 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 
 	@Override
 	public Restful<?> saveToBaseSource(String projectName, String code, String mainBizDomain) {
-		if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-            return Restful.error("[" + code + "]此场景单元不存在");
-		}
-		File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
-		// 获取场景单元信息
-		String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
-        if (!FileUtil.exist(unitInfoPath)) {
-            return Restful.error("[" + code + "]此场景单元不存在");
-        }
-		SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
-		try {
-			// 压缩场景单元文件
-			File zip = ProjectUtil.sceneUnitZipFile(temp, projectName, code, rootPath, pmApi, mainBizDomain);
-			// 组装资源上传信息
-			ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
-			resourceUploadDto.setType("sceneUnit");
-			resourceUploadDto.setFile(zip);
-			resourceUploadDto.setName(metadata.getMeta().getName());
-			// 上传
-			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
-			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
-			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
-				return Restful.builder().msg("场景单元上传成功").build();
-			}
-			throw new UploadException("场景单元上传失败;错误信息[" + baseSourceResponse.getData() + "]");
-		} finally {
-			// 清空tmp目录
-			FileUtil.clean(temp.getParentFile());
-		}
+		upload(projectName, code, mainBizDomain, "sceneUnit");
+        return Restful.ok("场景单元上传成功");
 	}
+
+    private void upload(String projectName, String code, String mainBizDomain, String type) {
+        if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+            throw new UploadException("[" + code + "]此场景单元不存在");
+        }
+        File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
+        // 获取场景单元信息
+        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+        if (!FileUtil.exist(unitInfoPath)) {
+            throw new UploadException("[" + code + "]此场景单元不存在");
+        }
+        SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+        try {
+            // 压缩场景单元文件
+            File zip = ProjectUtil.sceneUnitZipFile(temp, projectName, code, rootPath, pmApi, mainBizDomain, type);
+            // 组装资源上传信息
+            ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+            resourceUploadDto.setType(type);
+            resourceUploadDto.setFile(zip);
+            resourceUploadDto.setName(metadata.getMeta().getName());
+            // 上传
+            ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+            Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+            if (baseSourceResponse.getCode() != Restful.CODE_OK) {
+                throw new UploadException("场景单元上传失败;错误信息[" + baseSourceResponse.getData() + "]");
+            }
+        } finally {
+            // 清空tmp目录
+            FileUtil.clean(temp.getParentFile());
+        }
+    }
 
     @Override
     public Restful<?> splitToBaseSource(String projectName, String code) {
@@ -573,6 +577,35 @@ public class SceneUnitServiceImpl implements SceneUnitService {
         CopyUnitStrategy strategy = SpringContextUtils.getBean(CopyUnitStrategy.class);
         strategy.copy(copyDto);
         return Restful.ok("复制成功");
+    }
+
+    @Override
+    public Restful<?> uploadReconTemplate(String projectName, String code, String mainBizDomain) {
+        upload(projectName, code, mainBizDomain, "reconstitutionTemplate");
+        return Restful.ok("重构候选模板上传成功");
+    }
+
+    @Override
+    public Restful<?> setParent(String projectName, String code, String parentCode) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        if (!omlMetadata.getReference().containsKey(parentCode)) {
+            return Restful.error("父级不存在");
+        }
+        if (!omlMetadata.getReference().containsKey(code)) {
+            return Restful.error("场景单元不存在");
+        }
+        // 设置元数据
+        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
+        if (!FileUtil.exist(unitInfoPath)) {
+            return Restful.error("选择的资源不是场景单元");
+        }
+        SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+        metadata.getReference().setBelong(parentCode);
+        // 设置oml
+        OmlUtil.updBelong(workPath, frontName, code, parentCode);
+        return Restful.ok("设置成功");
     }
 
     private void updSubObjectData(String projectName, Map<String, ObjectDataMetadata> flowDataMetadataMap) {

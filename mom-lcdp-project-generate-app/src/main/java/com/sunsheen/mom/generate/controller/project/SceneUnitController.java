@@ -15,6 +15,7 @@ import com.sunsheen.mom.generate.service.SceneUnitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "场景单元管理")
 @RestController
@@ -116,13 +117,6 @@ public class SceneUnitController {
         return sceneUnitService.saveToBaseSource(projectName, code, mainBizDomain);
     }
 
-    @Log(msg = "将选中的场景单元分为四个重构候选模板场景单元上传至基础资源库", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
-    @Operation(summary = "将选中的场景单元分为四个重构候选模板场景单元上传至基础资源库")
-    @GetMapping("/split-to-base-source")
-    public Restful<?> splitToBaseSource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
-        return sceneUnitService.splitToBaseSource(projectName, code);
-    }
-
     @Operation(summary = "获取基础资源库中全部的场景单元")
     @GetMapping("/list-base-source")
     public Restful<?> listBaseSource() {
@@ -149,4 +143,20 @@ public class SceneUnitController {
     	return sceneUnitService.copy(copyDto);
     }
 
+    @Operation(summary = "上传重构候选模板")
+    @Log(msg = "上传重构候选模板", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
+    @PostMapping("/upload-recon-template")
+    public Restful<?> uploadReconTemplate(@RequestParam("projectName") String projectName,
+                                          @RequestParam("code") String code,
+                                          @RequestParam(value = "mainBizDomain", required = false) String mainBizDomain) {
+    	return sceneUnitService.uploadReconTemplate(projectName, code, mainBizDomain);
+    }
+
+    @Operation(summary = "设置场景单元所属父级")
+    @Log(msg = "设置场景单元所属父级", type = OperateLogTypeEnums.UPDATE)
+    @PostMapping("/set-parent")
+    public Restful<?> setParent(@RequestParam("projectName") String projectName, @RequestParam("code") String code,
+                                @RequestParam("parentCode") String parentCode) {
+        return sceneUnitService.setParent(projectName, code, parentCode);
+    }
 }

@@ -688,6 +688,15 @@ public class OmlUtil {
 			Set<DataObject> dataObjects) {
 		updReferenceByDataIdsAndNamespace(rootPath, projectName, code, dataObjects, "");
 	}
+    public static void updBelong(String rootPath, String projectName, String code, String belong) {
+		OmlMetadata omlMetadata = readOml(rootPath, projectName);
+        if (Objects.isNull(omlMetadata.getReference().get(code))) {
+            log.error("修改资源父级时未找到资源:{}", code);
+            return;
+        }
+		omlMetadata.getReference().get(code).setBelong(belong);
+		writeOml(omlMetadata, rootPath, projectName);
+	}
 
 	public static void updReferenceByDataIdsAndNamespace(String rootPath, String projectName, String code,
 			Set<DataObject> dataObjects, String namespace) {

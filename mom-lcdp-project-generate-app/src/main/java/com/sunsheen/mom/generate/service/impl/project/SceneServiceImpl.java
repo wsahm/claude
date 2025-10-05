@@ -180,6 +180,7 @@ public class SceneServiceImpl implements SceneService {
 		sceneContent.setAssociateDomain(source.getAssociateDomain());
 		sceneContent.setMainBizDomain(source.getMainBizDomain());
 		sceneContent.setMainBizObject(source.getMainBizObject());
+        sceneContent.setMainBizDomainType(sceneMetadata.getReference().getMainBizDomainType());
 		sceneContent.setOriginal(Optional.ofNullable(source.getOriginal()).orElse(OriginalEnums.create.name()));
 		sceneContent
 				.setFlowData(ObjectDataUtil.transformFlowDataMetadataToDto(frontWork, frontName, source.getFlowData()));

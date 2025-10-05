@@ -91,4 +91,14 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
 		WHERE rf.parent.id is null and rt.code = :typeCode
 		""")
 	List<Reference> findByParentIdIsNullAndResourceTypeCode(@Param("typeCode") String typeCode);
+
+    /**
+     * 获取重构候选模板下的外部服务构件
+     * @param id
+     * @return
+     */
+    @Query("""
+        SELECT rf FROM Reference rf WHERE rf.parent.id = :id and rf.resource.resourceType.code = :typeCode
+        """)
+    List<Reference> findByParentIdAndTypeCode(@Param("id")String id, @Param("typeCode")String typeCode);
 }

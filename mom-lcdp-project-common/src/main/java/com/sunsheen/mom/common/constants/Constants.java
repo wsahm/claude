@@ -14,6 +14,10 @@ public class Constants {
 	 * 场景单元文件后缀
 	 */
 	public static final String SUFFIX_UNIT_INFO = ".unit.info";
+    /**
+     * 场景单元文件后缀
+     */
+    public static final String SUFFIX_RECON_TEMPLATE_INFO = ".recon.info";
 	/**
 	 * 页面文件后缀
 	 */

@@ -776,10 +776,17 @@ public class ProjectUtil {
      * @param projectName
      * @param code
      * @param mainBizDomain
+     * @param type
      * @return
      */
-	public static File sceneUnitZipFile(File temp, String projectName, String code, String rootPath, PmApi pmApi, String mainBizDomain) {
+	public static File sceneUnitZipFile(File temp, String projectName, String code, String rootPath, PmApi pmApi, String mainBizDomain, String type) {
         copyUnitToTarget(rootPath, projectName, code, temp, pmApi, mainBizDomain);
+        // 如果type 是重构候选模板则重新设置其后缀
+        if ("reconstitutionTemplate".equals(type)) {
+            File unitFile = Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_UNIT_INFO).toFile();
+            // 重命名文件
+            FileUtil.rename(unitFile, code + Constants.SUFFIX_RECON_TEMPLATE_INFO, true);
+        }
 		return ZipUtil.zip(temp);
 	}
 
@@ -822,7 +829,10 @@ public class ProjectUtil {
         String scene = metadata.getReference().getBelong();
         String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, scene);
         SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
-        metadata.getReference().setMainBizDomain(sceneMetadata.getReference().getMainBizDomain());
+        // 如果场景单元的业务域不是空则就用场景单元的
+        if (StrUtil.isBlank(metadata.getReference().getMainBizDomain())) {
+            metadata.getReference().setMainBizDomain(sceneMetadata.getReference().getMainBizDomain());
+        }
         metadata.getReference().setMainBizDomainType(sceneMetadata.getReference().getMainBizDomainType());
         // 校验引用的数据模型是否存在
         if (Objects.nonNull(metadata.getReference()) && Objects.nonNull(metadata.getReference().getDataModels())) {

@@ -84,4 +84,22 @@ public interface SceneUnitService {
      * @return
      */
     Restful<?> copy(CopyResourceDto copyDto);
+
+    /**
+     * 上传重构候选模板
+     * @param projectName
+     * @param code
+     * @param mainBizDomain
+     * @return
+     */
+    Restful<?> uploadReconTemplate(String projectName, String code, String mainBizDomain);
+
+    /**
+     * 设置场景单元所属父级
+     * @param projectName
+     * @param code
+     * @param parentCode
+     * @return
+     */
+    Restful<?> setParent(String projectName, String code, String parentCode);
 }

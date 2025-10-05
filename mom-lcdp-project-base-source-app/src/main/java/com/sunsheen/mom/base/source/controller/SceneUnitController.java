@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Tag(name = "资源管理")
+@Tag(name = "场景单元管理")
 @Slf4j
 @RestController
 @RequestMapping("scene-unit")

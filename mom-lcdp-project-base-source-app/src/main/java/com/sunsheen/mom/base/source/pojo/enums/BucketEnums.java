@@ -8,6 +8,10 @@ public enum BucketEnums {
 	DOMAIN_BUCKET("domain"),
 	SCENE_BUCKET("scene"),
 	SCENE_UNIT_BUCKET("sceneUnit"),
+    /**
+     * 重构候选模板
+     */
+    RECON_TEMPLATE_BUCKET("reconstitutionTemplate"),
 	/**
 	 * 期望
 	 */
