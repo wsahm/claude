@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.*;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -94,6 +95,12 @@ public class TmpController {
     @GetMapping("/init-scene-domain")
     public Restful<?> initSceneDomain(@RequestParam("projectName") String projectName) {
         return tmpService.initSceneDomain(projectName);
+    }
+
+    @Operation(summary = "修改场景单元下的资源名称为场景单元-资源名称")
+    @GetMapping("/update-unit-resource-name")
+    public Restful<?> updateUnitResourceName(@RequestParam("projectName") String projectName) {
+        return tmpService.updateUnitResourceName(projectName);
     }
 
 

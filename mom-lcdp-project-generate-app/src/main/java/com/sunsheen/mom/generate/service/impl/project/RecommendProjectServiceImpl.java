@@ -136,8 +136,8 @@ public class RecommendProjectServiceImpl implements RecommendProjectService {
             // 找全部的场景单元
             List<OmlMetadata.Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_UNIT_CODE_PREFIX_DY);
             for (OmlMetadata.Reference reference : references) {
-                TreeViewDto treeViewDto = unitViewStrategy.view(rootPath, recommendProject.getName(), reference.getCode());
-                dto.getChildren().addAll(treeViewDto.getChildren());
+                List<TreeViewDto> list = unitViewStrategy.view(reference.getCode(), omlMetadata.getReference());
+                dto.getChildren().addAll(list);
             }
             result.add(dto);
         }
