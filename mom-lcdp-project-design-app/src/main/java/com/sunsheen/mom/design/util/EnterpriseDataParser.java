@@ -174,8 +174,7 @@ public class EnterpriseDataParser {
                     operationControlViewUnitRepository.saveAll(operationControlViewUnits);
                 }
 
-            }
-            else {
+            } else {
                 byNameAndProjectId.setContent(objectMapper.writeValueAsString(operationControlViewDto));
                 OperationControlView save = operationControlViewRepository.save(byNameAndProjectId);
                 // 解析视图单元并保存
@@ -183,7 +182,7 @@ public class EnterpriseDataParser {
                 if (operationControlViewUnits!=null){
                     for (OperationControlViewUnit operationControlViewUnit : operationControlViewUnits){
                         operationControlViewUnit.setOperationControlViewId(save.getId());
-                        OperationControlViewUnit operationControlViewUnit1 = operationControlViewUnitRepository.findByNameAndCode(operationControlViewUnit.getName(), operationControlViewUnit.getCode());
+                        OperationControlViewUnit operationControlViewUnit1 = operationControlViewUnitRepository.findByNameAndCodeAndOperationControlViewId(operationControlViewUnit.getName(), operationControlViewUnit.getCode(),save.getId());
                         if (operationControlViewUnit1!=null){
                             operationControlViewUnit.setId(operationControlViewUnit1.getId());
                             operationControlViewUnitRepository.save(operationControlViewUnit);
