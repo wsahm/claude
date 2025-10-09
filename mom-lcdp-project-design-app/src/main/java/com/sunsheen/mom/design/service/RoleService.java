@@ -26,4 +26,7 @@ public interface RoleService {
 
     // 依据角色id获取角色信息
     Role getRoleById(Integer id);
+
+    // 根据 project_id 获取角色列表
+    List<Role> getRolesByProjectId(String projectId);
 }

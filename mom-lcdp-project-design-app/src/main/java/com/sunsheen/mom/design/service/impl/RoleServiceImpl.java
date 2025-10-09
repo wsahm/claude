@@ -136,4 +136,10 @@ public class RoleServiceImpl implements RoleService {
         //System.out.println("RoleServiceImpl::getRoleIds");
         return roleRepository.findById(id).orElseThrow(() -> new RuntimeException("角色不存在"));
     }
+
+    @Override
+    public List<Role> getRolesByProjectId(String projectId) {
+        return roleRepository.findByProjectId(projectId);
+
+    }
 }

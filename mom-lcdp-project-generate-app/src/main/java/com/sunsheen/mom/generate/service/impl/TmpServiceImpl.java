@@ -14,8 +14,7 @@ import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
-import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
+import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
@@ -43,8 +42,6 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata.FlowChildren;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
@@ -437,6 +434,72 @@ public class TmpServiceImpl implements TmpService {
             }
             SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
             reference.setDomain(sceneMetadata.getReference().getMainBizDomain());
+        }
+        OmlUtil.writeOml(omlMetadata, workPath, frontName);
+        return Restful.ok("");
+    }
+
+    @Override
+    public Restful<?> updateUnitResourceName(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        // 处理页面
+        for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_CODE_PREFIX_PG)) {
+            String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode());
+            if (!FileUtil.exist(pageInfoPath)) {
+                continue;
+            }
+            Reference unit = omlMetadata.getReference().get(reference.getBelong());
+            if (Objects.isNull(unit)) {
+                continue;
+            }
+            PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+            if (pageMetadata.getMeta().getName().startsWith(unit.getName() + "-")) {
+                continue;
+            }
+            pageMetadata.getMeta().setName(unit.getName() + "-" + pageMetadata.getMeta().getName());
+            omlMetadata.getReference().get(reference.getCode()).setName(pageMetadata.getMeta().getName());
+            // 写入文件
+            FileUtil.writeString(pageMetadata, pageInfoPath);
+        }
+        // 处理服务装配
+        for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
+            String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode());
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            Reference unit = omlMetadata.getReference().get(reference.getBelong());
+            if (Objects.isNull(unit)) {
+                continue;
+            }
+            ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
+            if (metadata.getMeta().getName().startsWith(unit.getName() + "-")) {
+                continue;
+            }
+            metadata.getMeta().setName(unit.getName() + "-" + metadata.getMeta().getName());
+            omlMetadata.getReference().get(reference.getCode()).setName(metadata.getMeta().getName());
+            // 写入文件
+            FileUtil.writeString(metadata, infoPath);
+        }
+        // 处理页面逻辑流
+        for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+            Reference page = omlMetadata.getReference().get(reference.getBelong());
+            if (Objects.isNull(page)) {
+                continue;
+            }
+            String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode(), page.getBelong());
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            PageFlowMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), PageFlowMetadata.class);
+            if (metadata.getMeta().getName().startsWith(page.getName() + "-")) {
+                continue;
+            }
+            metadata.getMeta().setName(page.getName() + "-" + metadata.getMeta().getName());
+            omlMetadata.getReference().get(reference.getCode()).setName(metadata.getMeta().getName());
+            // 写入文件
+            FileUtil.writeString(metadata, infoPath);
         }
         OmlUtil.writeOml(omlMetadata, workPath, frontName);
         return Restful.ok("");
