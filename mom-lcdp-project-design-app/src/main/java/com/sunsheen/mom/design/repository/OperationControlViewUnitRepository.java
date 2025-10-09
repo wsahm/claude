@@ -15,4 +15,6 @@ public interface OperationControlViewUnitRepository extends JpaRepository<Operat
     OperationControlViewUnit findByNameAndCode(String name, String code);
 
     List<OperationControlViewUnit> findByOperationControlViewId(Integer operationControlViewId);
+
+    OperationControlViewUnit findByNameAndCodeAndOperationControlViewId(String name, String code, Integer operationControlViewId);
 }

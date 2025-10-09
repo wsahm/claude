@@ -496,4 +496,83 @@ public class NavigationServiceImpl implements NavigationService {
 
         return nodeNames;
     }
+
+
+    @Override
+    public List<Node> getSceneTree(String projectId) {
+        List<Node> sceneNodes = new ArrayList<>();
+        List<Major> majors = majorRepository.findByProjectId(String.valueOf(projectId));
+
+        List<Scene> allScenes = new ArrayList<>();
+
+        for (Major major : majors) {
+            List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
+            for (Factory factory : factories) {
+                List<Scene> scenes = sceneRepository.findByFactoryId(factory.getId());
+                allScenes.addAll(scenes);
+            }
+        }
+        allScenes.forEach(scene -> {
+            Node node1 = new Node();
+            node1.setId(scene.getId());
+            node1.setName(scene.getName());
+            node1.setCode(NavigationConstants.BUSINESS_SCENE + "." + scene.getId());
+            // 设置场景的目录
+            List<Node> scenedDirectory = getSceneFixedDirectory();
+            scenedDirectory.forEach(dr -> {
+                //如果节点code为用例分析,插入用例图列表
+                if (BusinessConstant.USE_CASE_ANALYSIS.getCode().equals(dr.getCode().substring(0, 5))) {
+                    insertUseCaseDiagram(dr, scene.getId());
+                }
+                if (BusinessConstant.PROCESS.getCode().equals(dr.getCode().substring(0, 5))) {
+                    insertFlowDiagram(dr, scene.getId());
+                }
+                if (BusinessConstant.TIME_SEQUENCE.getCode().equals(dr.getCode().substring(0, 6))) {
+                    insertSequenceDiagram(dr, scene.getId());
+                }
+                if (BusinessConstant.FUNCTION.getCode().equals(dr.getCode().substring(0, 3))) {
+                    dr.setCode(BusinessConstant.FUNCTION.getCode() + "." + scene.getId());
+                }
+                // todo插入其他分析类型
+            });
+            node1.setChildren(scenedDirectory);
+            sceneNodes.add(node1);
+        });
+        return sceneNodes;
+    }
+
+    @Override
+    public List<Node> getPgTree(String projectId) {
+        List<Node> sceneNodes = new ArrayList<>();
+        List<Major> majors = majorRepository.findByProjectId(String.valueOf(projectId));
+
+        List<Scene> allScenes = new ArrayList<>();
+
+        for (Major major : majors) {
+            List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
+            for (Factory factory : factories) {
+                List<Scene> scenes = sceneRepository.findByFactoryId(factory.getId());
+                allScenes.addAll(scenes);
+            }
+        }
+        allScenes.forEach(scene -> {
+            Node sceneNode = new Node();
+            sceneNode.setId(scene.getId());
+            sceneNode.setName(scene.getName());
+            sceneNode.setCode(NavigationConstants.BUSINESS_SCENE + "." + scene.getId());
+            List<Node> usecaseNodes = new ArrayList<>();
+            List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
+            useCaseDiagrams.forEach(uc -> {
+                Node ucNode = new Node();
+                ucNode.setId(uc.getId());
+                ucNode.setCode(NavigationConstants.UNIT + "." + uc.getId());
+                ucNode.setName(uc.getName());
+                ucNode.setChildren(generatePageDesignFixedMenu(uc.getId()));
+                usecaseNodes.add(ucNode);
+            });
+            sceneNode.setChildren(usecaseNodes);
+            sceneNodes.add(sceneNode);
+        });
+        return sceneNodes;
+    }
 }
