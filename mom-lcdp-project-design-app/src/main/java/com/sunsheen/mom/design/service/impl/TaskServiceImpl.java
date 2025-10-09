@@ -38,6 +38,7 @@ public class TaskServiceImpl implements TaskService {
         ResponseEntity<Restful<TaskFileDto[]>> response = momrcApi.getFileUrl(taskId);
         // 获取data数组
         TaskFileDto[] data = response.getBody().getData();
+        SseEmitter sseEmitter = SseSession.AddSse(taskId);
         for(TaskFileDto taskFileDto:data){
             String fileUrl = taskFileDto.getFileUrl();
             String fileSuffix = getFileSuffix(taskFileDto.getFileName());
@@ -49,7 +50,6 @@ public class TaskServiceImpl implements TaskService {
                 try {
                     // 转换为String
                     String jsonString = new String(fileData, StandardCharsets.UTF_8);
-                    SseEmitter sseEmitter = SseSession.AddSse(taskId);
                     new Thread(()->{
                         try {
                             // 解析数据
@@ -59,10 +59,8 @@ public class TaskServiceImpl implements TaskService {
                             throw new RuntimeException(e);
                         }
                     }).start();
-                    return sseEmitter;
                 } catch (Exception e) {
                     e.printStackTrace();
-                    return null;
                 }
             }else if ("rec".equals(fileSuffix)){
                 ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
@@ -85,7 +83,7 @@ public class TaskServiceImpl implements TaskService {
                 umlDataRepository.save(new UmlData("1",FileString));
             }
         }
-        return null;
+        return sseEmitter;
     }
 
     public String getFileSuffix(String fileName) {

@@ -102,15 +102,5 @@ public class SceneUnit {
      */
     @Column(name = "usecase_diagram", columnDefinition = "JSON")
     private String usecaseDiagram;
-    /**
-     * 场景id
-     */
-    @Column(name = "type_name", length = 255)
-    private String typeName;
-    /**
-     * 场景id
-     */
-    @Column(name = "area_name", length = 255)
-    private String areaName;
 
 }
