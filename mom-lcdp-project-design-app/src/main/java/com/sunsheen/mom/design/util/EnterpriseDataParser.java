@@ -394,7 +394,7 @@ public class EnterpriseDataParser {
     }
 
     public void saveSceneUnitArea(SceneUnitAreaDto sceneUnitAreaDto, String sceneId) throws JsonProcessingException {
-        String typeName = sceneUnitAreaDto.getName();
+        String categoryName = sceneUnitAreaDto.getName();
         for (SceneUnitDto sceneUnitDto : sceneUnitAreaDto.getSceneUnits()) {
             // 保存场景单元
             SceneUnit sceneUnit = new SceneUnit();
@@ -402,8 +402,9 @@ public class EnterpriseDataParser {
             if (byNameAndSceneId != null) {
                 sceneUnit.setId(byNameAndSceneId.getId());
                 sceneUnit.setName(sceneUnitDto.getName());
-                sceneUnit.setTypeName(typeName);
-                sceneUnit.setAreaName(sceneUnitDto.getArea());
+                sceneUnit.setDescription(sceneUnitDto.getDescription());
+                sceneUnit.setCategory(categoryName);
+                sceneUnit.setDomain(sceneUnitDto.getArea());
                 sceneUnit.setSceneUnitNumber(sceneUnitDto.getCode());
                 sceneUnit.setStartState(sceneUnitDto.getStartState());
                 sceneUnit.setEndState(sceneUnitDto.getEndState());
@@ -412,14 +413,17 @@ public class EnterpriseDataParser {
                 // 前后置场景单元
                 sceneUnit.setPredecessorSceneUnit(sceneUnitDto.getFrontSceneUnit());
                 sceneUnit.setSuccessorSceneUnit(sceneUnitDto.getAfterSceneUnit());
+                sceneUnit.setRelatedBusinessScenes(sceneUnitDto.getRelateScene());
+                sceneUnit.setExternalInterfaces(objectMapper.writeValueAsString(sceneUnitDto.getInterfaces()));
                 sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitDto.getObiects()));
 //                sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitDto.getSystemEquipment()));
                 sceneUnit.setUsecaseDiagram(objectMapper.writeValueAsString(sceneUnitDto.getUsecaseDiagram()));
                 sceneUnit.setSceneId(sceneId);
             } else {
                 sceneUnit.setName(sceneUnitDto.getName());
-                sceneUnit.setTypeName(typeName);
-                sceneUnit.setAreaName(sceneUnitDto.getArea());
+                sceneUnit.setDescription(sceneUnitDto.getDescription());
+                sceneUnit.setCategory(categoryName);
+                sceneUnit.setDomain(sceneUnitDto.getArea());
                 sceneUnit.setSceneUnitNumber(sceneUnitDto.getCode());
                 sceneUnit.setStartState(sceneUnitDto.getStartState());
                 sceneUnit.setEndState(sceneUnitDto.getEndState());
@@ -428,6 +432,8 @@ public class EnterpriseDataParser {
                 // 前后置场景单元
                 sceneUnit.setPredecessorSceneUnit(sceneUnitDto.getFrontSceneUnit());
                 sceneUnit.setSuccessorSceneUnit(sceneUnitDto.getAfterSceneUnit());
+                sceneUnit.setRelatedBusinessScenes(sceneUnitDto.getRelateScene());
+                sceneUnit.setExternalInterfaces(objectMapper.writeValueAsString(sceneUnitDto.getInterfaces()));
                 sceneUnit.setInputOutput(objectMapper.writeValueAsString(sceneUnitDto.getObiects()));
 //                sceneUnit.setSystemEquipment(objectMapper.writeValueAsString(sceneUnitDto.getSystemEquipment()));
                 sceneUnit.setUsecaseDiagram(objectMapper.writeValueAsString(sceneUnitDto.getUsecaseDiagram()));
