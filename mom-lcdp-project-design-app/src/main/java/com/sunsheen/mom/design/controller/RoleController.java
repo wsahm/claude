@@ -5,6 +5,7 @@ import com.sunsheen.mom.design.pojo.entity.SystemRoleModuleRelation;
 import com.sunsheen.mom.design.service.RoleService;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,11 +20,17 @@ public class RoleController {
     @Autowired
     private RoleService roleService;
 
+    /**
+     * 角色查询
+     * @param project_id 工厂id
+     * @return 角色列表
+     */
     @GetMapping("/list")
-    public ResponseEntity<Map<String, Object>> getAllRoles() {
-        Map<String, Object> response = new HashMap<>(3);
+        public ResponseEntity<Map<String, Object>> getAllRoles(@RequestParam(name = "project_id") String project_id) {
+        Map<String, Object> response = new LinkedHashMap<>(3);
         try {
-            List<Role> roles = roleService.getAllRoles();
+//            List<Role> roles = roleService.getAllRoles();
+            List<Role> roles = roleService.getRolesByProjectId(project_id);
             response.put("success", true);
             response.put("message", "角色数据获取成功");
             response.put("data", roles);
@@ -47,6 +54,7 @@ public class RoleController {
             role.setCode((String) requestBody.get("code"));
             role.setDescription((String) requestBody.get("description"));
             role.setType((Integer) requestBody.get("type"));
+            role.setProjectId((String) requestBody.get("project_id"));
 
             List<String> permissions = (List<String>) requestBody.get("permissions");
             List<String> modules = (List<String>) requestBody.get("modules");
