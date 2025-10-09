@@ -84,4 +84,11 @@ public interface TmpService {
      * @return
      */
     Restful<?> initSceneDomain(String projectName);
+
+    /**
+     * 修改场景单元下的资源名称为场景单元-资源名称
+     * @param projectName
+     * @return
+     */
+    Restful<?> updateUnitResourceName(String projectName);
 }

@@ -134,7 +134,7 @@ mom:
       - name: 代码托管工具权限
         suffix: gogs
   pm:
-    url: http://172.18.194.58:8585/das-pm
+    url: http://portal.it.sunsheen.cn/das-pm
   task-panel:
     url: ${mom.gateway.url}/task-manage
   das-app:
