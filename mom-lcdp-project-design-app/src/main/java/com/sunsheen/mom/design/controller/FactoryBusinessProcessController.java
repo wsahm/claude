@@ -11,15 +11,15 @@ import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "工厂业务流程图管理")
 @RestController
-@RequestMapping("/factoryBusinessProcess-diagram")
+@RequestMapping("/businessProcess")
 @CrossOrigin(allowedHeaders = "*", origins = "*", methods = {})
 public class FactoryBusinessProcessController {
     @Resource
     FactoryBusinessProcessService factoryBusinessProcessService;
 
-    @Operation(summary = "获取业务流程图列表")
-    @GetMapping("/all")
-    public Restful<List<FactoryBusinessProcess>> getAllFactoryBusinessProcessData(){
-        return factoryBusinessProcessService.getAllFactoryBusinessProcessData();
+    @Operation(summary = "获取工厂业务流程图")
+    @GetMapping("/process_diagram/{factoryId}")
+    public Restful getFactoryBusinessProcessData(@PathVariable("factoryId")String factoryId) {
+        return factoryBusinessProcessService.getFactoryBusinessProcessData(factoryId);
     }
 }

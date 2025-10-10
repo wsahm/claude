@@ -28,10 +28,27 @@ public class FactoryBusinessProcessServiceImpl implements FactoryBusinessProcess
     private UseCaseDiagramRepository useCaseDiagramRepository;
     @Resource
     private FactoryBusinessProcessRepository factoryBusinessProcessRepository;
+    @Resource
+    private BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
     @Override
     public Restful getAllFactoryBusinessProcessData() {
         
         return Restful.builder().data(factoryBusinessProcessRepository.findAll()).build();
+    }
+
+    @Override
+    public Restful getFactoryBusinessProcessData(String factoryId) {
+        BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
+        Map<String, Object> result = new HashMap<>();
+        if (businessProcessDiagram != null) {
+            result.put("content", businessProcessDiagram.getProcessDiagram());
+            result.put("success", true);
+        }
+        else {
+            result.put("content", "");
+            result.put("success", false);
+        }
+        return Restful.builder().data(result).build();
     }
 }
