@@ -15,6 +15,15 @@ public enum ResourceTypeEnums {
 	scene("场景"),
 
 	sceneUnit("场景单元"),
+    object("对象"),
+    assemble("服务"),
+    page("页面"),
+    dataModel("数据模型"),
+    reconstitutionTemplate("重构候选模板"),
+    pageComponent("页面构件"),
+    pageFlowComponent("页面逻辑流构件"),
+    serviceAssemble("服务装配构件"),
+    businessComponent("业务构件"),
 
 	mrcProjectExpectations("期望"),
 
@@ -44,19 +53,7 @@ public enum ResourceTypeEnums {
 
 	mrcSceneUnits("场景单元"),
 
-	page("页面"),
-
-	object("对象"),
-
-	serviceAssemble("服务装配"),
-
 	componentType("构件分类"),
-
-	pageComponent("页面组件"),
-
-	pageFlowComponent("页面逻辑流构件"),
-
-	businessComponent("业务构件"),
 
 //	businessFlowComponent("业务逻辑流构件"),
 
@@ -70,15 +67,10 @@ public enum ResourceTypeEnums {
 
 	role("角色", object.name()),
 
-	dataModel("数据模型"),
-
 	pm("作业流"),
 
-	assemble("服务"),
-
 	pageFlowBaseComponent("页面逻辑流基础构件", pageFlowComponent.name()),
-	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name()),
-    reconstitutionTemplate("重构候选模板");
+	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name());
 
 	private String value;
 
