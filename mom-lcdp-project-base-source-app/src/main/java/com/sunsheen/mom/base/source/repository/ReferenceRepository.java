@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.zip.ZipFile;
@@ -22,7 +23,10 @@ import java.util.zip.ZipFile;
 public interface ReferenceRepository extends JpaRepository<Reference, String>, JpaSpecificationExecutor<Reference> {
 	List<Reference> findByResourceIn(Set<Resource> resources);
 
+    List<Reference> findByResource_idIn(Collection<String> resourceIds);
+
 	List<Reference> findByParent(Resource parent);
+	List<Reference> findByParent_id(String id);
 
 	List<Reference> findAllByParentAndResource_ResourceType_CodeIn(Resource parent, List<String> types);
 

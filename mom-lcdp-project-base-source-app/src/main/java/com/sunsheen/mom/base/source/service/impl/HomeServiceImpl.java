@@ -1,9 +1,6 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -59,26 +56,32 @@ public class HomeServiceImpl implements HomeService {
             return statisticsVo;
         }).toList();
         Map<String, Integer> countMap = statisticsVos.stream().collect(Collectors.toMap(StatisticsVo::getCode, StatisticsVo::getCount));
-        for (StatisticsVo statisticsVo : statisticsVos) {
-            if (ResourceTypeEnums.pageComponent.name().equals(statisticsVo.getCode())) {
-                Integer baseCount = countMap.getOrDefault(ResourceTypeEnums.pageBaseComponent.name(), 0);
-                Integer combineCount = countMap.getOrDefault(ResourceTypeEnums.pageCombineComponent.name(), 0);
-                statisticsVo.setCount(baseCount + combineCount + statisticsVo.getCount());
+        List<StatisticsVo> data = Arrays.stream(ResourceTypeEnums.values()).filter(item -> {
+            // 去掉需求平台的
+            if (item.name().startsWith("mrc")) {
+                return false;
             }
-            if (ResourceTypeEnums.pageFlowComponent.name().equals(statisticsVo.getCode())) {
-                Integer baseCount = countMap.getOrDefault(ResourceTypeEnums.pageFlowBaseComponent.name(), 0);
-                Integer systemCount = countMap.getOrDefault(ResourceTypeEnums.pageFlowSystemComponent.name(), 0);
-                statisticsVo.setCount(baseCount + systemCount + statisticsVo.getCount());
+            // 去掉二级资源，构件分类，作业流
+            if (StrUtil.isNotBlank(item.getBelong())
+                    || ResourceTypeEnums.componentType.name().equals(item.name())
+                    || ResourceTypeEnums.pm.name().equals(item.name())) {
+                return false;
             }
-            if (ResourceTypeEnums.object.name().equals(statisticsVo.getCode())) {
-                Integer serviceCount = countMap.getOrDefault(ResourceTypeEnums.service.name(), 0);
-                Integer roleCount = countMap.getOrDefault(ResourceTypeEnums.role.name(), 0);
-                Integer dataCount = countMap.getOrDefault(ResourceTypeEnums.data.name(), 0);
-                statisticsVo.setCount(serviceCount + roleCount + statisticsVo.getCount() + dataCount);
+            return true;
+        }).map(item -> {
+            StatisticsVo statisticsVo = new StatisticsVo();
+            statisticsVo.setCode(item.name());
+            statisticsVo.setName(item.getValue());
+            Integer count = countMap.getOrDefault(item.name(), 0);
+            // 如果有子元素则加上子元素的
+            for (ResourceTypeEnums type : ResourceTypeEnums.findAllByPid(item)) {
+                count += countMap.getOrDefault(type.name(), 0);
             }
-        }
+            statisticsVo.setCount(count);
+            return statisticsVo;
+        }).toList();
 
-        return Restful.builder().data(statisticsVos).build();
+        return Restful.builder().data(data).build();
     }
 
     @Override
@@ -135,7 +138,12 @@ public class HomeServiceImpl implements HomeService {
         Page<HotCount> pages = hotCountRepository.findAll(PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "count")));
         List<HotCount> result = pages.getContent();
         for (int i = 0; i < result.size(); ++i) {
-            result.get(i).setRank(page * limit + i + 1);
+            HotCount hotCount = result.get(i);
+            hotCount.setRank(page * limit + i + 1);
+            ResourceTypeEnums typeEnums = ResourceTypeEnums.findByName(hotCount.getType());
+            if (Objects.nonNull(typeEnums)) {
+                hotCount.setType(typeEnums.getValue());
+            }
         }
         return Restful.<List<HotCount>>builder().count((int) pages.getTotalElements()).data(result).build();
     }

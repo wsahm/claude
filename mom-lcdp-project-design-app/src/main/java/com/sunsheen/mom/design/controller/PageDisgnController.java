@@ -1,7 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.design.buider.impl.DevelopmentPlatformDataBuilder;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
 import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
 import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
@@ -47,6 +47,7 @@ public class PageDisgnController {
 
     @Operation(summary = "保存视图")
     @PostMapping("/view/save")
+    @Log(value = "保存视图")
     public Restful saveView(@RequestBody PageDesignView pageDesignView){
         return pageDesignService.saveView(pageDesignView);
     }
@@ -59,6 +60,7 @@ public class PageDisgnController {
 
     @Operation(summary = "保存页面逻辑")
     @PostMapping("/pl/save")
+    @Log(value = "保存页面逻辑")
     public Restful savePL(@RequestBody PageDesignPL pageDesignPL){
         return pageDesignService.savePL(pageDesignPL);
     }
@@ -71,12 +73,14 @@ public class PageDisgnController {
 
     @Operation(summary = "保存业务逻辑")
     @PostMapping("/sa/save")
+    @Log(value = "保存业务逻辑")
     public Restful saveSA(@RequestBody PageDesignSA pageDesignSA){
         return pageDesignService.saveSA(pageDesignSA);
     }
     
     @Operation(summary = "创建并下载文件压缩包")
     @GetMapping("/download/{projectId}")
+    @Log(value = "导出设计成果物")
     public ResponseEntity<byte[]> downloadFiles(@PathVariable("projectId") String projectId) {
         try {
             byte[] zipData = pageDesignService.createAndZipFiles(projectId);

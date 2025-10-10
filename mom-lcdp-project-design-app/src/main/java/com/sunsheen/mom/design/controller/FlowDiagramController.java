@@ -4,7 +4,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
 import com.sunsheen.mom.design.service.FlowDiagramService;
-import com.sunsheen.mom.design.util.DrawioParser;
+import com.sunsheen.mom.design.annotation.Log;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -26,6 +26,7 @@ public class FlowDiagramController {
 
     @Operation(summary = "保存流程总图")
     @PostMapping("/total/save")
+    @Log(value = "保存流程总图")
     public Restful saveFlowDiagramTotal(@RequestBody FlowDiagramTotalSaveDto flowDiagramTotalSaveDto){
         return flowDiagramService.saveFlowDiagramTotal(flowDiagramTotalSaveDto);
     }
@@ -38,6 +39,7 @@ public class FlowDiagramController {
 
     @Operation(summary = "保存流程图")
     @PostMapping("/save")
+    @Log(value = "保存流程图")
     public Restful saveFlowDiagram(@RequestBody FlowDiagramSaveDto flowDiagramSaveDto){
         return flowDiagramService.saveFlowDiagram(flowDiagramSaveDto);
     }

@@ -32,8 +32,8 @@ public class TaskController {
 
     @Operation(summary = "拉取文件并解析")
     @GetMapping(value = "/parse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @Log
-    public SseEmitter parse(@Log(param = "taskId") @RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId) {
+    @Log(value = "拉取成果物文件并解析")
+    public SseEmitter parse(@RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId) {
         return taskService.pullAndParse(taskId,projectId);
     }
 

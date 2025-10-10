@@ -51,6 +51,12 @@ public class CommentServiceImpl implements CommentService {
 
 	@Override
 	public Restful insertComment(Comment comment, HttpServletRequest request) {
+        if (StrUtil.isBlank(comment.getCommContent())) {
+            return Restful.error("评论不能为空");
+        }
+        if (comment.getCommContent().length() > 500) {
+            return Restful.error("评论不能超过500字");
+        }
 		Account account = TokenUtil.getTokenUser();
 		if (CharSequenceUtil.isEmpty(comment.getLibId()) || CharSequenceUtil.isEmpty(comment.getCommContent())
 				|| CharSequenceUtil.isEmpty(comment.getLibType())) {
