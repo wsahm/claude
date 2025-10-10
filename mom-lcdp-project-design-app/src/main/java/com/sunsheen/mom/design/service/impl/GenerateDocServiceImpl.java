@@ -610,7 +610,6 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
         // 获取业务场景树
         List<Node> nodeList = navigationService.getSceneTree(projectId);
-        System.out.println(JSON.toJSONString(nodeList));
 
         for (int i = 0; i < nodeList.size(); i++) {
             Node pgTreeNode = nodeList.get(i);
