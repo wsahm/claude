@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
@@ -47,6 +48,7 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "保存用例图")
     @PostMapping("/save")
+    @Log(value = "保存用例图")
     public Restful saveUseCaseDiagram(@RequestBody UseCaseDiagramSavaDto useCaseDiagramSavaDto){
         return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramSavaDto);
     }
@@ -59,6 +61,7 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "保存确认系统用例")
     @PostMapping("/usecase/system/add")
+    @Log(value = "保存确认系统用例")
     public Restful addSystemUseCaseConfirm(@RequestBody List<SystemUseCaseConfirmAddDto> systemUseCaseConfirm){
         return useCaseDiagramService.addSystemUseCaseConfirm(systemUseCaseConfirm);
     }
@@ -71,6 +74,7 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "删除用例图")
     @DeleteMapping("/delete/{useCaseDiagramId}")
+    @Log(value = "删除用例图")
     public Restful deleteUseCaseDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){
         return useCaseDiagramService.deleteUseCaseDiagram(useCaseDiagramId);
     }

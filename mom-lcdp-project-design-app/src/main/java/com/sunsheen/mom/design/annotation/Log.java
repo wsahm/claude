@@ -12,9 +12,4 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Log {
     String value() default "";
-    
-    /**
-     * 参数名称
-     */
-    String param() default "";
 }
