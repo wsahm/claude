@@ -102,7 +102,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
         List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
         // 如果场景单元下没有业务用例，使用场景单元替代
-        if (businessUseCaseList == null){
+        if (businessUseCaseList.isEmpty()){
             sceneUnitList.forEach(su->{
                 int index = sceneUnitList.indexOf(su);
                 String id = DrawioConstants.SYSTEM_USE_CASE + su.getId();
@@ -141,7 +141,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         List<String> sceneUnitIdList = sceneUnitList.stream().map(SceneUnit::getId).toList();
         List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
         // 如果没有对应业务用例，使用场景单元充当业务用例
-        if (businessUseCaseList == null){
+        if (businessUseCaseList.isEmpty()){
             sceneUnitList.forEach(su->{
                 int index = sceneUnitList.indexOf(su);
                 String id = DrawioConstants.BUSINESS_USE_CASE + su.getId();
