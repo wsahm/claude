@@ -152,14 +152,10 @@ public class ValidatorLockExistAspect {
 		}
 		// 2.如果请求参数中没有则从路径中获取
 		Object[] args = joinPoint.getArgs();
-		if (Objects.isNull(args) || args.length <= index) {
-			return "";
-		}
-		Object params = args[index];
-		if (params instanceof String) {
-			return params.toString();
-		}
-		// 3.如果路径中没有就从body中获取
+        if (Objects.isNull(args)) {
+            return "";
+        }
+        // 3.如果路径中没有就从body中获取
         for (Object arg : args) {
             if (Objects.isNull(arg) || arg instanceof String || arg instanceof MultipartFile) {
                 continue;
@@ -174,6 +170,13 @@ public class ValidatorLockExistAspect {
             int endIndex = json.indexOf("\"");
             return json.substring(0, endIndex);
         }
+		if (args.length > index) {
+            Object params = args[index];
+            if (params instanceof String) {
+                return params.toString();
+            }
+		}
+
 		return "";
 	}
 }
