@@ -21,7 +21,7 @@ import java.io.InputStream;
 public class DesignDocumentController {
 
     /**
-     * 设计文档 - 下载 Word 模板
+     * 设计文档 - 下载 Word 模板 【已不用】
      *
      * @return Word 文件流
      */

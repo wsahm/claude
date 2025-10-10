@@ -1,15 +1,16 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.design.pojo.dto.Node;
 import com.sunsheen.mom.design.pojo.entity.PageDesignPicture;
+import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.WordImage;
 import com.sunsheen.mom.design.pojo.entity.WordSectionContent;
 import com.sunsheen.mom.design.repository.PageDesignPictureRepository;
 import com.sunsheen.mom.design.repository.WordChapterRepository;
 import com.sunsheen.mom.design.repository.WordImageRepository;
 import com.sunsheen.mom.design.repository.WordSectionContentRepository;
-import com.sunsheen.mom.design.service.ERDiagramService;
-import com.sunsheen.mom.design.service.GenerateDocService;
-import com.sunsheen.mom.design.service.PageDesignPictureService;
+import com.sunsheen.mom.design.service.*;
 import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -20,6 +21,9 @@ import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
+import org.checkerframework.checker.units.qual.N;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTDecimalNumber;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPr;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +33,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.math.BigInteger;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -55,11 +60,14 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
     @Autowired
     private PageDesignPictureService pageDesignPictureService;
-    
+
 
     private static final String TEMP_FILE_PATH = System.getProperty("java.io.tmpdir") + "/doc-generate/";
     @Autowired
     private PageDesignPictureRepository pageDesignPictureRepository;
+
+    @Autowired
+    NavigationService navigationService;
 
 
     /**
@@ -117,6 +125,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
     /**
      * 生成项目设计文档并返回 XWPFDocument 对象（供前端下载用）
+     *
      * @param projectId 项目ID
      * @return XWPFDocument 对象
      */
@@ -201,94 +210,84 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
         // 4. 界面设计章节
         createHeading1(document, "4. 界面设计");
-        createHeading2(document, "4.1. 工序检验任务执行模块");
+        if (dataModel.containsKey("pgTreeModules")) {
+            @SuppressWarnings("unchecked")
+            List<FunctionModule> pgTreeModules = (List<FunctionModule>) dataModel.get("pgTreeModules");
 
-        createHeading3(document, "4.1.1. 提检表单视图");
-        if (dataModel.containsKey("image411")) {
+            for (FunctionModule module : pgTreeModules) {
 
-            // 查询-提检表单视图-图片
-            String directory_id = "40288a889926e106019927edd8fb0005";
-            String pictureBase64 = "";
-            List<PageDesignPicture> pageDesignPictureList = pageDesignPictureService.queryByDirectoryId(directory_id);
-            if(pageDesignPictureList!=null&&!pageDesignPictureList.isEmpty()){
-                pictureBase64 = pageDesignPictureList.getFirst().getPicture_base64();
-            }
-            if(!pictureBase64.isEmpty()){
+                String moduleCode = module.getModuleCode();
+                int count = moduleCode.split("\\.", -1).length - 1; //统计点出现的次数
+                if (count == 1) {
+                    // 生成二级模块标题（如：5.1. 工序检验任务执行模块）
+                    createHeading2(document, module.getModuleCode() + ". " + module.getModuleName());
+                } else if (count == 2) {
+                    // 生成三级标题模块
+                    createHeading3(document, module.getModuleCode() + ". " + module.getModuleName());
+                }
 
-                WordImage image411 = base64ToWordImage(pictureBase64);
-//                WordImage image411 = (WordImage) dataModel.get("image411");
-
-                addImageToDocument(document, image411.getImageBlob(), "图 4.1.1 提检表单视图");
+                // 模块描述
+                createNormalParagraph(document, module.getModuleDesc());
             }
         }
+//        createHeading2(document, "4.1. 工序检验任务执行模块");
+//
+//        createHeading3(document, "4.1.1. 提检表单视图");
+//        if (dataModel.containsKey("image411")) {
+//
+//            // 查询-提检表单视图-图片
+//            String directory_id = "40288a889926e106019927edd8fb0005";
+//            String pictureBase64 = "";
+//            List<PageDesignPicture> pageDesignPictureList = pageDesignPictureService.queryByDirectoryId(directory_id);
+//            if (pageDesignPictureList != null && !pageDesignPictureList.isEmpty()) {
+//                pictureBase64 = pageDesignPictureList.getFirst().getPicture_base64();
+//            }
+//            if (!pictureBase64.isEmpty()) {
+//
+//                WordImage image411 = base64ToWordImage(pictureBase64);
+////                WordImage image411 = (WordImage) dataModel.get("image411");
+//
+//                addImageToDocument(document, image411.getImageBlob(), "图 4.1.1 提检表单视图");
+//            }
+//        }
+//
+//        createHeading3(document, "4.1.2. 检验结果列表视图");
+//        createNormalParagraph(document, "检验结果列表视图内容...");
+//
+//        createHeading2(document, "4.2. 故障处理模块");
+//        createNormalParagraph(document, "描述故障处理模块的核心界面设计，包括故障上报表单、故障处理进度跟踪视图等，明确界面中的核心元素（如输入框、按钮、列表）及布局逻辑。");
+//
+//        createHeading2(document, "4.3. 开合格证模块");
+//        createNormalParagraph(document, "说明开合格证模块的界面组成，包括合格证模板选择区、信息预览区、操作按钮区（如\"生成\"\"审核\"\"打印\"），确保界面流程与业务流程一致。");
+//
+//        createHeading2(document, "4.4. 零件工序生产模块");
+//        createNormalParagraph(document, "阐述零件工序生产模块的界面设计，重点说明生产进度展示、工序状态标识、检验结果关联等核心功能的界面呈现方式。");
 
-        createHeading3(document, "4.1.2. 检验结果列表视图");
-        createNormalParagraph(document, "检验结果列表视图内容...");
-
-        createHeading2(document, "4.2. 故障处理模块");
-        createNormalParagraph(document, "描述故障处理模块的核心界面设计，包括故障上报表单、故障处理进度跟踪视图等，明确界面中的核心元素（如输入框、按钮、列表）及布局逻辑。");
-
-        createHeading2(document, "4.3. 开合格证模块");
-        createNormalParagraph(document, "说明开合格证模块的界面组成，包括合格证模板选择区、信息预览区、操作按钮区（如\"生成\"\"审核\"\"打印\"），确保界面流程与业务流程一致。");
-
-        createHeading2(document, "4.4. 零件工序生产模块");
-        createNormalParagraph(document, "阐述零件工序生产模块的界面设计，重点说明生产进度展示、工序状态标识、检验结果关联等核心功能的界面呈现方式。");
 
         // 5. 功能模块详细设计（优化后的动态生成逻辑）
         createHeading1(document, "5. 功能模块详细设计");
-        
-        // 动态生成功能模块章节（5.1-5.4）
         if (dataModel.containsKey("functionModules")) {
             @SuppressWarnings("unchecked")
             List<FunctionModule> functionModules = (List<FunctionModule>) dataModel.get("functionModules");
-            
+
             for (FunctionModule module : functionModules) {
-                // 生成模块标题（如：5.1. 工序检验任务执行模块）
-                createHeading2(document, module.getModuleCode() + ". " + module.getModuleName());
-                
+
+                String moduleCode = module.getModuleCode();
+                int count = moduleCode.split("\\.", -1).length - 1; //统计点出现的次数
+                if (count == 1) {
+                    // 生成二级模块标题（如：5.1. 工序检验任务执行模块）
+                    createHeading2(document, module.getModuleCode() + ". " + module.getModuleName());
+                } else if (count == 2) {
+                    // 生成三级标题模块
+                    createHeading3(document, module.getModuleCode() + ". " + module.getModuleName());
+                }
+
                 // 模块描述
                 createNormalParagraph(document, module.getModuleDesc());
-                
+
                 // 为每个模块生成固定的子章节（5.1.1 - 5.1.5）
-                generateModuleSubsections(document, module.getModuleCode(), module.getModuleName(), dataModel);
+//                generateModuleSubsections(document, module.getModuleCode(), module.getModuleName(), dataModel);
             }
-        } else {
-            // 备用方案：使用原来的逻辑
-            createHeading2(document, "5.1. 工序检验任务执行模块");
-            createNormalParagraph(document, "描述该模块的功能，包括工序提检、任务接收/驳回、检验判定、结果反馈等子功能的设计逻辑和交互流程。");
-            
-            // 动态渲染5.1.1~5.1.3章节内容
-            if (dataModel.containsKey("newSections")) {
-                @SuppressWarnings("unchecked")
-                List<WordSectionContent> newSections = (List<WordSectionContent>) dataModel.get("newSections");
-                for (WordSectionContent section : newSections) {
-                    createHeading3(document, "5.1." + section.getSectionOrder() + " " + section.getSectionName());
-                    if (section.getSectionContent() != null) {
-                        String[] paragraphs = section.getSectionContent().split("\n");
-                        for (String para : paragraphs) {
-                            if (!para.trim().isEmpty()) {
-                                createNormalParagraph(document, para.trim());
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // 生成固定的5.1.4和5.1.5章节
-            generateFixedSubsections(document, "5.1", "工序检验任务执行模块", dataModel);
-            
-            // 其他模块...
-            createHeading2(document, "5.2. 故障处理模块");
-            createNormalParagraph(document, "说明故障上报、诊断、处理、验证等流程的系统实现方式，包括状态机设计、权限控制和通知机制。");
-            generateFixedSubsections(document, "5.2", "故障处理模块", dataModel);
-            
-            createHeading2(document, "5.3. 开合格证模块");
-            createNormalParagraph(document, "描述合格证生成、审核、签发、查询等功能的设计，包括数据来源、模板管理、打印集成等。");
-            generateFixedSubsections(document, "5.3", "开合格证模块", dataModel);
-            
-            createHeading2(document, "5.4. 零件工序生产模块");
-            createNormalParagraph(document, "说明系统中各类统计图表、质量趋势分析、检验合格率看板等的设计思路和数据来源。");
-            generateFixedSubsections(document, "5.4", "零件工序生产模块", dataModel);
         }
 
         // 6-9章节（简略实现）
@@ -319,15 +318,15 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         // 5.x.1 流程设计
         createHeading3(document, moduleCode + ".1 流程设计");
         createNormalParagraph(document, "描述" + moduleName + "的业务流程设计，包括主要流程步骤、分支判断条件和异常处理机制。");
-        
+
         // 5.x.2 功能设计
         createHeading3(document, moduleCode + ".2 功能设计");
         createNormalParagraph(document, "详细说明" + moduleName + "的功能点设计，包括功能划分、接口设计和数据流转。");
-        
+
         // 5.x.3 时序交互设计
         createHeading3(document, moduleCode + ".3 时序交互设计");
         createNormalParagraph(document, "描述" + moduleName + "的时序交互设计，包括用户操作、系统响应和数据交互的时序关系。");
-        
+
         // 5.x.4 页面逻辑设计（多图片）
         createHeading3(document, moduleCode + ".4 页面逻辑设计");
         createNormalParagraph(document, "描述" + moduleName + "的业务逻辑设计，包括核心业务流程、核心数据处理、核心算法实现等。");
@@ -367,17 +366,17 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         try {
             // 获取当前章节的所有图片（可能为0、1或多张）
             List<WordImage> images = wordImageRepository.findByChapterCode(sectionCode);
-            
+
             if (images.isEmpty()) {
                 log.warn("未找到章节[{}]的关联图片", sectionCode);
                 return;
             }
-            
+
             // 遍历所有图片并插入文档
             for (WordImage image : images) {
                 addImageToDocument(document, image.getImageBlob(), "图 " + image.getImageName());
             }
-            
+
         } catch (Exception e) {
             log.error("插入章节[{}]图片失败", sectionCode, e);
             createNormalParagraph(document, "【错误】图片加载失败: " + e.getMessage());
@@ -392,17 +391,17 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         if (dataModel.containsKey("newSections")) {
             @SuppressWarnings("unchecked")
             List<WordSectionContent> newSections = (List<WordSectionContent>) dataModel.get("newSections");
-            
+
             if (newSections != null && !newSections.isEmpty()) {
                 for (WordSectionContent section : newSections) {
                     // 创建三级标题（格式：5.1.1 章节名称）
                     createHeading3(document, parentChapterCode + "." + section.getSectionOrder() + " " + section.getSectionName());
-                    
+
                     // 处理章节内容
                     if (section.getSectionContent() != null) {
                         // 按段落分割内容
                         String[] paragraphs = section.getSectionContent().split("\n");
-                        
+
                         for (String para : paragraphs) {
                             // 过滤空行并添加段落
                             if (!para.trim().isEmpty()) {
@@ -420,43 +419,90 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     }
 
     /**
-     * 创建一级标题
+     * 创建一级标题（大纲级别 0）
      */
     private void createHeading1(XWPFDocument document, String title) {
-        XWPFParagraph paragraph = document.createParagraph();
-        paragraph.setStyle("Heading1");
-        XWPFRun run = paragraph.createRun();
-        run.setText(title);
-        run.setBold(true);
-        run.setFontSize(20);
-        run.setFontFamily("Microsoft YaHei");
+        createHeading(document, title, "Heading1", 20, 0);
     }
 
     /**
-     * 创建二级标题
+     * 创建二级标题（大纲级别 1）
      */
     private void createHeading2(XWPFDocument document, String title) {
-        XWPFParagraph paragraph = document.createParagraph();
-        paragraph.setStyle("Heading2");
-        XWPFRun run = paragraph.createRun();
-        run.setText(title);
-        run.setBold(true);
-        run.setFontSize(16);
-        run.setFontFamily("Microsoft YaHei");
+        createHeading(document, title, "Heading2", 16, 1);
     }
 
     /**
-     * 创建三级标题
+     * 创建三级标题（大纲级别 2）
      */
     private void createHeading3(XWPFDocument document, String title) {
+        createHeading(document, title, "Heading3", 14, 2);
+    }
+
+    /**
+     * 通用创建标题方法
+     *
+     * @param document     Word 文档
+     * @param title        标题内容
+     * @param styleName    样式名
+     * @param fontSize     字号
+     * @param outlineLevel 大纲级别（0=一级，1=二级，2=三级）
+     */
+    private void createHeading(XWPFDocument document, String title, String styleName, int fontSize, int outlineLevel) {
         XWPFParagraph paragraph = document.createParagraph();
-        paragraph.setStyle("Heading3");
+        paragraph.setStyle(styleName);
+
+        // 设置大纲级别（使其出现在导航窗格和目录中）
+        CTPPr pPr = paragraph.getCTP().isSetPPr() ? paragraph.getCTP().getPPr() : paragraph.getCTP().addNewPPr();
+        CTDecimalNumber lvl = pPr.isSetOutlineLvl() ? pPr.getOutlineLvl() : pPr.addNewOutlineLvl();
+        lvl.setVal(BigInteger.valueOf(outlineLevel));
+
+        // 设置文本样式
         XWPFRun run = paragraph.createRun();
         run.setText(title);
         run.setBold(true);
-        run.setFontSize(14);
+        run.setFontSize(fontSize);
         run.setFontFamily("Microsoft YaHei");
     }
+
+//    /**
+//     * 创建一级标题
+//     */
+//    private void createHeading1(XWPFDocument document, String title) {
+//        XWPFParagraph paragraph = document.createParagraph();
+//        paragraph.setStyle("Heading1");
+//        XWPFRun run = paragraph.createRun();
+//        run.setText(title);
+//        run.setBold(true);
+//        run.setFontSize(20);
+//        run.setFontFamily("Microsoft YaHei");
+//    }
+//
+//    /**
+//     * 创建二级标题
+//     */
+//    private void createHeading2(XWPFDocument document, String title) {
+//        XWPFParagraph paragraph = document.createParagraph();
+//        paragraph.setStyle("Heading2");
+//        XWPFRun run = paragraph.createRun();
+//        run.setText(title);
+//        run.setBold(true);
+//        run.setFontSize(16);
+//        run.setFontFamily("Microsoft YaHei");
+//    }
+//
+//    /**
+//     * 创建三级标题
+//     */
+//    private void createHeading3(XWPFDocument document, String title) {
+//        XWPFParagraph paragraph = document.createParagraph();
+//        paragraph.setStyle("Heading3");
+//        XWPFRun run = paragraph.createRun();
+//        run.setText(title);
+//        run.setBold(true);
+//        run.setFontSize(14);
+//        run.setFontFamily("Microsoft YaHei");
+//    }
 
     /**
      * 创建正文段落
@@ -469,6 +515,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         run.setFontSize(12);
         run.setFontFamily("Microsoft YaHei");
     }
+
 
     /**
      * 构建项目设计文档数据模型
@@ -506,6 +553,10 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             // 添加ER图ID
             dataModel.put("erDiagramId", 1L);
 
+            // 添加界面设计（动态生成4.n章节）
+            List<FunctionModule> pgTreeModules = getPgTreeModules(projectId);
+            dataModel.put("pgTreeModules", pgTreeModules);
+
             // 添加功能模块数据（动态生成5.1-5.4章节）
             List<FunctionModule> functionModules = getFunctionModules(projectId);
             dataModel.put("functionModules", functionModules);
@@ -514,7 +565,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             dataModel.put("generateTime", LocalDateTime.now());
             dataModel.put("projectId", projectId);
 
-            log.debug("数据模型构建完成，包含功能模块{}个，图片2.4({})/4.1.1({}), 新增章节{}个", 
+            log.debug("数据模型构建完成，包含功能模块{}个，图片2.4({})/4.1.1({}), 新增章节{}个",
                     functionModules.size(),
                     image24List.size(),
                     image411List.size(),
@@ -527,24 +578,51 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     }
 
     /**
-     * 获取功能模块数据（从数据库或配置文件读取）
+     * 获取第4章节内容
+     */
+    private List<FunctionModule> getPgTreeModules(String projectId) {
+        String TitleNumberStr = "4.";
+        List<FunctionModule> modules = new ArrayList<>();
+
+        // 获取业务场景树
+        List<Node> nodeList = navigationService.getPgTree(projectId);
+
+        for (int i = 0; i < nodeList.size(); i++) {
+            Node pgTreeNode = nodeList.get(i);
+            String name2 = pgTreeNode.getName();
+            modules.add(new FunctionModule(TitleNumberStr + (i + 1), name2, ""));
+            List<Node> childrenList = pgTreeNode.getChildren();
+            for (int j = 0; j < childrenList.size(); j++) {
+                Node node3 = childrenList.get(j);
+                String name3 = node3.getName();
+                modules.add(new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1), name3, ""));
+            }
+        }
+        return modules;
+    }
+
+    /**
+     * 获取第5章节内容
      */
     private List<FunctionModule> getFunctionModules(String projectId) {
+        String TitleNumberStr = "5.";
         List<FunctionModule> modules = new ArrayList<>();
-        
-        // 这里可以从数据库读取，暂时使用硬编码示例
-        modules.add(new FunctionModule("5.1", "工序检验任务执行模块", 
-                "描述该模块的功能，包括工序提检、任务接收/驳回、检验判定、结果反馈等子功能的设计逻辑和交互流程。"));
-        
-        modules.add(new FunctionModule("5.2", "故障处理模块", 
-                "说明故障上报、诊断、处理、验证等流程的系统实现方式，包括状态机设计、权限控制和通知机制。"));
-        
-        modules.add(new FunctionModule("5.3", "开合格证模块", 
-                "描述合格证生成、审核、签发、查询等功能的设计，包括数据来源、模板管理、打印集成等。"));
-        
-        modules.add(new FunctionModule("5.4", "零件工序生产模块", 
-                "说明系统中各类统计图表、质量趋势分析、检验合格率看板等的设计思路和数据来源。"));
-        
+
+        // 获取业务场景树
+        List<Node> nodeList = navigationService.getSceneTree(projectId);
+        System.out.println(JSON.toJSONString(nodeList));
+
+        for (int i = 0; i < nodeList.size(); i++) {
+            Node pgTreeNode = nodeList.get(i);
+            String name2 = pgTreeNode.getName();
+            modules.add(new FunctionModule(TitleNumberStr + (i + 1), name2, ""));
+            List<Node> childrenList = pgTreeNode.getChildren();
+            for (int j = 0; j < childrenList.size(); j++) {
+                Node node3 = childrenList.get(j);
+                String name3 = node3.getName();
+                modules.add(new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1), name3, ""));
+            }
+        }
         return modules;
     }
 
@@ -585,24 +663,24 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         try {
             // 从数据库获取ER图的Base64数据
             String base64Data = erDiagramService.getPictureBase64ById(erDiagramId);
-            
+
             if (base64Data != null && !base64Data.trim().isEmpty()) {
                 log.info("成功获取ER图数据，ID: {}", erDiagramId);
-                
+
                 // 处理Base64数据（移除可能的data URL前缀）
                 String pureBase64 = extractPureBase64(base64Data);
-                
+
                 // 解码Base64为字节数组
                 byte[] imageData = Base64.getDecoder().decode(pureBase64);
-                
+
                 // 添加图片到文档
                 addImageToDocument(document, imageData, caption);
-                
+
             } else {
                 log.warn("未找到ER图数据，ID: {}", erDiagramId);
                 createNormalParagraph(document, "【提示】ER图数据未找到，请检查数据库中的ER图记录。");
             }
-            
+
         } catch (Exception e) {
             log.error("添加ER图到文档失败，ID: {}", erDiagramId, e);
             createNormalParagraph(document, "【错误】ER图加载失败: " + e.getMessage());
@@ -631,19 +709,19 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             // 检测图片格式
             String imageFormat = detectImageFormat(imageData);
             int pictureType = getPictureType(imageFormat);
-            
+
             // 添加图片
             XWPFParagraph paragraph = document.createParagraph();
             paragraph.setAlignment(ParagraphAlignment.CENTER);
             XWPFRun run = paragraph.createRun();
-            
+
             String filename = "er_diagram_" + System.currentTimeMillis() + "." + imageFormat;
-            run.addPicture(new ByteArrayInputStream(imageData), 
-                        pictureType, 
-                        filename, 
-                        Units.toEMU(500),  // 宽度
-                        Units.toEMU(350)); // 高度
-            
+            run.addPicture(new ByteArrayInputStream(imageData),
+                    pictureType,
+                    filename,
+                    Units.toEMU(500),  // 宽度
+                    Units.toEMU(350)); // 高度
+
             // 添加图片标题
             XWPFParagraph captionParagraph = document.createParagraph();
             captionParagraph.setAlignment(ParagraphAlignment.CENTER);
@@ -651,9 +729,9 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             captionRun.setText(caption);
             captionRun.setFontSize(10);
             captionRun.setItalic(true);
-            
+
             log.debug("成功添加图片到文档: {}", caption);
-            
+
         } catch (Exception e) {
             log.error("添加图片失败", e);
             // 添加错误提示
@@ -670,18 +748,18 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     private String detectImageFormat(byte[] imageData) {
         if (imageData.length > 8) {
             // PNG: 89 50 4E 47 0D 0A 1A 0A
-            if (imageData[0] == (byte) 0x89 && imageData[1] == (byte) 0x50 && 
-                imageData[2] == (byte) 0x4E && imageData[3] == (byte) 0x47) {
+            if (imageData[0] == (byte) 0x89 && imageData[1] == (byte) 0x50 &&
+                    imageData[2] == (byte) 0x4E && imageData[3] == (byte) 0x47) {
                 return "png";
             }
             // JPEG: FF D8 FF
-            if (imageData[0] == (byte) 0xFF && imageData[1] == (byte) 0xD8 && 
-                imageData[2] == (byte) 0xFF) {
+            if (imageData[0] == (byte) 0xFF && imageData[1] == (byte) 0xD8 &&
+                    imageData[2] == (byte) 0xFF) {
                 return "jpg";
             }
             // GIF: GIF8
-            if (imageData[0] == 'G' && imageData[1] == 'I' && imageData[2] == 'F' && 
-                imageData[3] == '8') {
+            if (imageData[0] == 'G' && imageData[1] == 'I' && imageData[2] == 'F' &&
+                    imageData[3] == '8') {
                 return "gif";
             }
         }
