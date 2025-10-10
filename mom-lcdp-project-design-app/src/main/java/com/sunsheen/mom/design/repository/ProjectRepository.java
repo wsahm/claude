@@ -10,4 +10,6 @@ public interface ProjectRepository extends JpaRepository<Project,String>, JpaSpe
     Project getByMomrcProjectId(String momrcProjectId);
 
     Project findByMomrcProjectId(String momrcProjectId);
+
+    String id(Integer id);
 }

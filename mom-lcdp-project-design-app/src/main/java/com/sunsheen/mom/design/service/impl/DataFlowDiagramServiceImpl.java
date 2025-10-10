@@ -18,6 +18,7 @@ import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
 import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -31,7 +32,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(TemplateBasedDrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;

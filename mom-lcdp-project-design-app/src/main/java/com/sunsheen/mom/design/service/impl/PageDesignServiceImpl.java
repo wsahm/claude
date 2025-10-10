@@ -51,6 +51,7 @@ public class PageDesignServiceImpl implements PageDesignService {
 
     @Override
     public Restful getRecommandList(String projectId, String name) {
+        projectId = "2054341586";
         Recommend recommend = recommendRepository.findByProjectId(projectId);
         if (recommend == null) return Restful.builder().msg("请从需求平台获取推荐文件，上传至任务成果物").build();
         String content = recommend.getContent();

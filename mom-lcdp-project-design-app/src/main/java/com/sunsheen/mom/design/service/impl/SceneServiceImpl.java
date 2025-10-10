@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.Node;
 import com.sunsheen.mom.design.pojo.entity.Factory;
 import com.sunsheen.mom.design.pojo.entity.Major;
 import com.sunsheen.mom.design.pojo.entity.Project;
@@ -32,11 +33,11 @@ public class SceneServiceImpl implements SceneService {
     SceneRepository sceneRepository;
     @Resource
     SceneUnitRepository sceneUnitRepository;
-    @Autowired
+    @Resource
     private ProjectRepository projectRepository;
-    @Autowired
+    @Resource
     private MajorRepository majorRepository;
-    @Autowired
+    @Resource
     private FactoryRepository factoryRepository;
 
     @Override
@@ -87,5 +88,11 @@ public class SceneServiceImpl implements SceneService {
             }
         }
         return allScenes;
+    }
+
+    @Override
+    public List<Node> getSceneTree(Integer projectId) {
+
+        return List.of();
     }
 }
