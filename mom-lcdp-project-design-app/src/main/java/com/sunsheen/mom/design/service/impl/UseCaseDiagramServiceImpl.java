@@ -17,7 +17,6 @@ import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
 import org.jdom2.Element;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
@@ -46,7 +45,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private FlowDiagramService flowDiagramService;
     @Resource
     private DrawioParser drawioParser;
-    @Autowired
+    @Resource
     private UseCaseDiagramUpdateEventPublisher useCaseDiagramUpdateEventPublisher;
 
 
@@ -211,8 +210,15 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Override
     public Restful getBusinessUseCaseInfo(String id) {
         String bsId = id.replace(DrawioConstants.BUSINESS_USE_CASE, "");
-        BusinessUseCase businessUseCase = businessUseCaseRepository.findById(bsId).get();
-        return  Restful.builder().data(businessUseCase).build();
+        BusinessUseCase businessUseCase = businessUseCaseRepository.findById(bsId).orElse(null);
+        if (businessUseCase != null){
+            return  Restful.builder().data(businessUseCase).build();
+        }else {
+            BusinessUseCase businessUseCase1 = new BusinessUseCase();
+            SceneUnit sceneUnit = sceneUnitRepository.findById(bsId).orElse(null);
+            BeanUtil.copyProperties(sceneUnit,businessUseCase1);
+            return  Restful.builder().data(businessUseCase1).build();
+        }
     }
 
     @Override
