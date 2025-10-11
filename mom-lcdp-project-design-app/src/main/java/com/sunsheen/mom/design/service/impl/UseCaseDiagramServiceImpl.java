@@ -217,6 +217,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             BusinessUseCase businessUseCase1 = new BusinessUseCase();
             SceneUnit sceneUnit = sceneUnitRepository.findById(bsId).orElse(null);
             BeanUtil.copyProperties(sceneUnit,businessUseCase1);
+            businessUseCase1.setRole(sceneUnit.getUserRole());
             return  Restful.builder().data(businessUseCase1).build();
         }
     }

@@ -25,4 +25,10 @@ public class MomDevTreeNode {
      * 子节点列表
      */
     private List<MomDevTreeNode> children;
+
+    /**
+     * 所属工程名
+     */
+    private String projectName;
+
 }

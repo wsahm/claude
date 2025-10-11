@@ -12,7 +12,7 @@ import java.util.List;
 
 public interface PageDesignService {
 
-    Restful getRecommandList(String projectId,String name);
+    Restful getRecommandList(String projectId,String name,String type);
 
     Restful getContent(RecommendRequest recommendRequest) throws IOException;
 

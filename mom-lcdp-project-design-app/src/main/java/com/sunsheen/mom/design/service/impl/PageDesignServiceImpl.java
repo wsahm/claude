@@ -50,7 +50,7 @@ public class PageDesignServiceImpl implements PageDesignService {
     private freemarker.template.Configuration freemarkerConfig;
 
     @Override
-    public Restful getRecommandList(String projectId, String name) {
+    public Restful getRecommandList(String projectId, String name, String type) {
         projectId = "2054341586";
         Recommend recommend = recommendRepository.findByProjectId(projectId);
         if (recommend == null) return Restful.builder().msg("请从需求平台获取推荐文件，上传至任务成果物").build();
@@ -65,15 +65,88 @@ public class PageDesignServiceImpl implements PageDesignService {
         ResponseEntity<Restful<List<MomDevTreeNode>>> recommend1 = momDevelopmentApi.getRecommend(file);
         List<MomDevTreeNode> data = recommend1.getBody().getData();
 
-        for (MomDevTreeNode node1 : data){
-            // 过滤数据 移除第二层节点及其子节点中不包含name中任何字的节点
-            if (name != null && !name.trim().isEmpty() && node1 != null) {
-                node1.setChildren(filterSecondLevelNodes(node1.getChildren(), name));
+        // 根据type提取对应节点
+        List<MomDevTreeNode> result = new ArrayList<>();
+        if (type != null && !type.isEmpty()) {
+            for (MomDevTreeNode node : data) {
+                String projectName = node.getCode();
+                result.addAll(extractNodesByType(node, type.toUpperCase(),projectName));
+            }
+        }
+//        // 根据name过滤结果
+//        if (name != null && !name.trim().isEmpty()) {
+//            result = filterNodesByName(result, name);
+//        }
+
+        return Restful.builder().data(result).build();
+    }
+
+    /**
+     * 根据类型提取节点
+     * @param node 树节点
+     * @param type 节点类型 PG/PL/SA
+     * @return 匹配的节点列表
+     */
+    private List<MomDevTreeNode> extractNodesByType(MomDevTreeNode node, String type,String prjectName) {
+        List<MomDevTreeNode> result = new ArrayList<>();
+
+        if (node == null) return result;
+
+        // 检查当前节点是否匹配类型
+        if (isNodeTypeMatch(node, type)) {
+            node.setProjectName(prjectName);
+            result.add(node);
+        }
+
+        // 递归检查子节点
+        if (node.getChildren() != null) {
+            for (MomDevTreeNode child : node.getChildren()) {
+                result.addAll(extractNodesByType(child, type,prjectName));
             }
         }
 
-        return Restful.builder().data(data).build();
+        return result;
     }
+
+    /**
+     * 判断节点类型是否匹配
+     * @param node 节点
+     * @param type 类型 PG/PL/SA
+     * @return 是否匹配
+     */
+    private boolean isNodeTypeMatch(MomDevTreeNode node, String type) {
+        if (node.getCode() == null) return false;
+
+        switch (type) {
+            case "PG":
+                return node.getCode().startsWith("PG.");
+            case "PL":
+                return node.getCode().startsWith("PL.");
+            case "SA":
+                return node.getCode().startsWith("SA.");
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * 根据名称过滤节点
+     * @param nodes 节点列表
+     * @param name 过滤名称
+     * @return 过滤后的节点列表
+     */
+    private List<MomDevTreeNode> filterNodesByName(List<MomDevTreeNode> nodes, String name) {
+        List<MomDevTreeNode> filteredNodes = new ArrayList<>();
+
+        for (MomDevTreeNode node : nodes) {
+            if (containsAnyCharInSubtree(node, name)) {
+                filteredNodes.add(node);
+            }
+        }
+
+        return filteredNodes;
+    }
+
 
     /**
      * 过滤第二层节点
