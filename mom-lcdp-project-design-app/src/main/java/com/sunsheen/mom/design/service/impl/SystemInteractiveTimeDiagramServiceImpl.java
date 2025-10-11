@@ -64,19 +64,24 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         String systemUsecaseName = confirmSystemUseCase.getName();
         // 获取角色
         String role = confirmSystemUseCase.getRole();
+        if (role == null) {
+            role = "null";
+        }
         // 获取交互操作
         String funcSteps = confirmSystemUseCase.getMain();
         // 数据表单实体
         String tbObjectName = confirmSystemUseCase.getObject();
         // 获取角色操作
         List<String> opSteps = new ArrayList<>();
-        String regex = "(?<=\\d+\\.).*?(?=。)";//正则表达式提取 1.xx。 2.0xxx。
-        Pattern pattern = Pattern.compile(regex);
-        Matcher matcher = pattern.matcher(funcSteps);
-        while (matcher.find()) {
-            String step = matcher.group();
-            String realStep = step.replaceFirst(role, "");
-            opSteps.add(realStep);
+        if (funcSteps != null) {
+            String regex = "(?<=\\d+\\.).*?(?=。)";//正则表达式提取 1.xx。 2.0xxx。
+            Pattern pattern = Pattern.compile(regex);
+            Matcher matcher = pattern.matcher(funcSteps);
+            while (matcher.find()) {
+                String step = matcher.group();
+                String realStep = step.replaceFirst(role, "");
+                opSteps.add(realStep);
+            }
         }
         // 生成mermaid代码
         String sdActor = role;
@@ -105,10 +110,8 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdActor);
         for (String opStep : opSteps) {
             sitdMermaidCode += String.format("%s->>%s:%s" + System.lineSeparator(), sdActor, sdUiPage, opStep);
-            if (opSteps.indexOf(opStep) == opSteps.size() - 1) {
-                sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdUiPage);
-            }
         }
+        sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdUiPage);
         sitdMermaidCode += String.format("%s->>%s:调用“%s”页面逻辑", sdUiPage, sdMiddleService, systemUsecaseName);
         sitdMermaidCode += System.lineSeparator();
         sitdMermaidCode += String.format("activate %s" + System.lineSeparator(), sdMiddleService);
