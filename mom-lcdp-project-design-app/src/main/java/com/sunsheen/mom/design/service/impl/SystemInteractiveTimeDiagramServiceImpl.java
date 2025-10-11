@@ -182,13 +182,19 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
 
     @Override
     public Restful getSystemInteractiveInfomation(String useCaseItemId) {
+        FunctionViewInfo functionViewInfo = new FunctionViewInfo();
         // 1、查询系统用例确认表
         SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(useCaseItemId);
         String confirmUseCaseId = systemUseCaseConfirm.getId();
         // 2、通过system_use_case_id，查询 系统时序交互图表
         SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmUseCaseId);
         if (systemInteractiveTimeDiagram == null) {
-            return null;
+            functionViewInfo.setFunctionDescript("");
+            functionViewInfo.setInteractiveDescript("");
+            functionViewInfo.setMicroServiceName("");
+            functionViewInfo.setBackServiceName("");
+            functionViewInfo.setEntityNames("");
+            return Restful.builder().data(functionViewInfo).build();
         }
         // 功能描述
         String funcDescript = systemUseCaseConfirm.getMain();
@@ -198,8 +204,6 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         String serviceName = systemUseCaseConfirm.getName();
         // 实体
         List<String> objectList = drawioParser.getInteractiveEntitysBySITD(systemInteractiveTimeDiagram.getContent());
-
-        FunctionViewInfo functionViewInfo = new FunctionViewInfo();
         functionViewInfo.setFunctionDescript(funcDescript);
         functionViewInfo.setInteractiveDescript(interactiveDescript);
         functionViewInfo.setMicroServiceName("中台服务-" + serviceName);
