@@ -338,25 +338,26 @@ public class LogAspect {
 			return value;
 		}
         // 2.如果请求参数中没有则从路径中获取
-        if (Objects.isNull(args) || args.length <= index) {
+        if (Objects.isNull(args)) {
             return "";
         }
-        Object arg = args[index];
-        if (arg instanceof String) {
-            return arg.toString();
-        }
-		for (Object params : args) {
+        for (Object params : args) {
             if (Objects.isNull(params)) {
                 continue;
             }
-			if (!(params instanceof String) && !(params instanceof MultipartFile)) {
-				value = getValueByKey(params, key);
-				if (CharSequenceUtil.isNotEmpty(value)) {
-					return value;
-				}
-			}
-		}
-
+            if (!(params instanceof String) && !(params instanceof MultipartFile)) {
+                value = getValueByKey(params, key);
+                if (CharSequenceUtil.isNotEmpty(value)) {
+                    return value;
+                }
+            }
+        }
+        if (args.length > index) {
+            Object arg = args[index];
+            if (arg instanceof String) {
+                return arg.toString();
+            }
+        }
 		return "";
 	}
 

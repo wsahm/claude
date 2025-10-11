@@ -1112,7 +1112,9 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Restful<?> createFromDevise(String taskId, String projectId) {
+    public Restful<?> createFromDevise(String task, String projectId) {
+        // 处理传递两个taskId spring将其拼接在一起的情况
+        String taskId = task.split(",")[0];
         // 校验该项目是否已经创建
         List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
         Optional<BaseProjectMetadata> metadata = projects.stream().filter(item -> {

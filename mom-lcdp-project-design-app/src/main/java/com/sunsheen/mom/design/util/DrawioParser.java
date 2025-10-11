@@ -252,6 +252,9 @@ public class DrawioParser {
         List<Element> mxCellList = getMxCellElements(diagramContent);
         // 获取功能模块Cell
         String moduleId = "";
+        if (mxCellList == null) {
+            return resultList;
+        }
         for (Element mxCell : mxCellList) {
             String cellStyle = mxCell.getAttributeValue("style");
             if (cellStyle != null && cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start") == 0) {
