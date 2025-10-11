@@ -1,16 +1,19 @@
 package com.sunsheen.mom.base.source.service.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.io.File;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
+import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
+import com.sunsheen.mom.base.source.utils.RecommendUtils;
 import com.sunsheen.mom.common.exception.DasException;
+import org.apache.commons.text.similarity.FuzzyScore;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -219,6 +222,64 @@ public class ResourceServiceImpl implements ResourceService {
             return Restful.error("资源不存在");
         }
         return Restful.okWithData(optional.get());
+    }
+
+    @Override
+    public Restful<List<RecommendVo>> findLike(String name, String typeCode) {
+        if (StrUtil.isBlank(name) || StrUtil.isBlank(typeCode)) {
+            return Restful.okWithData(Collections.emptyList());
+        }
+        FuzzyScore fuzzyScore = new FuzzyScore(Locale.getDefault());
+
+        Specification<Resource> specification = (root, cq, cb) ->
+                cb.equal(root.get("resourceType").get("code"), typeCode);
+
+        long total = resourceRepository.count(specification);
+        if (total == 0) {
+            return Restful.okWithData(Collections.emptyList());
+        }
+        // 目标名长度，归一化分母
+        double maxPossibleScore = RecommendUtils.calculateSimilarity(name, name, fuzzyScore);
+        // 最小堆维护Top10
+        PriorityQueue<RecommendVo> top10 = new PriorityQueue<>(Comparator.comparingDouble(RecommendVo::getScore));
+
+        for (int offset = 0; offset < total; offset += 3000) {
+            Pageable pageable = PageRequest.of(offset / 3000, 3000);
+            Page<Resource> page = resourceRepository.findAll(specification, pageable);
+
+            for (Resource item : page.getContent()) {
+                if (StrUtil.isBlank(item.getName())) continue;
+                double rawScore = RecommendUtils.calculateSimilarity(name, item.getName(), fuzzyScore);
+                double score = rawScore / maxPossibleScore;
+                score = Math.round(score * 100.0) / 100.0;
+                RecommendVo vo = new RecommendVo(item, score);
+                if (top10.size() < 10) {
+                    top10.offer(vo);
+                } else if (score > top10.peek().getScore()) {
+                    top10.poll();
+                    top10.offer(vo);
+                }
+            }
+        }
+
+        List<RecommendVo> result = new ArrayList<>(top10);
+        result.sort(Comparator.comparingDouble(RecommendVo::getScore).reversed());
+
+        return Restful.okWithData(result);
+    }
+
+    @Override
+    public Restful<?> getMeta(String id) {
+        Optional<Resource> optional = resourceRepository.findById(id);
+        if (optional.isEmpty()) {
+            return Restful.error("资源不存在");
+        }
+        Resource resource = optional.get();
+        File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+        if (!file.exists()) {
+            return Restful.error("文件不存在");
+        }
+        return Restful.okWithData(FileUtil.readJsonToMap(file));
     }
 
 

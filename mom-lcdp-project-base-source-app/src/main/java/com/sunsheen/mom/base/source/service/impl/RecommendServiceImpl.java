@@ -9,6 +9,7 @@ import com.sunsheen.mom.base.source.repository.ResourceKeywordRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.base.source.service.RecommendService;
+import com.sunsheen.mom.base.source.utils.RecommendUtils;
 import com.sunsheen.mom.common.exception.DasException;
 import jakarta.annotation.Resource;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -159,7 +160,7 @@ public class RecommendServiceImpl implements RecommendService {
                 // 如果这个资源词已经被使用过，跳过
                 if (usedResourceWords.contains(resourceWord)) continue;
 
-                double score = calculateSimilarity(inputWord, resourceWord, fuzzyScore);
+                double score = RecommendUtils.calculateSimilarity(inputWord, resourceWord, fuzzyScore);
                 if (score > bestScoreForInput) {
                     bestScoreForInput = score;
                     bestMatch = resourceWord;
@@ -175,19 +176,6 @@ public class RecommendServiceImpl implements RecommendService {
 
         // 计算平均分数
         return totalScore / resourceWords.size();
-    }
-
-    private double calculateSimilarity(String input, String keyword, FuzzyScore fuzzyScore) {
-        LevenshteinDistance levenshtein = LevenshteinDistance.getDefaultInstance();
-        int distance = levenshtein.apply(input, keyword);
-        double editSimilarity = 1.0 - (double) distance / Math.max(input.length(), keyword.length());
-
-        double fuzzyMatchScore = fuzzyScore.fuzzyScore(input, keyword);
-
-        JaroWinklerSimilarity jw = new JaroWinklerSimilarity();
-        double jaroWinkler = jw.apply(input, keyword);
-
-        return (editSimilarity * 0.4) + (fuzzyMatchScore * 0.3) + (jaroWinkler * 0.3);
     }
 
     record MatchResult(String sceneId, double score) {

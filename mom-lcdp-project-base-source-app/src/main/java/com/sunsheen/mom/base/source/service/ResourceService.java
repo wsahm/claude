@@ -5,6 +5,7 @@ import java.util.List;
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
+import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -60,4 +61,19 @@ public interface ResourceService {
      * @return
      */
     Restful<Resource> findById(String id);
+
+    /**
+     * 根据资源名称匹配相似的资源
+     * @param name
+     * @param typeCode
+     * @return
+     */
+    Restful<List<RecommendVo>> findLike(String name, String typeCode);
+
+    /**
+     * 获取资源元数据
+     * @param id
+     * @return
+     */
+    Restful<?> getMeta(String id);
 }

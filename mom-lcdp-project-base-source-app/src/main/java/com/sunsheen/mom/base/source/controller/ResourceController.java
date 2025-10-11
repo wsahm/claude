@@ -3,6 +3,7 @@ package com.sunsheen.mom.base.source.controller;
 import java.io.IOException;
 import java.util.List;
 
+import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -111,6 +112,17 @@ public class ResourceController {
 	public Restful<Resource> findLatestByCode(@RequestParam("code") String code) {
 		return resourceService.findLatestByCode(code);
 	}
-	
+
+    @Operation(summary = "根据资源名称匹配相似的资源")
+    @GetMapping("/find-like")
+    public Restful<List<RecommendVo>> findLike(@RequestParam("name") String name, @RequestParam("type") String typeCode) {
+        return resourceService.findLike(name, typeCode);
+    }
+
+    @Operation(summary = "获取资源元数据")
+	@GetMapping("/get-meta/{id}")
+    public Restful<?> getMeta(@PathVariable("id") String id) {
+    	return resourceService.getMeta(id);
+    }
 	
 }
