@@ -7,6 +7,7 @@ public class NavigationConstants {
     public static final String SCENE_USE_CASE_FACTORY = "SUDF";
     public static final String SEQUENCE_DIAGRAM_FACTORY = "TIAF";
     public static final String BUSINESS_SCENE = "CJ";
+
     public static final String FLOW_DIAGRAM = "FAD";
     public static final String SEQUENCE_DIAGRAM = "TIA";
     public static final String SEQUENCE_DIAGRAM_CHILDREN = "SITD";
@@ -20,4 +21,11 @@ public class NavigationConstants {
     public static final String PRODUCTION_CONTROL = "PFV.SCGK";
     public static final String ROLE_PERMISSION = "NPYX";
     public static final String ERD = "ERD";
+
+    // 企业运营管控
+    public static final String BUSINESS_SCENE_ENTERPRISE = "ECJ";
+    public static final String ENTERPRISE_FACTORY = "EPROF";
+
+    // 页面设计
+    public static final String PD_BUSINESS_SCENE = "PDCJ";
 }

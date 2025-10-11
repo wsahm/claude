@@ -91,7 +91,7 @@ public class NavigationServiceImpl implements NavigationService {
             ObjectMapper objectMapper = new ObjectMapper();
             List<Node> content = navigation.getContent();
             String jsonString = objectMapper.writeValueAsString(content);
-            String replace = jsonString.replace("majorCode", major.getCode())
+            String replace = jsonString.replace("majorCode", "E"+major.getCode())
                     .replace("majorName", major.getName())
                     .replace("majorId", major.getId().toString());
             List<Node> majorNode = objectMapper.readValue(replace, new TypeReference<List<Node>>() {
@@ -105,7 +105,7 @@ public class NavigationServiceImpl implements NavigationService {
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
-                        .replace("factoryCode", NavigationConstants.FACTORY + "." + factory.getCode())
+                        .replace("factoryCode", NavigationConstants.ENTERPRISE_FACTORY + "." + factory.getCode())
                         .replace("factoryName", factory.getName());
                 List<Node> factoryNodeContent = objectMapper.readValue(factoryReplace, new TypeReference<List<Node>>() {
                 });
@@ -129,7 +129,7 @@ public class NavigationServiceImpl implements NavigationService {
                 List<OperationControlView> operationControlViews = operationControlViewRepository.findByProjectId(projectId);
                 for (OperationControlView operationControlView : operationControlViews) {
                     // 添加视图
-                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE + "." + operationControlView.getId(), operationControlView.getName(), null, operationControlView.getId().toString(), null);
+                    Node factoryViewNode = new Node(NavigationConstants.BUSINESS_SCENE_ENTERPRISE + "." + operationControlView.getId(), operationControlView.getName(), null, operationControlView.getId().toString(), null);
                     List<Node> factoryViewNodeChildren = new ArrayList<>();
                     //  添加视图下固定菜单
                     for (ProductionControlEnums productionControlEnums : ProductionControlEnums.values()) {
@@ -271,7 +271,7 @@ public class NavigationServiceImpl implements NavigationService {
             Node sceneNode = new Node();
             sceneNode.setId(scene.getId());
             sceneNode.setName(scene.getName());
-            sceneNode.setCode(NavigationConstants.BUSINESS_SCENE + "." + scene.getId());
+            sceneNode.setCode(NavigationConstants.PD_BUSINESS_SCENE + "." + scene.getId());
             List<Node> usecaseNodes = new ArrayList<>();
             List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
             useCaseDiagrams.forEach(uc -> {

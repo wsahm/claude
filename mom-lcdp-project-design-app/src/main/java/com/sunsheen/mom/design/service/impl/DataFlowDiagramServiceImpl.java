@@ -41,35 +41,47 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
 
     @Override
     public Restful getDataFlowDiagram(String sceneId) {
-        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId("2c9e30819985439401998544994e0005");
-        if(bySceneId == null) return Restful.builder().msg("未找到DFD数据").build();
-        if(bySceneId.getDfd0DrawioContent()!=null&&bySceneId.getDfd1DrawioContent()!=null){
+        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+        if(bySceneId == null) {
+            DataFlowDiagram bySceneId1 = new DataFlowDiagram();
+            bySceneId1.setSceneId(sceneId);
+            return Restful.builder().data(bySceneId1).build();
+        } else{
             bySceneId.setContent(null);
             return Restful.builder().data(bySceneId).build();
         }
-        try {
-            String content = bySceneId.getContent();
-            ObjectMapper objectMapper = new ObjectMapper();
-            Map<String, Object> jsonData = objectMapper.readValue(content, new TypeReference<Map<String, Object>>(){});
-            String xmlResult = generateDFDFromJson(jsonData);
-            String xmlResultDFD1 = generateDFDF1romJson(jsonData,sceneId);
-            bySceneId.setDfd0DrawioContent(xmlResult);
-            bySceneId.setDfd1DrawioContent(xmlResultDFD1);
-            DataFlowDiagram save = dataFlowDiagramRepository.save(bySceneId);
-            save.setContent(null);
-            return Restful.builder().data(save).build();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Restful.error("生成DFD图失败: " + e.getMessage());
-        }
+        // 生成
+//        try {
+//            String content = bySceneId.getContent();
+//            ObjectMapper objectMapper = new ObjectMapper();
+//            Map<String, Object> jsonData = objectMapper.readValue(content, new TypeReference<Map<String, Object>>(){});
+//            String xmlResult = generateDFDFromJson(jsonData);
+//            String xmlResultDFD1 = generateDFDF1romJson(jsonData,sceneId);
+//            bySceneId.setDfd0DrawioContent(xmlResult);
+//            bySceneId.setDfd1DrawioContent(xmlResultDFD1);
+//            DataFlowDiagram save = dataFlowDiagramRepository.save(bySceneId);
+//            save.setContent(null);
+//            return Restful.builder().data(save).build();
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//            return Restful.error("生成DFD图失败: " + e.getMessage());
+//        }
     }
 
     @Override
     public Restful save(DataFlowDiagramSaveDto dataFlowDiagramSaveDto) {
-        DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findById(dataFlowDiagramSaveDto.getId()).orElse(new DataFlowDiagram());
-        BeanUtil.copyProperties(dataFlowDiagramSaveDto,dataFlowDiagram);
-        dataFlowDiagramRepository.save(dataFlowDiagram);
-        return Restful.builder().msg("保存成功").build();
+        if (dataFlowDiagramSaveDto.getId()!=null){
+            DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findById(dataFlowDiagramSaveDto.getId()).orElse(new DataFlowDiagram());
+            BeanUtil.copyProperties(dataFlowDiagramSaveDto,dataFlowDiagram);
+            dataFlowDiagramRepository.save(dataFlowDiagram);
+            return Restful.builder().msg("保存成功").build();
+        }else {
+            DataFlowDiagram dataFlowDiagram = new DataFlowDiagram();
+            BeanUtil.copyProperties(dataFlowDiagramSaveDto,dataFlowDiagram);
+            dataFlowDiagramRepository.save(dataFlowDiagram);
+            return Restful.builder().msg("保存成功").build();
+        }
+
     }
 
     public String generateDFDFromJson(Map<String, Object> jsonData) {
