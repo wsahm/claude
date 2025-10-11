@@ -317,29 +317,31 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         Scene scene = sceneRepository.findById(sceneId).orElse(null);
         String factoryId = scene.getFactoryId();
         String dataFlowDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId).getDataFlowDiagram();
+        if(dataFlowDiagram!=null){
+            ObjectMapper objectMapper = new ObjectMapper();
+            try {
+                // 解析整个JSON对象
+                Map<String, Object> jsonData = objectMapper.readValue(dataFlowDiagram, new TypeReference<Map<String, Object>>(){});
 
-        ObjectMapper objectMapper = new ObjectMapper();
-        try {
-            // 解析整个JSON对象
-            Map<String, Object> jsonData = objectMapper.readValue(dataFlowDiagram, new TypeReference<Map<String, Object>>(){});
+                // 获取nodes数组
+                List<Map<String, Object>> nodes = (List<Map<String, Object>>) jsonData.get("nodes");
 
-            // 获取nodes数组
-            List<Map<String, Object>> nodes = (List<Map<String, Object>>) jsonData.get("nodes");
-
-            // 遍历nodes，筛选type为DataStoreModel的节点
-            for (Map<String, Object> node : nodes) {
-                String type = (String) node.get("type");
-                if ("DataStoreModel".equals(type)) {
-                    String name = (String) node.get("name");
-                    if (name != null && !name.isEmpty()) {
-                        objects.add(name);
+                // 遍历nodes，筛选type为DataStoreModel的节点
+                for (Map<String, Object> node : nodes) {
+                    String type = (String) node.get("type");
+                    if ("DataStoreModel".equals(type)) {
+                        String name = (String) node.get("name");
+                        if (name != null && !name.isEmpty()) {
+                            objects.add(name);
+                        }
                     }
                 }
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
             }
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
+            return Restful.builder().data(objects).build();
         }
-        return Restful.builder().data(objects).build();
+        return Restful.builder().msg("无对象库数据").build();
     }
 
     @Override
