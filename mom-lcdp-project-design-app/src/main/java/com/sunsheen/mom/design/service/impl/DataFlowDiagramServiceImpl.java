@@ -12,10 +12,9 @@ import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagramFactory;
+import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
-import com.sunsheen.mom.design.repository.DataFlowDiagramFactoryRepository;
-import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -30,13 +29,17 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DataFlowDiagramRepository dataFlowDiagramRepository;
     private final UseCaseDiagramRepository useCaseDiagramRepository;
     private final DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository;
+    private final SceneRepository sceneRepository;
+    private final BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
         this.dataFlowDiagramFactoryRepository = dataFlowDiagramFactoryRepository;
+        this.sceneRepository = sceneRepository;
+        this.businessProcessDiagramRepository = businessProcessDiagramRepository;
     }
 
     @Override
@@ -311,16 +314,27 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     @Override
     public Restful getObjects(String sceneId) {
         List<String> objects = new ArrayList<>();
-        DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
-        if (bySceneId == null) return Restful.builder().msg("无数据").build();
-        String content = bySceneId.getContent();
+        Scene scene = sceneRepository.findById(sceneId).orElse(null);
+        String factoryId = scene.getFactoryId();
+        String dataFlowDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId).getDataFlowDiagram();
+
         ObjectMapper objectMapper = new ObjectMapper();
         try {
-            Map<String, Object> jsonData = objectMapper.readValue(content, new TypeReference<Map<String, Object>>(){});
-            List<Map<String, Object>> dataStores = (List<Map<String, Object>>) jsonData.get("data_stores");
-            for (Map<String, Object> store : dataStores) {
-                String name = (String) store.get("name");
-                objects.add(name);
+            // 解析整个JSON对象
+            Map<String, Object> jsonData = objectMapper.readValue(dataFlowDiagram, new TypeReference<Map<String, Object>>(){});
+
+            // 获取nodes数组
+            List<Map<String, Object>> nodes = (List<Map<String, Object>>) jsonData.get("nodes");
+
+            // 遍历nodes，筛选type为DataStoreModel的节点
+            for (Map<String, Object> node : nodes) {
+                String type = (String) node.get("type");
+                if ("DataStoreModel".equals(type)) {
+                    String name = (String) node.get("name");
+                    if (name != null && !name.isEmpty()) {
+                        objects.add(name);
+                    }
+                }
             }
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
