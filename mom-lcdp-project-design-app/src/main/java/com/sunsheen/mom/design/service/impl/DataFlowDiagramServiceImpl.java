@@ -10,10 +10,7 @@ import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.buider.impl.TemplateBasedDrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
-import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
-import com.sunsheen.mom.design.pojo.entity.DataFlowDiagramFactory;
-import com.sunsheen.mom.design.pojo.entity.Scene;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -316,8 +313,9 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         List<String> objects = new ArrayList<>();
         Scene scene = sceneRepository.findById(sceneId).orElse(null);
         String factoryId = scene.getFactoryId();
-        String dataFlowDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId).getDataFlowDiagram();
-        if(dataFlowDiagram!=null){
+        BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
+        if (businessProcessDiagram!=null){
+            String dataFlowDiagram = businessProcessDiagram.getDataFlowDiagram();
             ObjectMapper objectMapper = new ObjectMapper();
             try {
                 // 解析整个JSON对象
