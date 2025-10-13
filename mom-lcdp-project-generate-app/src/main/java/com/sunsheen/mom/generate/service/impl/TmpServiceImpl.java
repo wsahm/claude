@@ -8,8 +8,11 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.*;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.poi.excel.ExcelUtil;
+import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
@@ -35,6 +38,9 @@ import com.sunsheen.mom.system.pojo.RolePermissionDto;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import com.sunsheen.mom.system.service.SystemUserService;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
@@ -503,6 +509,214 @@ public class TmpServiceImpl implements TmpService {
         }
         OmlUtil.writeOml(omlMetadata, workPath, frontName);
         return Restful.ok("");
+    }
+
+    @Override
+    public Restful<File> exportRepeatApi() {
+        Map<String, Integer> apiCountMap = new ConcurrentHashMap<>();
+        // 找到全部项目
+        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+        Map<String, OmlMetadata> projectMap = new ConcurrentHashMap<>();
+        List<PageFlowUrlDto> urls = new CopyOnWriteArrayList<>();
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        for (BaseProjectMetadata project : projects) {
+            executor.execute(() -> {
+                List<PageFlowUrlDto> list = parsePageFlowUrl(project.getProjectName(), true);
+                urls.addAll(list);
+                for (PageFlowUrlDto url : list) {
+                    Integer count = apiCountMap.getOrDefault(url.getUrl(), 0);
+                    apiCountMap.put(url.getUrl(), count + 1);
+                }
+                String workPath = PathFactory.getProjectWorkPath(rootPath, project.getProjectName());
+                String frontName = StringFactory.getProjectFrontName(project.getProjectName());
+                OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+                projectMap.put(project.getProjectName(), omlMetadata);
+            });
+        }
+        try{
+            executor.shutdown();
+            executor.awaitTermination(10, TimeUnit.MINUTES);
+        }catch (Exception e) {
+            e.printStackTrace();
+        }
+        List<String> repeatUrls = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : apiCountMap.entrySet()) {
+            if (entry.getValue() < 2) {
+                continue;
+            }
+            if (StrUtil.isBlank(entry.getKey())) {
+                continue;
+            }
+            repeatUrls.add(entry.getKey());
+        }
+        File file = Paths.get(rootPath, "tmp", "逻辑流调用重复接口统计.xlsx").toFile();
+        FileUtil.del(file);
+        ExcelWriter writer = ExcelUtil.getWriter(file);
+        // 写表头
+        writer.writeRow(CollUtil.toList("接口名称", "调用次数", "逻辑流所在位置"));
+        for (String repeatUrl : repeatUrls) {
+            List<PageFlowUrlDto> list = urls.stream().filter(item -> item.getUrl().equals(repeatUrl)).toList();
+            for (int i = 0; i < list.size(); i++) {
+                PageFlowUrlDto dto = list.get(i);
+                // 拿到逻辑流的路径
+                OmlMetadata omlMetadata = projectMap.get(dto.getProjectName());
+                String path = dto.getProjectName() + "==>" + findPageFlowPath(omlMetadata, dto.getCode());
+                if (i == 0) {
+                    writer.writeRow(CollUtil.toList(repeatUrl, apiCountMap.get(repeatUrl), path));
+                    continue;
+                }
+                writer.writeRow(CollUtil.toList("", "", path));
+            }
+        }
+        writer.autoSizeColumnAll();
+        writer.close();
+        return Restful.okWithData(file);
+    }
+
+    @Override
+    public Restful<?> addSaToLogicFlow(String projectName) {
+        List<PageFlowUrlDto> list = parsePageFlowUrl(projectName, false);
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        for (PageFlowUrlDto dto : list) {
+            boolean urlFlag = dto.getUrl().matches(".*?/(json|data|file)/[^/]+\\.(json|data|file)$");
+            boolean saExits = dto.getUrl().matches(".*?/(json|data|file)/[^/]+SA\\.(json|data|file)$");
+            if (!urlFlag || saExits) {
+                continue;
+            }
+            // 修改页面逻辑流元数据中的url
+            Reference pageFlow = omlMetadata.getReference().get(dto.getCode());
+            if (Objects.isNull(pageFlow)) {
+                continue;
+            }
+            Reference page = omlMetadata.getReference().get(pageFlow.getBelong());
+            if (Objects.isNull(page)) {
+                continue;
+            }
+            String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, page.getCode(), dto.getCode(), page.getBelong());
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            try {
+                String content = FileUtil.readString(infoPath);
+                String preUrl = dto.getUrl().substring(0, dto.getUrl().lastIndexOf("."));
+                content = content.replace(dto.getUrl(), preUrl + "SA.json");
+                FileUtil.writeString(content, infoPath);
+            }catch (Exception e) {
+                log.error("覆盖[{}] [{}]逻辑流的url[{}]时失败", dto.getProjectName(), dto.getCode(), dto.getUrl());
+            }
+
+        }
+        return Restful.ok("覆盖成功");
+    }
+
+    /**
+     * 找到逻辑流的路径
+     * @param omlMetadata
+     * @param code
+     * @return
+     */
+    private String findPageFlowPath(OmlMetadata omlMetadata, String code) {
+        Reference reference = omlMetadata.getReference().get(code);
+        if (Objects.isNull(reference)) {
+            return "";
+        }
+        if (StrUtil.isBlank(reference.getBelong())) {
+            return reference.getName();
+        }
+        String pageFlowPath = findPageFlowPath(omlMetadata, reference.getBelong());
+        if (StrUtil.isBlank(pageFlowPath)) {
+            return reference.getName();
+        }
+        return  pageFlowPath + "==>" + reference.getName();
+    }
+
+    private List<PageFlowUrlDto> parsePageFlowUrl(String projectName, boolean isProjectPre) {
+        List<PageFlowUrlDto> result = new CopyOnWriteArrayList<>();
+        // 找项目中的逻辑流
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        List<Reference> pls = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_FLOW_CODE_PREFIX_PL);
+        // 遍历逻辑流
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        for (Reference pl : pls) {
+            executor.execute(() -> {
+                try{
+                    //找该逻辑流所在页面
+                    Reference page = omlMetadata.getReference().get(pl.getBelong());
+                    if (Objects.isNull(page)) {
+                        return;
+                    }
+                    // 拿到逻辑流的元数据
+                    String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, page.getCode(), pl.getCode(), page.getBelong());
+                    if (!FileUtil.exist(flowInfoPath)) {
+                        return;
+                    }
+                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
+                    if (Objects.isNull(pageFlowMetadata.getSource()) || Objects.isNull(pageFlowMetadata.getSource().getNodes())) {
+                        return;
+                    }
+                    // 遍历节点，找到有url属性的节点
+                    ExecutorService nodeExecutor = Executors.newVirtualThreadPerTaskExecutor();
+                    for (PageFlowMetadata.Node node : pageFlowMetadata.getSource().getNodes()) {
+                        nodeExecutor.execute(()-> {
+                            if (Objects.isNull(node.getData()) || Objects.isNull(node.getData().get("params"))) {
+                                return;
+                            }
+                            // 只处理HKDAS.POST1
+                            if (!"HKDAS.POST1".equals(node.getType())) {
+                                return;
+                            }
+                            Object params = node.getData().get("params");
+                            if (!(params instanceof List list)) {
+                                return;
+                            }
+                            for (Object item : list) {
+                                if (!(item instanceof Map map)) {
+                                    return;
+                                }
+                                Object url = map.get("name");
+                                if (Objects.isNull(url) || !"url".equals(url)) {
+                                    return;
+                                }
+                                Object urlValue = map.get("value");
+                                if (Objects.isNull(urlValue)) {
+                                    return;
+                                }
+                                String value = urlValue.toString();
+                                if (!value.startsWith("http://") && !value.startsWith("https://") && isProjectPre) {
+                                    value = "/" + StringFactory.getProjectBackendName(projectName) + value;
+                                }
+                                PageFlowUrlDto dto = new PageFlowUrlDto(value, pl.getCode(), projectName);
+                                result.add(dto);
+                            }
+                        });
+                    }
+                    nodeExecutor.shutdown();
+                    nodeExecutor.awaitTermination(10, TimeUnit.MINUTES);
+                }catch (Exception e) {
+                    log.error("解析[{}][{}]逻辑流时失败", projectName, pl.getCode(),e);
+                }
+            });
+        }
+        try{
+            executor.shutdown();
+            executor.awaitTermination(10, TimeUnit.MINUTES);
+        }catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PageFlowUrlDto {
+        private String url;
+        private String code;
+        private String projectName;
     }
 
     public static void delObjectDataByReference(String rootPath, String projectName, String code,
