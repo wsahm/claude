@@ -60,6 +60,13 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
     }
 
     @Override
+    public DrawioBuilder addUseCase(String id, String name, int x, int y, int width, int height, String type, String style) {
+        UseCase useCase = new UseCase(id, name, x, y,width,height,style,type);
+        document.addUseCase(useCase);
+        return this;
+    }
+
+    @Override
     public DrawioBuilder addConnection(String id, String sourceId, String targetId) {
         return addConnection(id, sourceId, targetId, "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;");
     }
