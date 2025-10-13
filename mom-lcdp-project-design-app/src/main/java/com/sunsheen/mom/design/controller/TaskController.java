@@ -26,8 +26,7 @@ public class TaskController {
     @Operation(summary = "获取任务信息")
     @GetMapping("/get/{taskId}")
     public Restful getInfo(@PathVariable("taskId") String taskId){
-        ResponseEntity<Restful<TaskDetailDto>> taskDetail = momrcApi.getTaskDetail(taskId);
-        return Restful.builder().data(taskDetail.getBody().getData()).build();
+        return taskService.getTaskInfo(taskId);
     }
 
     @Operation(summary = "拉取文件并解析")

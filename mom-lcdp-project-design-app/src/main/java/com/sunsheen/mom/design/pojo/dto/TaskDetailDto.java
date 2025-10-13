@@ -26,6 +26,7 @@ public class TaskDetailDto {
     private String taskExecId;
     private List<Object> preTask;
     private String projectId;
+    private String projectName;
     private String moduleId;
     private String moduleName;
     private String platformId;
