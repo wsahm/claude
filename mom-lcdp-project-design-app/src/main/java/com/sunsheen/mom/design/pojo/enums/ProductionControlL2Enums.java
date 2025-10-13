@@ -4,9 +4,9 @@ import lombok.Getter;
 
 @Getter
 public enum ProductionControlL2Enums {
-    USE_CASE_ANALYSIS("SE.UA.ENT", "用例分析"),
-    ENTITY("ERD.ENT", "实体分析"),
-    TIME_SEQUENCE("SE.TIA.ENT", "时序交互分析");
+    USE_CASE_ANALYSIS("ENTUA", "用例分析"),
+    ENTITY("ENTERD", "实体分析"),
+    TIME_SEQUENCE("ENTTIA", "时序交互分析");
 
     private final String code;
     private final String name;
