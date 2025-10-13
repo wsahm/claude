@@ -34,7 +34,7 @@ public class PageDesignPictureController {
     private PageDesignSARepository pageDesignSARepository;
 
     /**
-     * 视图-图片保存
+     * 视图-图片查询
      *
      * @param directory_id 父目录节点id 或 页面逻辑列表id
      * @return 图片列表
