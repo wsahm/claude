@@ -35,6 +35,12 @@
 			<artifactId>hearken-das-client</artifactId>
 			<version>0.0.4</version>
 		</dependency>
+
+        <dependency>
+            <groupId>org.apache.skywalking</groupId>
+            <artifactId>apm-toolkit-trace</artifactId>
+            <version>9.4.0</version>
+        </dependency>
 	</dependencies>
 
 	<!-- 打依赖包-->
