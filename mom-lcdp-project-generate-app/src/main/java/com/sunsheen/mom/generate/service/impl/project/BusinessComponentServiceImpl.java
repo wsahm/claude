@@ -5,6 +5,7 @@ import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.exception.UploadException;
@@ -58,6 +59,9 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 
 	@Override
 	public Restful upload(BusinessComponentDto dto) {
+        if (StrUtil.isBlank(dto.getDomainCode())) {
+            Restful.error("请选择业务域");
+        }
 		String projectName = dto.getProjectName();
 		String code = dto.getCode();
 		String name = dto.getName();

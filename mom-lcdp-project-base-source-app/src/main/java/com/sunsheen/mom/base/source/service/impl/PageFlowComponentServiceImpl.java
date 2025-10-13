@@ -11,7 +11,8 @@ import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
-import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
+import com.sunsheen.mom.base.source.pojo.query.QueryReferenceDto;
+import com.sunsheen.mom.base.source.pojo.query.ResourceDto;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
@@ -21,7 +22,6 @@ import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
-import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
@@ -137,7 +137,7 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 		}
 	}
 
-    private ComponentTreeVo transformTreeVo(Resource resource) {
+    private ComponentTreeVo transformTreeVo(ResourceDto resource) {
         ComponentTreeVo componentTreeVo = new ComponentTreeVo();
         componentTreeVo.setId(resource.getId());
         componentTreeVo.setName(resource.getName());
@@ -145,8 +145,11 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
         componentTreeVo.setNum(0);
         componentTreeVo.setComponentCount(1);
         componentTreeVo.setChildren(new ArrayList<>());
-        ResourceTreeVo.ResourceType resourceType = BeanUtil.copyProperties(resource.getResourceType(), ResourceTreeVo.ResourceType.class);
-        componentTreeVo.setResourceType(resourceType);
+        ResourceTreeVo.ResourceType type = new ResourceTreeVo.ResourceType();
+        type.setId(resource.getResourceType().getId());
+        type.setCode(resource.getResourceType().getCode());
+        type.setName(resource.getResourceType().getName());
+        componentTreeVo.setResourceType(type);
         return componentTreeVo;
 	}
 
@@ -158,24 +161,27 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 			List<Resource> pageComponent = resources.stream().filter(r -> r.getResourceType().getCode().equals(pCode)).toList();
             if (!ResourceTypeEnums.pageFlowSystemComponent.name().equals(pCode)) {
                 for (Resource r : pageComponent) {
-                    result.add(transformTreeVo(r));
+                    ResourceDto resourceDto = BeanUtil.copyProperties(r, ResourceDto.class);
+                    result.add(transformTreeVo(resourceDto));
                 }
                 return result;
             }
             // 找这些页面逻辑流的父级
-            List<String> pageFlowIds = pageComponent.stream().map(Resource::getId).distinct().toList();
+//            List<String> pageFlowIds = pageComponent.stream().map(Resource::getId).distinct().toList();
             // 记录没有父级的页面逻辑流
             Map<String, Resource> noParentPageFlow = pageComponent.stream().collect(Collectors.toMap(Resource::getId, Function.identity()));
-            List<Reference> references = referenceRepository.findByResource_idIn(pageFlowIds);
+            List<QueryReferenceDto> references = referenceRepository.findParentByResourceTypeCode(pCode);
+//            List<Reference> references = referenceRepository.findByResource_idIn(pageFlowIds);
             // 这里是页面
-            Map<String, List<Reference>> pageMap = references.stream().filter(item -> Objects.nonNull(item.getParent())).collect(Collectors.groupingBy(item -> item.getParent().getId()));
-            Map<String, Resource> noParentPage = references.stream().map(Reference::getParent).filter(Objects::nonNull).collect(Collectors.toMap(Resource::getId, Function.identity(), (k1, k2) -> k1));
+            Map<String, List<QueryReferenceDto>> pageMap = references.stream().filter(Objects::nonNull).collect(Collectors.groupingBy(item -> item.getParent().getId()));
+            Map<String, ResourceDto> noParentPage = references.stream().filter(Objects::nonNull).collect(Collectors.toMap(item -> item.getParent().getId(), QueryReferenceDto::getParent, (k1, k2) -> k1));
             // 在寻找页面的父级
-            List<Reference> unitRef = referenceRepository.findByResource_idIn(pageMap.keySet());
-            Map<String, List<Reference>> unit = unitRef.stream().filter(item -> Objects.nonNull(item.getParent())).collect(Collectors.groupingBy(item -> item.getParent().getId()));
+            List<QueryReferenceDto> unitRef = referenceRepository.findParentByResourceIdIn(pageMap.keySet());
+//            List<Reference> unitRef = referenceRepository.findByResource_idIn(pageMap.keySet());
+            Map<String, List<QueryReferenceDto>> unit = unitRef.stream().filter(item -> Objects.nonNull(item.getParent()) && StrUtil.isNotBlank(item.getParent().getId())).collect(Collectors.groupingBy(item -> item.getParent().getId()));
             // 组装树结构
             unit.forEach((k,v) -> {
-                Resource resource =v.getFirst().getParent();
+                ResourceDto resource =v.getFirst().getParent();
                 if (!ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())) {
                     return;
                 }
@@ -226,8 +232,19 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
      * @param noParentPage
      * @param noParentPageFlow
      */
-    private void handlerNoParentPageFlow(List<ComponentTreeVo> result, Map<String, Resource> noParentPage, Map<String, List<Reference>> pageMap, Map<String, Resource> noParentPageFlow) {
-        List<ComponentTreeVo> noParentChild = noParentPageFlow.values().stream().map(this::transformTreeVo).toList();
+    private void handlerNoParentPageFlow(List<ComponentTreeVo> result, Map<String, ResourceDto> noParentPage,
+                                         Map<String, List<QueryReferenceDto>> pageMap, Map<String, Resource> noParentPageFlow) {
+        List<ComponentTreeVo> noParentChild = noParentPageFlow.values().stream().map(item -> {
+            ResourceDto dto = new ResourceDto();
+            dto.setId(item.getId());
+            dto.setName(item.getName());
+            dto.setCode(item.getCode());
+            dto.setBucket(item.getBucket());
+            dto.setResourceType(item.getResourceType());
+            dto.setVersion(item.getVersion());
+            dto.setEnabled(item.getEnabled());
+            return transformTreeVo(dto);
+        }).toList();
         ComponentTreeVo componentTreeVo = new ComponentTreeVo();
         componentTreeVo.setId("-1");
         componentTreeVo.setName("其它");
@@ -253,7 +270,10 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
         pageTree.setId("-2");
         pageTree.setName("其它");
         pageTree.setIsLeaf(false);
-        pageTree.setChildren(noParentPageFlow.values().stream().map(this::transformTreeVo).toList());
+        pageTree.setChildren(noParentPageFlow.values().stream().map(item -> {
+            ResourceDto resourceDto = BeanUtil.copyProperties(item, ResourceDto.class);
+            return transformTreeVo(resourceDto);
+        }).toList());
         pageTree.setNum(pageTree.getChildren().size());
         pageTree.setComponentCount(pageTree.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
         child.add(pageTree);
