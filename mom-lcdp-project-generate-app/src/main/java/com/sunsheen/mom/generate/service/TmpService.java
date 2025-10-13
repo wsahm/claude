@@ -5,6 +5,8 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 
+import java.io.File;
+
 /**
  * @author zhengfan
  * @date 2025年5月28日
@@ -91,4 +93,17 @@ public interface TmpService {
      * @return
      */
     Restful<?> updateUnitResourceName(String projectName);
+
+    /**
+     * 导出全部项目中重复调用过的接口
+     * @return
+     */
+    Restful<File> exportRepeatApi();
+
+    /**
+     * 为项目中全部逻辑流调用的组件加上SA，如果已经有的跳过
+     * @param projectName
+     * @return
+     */
+    Restful<?> addSaToLogicFlow(String projectName);
 }

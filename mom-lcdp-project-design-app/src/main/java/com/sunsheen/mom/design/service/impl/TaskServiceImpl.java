@@ -3,10 +3,15 @@ package com.sunsheen.mom.design.service.impl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.api.MomrcApi;
+import com.sunsheen.mom.design.pojo.dto.TaskDetailDto;
 import com.sunsheen.mom.design.pojo.dto.TaskFileDto;
+import com.sunsheen.mom.design.pojo.entity.Project;
 import com.sunsheen.mom.design.pojo.entity.Recommend;
+import com.sunsheen.mom.design.pojo.entity.Task;
 import com.sunsheen.mom.design.pojo.entity.UmlData;
+import com.sunsheen.mom.design.repository.ProjectRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
+import com.sunsheen.mom.design.repository.TaskRespository;
 import com.sunsheen.mom.design.repository.UmlDataRepository;
 import com.sunsheen.mom.design.service.TaskService;
 import com.sunsheen.mom.design.util.EnterpriseDataParser;
@@ -28,9 +33,55 @@ public class TaskServiceImpl implements TaskService {
     private RecommendRepository recommendRepository;
     @Autowired
     private UmlDataRepository umlDataRepository;
+    @Autowired
+    private TaskRespository taskRepository;
+    @Autowired
+    private ProjectRepository projectRepository;
 
     public TaskServiceImpl(MomrcApi momrcApi) {
         this.momrcApi = momrcApi;
+    }
+
+    @Override
+    public Restful getTaskInfo(String taskId) {
+        Restful restful = new Restful();
+        ResponseEntity<Restful<TaskDetailDto>> responseEntity = momrcApi.getTaskDetail(taskId);
+        if (!responseEntity.getStatusCode().is2xxSuccessful()) {
+            restful.setData(new TaskDetailDto());
+            return restful;
+        }
+        TaskDetailDto taskDetailDto = responseEntity.getBody().getData();
+        Task task = taskRepository.findByTaskIdAndExecId(taskDetailDto.getId(), taskDetailDto.getTaskExecId());
+        if (task == null) {
+            task = new Task();
+            task.setTaskId(taskDetailDto.getId());
+            task.setExecId(taskDetailDto.getTaskExecId());
+            task.setProjectId(taskDetailDto.getProjectId());
+            task.setName(taskDetailDto.getTaskTitle());
+            task.setDescription(taskDetailDto.getTaskDesc());
+            task.setLevel(taskDetailDto.getTaskLevel());
+            task.setStartTime(taskDetailDto.getTaskStartTime());
+            task.setEndTime(taskDetailDto.getTaskEndTime());
+            task.setUpdateTime(taskDetailDto.getUpdateTime());
+//            task.setVersion(taskDetailDto.get);
+        }
+        else {
+            task.setProjectId(taskDetailDto.getProjectId());
+            task.setName(taskDetailDto.getTaskTitle());
+            task.setDescription(taskDetailDto.getTaskDesc());
+            task.setLevel(taskDetailDto.getTaskLevel());
+            task.setStartTime(taskDetailDto.getTaskStartTime());
+            task.setEndTime(taskDetailDto.getTaskEndTime());
+            task.setUpdateTime(taskDetailDto.getUpdateTime());
+        }
+        taskRepository.save(task);
+        /// todo此处可直接拉取工程信息
+        Project project = projectRepository.findByMomrcProjectId(task.getProjectId());
+        if (project != null) {
+            taskDetailDto.setProjectName(project.getProjectName());
+        }
+        restful.setData(taskDetailDto);
+        return restful;
     }
 
     @Override
