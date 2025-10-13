@@ -1,5 +1,7 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Comment;
 
 import jakarta.persistence.*;

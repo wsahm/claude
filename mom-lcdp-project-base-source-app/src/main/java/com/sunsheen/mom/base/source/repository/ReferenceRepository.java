@@ -2,8 +2,8 @@ package com.sunsheen.mom.base.source.repository;
 
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
+import com.sunsheen.mom.base.source.pojo.query.QueryReferenceDto;
 import com.sunsheen.mom.base.source.pojo.query.ReferenceIdProjection;
-import org.apache.poi.ss.formula.functions.T;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
-import java.util.zip.ZipFile;
 
 @Repository
 public interface ReferenceRepository extends JpaRepository<Reference, String>, JpaSpecificationExecutor<Reference> {
@@ -105,4 +104,42 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
         SELECT rf FROM Reference rf WHERE rf.parent.id = :id and rf.resource.resourceType.code = :typeCode
         """)
     List<Reference> findByParentIdAndTypeCode(@Param("id")String id, @Param("typeCode")String typeCode);
+
+    /**
+     * 找到资源类型为typeCode的引用
+     * @param typeCode
+     * @return
+     */
+    @Query("""
+		SELECT NEW com.sunsheen.mom.base.source.pojo.query.QueryReferenceDto(
+				rf.id,
+				NEW com.sunsheen.mom.base.source.pojo.query.ResourceDto(r.id, r.code, r.name, r.bucket, rt, r.version, r.enabled),
+				NEW com.sunsheen.mom.base.source.pojo.query.ResourceDto(p.id, p.code, p.name, p.bucket, pt, p.version, p.enabled)
+		)  FROM Reference rf
+		left join Resource p on p.id = rf.parent.id
+		left join Resource r on r.id = rf.resource.id
+		left join ResourceType pt on pt.id = p.resourceType.id
+		left join ResourceType rt on r.resourceType.id = rt.id
+		WHERE rt.code = :typeCode
+		""")
+    List<QueryReferenceDto> findParentByResourceTypeCode(@Param("typeCode") String typeCode);
+
+    /**
+     * 找到资源id为ids的引用
+     * @param ids
+     * @return
+     */
+    @Query("""
+		SELECT NEW com.sunsheen.mom.base.source.pojo.query.QueryReferenceDto(
+				rf.id,
+				NEW com.sunsheen.mom.base.source.pojo.query.ResourceDto(r.id, r.code, r.name, r.bucket, rt, r.version, r.enabled),
+				NEW com.sunsheen.mom.base.source.pojo.query.ResourceDto(p.id, p.code, p.name, p.bucket, pt, p.version, p.enabled)
+		)  FROM Reference rf
+		left join Resource p on p.id = rf.parent.id
+		left join Resource r on r.id = rf.resource.id
+		left join ResourceType pt on pt.id = p.resourceType.id
+		left join ResourceType rt on r.resourceType.id = rt.id
+		WHERE r.id in (:ids)
+		""")
+    List<QueryReferenceDto> findParentByResourceIdIn(@Param("ids") Set<String> ids);
 }
