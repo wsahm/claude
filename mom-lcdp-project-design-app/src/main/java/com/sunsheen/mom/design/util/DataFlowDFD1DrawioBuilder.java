@@ -52,9 +52,11 @@ public class DataFlowDFD1DrawioBuilder {
                     String processName = node.get("name").asText();
                     List<Scene> scenes = sceneRepository.findByFactoryId(factoryId);
                     for (Scene scene : scenes){
-                        List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneIdAndName(scene.getId(),processName);
-                        if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
-                            processToUseCaseDiagrams.put(code, useCaseDiagrams);
+                        if(processName.equals(scene.getName())){
+                            List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
+                            if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
+                                processToUseCaseDiagrams.put(code, useCaseDiagrams);
+                            }
                         }
                     }
                 }
@@ -188,7 +190,7 @@ public class DataFlowDFD1DrawioBuilder {
         int otherNodeCount = nodes.size() - 1;
         if (otherNodeCount > 0) {
             double angleStep = 2 * Math.PI / otherNodeCount;
-            double radius = Math.min(groupWidth, groupHeight) * 0.60;
+            double radius = Math.min(groupWidth, groupHeight) * 0.80;
 
             int nodeIndex = 0;
             for (JsonNode node : nodes) {
@@ -225,6 +227,9 @@ public class DataFlowDFD1DrawioBuilder {
         String firstNodeId = null;
         String lastNodeId = null;
 
+        // 先创建所有节点，保存它们的ID
+        List<String> nodeIds = new ArrayList<>();
+
         // 放置UseCaseDiagram图元，形成三列多行布局
         for (int i = 0; i < useCaseDiagrams.size(); i++) {
             UseCaseDiagram diagram = useCaseDiagrams.get(i);
@@ -236,6 +241,7 @@ public class DataFlowDFD1DrawioBuilder {
 
             String uniqueId = ensureUniqueId("ucd_" + diagram.getId(), usedIds);
             nodePositions.put("ucd_" + diagram.getId(), uniqueId);
+            nodeIds.add(uniqueId);
 
             // 使用与ProcessModel相同的样式
             drawioBuilder.addUseCase(uniqueId, diagram.getName(), x, y, nodeWidth, nodeHeight,
@@ -245,15 +251,19 @@ public class DataFlowDFD1DrawioBuilder {
             if (i == 0) {
                 firstNodeId = uniqueId;
             }
-            lastNodeId = uniqueId;
-
-            // 添加连接线（除了最后一个节点）
-            if (i < useCaseDiagrams.size() - 1) {
-                String nextUniqueId = ensureUniqueId("ucd_" + useCaseDiagrams.get(i + 1).getId(), usedIds);
-                String edgeId = ensureUniqueId("conn_" + diagram.getId() + "_to_" + useCaseDiagrams.get(i + 1).getId(), usedIds);
-                drawioBuilder.addConnection(edgeId, uniqueId, nextUniqueId,
-                        "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;edgeStyle=orthogonalEdgeStyle;");
+            if (i == useCaseDiagrams.size() - 1) {
+                lastNodeId = uniqueId;
             }
+        }
+
+        // 现在连接所有节点，形成链式结构
+        for (int i = 0; i < nodeIds.size() - 1; i++) {
+            String currentId = nodeIds.get(i);
+            String nextId = nodeIds.get(i + 1);
+            String edgeId = ensureUniqueId("conn_" + currentId + "_to_" + nextId, usedIds);
+
+            drawioBuilder.addConnection(edgeId, currentId, nextId,
+                    "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;edgeStyle=orthogonalEdgeStyle;");
         }
 
         return new String[]{firstNodeId, lastNodeId};
