@@ -35,4 +35,12 @@ public interface SceneService {
      * @return
      */
     Restful<?> importHpk(MultipartFile file, String projectName, String parentCode);
+
+    /**
+     * 下载资源库中的场景
+     * @param projectName
+     * @param sceneId
+     * @param parentCode
+     */
+    Restful<?> downloadFromBase(String projectName, String sceneId, String parentCode);
 }

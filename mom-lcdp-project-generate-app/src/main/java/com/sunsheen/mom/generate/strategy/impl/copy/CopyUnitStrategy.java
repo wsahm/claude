@@ -24,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -54,7 +55,7 @@ public class CopyUnitStrategy implements CopyResourceStrategy {
         SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), SceneUnitMetadata.class);
         // 先把源场景单元复制到临时目录下
         File temp = FileUtil.mkdir(Paths.get(rootPath, ProjectConstants.TMP_DIR, StrUtil.getPrimaryKey()).toFile());
-        ProjectUtil.copyUnitToTarget(rootPath, copyResourceDto.getProjectName(), copyResourceDto.getCopyCode(), temp, pmApi, "");
+        ProjectUtil.copyUnitToTarget(rootPath, copyResourceDto.getProjectName(), copyResourceDto.getCopyCode(), temp, pmApi, "", new HashSet<>());
         // 从这个临时目录下复制到目标项目下
         String projectName = copyResourceDto.getTargetProjectName();
         if (StrUtil.isBlank(projectName)) {

@@ -11,8 +11,10 @@ import java.util.List;
 public interface PagePushStrategy {
     /**
      * 发布页面
+     *
      * @param projectName
      * @param publishDtos
+     * @param msg
      */
-    void push(String projectName, List<ProjectPublishDto> publishDtos);
+    void push(String projectName, List<ProjectPublishDto> publishDtos, String msg);
 }

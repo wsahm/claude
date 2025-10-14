@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -16,7 +18,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
+import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
@@ -306,7 +312,7 @@ public class SceneServiceImpl implements SceneService {
 			// 复写该场景业务活动图中的节点数据，从基础资源库拖拽的场景或场景单元需要
 			// updBizFlow(sceneMetadata, projectName, newCode);
 			// 检查业务活动图里面的子集是否修改了名字
-//			bizFlowChildRename(projectName, newCode, source.getBizFlow());
+			bizFlowChildRename(projectName, code, source.getFlow());
 			// 加载从基础资源库下载的对象数据
 			// addSceneObject(projectName, flowDataMetadataMap, newCode);
 			// 通知其他应用
@@ -367,7 +373,7 @@ public class SceneServiceImpl implements SceneService {
                     }
                     File temp = Paths.get(workPath, frontName, ProjectConstants.TMP_DIR, frontName, code, unitCode).toFile();
                     FileUtil.mkdir(temp);
-                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi, "");
+                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi, "", new HashSet<>());
                 }
             }
             File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
@@ -387,22 +393,77 @@ public class SceneServiceImpl implements SceneService {
 		resourceUploadDto.setType("scene");
 		resourceUploadDto.setFile(zipFile);
 		resourceUploadDto.setName(filename);
-		ResponseEntity<Restful> baseSourceResponseResponse = baseSourceApi.uploadResource(resourceUploadDto);
-		Restful baseSourceResponse = baseSourceResponseResponse.getBody();
+		ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+		Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
 		if (baseSourceResponse != null && baseSourceResponse.getCode() == Restful.CODE_OK) {
 			return Restful.builder().msg("上传成功").build();
 		} else {
-			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSON.toJSONString(baseSourceResponse) + "]");
+			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + (Objects.isNull(baseSourceResponse)?"":baseSourceResponse.getMsg()) + "]");
 		}
 	}
 
     @Override
     public Restful<?> importHpk(MultipartFile file, String projectName, String parentCode) {
+        try {
+            importScene(file.getInputStream(), projectName, parentCode);
+            return Restful.ok("导入成功");
+        }catch (IOException e) {
+            log.error("读取文件内容失败");
+            return Restful.error("读取文件内容失败");
+        }
+    }
+
+    @Override
+    public Restful<?> downloadFromBase(String projectName, String sceneId, String parentCode) {
+        Restful<BaseSourceDto> restful = baseSourceApi.findResourceSummary(sceneId);
+        if (!restful.isSuccess()) {
+            return Restful.error(restful.getMsg());
+        }
+        BaseSourceDto data = restful.getData();
+        if (!"scene".equals(data.getBucket())) {
+            return Restful.error("资源[" + sceneId + "]不是场景");
+        }
+        // 下载场景
+        Resource resource = baseSourceApi.downloadFile(sceneId);
+        if (Objects.isNull(resource) || !resource.exists()) {
+            return Restful.error("基础资源[" + sceneId + "]不存在", null);
+        }
+        try {
+            List<SceneMetadata> sceneList = importScene(resource.getInputStream(), projectName, parentCode);
+            List<ProjectReferenceRecordDto.RefItem> refItems = new ArrayList<>();
+            for (SceneMetadata metadata : sceneList) {
+                // 设置引用关系
+                ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
+                        .refCode(data.getCode())
+                        .resourceCode(metadata.getMeta().getCode())
+                        .resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
+                refItems.add(refItem);
+            }
+            try{
+                baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+            }catch (Exception e) {
+                log.error("增加工程引用[{}]场景的记录失败", sceneId, e);
+            }
+        } catch (IOException e) {
+            log.error("读取资源库返回文件内容失败");
+            return Restful.error("读取资源库返回文件内容失败");
+        }
+        return null;
+    }
+
+    /**
+     * 导入场景
+     * @param in
+     * @param projectName
+     * @param parentCode
+     */
+    private List<SceneMetadata> importScene(InputStream in, String projectName, String parentCode) {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, StrUtil.getPrimaryKey());
         try {
-            File unzip = ZipUtil.unzip(file.getInputStream(), new File(tmpPath), StandardCharsets.UTF_8);
+            List<SceneMetadata> sceneList = new ArrayList<>();
+            File unzip = ZipUtil.unzip(in, new File(tmpPath), StandardCharsets.UTF_8);
             // 复制model中的文件
             String projectModelPaht = PathFactory.getProjectModelPaht(rootPath, projectName);
             FileUtil.copy(Paths.get(unzip.getPath(), "model").toFile(), new File(projectModelPaht), true);
@@ -431,6 +492,7 @@ public class SceneServiceImpl implements SceneService {
 
                 String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneNewCode);
                 FileUtil.writeString(metadata, infoPath);
+                sceneList.add(metadata);
                 // 处理其下的场景单元
                 for (File unit : FileUtil.ls(scene)) {
                     if (!unit.getName().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
@@ -444,14 +506,13 @@ public class SceneServiceImpl implements SceneService {
                 }
 
             }
-            return Restful.ok("导入成功");
+            return sceneList;
         }catch (Exception e) {
             log.error("导入错误", e);
             throw new RuntimeException(e.getMessage());
         }finally {
             FileUtil.del(tmpPath);
         }
-
     }
 
     private void importUnit(String projectName, String scene, File unitDir, SceneUnitMetadata unitMetadata) {
@@ -489,33 +550,25 @@ public class SceneServiceImpl implements SceneService {
 	 * 检查业务活动图里面的子集是否修改了名字
 	 */
 	private void bizFlowChildRename(String projectName, String sceneCode, SceneFlowMetadata sceneFlowMetadata) {
-//		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-//		String frontName = StringFactory.getProjectFrontName(projectName);
-//		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
-//		Optional.ofNullable(sceneFlowMetadata.getNodes()).ifPresent(stringNodeMap -> {
-//			stringNodeMap.entrySet().stream().forEach(entry -> {
-//				String key = entry.getKey();
-//				String name = entry.getValue().getName();
-//				OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, key);
-//				if (ObjectUtil.isEmpty(reference)) {
-//					return;
-//				}
-//				if (!name.equals(reference.getName())) {
-//					Path path = null;
-//					if (key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-//						path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, key,
-//								key + Constants.SUFFIX_UNIT_INFO);
-//					} else if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-//						path = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, sceneCode, key,
-//								key + Constants.SUFFIX_UNIT_INFO);
-//					}
-//					// 更改名字
-//					if (path != null) {
-//						ProjectUtil.rename(frontWork, frontName, key, path, name);
-//					}
-//				}
-//			});
-//		});
+		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+		Optional.ofNullable(sceneFlowMetadata.getNodes()).ifPresent(stringNodeMap -> {
+			stringNodeMap.entrySet().forEach(entry -> {
+				String key = entry.getValue().getData().getCode();
+				String name = entry.getValue().getData().getName();
+				OmlMetadata.Reference reference = OmlUtil.readOmlReferenceByCode(omlMetadata, key);
+				if (ObjectUtil.isEmpty(reference)) {
+					return;
+				}
+				if (!name.equals(reference.getName())) {
+					if (key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+						String path = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, key);
+                        ProjectUtil.rename(frontWork, frontName, key, Paths.get(path), name);
+					}
+				}
+			});
+		});
 	}
 
 	/**

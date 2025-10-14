@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.push;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
@@ -17,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,7 +34,7 @@ public class ComformityPagePushStrategy implements PagePushStrategy {
     private DevopsService devopsService;
 
     @Override
-    public void push(String projectName, List<ProjectPublishDto> publishDtos) {
+    public void push(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
         String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 判断该文件是否存在
         if (!FileUtil.exist(workPath)) {
@@ -60,7 +60,7 @@ public class ComformityPagePushStrategy implements PagePushStrategy {
             FileUtil.writeString(dto.getCode(), Paths.get(frontWork, dto.getPath()));
         }
         // 提交该项目
-        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, projectName, "前端发布");
+        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, projectName, StrUtil.isBlank(msg)?"前端发布":msg);
         if (restful.getCode() == Restful.CODE_ERROR) {
             throw new BusinessException(restful.getMsg());
         }

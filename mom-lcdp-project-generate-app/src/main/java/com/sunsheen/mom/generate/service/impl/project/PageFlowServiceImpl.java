@@ -208,7 +208,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 		meta.setVersion("1.0");
 		meta.setCreateTime(dateTime);
 		meta.setUpdateTime(dateTime);
-		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+        PageFlowMetadata.Reference reference = new PageFlowMetadata.Reference();
 		reference.setBelong(addDto.getParentCode());
 		PageFlowMetadata flowMetadata = new PageFlowMetadata();
 		flowMetadata.setMeta(meta);

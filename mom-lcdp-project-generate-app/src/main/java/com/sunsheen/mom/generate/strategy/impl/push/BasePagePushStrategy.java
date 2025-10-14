@@ -1,12 +1,12 @@
 package com.sunsheen.mom.generate.strategy.impl.push;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
-import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
 import com.sunsheen.mom.generate.strategy.PagePushStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -18,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -35,7 +34,7 @@ public class BasePagePushStrategy implements PagePushStrategy {
     private DevopsService devopsService;
 
     @Override
-    public void push(String projectName, List<ProjectPublishDto> publishDtos) {
+    public void push(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
         String workPath = PathFactory.getProjectFrontWork(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         // 判断该文件是否存在
@@ -61,7 +60,7 @@ public class BasePagePushStrategy implements PagePushStrategy {
                     Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
         }
         // 提交该项目
-        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, "前端发布");
+        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, StrUtil.isBlank(msg)?"前端发布":msg);
         if (restful.getCode() == Restful.CODE_ERROR) {
             throw new BusinessException(restful.getMsg());
         }

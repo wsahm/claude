@@ -166,6 +166,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		typeDto.setGrade(0);
 		pmApi.addDefinitionType(typeDto);
 
+        //处理场景状态图中的数据
+        ProjectUtil.addSceneNode(rootPath, projectName, addDto.getParentCode(), code, name);
+
         // 加权限
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
                 .projectName(projectName).parentCode(addDto.getParentCode())
@@ -565,7 +568,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful<?> splitToBaseSource(String projectName, String code) {
         // 先把这个场景单元复制到临时存储目录下
         File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
-        ProjectUtil.copyUnitToTarget(rootPath, projectName, code, temp, pmApi, "");
         // 拆分场景单元
 
         
