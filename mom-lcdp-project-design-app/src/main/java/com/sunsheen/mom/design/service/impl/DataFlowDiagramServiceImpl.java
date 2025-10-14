@@ -7,6 +7,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
+import com.sunsheen.mom.design.buider.impl.DataFlowDrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.*;
@@ -27,15 +28,17 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository;
     private final SceneRepository sceneRepository;
     private final BusinessProcessDiagramRepository businessProcessDiagramRepository;
+    private final DataFlowDrawioBuilder dataFlowDrawioBuilder;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDrawioBuilder dataFlowDrawioBuilder) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
         this.dataFlowDiagramFactoryRepository = dataFlowDiagramFactoryRepository;
         this.sceneRepository = sceneRepository;
         this.businessProcessDiagramRepository = businessProcessDiagramRepository;
+        this.dataFlowDrawioBuilder = dataFlowDrawioBuilder;
     }
 
     @Override
@@ -343,9 +346,23 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
 
     @Override
     public Restful getDataFlowDiagramFactory(String factoryId) {
-        // todo 目前是假数据，需重写解析数据流图代码
-        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId("1");
-        return Restful.builder().data(byFactoryId).build();
+        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(factoryId);
+        if (byFactoryId == null){
+            try {
+                String dataFlowDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId).getDataFlowDiagram();
+                String content = dataFlowDrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
+                byFactoryId = new DataFlowDiagramFactory();
+                byFactoryId.setDfd0Content(content);
+                byFactoryId.setFactoryId(factoryId);
+                return Restful.builder().data(byFactoryId).build();
+            }catch (Exception e){
+                DataFlowDiagramFactory dataFlowDiagramFactory = new DataFlowDiagramFactory();
+                dataFlowDiagramFactory.setFactoryId(factoryId);
+                return Restful.builder().data(dataFlowDiagramFactory).build();
+            }
+        }else {
+            return Restful.builder().data(byFactoryId).build();
+        }
     }
 
     @Override

@@ -8,10 +8,7 @@ import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.constants.NavigationConstants;
 import com.sunsheen.mom.design.pojo.dto.Node;
 import com.sunsheen.mom.design.pojo.entity.*;
-import com.sunsheen.mom.design.pojo.enums.BusinessConstant;
-import com.sunsheen.mom.design.pojo.enums.PageDesignEnums;
-import com.sunsheen.mom.design.pojo.enums.ProductionControlEnums;
-import com.sunsheen.mom.design.pojo.enums.ProductionControlL2Enums;
+import com.sunsheen.mom.design.pojo.enums.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.NavigationService;
 import com.sunsheen.mom.design.util.DrawioParser;
@@ -295,14 +292,14 @@ public class NavigationServiceImpl implements NavigationService {
      */
     private List<Node> generatePageDesignFixedMenu(String id) {
         List<Node> fixedNodes = new ArrayList<>();
-        for (PageDesignEnums constant : PageDesignEnums.values()) {
+        for (FactoryOperationsPageDesignEnums constant : FactoryOperationsPageDesignEnums.values()) {
             Node node = new Node();
             node.setCode(constant.getCode() + "." + id);
             node.setName(constant.getName());
             // 加用例图中的确认系统用例
             List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(useCaseDiagramRepository.findById(id).get().getDiagramContent());
             if (derivativeSystemUseCase2 != null) {
-                if (constant.getCode().equals(PageDesignEnums.VIEW.getCode())) {
+                if (constant.getCode().equals(FactoryOperationsPageDesignEnums.VIEW.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
                     derivativeSystemUseCase2.forEach(duc -> {
                         Node node1 = new Node();
@@ -313,7 +310,7 @@ public class NavigationServiceImpl implements NavigationService {
                     });
                     node.setChildren(newnodes);
                 }
-                if (constant.getCode().equals(PageDesignEnums.PLOGIC.getCode())) {
+                if (constant.getCode().equals(FactoryOperationsPageDesignEnums.PLOGIC.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
                     derivativeSystemUseCase2.forEach(duc -> {
                         Node node1 = new Node();
@@ -324,7 +321,7 @@ public class NavigationServiceImpl implements NavigationService {
                     });
                     node.setChildren(newnodes);
                 }
-                if (constant.getCode().equals(PageDesignEnums.BLOGIC.getCode())) {
+                if (constant.getCode().equals(FactoryOperationsPageDesignEnums.BLOGIC.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
                     derivativeSystemUseCase2.forEach(duc -> {
                         Node node1 = new Node();

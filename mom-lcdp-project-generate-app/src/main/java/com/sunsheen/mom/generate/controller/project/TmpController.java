@@ -5,12 +5,21 @@ package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import io.swagger.v3.oas.annotations.Operation;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.TmpService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 
 /**
  * @author zhengfan
@@ -101,6 +110,30 @@ public class TmpController {
     @GetMapping("/update-unit-resource-name")
     public Restful<?> updateUnitResourceName(@RequestParam("projectName") String projectName) {
         return tmpService.updateUnitResourceName(projectName);
+    }
+
+    @Operation(summary = "导出全部项目中重复调用过的接口")
+    @GetMapping("/export-repeat-api")
+    public ResponseEntity exportRepeatApi() {
+        Restful<File> restful = tmpService.exportRepeatApi();
+        // 创建文件资源
+        Resource resource = new FileSystemResource(restful.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=export.xlsx");
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
+    }
+
+    @Operation(summary = "为项目中全部逻辑流调用的组件加上SA，如果已经有的跳过")
+    @GetMapping("/add-sa-to-logic-flow")
+    public Restful<?> addSaToLogicFlow(@RequestParam("projectName") String projectName) {
+    	return tmpService.addSaToLogicFlow(projectName);
     }
 
 
