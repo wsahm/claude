@@ -9,6 +9,9 @@ public interface DrawioBuilder {
     DrawioBuilder addUseCase(String id, String name, int x, int y,String type);
     // 添加用例，带自定义样式
     DrawioBuilder addUseCase(String id, String name, int x, int y, String type,String style);
+
+    DrawioBuilder addUseCase(String id, String name, int x, int y, int width, int height, String type, String style);
+
     // 添加连接
     DrawioBuilder addConnection(String id, String sourceId, String targetId);
     // 添加连接，带自定义样式

@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
 
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +25,7 @@ public class DataFlowDiagramController {
 
     @PostMapping("/save")
     @Operation(summary = "保存DFD图")
+    @Log(value = "保存DFD图")
     public Restful saveDataFlowDiagram(@RequestBody DataFlowDiagramSaveDto dataFlowDiagramSaveDto){
         return dataFlowDiagramService.save(dataFlowDiagramSaveDto);
     }
