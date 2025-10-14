@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
 import com.sunsheen.mom.design.service.FunctionalModuleService;
@@ -26,6 +27,7 @@ public class FunctionalModuleController {
 
     @Operation(summary = "保存功能模块图")
     @PostMapping("/save")
+    @Log(value = "保存功能模块图")
     public Restful saveFunctionalModuleDiagram(){
         return functionalModuleService.saveFunctionalModuleDiagram();
     }

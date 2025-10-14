@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.design.annotation.Log;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -26,6 +27,7 @@ public class DesignDocumentController {
      * @return Word 文件流
      */
     @GetMapping("/downloadWord")
+    @Log(value = "下载 Word 模板")
     public ResponseEntity<byte[]> downloadWord() {
         try {
             // 使用 ClassPathResource 确保打包后也能读取

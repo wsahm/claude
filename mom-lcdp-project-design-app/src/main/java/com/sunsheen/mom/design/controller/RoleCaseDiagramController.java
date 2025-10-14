@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.ERDiagram;
 import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.SystemRoleModuleRelation;
@@ -132,6 +133,7 @@ public class RoleCaseDiagramController {
 
     @PostMapping("/roleCaseDiagramSave")
     @Transactional
+    @Log(value = "保存RoleCaseDiagram")
     public ResponseEntity<Map<String, Object>> roleCaseDiagramSave(
             @RequestBody List<TreeNode> scenesTreeList,
             @RequestParam(name = "role_id") Integer role_id) {

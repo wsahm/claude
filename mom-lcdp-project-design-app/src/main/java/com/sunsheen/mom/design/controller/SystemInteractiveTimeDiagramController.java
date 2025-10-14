@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.dto.SystemInteractiveTimeDiagramSaveDto;
 import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
@@ -47,6 +48,7 @@ public class SystemInteractiveTimeDiagramController {
 
     @Operation(summary = "保存系统时序交互图")
     @PostMapping("/save")
+    @Log(value = "保存系统时序交互图")
     public Restful saveSitDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
         return SITDiagramService.saveSITDiagram(sitDiagramSaveDto);
     }
