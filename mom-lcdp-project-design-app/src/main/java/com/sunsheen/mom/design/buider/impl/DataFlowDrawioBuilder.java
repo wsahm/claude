@@ -4,13 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import jakarta.annotation.Resource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 
 @Component
-public class ProcessModelDrawioParser {
+public class DataFlowDrawioBuilder {
     @Resource
     private DrawioBuilder drawioBuilder;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -21,7 +20,7 @@ public class ProcessModelDrawioParser {
             JsonNode nodes = root.get("nodes");
             JsonNode edges = root.get("edges");
 
-            // 分组：以ProcessModel为中心
+            // 分组 以ProcessModel为中心
             Map<String, List<JsonNode>> processGroups = new HashMap<>();
             Map<String, JsonNode> nodeMap = new HashMap<>();
             Set<String> processNodeIds = new HashSet<>();
