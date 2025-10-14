@@ -72,6 +72,9 @@ public class GenerateDocController {
             // 调用服务生成文档对象
             XWPFDocument document = generateDocService.generateProjectDesignDocForDownload(projectId);
 
+            // 查询项目信息
+
+
             // 设置响应头
             String fileName = URLEncoder.encode("项目设计文档.docx", StandardCharsets.UTF_8);
             response.setContentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
