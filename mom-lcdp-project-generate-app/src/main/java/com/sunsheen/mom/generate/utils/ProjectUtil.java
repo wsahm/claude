@@ -1705,7 +1705,7 @@ public class ProjectUtil {
         meta.setCreateTime(System.currentTimeMillis());
         JWTPayload jwtPayload = JWTUtil.getJwtPayload();
         meta.setCreator(jwtPayload.getAccount());
-        DeviseProjectDataDto parent = map.get(baseMetadata.getReference().getBelong());
+        DeviseProjectDataDto parent = map.get(reference.getBelong());
         String ext = "";
         if (Objects.nonNull(parent)) {
             ext = newOldCodeMap.get(parent.getBelong());
