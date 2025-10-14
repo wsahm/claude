@@ -240,6 +240,29 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                 } else if (count == 3) {
                     // 生成四级标题模块
                     createHeading4(document, module.getModuleCode() + ". " + module.getModuleName());
+
+                    // 生成图片
+                    String mainPictureBase64 = module.getMainPictureBase64();
+                    if (mainPictureBase64 != null && !mainPictureBase64.isEmpty()) {
+                        // 处理Base64数据（移除可能的data URL前缀）
+                        String pureBase64 = extractPureBase64(mainPictureBase64);
+                        // 解码Base64为字节数组
+                        byte[] imageData = Base64.getDecoder().decode(pureBase64);
+                        // 添加图片到文档
+                        addImageToDocument(document, imageData, "");
+                    }
+                    // 添加子图
+                    List<String> modulePictureBase64List = module.getModulePictureBase64List();
+                    if (modulePictureBase64List != null) {
+                        for (String pictureBase64 : modulePictureBase64List) {
+                            // 处理Base64数据（移除可能的data URL前缀）
+                            String pureBase64 = extractPureBase64(pictureBase64);
+                            // 解码Base64为字节数组
+                            byte[] imageData = Base64.getDecoder().decode(pureBase64);
+                            // 添加图片到文档
+                            addImageToDocument(document, imageData, "");
+                        }
+                    }
                 }
 
                 // 模块描述
@@ -643,8 +666,42 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             List<Node> childrenList = pgTreeNode.getChildren();
             for (int j = 0; j < childrenList.size(); j++) {
                 Node node3 = childrenList.get(j);
-                String name3 = node3.getName();
-                modules.add(new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1), name3, ""));
+                String id3 = node3.getId();
+                String name3 = node3.getName(); // 4.1.1. 槽液预警
+                FunctionModule functionModule3 = new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1), name3, "");
+                modules.add(functionModule3);
+
+                // 查询图片
+                List<Node> children4 = node3.getChildren();
+                for (int k = 0; k < children4.size(); k++) {
+                    Node node4 = children4.get(k);
+                    String name4 = node4.getName(); // 4.1.1.1 视图 ，4.1.1.2 页面逻辑 ，4.1.1.3 业务逻辑
+                    FunctionModule functionModule4 = new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1) + "." + (k + 1), name4, "");
+                    if ("视图".equals(name4)) {
+                        // 视图只有一张图片
+                        List<PageDesignPicture> stList = pageDesignPictureService.queryByDirectoryId(id3);
+                        if (stList != null && !stList.isEmpty()) {
+                            String pictureBase64 = stList.getFirst().getPicture_base64();
+                            functionModule4.setMainPictureBase64(pictureBase64);
+                        }
+                    } else if ("页面逻辑".equals(name4) || "业务逻辑".equals(name4)) {
+                        // 多张图片-绑定的下一层id
+                        List<Node> children5 = node4.getChildren();
+                        for (int m = 0; m < children5.size(); m++) {
+                            Node node5 = children5.get(m);
+                            String id5 = node5.getId();
+                            List<PageDesignPicture> stList = pageDesignPictureService.queryByDirectoryId(id5);
+                            if (stList != null && !stList.isEmpty()) {
+                                List<String> modulePictureBase64List = new ArrayList<>();
+                                for (PageDesignPicture pageDesignPicture : stList) {
+                                    modulePictureBase64List.add(pageDesignPicture.getPicture_base64());
+                                }
+                                functionModule4.setModulePictureBase64List(modulePictureBase64List);
+                            }
+                        }
+                    }
+                    modules.add(functionModule4);
+                }
             }
         }
         return modules;

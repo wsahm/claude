@@ -41,6 +41,10 @@ public class XmlModelServiceImpl implements XmlModelService {
     FlowDiagramRepository flowDiagramRepository;
     @Resource
     private SceneRepository sceneRepository;
+    @Resource
+    private FactoryRepository factoryRepository;
+    @Resource
+    private MajorRepository majorRepository;
     @Autowired
     private UseCaseDiagramService useCaseDiagramService; // 注入接口而非实现类
     @Autowired
@@ -691,16 +695,22 @@ public class XmlModelServiceImpl implements XmlModelService {
      */
     @Override
     public String generateUmlModel(String sceneId) {
-
-        // 获取 scene 对象
+        // 获取指定工程下的业务对象
+        // 通过场景id获取工厂id
         Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
         if (sceneOptional.isEmpty()) {
             return null;
         }
         Scene scene = sceneOptional.get();
+        // 通过工厂id获取专业id
+        Factory factory = factoryRepository.findById(scene.getFactoryId()).get();
+        // 通过专业id获取工程id
+        Major major = majorRepository.findById(factory.getMajorId()).get();
+        String projectId = major.getProjectId();
+        // 获取 scene 对象
 
         // 检查需求uml是否存在，需求uml固定id为1
-        UmlData umlData = umlDataRepository.findById("1").get();
+        UmlData umlData = umlDataRepository.findByProjectId(projectId);
         if(umlData != null){
             String umlContent = umlData.getContent();
             // 初始化xml中的数据
@@ -1345,10 +1355,10 @@ public class XmlModelServiceImpl implements XmlModelService {
             xmlBuilder.append("    </packagedElement>\n"); // 系统分析顶层Package的关闭节点
 
             xmlBuilder.append("\n");
-            xmlBuilder.append("  </uml:Model>\n");
+            //xmlBuilder.append("  </uml:Model>\n");
         } else {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
-            xmlBuilder.append("  </uml:Model>\n");
+            //xmlBuilder.append("  </uml:Model>\n");
         }
 
 //        System.out.println(xmlBuilder);
@@ -2239,7 +2249,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     .append("xmi:id=\"").append(xmiId).append("\" ")
                     .append("name=\"").append(escapedName).append("\" ")
                     .append("type=\"FunctionUseCase\" ")
-                    .append("base_UseCase=\"").append(useCase.getId().trim()).append("\"/>\n");
+                    .append("base_UseCase=\"").append(xmiId).append("\"/>\n");
         }
 
         return xmlBuilder.toString();

@@ -8,4 +8,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface BusinessProcessDiagramRepository extends JpaRepository<BusinessProcessDiagram, String>, JpaSpecificationExecutor<BusinessProcessDiagram> {
     BusinessProcessDiagram findByFactoryId(String factoryId);
+
+    BusinessProcessDiagram findByNameAndFactoryId(String name, String factoryId);
 }
