@@ -1355,10 +1355,10 @@ public class XmlModelServiceImpl implements XmlModelService {
             xmlBuilder.append("    </packagedElement>\n"); // 系统分析顶层Package的关闭节点
 
             xmlBuilder.append("\n");
-            xmlBuilder.append("  </uml:Model>\n");
+            //xmlBuilder.append("  </uml:Model>\n");
         } else {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
-            xmlBuilder.append("  </uml:Model>\n");
+            //xmlBuilder.append("  </uml:Model>\n");
         }
 
 //        System.out.println(xmlBuilder);
@@ -2249,7 +2249,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     .append("xmi:id=\"").append(xmiId).append("\" ")
                     .append("name=\"").append(escapedName).append("\" ")
                     .append("type=\"FunctionUseCase\" ")
-                    .append("base_UseCase=\"").append(useCase.getId().trim()).append("\"/>\n");
+                    .append("base_UseCase=\"").append(xmiId).append("\"/>\n");
         }
 
         return xmlBuilder.toString();
