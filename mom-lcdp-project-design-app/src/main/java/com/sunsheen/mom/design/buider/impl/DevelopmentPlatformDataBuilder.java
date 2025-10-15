@@ -85,7 +85,7 @@ public class DevelopmentPlatformDataBuilder {
                         // 插入PL数据
                         List<PageDesignPL> pageDesignPLS = pageDesignPLRepository.findByUseCaseDiagramId(useCaseDiagram.getId());
                         for (PageDesignPL pageDesignPL : pageDesignPLS){
-                            designDataDtos.add(new DesignDataDto(Constants.PAGE_FLOW_CODE_PREFIX_PL+pageDesignPL.getId(),pageDesignPL.getName(),Constants.PAGE_FLOW_CODE_PREFIX_PL,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
+                            designDataDtos.add(new DesignDataDto(Constants.PAGE_FLOW_CODE_PREFIX_PL+pageDesignPL.getId(),pageDesignPL.getName(),Constants.PAGE_FLOW_CODE_PREFIX_PL,Constants.PAGE_CODE_PREFIX_PG+pageDesignView.getId())); // 页面逻辑流属于PG
                         }
                         // 插入SA数据
                         List<PageDesignSA> pageDesignSAS = pageDesignSARepository.findByUseCaseDiagramId(useCaseDiagram.getId());

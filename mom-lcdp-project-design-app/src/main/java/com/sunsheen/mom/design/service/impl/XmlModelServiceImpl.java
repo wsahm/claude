@@ -2200,6 +2200,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             // 2. 生成本标签的唯一xmi:id（符合“本标签ID”要求）
             String profileId = generateUniqueId(); // 调用现有工具方法生成唯一ID
 
+
             // 3. 拼接XML标签（严格按注释要求填充属性）
             xmlBuilder.append("  <SystemUseCaseNode:SystemUseCaseActor ")
                     // 本标签的唯一ID
@@ -2207,10 +2208,16 @@ public class XmlModelServiceImpl implements XmlModelService {
                     // 关联参与者的真实ID（base_Actor来自参与者ID）
                     .append("base_Actor=\"").append(escapeXml(actorId)).append("\" ")
                     // 参与者的真实名称（name来自参与者name）
-                    .append("name=\"").append(escapeXml(actorName)).append("\" ")
+                    .append("name=\"").append(escapeXml(actorName)).append("\" ");
                     // 关联系统用户的ID（associatedSystemUser来自系统用户标签ID）
-                    .append("associatedSystemUser=\"").append(escapeXml(systemUserId)).append("\" ")
-                    .append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
+                    //.append("associatedSystemUser=\"").append(escapeXml(systemUserId)).append("\" ")
+                    //.append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
+            if (!systemUsers.isEmpty()){
+                for (SystemUser user : systemUsers) {
+                    xmlBuilder.append("associatedSystemUser=\"_SystemUserProfileId_").append(escapeXml(user.getUmlActorId())).append("\" ")
+                            .append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
+                }
+            }
         }
 
         return xmlBuilder.toString();
