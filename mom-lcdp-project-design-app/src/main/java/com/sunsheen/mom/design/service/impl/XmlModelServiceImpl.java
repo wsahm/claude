@@ -1464,6 +1464,38 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 生成系统模块相关Profile
         xmlBuilder.append(generateSystemModuleProfileDefinition());
 
+        //生成SystemUseCaseDiagram
+        // 生成唯一xmi:id（使用用例ID加前缀确保唯一性）
+        String diagramId = "_SystemUseCaseDiagram_" + scene.getId();
+        List<String> useCaseIds = useCaseList.stream()
+                .map(uc -> "_SystemUseCaseProfile_" + uc.getId()) // 假设系统用例Profile ID格式
+                .collect(Collectors.toList());
+        List<String> actorIds = actorList.stream()
+                .map(actor -> "_ActorProfile_" + actor.getId()) // 假设参与者Profile ID格式
+                .collect(Collectors.toList());
+
+        // 从associationList中提取不同类型的关系ID
+        List<String> associationIds = new ArrayList<>();
+        List<String> includeIds = new ArrayList<>();
+        List<String> extendIds = new ArrayList<>();
+        List<String> generalizationIds = new ArrayList<>();
+
+        String basePackageId = "_SystemUseCasePackageID"; // 使用系统用例包ID
+        String diagramName = scene.getName() + "SystemUseCase";
+
+        xmlBuilder.append(generateSystemUseCaseDiagramProfileDefinition(
+                diagramId,
+                useCaseIds,
+                actorIds,
+                associationIds,
+                includeIds,
+                extendIds,
+                generalizationIds,
+                basePackageId,
+                diagramName
+        ));
+
+
         // 生成系统交互Profile
         // List<String> idList = systemInteractiveTimeService.getAllSITDiagramIds();
         // for (String id : idList) {
@@ -2420,6 +2452,35 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
 
+    }
+
+    //生成SystemUseCaseDiagram 表示一个系统用例图
+    private String generateSystemUseCaseDiagramProfileDefinition(
+            String diagramId,
+            List<String> useCaseIds,
+            List<String> actorIds,
+            List<String> associationIds,
+            List<String> includeIds,
+            List<String> extendIds,
+            List<String> generalizationIds,
+            String basePackageId,
+            String diagramName) {
+
+        StringBuilder xmlBuilder = new StringBuilder();
+        xmlBuilder.append("  <!-- 系统用例图Profile定义 -->\n");
+        xmlBuilder.append("  <SystemUseCaseNode:SystemUseCaseDiagram ")
+                .append("xmi:id=\"").append(escapeXml(diagramId)).append("\" ")
+                .append("useCases=\"").append(String.join(" ", useCaseIds)).append("\" ")
+                .append("actors=\"").append(String.join(" ", actorIds)).append("\" ")
+                .append("name=\"").append(escapeXml(diagramName)).append("\" ")
+                .append("associations=\"").append(String.join(" ", associationIds)).append("\" ")
+                .append("includes=\"").append(String.join(" ", includeIds)).append("\" ")
+                .append("extends=\"").append(String.join(" ", extendIds)).append("\" ")
+                .append("generalizations=\"").append(String.join(" ", generalizationIds)).append("\" ")
+                .append("refinedUnit=\"\" ") // 可根据需要填充
+                .append("base_Package=\"").append(escapeXml(basePackageId)).append("\"/>\n");
+
+        return xmlBuilder.toString();
     }
     
     // 生成数据流Profile定义
