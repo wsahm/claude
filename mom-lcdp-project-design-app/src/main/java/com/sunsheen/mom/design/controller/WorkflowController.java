@@ -1,7 +1,15 @@
 package com.sunsheen.mom.design.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.entity.FlowDiagram;
+import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
+import com.sunsheen.mom.design.service.impl.FlowDiagramServiceImpl;
+import com.sunsheen.mom.design.util.DrawioParser;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -14,6 +22,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/WorkflowController")
 public class WorkflowController {
+
+    @Autowired
+    private FlowDiagramServiceImpl flowDiagramServiceImpl;
+    @Autowired
+    private DrawioParser drawioParser;
 
     /**
      * 工作流 - 查询工作流id
@@ -38,5 +51,16 @@ public class WorkflowController {
             return ResponseEntity.badRequest().body(response);
         }
 
+    }
+
+    @GetMapping("/workFlowDiagram/{sceneId}")
+    public Restful getWorkFlowDiagram(@PathVariable("sceneId") String sceneId) throws JsonProcessingException {
+        FlowDiagramTotal flowDiagramTotal = flowDiagramServiceImpl.getFlowDiagramTotal(sceneId);
+        if (flowDiagramTotal != null){
+            String flowDiagramString = flowDiagramTotal.getContent();
+            String diagramJson = drawioParser.getWorkFlowDiagramJson(flowDiagramString);
+            return Restful.ok("查询成功！", diagramJson);
+        }
+        return Restful.error("查询场景流程总图失败！");
     }
 }
