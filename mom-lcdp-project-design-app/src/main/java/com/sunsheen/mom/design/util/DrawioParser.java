@@ -257,9 +257,9 @@ public class DrawioParser {
         }
         for (Element mxCell : mxCellList) {
             String cellStyle = mxCell.getAttributeValue("style");
-            if (cellStyle != null && cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start") == 0) {
+            if (cellStyle != null && cellStyle.equals("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start")) {
                 String cellName = mxCell.getAttributeValue("value");
-                if (cellName != null && cellName.compareTo(moduleName) == 0) {
+                if (cellName != null && cellName.equals(moduleName)) {
                     moduleId = mxCell.getAttributeValue("id");
                     break;
                 }
@@ -269,24 +269,30 @@ public class DrawioParser {
         // 获取其关联的Cell连接线
         for (Element mxCell : mxCellList) {
             String cellEdge = mxCell.getAttributeValue("edge");
-            if (cellEdge != null && cellEdge.compareTo("1") == 0) {
+            if (cellEdge != null && cellEdge.equals("1")) {
                 String target = mxCell.getAttributeValue("target");
                 String source = mxCell.getAttributeValue("source");
-                if (target.compareTo(moduleId) == 0 || source.compareTo(moduleId) == 0) {
+                if (target.equals(moduleId) || source.equals(moduleId)) {
                     mxCellList2.add(mxCell);
                 }
             }
         }
         // 获取其关联的Cell
         // 筛选出数据表对象实体
+
+        String dataStoreEntityStyle1 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
+        String dataStoreEntityStyle2 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;left=0;";
+        String dataStoreEntityStyle3 = "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;";
+        String dataStoreEntityStyle4 = "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];";
         for (Element mxCell : mxCellList2) {
             String target = mxCell.getAttributeValue("target");
             String source = mxCell.getAttributeValue("source");
             for (Element mxCell2 : mxCellList) {
                 String cellid = mxCell2.getAttributeValue("id");
-                if (cellid.compareTo(target) == 0 || cellid.compareTo(source) == 0) {
+                if (cellid.equals(target) || cellid.equals(source)) {
                     String cellStyle = mxCell2.getAttributeValue("style");
-                    if (cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;") == 0) {
+                    if (cellStyle.contentEquals(dataStoreEntityStyle1) || cellStyle.contentEquals(dataStoreEntityStyle2)
+                            || cellStyle.contentEquals(dataStoreEntityStyle3) || cellStyle.contentEquals(dataStoreEntityStyle4)) {
                         resultList.add(mxCell2.getAttributeValue("value"));
                     }
                 }
@@ -295,4 +301,27 @@ public class DrawioParser {
         return resultList;
     }
 
+    /**
+     * 返回数据流图中的存储实体
+     * @param diagramContent 数据流图XML字符串
+     * @return 实体名列表
+     */
+    public List<String>  getObjectsOfDataFlowDiagram(String diagramContent) {
+        List<String> resultList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        String dataStoreEntityStyle1 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
+        String dataStoreEntityStyle2 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;left=0;";
+        String dataStoreEntityStyle3 = "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;";
+        String dataStoreEntityStyle4 = "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];";
+        // 筛选出数据表对象实体
+        for (Element mxCell2 : mxCellList) {
+            String cellStyle = mxCell2.getAttributeValue("style");
+            if (cellStyle != null
+            && (cellStyle.contentEquals(dataStoreEntityStyle1) || cellStyle.contentEquals(dataStoreEntityStyle2)
+            || cellStyle.contentEquals(dataStoreEntityStyle3) || cellStyle.contentEquals(dataStoreEntityStyle4))) {
+                resultList.add(mxCell2.getAttributeValue("value"));
+            }
+        }
+        return resultList;
+    }
 }

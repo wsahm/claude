@@ -4,6 +4,7 @@ import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.ERDiagram;
 import com.sunsheen.mom.design.repository.ERDiagramRepository;
 import com.sunsheen.mom.design.service.ERDiagramService;
+import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +20,7 @@ import java.util.Optional;
 @RequestMapping("/er-diagram")
 public class ERDiagramController {
 
-    @Autowired
+    @Resource
     private ERDiagramService erDiagramService;
 
     @Autowired
