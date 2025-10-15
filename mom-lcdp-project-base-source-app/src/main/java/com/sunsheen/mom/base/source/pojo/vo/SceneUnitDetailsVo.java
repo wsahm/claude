@@ -67,4 +67,8 @@ public class SceneUnitDetailsVo {
 	 * 页面逻辑流
 	 */
 	private List<Resource> pageFlows;
+    /**
+     * 服务装配
+     */
+    private
 }

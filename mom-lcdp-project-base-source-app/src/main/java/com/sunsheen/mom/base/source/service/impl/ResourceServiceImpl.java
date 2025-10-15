@@ -231,9 +231,9 @@ public class ResourceServiceImpl implements ResourceService {
         }
         FuzzyScore fuzzyScore = new FuzzyScore(Locale.getDefault());
 
-        Specification<Resource> specification = (root, cq, cb) ->
-                cb.equal(root.get("resourceType").get("code"), typeCode);
-
+        Specification<Resource> specification = (root, cq, cb) ->{
+            return cb.equal(root.get("resourceType").get("code"), typeCode);
+        };
         long total = resourceRepository.count(specification);
         if (total == 0) {
             return Restful.okWithData(Collections.emptyList());
@@ -264,6 +264,19 @@ public class ResourceServiceImpl implements ResourceService {
 
         List<RecommendVo> result = new ArrayList<>(top10);
         result.sort(Comparator.comparingDouble(RecommendVo::getScore).reversed());
+        // 找这10个资源的父级
+        List<Reference> references = referenceRepository.findByResourceIn(result.stream().map(RecommendVo::getResource).collect(Collectors.toSet()));
+        for (RecommendVo vo : result) {
+             references.stream().filter(item -> item.getResource().getId().equals(vo.getResource().getId()))
+                    .findFirst().ifPresent(reference ->{
+                        if (Objects.isNull(reference.getParent())) {
+                            return;
+                        }
+                        // 有父级的就名称拼上父级名称
+                         Resource resource = vo.getResource();
+                         resource.setName(resource.getName() + "(" + reference.getParent().getName() + ")");
+                     });
+        }
 
         return Restful.okWithData(result);
     }

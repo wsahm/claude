@@ -833,8 +833,8 @@ public class ProjectUtil {
             FileUtil.rename(unitFile, code + Constants.SUFFIX_RECON_TEMPLATE_INFO, true);
         }
         // copy页面逻辑流中引用的页面和逻辑流
-        copyPageFlowPageRef(rootPath, projectName, code, temp, codeSet);
-        copyPageFlowRef(rootPath, projectName, code, temp, codeSet);
+        copyPageFlowPageRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, type);
+        copyPageFlowRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, type);
 		return ZipUtil.zip(temp);
 	}
 
@@ -846,11 +846,32 @@ public class ProjectUtil {
      * @param temp
      * @param codeSet
      */
-    public static void copyPageFlowRef(String rootPath, String projectName, String unitCode, File temp, Set<String> codeSet) {
+    public static void copyPageFlowRef(String rootPath, String projectName, String unitCode, File temp,
+                                       Set<String> codeSet, String mainBizDomain, String type) {
         // 找全部页面逻辑流
         List<PageFlowMetadata> list = findPageFlowInDir(temp.getAbsolutePath());
-        for (PageFlowMetadata pageFlowMetadata : list) {
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 
+        boolean flag = false;
+        for (PageFlowMetadata pageFlowMetadata : list) {
+            if (Objects.isNull(pageFlowMetadata.getSource()) || Objects.isNull(pageFlowMetadata.getSource().getPageFlows())) {
+                continue;
+            }
+            List<PageFlowMetadata.RefFlow> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+            for (PageFlowMetadata.RefFlow pageFlow : pageFlows) {
+                // 之前写过就不重新写了
+                if (codeSet.contains(pageFlow.getPflow())) {
+                    continue;
+                }
+                flag = true;
+                codeSet.add(pageFlow.getPflow());
+
+            }
+        }
+        // 有新增的页面逻辑流则需要重新扫描页面和逻辑流
+        if (flag) {
+            copyPageFlowPageRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, type);
+            copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, type);
         }
     }
 
@@ -890,8 +911,32 @@ public class ProjectUtil {
      * @param temp
      * @param codeSet
      */
-    public static void copyPageFlowPageRef(String rootPath, String projectName, String unitCode, File temp, Set<String> codeSet) {
+    public static void copyPageFlowPageRef(String rootPath, String projectName, String unitCode, File temp,
+                                           Set<String> codeSet, String mainBizDomain, String type) {
+        // 找全部页面逻辑流
+        List<PageFlowMetadata> list = findPageFlowInDir(temp.getAbsolutePath());
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
 
+        boolean flag = false;
+        for (PageFlowMetadata pageFlowMetadata : list) {
+            if (Objects.isNull(pageFlowMetadata.getReference()) || Objects.isNull(pageFlowMetadata.getReference().getRefPages())) {
+                continue;
+            }
+            Set<String> refPages = pageFlowMetadata.getReference().getRefPages();
+            for (String pageCode : refPages) {
+                // 之前写过就不重新写了
+                if (codeSet.contains(pageCode)) {
+                    continue;
+                }
+                flag = true;
+                codeSet.add(pageCode);
+                copyPageToTmp(rootPath, projectName, unitCode, pageCode, temp.getAbsolutePath(), omlMetadata, mainBizDomain, type, codeSet);
+            }
+        }
+        // 有新的逻辑流就需要重新扫描一次逻辑流
+        if (flag) {
+            copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, type);
+        }
     }
 
 

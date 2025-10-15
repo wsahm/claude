@@ -357,6 +357,7 @@ public class SceneServiceImpl implements SceneService {
 		}
 		sceneCodes.addAll(codes);
         try {
+            Set<String> codeSet = new HashSet<>();
             for (String code : sceneCodes) {
                 File scene = Paths.get(path, code, code + Constants.SUFFIX_SCEN_INFO).toFile();
                 String text = FileUtil.readString(scene, CharsetUtil.CHARSET_UTF_8);
@@ -374,8 +375,14 @@ public class SceneServiceImpl implements SceneService {
                     File temp = Paths.get(workPath, frontName, ProjectConstants.TMP_DIR, frontName, code, unitCode).toFile();
                     FileUtil.mkdir(temp);
                     ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi, "", new HashSet<>());
+                    // copy页面逻辑流中引用的页面和逻辑流
+                    ProjectUtil.copyPageFlowPageRef(rootPath, projectName, unitCode, tmpObjectDir.toFile(),
+                            codeSet, sceneMetadata.getReference().getMainBizDomain(), sceneMetadata.getReference().getMainBizDomainType());
+                    ProjectUtil.copyPageFlowRef(rootPath, projectName, unitCode, tmpObjectDir.toFile(),
+                            codeSet, sceneMetadata.getReference().getMainBizDomain(), sceneMetadata.getReference().getMainBizDomainType());
                 }
             }
+
             File zipFile = ZipUtil.zip(tmpObjectDir.toFile());
             return Restful.<File>builder().msg("打包成功").data(zipFile).build();
         }finally {
