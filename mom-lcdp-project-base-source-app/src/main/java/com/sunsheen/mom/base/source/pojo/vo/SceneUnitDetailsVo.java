@@ -70,5 +70,5 @@ public class SceneUnitDetailsVo {
     /**
      * 服务装配
      */
-    private
+    private List<Resource> serviceAssemblies;
 }

@@ -7,6 +7,7 @@ import java.util.stream.Stream;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
@@ -266,6 +267,8 @@ public class ResourceServiceImpl implements ResourceService {
         result.sort(Comparator.comparingDouble(RecommendVo::getScore).reversed());
         // 找这10个资源的父级
         List<Reference> references = referenceRepository.findByResourceIn(result.stream().map(RecommendVo::getResource).collect(Collectors.toSet()));
+        List<Resource> list = references.stream().map(Reference::getParent).filter(Objects::nonNull).toList();
+        List<Reference> unitRef = referenceRepository.findByResourceIn(new HashSet<>(list));
         for (RecommendVo vo : result) {
              references.stream().filter(item -> item.getResource().getId().equals(vo.getResource().getId()))
                     .findFirst().ifPresent(reference ->{
@@ -274,7 +277,17 @@ public class ResourceServiceImpl implements ResourceService {
                         }
                         // 有父级的就名称拼上父级名称
                          Resource resource = vo.getResource();
-                         resource.setName(resource.getName() + "(" + reference.getParent().getName() + ")");
+                         String resourceName = resource.getName() + "(" + reference.getParent().getName() + ")";
+                         // 如果是页面逻辑流则需要把场景单元带上
+                         if (BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())) {
+                             Optional<Reference> first = unitRef.stream().filter(item -> Objects.nonNull(item.getParent())
+                                     && item.getResource().getId().equals(reference.getParent().getId())).findFirst();
+                             if (first.isPresent()) {
+                                 Reference unit = first.get();
+                                 resourceName = resource.getName() + "(" + unit.getParent().getName() + "-" + reference.getParent().getName() + ")";
+                             }
+                         }
+                         resource.setName(resourceName);
                      });
         }
 

@@ -100,7 +100,7 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Page<Resource> resources = resourceRepository.findAll(specification, pageable);
 		// 统计子数据
 		List<Reference> list = referenceRepository.findByParentIn(resources.getContent());
-		List<Resource> pageList = list.stream().filter(item -> item.getResource().getResourceType().getCode().equals(ResourceTypeEnums.page.name())).map(Reference::getResource).toList();
+        List<Resource> pageList = list.stream().filter(item -> item.getResource().getResourceType().getCode().equals(ResourceTypeEnums.page.name())).map(Reference::getResource).toList();
 		Map<String, List<Reference>> groupMap = list.stream().collect(Collectors.groupingBy((item) -> item.getParent().getId()));
 		// 查询页面逻辑流
 		Map<String, List<Reference>> pageFlowGroup = referenceRepository.findByParentIn(pageList).stream().collect(Collectors.groupingBy((item) -> item.getParent().getId()));
@@ -112,7 +112,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			if (Objects.isNull(references)) {
 				continue;
 			}
-			List<Resource> unitPageList = references.stream().filter(reference -> reference.getResource().getResourceType().getCode().equals(ResourceTypeEnums.page.name())).map(Reference::getResource).toList();
+            List<Resource> serviceList = references.stream().filter(reference -> reference.getResource().getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())).map(Reference::getResource).toList();
+            sceneUnitDetailsVo.setServiceAssemblies(serviceList);
+            List<Resource> unitPageList = references.stream().filter(reference -> reference.getResource().getResourceType().getCode().equals(ResourceTypeEnums.page.name())).map(Reference::getResource).toList();
 			sceneUnitDetailsVo.setPages(unitPageList);
 			List<Resource> unitPageFlowList = new ArrayList<>();
 			for (Resource unitPage : unitPageList) {
@@ -136,7 +138,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		
 		Resource resource = optional.get();
 		SceneUnitDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(resource, SceneUnitDetailsVo.class);
-		sceneUnitDetailsVo.setPages(referenceRepository.findByParent(resource).stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.page.name().equals(r.getBucket())).toList());
+        List<Reference> childList = referenceRepository.findByParent(resource);
+        sceneUnitDetailsVo.setPages(childList.stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.page.name().equals(r.getBucket())).toList());
+        sceneUnitDetailsVo.setServiceAssemblies(childList.stream().map(Reference::getResource).filter(r -> ResourceTypeEnums.assemble.name().equals(r.getResourceType().getCode())).toList());
 		List<Reference> list = referenceRepository.findByParentIn(sceneUnitDetailsVo.getPages());
 		sceneUnitDetailsVo.setPageFlows(list.stream().map(Reference::getResource).filter(r -> BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(r.getBucket())).toList());
 		sceneUnitDetailsVo.setObjectData(getObjectDataMetadata(referenceRepository.findByResource_resourceType_codeInAndParent(
