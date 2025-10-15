@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.controller;
 
 import com.alibaba.fastjson.JSONObject;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.service.GenerateDocService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,6 +33,7 @@ public class GenerateDocController {
 
     @GetMapping("/project-design")
     @Operation(summary = "生成项目设计文档", description = "根据项目ID生成项目设计文档")
+    @Log(value = "生成项目设计文档")
     public JSONObject generateProjectDesignDoc(
             @Parameter(description = "项目ID，必填")
             @RequestParam(name = "projectId", required = true) String projectId,
@@ -62,12 +64,16 @@ public class GenerateDocController {
      */
     @GetMapping("/project-design_download_file")
     @Operation(summary = "生成项目设计文档", description = "根据项目ID生成项目设计文档")
+    @Log(value = "生成项目设计文档")
     public void generateProjectDesignDocDownloadFile(@Parameter(description = "项目ID，必填")
                                   @RequestParam(name = "projectId") String projectId,
                                   HttpServletResponse response) {
         try {
             // 调用服务生成文档对象
             XWPFDocument document = generateDocService.generateProjectDesignDocForDownload(projectId);
+
+            // 查询项目信息
+
 
             // 设置响应头
             String fileName = URLEncoder.encode("项目设计文档.docx", StandardCharsets.UTF_8);

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.SystemRoleModuleRelation;
 import com.sunsheen.mom.design.service.RoleService;
@@ -43,6 +44,7 @@ public class RoleController {
     }
 
     @PostMapping("/save")
+    @Log(value = "保存角色和权限数据")
     public ResponseEntity<Map<String, Object>> save(@RequestBody Map<String, Object> requestBody) {
         Map<String, Object> response = new HashMap<>(3);
         try {
@@ -77,6 +79,7 @@ public class RoleController {
     }
 
     @PostMapping("/saveRole")
+    @Log(value = "保存角色")
     public ResponseEntity<Map<String, Object>> saveRole(@RequestBody Role role) {
         Map<String, Object> response = new HashMap<>(3);
         try {

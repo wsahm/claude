@@ -1,4 +1,4 @@
-package com.sunsheen.mom.design.buider.impl;
+package com.sunsheen.mom.design.util;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 
 @Component
-public class DataFlowDrawioBuilder {
+public class DataFlowDFD0DrawioBuilder {
     @Resource
     private DrawioBuilder drawioBuilder;
     private final ObjectMapper objectMapper = new ObjectMapper();

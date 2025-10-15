@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.aop;
 
+import cn.hutool.core.date.DateUtil;
 import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.api.MomrcApi;
 import com.sunsheen.mom.design.pojo.dto.MrcUserOperationLogDto;
@@ -49,7 +50,7 @@ public class LogAspect {
                 MrcUserOperationLogDto logDto = new MrcUserOperationLogDto();
                 logDto.setUserName(decode);
                 logDto.setUserId(userId);
-                logDto.setOperationTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                logDto.setOperatingTime(DateUtil.now());
                 logDto.setOperatingContent(value);
                 logDto.setPlatformId("design-platform");
                 logDto.setTaskId(taskId);

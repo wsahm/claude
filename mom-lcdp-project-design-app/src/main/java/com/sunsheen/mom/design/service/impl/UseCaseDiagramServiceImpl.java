@@ -113,10 +113,10 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         }else {
             List<String> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
             List<SystemUseCase> systemUseCaseList = systemUseCaseRepository.findByBusinessUseCaseIdIn(bussinessUseCaseIdList);
-            if(systemUseCaseList==null){
+            if(systemUseCaseList.isEmpty()){
                 // 如果没有对应系统用例数据，复制业务用例，生成系统用例
                 businessUseCaseList.forEach(bu->{
-                    int index = sceneUnitList.indexOf(bu);
+                    int index = businessUseCaseList.indexOf(bu);
                     String id = DrawioConstants.SYSTEM_USE_CASE + bu.getId();
                     int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
                     drawioBuilder.addUseCase(id, bu.getName(), DrawioConstants.SECOND_COLUMN_X, yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)

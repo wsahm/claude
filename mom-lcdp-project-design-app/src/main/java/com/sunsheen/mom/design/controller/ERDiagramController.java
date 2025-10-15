@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.ERDiagram;
 import com.sunsheen.mom.design.repository.ERDiagramRepository;
 import com.sunsheen.mom.design.service.ERDiagramService;
@@ -34,6 +35,7 @@ public class ERDiagramController {
      * @return true或false
      */
     @PostMapping("/save")
+    @Log(value = "保存实体分析数据")
     public ResponseEntity<Map<String, Object>> saveERDiagram(
             @RequestParam(name = "factory_id") Long factory_id,
             @RequestParam(name = "factory_name") String factory_name,
