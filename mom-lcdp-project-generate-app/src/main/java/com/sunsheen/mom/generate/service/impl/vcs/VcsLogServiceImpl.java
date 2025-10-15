@@ -46,7 +46,7 @@ public class VcsLogServiceImpl implements VcsLogService {
         String branchName = commitListDto.getBranchName();
 
         String path = PathFactory.getProjectFrontWork(rootPath, projectName);
-        if (commitListDto.getType().equals(2)) {
+        if (commitListDto.getType().equals(2) || commitListDto.getType().equals(4)) {
             path = PathFactory.getProjectBackendWork(rootPath, projectName);
         }
 

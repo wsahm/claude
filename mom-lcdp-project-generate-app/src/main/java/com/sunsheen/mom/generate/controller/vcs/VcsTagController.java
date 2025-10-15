@@ -1,6 +1,10 @@
 package com.sunsheen.mom.generate.controller.vcs;
 
 import com.sunsheen.mom.generate.annotation.CheckHealth;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +22,9 @@ import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.io.File;
+import java.io.IOException;
 
 /**
  * @author zhengfan
@@ -58,7 +65,7 @@ public class VcsTagController {
 		return vcsTagService.getDeployPackage(projectName, type);
 	}
 
-	@Operation(summary = "获取部署包列表")
+	@Operation(summary = "删除部署包")
 	@DeleteMapping("deploy/package/{appId}")
 	public Restful delDeployPackage(@PathVariable("appId") String appId) {
 		return vcsTagService.deleteDeployPackage(appId);
@@ -70,4 +77,25 @@ public class VcsTagController {
 			@PathVariable("fileName") String fileName) {
 		return vcsTagService.deploy(appId, id, fileName);
 	}
+
+    @Operation(summary = "下载部署包")
+    @GetMapping("download/{appId}")
+    public ResponseEntity download(@PathVariable("appId") String appId) {
+        Restful<File> fileRestful = vcsTagService.download(appId);
+        if (fileRestful.getCode() == Restful.CODE_ERROR) {
+            return ResponseEntity.status(500).body(fileRestful.getMsg());
+        }
+        // 创建文件资源
+        FileSystemResource resource = new FileSystemResource(fileRestful.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileRestful.getData().getName());
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body("内部错误,下载失败");
+    }
 }

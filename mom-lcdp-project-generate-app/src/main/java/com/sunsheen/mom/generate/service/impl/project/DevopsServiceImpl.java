@@ -11,6 +11,7 @@ import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
 import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -50,9 +51,14 @@ public class DevopsServiceImpl implements DevopsService {
 	@Override
 	public Restful build(JenkinsParamDto jenkinsParamDto) {
 		Map<String, String> params = new HashMap<>();
+        String jobName = getProjectName(jenkinsParamDto.getProjectName(), jenkinsParamDto.getType());
 
+        String projectName = StringFactory.getProjectFrontName(jenkinsParamDto.getProjectName());
+        if (jenkinsParamDto.getType().equals(2) || jenkinsParamDto.getType().equals(4)) {
+            projectName = StringFactory.getProjectBackendName(jenkinsParamDto.getProjectName());
+        }
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getProjectName())) {
-			params.put("PROJECT_NAME", jenkinsParamDto.getProjectName());
+			params.put("PROJECT_NAME", projectName);
 		}
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getDeployVersion())) {
 			params.put("DEPLOY_VERSION", jenkinsParamDto.getDeployVersion());
@@ -66,8 +72,9 @@ public class DevopsServiceImpl implements DevopsService {
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getDescription())) {
 			params.put("PROJECT_DESCRIPTION", jenkinsParamDto.getDescription());
 		}
+        params.put("UPLOAD_MODE", jenkinsParamDto.getModel());
 
-		return jenkinsService.buildJob(jenkinsParamDto.getProjectName(), params);
+		return jenkinsService.buildJob(jobName, params);
 	}
 
 	@Override
@@ -94,13 +101,14 @@ public class DevopsServiceImpl implements DevopsService {
 	}
 
 	@Override
-	public SseEmitter getJobConsole(String projectName) {
+	public SseEmitter getJobConsole(String projectName, Integer type) {
 		SseEmitter sseEmitter = new SseEmitter(-1L);
+        String name = getProjectName(projectName, type);
 		BuildConsoleStreamListener buildConsoleStreamListener = new JenkinsBuildConsoleStreamListener(sseEmitter);
 		ExecutorService executorService = Executors.newSingleThreadExecutor();
 		executorService.execute(() -> {
 			try {
-				jenkinsService.getConsoleOutputText(projectName, buildConsoleStreamListener, 1, 60 * 10);
+				jenkinsService.getConsoleOutputText(name, buildConsoleStreamListener, 1, 60 * 10);
 			} catch (InterruptedException e) {
 				e.printStackTrace();
 			}
@@ -109,10 +117,23 @@ public class DevopsServiceImpl implements DevopsService {
 	}
 
 	@Override
-	public Restful<String> getJobConsoleText(String projectName, String jobNumber) {
-
-		return jenkinsService.getJobConsoleText(projectName, jobNumber);
+	public Restful<String> getJobConsoleText(String projectName, String jobNumber, Integer type) {
+        String name = getProjectName(projectName, type);
+		return jenkinsService.getJobConsoleText(name, jobNumber);
 	}
+
+    private String getProjectName(String projectName, Integer type) {
+        if (type.equals(2)) {
+            return StringFactory.getProjectBackendName(projectName);
+        }
+        if (type.equals(3)) {
+            return StringFactory.getProjectFrontContainer(projectName);
+        }
+        if (type.equals(4)) {
+            return StringFactory.getProjectBackendContainer(projectName);
+        }
+        return StringFactory.getProjectFrontName(projectName);
+    }
 
 	@Override
 	public Restful<?> getAllJob() {

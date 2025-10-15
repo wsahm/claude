@@ -5,6 +5,7 @@ package com.sunsheen.mom.generate.service.impl.vcs;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.generate.api.RegistryApi;
@@ -20,11 +21,14 @@ import com.sunsheen.mom.version.common.constants.CodeConstants;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 import com.sunsheen.mom.version.common.service.RepositoryBranchService;
 import com.sunsheen.mom.version.common.service.RepositoryTagService;
+import org.springframework.core.io.Resource;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -79,13 +83,23 @@ public class VcsTagServiceImpl implements VcsTagService {
         return Restful.builder().data(result).build();
     }
 
+    private String getProjectName(String projectName, Integer type) {
+        if (type.equals(2)) {
+            return StringFactory.getProjectBackendName(projectName);
+        }
+        if (type.equals(3)) {
+            return StringFactory.getProjectFrontContainer(projectName);
+        }
+        if (type.equals(4)) {
+            return StringFactory.getProjectBackendContainer(projectName);
+        }
+        return StringFactory.getProjectFrontName(projectName);
+    }
+
     @Override
     public Restful getDeployPackage(String projectName, Integer type) {
         String typeId = jenkinsProperties.getParams().getAppTypeId();
-        String name = StringFactory.getProjectFrontName(projectName);
-        if (type.equals(2)) {
-            name = StringFactory.getProjectBackendName(projectName);
-        }
+        String name = getProjectName(projectName, type);
         ResultDto result = registryApi.getMomApp(1, 1000, name, typeId).getBody();
         List<Map<String, Object>> dataList = (List<Map<String, Object>>) result.getData();
         List<AppDeployPackageDto> resultData = new ArrayList<>();
@@ -121,6 +135,17 @@ public class VcsTagServiceImpl implements VcsTagService {
             return Restful.builder().build();
         }
         return Restful.builder().code(Restful.CODE_ERROR).build();
+    }
+
+    @Override
+    public Restful<File> download(String appId) {
+        Resource resource = registryApi.downloadDeployPackage(appId);
+        try {
+            File file = FileUtil.writeFromStream(resource.getInputStream(), Paths.get(globalProperties.getProject().getRootPath(), "temp", resource.getFilename()).toFile());
+            return Restful.okWithData(file);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
 

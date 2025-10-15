@@ -7,6 +7,8 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 
+import java.io.File;
+
 /**
  * @author zhengfan
  * @Date 2023年10月8日
@@ -54,4 +56,10 @@ public interface VcsTagService {
 	 */
 	Restful deploy(String appId, String id, String fileName);
 
+    /**
+     * 下载部署包
+     * @param appId
+     * @return
+     */
+    Restful<File> download(String appId);
 }
