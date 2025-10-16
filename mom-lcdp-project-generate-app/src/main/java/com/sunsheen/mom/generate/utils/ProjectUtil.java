@@ -825,16 +825,21 @@ public class ProjectUtil {
      */
 	public static File sceneUnitZipFile(File temp, String projectName, String code, String rootPath, PmApi pmApi, String mainBizDomain, String type) {
         Set<String> codeSet = new HashSet<>();
-        copyUnitToTarget(rootPath, projectName, code, temp, pmApi, mainBizDomain, codeSet);
+        SceneUnitMetadata metadata = copyUnitToTarget(rootPath, projectName, code, temp, pmApi, mainBizDomain, codeSet);
         // 如果type 是重构候选模板则重新设置其后缀
         if ("reconstitutionTemplate".equals(type)) {
             File unitFile = Paths.get(temp.getAbsolutePath(), code + Constants.SUFFIX_UNIT_INFO).toFile();
             // 重命名文件
             FileUtil.rename(unitFile, code + Constants.SUFFIX_RECON_TEMPLATE_INFO, true);
         }
+        if (Objects.isNull(metadata)) {
+            return ZipUtil.zip(temp);
+        }
         // copy页面逻辑流中引用的页面和逻辑流
-        copyPageFlowPageRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, type);
-        copyPageFlowRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, type);
+        copyPageFlowPageRef(rootPath, projectName, code, temp, codeSet,
+                metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
+        copyPageFlowRef(rootPath, projectName, code, temp, codeSet,
+                metadata.getReference().getMainBizDomain(), metadata.getReference().getMainBizDomainType());
 		return ZipUtil.zip(temp);
 	}
 
@@ -847,7 +852,7 @@ public class ProjectUtil {
      * @param codeSet
      */
     public static void copyPageFlowRef(String rootPath, String projectName, String unitCode, File temp,
-                                       Set<String> codeSet, String mainBizDomain, String type) {
+                                       Set<String> codeSet, String mainBizDomain, String domainType) {
         // 找全部页面逻辑流
         List<PageFlowMetadata> list = findPageFlowInDir(temp.getAbsolutePath());
         OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
@@ -858,6 +863,7 @@ public class ProjectUtil {
                 continue;
             }
             List<PageFlowMetadata.RefFlow> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+            String belong = pageFlowMetadata.getReference().getBelong();
             for (PageFlowMetadata.RefFlow pageFlow : pageFlows) {
                 // 之前写过就不重新写了
                 if (codeSet.contains(pageFlow.getPflow())) {
@@ -865,13 +871,13 @@ public class ProjectUtil {
                 }
                 flag = true;
                 codeSet.add(pageFlow.getPflow());
-
+                copyPageFlowToTmp(omlMetadata, pageFlow.getPflow(), belong, rootPath, projectName, temp.getAbsolutePath(), mainBizDomain, domainType, codeSet);
             }
         }
         // 有新增的页面逻辑流则需要重新扫描页面和逻辑流
         if (flag) {
-            copyPageFlowPageRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, type);
-            copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, type);
+            copyPageFlowPageRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, domainType);
+            copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, domainType);
         }
     }
 
@@ -912,7 +918,7 @@ public class ProjectUtil {
      * @param codeSet
      */
     public static void copyPageFlowPageRef(String rootPath, String projectName, String unitCode, File temp,
-                                           Set<String> codeSet, String mainBizDomain, String type) {
+                                           Set<String> codeSet, String mainBizDomain, String domainType) {
         // 找全部页面逻辑流
         List<PageFlowMetadata> list = findPageFlowInDir(temp.getAbsolutePath());
         OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
@@ -929,18 +935,18 @@ public class ProjectUtil {
                     continue;
                 }
                 flag = true;
-                codeSet.add(pageCode);
-                copyPageToTmp(rootPath, projectName, unitCode, pageCode, temp.getAbsolutePath(), omlMetadata, mainBizDomain, type, codeSet);
+                copyPageToTmp(rootPath, projectName, unitCode, pageCode, temp.getAbsolutePath(), omlMetadata, mainBizDomain, domainType, codeSet);
             }
         }
         // 有新的逻辑流就需要重新扫描一次逻辑流
         if (flag) {
-            copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, type);
+            copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, domainType);
         }
     }
 
 
-    public static void copyUnitToTarget(String rootPath, String projectName, String code, File temp, PmApi pmApi, String mainBizDomain, Set<String> codeSet) {
+    public static SceneUnitMetadata copyUnitToTarget(String rootPath, String projectName, String code, File temp,
+                                                     PmApi pmApi, String mainBizDomain, Set<String> codeSet) {
         // 场景单元的目录
         String tmpPath = PathFactory.getProjectSceneUnitTmpPath(rootPath, projectName, code);
         FileUtil.mkdir(tmpPath);
@@ -949,7 +955,7 @@ public class ProjectUtil {
             SceneUnitMetadata metadata = copyUnitInfo(rootPath, projectName, code, tmpPath);
             codeSet.add(code);
             if (Objects.isNull(metadata)) {
-                return;
+                return null;
             }
             if (StrUtil.isNotBlank(mainBizDomain)) {
                 metadata.getReference().setMainBizDomain(mainBizDomain);
@@ -963,6 +969,7 @@ public class ProjectUtil {
             // copy场景单元下的作业流文件
             copySceneUnitTaskToTmp(projectName, code, rootPath, pmApi, metadata, codeSet);
             FileUtil.copy(FileUtil.ls(tmpPath), temp);
+            return metadata;
         }catch (Exception e) {
             log.error("场景单元压缩失败", e);
             throw new DasException("场景单元压缩失败，原因：" + e.getMessage());
@@ -1262,7 +1269,7 @@ public class ProjectUtil {
         List<String> pageCodes = parsePageFlowInPageCode(content);
         pageCodes.remove(pageCode);
         pageFlowMetadata.getReference().setRefPages(new HashSet<>(pageCodes));
-        FileUtil.writeString(content, Path.of(tmpPath, pageCode, pageFlowCode + Constants.SUFFIX_PFLO_INFO));
+        FileUtil.writeString(pageFlowMetadata, Path.of(tmpPath, pageCode, pageFlowCode + Constants.SUFFIX_PFLO_INFO));
     }
 
     /**
@@ -1287,16 +1294,11 @@ public class ProjectUtil {
 	 * @param rootPath
 	 * @param metadata
 	 */
-	public static void copyTmpToSceneUnitPage(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata) {
+	public static void copyTmpToSceneUnitPage(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata, Map<String, String> oldNewCodeMap) {
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitPageTmpPath(rootPath, projectName, unitCode);
-        copyTmpToSceneUnitPage(projectName, unitCode, rootPath, metadata, tmpPath);
-	}
-    public static void copyTmpToSceneUnitPage(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata, String tmpPath) {
-        // 存储新旧code的映射
-        Map<String, String> oldNewCodeMap = new HashMap<>();
         copyTmpToSceneUnitPage(projectName, unitCode, rootPath, metadata, tmpPath, oldNewCodeMap);
-    }
+	}
     public static void copyTmpToSceneUnitPage(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata, String tmpPath, Map<String, String> oldNewCodeMap) {
         // 存放临时页面的目录
         if (!FileUtil.exist(tmpPath)) {
@@ -1309,7 +1311,7 @@ public class ProjectUtil {
             }
             // 目录的名称是页面的code
             String oldPageCode = file.getName();
-            // 处理其页面逻辑流
+            // 处理其页面
             copyTmpToPage(projectName, oldPageCode, rootPath, unitCode, file.getAbsolutePath(), oldNewCodeMap);
         }
         // 处理替换场景单元中结构图节点的id
@@ -1445,12 +1447,13 @@ public class ProjectUtil {
 	 * @param unitCode
 	 * @param rootPath
 	 */
-    public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath) {
+    public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath, Map<String, String> oldNewCodeMap) {
         // 存放临时页面的目录
         String tmpPath = PathFactory.getProjectSceneUnitAssembleTmpPath(rootPath, projectName, unitCode);
-        copyTmpToSceneUnitAssemble(projectName, unitCode, rootPath, tmpPath);
+        copyTmpToSceneUnitAssemble(projectName, unitCode, rootPath, tmpPath, oldNewCodeMap);
     }
-    public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath, String tmpPath) {
+
+    public static void copyTmpToSceneUnitAssemble(String projectName, String unitCode, String rootPath, String tmpPath, Map<String, String> oldNewCodeMap) {
         // 存放临时页面的目录
         if (!FileUtil.exist(tmpPath)) {
             return;
@@ -1465,7 +1468,7 @@ public class ProjectUtil {
             if (!oldAssembleCode.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
                 continue;
             }
-            copyTmpToAssemble(projectName, rootPath, oldAssembleCode, unitCode, file.getPath(), new HashMap<>());
+            copyTmpToAssemble(projectName, rootPath, oldAssembleCode, unitCode, file.getPath(), oldNewCodeMap);
         }
     }
 
@@ -1538,17 +1541,17 @@ public class ProjectUtil {
 	 * @param unitCode
 	 * @param rootPath
 	 */
-	public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata) {
+	public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata, Map<String, String> oldNewCodeMap) {
 		// 存放临时页面的目录
 		String tmpPath = PathFactory.getProjectSceneUnitDataModelTmpPath(rootPath, projectName, unitCode);
-        copyTmpToSceneUnitDataModel(projectName, unitCode, rootPath, metadata, tmpPath);
+        copyTmpToSceneUnitDataModel(projectName, unitCode, rootPath, metadata, tmpPath, oldNewCodeMap);
 	}
-    public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath, SceneUnitMetadata metadata, String tmpPath) {
+    public static void copyTmpToSceneUnitDataModel(String projectName, String unitCode, String rootPath,
+                                                   SceneUnitMetadata metadata, String tmpPath, Map<String, String> oldNewCodeMap) {
         // 存放临时页面的目录
         if (!FileUtil.exist(tmpPath)) {
             return;
         }
-        Map<String, String> oldNewCodeMap = new HashMap<>();
         for (File file : FileUtil.ls(tmpPath)) {
             // 不是目录跳过
             if (!file.isDirectory()) {
@@ -1906,5 +1909,46 @@ public class ProjectUtil {
             throw new ProjectException(reference.getCode() + "的数据结构错误，请检查");
         }
         return baseMetadata;
+    }
+
+    /**
+     * 扫描本次下载的资源替换其中旧的code
+     * @param rootPath
+     * @param projectName
+     * @param oldNewCodeMap
+     */
+    public static void replaceResourceCode(String rootPath, String projectName, Map<String, String> oldNewCodeMap) {
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
+        oldNewCodeMap.forEach((oldCode, newCode) -> {
+            ResourceTypeEnums typeEnums = null;
+            try {
+                typeEnums = ResourceTypeEnums.startsWithCodePrefix(oldCode);
+            }catch (Exception e) {
+                return;
+            }
+            Reference reference = omlMetadata.getReference().get(newCode);
+            String belong = "";
+            String ext = "";
+            if (Objects.nonNull(reference)) {
+                belong = reference.getBelong();
+                Reference ref = omlMetadata.getReference().get(belong);
+                if (Objects.nonNull(ref)) {
+                    ext = ref.getBelong();
+                }
+            }
+            // 获取元数据
+            String metadataPath = "";
+            try {
+                metadataPath = ResourceTypeEnums.getMetadataPath(typeEnums, rootPath, projectName, newCode, belong, ext);
+            }catch (Exception e) {
+                return;
+            }
+            if (!FileUtil.exist(metadataPath)) {
+                return;
+            }
+            String content = FileUtil.readString(metadataPath);
+            content = replacementOldCode(content, oldNewCodeMap);
+            FileUtil.writeString(content, metadataPath);
+        });
     }
 }

@@ -374,7 +374,7 @@ public class SceneServiceImpl implements SceneService {
                     }
                     File temp = Paths.get(workPath, frontName, ProjectConstants.TMP_DIR, frontName, code, unitCode).toFile();
                     FileUtil.mkdir(temp);
-                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi, "", new HashSet<>());
+                    ProjectUtil.copyUnitToTarget(rootPath, projectName, unitCode, temp, pmApi, "", codeSet);
                     // copy页面逻辑流中引用的页面和逻辑流
                     ProjectUtil.copyPageFlowPageRef(rootPath, projectName, unitCode, tmpObjectDir.toFile(),
                             codeSet, sceneMetadata.getReference().getMainBizDomain(), sceneMetadata.getReference().getMainBizDomainType());
@@ -441,8 +441,8 @@ public class SceneServiceImpl implements SceneService {
             for (SceneMetadata metadata : sceneList) {
                 // 设置引用关系
                 ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-                        .refCode(data.getCode())
-                        .resourceCode(metadata.getMeta().getCode())
+                        .refCode(metadata.getMeta().getCode())
+                        .resourceCode(data.getCode())
                         .resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
                 refItems.add(refItem);
             }
@@ -455,7 +455,7 @@ public class SceneServiceImpl implements SceneService {
             log.error("读取资源库返回文件内容失败");
             return Restful.error("读取资源库返回文件内容失败");
         }
-        return null;
+        return Restful.ok("下载成功");
     }
 
     /**
@@ -473,7 +473,11 @@ public class SceneServiceImpl implements SceneService {
             File unzip = ZipUtil.unzip(in, new File(tmpPath), StandardCharsets.UTF_8);
             // 复制model中的文件
             String projectModelPaht = PathFactory.getProjectModelPaht(rootPath, projectName);
-            FileUtil.copy(Paths.get(unzip.getPath(), "model").toFile(), new File(projectModelPaht), true);
+            File model = Paths.get(unzip.getAbsolutePath(), "model").toFile();
+            if (model.exists()) {
+                FileUtil.copy(Paths.get(unzip.getAbsolutePath(), "model").toFile(), new File(projectModelPaht), true);
+            }
+            Map<String, String> oldNewCodeMap = new HashMap<>();
             // 复制场景
             for (File scene : FileUtil.ls(unzip)) {
                 if (!scene.getName().startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
@@ -488,6 +492,7 @@ public class SceneServiceImpl implements SceneService {
                 mainBizObject = StrUtil.isNotEmpty(mainBizObject) ? mainBizObject.substring(3) : "0.0000";
 
                 String sceneNewCode = sceneCodeStrategy.getCode("", "");
+                oldNewCodeMap.put(oldCode, sceneNewCode);
                 metadata.getMeta().setCode(sceneNewCode);
                 OmlMetadata.Reference omlReference = OmlUtil.buildOml(applicationContext, scenePath);
                 // 断言omlReference不为空
@@ -509,10 +514,12 @@ public class SceneServiceImpl implements SceneService {
                     String unitContent = FileUtil.readString(unitPath);
                     SceneUnitMetadata unitMetadata = JSON.parseObject(unitContent, SceneUnitMetadata.class);
                     unitMetadata.getReference().setBelong(sceneNewCode);
-                    importUnit(projectName, sceneNewCode, unit, unitMetadata);
+                    importUnit(projectName, sceneNewCode, unit, unitMetadata, oldNewCodeMap);
                 }
 
             }
+            // 扫描本次下载的资源替换其中旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
             return sceneList;
         }catch (Exception e) {
             log.error("导入错误", e);
@@ -522,7 +529,7 @@ public class SceneServiceImpl implements SceneService {
         }
     }
 
-    private void importUnit(String projectName, String scene, File unitDir, SceneUnitMetadata unitMetadata) {
+    private void importUnit(String projectName, String scene, File unitDir, SceneUnitMetadata unitMetadata, Map<String, String> oldNewCodeMap) {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
@@ -532,6 +539,8 @@ public class SceneServiceImpl implements SceneService {
         Assert.notNull(omlReference, "omlReference is null");
         String oldCode = unitMetadata.getMeta().getCode();
         String newUnitCode = sceneUnitCodeStrategy.getCode(scene, unitMetadata.getReference().getMainBizObject());
+        oldNewCodeMap.put(oldCode, newUnitCode);
+
         omlReference.setCode(newUnitCode);
         omlReference.setBelong(scene);
         omlMetadata.getReference().put(newUnitCode, omlReference);
@@ -541,16 +550,20 @@ public class SceneServiceImpl implements SceneService {
         unitMetadata.getReference().setBelong(scene);
         String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, newUnitCode);
         FileUtil.writeString(unitMetadata, unitInfoPath);
+        // 处理解压场景单元中的数据模型
+        ProjectUtil.copyTmpToSceneUnitDataModel(projectName, newUnitCode, rootPath, unitMetadata,
+                Path.of(unitDir.getPath(), "model").toFile().getAbsolutePath(), oldNewCodeMap);
+        // 处理解压场景单元中的服务装配
+        ProjectUtil.copyTmpToSceneUnitAssemble(projectName, newUnitCode, rootPath,
+                Path.of(unitDir.getPath(), "sa").toFile().getAbsolutePath(), oldNewCodeMap);
+        // 处理解压场景单元中的作业流
+        ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, newUnitCode, rootPath, unitMetadata,
+                Path.of(unitDir.getPath(), "pm").toFile().getAbsolutePath());
         // 处理解压场景单元中的页面
-        ProjectUtil.copyTmpToSceneUnitPage(projectName, newUnitCode, rootPath, unitMetadata, Path.of(unitDir.getPath(), "page").toFile().getAbsolutePath());
+        ProjectUtil.copyTmpToSceneUnitPage(projectName, newUnitCode, rootPath, unitMetadata,
+                Path.of(unitDir.getPath(), "page").toFile().getAbsolutePath(), oldNewCodeMap);
         // 页面中修改了场景单元的结构图需要重新读取
         unitMetadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
-        // 处理解压场景单元中的服务装配
-        ProjectUtil.copyTmpToSceneUnitAssemble(projectName, newUnitCode, rootPath, Path.of(unitDir.getPath(), "sa").toFile().getAbsolutePath());
-        // 处理解压场景单元中的数据模型
-        ProjectUtil.copyTmpToSceneUnitDataModel(projectName, newUnitCode, rootPath, unitMetadata, Path.of(unitDir.getPath(), "model").toFile().getAbsolutePath());
-        // 处理解压场景单元中的作业流
-        ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, newUnitCode, rootPath, unitMetadata, Path.of(unitDir.getPath(), "pm").toFile().getAbsolutePath());
     }
 
     /**

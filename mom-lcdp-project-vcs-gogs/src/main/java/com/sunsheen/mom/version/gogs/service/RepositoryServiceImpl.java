@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
+import com.sunsheen.mom.common.utils.GitUtil;
+import com.sunsheen.mom.version.gogs.utils.MiscUtils;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Repository;
@@ -205,4 +207,17 @@ public class RepositoryServiceImpl implements RepositoryService {
 		}
 		return null;
 	}
+
+    @Override
+    public Restful<String> getRemoteUrl(Path projectPath, String remoteName) {
+        String username = gogsProperties.getUsername();
+        String password = gogsProperties.getPassword();
+        String remoteUrl = MiscUtils.getGitRemoteRepositoryUrl(gogsProperties.getUrl(), username, "");
+        try (Git git = GitUtil.getGit(projectPath.toString(), remoteUrl, username, password)) {
+            return Restful.okWithData(GitUtil.getRemotesOrigin(git, remoteName));
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
+        return null;
+    }
 }

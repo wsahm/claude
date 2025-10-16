@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
@@ -341,7 +342,9 @@ public class PageServiceImpl implements PageService {
             Map<String, String> oldNewCodeMap = new HashMap<>();
             copyPageTmpToTarget(parentCode, tmpPath, oldNewCodeMap, projectName);
 			ProjectUtil.copyTmpToPage(projectName, data.getCode(), rootPath, parentCode, tmpPath, oldNewCodeMap);
-		}catch (Exception e) {
+            // 扫描本次下载的资源替换其中旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
+        }catch (Exception e) {
 			log.error("复制基础资源失败", e);
 			return Restful.error("基础资源[" + pageId + "]下载失败", null);
 		}finally {
@@ -555,6 +558,7 @@ public class PageServiceImpl implements PageService {
         // 找到该页面下全部的逻辑流
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
         pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
+        Set<String> codeSet = new CopyOnWriteArraySet<>();
         pageFlows.stream().distinct().forEach(item -> {
             OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
             if (Objects.isNull(reference)) {
@@ -567,13 +571,16 @@ public class PageServiceImpl implements PageService {
             }
             // 域和域类型使用场景的
             ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath,
-                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, new HashSet<>());
+                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, codeSet);
             /*String flowUnitCode = pageReference.getBelong();
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
             pageFlowMetadata.getReference().setBelong(code);
             FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));*/
         });
+        // copy页面逻辑流中引用的页面和逻辑流
+        ProjectUtil.copyPageFlowPageRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, mainBizDomainType);
+        ProjectUtil.copyPageFlowRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, mainBizDomainType);
         return ZipUtil.zip(temp);
 	}
 

@@ -58,6 +58,7 @@ public class SceneDownloadStrategy implements DownloadStrategy {
         for (Reference reference : list) {
             //找属于该场景单元下的资源
             List<Resource> units = findChildren(references, reference.getResource());
+            units.add(reference.getResource());
             // 写场景单元
 			writeSceneUnit(Paths.get(tmpFile.getAbsolutePath(), scene.getCode()).toString(), units,
                     reference.getResource(), storageStrategy);

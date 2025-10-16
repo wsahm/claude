@@ -74,6 +74,9 @@ public enum ResourceTypeEnums {
     }
     public static ResourceTypeEnums findByCodePrefix(String code) {
         for (ResourceTypeEnums type : ResourceTypeEnums.values()) {
+            if (StrUtil.isBlank(type.getResourceCodePrefix())) {
+                continue;
+            }
             if (code.equals(type.getResourceCodePrefix())) {
                 return type;
             }
@@ -83,6 +86,9 @@ public enum ResourceTypeEnums {
 
     public static ResourceTypeEnums startsWithCodePrefix(String code) {
         for (ResourceTypeEnums type : ResourceTypeEnums.values()) {
+            if (StrUtil.isBlank(type.getResourceCodePrefix())) {
+                continue;
+            }
             if (code.startsWith(type.getResourceCodePrefix())) {
                 return type;
             }

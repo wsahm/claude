@@ -30,6 +30,7 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +52,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 	private PmApi pmApi;
     @Resource
     private GlobalProperties globalProperties;
+    @Resource
+    private ApplicationContext applicationContext;
 	@Override
 	public Restful find() {
 		ResponseEntity<Restful<?>> response = baseSourceApi.findBusinessComponentAll();
@@ -229,6 +232,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
             copyPageTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName, unitMetadata);
 			// 保存页面逻辑流
 			copyPageFlowTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName, oldMetadata, pageCode);
+            // 扫描本次下载的资源替换其中旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
 			// 修改业务构件中对应的旧code
 			infoJson = ProjectUtil.replacementOldCode(infoJson, oldNewCodeMap);
 			BusinessComponentMetadata metadata = JSON.parseObject(infoJson, BusinessComponentMetadata.class);

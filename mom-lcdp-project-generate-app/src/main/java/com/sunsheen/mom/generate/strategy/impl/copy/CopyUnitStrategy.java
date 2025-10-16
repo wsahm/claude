@@ -24,8 +24,10 @@ import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.nio.file.Paths;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 复制页面
@@ -74,16 +76,23 @@ public class CopyUnitStrategy implements CopyResourceStrategy {
         // 保存info
         String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
         FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
-        // 处理解压场景单元中的页面
-        ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata, Paths.get(temp.getAbsolutePath(), "page").toString());
-        // 页面中修改了场景单元的结构图需要重新读取
-        metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+        Map<String, String> oldNewCodeMap = new HashMap<>();
         // 处理解压场景单元中的服务装配
-        ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath, Paths.get(temp.getAbsolutePath(), "sa").toString());
+        ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath,
+                Paths.get(temp.getAbsolutePath(), "sa").toString(), oldNewCodeMap);
         // 处理解压场景单元中的数据模型
-        ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata, Paths.get(temp.getAbsolutePath(), "model").toString());
+        ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata,
+                Paths.get(temp.getAbsolutePath(), "model").toString(), oldNewCodeMap);
         // 处理解压场景单元中的作业流
         ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata, Paths.get(temp.getAbsolutePath(), "pm").toString());
+
+        // 处理解压场景单元中的页面
+        ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata,
+                Paths.get(temp.getAbsolutePath(), "page").toString(), oldNewCodeMap);
+        // 扫描本次下载的资源替换其中旧的code
+        ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
+        // 页面中修改了场景单元的结构图需要重新读取
+        metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
         // 重新写入
         FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
         return Restful.ok("复制成功");
