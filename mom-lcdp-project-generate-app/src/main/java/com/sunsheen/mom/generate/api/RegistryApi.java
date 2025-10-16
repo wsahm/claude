@@ -1,6 +1,8 @@
 package com.sunsheen.mom.generate.api;
 
+import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
+import org.springframework.web.service.annotation.GetExchange;
 
 
 @FeignClient(name = "das", url = "${mom.registry.url:${mom.gateway.url}}")
@@ -118,4 +121,12 @@ public interface RegistryApi {
      */
     @DeleteMapping("/das-registry/app/delete-by-app-code")
     ResponseEntity<String> delAppByAppCode(@RequestParam("appCode") String appCode);
+
+    /**
+     * 下载部署包
+     * @param id
+     */
+    @GetMapping("/das-registry/resource/application/download")
+    @Headers("Accept: application/octet-stream")
+    Resource downloadDeployPackage(@RequestParam("id") String id);
 }

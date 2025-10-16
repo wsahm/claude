@@ -46,17 +46,20 @@ public class DevopsController {
 //        return devopsService.devopsState(projectName);
 //    }
 //
-//    @Operation(summary = "获取工程发布实时输出流")
-//    @GetMapping(value = "console", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-//    public SseEmitter getJobConsole(@RequestParam("projectName") String projectName) {
-//        return devopsService.getJobConsole(projectName);
-//    }
+    @Operation(summary = "获取工程发布实时输出流")
+    @GetMapping(value = "console", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter getJobConsole(@RequestParam("projectName") String projectName,
+                                    @RequestParam("type") Integer type) {
+        return devopsService.getJobConsole(projectName, type);
+    }
 //
-//    @Operation(summary = "获取工程构建信息")
-//    @GetMapping(value = "console/{projectName}/{projectNumber}")
-//    public Restful getJobConsoleText(@PathVariable("projectName") String projectName, @PathVariable("projectNumber") String projectNumber) {
-//        return devopsService.getJobConsoleText(projectName, projectNumber);
-//    }
+    @Operation(summary = "获取工程构建信息")
+    @GetMapping(value = "console/{projectName}/{projectNumber}")
+    public Restful getJobConsoleText(@PathVariable("projectName") String projectName,
+                                     @PathVariable("projectNumber") String projectNumber,
+                                     @RequestParam("type") Integer type) {
+        return devopsService.getJobConsoleText(projectName, projectNumber, type);
+    }
 //    
 //    @Operation(summary = "获取所有作业")
 //    @GetMapping("job/all")

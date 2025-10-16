@@ -3,7 +3,6 @@ package com.sunsheen.mom.generate.service.impl.project;
 import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -304,8 +303,8 @@ public class ProjectServiceImpl implements ProjectService {
 	}
 
 	@Override
-	public SseEmitter getJobConsoleText(String projectName) {
-		return devopsService.getJobConsole(projectName);
+	public SseEmitter getJobConsoleText(String projectName, Integer type) {
+		return devopsService.getJobConsole(projectName, type);
 	}
 
 	@Override
