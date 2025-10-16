@@ -1355,7 +1355,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             xmlBuilder.append("    </packagedElement>\n"); // 系统分析顶层Package的关闭节点
 
             xmlBuilder.append("\n");
-            //xmlBuilder.append("  </uml:Model>\n");
+            xmlBuilder.append("  </uml:Model>\n");
         } else {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
             //xmlBuilder.append("  </uml:Model>\n");
@@ -2532,19 +2532,38 @@ public class XmlModelServiceImpl implements XmlModelService {
 
             xmlBuilder.append("  <!-- 数据存储 Profile -->\n");
             for (XmlNode node : diagramInfo.getDataStoreNodes()) {
-                xmlBuilder.append("  <DataflowOneNode：DataStore xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
+                xmlBuilder.append("  <DataflowOneNode:DataStore xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
                         .append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" "))).append("\" ")
                         .append("outgoings=\"").append(node.getOutgoings().stream().collect(Collectors.joining(" "))).append("\" ")
-                        .append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"/>\n");
+                        .append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"");
+
+                // 如果没有子元素，添加自闭合标签，否则添加完整标签
+                if (node.getDescription() != null && !node.getDescription().isEmpty()) {
+                    xmlBuilder.append(">\n")
+                            .append("    <description>").append(escapeXml(node.getDescription())).append("</description>\n")
+                            .append("  </DataflowOneNode:DataStore>\n");
+                } else {
+                    xmlBuilder.append("/>\n");
+                }
             }
 
             xmlBuilder.append("  <!-- 处理过程 Profile -->\n");
             for (XmlNode node : diagramInfo.getOpaqueActions()) {
-                xmlBuilder.append("  <DataflowOneNode：DataStore xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
+                xmlBuilder.append("  <DataflowOneNode:Procedure xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
                         .append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" "))).append("\" ")
                         .append("outgoings=\"").append(node.getOutgoings().stream().collect(Collectors.joining(" "))).append("\" ")
-                        .append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"/>\n");
+                        .append("base_OpaqueAction=\"").append(node.getUmlId()).append("\"");
+
+                // 如果没有子元素，添加自闭合标签，否则添加完整标签
+                if (node.getDescription() != null && !node.getDescription().isEmpty()) {
+                    xmlBuilder.append(">\n")
+                            .append("    <description>").append(escapeXml(node.getDescription())).append("</description>\n")
+                            .append("  </DataflowOneNode:Procedure>\n");
+                } else {
+                    xmlBuilder.append("/>\n");
+                }
             }
+
 
             xmlBuilder.append("  <!-- 数据流 Profile -->\n");
             for (XmlFlow flow : diagramInfo.getObjectFlows()) {
@@ -2552,11 +2571,11 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 String dataId = flow.getDataId() != null ? flow.getDataId() : "";
-                
+
                 xmlBuilder.append("  <DataflowOneNode:LevelOneDataflow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
-                        .append("src=\"").append(srcProId).append("\" ")
-                        .append("dst=\"").append(dstProId).append("\" ")
-                        .append("data=\"").append(dataId).append("\" ")
+                        .append("src=\"").append(escapeXml(srcProId)).append("\" ")
+                        .append("dst=\"").append(escapeXml(dstProId)).append("\" ")
+                        .append("data=\"").append(escapeXml(dataId)).append("\" ")
                         .append("base_ObjectFlow=\"").append(flow.getUmlId()).append("\"/>\n");
             }
 
@@ -2565,10 +2584,32 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 xmlBuilder.append("  <DataflowOneNode:LevelOneControlFlow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
-                        .append("src=\"").append(srcProId).append("\" ")
-                        .append("dst=\"").append(dstProId).append("\" ")
-                        .append("base_ObjectFlow=\"").append(flow.getUmlId()).append("\"/>\n"); 
+                        .append("src=\"").append(escapeXml(srcProId)).append("\" ")
+                        .append("dst=\"").append(escapeXml(dstProId)).append("\" ")
+                        .append("base_ControlFlow=\"").append(flow.getUmlId()).append("\"/>\n");
             }
+
+            // 收集所有节点的proId
+            List<String> nodeProIds = new ArrayList<>();
+            // 添加处理过程节点
+            diagramInfo.getOpaqueActions().forEach(node -> nodeProIds.add("Pro_" + node.getUmlId()));
+            // 添加数据存储节点
+            diagramInfo.getDataStoreNodes().forEach(node -> nodeProIds.add("Pro_" + node.getUmlId()));
+            // 添加数据源节点
+            diagramInfo.getInputPins().forEach(node -> nodeProIds.add("Pro_" + node.getUmlId()));
+            // 收集所有流的proId
+            List<String> flowProIds = new ArrayList<>();
+            // 添加数据流
+            diagramInfo.getObjectFlows().forEach(flow -> flowProIds.add("Pro_" + flow.getUmlId()));
+            // 添加控制流
+            diagramInfo.getControlFlows().forEach(flow -> flowProIds.add("Pro_" + flow.getUmlId()));
+            // 生成DataflowOneDiagram标签
+            xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
+                    .append("nodes=\"").append(String.join(" ", nodeProIds)).append("\" ")
+                    .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
+                    .append("refinedDfd0Node=\"\" ") // 根据实际需求填入关联的DFD0节点ID
+                    .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
+
         }
 
         return xmlBuilder.toString();
