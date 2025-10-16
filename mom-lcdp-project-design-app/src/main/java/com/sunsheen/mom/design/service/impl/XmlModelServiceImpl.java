@@ -2571,11 +2571,11 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 String dataId = flow.getDataId() != null ? flow.getDataId() : "";
-                
+
                 xmlBuilder.append("  <DataflowOneNode:LevelOneDataflow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
-                        .append("src=\"").append(srcProId).append("\" ")
-                        .append("dst=\"").append(dstProId).append("\" ")
-                        .append("data=\"").append(dataId).append("\" ")
+                        .append("src=\"").append(escapeXml(srcProId)).append("\" ")
+                        .append("dst=\"").append(escapeXml(dstProId)).append("\" ")
+                        .append("data=\"").append(escapeXml(dataId)).append("\" ")
                         .append("base_ObjectFlow=\"").append(flow.getUmlId()).append("\"/>\n");
             }
 
@@ -2584,10 +2584,11 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 xmlBuilder.append("  <DataflowOneNode:LevelOneControlFlow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
-                        .append("src=\"").append(srcProId).append("\" ")
-                        .append("dst=\"").append(dstProId).append("\" ")
-                        .append("base_ObjectFlow=\"").append(flow.getUmlId()).append("\"/>\n"); 
+                        .append("src=\"").append(escapeXml(srcProId)).append("\" ")
+                        .append("dst=\"").append(escapeXml(dstProId)).append("\" ")
+                        .append("base_ControlFlow=\"").append(flow.getUmlId()).append("\"/>\n");
             }
+
         }
 
         return xmlBuilder.toString();
