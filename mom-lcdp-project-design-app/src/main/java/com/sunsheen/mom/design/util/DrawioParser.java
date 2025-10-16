@@ -280,7 +280,8 @@ public class DrawioParser {
             if (cellEdge != null && cellEdge.equals("1")) {
                 String target = mxCell.getAttributeValue("target");
                 String source = mxCell.getAttributeValue("source");
-                if (target.equals(moduleId) || source.equals(moduleId)) {
+                if ((target != null && target.equals(moduleId))
+                        || (source != null && source.equals(moduleId))) {
                     mxCellList2.add(mxCell);
                 }
             }
