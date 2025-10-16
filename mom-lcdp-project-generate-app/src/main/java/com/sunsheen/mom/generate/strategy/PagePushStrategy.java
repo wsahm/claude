@@ -11,8 +11,11 @@ import java.util.List;
 public interface PagePushStrategy {
     /**
      * 发布页面
+     *
      * @param projectName
      * @param publishDtos
+     * @param commitMsg
+     * @param type 1提交并构建 2只提交
      */
-    void push(String projectName, List<ProjectPublishDto> publishDtos);
+    void push(String projectName, List<ProjectPublishDto> publishDtos, String commitMsg, int type);
 }

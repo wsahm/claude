@@ -41,11 +41,13 @@ public interface PageService {
 
     /**
      * 发布页面
+     *
      * @param projectName
      * @param publishDtos
+     * @param msg
      * @return
      */
-    Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos);
+    Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos, String msg);
 
     /**
      * 获取页面访问地址

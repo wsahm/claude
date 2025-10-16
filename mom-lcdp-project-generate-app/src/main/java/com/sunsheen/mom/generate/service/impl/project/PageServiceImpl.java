@@ -39,11 +39,9 @@ import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
@@ -272,10 +270,10 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
-	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos) {
+	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
         ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
         PagePushStrategy strategy = SpringContextUtil.getBean("push-page-" + projectType.getType(), PagePushStrategy.class);
-        strategy.push(projectName, publishDtos);
+        strategy.push(projectName, publishDtos, msg, 1);
         return Restful.ok("发布成功");
 	}
 
