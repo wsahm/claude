@@ -38,11 +38,6 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
 
     @Override
     public Restful getGeneralFlowTotalDiagram(String sceneId) {
-        FlowDiagramTotal flowDiagramTotal = getFlowDiagramTotal(sceneId);
-        return Restful.builder().data(flowDiagramTotal).build();
-    }
-
-    public FlowDiagramTotal getFlowDiagramTotal(String sceneId) {
         FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(sceneId);
         // 如果没有图数据，生成图并返回
         if (flowDiagramTotal == null){
@@ -71,9 +66,10 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
             FlowDiagramTotal flowDiagramTotal1 = new FlowDiagramTotal();
             flowDiagramTotal1.setSceneId(sceneId);
             flowDiagramTotal1.setContent(result);
-            return flowDiagramTotalRepository.save(flowDiagramTotal1);
+            FlowDiagramTotal save = flowDiagramTotalRepository.save(flowDiagramTotal1);
+            return Restful.builder().data(save).build();
         }
-        return flowDiagramTotal;
+        return Restful.builder().data(flowDiagramTotal).build();
     }
 
     public String buildFlowChartTotal(Set<Actor> actorSet,String sceneName){

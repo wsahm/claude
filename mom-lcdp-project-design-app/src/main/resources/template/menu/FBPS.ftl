@@ -10,7 +10,7 @@
 },
 {
 "id": "${bpdId}",
-"code": "PFP.${bpdId}",
+"code": "DFP.${bpdId}",
 "name": "数据流图",
 "children": [],
 "attachments": {
