@@ -34,7 +34,7 @@ public class BasePagePushStrategy implements PagePushStrategy {
     private DevopsService devopsService;
 
     @Override
-    public void push(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
+    public void push(String projectName, List<ProjectPublishDto> publishDtos, String commitMsg, int i) {
         String workPath = PathFactory.getProjectFrontWork(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         // 判断该文件是否存在
@@ -60,10 +60,13 @@ public class BasePagePushStrategy implements PagePushStrategy {
                     Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
         }
         // 提交该项目
-        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, StrUtil.isBlank(msg)?"前端发布":msg);
+        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, frontName, StrUtil.isBlank(commitMsg)?"前端发布": commitMsg);
         if (restful.getCode() == Restful.CODE_ERROR) {
             throw new BusinessException(restful.getMsg());
         }
-        devopsService.build(frontName);
+        // 1构建
+        if (i == 1) {
+            devopsService.build(frontName);
+        }
     }
 }

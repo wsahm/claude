@@ -169,8 +169,8 @@ public class PageController {
 	@Operation(summary = "页面发布")
 	@PostMapping("/publish/{projectName}")
     @Log(msg = "页面发布", type = OperateLogTypeEnums.PUBLISH, resourceType = ResourceTypeEnums.PAGE, codeFieldName="pageCode")
-	public Restful<?> publish(@PathVariable("projectName") String projectName,@RequestParam(value = "msg", required = false) String msg,
-			@RequestBody List<ProjectPublishDto> publishDtos) {
+	public Restful<?> publish(@PathVariable("projectName") String projectName,
+			@RequestBody List<ProjectPublishDto> publishDtos, @RequestParam(value = "msg", required = false) String msg) {
 		return pageService.publish(projectName, publishDtos, msg);
 	}
 

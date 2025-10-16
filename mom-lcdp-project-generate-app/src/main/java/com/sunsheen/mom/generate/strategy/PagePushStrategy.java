@@ -14,7 +14,8 @@ public interface PagePushStrategy {
      *
      * @param projectName
      * @param publishDtos
-     * @param msg
+     * @param commitMsg
+     * @param type 1提交并构建 2只提交
      */
-    void push(String projectName, List<ProjectPublishDto> publishDtos, String msg);
+    void push(String projectName, List<ProjectPublishDto> publishDtos, String commitMsg, int type);
 }

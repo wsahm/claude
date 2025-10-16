@@ -273,7 +273,7 @@ public class PageServiceImpl implements PageService {
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
         ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
         PagePushStrategy strategy = SpringContextUtil.getBean("push-page-" + projectType.getType(), PagePushStrategy.class);
-        strategy.push(projectName, publishDtos, msg);
+        strategy.push(projectName, publishDtos, msg, 1);
         return Restful.ok("发布成功");
 	}
 
@@ -555,7 +555,6 @@ public class PageServiceImpl implements PageService {
         // 找到该页面下全部的逻辑流
         List<String> pageFlows = OmlUtil.findChildren(omlMetadata.getReference(), code);
         pageFlows.addAll(ProjectUtil.getPageFlowRefs(pageFlows, omlMetadata));
-        Set<String> codeSet = new HashSet<>();
         pageFlows.stream().distinct().forEach(item -> {
             OmlMetadata.Reference reference = omlMetadata.getReference().get(item);
             if (Objects.isNull(reference)) {
@@ -568,7 +567,7 @@ public class PageServiceImpl implements PageService {
             }
             // 域和域类型使用场景的
             ProjectUtil.copyPageFlowToTmp(omlMetadata, item, pageCode, rootPath,
-                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, codeSet);
+                    projectName, temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, new HashSet<>());
             /*String flowUnitCode = pageReference.getBelong();
             String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, pageCode, item, flowUnitCode);
             PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);

@@ -34,7 +34,7 @@ public class ComformityPagePushStrategy implements PagePushStrategy {
     private DevopsService devopsService;
 
     @Override
-    public void push(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
+    public void push(String projectName, List<ProjectPublishDto> publishDtos, String commitMsg, int i) {
         String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
         // 判断该文件是否存在
         if (!FileUtil.exist(workPath)) {
@@ -60,7 +60,7 @@ public class ComformityPagePushStrategy implements PagePushStrategy {
             FileUtil.writeString(dto.getCode(), Paths.get(frontWork, dto.getPath()));
         }
         // 提交该项目
-        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, projectName, StrUtil.isBlank(msg)?"前端发布":msg);
+        Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, projectName, StrUtil.isBlank(commitMsg)?"前端发布": commitMsg);
         if (restful.getCode() == Restful.CODE_ERROR) {
             throw new BusinessException(restful.getMsg());
         }
