@@ -17,10 +17,10 @@ import org.springframework.web.bind.annotation.*;
 public class DataFlowDiagramFactoryController {
     @Resource
     DataFlowDiagramService dataFlowDiagramService;
-    @GetMapping("/get/{factoryId}")
+    @GetMapping("/get/{bpdId}")
     @Operation(summary = "获取工厂数据流图")
-    public Restful getDataFlowDiagram(@PathVariable("factoryId")String factoryId,@PathVariable("bpdId")String bpdId){
-        return dataFlowDiagramService.getDataFlowDiagramFactory(factoryId,bpdId);
+    public Restful getDataFlowDiagram(@PathVariable("bpdId")String bpdId){
+        return dataFlowDiagramService.getDataFlowDiagramFactory(bpdId);
     }
 
     @PostMapping("/save")

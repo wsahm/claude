@@ -18,8 +18,13 @@ public class FactoryBusinessProcessController {
     FactoryBusinessProcessService factoryBusinessProcessService;
 
     @Operation(summary = "获取工厂业务流程图")
-    @GetMapping("/process_diagram/{factoryId}")
-    public Restful getFactoryBusinessProcessData(@PathVariable("factoryId")String factoryId) {
-        return factoryBusinessProcessService.getFactoryBusinessProcessData(factoryId);
+    @GetMapping("/process_diagram/{businessFlowId}")
+    public Restful getFactoryBusinessProcessData(@PathVariable("businessFlowId")String businessFlowId) {
+        return factoryBusinessProcessService.getFactoryBusinessProcessData(businessFlowId);
+    }
+    @Operation(summary = "获取工厂数据流程图DFD0")
+    @GetMapping("/data_flow_diagram/{businessFlowId}")
+    public Restful getFactoryDataFlowProcessData(@PathVariable("businessFlowId")String businessFlowId) {
+        return factoryBusinessProcessService.getFactoryBusinessDataFlowData(businessFlowId);
     }
 }
