@@ -51,6 +51,10 @@ public class TaskServiceImpl implements TaskService {
             return restful;
         }
         TaskDetailDto taskDetailDto = responseEntity.getBody().getData();
+        if (taskDetailDto == null) {
+            restful.setData(new TaskDetailDto());
+            return restful;
+        }
         Task task = taskRepository.findByTaskIdAndExecId(taskDetailDto.getId(), taskDetailDto.getTaskExecId());
         if (task == null) {
             task = new Task();

@@ -619,6 +619,7 @@ public class NavigationServiceImpl implements NavigationService {
             Node node1 = new Node();
             node1.setId(bpd.getId());
             node1.setName(bpd.getName());
+            node1.setCode(NavigationConstants.FACTORY_BUSINESS_PROCESS + "." + bpd.getId());
             node1.setChildren(getBPDChildren(bpd.getId()));
             nodes.add(node1);
         });
