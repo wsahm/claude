@@ -1,7 +1,7 @@
 [
 {
 "id": "${bpdId}",
-"code": "PFP.LSJD",
+"code": "PFP.${bpdId}",
 "name": "业务流程图",
 "children": [],
 "attachments": {
@@ -10,7 +10,7 @@
 },
 {
 "id": "${bpdId}",
-"code": "PFP.SJLT",
+"code": "PFP.${bpdId}",
 "name": "数据流图",
 "children": [],
 "attachments": {

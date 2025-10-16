@@ -13,6 +13,7 @@ import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
+import com.sunsheen.mom.design.util.DataFlowDFD1DrawioBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -29,9 +30,10 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final SceneRepository sceneRepository;
     private final BusinessProcessDiagramRepository businessProcessDiagramRepository;
     private final DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder;
+    private final DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder, DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
@@ -39,6 +41,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         this.sceneRepository = sceneRepository;
         this.businessProcessDiagramRepository = businessProcessDiagramRepository;
         this.dataFlowDFD0DrawioBuilder = dataFlowDFD0DrawioBuilder;
+        this.dataFlowDFD1DrawioBuilder = dataFlowDFD1DrawioBuilder;
     }
 
     @Override
@@ -350,8 +353,10 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             try {
                 String dataFlowDiagram = businessProcessDiagramRepository.findById(bpdId).get().getDataFlowDiagram();
                 String content = dataFlowDFD0DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
+                String content2 = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram, factoryId);
                 byFactoryId = new DataFlowDiagramFactory();
                 byFactoryId.setDfd0Content(content);
+                byFactoryId.setDfd1Content(content2);
                 byFactoryId.setFactoryId(factoryId);
                 return Restful.builder().data(byFactoryId).build();
             }catch (Exception e){
