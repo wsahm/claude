@@ -347,25 +347,25 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     }
 
     @Override
-    public Restful getDataFlowDiagramFactory(String factoryId, String bpdId) {
-        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(factoryId);
-        if (byFactoryId == null){
+    public Restful getDataFlowDiagramFactory(String bpdId) {
+        BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findById(bpdId).orElse(null);
+        if (businessProcessDiagram != null) {
             try {
-                String dataFlowDiagram = businessProcessDiagramRepository.findById(bpdId).get().getDataFlowDiagram();
+                String dataFlowDiagram = businessProcessDiagram.getDataFlowDiagram();
                 String content = dataFlowDFD0DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
-                String content2 = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram, factoryId);
-                byFactoryId = new DataFlowDiagramFactory();
+                String content2 = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram, businessProcessDiagram.getFactoryId());
+                DataFlowDiagramFactory byFactoryId = new DataFlowDiagramFactory();
                 byFactoryId.setDfd0Content(content);
                 byFactoryId.setDfd1Content(content2);
-                byFactoryId.setFactoryId(factoryId);
+                byFactoryId.setFactoryId(businessProcessDiagram.getFactoryId());
                 return Restful.builder().data(byFactoryId).build();
             }catch (Exception e){
                 DataFlowDiagramFactory dataFlowDiagramFactory = new DataFlowDiagramFactory();
-                dataFlowDiagramFactory.setFactoryId(factoryId);
+                dataFlowDiagramFactory.setFactoryId(businessProcessDiagram.getFactoryId());
                 return Restful.builder().data(dataFlowDiagramFactory).build();
             }
-        }else {
-            return Restful.builder().data(byFactoryId).build();
+        } else {
+            return Restful.builder().data(bpdId).build();
         }
     }
 
