@@ -12,15 +12,16 @@ import com.sunsheen.mom.design.pojo.enums.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.NavigationService;
 import com.sunsheen.mom.design.util.DrawioParser;
+import freemarker.template.Template;
 import jakarta.annotation.Resource;
 
 import org.jdom2.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.io.IOException;
+import java.io.StringWriter;
+import java.util.*;
 
 @Service
 public class NavigationServiceImpl implements NavigationService {
@@ -42,6 +43,12 @@ public class NavigationServiceImpl implements NavigationService {
     private OperationControlViewRepository operationControlViewRepository;
     @Autowired
     private OperationControlViewUnitRepository operationControlViewUnitRepository;
+    @Resource
+    private freemarker.template.Configuration freemarkerConfig;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
     @Override
     public List<Node> getNavigation(String id, String taskId, String projectId) {
@@ -254,6 +261,11 @@ public class NavigationServiceImpl implements NavigationService {
             if (NavigationConstants.PAGE_DESIGN.equals(node.getCode())) {
                 // 插入页面设计
                 insertPageDesign(node, factoryId);
+            }
+            // 如果节点为工厂业务流程
+            if (NavigationConstants.FACTORY_BUSINESS_PROCESS.equals(node.getCode())) {
+                // 插入子项
+                insertFactoryBusinessProcess(node, factoryId);
             }
             // 递归下一层
             traverseAndModifyNodes4Scene(node.getChildren(), factoryId);
@@ -571,5 +583,45 @@ public class NavigationServiceImpl implements NavigationService {
             sceneNodes.add(sceneNode);
         });
         return sceneNodes;
+    }
+
+    /**
+     * 获取工厂业务流程子项固定菜单
+     * @param bpdId 工厂业务流程id
+     * @return List<Node>
+     */
+    public List<Node> getBPDChildren(String bpdId){
+        try {
+            Map<String, Object> dataModel = new HashMap<>();
+            dataModel.put("bpdId",bpdId);
+            Template template = freemarkerConfig.getTemplate("menu/FBPS.ftl");
+            try (StringWriter writer = new StringWriter()) {
+                template.process(dataModel, writer);
+                String jsonString = writer.toString();
+                List<Node> nodes = objectMapper.readValue(jsonString, new TypeReference<List<Node>>() {
+                });
+                return nodes;
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * 插入工厂业务流程子项
+     * @param node 节点
+     * @param factoryId 工厂Id
+     */
+    private void insertFactoryBusinessProcess(Node node, String factoryId) {
+        List<Node> nodes = new ArrayList<>();
+        List<BusinessProcessDiagram> businessProcessDiagrams = businessProcessDiagramRepository.findByFactoryId(factoryId);
+        businessProcessDiagrams.forEach(bpd->{
+            Node node1 = new Node();
+            node1.setId(bpd.getId());
+            node1.setName(bpd.getName());
+            node1.setChildren(getBPDChildren(bpd.getId()));
+            nodes.add(node1);
+        });
+        node.setChildren(nodes);
     }
 }
