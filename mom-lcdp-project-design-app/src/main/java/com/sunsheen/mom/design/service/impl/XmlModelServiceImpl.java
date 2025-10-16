@@ -2532,19 +2532,38 @@ public class XmlModelServiceImpl implements XmlModelService {
 
             xmlBuilder.append("  <!-- 数据存储 Profile -->\n");
             for (XmlNode node : diagramInfo.getDataStoreNodes()) {
-                xmlBuilder.append("  <DataflowOneNode：DataStore xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
+                xmlBuilder.append("  <DataflowOneNode:DataStore xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
                         .append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" "))).append("\" ")
                         .append("outgoings=\"").append(node.getOutgoings().stream().collect(Collectors.joining(" "))).append("\" ")
-                        .append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"/>\n");
+                        .append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"");
+
+                // 如果没有子元素，添加自闭合标签，否则添加完整标签
+                if (node.getDescription() != null && !node.getDescription().isEmpty()) {
+                    xmlBuilder.append(">\n")
+                            .append("    <description>").append(escapeXml(node.getDescription())).append("</description>\n")
+                            .append("  </DataflowOneNode:DataStore>\n");
+                } else {
+                    xmlBuilder.append("/>\n");
+                }
             }
 
             xmlBuilder.append("  <!-- 处理过程 Profile -->\n");
             for (XmlNode node : diagramInfo.getOpaqueActions()) {
-                xmlBuilder.append("  <DataflowOneNode：DataStore xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
+                xmlBuilder.append("  <DataflowOneNode:Procedure xmi:id=\"").append("Pro_"+node.getProId()).append("\" ")
                         .append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" "))).append("\" ")
                         .append("outgoings=\"").append(node.getOutgoings().stream().collect(Collectors.joining(" "))).append("\" ")
-                        .append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"/>\n");
+                        .append("base_OpaqueAction=\"").append(node.getUmlId()).append("\"");
+
+                // 如果没有子元素，添加自闭合标签，否则添加完整标签
+                if (node.getDescription() != null && !node.getDescription().isEmpty()) {
+                    xmlBuilder.append(">\n")
+                            .append("    <description>").append(escapeXml(node.getDescription())).append("</description>\n")
+                            .append("  </DataflowOneNode:Procedure>\n");
+                } else {
+                    xmlBuilder.append("/>\n");
+                }
             }
+
 
             xmlBuilder.append("  <!-- 数据流 Profile -->\n");
             for (XmlFlow flow : diagramInfo.getObjectFlows()) {
