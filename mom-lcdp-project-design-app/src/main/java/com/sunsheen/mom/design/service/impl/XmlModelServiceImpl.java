@@ -2589,6 +2589,27 @@ public class XmlModelServiceImpl implements XmlModelService {
                         .append("base_ControlFlow=\"").append(flow.getUmlId()).append("\"/>\n");
             }
 
+            // 收集所有节点的proId
+            List<String> nodeProIds = new ArrayList<>();
+            // 添加处理过程节点
+            diagramInfo.getOpaqueActions().forEach(node -> nodeProIds.add("Pro_" + node.getUmlId()));
+            // 添加数据存储节点
+            diagramInfo.getDataStoreNodes().forEach(node -> nodeProIds.add("Pro_" + node.getUmlId()));
+            // 添加数据源节点
+            diagramInfo.getInputPins().forEach(node -> nodeProIds.add("Pro_" + node.getUmlId()));
+            // 收集所有流的proId
+            List<String> flowProIds = new ArrayList<>();
+            // 添加数据流
+            diagramInfo.getObjectFlows().forEach(flow -> flowProIds.add("Pro_" + flow.getUmlId()));
+            // 添加控制流
+            diagramInfo.getControlFlows().forEach(flow -> flowProIds.add("Pro_" + flow.getUmlId()));
+            // 生成DataflowOneDiagram标签
+            xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
+                    .append("nodes=\"").append(String.join(" ", nodeProIds)).append("\" ")
+                    .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
+                    .append("refinedDfd0Node=\"\" ") // 根据实际需求填入关联的DFD0节点ID
+                    .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
+
         }
 
         return xmlBuilder.toString();
