@@ -1884,7 +1884,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 系统功能模块Package -->\n");
         // 1. 生成系统模块图的根Class（系统模块图表示）
         String systemModuleDiagramClassId = "_SystemModuleDiagram_Class";
-        xmlBuilder.append(String.format("      <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"系统模块图\">\n",
+        xmlBuilder.append(String.format("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"%s\" name=\"系统模块图\">\n",
                 systemModuleDiagramClassId));
 
         // 2. 生成每个功能模块对应的UML Class（系统模块定义）
@@ -2315,7 +2315,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 收集所有层级关系的hasSubModule id作为hierarchy数组
         List<String> hierarchyIds = new ArrayList<>();
 
-        xmlBuilder.append(String.format("<SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" ",
+        xmlBuilder.append(String.format("<SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" ",
                 systemModuleDiagramId, systemModuleDiagramClassId));
         xmlBuilder.append("modules=\"\" hierarchy=\"\" businessScenario=\"默认业务场景\"/>\n");
 
