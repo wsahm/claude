@@ -1355,7 +1355,7 @@ public class XmlModelServiceImpl implements XmlModelService {
             xmlBuilder.append("    </packagedElement>\n"); // 系统分析顶层Package的关闭节点
 
             xmlBuilder.append("\n");
-            //xmlBuilder.append("  </uml:Model>\n");
+            xmlBuilder.append("  </uml:Model>\n");
         } else {
             xmlBuilder.append("  <uml:Model xmi:id=\"uml:id\" name=\"UML_Model\">\n");
             //xmlBuilder.append("  </uml:Model>\n");
