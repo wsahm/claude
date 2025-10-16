@@ -1,5 +1,7 @@
 package com.sunsheen.mom.design.util;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import org.jdom2.Document;
 import org.jdom2.Element;
@@ -15,6 +17,12 @@ import java.util.*;
 
 @Component
 public class DrawioParser {
+
+    private final ObjectMapper objectMapper;
+
+    public DrawioParser(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
 
     // 获取图中角色
     public List<Actor> getActors(String useCaseDiagramContent){
@@ -257,9 +265,9 @@ public class DrawioParser {
         }
         for (Element mxCell : mxCellList) {
             String cellStyle = mxCell.getAttributeValue("style");
-            if (cellStyle != null && cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start") == 0) {
+            if (cellStyle != null && cellStyle.equals("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start")) {
                 String cellName = mxCell.getAttributeValue("value");
-                if (cellName != null && cellName.compareTo(moduleName) == 0) {
+                if (cellName != null && cellName.equals(moduleName)) {
                     moduleId = mxCell.getAttributeValue("id");
                     break;
                 }
@@ -269,24 +277,31 @@ public class DrawioParser {
         // 获取其关联的Cell连接线
         for (Element mxCell : mxCellList) {
             String cellEdge = mxCell.getAttributeValue("edge");
-            if (cellEdge != null && cellEdge.compareTo("1") == 0) {
+            if (cellEdge != null && cellEdge.equals("1")) {
                 String target = mxCell.getAttributeValue("target");
                 String source = mxCell.getAttributeValue("source");
-                if (target.compareTo(moduleId) == 0 || source.compareTo(moduleId) == 0) {
+                if ((target != null && target.equals(moduleId))
+                        || (source != null && source.equals(moduleId))) {
                     mxCellList2.add(mxCell);
                 }
             }
         }
         // 获取其关联的Cell
         // 筛选出数据表对象实体
+
+        String dataStoreEntityStyle1 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
+        String dataStoreEntityStyle2 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;left=0;";
+        String dataStoreEntityStyle3 = "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;";
+        String dataStoreEntityStyle4 = "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];";
         for (Element mxCell : mxCellList2) {
             String target = mxCell.getAttributeValue("target");
             String source = mxCell.getAttributeValue("source");
             for (Element mxCell2 : mxCellList) {
                 String cellid = mxCell2.getAttributeValue("id");
-                if (cellid.compareTo(target) == 0 || cellid.compareTo(source) == 0) {
+                if (cellid.equals(target) || cellid.equals(source)) {
                     String cellStyle = mxCell2.getAttributeValue("style");
-                    if (cellStyle.compareTo("html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;") == 0) {
+                    if (cellStyle.contentEquals(dataStoreEntityStyle1) || cellStyle.contentEquals(dataStoreEntityStyle2)
+                            || cellStyle.contentEquals(dataStoreEntityStyle3) || cellStyle.contentEquals(dataStoreEntityStyle4)) {
                         resultList.add(mxCell2.getAttributeValue("value"));
                     }
                 }
@@ -295,4 +310,98 @@ public class DrawioParser {
         return resultList;
     }
 
+    /**
+     * 返回数据流图中的存储实体
+     * @param diagramContent 数据流图XML字符串
+     * @return 实体名列表
+     */
+    public List<String>  getObjectsOfDataFlowDiagram(String diagramContent) {
+        List<String> resultList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        String dataStoreEntityStyle1 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
+        String dataStoreEntityStyle2 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;left=0;";
+        String dataStoreEntityStyle3 = "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;";
+        String dataStoreEntityStyle4 = "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];";
+        // 筛选出数据表对象实体
+        for (Element mxCell2 : mxCellList) {
+            String cellStyle = mxCell2.getAttributeValue("style");
+            if (cellStyle != null
+            && (cellStyle.contentEquals(dataStoreEntityStyle1) || cellStyle.contentEquals(dataStoreEntityStyle2)
+            || cellStyle.contentEquals(dataStoreEntityStyle3) || cellStyle.contentEquals(dataStoreEntityStyle4))) {
+                resultList.add(mxCell2.getAttributeValue("value"));
+            }
+        }
+        return resultList;
+    }
+
+    public String getWorkFlowDiagramJson(String diagramContentXML) throws JsonProcessingException {
+        // json {edges:[],nodes:[]}
+        Map<String, Object> resultMap = new HashMap<>();
+        List<Element> mxCellList = getMxCellElements(diagramContentXML);
+        String nodeStyle = "rounded=1;whiteSpace=wrap;html=1;";
+        String mxCellType = "SwimmingLaneElement";
+        String startNodeStyle = "shape=ellipse;html=1;fillColor=strokeColor;strokeWidth=2;verticalLabelPosition=bottom;verticalAlignment=top;perimeter=ellipsePerimeter;";
+        String endNodeStyle = "html=1;shape=mxgraph.sysml.actFinal;strokeWidth=2;verticalLabelPosition=bottom;verticalAlignment=top;";
+        String finalNodeStyle2 = "html=1;shape=mxgraph.sysml.flowFinal;strokeWidth=2;verticalLabelPosition=bottom;verticalAlignment=top;";
+        String mergeNodeStyle = "shape=rhombus;html=1;verticalLabelPosition=top;verticalAlignment=bottom;";
+        String decisionNodeStyle = "shape=rhombus;html=1;verticalLabelPosition=bottom;verticalAlignment=top;";
+        // 识别节点 node {code="",name=""}
+        List<Object> nodeList = new ArrayList<>();
+        for (Element mxCell : mxCellList) {
+            String cellStyle = mxCell.getAttributeValue("style");
+            String cellType = mxCell.getAttributeValue("type");
+            boolean isMatch = false;
+            if (cellStyle != null && cellStyle.contentEquals(nodeStyle) && cellType != null && cellType.contentEquals(mxCellType)) {
+                // 普通节点
+                isMatch = true;
+            }
+            else if (cellStyle != null && cellStyle.equals(startNodeStyle)) {
+                // 初始节点
+                isMatch = true;
+            }
+            else if (cellStyle != null && (cellStyle.equals(endNodeStyle) || cellStyle.equals(finalNodeStyle2))) {
+                // 结束节点
+                isMatch = true;
+            }
+            else if (cellStyle != null && (cellStyle.equals(mergeNodeStyle) || cellStyle.equals(decisionNodeStyle))) {
+                // if...else 节点和merge节点
+                isMatch = true;
+            }
+            if (isMatch) {
+                Map<String, Object> mxCellMap = new HashMap<>();
+                mxCellMap.put("code", mxCell.getAttributeValue("id"));
+                mxCellMap.put("name", mxCell.getAttributeValue("value"));
+                nodeList.add(mxCellMap);
+            }
+        }
+        resultMap.put("nodes", nodeList);
+        // 识别边 edge {code="", target="", source=""}
+        List<Object> edgeList = new ArrayList<>();
+        String edgeStartWithStyle = "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;";
+        String edgeStartWithStyle1 = "edgeStyle=elbowEdgeStyle;html=1;elbow=";
+        for (Element mxCell : mxCellList) {
+            Map<String, Object> mxCellMap = new HashMap<>();
+            String cellStyle = mxCell.getAttributeValue("style");
+            String edgeMark = mxCell.getAttributeValue("edge");
+            if (edgeMark != null && edgeMark.equals("1")) {
+                if (cellStyle != null && cellStyle.startsWith(edgeStartWithStyle)) {
+                    mxCellMap.put("code", mxCell.getAttributeValue("id"));
+                    mxCellMap.put("name", "");
+                    mxCellMap.put("target", mxCell.getAttributeValue("target"));
+                    mxCellMap.put("source", mxCell.getAttributeValue("source"));
+                }
+                else if (cellStyle != null && cellStyle.startsWith(edgeStartWithStyle1)) {
+                    mxCellMap.put("code", mxCell.getAttributeValue("id"));
+                    mxCellMap.put("name", mxCell.getAttributeValue("value"));
+                    mxCellMap.put("target", mxCell.getAttributeValue("target"));
+                    mxCellMap.put("source", mxCell.getAttributeValue("source"));
+                }
+            }
+            if (!mxCellMap.isEmpty()) {
+                edgeList.add(mxCellMap);
+            }
+        }
+        resultMap.put("edges", edgeList);
+        return objectMapper.writeValueAsString(resultMap);
+    }
 }

@@ -51,6 +51,10 @@ public class TaskServiceImpl implements TaskService {
             return restful;
         }
         TaskDetailDto taskDetailDto = responseEntity.getBody().getData();
+        if (taskDetailDto == null) {
+            restful.setData(new TaskDetailDto());
+            return restful;
+        }
         Task task = taskRepository.findByTaskIdAndExecId(taskDetailDto.getId(), taskDetailDto.getTaskExecId());
         if (task == null) {
             task = new Task();
@@ -75,7 +79,9 @@ public class TaskServiceImpl implements TaskService {
             task.setUpdateTime(taskDetailDto.getUpdateTime());
         }
         taskRepository.save(task);
-        /// todo此处可直接拉取工程信息
+        // 直接拉取工程信息
+        pullAndParse(task.getId(), task.getProjectId(), false);
+        // 查询工程信息-获取工程名称
         Project project = projectRepository.findByMomrcProjectId(task.getProjectId());
         if (project != null) {
             taskDetailDto.setProjectName(project.getProjectName());
@@ -85,11 +91,14 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public SseEmitter pullAndParse(String taskId, String projectId) {
+    public SseEmitter pullAndParse(String taskId, String projectId, boolean isSseConnect) {
         ResponseEntity<Restful<TaskFileDto[]>> response = momrcApi.getFileUrl(taskId);
         // 获取data数组
         TaskFileDto[] data = response.getBody().getData();
-        SseEmitter sseEmitter = SseSession.AddSse(taskId);
+        SseEmitter sseEmitter = null;
+        if (isSseConnect) {
+            sseEmitter = SseSession.AddSse(taskId);
+        }
         for(TaskFileDto taskFileDto:data){
             String fileUrl = taskFileDto.getFileUrl();
             String fileSuffix = getFileSuffix(taskFileDto.getFileName());
@@ -131,7 +140,15 @@ public class TaskServiceImpl implements TaskService {
                 ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
                 byte[] fileData = fileResponse.getBody();
                 String FileString = new String(fileData, StandardCharsets.UTF_8);
-                umlDataRepository.save(new UmlData("1",FileString));
+                UmlData umlData = umlDataRepository.findByProjectId(projectId);
+                if (umlData != null) {
+                    umlData.setContent(FileString);
+                } else {
+                    umlData = new UmlData();
+                    umlData.setProjectId(projectId);
+                    umlData.setContent(FileString);
+                }
+                umlDataRepository.save(umlData);
             }
         }
         return sseEmitter;

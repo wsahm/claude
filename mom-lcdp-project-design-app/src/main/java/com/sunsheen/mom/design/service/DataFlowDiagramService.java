@@ -11,7 +11,7 @@ public interface DataFlowDiagramService {
 
     Restful getObjects(String sceneId);
 
-    Restful getDataFlowDiagramFactory(String factoryId);
+    Restful getDataFlowDiagramFactory(String bpdId);
 
     Restful saveDataFlowDiagramFactory(DataFlowDiagramFactory dataFlowDiagramFactory);
 }

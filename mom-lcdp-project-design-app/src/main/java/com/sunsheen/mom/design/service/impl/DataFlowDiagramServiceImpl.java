@@ -7,12 +7,13 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
-import com.sunsheen.mom.design.buider.impl.DataFlowDrawioBuilder;
+import com.sunsheen.mom.design.util.DataFlowDFD0DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
+import com.sunsheen.mom.design.util.DataFlowDFD1DrawioBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -28,17 +29,19 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository;
     private final SceneRepository sceneRepository;
     private final BusinessProcessDiagramRepository businessProcessDiagramRepository;
-    private final DataFlowDrawioBuilder dataFlowDrawioBuilder;
+    private final DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder;
+    private final DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDrawioBuilder dataFlowDrawioBuilder) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder, DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
         this.dataFlowDiagramFactoryRepository = dataFlowDiagramFactoryRepository;
         this.sceneRepository = sceneRepository;
         this.businessProcessDiagramRepository = businessProcessDiagramRepository;
-        this.dataFlowDrawioBuilder = dataFlowDrawioBuilder;
+        this.dataFlowDFD0DrawioBuilder = dataFlowDFD0DrawioBuilder;
+        this.dataFlowDFD1DrawioBuilder = dataFlowDFD1DrawioBuilder;
     }
 
     @Override
@@ -315,9 +318,9 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         List<String> objects = new ArrayList<>();
         Scene scene = sceneRepository.findById(sceneId).orElse(null);
         String factoryId = scene.getFactoryId();
-        BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
-        if (businessProcessDiagram!=null){
-            String dataFlowDiagram = businessProcessDiagram.getDataFlowDiagram();
+        List<BusinessProcessDiagram> businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
+        businessProcessDiagram.forEach(bpd->{
+            String dataFlowDiagram = bpd.getDataFlowDiagram();
             ObjectMapper objectMapper = new ObjectMapper();
             try {
                 // 解析整个JSON对象
@@ -339,29 +342,30 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             } catch (JsonProcessingException e) {
                 throw new RuntimeException(e);
             }
-            return Restful.builder().data(objects).build();
-        }
-        return Restful.builder().msg("无对象库数据").build();
+        });
+        return Restful.builder().data(objects).build();
     }
 
     @Override
-    public Restful getDataFlowDiagramFactory(String factoryId) {
-        DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(factoryId);
-        if (byFactoryId == null){
+    public Restful getDataFlowDiagramFactory(String bpdId) {
+        BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findById(bpdId).orElse(null);
+        if (businessProcessDiagram != null) {
             try {
-                String dataFlowDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId).getDataFlowDiagram();
-                String content = dataFlowDrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
-                byFactoryId = new DataFlowDiagramFactory();
+                String dataFlowDiagram = businessProcessDiagram.getDataFlowDiagram();
+                String content = dataFlowDFD0DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
+                String content2 = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram, businessProcessDiagram.getFactoryId());
+                DataFlowDiagramFactory byFactoryId = new DataFlowDiagramFactory();
                 byFactoryId.setDfd0Content(content);
-                byFactoryId.setFactoryId(factoryId);
+                byFactoryId.setDfd1Content(content2);
+                byFactoryId.setFactoryId(businessProcessDiagram.getFactoryId());
                 return Restful.builder().data(byFactoryId).build();
             }catch (Exception e){
                 DataFlowDiagramFactory dataFlowDiagramFactory = new DataFlowDiagramFactory();
-                dataFlowDiagramFactory.setFactoryId(factoryId);
+                dataFlowDiagramFactory.setFactoryId(businessProcessDiagram.getFactoryId());
                 return Restful.builder().data(dataFlowDiagramFactory).build();
             }
-        }else {
-            return Restful.builder().data(byFactoryId).build();
+        } else {
+            return Restful.builder().data(bpdId).build();
         }
     }
 

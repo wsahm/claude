@@ -17,4 +17,8 @@ public interface UseCaseDiagramRepository extends JpaRepository<UseCaseDiagram,S
 
     // 一组 sceneId 查询
     List<UseCaseDiagram> findBySceneIdIn(List<String> sceneIds);
+
+    List<UseCaseDiagram> findByName(String name);
+
+    List<UseCaseDiagram> findBySceneIdAndName(String sceneId, String name);
 }

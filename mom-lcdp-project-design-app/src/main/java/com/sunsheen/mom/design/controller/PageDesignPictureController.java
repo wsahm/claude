@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.ERDiagramService;
@@ -135,6 +136,7 @@ public class PageDesignPictureController {
      * @return true或false
      */
     @PostMapping("/viewPictureSave")
+    @Log(value = "保存视图图片")
     public ResponseEntity<Map<String, Object>> viewPictureSave(
             @RequestParam(name = "parent_directory") String parent_directory,
             @RequestParam(name = "picture_base64") String picture_base64) {
@@ -172,6 +174,7 @@ public class PageDesignPictureController {
      * @return true或false
      */
     @PostMapping("/pageLogicSave")
+    @Log(value = "保存页面逻辑图片")
     public ResponseEntity<Map<String, Object>> pageLogicSave(
             @RequestParam(name = "directory_id") String directory_id,
             @RequestParam(name = "picture_base64") String picture_base64) {
@@ -209,6 +212,7 @@ public class PageDesignPictureController {
      * @return true或false
      */
     @PostMapping("/serviceLogicSave")
+    @Log(value = "保存业务逻辑图片")
     public ResponseEntity<Map<String, Object>> serviceLogicSave(
             @RequestParam(name = "directory_id") String directory_id,
             @RequestParam(name = "picture_base64") String picture_base64) {

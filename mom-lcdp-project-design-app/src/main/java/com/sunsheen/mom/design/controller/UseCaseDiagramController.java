@@ -24,6 +24,7 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "创建用例图")
     @PostMapping("/create")
+    @Log(value = "创建用例图")
     public Restful addUseCaseDiagram(@RequestParam("sceneId") String sceneId,@RequestParam("name")String name){
         return useCaseDiagramService.addUseCaseDiagram(sceneId,name);
     }

@@ -5,7 +5,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface BusinessProcessDiagramRepository extends JpaRepository<BusinessProcessDiagram, String>, JpaSpecificationExecutor<BusinessProcessDiagram> {
-    BusinessProcessDiagram findByFactoryId(String factoryId);
+    List<BusinessProcessDiagram> findByFactoryId(String factoryId);
+
+    BusinessProcessDiagram findByNameAndFactoryId(String name, String factoryId);
 }

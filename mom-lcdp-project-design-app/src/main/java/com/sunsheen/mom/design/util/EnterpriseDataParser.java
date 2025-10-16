@@ -327,7 +327,7 @@ public class EnterpriseDataParser {
             }
             // 保存业务流程中的 数据流图和流程图
             for (BusinessProcessDto businessProcessDto : factoryDto.getBusinessProcesses()) {
-                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
+                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByNameAndFactoryId(businessProcessDto.getName(), factoryId);
                 if (businessProcessDiagram == null) {
                     businessProcessDiagram = new BusinessProcessDiagram();
                     businessProcessDiagram.setFactoryId(factoryId);
@@ -336,7 +336,6 @@ public class EnterpriseDataParser {
                     businessProcessDiagram.setDataFlowDiagram(objectMapper.writeValueAsString(businessProcessDto.getDataFlowDiagram()));
                     businessProcessDiagramRepository.save(businessProcessDiagram);
                 } else {
-                    businessProcessDiagram.setName(businessProcessDto.getName());
                     businessProcessDiagram.setProcessDiagram(objectMapper.writeValueAsString(businessProcessDto.getProcessDiagram()));
                     businessProcessDiagram.setDataFlowDiagram(objectMapper.writeValueAsString(businessProcessDto.getDataFlowDiagram()));
                     businessProcessDiagramRepository.save(businessProcessDiagram);
