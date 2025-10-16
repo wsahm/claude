@@ -1549,7 +1549,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     }
                 }
 
-                String base_ActivityNode = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
+                String base_ActivityNode = swimmingLaneElementDataMap.get("id").toString();
                 String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
                 processNode_xml_list.add(processNode_xml);
 
