@@ -19,8 +19,8 @@ public class DataFlowDiagramFactoryController {
     DataFlowDiagramService dataFlowDiagramService;
     @GetMapping("/get/{factoryId}")
     @Operation(summary = "获取工厂数据流图")
-    public Restful getDataFlowDiagram(@PathVariable("factoryId")String factoryId){
-        return dataFlowDiagramService.getDataFlowDiagramFactory(factoryId);
+    public Restful getDataFlowDiagram(@PathVariable("factoryId")String factoryId,@PathVariable("bpdId")String bpdId){
+        return dataFlowDiagramService.getDataFlowDiagramFactory(factoryId,bpdId);
     }
 
     @PostMapping("/save")

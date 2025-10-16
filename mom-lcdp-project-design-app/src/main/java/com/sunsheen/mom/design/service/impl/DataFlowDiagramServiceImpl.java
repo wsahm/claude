@@ -315,9 +315,9 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         List<String> objects = new ArrayList<>();
         Scene scene = sceneRepository.findById(sceneId).orElse(null);
         String factoryId = scene.getFactoryId();
-        BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
-        if (businessProcessDiagram!=null){
-            String dataFlowDiagram = businessProcessDiagram.getDataFlowDiagram();
+        List<BusinessProcessDiagram> businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId);
+        businessProcessDiagram.forEach(bpd->{
+            String dataFlowDiagram = bpd.getDataFlowDiagram();
             ObjectMapper objectMapper = new ObjectMapper();
             try {
                 // 解析整个JSON对象
@@ -339,17 +339,16 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             } catch (JsonProcessingException e) {
                 throw new RuntimeException(e);
             }
-            return Restful.builder().data(objects).build();
-        }
-        return Restful.builder().msg("无对象库数据").build();
+        });
+        return Restful.builder().data(objects).build();
     }
 
     @Override
-    public Restful getDataFlowDiagramFactory(String factoryId) {
+    public Restful getDataFlowDiagramFactory(String factoryId, String bpdId) {
         DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(factoryId);
         if (byFactoryId == null){
             try {
-                String dataFlowDiagram = businessProcessDiagramRepository.findByFactoryId(factoryId).getDataFlowDiagram();
+                String dataFlowDiagram = businessProcessDiagramRepository.findById(bpdId).get().getDataFlowDiagram();
                 String content = dataFlowDFD0DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
                 byFactoryId = new DataFlowDiagramFactory();
                 byFactoryId.setDfd0Content(content);

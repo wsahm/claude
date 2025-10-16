@@ -135,7 +135,7 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
 
     @Override
     public String generateXml(String templateName) {
-        try {
+        try {    
             // 创建数据模型
             Map<String, Object> dataModel = new HashMap<>();
             dataModel.put("document", document);

@@ -28,4 +28,7 @@ public class NavigationConstants {
 
     // 页面设计
     public static final String PD_BUSINESS_SCENE = "PDCJ";
+
+    // 工厂业务流程
+    public static final String FACTORY_BUSINESS_PROCESS = "FB";
 }
