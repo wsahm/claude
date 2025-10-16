@@ -1531,16 +1531,24 @@ public class XmlModelServiceImpl implements XmlModelService {
                     node += id + " ";
                 }
                 String relatedSystemUseCase = "";
+                // 查找与流程节点名称匹配的系统用例
                 for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
-                    String sceneId = useCaseDiagram.getSceneId();
-                    String name1 = useCaseDiagram.getName();
-                    if (scene_id.equals(sceneId) && name1.equals(value)) {
-                        relatedSystemUseCase = useCaseDiagram.getId();
+                    // 解析用例图内容，找到匹配的系统用例
+                    List<org.jdom2.Element> systemUseCases = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
+                    for (org.jdom2.Element systemUseCase : systemUseCases) {
+                        String systemUseCaseName = systemUseCase.getAttributeValue("value");
+                        // 当系统用例名称与流程节点名称匹配时
+                        if (value.equals(systemUseCaseName)) {
+                            // 使用系统用例的ID作为relatedSystemUseCase的值
+                            relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
+                            break;
+                        }
+                    }
+                    if (!relatedSystemUseCase.isEmpty()) {
                         break;
                     }
                 }
 
-//                        String relatedSystemUseCase = "_SystemUseCase_" + swimmingLaneElementDataMap.get("id").toString() + (i + 1);
                 String base_ActivityNode = "_ProcNode_" + swimmingLaneElementDataMap.get("id").toString();
                 String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
                 processNode_xml_list.add(processNode_xml);
