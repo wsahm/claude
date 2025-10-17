@@ -3,6 +3,7 @@ package com.sunsheen.mom.common.pojo.metadata;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -15,11 +16,19 @@ import lombok.Data;
 
 @Data
 public class PageFlowMetadata
-		extends BaseMetadata<PageFlowMetadata.Meta, BaseMetadata.Reference, PageFlowMetadata.Source> {
+		extends BaseMetadata<PageFlowMetadata.Meta, PageFlowMetadata.Reference, PageFlowMetadata.Source> {
 
 	@Data
 	public static class Meta extends BaseMetadata.Meta {
 
+	}
+
+    @Data
+    public static class Reference extends BaseMetadata.Reference {
+        /**
+         * 引用的页面
+         */
+		private Set<String> refPages;
 	}
 
 	@Data

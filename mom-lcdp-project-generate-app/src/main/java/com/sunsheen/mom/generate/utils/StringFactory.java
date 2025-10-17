@@ -104,4 +104,21 @@ public class StringFactory {
     public static String getRandomTableName(String dm) {
         return "Mom_" + dm + "_" + RandomUtil.randomString(ProjectConstants.LOWERCASE_LETTER_26, 6) + "_" + System.currentTimeMillis();
     }
+
+    /**
+     * 获取前端工程容器名称
+     * @param projectName
+     * @return
+     */
+    public static String getProjectFrontContainer(String projectName) {
+        return getProjectFrontName(projectName) + "-container";
+    }
+    /**
+     * 获取后端工程容器名称
+     * @param projectName
+     * @return
+     */
+    public static String getProjectBackendContainer(String projectName) {
+        return getProjectBackendName(projectName) + "-container";
+    }
 }

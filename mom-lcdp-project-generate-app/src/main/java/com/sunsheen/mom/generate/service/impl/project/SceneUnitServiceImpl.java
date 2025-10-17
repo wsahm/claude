@@ -166,6 +166,9 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		typeDto.setGrade(0);
 		pmApi.addDefinitionType(typeDto);
 
+        //处理场景状态图中的数据
+        ProjectUtil.addSceneNode(rootPath, projectName, addDto.getParentCode(), code, name);
+
         // 加权限
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
                 .projectName(projectName).parentCode(addDto.getParentCode())
@@ -239,16 +242,19 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 			// 保存info
 			String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, code);
 			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
+            Map<String, String> oldNewCodeMap = new HashMap<>();
+            // 处理解压场景单元中的服务装配
+            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath, oldNewCodeMap);
+            // 处理解压场景单元中的数据模型
+            ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata, oldNewCodeMap);
+            // 处理解压场景单元中的作业流
+            ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata);
 			// 处理解压场景单元中的页面
-			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata);
+			ProjectUtil.copyTmpToSceneUnitPage(projectName, code, rootPath, metadata, oldNewCodeMap);
+            // 扫描本次下载的资源替换其中旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
 			// 页面中修改了场景单元的结构图需要重新读取
 			metadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
-			// 处理解压场景单元中的服务装配
-            ProjectUtil.copyTmpToSceneUnitAssemble(projectName, code, rootPath);
-			// 处理解压场景单元中的数据模型
-			ProjectUtil.copyTmpToSceneUnitDataModel(projectName, code, rootPath, metadata);
-			// 处理解压场景单元中的作业流
-			ProjectUtil.copyTmpToSceneUnitTask(pmApi, projectName, code, rootPath, metadata);
 			// 重新写入
 			FileUtil.writeString(JSON.toJSONString(metadata), unitInfoPath);
 		}catch (Exception e) {
@@ -565,7 +571,6 @@ public class SceneUnitServiceImpl implements SceneUnitService {
     public Restful<?> splitToBaseSource(String projectName, String code) {
         // 先把这个场景单元复制到临时存储目录下
         File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
-        ProjectUtil.copyUnitToTarget(rootPath, projectName, code, temp, pmApi, "");
         // 拆分场景单元
 
         

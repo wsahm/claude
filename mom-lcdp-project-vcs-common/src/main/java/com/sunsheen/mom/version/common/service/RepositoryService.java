@@ -90,4 +90,10 @@ public interface RepositoryService {
 	 */
 	Restful relRemoteRepo(Path projectPath, String cloneUrl);
 
+    /**
+     * 获取远程仓库地址
+     * @param projectPath
+     * @return
+     */
+    Restful<String> getRemoteUrl(Path projectPath, String remoteName);
 }

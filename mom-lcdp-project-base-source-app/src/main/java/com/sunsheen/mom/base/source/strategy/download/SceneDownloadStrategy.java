@@ -53,25 +53,17 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 		//创建临时目录
 		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), sceneCode);
 		writeScene(tmpFile.getAbsolutePath(), scene);
-		for (Reference reference : references) {
-			Resource resource = reference.getResource();
-			if (ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())) {
-				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-				File filePath = Paths.get(tmpFile.getPath(), sceneCode, resource.getCode(), resource.getFileName()).toFile();
-				copyFile(file, filePath, resource);
-			} else if (ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode()) || BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())) {
-				Resource parent = reference.getParent();
-				String sceneUnitCode = parent.getCode();
-				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-				File filePath = Paths.get(tmpFile.getPath(), sceneCode, sceneUnitCode, resource.getFileName()).toFile();
-				copyFile(file, filePath, resource);
-			} else if (ResourceTypeEnums.data.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.service.name().equals(resource.getResourceType().getCode()) || ResourceTypeEnums.role.name().equals(resource.getResourceType().getCode())) {
-				File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-				File filePath = Paths.get(tmpFile.getPath(), Constants.MODEL_DIR, resource.getFileName()).toFile();
-				copyFile(file, filePath, resource);
-			}
+        // 场景下的场景单元
+        List<Reference> list = references.stream().filter(item -> item.getParent().getId().equals(id)).toList();
+        for (Reference reference : list) {
+            //找属于该场景单元下的资源
+            List<Resource> units = findChildren(references, reference.getResource());
+            units.add(reference.getResource());
+            // 写场景单元
+			writeSceneUnit(Paths.get(tmpFile.getAbsolutePath(), scene.getCode()).toString(), units,
+                    reference.getResource(), storageStrategy);
 		}
-		writeDomain(tmpFile.getAbsolutePath(), scene);
+//		writeDomain(tmpFile.getAbsolutePath(), scene);
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), sceneCode + ".hpk").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
 		DownloadVo downloadVo = new DownloadVo();
@@ -81,7 +73,9 @@ public class SceneDownloadStrategy implements DownloadStrategy {
 		return downloadVo;
 	}
 
-	/**
+
+
+    /**
 	 * 将场景文件写入
 	 */
 	private void writeScene(String tmpPath, Resource sceneResource) {

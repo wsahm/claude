@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -27,6 +28,43 @@ public interface DownloadStrategy {
 
 	DownloadVo download(String id);
 
+
+    /**
+     * 写场景单元
+     */
+    default File writeSceneUnit(String tmpPath, List<Resource> resources, Resource parent, StorageStrategy storageStrategy) {
+        File tmpFile = createTemp(tmpPath, parent.getCode());
+        for (Resource resource : resources) {
+            File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+            File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
+            // 如果是页面则放在page目录下
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.page.name())) {
+                filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
+            }
+            // 如果是服务装配放在sa目录下
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())) {
+                filePath = Paths.get(tmpFile.getPath(), "sa", resource.getCode(), resource.getFileName()).toFile();
+            }
+            // 如果是作业流则放在pm
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pm.name())) {
+                filePath = Paths.get(tmpFile.getPath(), "pm", resource.getFileName()).toFile();
+            }
+            // 如果是数据模型则放在model目录下
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.dataModel.name())) {
+                filePath = Paths.get(tmpFile.getPath(), "model", resource.getCode(), resource.getFileName()).toFile();
+            }
+            // 如果是页面逻辑流则找到和父级页面放在同一个目录
+            if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())) {
+                filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
+            }
+            // 如果是数据模型json则找到和父级数据模型放在同一个目录
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.data.name())) {
+                filePath = Paths.get(tmpFile.getPath(), "model", resource.getBelong(), resource.getFileName()).toFile();
+            }
+            copyFile(file, filePath, resource);
+        }
+        return tmpFile;
+    }
 	default List<Reference> findChildren(ReferenceRepository referenceRepository, Resource parent) {
 		List<Reference> references = referenceRepository.findByParent(parent);
 		List<Reference> result = new ArrayList<>(references);
@@ -45,6 +83,28 @@ public interface DownloadStrategy {
 		}
 		return result;
 	}
+
+    default List<Resource> findChildren(List<Reference> references, Resource parent) {
+        List<Resource> result = new ArrayList<>();
+        for (Reference reference : references) {
+            if (Objects.isNull(reference.getParent()) || !reference.getParent().getId().equals(parent.getId())) {
+                continue;
+            }
+            Resource resource = reference.getResource();
+            resource.setBelong(parent.getCode());
+            result.add(reference.getResource());
+            if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode())
+                    || BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())
+                    || ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+                result.addAll(findChildren(references, resource));
+            }
+        }
+        return result;
+    }
 
 	default File createTemp(String tempPath, String code) {
 		File tmpFile = Paths.get(tempPath, code).toFile();

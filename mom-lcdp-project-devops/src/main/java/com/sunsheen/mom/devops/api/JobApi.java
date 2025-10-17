@@ -128,9 +128,8 @@ public interface JobApi {
 	 * @param name 任务名称
 	 * @return
 	 */
-	@PostMapping(value = "/job/{name}/buildWithParameters")
-	ResponseEntity<String> buildWithParameters(@PathVariable("name") String name,
-			@RequestBody Map<String, String> parameters);
+	@PostMapping(value = "/job/{name}/buildWithParameters", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	ResponseEntity<String> buildWithParameters(@PathVariable("name") String name, @RequestParam Map<String, String> parameters);
 
 	@GetMapping(value = "/computer/api/xml")
 	ResponseEntity<String> findBuildingJob(@RequestParam("tree") String tree, @RequestParam("xpath") String xpath,

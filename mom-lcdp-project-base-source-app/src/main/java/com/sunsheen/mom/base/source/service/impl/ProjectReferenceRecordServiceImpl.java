@@ -61,9 +61,13 @@ public class ProjectReferenceRecordServiceImpl implements ProjectReferenceRecord
             ref.setProjectName(record.getProjectName());
             ref.setRefCode(item.getRefCode());
             ref.setCreateTime(DateUtil.nowDateTime());
-            ref.setResource(resourceMap.get(item.getResourceCode() + "_" + item.getResourceVersion()));
+            com.sunsheen.mom.base.source.pojo.entity.Resource resource = resourceMap.get(item.getResourceCode() + "_" + item.getResourceVersion());
+            if (Objects.isNull(resource)) {
+                return null;
+            }
+            ref.setResource(resource);
             return ref;
-        }).toList();
+        }).filter(Objects::nonNull).toList();
         // 保存
         projectReferenceRecordRepository.saveAll(refs);
 

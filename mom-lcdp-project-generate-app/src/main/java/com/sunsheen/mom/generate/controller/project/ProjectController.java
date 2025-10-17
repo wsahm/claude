@@ -201,8 +201,8 @@ public class ProjectController {
 
 	@Operation(summary = "获取Jenkins构建日志")
 	@GetMapping("/get-job-console-text")
-	public SseEmitter getJobConsoleText(@RequestParam("projectName") String projectName) {
-		return projectService.getJobConsoleText(projectName);
+	public SseEmitter getJobConsoleText(@RequestParam("projectName") String projectName, @RequestParam(value = "type", required = false, defaultValue = "1") Integer type) {
+		return projectService.getJobConsoleText(projectName, type);
 	}
 
 	@Operation(summary = "获取项目中引用了基础库构件的物质的树形信息")

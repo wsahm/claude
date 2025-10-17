@@ -53,36 +53,7 @@ public class SceneUnitDownloadStrategy implements DownloadStrategy {
 		List<Resource> resources = new ArrayList<>(references.stream().map(Reference::getResource).toList());
 		resources.add(parent);
 		//创建临时目录
-		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), parent.getCode());
-		for (Resource resource : resources) {
-			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
-			// 如果是页面则放在page目录下
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.page.name())) {
-				filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
-			}
-			// 如果是服务装配放在sa目录下
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())) {
-				filePath = Paths.get(tmpFile.getPath(), "sa", resource.getCode(), resource.getFileName()).toFile();
-			}
-			// 如果是作业流则放在pm
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pm.name())) {
-				filePath = Paths.get(tmpFile.getPath(), "pm", resource.getFileName()).toFile();
-			}
-			// 如果是数据模型则放在model目录下
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.dataModel.name())) {
-				filePath = Paths.get(tmpFile.getPath(), "model", resource.getCode(), resource.getFileName()).toFile();
-			}
-			// 如果是页面逻辑流则找到和父级页面放在同一个目录
-			if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())) {
-				filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
-			}
-			// 如果是数据模型json则找到和父级数据模型放在同一个目录
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.data.name())) {
-				filePath = Paths.get(tmpFile.getPath(), "model", resource.getBelong(), resource.getFileName()).toFile();
-			}
-			copyFile(file, filePath, resource);
-		}
+		File tmpFile = writeSceneUnit(baseSourceProperties.getTmpPath(), resources, parent, storageStrategy);
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
 		DownloadVo downloadVo = new DownloadVo();

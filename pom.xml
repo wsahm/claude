@@ -18,6 +18,7 @@
     <module>mom-lcdp-project-design-app</module>
       <module>mom-lcdp-project-build-project-util</module>
       <module>mom-lcdp-project-recommend</module>
+      <module>mom-lcdp-project-skywalking-expand</module>
   </modules>
   <properties>
     <mom.version>0.2.0</mom.version>

@@ -139,25 +139,18 @@ public class PageFlowServiceImpl implements PageFlowService {
                 return Restful.error("基础资源[" + pageFlowId + "]不存在", null);
             }
             PageFlowMetadata metadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
+            Map<String, String> oldNewCodeMap = new HashMap<>();
+            String functionName = metadata.getMeta().getCode().replace(".", "_");
+            List<PageMetadata.Script> scripts = List.of(new PageMetadata.Script(functionName, metadata.getMeta().getCode()));
+            ProjectUtil.copyTmpToPageFlow(scripts, rootPath, projectName, parentCode, unitRef.getCode(), tmpPath, oldNewCodeMap);
+            // 扫描本次下载的资源替换其中旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
             // 设置引用关系
             ProjectReferenceRecordDto.RefItem refItem = ProjectReferenceRecordDto.RefItem.builder()
-                    .refCode(code)
+                    .refCode(oldNewCodeMap.get(metadata.getMeta().getCode()))
                     .resourceCode(metadata.getMeta().getCode())
                     .resourceVersion(metadata.getReference().getBaseResourceVersion()).build();
             refItems.add(refItem);
-            //保存
-            if (Objects.isNull(metadata.getMeta())) {
-                return Restful.error("基础资源[" + pageFlowId + "]基础信息不存在");
-            }
-            if (Objects.isNull(metadata.getReference())) {
-                return Restful.error("基础资源[" + pageFlowId + "]引用信息不存在");
-            }
-            metadata.getMeta().setCode(code);
-            metadata.getReference().setBelong(parentCode);
-            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, parentCode, code, unitRef.getCode());
-            FileUtil.writeString(metadata, flowInfoPath);
-            // 写到OML中
-            OmlUtil.add(workPath, frontName, code, metadata.getMeta().getName(), parentCode);
         }catch (Exception e) {
             log.error("复制基础资源失败", e);
             return Restful.error("基础资源[" + pageFlowId + "]下载失败", null);
@@ -208,7 +201,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 		meta.setVersion("1.0");
 		meta.setCreateTime(dateTime);
 		meta.setUpdateTime(dateTime);
-		BaseMetadata.Reference reference = new BaseMetadata.Reference();
+        PageFlowMetadata.Reference reference = new PageFlowMetadata.Reference();
 		reference.setBelong(addDto.getParentCode());
 		PageFlowMetadata flowMetadata = new PageFlowMetadata();
 		flowMetadata.setMeta(meta);

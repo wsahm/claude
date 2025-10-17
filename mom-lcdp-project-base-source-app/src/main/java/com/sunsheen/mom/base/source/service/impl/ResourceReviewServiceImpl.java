@@ -8,16 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -830,6 +821,11 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 					break;
 				}
 			}
+            // 同一批入库的如果code和版本都相同就认为是同一个
+            if (flag) {
+                Optional<Resource> optional = saveResource.stream().filter(item -> item.getCode().equals(resource.getCode()) && item.getVersion().equals(resource.getVersion())).findFirst();
+                optional.ifPresent(value -> resource.setId(value.getId()));
+            }
 			if (flag) {
 				String account = user.getId();
 				if (StrUtil.isEmpty(account)) {

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.Arrays;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.dto.project.DownloadUnitDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -89,6 +90,7 @@ public class SceneController {
         return sceneService.rename(sceneDto.getProjectName(), sceneDto.getCode(), sceneDto.getName());
     }
 
+
     @Log(msg = "导出场景", type = OperateLogTypeEnums.DOWNLOAD, codeFieldName = "codes")
     @Operation(summary = "导出场景")
     @GetMapping("/{filename:.+\\.hpk}")
@@ -126,6 +128,15 @@ public class SceneController {
     @GetMapping("/save-to-base-source")
     public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {
         return sceneService.saveToBaseSource(filename, code);
+    }
+
+    @Log(msg = "下载资源库中的场景", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE, codeFieldName = "parentCode")
+    @Operation(summary = "下载资源库中的场景")
+    @GetMapping("/download-from-base")
+    public Restful<?> downloadFromBase(@RequestParam("projectName") String projectName,
+                                           @RequestParam("sceneId") String sceneId,
+                                           @RequestParam("parentCode") String parentCode) {
+        return sceneService.downloadFromBase(projectName, sceneId, parentCode);
     }
     
 }

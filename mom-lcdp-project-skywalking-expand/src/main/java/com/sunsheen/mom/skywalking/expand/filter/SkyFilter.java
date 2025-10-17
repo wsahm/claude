@@ -1,9 +1,9 @@
-package com.sunsheen.mom.${package-name}.filter;
+package com.sunsheen.mom.skywalking.expand.filter;
 
 import cn.hutool.core.net.URLDecoder;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.sunsheen.mom.${package-name}.pojo.dto.SkySpacDto;
+import com.sunsheen.mom.skywalking.expand.dto.SkySpacDto;
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 
 @Configuration
-@WebFilter(filterName = "skyFilter", urlPatterns = {"/*"})
+@WebFilter(filterName = "skyFilter", urlPatterns = {"/*"},dispatcherTypes = {DispatcherType.REQUEST, DispatcherType.FORWARD})
 public class SkyFilter implements Filter {
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain) throws IOException, ServletException {

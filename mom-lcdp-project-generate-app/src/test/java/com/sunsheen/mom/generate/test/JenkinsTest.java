@@ -6,6 +6,7 @@ import com.sunsheen.mom.devops.service.JenkinsService;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.metadata.project.ProjectBaseSourceMetadata;
 import com.sunsheen.mom.generate.strategy.TemplateStrategy;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,5 +39,11 @@ public class JenkinsTest {
     @Test
     public void getLastSuccessfulBuild() {
         Restful<?> running = jenkinsService.getLastBuild("demo-front");
+    }
+
+    @Test
+    public void test() {
+        ProjectUtil.createFromDeviseProjectData("E:\\sx\\code\\mom-workspace\\mom_project_workspace", "test", "E:\\sx\\code\\mom-workspace\\mom_project_workspace\\tmp\\test");
+
     }
 }
