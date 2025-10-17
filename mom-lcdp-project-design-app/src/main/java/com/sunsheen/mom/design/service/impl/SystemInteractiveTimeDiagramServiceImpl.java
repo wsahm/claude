@@ -49,8 +49,16 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             returnSitd.setType("MermaidCode");
         }
         else {
-            resultData = systemInteractiveTimeDiagram.getContent();
-            returnSitd.setType("DrawioXml");
+            String emptyDiagram = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
+            boolean isEmptyDiagram = systemInteractiveTimeDiagram.getContent().equals(emptyDiagram);
+            if (isEmptyDiagram) {
+                resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
+                returnSitd.setType("MermaidCode");
+            }
+            else {
+                resultData = systemInteractiveTimeDiagram.getContent();
+                returnSitd.setType("DrawioXml");
+            }
         }
 
         returnSitd.setContent(resultData);
