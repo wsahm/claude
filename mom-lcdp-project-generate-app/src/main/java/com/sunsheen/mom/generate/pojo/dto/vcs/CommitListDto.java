@@ -19,6 +19,11 @@ public class CommitListDto {
 	 * 工程名
 	 */
 	private String projectName;
+
+    /**
+     * 类型 1前端，2后端
+     */
+    private Integer type;
 	
 	/**
 	 * 分支名

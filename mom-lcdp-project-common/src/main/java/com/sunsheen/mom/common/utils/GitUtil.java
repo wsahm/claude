@@ -34,16 +34,7 @@ import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.errors.NoWorkTreeException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
-import org.eclipse.jgit.lib.AbbreviatedObjectId;
-import org.eclipse.jgit.lib.AnyObjectId;
-import org.eclipse.jgit.lib.Constants;
-import org.eclipse.jgit.lib.FileMode;
-import org.eclipse.jgit.lib.ObjectId;
-import org.eclipse.jgit.lib.ObjectLoader;
-import org.eclipse.jgit.lib.ObjectReader;
-import org.eclipse.jgit.lib.Ref;
-import org.eclipse.jgit.lib.Repository;
-import org.eclipse.jgit.lib.StoredConfig;
+import org.eclipse.jgit.lib.*;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevObject;
 import org.eclipse.jgit.revwalk.RevTree;
@@ -160,6 +151,20 @@ public class GitUtil {
 		storeConfig(FileUtil.mkdir(localPath + File.separator + Constants.DOT_GIT), remoteUrl, username, password);
 		return git;
 	}
+
+    /**
+     * 获取远程仓库地址
+     * @param git
+     * @param remoteName
+     * @return
+     */
+    public static String getRemotesOrigin(Git git, String remoteName) {
+        Repository repository = git.getRepository();
+        Config config = repository.getConfig();
+        // 获取所有远程名称（通常只有一个：origin）
+        Set<String> remotes = config.getSubsections(remoteName);
+        return remotes.isEmpty() ? null : config.getString(remoteName, remotes.iterator().next(), "url");
+    }
 
 	/**
 	 * 设置git config文件信息

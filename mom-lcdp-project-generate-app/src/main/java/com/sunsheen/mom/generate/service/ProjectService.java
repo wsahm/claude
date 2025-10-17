@@ -156,10 +156,12 @@ public interface ProjectService {
 
     /**
      * 获取Jenkins构建日志
+     *
      * @param projectName
+     * @param type
      * @return
      */
-    SseEmitter getJobConsoleText(String projectName);
+    SseEmitter getJobConsoleText(String projectName, Integer type);
 
     /**
      * 根据项目名获取项目信息

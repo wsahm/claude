@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.utils.ProjectUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -134,6 +135,12 @@ public class TmpController {
     @GetMapping("/add-sa-to-logic-flow")
     public Restful<?> addSaToLogicFlow(@RequestParam("projectName") String projectName) {
     	return tmpService.addSaToLogicFlow(projectName);
+    }
+
+    @GetMapping("/test")
+    public Restful<?> test() {
+        ProjectUtil.createFromDeviseProjectData("E:\\sx\\code\\mom-workspace\\mom_project_workspace", "skyfilter-test", "E:\\sx\\code\\mom-workspace\\mom_project_workspace\\tmp\\test");
+        return Restful.ok("");
     }
 
 

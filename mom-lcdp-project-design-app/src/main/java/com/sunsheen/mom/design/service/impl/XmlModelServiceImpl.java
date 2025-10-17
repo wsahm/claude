@@ -2390,8 +2390,8 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 这里采用替换方式处理，实际可优化为一次性构建
         String modulesStr = String.join(" ", moduleProfileIds);
         String hierarchyStr = String.join(" ", hierarchyIds);
-        String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
-                systemModuleDiagramId, systemModuleDiagramClassId, modulesStr, hierarchyStr);
+        String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
+                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
         return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
     }
 

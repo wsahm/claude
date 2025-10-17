@@ -222,12 +222,7 @@
 																					"code": "PmResponse.java",
 																					"name": "PM返回对象",
 																					"strategy": "Bootstrap.java"
-																				},
-                                                                                {
-                                                                                  "code": "SkySpacDto.java",
-                                                                                  "name": "skywalking扩展节点对象",
-                                                                                  "strategy": "Bootstrap.java"
-                                                                                }
+																				}
                                                                             ]
 																		},{
 																			"code": "vo",
@@ -255,18 +250,6 @@
 																	],
 																	"files": []
 																},
-                                                                {
-                                                                  "code": "filter",
-                                                                  "name": "filter",
-                                                                  "directories": [],
-                                                                  "files": [
-                                                                    {
-                                                                      "code": "SkyFilter.java",
-                                                                      "name": "skywalking扩展过滤器",
-                                                                      "strategy": "Bootstrap.java"
-                                                                    }
-                                                                  ]
-                                                                }
                                                             ],
 															"files": [
 																{

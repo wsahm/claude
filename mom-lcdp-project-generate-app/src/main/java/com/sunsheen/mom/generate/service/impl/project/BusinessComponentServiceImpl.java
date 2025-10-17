@@ -30,6 +30,7 @@ import com.sunsheen.mom.generate.utils.ProjectUtil;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +52,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 	private PmApi pmApi;
     @Resource
     private GlobalProperties globalProperties;
+    @Resource
+    private ApplicationContext applicationContext;
 	@Override
 	public Restful find() {
 		ResponseEntity<Restful<?>> response = baseSourceApi.findBusinessComponentAll();
@@ -100,6 +103,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, dto.getProjectName());
 		String frontName = StringFactory.getProjectFrontName(dto.getProjectName());
 		OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+        // 复制的资源code
+        Set<String> codeSet = new HashSet<>();
 		// 判断页面是否存在
 		if (Objects.isNull(omlMetadata.getReference().get(dto.getPageCode()))) {
 			throw new UploadException("页面[" + dto.getPageCode() + "]不存在");
@@ -112,13 +117,13 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
         pageFlows.stream().distinct().forEach(pageFlow -> {
             ProjectUtil.copyPageFlowToTmp(omlMetadata, pageFlow, code, rootPath,
                     dto.getProjectName(), pageFlowTempPath, dto.getDomainCode(),
-                    dto.getDomainType(), new HashSet<>());
+                    dto.getDomainType(), codeSet);
         });
 		// 3. 复制数据模型
 		List<String> dataModelList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
 		String dataModelTempPath = temp.getAbsolutePath() + File.separator + "model";
 		ProjectUtil.copyDataModelToTarget(dto.getProjectName(), code, dataModelList, dataModelTempPath, rootPath, omlMetadata,
-                dto.getDomainCode(), dto.getDomainType());
+                dto.getDomainCode(), dto.getDomainType(), codeSet);
 		// 4. 复制服务装配
 		List<String> servicceAssembleList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)).toList();
 		String saTempPath = temp.getAbsolutePath() + File.separator + "sa";
@@ -142,7 +147,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 				throw new DasException("流程[" + pmId + "]不存在");
 			}
 			ProcessDefinitionDto processDefinitionDto = BeanUtil.toBean(pmInfo.getData(), ProcessDefinitionDto.class);
-			ProjectUtil.copyPmToTarget(pmApi, processDefinitionDto, code, pmTempPath, dto.getDomainCode(), dto.getDomainType());
+			ProjectUtil.copyPmToTarget(pmApi, processDefinitionDto, code, pmTempPath, dto.getDomainCode(), dto.getDomainType(), codeSet);
 		}
         // 处理实现上传的组件图片
         String storePath = globalProperties.getFileServer().getStorePath(ProjectConstants.ICON_UPLOAD);
@@ -227,6 +232,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
             copyPageTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName, unitMetadata);
 			// 保存页面逻辑流
 			copyPageFlowTmpToTarget(sceneUnitCode, unzipFile, oldNewCodeMap, projectName, oldMetadata, pageCode);
+            // 扫描本次下载的资源替换其中旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
 			// 修改业务构件中对应的旧code
 			infoJson = ProjectUtil.replacementOldCode(infoJson, oldNewCodeMap);
 			BusinessComponentMetadata metadata = JSON.parseObject(infoJson, BusinessComponentMetadata.class);

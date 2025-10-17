@@ -1,0 +1,65 @@
+/**
+ * 
+ */
+package com.sunsheen.mom.generate.service;
+
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
+import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
+
+import java.io.File;
+
+/**
+ * @author zhengfan
+ * @Date 2023年10月8日
+ * @Type VcsTagService
+ */
+public interface VcsTagService {
+
+	/**
+	 * @param token
+	 * @param refreshToken
+	 * @return
+	 */
+	Restful getManagerNodes(String token, String refreshToken);
+
+	/**
+	 * @param managerNodeCreateDto
+	 * @param token
+	 * @param refreshToken
+	 * @return
+	 */
+	Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken);
+	
+	/**
+     * 获取部署包列表
+     *
+     * @param projectName
+     * @param type
+     * @return
+     */
+	Restful getDeployPackage(String projectName, Integer type);
+
+	/**
+	 * 删除部署包
+	 * 
+	 * @param appId
+	 * @return
+	 */
+	Restful deleteDeployPackage(String appId);
+
+	/**
+	 * @param appId
+	 * @param id
+	 * @param fileName
+	 * @return
+	 */
+	Restful deploy(String appId, String id, String fileName);
+
+    /**
+     * 下载部署包
+     * @param appId
+     * @return
+     */
+    Restful<File> download(String appId);
+}

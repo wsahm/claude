@@ -1,4 +1,4 @@
-package com.sunsheen.mom.${package-name}.pojo.dto;
+package com.sunsheen.mom.skywalking.expand.dto;
 
 import lombok.Data;
 

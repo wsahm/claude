@@ -7,6 +7,7 @@ import java.util.stream.Stream;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
@@ -231,9 +232,9 @@ public class ResourceServiceImpl implements ResourceService {
         }
         FuzzyScore fuzzyScore = new FuzzyScore(Locale.getDefault());
 
-        Specification<Resource> specification = (root, cq, cb) ->
-                cb.equal(root.get("resourceType").get("code"), typeCode);
-
+        Specification<Resource> specification = (root, cq, cb) ->{
+            return cb.equal(root.get("resourceType").get("code"), typeCode);
+        };
         long total = resourceRepository.count(specification);
         if (total == 0) {
             return Restful.okWithData(Collections.emptyList());
@@ -264,6 +265,31 @@ public class ResourceServiceImpl implements ResourceService {
 
         List<RecommendVo> result = new ArrayList<>(top10);
         result.sort(Comparator.comparingDouble(RecommendVo::getScore).reversed());
+        // 找这10个资源的父级
+        List<Reference> references = referenceRepository.findByResourceIn(result.stream().map(RecommendVo::getResource).collect(Collectors.toSet()));
+        List<Resource> list = references.stream().map(Reference::getParent).filter(Objects::nonNull).toList();
+        List<Reference> unitRef = referenceRepository.findByResourceIn(new HashSet<>(list));
+        for (RecommendVo vo : result) {
+             references.stream().filter(item -> item.getResource().getId().equals(vo.getResource().getId()))
+                    .findFirst().ifPresent(reference ->{
+                        if (Objects.isNull(reference.getParent())) {
+                            return;
+                        }
+                        // 有父级的就名称拼上父级名称
+                         Resource resource = vo.getResource();
+                         String resourceName = resource.getName() + "(" + reference.getParent().getName() + ")";
+                         // 如果是页面逻辑流则需要把场景单元带上
+                         if (BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())) {
+                             Optional<Reference> first = unitRef.stream().filter(item -> Objects.nonNull(item.getParent())
+                                     && item.getResource().getId().equals(reference.getParent().getId())).findFirst();
+                             if (first.isPresent()) {
+                                 Reference unit = first.get();
+                                 resourceName = resource.getName() + "(" + unit.getParent().getName() + "-" + reference.getParent().getName() + ")";
+                             }
+                         }
+                         resource.setName(resourceName);
+                     });
+        }
 
         return Restful.okWithData(result);
     }

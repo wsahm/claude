@@ -5,18 +5,26 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
+import com.sunsheen.mom.devops.properties.JenkinsProperties;
 import com.sunsheen.mom.devops.service.JenkinsService;
+import com.sunsheen.mom.generate.api.ContainerApi;
 import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.generate.listener.JenkinsBuildConsoleStreamListener;
 import com.sunsheen.mom.generate.pojo.dto.JenkinsParamDto;
+import com.sunsheen.mom.generate.pojo.dto.container.CreateSpringBootDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DevopsService;
+import com.sunsheen.mom.generate.service.VcsCodeService;
+import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.version.common.service.RepositoryService;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -30,12 +38,24 @@ public class DevopsServiceImpl implements DevopsService {
 
 	private final String gatewayUrl;
 
+    private final ContainerApi containerApi;
+
+    private final JenkinsProperties jenkinsProperties;
+
+    private final RepositoryService repositoryService;
+    private final String rootPath;
+
 	public DevopsServiceImpl(@Nullable JenkinsService jenkinsService, RegistryApi dasApi,
-			GlobalProperties globalProperties) {
+                             GlobalProperties globalProperties, ContainerApi containerApi,
+                             JenkinsProperties jenkinsProperties, RepositoryService repositoryService) {
 		this.jenkinsService = jenkinsService;
 		this.dasApi = dasApi;
 		this.gatewayUrl = globalProperties.getGateway().getUrl();
-	}
+        this.containerApi = containerApi;
+        this.jenkinsProperties = jenkinsProperties;
+        this.repositoryService = repositoryService;
+        this.rootPath = globalProperties.getProject().getRootPath();
+    }
 
 	@Override
 	public Restful buildNoArg(String jobName) {
@@ -50,9 +70,14 @@ public class DevopsServiceImpl implements DevopsService {
 	@Override
 	public Restful build(JenkinsParamDto jenkinsParamDto) {
 		Map<String, String> params = new HashMap<>();
+        String jobName = getProjectName(jenkinsParamDto.getProjectName(), jenkinsParamDto.getType());
 
+        String projectName = StringFactory.getProjectFrontName(jenkinsParamDto.getProjectName());
+        if (jenkinsParamDto.getType().equals(2) || jenkinsParamDto.getType().equals(4)) {
+            projectName = StringFactory.getProjectBackendName(jenkinsParamDto.getProjectName());
+        }
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getProjectName())) {
-			params.put("PROJECT_NAME", jenkinsParamDto.getProjectName());
+			params.put("PROJECT_NAME", projectName);
 		}
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getDeployVersion())) {
 			params.put("DEPLOY_VERSION", jenkinsParamDto.getDeployVersion());
@@ -66,8 +91,33 @@ public class DevopsServiceImpl implements DevopsService {
 		if (StrUtil.isNotEmpty(jenkinsParamDto.getDescription())) {
 			params.put("PROJECT_DESCRIPTION", jenkinsParamDto.getDescription());
 		}
-
-		return jenkinsService.buildJob(jenkinsParamDto.getProjectName(), params);
+        if (StrUtil.isNotEmpty(jenkinsParamDto.getModel())) {
+            params.put("UPLOAD_MODE", jenkinsParamDto.getModel());
+        }
+        // 如果是打docker镜像就判断作业是否存在，如果不存在就创建
+        if (jenkinsParamDto.getType().equals(3) || jenkinsParamDto.getType().equals(4)) {
+            Restful<Boolean> restful = jenkinsService.isJobExist(jobName);
+            if (!restful.getData()) {
+                CreateSpringBootDto dto = new CreateSpringBootDto();
+                dto.setProjectName(jobName);
+                dto.setRunMode("MOM");
+                dto.setRegistryUrl(jenkinsProperties.getParams().getRegistryUrl());
+                String projectPath = PathFactory.getProjectFrontWork(rootPath, jenkinsParamDto.getProjectName());
+                if (jenkinsParamDto.getType().equals(4)) {
+                    projectPath = PathFactory.getProjectBackendWork(rootPath, jenkinsParamDto.getProjectName());
+                }
+                Restful<String> url = repositoryService.getRemoteUrl(Path.of(projectPath), "remote");
+                if (!url.isSuccess() || StrUtil.isBlank(url.getData())) {
+                    return Restful.error("获取远程仓库地址失败");
+                }
+                dto.setGitUrl(url.getData());
+                containerApi.createSpringBootJob(dto);
+            }
+        }
+        if (jenkinsParamDto.getType().equals(3) || jenkinsParamDto.getType().equals(4)) {
+            return jenkinsService.buildJob(jobName);
+        }
+		return jenkinsService.buildJob(jobName, params);
 	}
 
 	@Override
@@ -94,13 +144,14 @@ public class DevopsServiceImpl implements DevopsService {
 	}
 
 	@Override
-	public SseEmitter getJobConsole(String projectName) {
+	public SseEmitter getJobConsole(String projectName, Integer type) {
 		SseEmitter sseEmitter = new SseEmitter(-1L);
+        String name = getProjectName(projectName, type);
 		BuildConsoleStreamListener buildConsoleStreamListener = new JenkinsBuildConsoleStreamListener(sseEmitter);
 		ExecutorService executorService = Executors.newSingleThreadExecutor();
 		executorService.execute(() -> {
 			try {
-				jenkinsService.getConsoleOutputText(projectName, buildConsoleStreamListener, 1, 60 * 10);
+				jenkinsService.getConsoleOutputText(name, buildConsoleStreamListener, 1, 60 * 10);
 			} catch (InterruptedException e) {
 				e.printStackTrace();
 			}
@@ -109,10 +160,23 @@ public class DevopsServiceImpl implements DevopsService {
 	}
 
 	@Override
-	public Restful<String> getJobConsoleText(String projectName, String jobNumber) {
-
-		return jenkinsService.getJobConsoleText(projectName, jobNumber);
+	public Restful<String> getJobConsoleText(String projectName, String jobNumber, Integer type) {
+        String name = getProjectName(projectName, type);
+		return jenkinsService.getJobConsoleText(name, jobNumber);
 	}
+
+    private String getProjectName(String projectName, Integer type) {
+        if (type.equals(2)) {
+            return StringFactory.getProjectBackendName(projectName);
+        }
+        if (type.equals(3)) {
+            return StringFactory.getProjectFrontContainer(projectName);
+        }
+        if (type.equals(4)) {
+            return StringFactory.getProjectBackendContainer(projectName);
+        }
+        return StringFactory.getProjectFrontName(projectName);
+    }
 
 	@Override
 	public Restful<?> getAllJob() {

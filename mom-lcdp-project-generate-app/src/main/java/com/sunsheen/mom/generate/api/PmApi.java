@@ -32,7 +32,7 @@ public interface PmApi {
 	@PutMapping(value = "/pm/definition", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	ResponseEntity<PmResponse> updateDefinition(DefinitionDto definitionDto);
 
-	@DeleteMapping(value = "/pm/definition/delete-by-id")
+	@PostMapping(value = "/pm/definition/delete-by-id")
 	ResponseEntity<PmResponse> delDefinitionById(@RequestParam("id") String id);
 
 	/**

@@ -393,7 +393,7 @@ public class TmpServiceImpl implements TmpService {
             pageFlowMetadata.setMeta(meta);
             pageFlowMetadata.setSource(source);
 
-            BaseMetadata.Reference ref = new BaseMetadata.Reference();
+            PageFlowMetadata.Reference ref = new PageFlowMetadata.Reference();
             ref.setBelong(reference.getBelong());
             pageFlowMetadata.setReference(ref);
             FileUtil.writeString(pageFlowMetadata, flowInfoPath);
