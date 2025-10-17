@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiveTimeService {
@@ -33,6 +34,7 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         if (dataFlowDiagram != null) {
             objects = drawioParser.getObjectsOfDataFlowDiagramByModuleName(dataFlowDiagram.getDfd1DrawioContent(), moduleName);
         }
+        objects = objects.stream().distinct().collect(Collectors.toList());
         return Restful.builder().data(objects).build();
     }
 
