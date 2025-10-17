@@ -63,7 +63,7 @@ public class TaskDetailDto {
     private String incrementName;
     private String iterateId;
     private String iterateName;
-    private Integer estimatedTime;
+    private Double estimatedTime;
     private String addUrl;
     private String schemaName;
     private String schemaId;

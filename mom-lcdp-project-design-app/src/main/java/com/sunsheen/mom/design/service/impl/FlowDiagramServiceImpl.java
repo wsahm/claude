@@ -127,13 +127,16 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
                 }
             });
         }
-        // 添加系统泳道
-        drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+"System","系统",DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120),DrawioConstants.SWIMMING_LANE_START_Y);
-        // 添加确认系统用例
         List<Element> derivativeSystemUseCaseSystemList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent(), DrawioConstants.DERIVATIVE_SYSTEM_USE_CASE_SYSTEM);
-        derivativeSystemUseCaseSystemList.forEach(ds->{
-            drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120+20),DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseSystemList.indexOf(ds)+1));
-        });
+        // 判断 如果存在属于系统的确认系统用例 则添加系统泳道
+        if (derivativeSystemUseCaseSystemList!=null&&!derivativeSystemUseCaseSystemList.isEmpty()){
+            // 添加系统泳道
+            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+"System","系统",DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120),DrawioConstants.SWIMMING_LANE_START_Y);
+            // 添加确认系统用例
+            derivativeSystemUseCaseSystemList.forEach(ds->{
+                drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120+20),DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseSystemList.indexOf(ds)+1));
+            });
+        }
         String result = drawioBuilder.generateXml();
         FlowDiagram flowDiagram = new FlowDiagram();
         flowDiagram.setContent(result);

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiveTimeService {
@@ -33,7 +34,28 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         if (dataFlowDiagram != null) {
             objects = drawioParser.getObjectsOfDataFlowDiagramByModuleName(dataFlowDiagram.getDfd1DrawioContent(), moduleName);
         }
+        objects = objects.stream().distinct().collect(Collectors.toList());
         return Restful.builder().data(objects).build();
+    }
+
+    @Override
+    public Restful getObjectsOfSitd(String confirmUseCaseId) {
+        SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmUseCaseId);
+        Map<String, Object> resultMap = new HashMap<>();
+        if (systemInteractiveTimeDiagram != null) {
+            String content = systemInteractiveTimeDiagram.getContent();
+            String emptyDiagram = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
+            if (content != null && !content.equals(emptyDiagram)) {
+                List<String> objects = drawioParser.getObjectsOfSitDiagram(content);
+                objects = objects.stream().distinct().toList();
+                resultMap.put("objects", objects);
+                resultMap.put("isEmptyDiagram", false);
+                return Restful.ok("查询成功！", resultMap);
+            }
+        }
+        resultMap.put("objects", null);
+        resultMap.put("isEmptyDiagram", true);
+        return Restful.ok("未找到时序交互图！", resultMap);
     }
 
     @Override
@@ -47,8 +69,16 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             returnSitd.setType("MermaidCode");
         }
         else {
-            resultData = systemInteractiveTimeDiagram.getContent();
-            returnSitd.setType("DrawioXml");
+            String emptyDiagram = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
+            boolean isEmptyDiagram = systemInteractiveTimeDiagram.getContent().equals(emptyDiagram);
+            if (isEmptyDiagram) {
+                resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
+                returnSitd.setType("MermaidCode");
+            }
+            else {
+                resultData = systemInteractiveTimeDiagram.getContent();
+                returnSitd.setType("DrawioXml");
+            }
         }
 
         returnSitd.setContent(resultData);

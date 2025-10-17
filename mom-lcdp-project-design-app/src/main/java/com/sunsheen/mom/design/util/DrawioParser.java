@@ -334,6 +334,27 @@ public class DrawioParser {
         return resultList;
     }
 
+    public List<String>  getObjectsOfSitDiagram(String diagramContent) {
+        List<String> resultList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        String lifelineStyle = "shape=umlLifeline;perimeter=lifelinePerimeter;";
+        // 筛选出数据表对象实体
+        for (Element mxCell2 : mxCellList) {
+            String cellStyle = mxCell2.getAttributeValue("style");
+            if (cellStyle != null && cellStyle.startsWith(lifelineStyle)) {
+                String value = mxCell2.getAttributeValue("value");
+                if (value != null && value.endsWith("-实体")) {
+                    int lastIndex = value.lastIndexOf("-实体");
+                    if (lastIndex != -1) {
+                        value = value.substring(0, lastIndex);
+                    }
+                    resultList.add(value);
+                }
+            }
+        }
+        return resultList;
+    }
+
     public String getWorkFlowDiagramJson(String diagramContentXML) throws JsonProcessingException {
         // json {edges:[],nodes:[]}
         Map<String, Object> resultMap = new HashMap<>();

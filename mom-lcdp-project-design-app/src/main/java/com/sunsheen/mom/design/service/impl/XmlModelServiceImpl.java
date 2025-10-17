@@ -1505,6 +1505,53 @@ public class XmlModelServiceImpl implements XmlModelService {
         System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
         xmlBuilder.append(generateSystemInteractionProfileDefinition("818285ea993d6ec701993d7477e00002"));
 
+        // diagramId为系统交互图packagedElement xmi:type="uml:Interaction"的name标签的值
+        // 获取系统用例确认信息，用于生成SystemInteractionDiagram Profile
+        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid("818285ea993d6ec701993d7477e00002");
+        String interactionId = "_SystemInteraction_" + generateId();
+        String diagramName2 = confirmSystemUseCase != null ? confirmSystemUseCase.getName() + "交互图" : "";
+        //systemInteractIds为packagedEblement xmi:type="uml:Interaction"标签对里面lifeline xmi:type="uml:Lifeline"标签对的xmi:id值
+        ArrayList<String> objects = new ArrayList<>();
+        String userLifelineId = "_Lifeline_User_" + generateId();
+        String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
+        String middleLifelineId = "_Lifeline_MiddleService_" + generateId();
+        String backendLifelineId = "_Lifeline_BackendService_" + generateId();
+        String entityLifelineId = "_Lifeline_Entity_" + generateId();
+        objects.add(userLifelineId);
+        objects.add(uiPageLifelineId);
+        objects.add(middleLifelineId);
+        objects.add(backendLifelineId);
+        objects.add(entityLifelineId);
+        //messageIds为SystemInteractTransition:SystemInteractionMessage的xmi:id
+        ArrayList<String> messageIds = new ArrayList<>();
+        String messageProfileId = "_Profile_Message_" + generateId();
+        String ui2middleMsgProfileId = "_Profile_Message_" + generateId();
+        String middle2backendMsgProfileId = "_Profile_Message_" + generateId();
+        String backend2entityMsgProfileId = "_Profile_Message_" + generateId();
+        String entity2backendMsgProfileId = "_Profile_Message_" + generateId();
+        String backend2middleMsgProfileId = "_Profile_Message_" + generateId();
+        String middle2uiMsgProfileId = "_Profile_Message_" + generateId();
+        messageIds.add(messageProfileId);
+        messageIds.add(ui2middleMsgProfileId);
+        messageIds.add(middle2backendMsgProfileId);
+        messageIds.add(backend2entityMsgProfileId);
+        messageIds.add(entity2backendMsgProfileId);
+        messageIds.add(backend2middleMsgProfileId);
+        messageIds.add(middle2uiMsgProfileId);
+
+        // 生成系统交互图Profile定义
+        xmlBuilder.append(generateSystemInteractionDiagramProfileDefinition(
+                diagramName2, // diagramId
+                objects, // lifelineInfos 空列表
+                messageIds, // messageIds 空列表
+                new ArrayList<>(), // combinedFragmentIds 空列表
+                new ArrayList<>(), // systemInteractIds 空列表
+                interactionId,     // baseInteractionId
+                moduleProfileId,                // relatedModuleId 空字符串
+                "",                // belongedScenarioId 空字符串
+                diagramName        // diagramName
+        ));
+
 
         List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAll();
 
@@ -1535,13 +1582,16 @@ public class XmlModelServiceImpl implements XmlModelService {
                 for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
                     // 解析用例图内容，找到匹配的系统用例
                     List<org.jdom2.Element> systemUseCases = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
-                    for (org.jdom2.Element systemUseCase : systemUseCases) {
-                        String systemUseCaseName = systemUseCase.getAttributeValue("value");
-                        // 当系统用例名称与流程节点名称匹配时
-                        if (value.equals(systemUseCaseName)) {
-                            // 使用系统用例的ID作为relatedSystemUseCase的值
-                            relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
-                            break;
+                    // 添加空值检查，防止NullPointerException
+                    if (systemUseCases != null) {
+                        for (org.jdom2.Element systemUseCase : systemUseCases) {
+                            String systemUseCaseName = systemUseCase.getAttributeValue("value");
+                            // 当系统用例名称与流程节点名称匹配时
+                            if (value.equals(systemUseCaseName)) {
+                                // 使用系统用例的ID作为relatedSystemUseCase的值
+                                relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
+                                break;
+                            }
                         }
                     }
                     if (!relatedSystemUseCase.isEmpty()) {
@@ -1577,7 +1627,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
     }
-
+    //relatedModuleId
+    String moduleProfileId = null;
     /**
      * 生成概念实体定义Package（修复Map遍历、UML ID生成、空值校验问题）
      *
@@ -1964,6 +2015,12 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         // 5. 生成所有交互对象的Lifeline
         List<LifelineInfo> lifelineInfos = generateLifelines(xmlBuilder, role, systemUsecaseName, tbObjectName);
+        
+        // 收集所有lifeline的xmi:id值作为systemInteractIds
+        List<String> systemInteractIds = new ArrayList<>();
+        for (LifelineInfo lifelineInfo : lifelineInfos) {
+            systemInteractIds.add(lifelineInfo.id);
+        }
 
         // 6. 生成消息及事件片段（基于实际业务步骤）
         generateMessagesAndEvents(xmlBuilder, lifelineInfos, opSteps, systemUsecaseName, tbObjectName);
@@ -2254,7 +2311,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     //.append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
             if (!systemUsers.isEmpty()){
                 for (SystemUser user : systemUsers) {
-                    xmlBuilder.append("associatedSystemUser=\"_SystemUserProfileId_").append(escapeXml(user.getUmlActorId())).append("\" ")
+                    xmlBuilder.append("associatedSystemUser=\"").append(escapeXml(user.getUmlActorId())).append("\" ")
                             .append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
                 }
             }
@@ -2322,7 +2379,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 2. 系统模块Profile（SystemModule）
         Map<String, String> moduleToProfileIdMap = new HashMap<>(); // 模块ID到Profile ID的映射
         for (FunctionModule module : functionModules) {
-            String moduleProfileId = "_SystemModule_" + module.getId();
+            moduleProfileId = "_SystemModule_" + module.getId();
             moduleToProfileIdMap.put(module.getId(), moduleProfileId);
             moduleProfileIds.add(moduleProfileId);
 
@@ -3258,6 +3315,150 @@ public class XmlModelServiceImpl implements XmlModelService {
         uiPageLifeline.coveredBy.add(uiSelfSendId);
         uiPageLifeline.coveredBy.add(uiSelfReceiveId);
     }
+
+    /**
+     * 生成系统交互图Profile定义 (SystemInteractionDiagram)
+     *
+     * @param diagramId 系统交互图的xmi:id
+     * @param lifelineInfos 交互对象信息列表
+     * @param messageIds 消息ID列表
+     * @param combinedFragmentIds 组合片段ID列表
+     * @param systemInteractIds 用户交互ID列表
+     * @param baseInteractionId 关联的UML Interaction的xmi:id
+     * @param relatedModuleId 关联的系统模块ID
+     * @param belongedScenarioId 所属业务场景ID
+     * @param diagramName 系统交互图名称
+     * @return 系统交互图Profile定义的XML字符串
+     */
+    private String generateSystemInteractionDiagramProfileDefinition(
+            String diagramId,
+            List<String> lifelineInfos,
+            List<String> messageIds,
+            List<String> combinedFragmentIds,
+            List<String> systemInteractIds,
+            String baseInteractionId,
+            String relatedModuleId,
+            String belongedScenarioId,
+            String diagramName) {
+
+        StringBuilder xmlBuilder = new StringBuilder();
+
+        // 收集所有系统交互对象的Profile ID
+        List<String> systemInteractionObjectIds = new ArrayList<>();
+        for (String lifeline : lifelineInfos) {
+            // 根据lifeline类型生成对应的Profile ID
+            if (!lifeline.isEmpty()) {
+                systemInteractionObjectIds.add(lifeline);
+            }
+        }
+
+        xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram ")
+                .append("xmi:id=\"").append(escapeXml(diagramId)).append("\" ");
+
+        // 添加名称属性
+        if (diagramName != null && !diagramName.isEmpty()) {
+            xmlBuilder.append("name=\"").append(escapeXml(diagramName)).append("\" ");
+        } else {
+            xmlBuilder.append("name=\"\" ");
+        }
+
+        // 添加systemInteractionObjects属性
+        if (!systemInteractionObjectIds.isEmpty()) {
+            xmlBuilder.append("systemInteractionObjects=\"");
+            for (int i = 0; i < systemInteractionObjectIds.size(); i++) {
+                if (i > 0) xmlBuilder.append(" ");
+                xmlBuilder.append(escapeXml(systemInteractionObjectIds.get(i)));
+            }
+            xmlBuilder.append("\" ");
+        }
+
+        // 添加interactionMessages属性
+        if (!messageIds.isEmpty()) {
+            xmlBuilder.append("interactionMessages=\"");
+            for (int i = 0; i < messageIds.size(); i++) {
+                if (i > 0) xmlBuilder.append(" ");
+                xmlBuilder.append(escapeXml(messageIds.get(i)));
+            }
+            xmlBuilder.append("\" ");
+        }
+
+        // 添加systemInteractionCombinedFragments属性
+        if (!combinedFragmentIds.isEmpty()) {
+            xmlBuilder.append("systemInteractionCombinedFragments=\"");
+            for (int i = 0; i < combinedFragmentIds.size(); i++) {
+                if (i > 0) xmlBuilder.append(" ");
+                xmlBuilder.append(escapeXml(combinedFragmentIds.get(i)));
+            }
+            xmlBuilder.append("\" ");
+        }
+
+        // 添加systemInteracts属性
+        if (!systemInteractIds.isEmpty()) {
+            xmlBuilder.append("systemInteracts=\"");
+            for (int i = 0; i < systemInteractIds.size(); i++) {
+                if (i > 0) xmlBuilder.append(" ");
+                xmlBuilder.append(escapeXml(systemInteractIds.get(i)));
+            }
+            xmlBuilder.append("\" ");
+        }
+
+        // 添加relatedModule属性
+        if (relatedModuleId != null && !relatedModuleId.isEmpty()) {
+            xmlBuilder.append("relatedModule=\"").append(escapeXml(relatedModuleId)).append("\" ");
+        } else {
+            xmlBuilder.append("relatedModule=\"\" ");
+        }
+
+        // 添加belongedScenario属性
+        if (belongedScenarioId != null && !belongedScenarioId.isEmpty()) {
+            xmlBuilder.append("belongedScenario=\"").append(escapeXml(belongedScenarioId)).append("\" ");
+        } else {
+            xmlBuilder.append("belongedScenario=\"\" ");
+        }
+
+        // 添加base_Interaction属性
+        if (baseInteractionId != null && !baseInteractionId.isEmpty()) {
+            xmlBuilder.append("base_Interaction=\"").append(escapeXml(baseInteractionId)).append("\" ");
+        }
+
+        // 结束标签
+        xmlBuilder.append("/>\n");
+
+        return xmlBuilder.toString();
+    }
+
+    /**
+     * 根据Lifeline信息生成对应的Profile ID
+     *
+     * @param lifeline Lifeline信息
+     * @return 对应的Profile ID
+     */
+    private String generateLifelineProfileId(LifelineInfo lifeline) {
+        if (lifeline == null || lifeline.id == null || lifeline.type == null) {
+            return "";
+        }
+
+        // 根据lifeline类型生成不同的Profile ID前缀
+        switch (lifeline.type.toLowerCase()) {
+            case "user":
+                return "_SystemInteractObject_User_" + lifeline.id;
+            case "uipage":
+                return "_SystemInteractObject_UIPage_" + lifeline.id;
+            case "middleplatformservice":
+            case "middleService":
+                return "_SystemInteractObject_MiddleService_" + lifeline.id;
+            case "backendservice":
+            case "backendService":
+                return "_SystemInteractObject_BackendService_" + lifeline.id;
+            case "entity":
+            case "entityobject":
+                return "_SystemInteractObject_Entity_" + lifeline.id;
+            default:
+                // 默认处理
+                return "_SystemInteractObject_" + lifeline.id;
+        }
+    }
+
 
     /**
      * 生成系统交互消息Profile，基于实际消息流程

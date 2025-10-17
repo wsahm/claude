@@ -81,6 +81,13 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             dataFlowDiagramRepository.save(dataFlowDiagram);
             return Restful.builder().msg("保存成功").build();
         }else {
+            DataFlowDiagram dataFlowDiagramBySceneId = dataFlowDiagramRepository.findBySceneId(dataFlowDiagramSaveDto.getSceneId());
+            if(dataFlowDiagramBySceneId!=null){
+                // 防止操作不按步骤，导致重复保存
+                dataFlowDiagramBySceneId.setDfd1DrawioContent(dataFlowDiagramSaveDto.getDfd1DrawioContent());
+                dataFlowDiagramRepository.save(dataFlowDiagramBySceneId);
+                return Restful.builder().msg("保存成功").build();
+            }
             DataFlowDiagram dataFlowDiagram = new DataFlowDiagram();
             BeanUtil.copyProperties(dataFlowDiagramSaveDto,dataFlowDiagram);
             dataFlowDiagramRepository.save(dataFlowDiagram);
