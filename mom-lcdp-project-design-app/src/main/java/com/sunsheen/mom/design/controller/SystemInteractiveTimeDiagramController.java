@@ -40,6 +40,12 @@ public class SystemInteractiveTimeDiagramController {
         return SITDiagramService.getSITDiagram(useCaseDiagramId, objects);
     }
 
+    @Operation(summary = "获取指定系统交互时序图选定的实体")
+    @GetMapping("/getObjectsOfSitDiagram/{systemUseCaseId}")
+    public Restful getObjectsOfSitDiagram(@PathVariable("systemUseCaseId")String useCaseDiagramId){
+        return SITDiagramService.getObjectsOfSitd(useCaseDiagramId);
+    }
+
     @Operation(summary = "获取确认的系统用例信息")
     @GetMapping("/getSysUseCase/{systemUseCaseId}")
     public Restful getConfirmSystemUseCaseData(@PathVariable("systemUseCaseId")String useCaseDiagramId){
