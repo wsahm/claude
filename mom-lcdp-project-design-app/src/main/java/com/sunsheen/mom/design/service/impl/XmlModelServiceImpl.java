@@ -2254,7 +2254,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                     //.append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
             if (!systemUsers.isEmpty()){
                 for (SystemUser user : systemUsers) {
-                    xmlBuilder.append("associatedSystemUser=\"_SystemUserProfileId_").append(escapeXml(user.getUmlActorId())).append("\" ")
+                    xmlBuilder.append("associatedSystemUser=\"").append(escapeXml(user.getUmlActorId())).append("\" ")
                             .append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
                 }
             }
