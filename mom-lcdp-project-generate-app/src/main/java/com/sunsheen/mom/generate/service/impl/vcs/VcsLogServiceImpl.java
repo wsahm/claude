@@ -50,6 +50,8 @@ public class VcsLogServiceImpl implements VcsLogService {
             path = PathFactory.getProjectBackendWork(rootPath, projectName);
         }
 
+        // 直接显示远程的日志
+        branchName = "origin/" + branchName;
         List<CommitHistoryDto> result = new ArrayList<>();
         List<Commit> commits = repositoryBranchService
                 .getCommitList(path, projectName, branchName).getData();

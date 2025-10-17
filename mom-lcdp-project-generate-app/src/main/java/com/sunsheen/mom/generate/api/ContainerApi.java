@@ -5,8 +5,12 @@ import com.sunsheen.jfids.das.spring.common.pojo.dto.container.JenkinsJobCreateD
 import com.sunsheen.mom.generate.pojo.dto.container.CreateProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.container.CreateSpringBootDto;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
+import com.sunsheen.mom.generate.pojo.dto.container.QueryProjectPackageDto;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @FeignClient(name = "container", url = "${mom.container.url:${mom.gateway.url}}")
 public interface ContainerApi {
@@ -41,4 +45,20 @@ public interface ContainerApi {
      */
     @PostMapping("/jenkins/create/springboot")
     Entity<?> createSpringBootJob(@RequestBody CreateSpringBootDto dto);
+
+    /**
+     * 获取MOM项目镜像列表
+     */
+    @GetMapping("/repository/mom/images/project/{projectName}")
+    Entity<List<QueryProjectPackageDto>> queryProjectPackage(@PathVariable("projectName") String projectName);
+
+    /**
+     * 下载镜像
+     * @param projectName
+     * @param digest
+     * @return
+     */
+    @GetMapping("/repository/mom/images/download")
+    Resource downloadDeployPackage(@RequestParam("projectName") String projectName,
+                                   @RequestParam("digest") String digest);
 }

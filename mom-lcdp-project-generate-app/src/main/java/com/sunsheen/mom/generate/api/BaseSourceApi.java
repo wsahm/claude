@@ -144,4 +144,11 @@ public interface BaseSourceApi {
     @GetMapping("/resource/find-summary/{id}")
     Restful<BaseSourceDto> findResourceSummary(@PathVariable("id") String id);
 
+    /**
+     * 根据资源编码查询最新的资源
+     * @param code
+     * @return
+     */
+    @GetMapping("/resource/find-latest-by-code")
+    Restful<BaseSourceDto> findLatestByCode(@RequestParam("code") String code);
 }

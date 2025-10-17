@@ -5,7 +5,6 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
-import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 
 import java.io.File;
 
@@ -58,8 +57,11 @@ public interface VcsTagService {
 
     /**
      * 下载部署包
+     *
+     * @param projectName
      * @param appId
+     * @param type
      * @return
      */
-    Restful<File> download(String appId);
+    Restful<File> download(String projectName, String appId, Integer type);
 }

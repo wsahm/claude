@@ -79,9 +79,11 @@ public class VcsTagController {
 	}
 
     @Operation(summary = "下载部署包")
-    @GetMapping("download/{appId}")
-    public ResponseEntity download(@PathVariable("appId") String appId) {
-        Restful<File> fileRestful = vcsTagService.download(appId);
+    @GetMapping("download/{projectName}/{appId}/{type}")
+    public ResponseEntity download(@PathVariable("projectName") String projectName,
+                                   @PathVariable("appId") String appId,
+                                   @PathVariable("type") Integer type) {
+        Restful<File> fileRestful = vcsTagService.download(projectName, appId, type);
         if (fileRestful.getCode() == Restful.CODE_ERROR) {
             return ResponseEntity.status(500).body(fileRestful.getMsg());
         }

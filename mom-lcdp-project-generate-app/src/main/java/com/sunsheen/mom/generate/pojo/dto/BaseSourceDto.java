@@ -9,6 +9,7 @@ public class BaseSourceDto {
     private String name;
     private String description;
     private String bucket;
+    private String version;
 
     private BaseSourceTypeDto resourceType;
 
