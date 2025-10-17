@@ -1505,7 +1505,52 @@ public class XmlModelServiceImpl implements XmlModelService {
         System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
         xmlBuilder.append(generateSystemInteractionProfileDefinition("818285ea993d6ec701993d7477e00002"));
 
-        //xmlBuilder.append(generateSystemInteractionDiagramProfileDefinition());
+        // diagramId为系统交互图packagedElement xmi:type="uml:Interaction"的name标签的值
+        // 获取系统用例确认信息，用于生成SystemInteractionDiagram Profile
+        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid("818285ea993d6ec701993d7477e00002");
+        String interactionId = "_SystemInteraction_" + generateId();
+        String diagramName2 = confirmSystemUseCase != null ? confirmSystemUseCase.getName() + "交互图" : "";
+        //systemInteractIds为packagedEblement xmi:type="uml:Interaction"标签对里面lifeline xmi:type="uml:Lifeline"标签对的xmi:id值
+        ArrayList<String> objects = new ArrayList<>();
+        String userLifelineId = "_Lifeline_User_" + generateId();
+        String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
+        String middleLifelineId = "_Lifeline_MiddleService_" + generateId();
+        String backendLifelineId = "_Lifeline_BackendService_" + generateId();
+        String entityLifelineId = "_Lifeline_Entity_" + generateId();
+        objects.add(userLifelineId);
+        objects.add(uiPageLifelineId);
+        objects.add(middleLifelineId);
+        objects.add(backendLifelineId);
+        objects.add(entityLifelineId);
+        //messageIds为SystemInteractTransition:SystemInteractionMessage的xmi:id
+        ArrayList<String> messageIds = new ArrayList<>();
+        String messageProfileId = "_Profile_Message_" + generateId();
+        String ui2middleMsgProfileId = "_Profile_Message_" + generateId();
+        String middle2backendMsgProfileId = "_Profile_Message_" + generateId();
+        String backend2entityMsgProfileId = "_Profile_Message_" + generateId();
+        String entity2backendMsgProfileId = "_Profile_Message_" + generateId();
+        String backend2middleMsgProfileId = "_Profile_Message_" + generateId();
+        String middle2uiMsgProfileId = "_Profile_Message_" + generateId();
+        messageIds.add(messageProfileId);
+        messageIds.add(ui2middleMsgProfileId);
+        messageIds.add(middle2backendMsgProfileId);
+        messageIds.add(backend2entityMsgProfileId);
+        messageIds.add(entity2backendMsgProfileId);
+        messageIds.add(backend2middleMsgProfileId);
+        messageIds.add(middle2uiMsgProfileId);
+
+        // 生成系统交互图Profile定义
+        xmlBuilder.append(generateSystemInteractionDiagramProfileDefinition(
+                diagramName2, // diagramId
+                objects, // lifelineInfos 空列表
+                messageIds, // messageIds 空列表
+                new ArrayList<>(), // combinedFragmentIds 空列表
+                new ArrayList<>(), // systemInteractIds 空列表
+                interactionId,     // baseInteractionId
+                moduleProfileId,                // relatedModuleId 空字符串
+                "",                // belongedScenarioId 空字符串
+                diagramName        // diagramName
+        ));
 
 
         List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAll();
@@ -1582,7 +1627,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
     }
-
+    //relatedModuleId
+    String moduleProfileId = null;
     /**
      * 生成概念实体定义Package（修复Map遍历、UML ID生成、空值校验问题）
      *
@@ -1969,6 +2015,12 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         // 5. 生成所有交互对象的Lifeline
         List<LifelineInfo> lifelineInfos = generateLifelines(xmlBuilder, role, systemUsecaseName, tbObjectName);
+        
+        // 收集所有lifeline的xmi:id值作为systemInteractIds
+        List<String> systemInteractIds = new ArrayList<>();
+        for (LifelineInfo lifelineInfo : lifelineInfos) {
+            systemInteractIds.add(lifelineInfo.id);
+        }
 
         // 6. 生成消息及事件片段（基于实际业务步骤）
         generateMessagesAndEvents(xmlBuilder, lifelineInfos, opSteps, systemUsecaseName, tbObjectName);
@@ -2327,7 +2379,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 2. 系统模块Profile（SystemModule）
         Map<String, String> moduleToProfileIdMap = new HashMap<>(); // 模块ID到Profile ID的映射
         for (FunctionModule module : functionModules) {
-            String moduleProfileId = "_SystemModule_" + module.getId();
+            moduleProfileId = "_SystemModule_" + module.getId();
             moduleToProfileIdMap.put(module.getId(), moduleProfileId);
             moduleProfileIds.add(moduleProfileId);
 
@@ -3280,7 +3332,7 @@ public class XmlModelServiceImpl implements XmlModelService {
      */
     private String generateSystemInteractionDiagramProfileDefinition(
             String diagramId,
-            List<LifelineInfo> lifelineInfos,
+            List<String> lifelineInfos,
             List<String> messageIds,
             List<String> combinedFragmentIds,
             List<String> systemInteractIds,
@@ -3293,11 +3345,10 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         // 收集所有系统交互对象的Profile ID
         List<String> systemInteractionObjectIds = new ArrayList<>();
-        for (LifelineInfo lifeline : lifelineInfos) {
+        for (String lifeline : lifelineInfos) {
             // 根据lifeline类型生成对应的Profile ID
-            String profileId = generateLifelineProfileId(lifeline);
-            if (profileId != null && !profileId.isEmpty()) {
-                systemInteractionObjectIds.add(profileId);
+            if (!lifeline.isEmpty()) {
+                systemInteractionObjectIds.add(lifeline);
             }
         }
 
