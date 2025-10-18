@@ -7,6 +7,7 @@ import com.sunsheen.mom.skywalking.expand.dto.SkySpacDto;
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.skywalking.apm.toolkit.trace.SpanRef;
 import org.apache.skywalking.apm.toolkit.trace.Tracer;
 import org.springframework.context.annotation.Configuration;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Objects;
 
+@Slf4j
 @Configuration
 @WebFilter(filterName = "skyFilter", urlPatterns = {"/*"},dispatcherTypes = {DispatcherType.REQUEST, DispatcherType.FORWARD})
 public class SkyFilter implements Filter {
