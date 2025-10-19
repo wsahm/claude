@@ -81,5 +81,6 @@ public interface ContainerApi {
      * @param dto
      * @return
      */
+    @PostMapping("/jenkins/mom/create/image")
     Entity<?> createImage(CreateSpringBootDto dto);
 }
