@@ -44,10 +44,11 @@ public class VcsTagController {
 
 	@Operation(summary = "管理节点列表")
 	@GetMapping("manager/node")
-	public Restful getManagerNodes(@RequestHeader("das-access-token") String token,
-			@RequestHeader("das-access-refresh-token") String refreshToken) {
+	public Restful getManagerNodes(@RequestParam("type") Integer type,
+                                   @RequestHeader("das-access-token") String token,
+                                   @RequestHeader("das-access-refresh-token") String refreshToken) {
 
-		return vcsTagService.getManagerNodes(token, refreshToken);
+		return vcsTagService.getManagerNodes(token, refreshToken, type);
 	}
 
 	@Operation(summary = "增加管理节点")
@@ -72,10 +73,12 @@ public class VcsTagController {
 	}
 
 	@Operation(summary = "部署部署包")
-	@PostMapping("deploy/package/{appId}/{id}/{fileName}")
-	public Restful delDeployPackage(@PathVariable("appId") String appId, @PathVariable("id") String id,
-			@PathVariable("fileName") String fileName) {
-		return vcsTagService.deploy(appId, id, fileName);
+	@PostMapping("deploy/package")
+	public Restful delDeployPackage(@RequestParam("appId") String appId,
+                                    @RequestParam("id") String id,
+                                    @RequestParam("fileName") String fileName,
+                                    @RequestParam("type") Integer type) {
+		return vcsTagService.deploy(appId, id, fileName, type);
 	}
 
     @Operation(summary = "下载部署包")

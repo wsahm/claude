@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.api.RegistryApi;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 import com.sunsheen.mom.generate.pojo.dto.container.QueryProjectPackageDto;
+import com.sunsheen.mom.generate.pojo.dto.container.ServiceDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.AppDeployPackageDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
@@ -31,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -65,10 +67,21 @@ public class VcsTagServiceImpl implements VcsTagService {
     }
 
     @Override
-    public Restful getManagerNodes(String token, String refreshToken) {
-        ResultDto data = registryApi.getManageNodes(token, refreshToken).getBody();
-
-        return Restful.builder().data(data.getData()).count(data.getCount()).build();
+    public Restful getManagerNodes(String token, String refreshToken, Integer type) {
+        if (type == 1) {
+            ResultDto data = registryApi.getManageNodes(token, refreshToken).getBody();
+            return Restful.builder().data(data.getData()).count(data.getCount()).build();
+        }
+        Entity<List<ServiceDto>> services = containerApi.getServices();
+        if (Entity.isError(services)) {
+            return Restful.error(services.getMsg());
+        }
+        List<Map<String, String>> list = services.getData().stream().map(item -> {
+            return Map.of("ip", item.getControlNode(),
+                    "appId", item.getControlNode(),
+                    "userName", item.getClusterName());
+        }).toList();
+        return Restful.builder().data(list).count(list.size()).build();
     }
     @Override
     public Restful addManagerNode(ManagerNodeCreateDto managerNodeCreateDto, String token, String refreshToken) {
@@ -142,7 +155,15 @@ public class VcsTagServiceImpl implements VcsTagService {
     }
 
     @Override
-    public Restful deploy(String appId, String id, String fileName) {
+    public Restful deploy(String appId, String id, String fileName, Integer type) {
+        if (type.equals(2)) {
+            Entity<?> entity = containerApi.deployPackage(fileName, id, appId);
+            if (Entity.isError(entity)) {
+                return Restful.error(entity.getMsg());
+            }
+            return Restful.ok("部署成功");
+        }
+
         MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
 
         formData.add("id", id);

@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
@@ -115,7 +116,27 @@ public class DevopsServiceImpl implements DevopsService {
             }
         }
         if (jenkinsParamDto.getType().equals(3) || jenkinsParamDto.getType().equals(4)) {
-            return jenkinsService.buildJob(jobName);
+            if ("run".equals(jenkinsParamDto.getModel())) {
+                return jenkinsService.buildJob(jobName);
+            }
+            CreateSpringBootDto dto = new CreateSpringBootDto();
+            dto.setProjectName(jobName);
+            dto.setRunMode("MOM");
+            dto.setRegistryUrl(jenkinsProperties.getParams().getRegistryUrl());
+            String projectPath = PathFactory.getProjectFrontWork(rootPath, jenkinsParamDto.getProjectName());
+            if (jenkinsParamDto.getType().equals(4)) {
+                projectPath = PathFactory.getProjectBackendWork(rootPath, jenkinsParamDto.getProjectName());
+            }
+            Restful<String> url = repositoryService.getRemoteUrl(Path.of(projectPath), "remote");
+            if (!url.isSuccess() || StrUtil.isBlank(url.getData())) {
+                return Restful.error("获取远程仓库地址失败");
+            }
+            dto.setGitUrl(url.getData());
+            Entity<?> entity = containerApi.createImage(dto);
+            if (Entity.isError(entity)) {
+                return Restful.error("创建镜像失败");
+            }
+            return Restful.ok("开始构建");
         }
 		return jenkinsService.buildJob(jobName, params);
 	}

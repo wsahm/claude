@@ -2,10 +2,8 @@ package com.sunsheen.mom.generate.api;
 
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.common.pojo.dto.container.JenkinsJobCreateDto;
-import com.sunsheen.mom.generate.pojo.dto.container.CreateProjectDto;
-import com.sunsheen.mom.generate.pojo.dto.container.CreateSpringBootDto;
-import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
-import com.sunsheen.mom.generate.pojo.dto.container.QueryProjectPackageDto;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.dto.container.*;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.*;
@@ -61,4 +59,27 @@ public interface ContainerApi {
     @GetMapping("/repository/mom/images/download")
     Resource downloadDeployPackage(@RequestParam("projectName") String projectName,
                                    @RequestParam("digest") String digest);
+
+    /**
+     * 获取服务列表
+     * @return
+     */
+    @GetMapping("/kubernetes/servers")
+    Entity<List<ServiceDto>> getServices();
+
+    /**
+     * 使用 SHA256 摘要部署指定镜像
+     * @return
+     */
+    @PostMapping("/kubernetes/apply/256image")
+    Entity<?> deployPackage(@RequestParam("repositoryName") String repositoryName,
+                            @RequestParam("digest") String digest,
+                            @RequestParam("controlNode") String controlNode);
+
+    /**
+     * 仅构建MOM镜像
+     * @param dto
+     * @return
+     */
+    Entity<?> createImage(CreateSpringBootDto dto);
 }
