@@ -132,6 +132,7 @@ public class DevopsServiceImpl implements DevopsService {
                 return Restful.error("获取远程仓库地址失败");
             }
             dto.setGitUrl(url.getData());
+            dto.setCommitId(jenkinsParamDto.getGitCommitId());
             Entity<?> entity = containerApi.createImage(dto);
             if (Entity.isError(entity)) {
                 return Restful.error("创建镜像失败");
