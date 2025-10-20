@@ -1680,9 +1680,11 @@ public class XmlModelServiceImpl implements XmlModelService {
                 processNode_xml_list.add(processNode_xml);
 
             }
+            // 修改relatedBusinessScenario属性值为需求XML中<BusinessBoundaryNode:BusinessBoundary>标签的xmi:id
+            String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
             String processAnalyze_xml_start = "<ProcessNode:ProcessAnalyze xmi:id=\"_ProcProfile_Analyze_" + scene.getId() + "\" " +
                     "nodeList=\"" + node + "\" " +
-                    "relatedBusinessScenario=\"" + scene_id + "\" base_Activity=\"_ProcFlow_Activity_" + scene.getId() + "\"/>";
+                    "relatedBusinessScenario=\"" + relatedBusinessScenarioId + "\" base_Activity=\"_ProcFlow_Activity_" + scene.getId() + "\"/>";
 
 
             xmlBuilder.append("  ").append("<!-- 2. 流程分析图：UML Profile 定义（关联业务场景与节点） -->").append("\n");
@@ -1702,6 +1704,16 @@ public class XmlModelServiceImpl implements XmlModelService {
 //        System.out.println(xmlBuilder);
 
         return xmlBuilder.toString();
+    }
+    /**
+     * 从需求UML中获取BusinessBoundaryNode:BusinessBoundary标签的xmi:id
+     * @return BusinessBoundary的xmi:id，如果未找到则返回空字符串
+     */
+    private String getBusinessBoundaryIdFromRequirementUML() {
+        // 从缓存中查找BusinessBoundaryNode:BusinessBoundary的ID
+        // 这里假设在initRequirementUML方法中已经解析并缓存了相关ID
+        String id = getIdByTagNameAndName("BusinessBoundaryNode:BusinessBoundary", "");
+        return id != null ? id : "";
     }
     //relatedModuleId
     String moduleProfileId = null;
