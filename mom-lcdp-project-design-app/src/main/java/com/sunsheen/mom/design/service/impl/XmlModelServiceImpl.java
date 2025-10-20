@@ -1700,12 +1700,63 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 生成数据流模块相关Profile
         xmlBuilder.append(generateDataFlowProfileDefinition());
 
+        // 生成实体对象映射Profile
+        xmlBuilder.append(generateEntityObjectMappingProfile());
+
 
 
 //        System.out.println(xmlBuilder);
 
         return xmlBuilder.toString();
     }
+
+    /**
+     * 生成实体对象映射Profile定义（EntityObjectRefinement:EntityObjectMapping）
+     * 该标签用于关联业务对象与实体
+     */
+    private String generateEntityObjectMappingProfile() {
+        StringBuilder xmlBuilder = new StringBuilder();
+
+        xmlBuilder.append("\n  <!-- 实体对象映射Profile：关联业务对象与实体 -->\n");
+
+        // 遍历所有实体，为每个实体生成映射关系
+        for (Entity entity : entities) {
+            // 生成唯一的Profile ID
+            String profileId = generateUniqueId();
+
+            // 获取业务对象ID（从需求UML中获取）
+            String businessObjectId = getBusinessObjectIdFromRequirementUML(entity.getName());
+
+            // 如果找不到对应的业务对象，则跳过
+            if (businessObjectId == null || businessObjectId.isEmpty()) {
+                continue;
+            }
+
+            // 生成映射标签
+            xmlBuilder.append("  <EntityObjectRefinement:EntityObjectMapping ")
+                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
+                    .append("base_Class=\"").append(escapeXml(entity.getUmlEntityId())).append("\" ")
+                    .append("businessObject=\"").append(escapeXml(businessObjectId)).append("\" ")
+                    .append("entities=\"").append(escapeXml(entity.getProfileId())).append("\" ")
+                    .append("/>\n");
+        }
+
+        return xmlBuilder.toString();
+    }
+
+    /**
+     * 从需求UML中获取BusinessObjectNode:BusinessObject标签的xmi:id
+     * @param entityName 实体名称
+     * @return BusinessObject的xmi:id，如果未找到则返回空字符串
+     */
+    private String getBusinessObjectIdFromRequirementUML(String entityName) {
+        // 从缓存中查找BusinessObjectNode:BusinessObject的ID
+        // 可以通过实体名称匹配查找对应的业务对象
+        String id = getIdByTagNameAndName("BusinessObjectNode:BusinessObject", entityName);
+        return id != null ? id : "";
+    }
+
+
     /**
      * 从需求UML中获取BusinessBoundaryNode:BusinessBoundary标签的xmi:id
      * @return BusinessBoundary的xmi:id，如果未找到则返回空字符串
