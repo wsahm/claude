@@ -10,4 +10,6 @@ import java.util.List;
 @Repository
 public interface LogRepository extends JpaRepository<Log, String>, JpaSpecificationExecutor<Log> {
     List<Log> findByUnionId(String unionId);
+
+    List<Log> findByUnionIdOrderByOperTimeDesc(String unionId);
 }

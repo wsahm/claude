@@ -26,7 +26,7 @@ public class LogImpl implements LogService {
     public Restful getSystemOperationLog(String taskId, String userId) {
         Task task = taskRespository.findByTaskIdAndExecId(taskId, userId);
         if (task != null) {
-            List<Log> logs = logRepository.findByUnionId(task.getId());
+            List<Log> logs = logRepository.findByUnionIdOrderByOperTimeDesc(task.getId());
             if (!logs.isEmpty()) {
                 List<Object> list = new ArrayList<>();
                 for (Log log : logs) {
