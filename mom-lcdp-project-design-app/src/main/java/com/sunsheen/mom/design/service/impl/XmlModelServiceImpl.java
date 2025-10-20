@@ -1703,12 +1703,69 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 生成实体对象映射Profile
         xmlBuilder.append(generateEntityObjectMappingProfile());
 
+        // 生成角色与用户映射Profile
+        xmlBuilder.append(generateRoleAndUserMappingProfile());
+
 
 
 //        System.out.println(xmlBuilder);
 
         return xmlBuilder.toString();
     }
+
+    /**
+     * 从需求UML中获取BusinessRoleNode:BusinessRole标签的xmi:id
+     * @param roleName 角色名称
+     * @return BusinessRole的xmi:id，如果未找到则返回空字符串
+     */
+    private String getBusinessRoleIdFromRequirementUML(String roleName) {
+        // 从缓存中查找BusinessRoleNode:BusinessRole的ID
+        // 可以通过角色名称匹配查找对应的业务角色
+        String id = getIdByTagNameAndName("BusinessRoleNode:BusinessRole", roleName);
+        return id != null ? id : "";
+    }
+
+    /**
+     * 生成角色与用户映射Profile定义（RoleAndUserRefinement:UserMapping）
+     * 该标签用于关联业务角色与系统用户
+     */
+    private String generateRoleAndUserMappingProfile() {
+        StringBuilder xmlBuilder = new StringBuilder();
+
+        xmlBuilder.append("\n  <!-- 角色与用户映射Profile：关联业务角色与系统用户 -->\n");
+
+        // 遍历系统用户，为每个用户生成映射关系
+        for (SystemUser systemUser : systemUsers) {
+            // 生成唯一的Profile ID
+            String profileId = generateUniqueId();
+
+            // 获取业务角色ID（从需求UML中获取）
+            String businessRoleId = getBusinessRoleIdFromRequirementUML(systemUser.getRoleName());
+
+            // 如果找不到对应的业务角色，则跳过
+            if (businessRoleId == null || businessRoleId.isEmpty()) {
+                continue;
+            }
+
+            // 生成基础Class ID（这里使用系统用户的UML Actor ID作为关联的Class）
+            String baseClassId = systemUser.getUmlActorId();
+
+            // 生成系统用户节点ID
+            String systemUserId = "_SystemUser_" + systemUser.getRoleId();
+
+            // 生成映射标签
+            xmlBuilder.append("  <RoleAndUserRefinement:UserMapping ")
+                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
+                    .append("base_Class=\"").append(escapeXml(baseClassId)).append("\" ")
+                    .append("businessRole=\"").append(escapeXml(businessRoleId)).append("\" ")
+                    .append("systemUser=\"").append(escapeXml(systemUserId)).append("\" ")
+                    .append("/>\n");
+        }
+
+        return xmlBuilder.toString();
+    }
+
+
 
     /**
      * 生成实体对象映射Profile定义（EntityObjectRefinement:EntityObjectMapping）
