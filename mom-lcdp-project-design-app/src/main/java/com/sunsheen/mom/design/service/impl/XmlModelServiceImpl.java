@@ -1706,12 +1706,80 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 生成角色与用户映射Profile
         xmlBuilder.append(generateRoleAndUserMappingProfile());
 
+        // 生成系统用例与业务用例映射Profile
+        xmlBuilder.append(generateUseCaseMappingProfile(useCaseList));
+
+
 
 
 //        System.out.println(xmlBuilder);
 
         return xmlBuilder.toString();
     }
+
+    /**
+     * 生成系统用例与业务用例映射Profile定义（SystemAndBusinessUseCaseRefinement:UseCaseMapping）
+     * 该标签用于关联系统用例与业务用例
+     */
+    private String generateUseCaseMappingProfile(List<UseCaseEntity> useCaseList) {
+        StringBuilder xmlBuilder = new StringBuilder();
+
+        xmlBuilder.append("\n  <!-- 系统用例与业务用例映射Profile：关联系统用例与业务用例 -->\n");
+
+        // 遍历用例列表，为系统用例和业务用例生成映射关系
+        Map<String, String> businessToSystemMap = new HashMap<>();
+
+        // 构建业务用例到系统用例的映射关系
+        for (UseCaseEntity useCase : useCaseList) {
+            if ("system".equals(useCase.getType())) {
+                // 这里需要根据实际业务逻辑建立业务用例和系统用例的对应关系
+                // 暂时使用简单的名称匹配方式
+                String businessCaseId = findRelatedBusinessCaseId(useCase.getName());
+                if (businessCaseId != null && !businessCaseId.isEmpty()) {
+                    businessToSystemMap.put(businessCaseId, useCase.getId());
+                }
+            }
+        }
+
+        // 为每对映射关系生成标签
+        for (Map.Entry<String, String> entry : businessToSystemMap.entrySet()) {
+            String businessCaseId = entry.getKey();
+            String systemCaseId = entry.getValue();
+
+            // 生成唯一的Profile ID
+            String profileId = generateUniqueId();
+
+            // 生成基础Class ID（这里使用系统用例ID作为关联的Class）
+            String baseClassId = systemCaseId.replace("SystemUseCase_", "_"); // 根据实际需要调整
+
+            // 生成映射标签
+            xmlBuilder.append("  <SystemAndBusinessUseCaseRefinement:UseCaseMapping ")
+                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
+                    .append("base_Class=\"").append(escapeXml(baseClassId)).append("\" ")
+                    .append("businessUseCase=\"").append(escapeXml(businessCaseId)).append("\" ")
+                    .append("systemUseCase=\"").append(escapeXml(systemCaseId)).append("\" ")
+                    .append("/>\n");
+        }
+
+        return xmlBuilder.toString();
+    }
+
+
+    /**
+     * 根据系统用例名称查找相关的业务用例ID
+     * @param systemUseCaseName 系统用例名称
+     * @return 业务用例的xmi:id，如果未找到则返回空字符串
+     */
+    private String findRelatedBusinessCaseId(String systemUseCaseName) {
+        // 根据实际业务逻辑实现业务用例和系统用例的关联
+        // 这里可以使用名称匹配或其他业务规则
+        // 例如：系统用例"系统登录"对应业务用例"用户登录"
+
+        // 从缓存中查找BusinessUseCaseNode:BusinessUseCase的ID
+        String id = getIdByTagNameAndName("BusinessUseCaseNode:BusinessUseCase", systemUseCaseName);
+        return id != null ? id : "";
+    }
+
 
     /**
      * 从需求UML中获取BusinessRoleNode:BusinessRole标签的xmi:id
