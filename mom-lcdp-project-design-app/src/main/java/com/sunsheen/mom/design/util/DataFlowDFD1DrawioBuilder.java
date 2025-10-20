@@ -379,4 +379,108 @@ public class DataFlowDFD1DrawioBuilder {
         // 正常节点
         return nodePositions.get(nodeId);
     }
+
+    /**
+     * 构建指定ProcessModel相关的元素和连线
+     * @param sourceData 源数据
+     * @return Drawio XML
+     */
+    public String parseAndGenerateDrawioForProcess(String sourceData,Scene scene) {
+        String processName = scene.getName();
+        try {
+            JsonNode root = objectMapper.readTree(sourceData);
+            JsonNode nodes = root.get("nodes");
+            JsonNode edges = root.get("edges");
+
+            // 查找指定的ProcessModel节点
+            JsonNode targetProcessNode = null;
+            String targetProcessNodeId = null;
+            Map<String, JsonNode> nodeMap = new HashMap<>();
+
+            // 构建节点映射并查找目标ProcessModel
+            for (JsonNode node : nodes) {
+                String code = node.get("code").asText();
+                nodeMap.put(code, node);
+
+                if ("ProcessModel".equals(node.get("type").asText()) && processName.equals(node.get("name").asText())) {
+                    targetProcessNode = node;
+                    targetProcessNodeId = code;
+                    break;
+                }
+            }
+
+            if (targetProcessNode == null) {
+                return null;
+            }
+
+            // 创建只包含目标ProcessModel的分组
+            Map<String, List<JsonNode>> processGroups = new HashMap<>();
+            processGroups.put(targetProcessNodeId, new ArrayList<>());
+            processGroups.get(targetProcessNodeId).add(targetProcessNode);
+
+            // 存储ProcessModel对应的UseCaseDiagram列表
+            Map<String, List<UseCaseDiagram>> processToUseCaseDiagrams = new HashMap<>();
+
+            // 查询对应的UseCaseDiagram
+            if (processName.equals(scene.getName())) {
+                List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
+                if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
+                    processToUseCaseDiagrams.put(targetProcessNodeId, useCaseDiagrams);
+                }
+            }
+
+            // 查找与目标ProcessModel相关的所有节点
+            Set<String> relatedNodeIds = new HashSet<>();
+            relatedNodeIds.add(targetProcessNodeId);
+
+            // 递归查找所有相关节点
+            findRelatedNodes(targetProcessNodeId, edges, nodeMap, relatedNodeIds);
+
+            // 将相关节点添加到分组中
+            for (String nodeId : relatedNodeIds) {
+                JsonNode node = nodeMap.get(nodeId);
+                if (node != null && !node.equals(targetProcessNode)) {
+                    processGroups.get(targetProcessNodeId).add(node);
+                }
+            }
+
+            // 过滤边，只保留与相关节点有关的边
+            List<JsonNode> filteredEdges = new ArrayList<>();
+            for (JsonNode edge : edges) {
+                String sourceId = edge.get("source").asText();
+                String targetId = edge.get("target").asText();
+
+                if (relatedNodeIds.contains(sourceId) && relatedNodeIds.contains(targetId)) {
+                    filteredEdges.add(edge);
+                }
+            }
+
+            // 创建过滤后的edges节点
+            JsonNode filteredEdgesNode = objectMapper.valueToTree(filteredEdges);
+
+            // 生成图表布局
+            return generateDrawioLayout(processGroups, filteredEdgesNode, nodeMap, processToUseCaseDiagrams);
+
+        } catch (Exception e) {
+            throw new RuntimeException("解析源数据失败", e);
+        }
+    }
+
+    /**
+     * 递归查找与指定节点相关的所有节点
+     */
+    private void findRelatedNodes(String nodeId, JsonNode edges, Map<String, JsonNode> nodeMap, Set<String> relatedNodeIds) {
+        for (JsonNode edge : edges) {
+            String sourceId = edge.get("source").asText();
+            String targetId = edge.get("target").asText();
+
+            if (nodeId.equals(sourceId) && !relatedNodeIds.contains(targetId)) {
+                relatedNodeIds.add(targetId);
+                findRelatedNodes(targetId, edges, nodeMap, relatedNodeIds);
+            } else if (nodeId.equals(targetId) && !relatedNodeIds.contains(sourceId)) {
+                relatedNodeIds.add(sourceId);
+                findRelatedNodes(sourceId, edges, nodeMap, relatedNodeIds);
+            }
+        }
+    }
 }

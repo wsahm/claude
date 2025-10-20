@@ -17,6 +17,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.service.TmpService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
@@ -137,11 +138,9 @@ public class TmpController {
     	return tmpService.addSaToLogicFlow(projectName);
     }
 
-    @GetMapping("/test")
-    public Restful<?> test() {
-        ProjectUtil.createFromDeviseProjectData("E:\\sx\\code\\mom-workspace\\mom_project_workspace", "skyfilter-test", "E:\\sx\\code\\mom-workspace\\mom_project_workspace\\tmp\\test");
-        return Restful.ok("");
+    @Operation(summary = "根据excel文档中的数据增加构件使用")
+    @PostMapping("/add-component-use")
+    public Restful<?> addComponentUse(@RequestParam("file") MultipartFile file) throws Exception {
+        return tmpService.addComponentUse(file);
     }
-
-
 }

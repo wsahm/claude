@@ -4,18 +4,22 @@
 package com.sunsheen.mom.generate.service.impl;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.stream.Collectors;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.poi.excel.ExcelReader;
 import cn.hutool.poi.excel.ExcelUtil;
 import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
@@ -23,6 +27,8 @@ import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.TokenUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceOperateEnums;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
@@ -58,6 +64,7 @@ import com.sunsheen.mom.generate.service.TmpService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * @author zhengfan
@@ -80,11 +87,12 @@ public class TmpServiceImpl implements TmpService {
     private final PermissionTypeService permissionTypeService;
     private final SystemPermissionService permissionService;
     private final SystemUserService systemUserService;
+    private final BaseSourceApi baseSourceApi;
 
 	public TmpServiceImpl(GlobalProperties globalProperties, DataService dataService,
                           MaterialCodeService materialCodeService, ApplicationContext applicationContext,
                           PermissionTypeService permissionTypeService, SystemPermissionService permissionService,
-                          SystemUserService systemUserService) {
+                          SystemUserService systemUserService, BaseSourceApi baseSourceApi) {
 		this.globalProperties = globalProperties;
 		this.rootPath = globalProperties.getProject().getRootPath();
         this.dataService = dataService;
@@ -93,6 +101,7 @@ public class TmpServiceImpl implements TmpService {
         this.permissionTypeService = permissionTypeService;
         this.permissionService = permissionService;
         this.systemUserService = systemUserService;
+        this.baseSourceApi = baseSourceApi;
     }
 
 	@Override
@@ -609,6 +618,128 @@ public class TmpServiceImpl implements TmpService {
 
         }
         return Restful.ok("覆盖成功");
+    }
+
+    @Override
+    public Restful<?> addComponentUse(MultipartFile file) throws Exception {
+        if (!file.getOriginalFilename().endsWith(".xlsx") && !file.getOriginalFilename().endsWith(".xls")) {
+            return Restful.error("请上传excel文件");
+        }
+        // 记录引用关系
+        Map<String, List<ProjectReferenceRecordDto.RefItem>> refRecordMap = new ConcurrentHashMap<>();
+        // 获取全部项目
+        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+        // 解析
+        ExcelReader reader = ExcelUtil.getReader(file.getInputStream(), "指标3.3.5清单-淞幸72");
+        List<List<Object>> content = reader.read(1);
+        // 拿使用的场景
+        Map<String, OmlMetadata> omlMetadataMap = new ConcurrentHashMap<>();
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        for (int i = 0; i < content.size(); i++) {
+            int index = i;
+            executor.execute(() -> {
+                try {
+                    List<Object> row = content.get(index);
+                    if (row.size() < 13) {
+                        return;
+                    }
+                    // 拿到资源库中资源的名称
+                    String resourceCode = row.get(12).toString().trim();
+                    if (StrUtil.isBlank(resourceCode)) {
+                        return;
+                    }
+                    // 根据资源名称获取到资源
+                    List<BaseSourceDto>  list = new ArrayList<>();
+                    for (String code : resourceCode.split(",")) {
+                        try{
+                            Restful<BaseSourceDto> restful = baseSourceApi.findLatestByCode(code.trim());
+                            if (!restful.isSuccess()) {
+                                continue;
+                            }
+                            list.add(restful.getData());
+                        }catch (Exception e) {
+                            log.error("资源库中没有[" + code + "]");
+                        }
+                    }
+
+                    String sceneContent = row.get(3).toString();
+                    String[] sceneList = row.get(3).toString().split("\n");
+                    // 第一个是项目名
+                    String projectName = row.get(6).toString().trim();
+                    // 拿到项目的信息
+                    BaseProjectMetadata project = projects.stream().filter(item -> item.getProjectAsName().contains(projectName)).findFirst().orElse(null);
+                    if (Objects.isNull(project)) {
+                        throw new RuntimeException("设置的使用场景中项目[" + projectName + "]不存在");
+                    }
+                    List<ProjectReferenceRecordDto.RefItem> refItems = refRecordMap.get(projectName);
+                    if (Objects.isNull(refItems)) {
+                        refItems = new ArrayList<>();
+                        refRecordMap.put(projectName, refItems);
+                    }
+                    // 获取项目的oml
+                    OmlMetadata omlMetadata = omlMetadataMap.get(projectName);
+                    if (Objects.isNull(omlMetadata)) {
+                        String workPath = PathFactory.getProjectWorkPath(rootPath, project.getProjectName());
+                        String frontName = StringFactory.getProjectFrontName(project.getProjectName());
+                        omlMetadata = OmlUtil.readOml(workPath, frontName);
+                        omlMetadataMap.put(projectName, omlMetadata);
+                    }
+                    for (String scene : sceneList) {
+                        String[] params = scene.split("->");
+                        if (params.length < 2) {
+                            continue;
+                        }
+                        // 第一个是场景名
+                        String sceneName = params[0].trim();
+                        Reference sceneRef = findByName(omlMetadata, sceneName, Constants.SCENE_CODE_PREFIX_CJ);
+                        if (Objects.isNull(sceneRef)) {
+                            continue;
+                        }
+                        // 第二个是场景单元名
+                        String sceneUnitName = params[1];
+                        // 使用正则表达式去掉sceneUnitName中的 (*)
+                        sceneUnitName = sceneUnitName.replaceAll("\\([^)]*\\)", "").trim();
+                        Reference sceneUnitRef = findByName(omlMetadata, sceneUnitName, Constants.SCENE_UNIT_CODE_PREFIX_DY, sceneRef.getCode());
+                        if (Objects.isNull(sceneUnitRef)) {
+                            continue;
+                        }
+                        // 增加引用
+                        for (BaseSourceDto baseSourceDto : list) {
+                            ProjectReferenceRecordDto.RefItem refItem =
+                                    new ProjectReferenceRecordDto.RefItem(sceneUnitRef.getCode(), baseSourceDto.getCode(), baseSourceDto.getVersion());
+                            refItems.add(refItem);
+                        }
+                    }
+                }catch (Exception e) {
+                    log.error("解析第{}行数据失败", index + 1, e);
+                }
+            });
+
+        }
+
+        executor.shutdown();
+        executor.awaitTermination(1, TimeUnit.DAYS);
+
+        // 增加工程引用该场景单元的记录
+        /*refRecordMap.forEach((projectName, refItems) -> {
+            try{
+                baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+            }catch (Exception e) {
+                log.error("增加工程引用失败", e);
+            }
+        });*/
+
+        return Restful.ok("导入成功");
+    }
+
+    private Reference findByName(OmlMetadata omlMetadata, String name, String prefix) {
+        return omlMetadata.getReference().values().stream()
+                .filter(item -> item.getName().equals(name) && item.getCode().startsWith(prefix)).findFirst().orElse(null);
+    }
+    private Reference findByName(OmlMetadata omlMetadata, String name, String prefix, String belong) {
+        return omlMetadata.getReference().values().stream()
+                .filter(item -> item.getName().equals(name)
+                        && item.getCode().startsWith(prefix) && belong.equals(item.getBelong())).findFirst().orElse(null);
     }
 
     /**

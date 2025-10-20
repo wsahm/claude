@@ -4,8 +4,11 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.IOException;
 
 /**
  * @author zhengfan
@@ -106,4 +109,11 @@ public interface TmpService {
      * @return
      */
     Restful<?> addSaToLogicFlow(String projectName);
+
+    /**
+     * 根据excel文档中的数据增加构件使用
+     * @param file
+     * @return
+     */
+    Restful<?> addComponentUse(@RequestBody MultipartFile file) throws Exception;
 }

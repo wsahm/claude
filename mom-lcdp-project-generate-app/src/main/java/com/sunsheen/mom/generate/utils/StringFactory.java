@@ -111,7 +111,7 @@ public class StringFactory {
      * @return
      */
     public static String getProjectFrontContainer(String projectName) {
-        return getProjectFrontName(projectName) + "-container";
+        return getProjectFrontName(projectName).toLowerCase().replace("_", "-") + "-container";
     }
     /**
      * 获取后端工程容器名称
@@ -119,6 +119,6 @@ public class StringFactory {
      * @return
      */
     public static String getProjectBackendContainer(String projectName) {
-        return getProjectBackendName(projectName) + "-container";
+        return getProjectBackendName(projectName).toLowerCase().replace("_", "-") + "-container";
     }
 }

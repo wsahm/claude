@@ -254,9 +254,14 @@ public class ResourceServiceImpl implements ResourceService {
                 double score = rawScore / maxPossibleScore;
                 score = Math.round(score * 100.0) / 100.0;
                 RecommendVo vo = new RecommendVo(item, score);
-                if (top10.size() < 10) {
+                if (top10.size() < 15) {
                     top10.offer(vo);
-                } else if (score > top10.peek().getScore()) {
+                }else if (score >= 0.999) {
+                    if (score > top10.peek().getScore()) {
+                        top10.poll();
+                    }
+                    top10.offer(vo);
+                }else if (score > top10.peek().getScore()) {
                     top10.poll();
                     top10.offer(vo);
                 }

@@ -5,7 +5,6 @@ package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
-import com.sunsheen.mom.version.common.pojo.ProjectReleaseDto;
 
 import java.io.File;
 
@@ -17,11 +16,12 @@ import java.io.File;
 public interface VcsTagService {
 
 	/**
-	 * @param token
-	 * @param refreshToken
-	 * @return
-	 */
-	Restful getManagerNodes(String token, String refreshToken);
+     * @param token
+     * @param refreshToken
+     * @param type
+     * @return
+     */
+	Restful getManagerNodes(String token, String refreshToken, Integer type);
 
 	/**
 	 * @param managerNodeCreateDto
@@ -49,17 +49,21 @@ public interface VcsTagService {
 	Restful deleteDeployPackage(String appId);
 
 	/**
-	 * @param appId
-	 * @param id
-	 * @param fileName
-	 * @return
-	 */
-	Restful deploy(String appId, String id, String fileName);
+     * @param appId
+     * @param id
+     * @param fileName
+     * @param type
+     * @return
+     */
+	Restful deploy(String appId, String id, String fileName, Integer type);
 
     /**
      * 下载部署包
+     *
+     * @param projectName
      * @param appId
+     * @param type
      * @return
      */
-    Restful<File> download(String appId);
+    Restful<File> download(String projectName, String appId, Integer type);
 }

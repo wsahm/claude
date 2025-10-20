@@ -8,4 +8,5 @@ public class CreateSpringBootDto {
     private String runMode = "MOM";
     private String gitUrl;
     private String registryUrl;
+    private String commitId;
 }
