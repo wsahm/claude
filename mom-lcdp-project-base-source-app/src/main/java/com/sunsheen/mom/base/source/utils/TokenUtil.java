@@ -1,7 +1,8 @@
 package com.sunsheen.mom.base.source.utils;
 
 import cn.hutool.core.text.CharSequenceUtil;
-import com.sunsheen.jfids.das.spring.iam.client.model.Account;
+
+import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 
 public class TokenUtil extends com.sunsheen.mom.common.utils.TokenUtil {
