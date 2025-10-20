@@ -1259,7 +1259,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
 
                 List<String> opaqueAction_xml_list = new ArrayList<>();
-
+                List<String> edge_xml_list = new ArrayList<>(); // 添加用于存储edge标签的列表
                 // 生成node
                 String node = "";
                 for (int i = 0; i < swimmingLaneElementDataList.size(); i++) {
@@ -1275,23 +1275,57 @@ public class XmlModelServiceImpl implements XmlModelService {
                     // 判断上下节点
                     String incoming = ""; // 上节点
                     String outgoing = ""; // 下节点
+                    String edgeId = ""; // 边的ID
                     if (i == 0) {
                         // 第一个节点
                         incoming = "_Node_Start";
                         if (swimmingLaneElementDataList.size() > 1) {
                             outgoing = swimmingLaneElementDataList.get(1).get("id").toString();
+                            edgeId = "_Edge_Start_To_" + outgoing;
+                            // 生成从开始节点到第一个节点的边
+                            String edge_xml = "<edge xmi:type=\"uml:ControlFlow\" xmi:id=\"" + edgeId + "\" " +
+                                    "source=\"" + incoming + "\" target=\"" + outgoing + "\"/>";
+                            edge_xml_list.add(edge_xml);
                         } else {
                             outgoing = "_Node_End";
+                            edgeId = "_Edge_Start_To_End";
+                            // 生成从开始节点到结束节点的边
+                            String edge_xml = "<edge xmi:type=\"uml:ControlFlow\" xmi:id=\"" + edgeId + "\" " +
+                                    "source=\"" + incoming + "\" target=\"" + outgoing + "\"/>";
+                            edge_xml_list.add(edge_xml);
                         }
                     } else if (i == swimmingLaneElementDataList.size() - 1) {
                         // 最后一个节点
                         incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
                         outgoing = "_Node_End";
-
+                        edgeId = "_Edge_" + incoming + "_To_End";
+                        // 生成从前一个节点到结束节点的边
+                        String edge_xml = "<edge xmi:type=\"uml:ControlFlow\" xmi:id=\"" + edgeId + "\" " +
+                                "source=\"" + incoming + "\" target=\"" + outgoing + "\"/>";
+                        edge_xml_list.add(edge_xml);
+                        // 生成从前一个节点到当前节点的边（如果不是第一个节点）
+                        if (i > 0) {
+                            String prevNodeId = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
+                            String currentEdgeId = "_Edge_" + prevNodeId + "_To_" + id;
+                            String currentEdge_xml = "<edge xmi:type=\"uml:ControlFlow\" xmi:id=\"" + currentEdgeId + "\" " +
+                                    "source=\"" + prevNodeId + "\" target=\"" + id + "\"/>";
+                            edge_xml_list.add(currentEdge_xml);
+                        }
                     } else {
                         // 中间节点
                         incoming = swimmingLaneElementDataList.get((i - 1)).get("id").toString();
                         outgoing = swimmingLaneElementDataList.get((i + 1)).get("id").toString();
+                        // 生成从前一个节点到当前节点的边
+                        String prevEdgeId = "_Edge_" + incoming + "_To_" + id;
+                        String prevEdge_xml = "<edge xmi:type=\"uml:ControlFlow\" xmi:id=\"" + prevEdgeId + "\" " +
+                                "source=\"" + incoming + "\" target=\"" + id + "\"/>";
+                        edge_xml_list.add(prevEdge_xml);
+
+                        // 生成从当前节点到后一个节点的边
+                        String nextEdgeId = "_Edge_" + id + "_To_" + outgoing;
+                        String nextEdge_xml = "<edge xmi:type=\"uml:ControlFlow\" xmi:id=\"" + nextEdgeId + "\" " +
+                                "source=\"" + id + "\" target=\"" + outgoing + "\"/>";
+                        edge_xml_list.add(nextEdge_xml);
                     }
 
                     String value = swimmingLaneElementDataMap.get("value").toString();
@@ -1300,8 +1334,10 @@ public class XmlModelServiceImpl implements XmlModelService {
                     opaqueAction_xml_list.add(opaqueAction_xml);
 
                 }
+                //String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + scene.getId()
+                //        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" >";
                 String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + scene.getId()
-                        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" >";
+                        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" group=\"" + getSwimlaneIds(content) + "\" >";
                 String packagedElement_xml_end = "</packagedElement>";
 
 
@@ -1309,6 +1345,10 @@ public class XmlModelServiceImpl implements XmlModelService {
                 xmlBuilder.append("      ").append(packagedElement_xml_start).append("\n");
                 for (String opaqueAction_xml : opaqueAction_xml_list) {
                     xmlBuilder.append("        ").append(opaqueAction_xml).append("\n");
+                }
+                // 添加edge标签的输出
+                for (String edge_xml : edge_xml_list) {
+                    xmlBuilder.append("        ").append(edge_xml).append("\n");
                 }
                 xmlBuilder.append("      ").append(packagedElement_xml_end).append("\n");
             }
@@ -1365,6 +1405,42 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return new ModelDefinitionResult(xmlBuilder.toString(), allActorList, allUseCaseList);
     }
+
+    /**
+     * 从XML内容中提取所有泳道ID
+     *
+     * @param content XML字符串内容
+     * @return 泳道ID列表组成的字符串，用空格分隔
+     */
+    private String getSwimlaneIds(String content) {
+        StringBuilder swimlaneIds = new StringBuilder();
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+
+            XPath xpath = XPathFactory.newInstance().newXPath();
+            // 查找所有类型为Swimlane的元素
+            NodeList swimlaneNodes = (NodeList) xpath.evaluate(
+                    "//mxCell[@type='swimlane']", document, XPathConstants.NODESET);
+
+            for (int i = 0; i < swimlaneNodes.getLength(); i++) {
+                Element element = (Element) swimlaneNodes.item(i);
+                String id = element.getAttribute("id");
+                if (id != null && !id.isEmpty()) {
+                    if (swimlaneIds.length() > 0) {
+                        swimlaneIds.append(" ");
+                    }
+                    swimlaneIds.append(id);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("解析泳道信息失败: " + e.getMessage());
+        }
+
+        return swimlaneIds.toString();
+    }
+
 
 
     /**
@@ -1589,7 +1665,8 @@ public class XmlModelServiceImpl implements XmlModelService {
                             // 当系统用例名称与流程节点名称匹配时
                             if (value.equals(systemUseCaseName)) {
                                 // 使用系统用例的ID作为relatedSystemUseCase的值
-                                relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
+                                //relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
+                                relatedSystemUseCase = "_SystemUseCase_" + systemUseCase.getAttributeValue("xmi:id");
                                 break;
                             }
                         }
@@ -1599,14 +1676,16 @@ public class XmlModelServiceImpl implements XmlModelService {
                     }
                 }
 
-                String base_ActivityNode = swimmingLaneElementDataMap.get("id").toString();
+                String base_ActivityNode = swimmingLaneElementDataMap.get("xmi:id").toString();
                 String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
                 processNode_xml_list.add(processNode_xml);
 
             }
+            // 修改relatedBusinessScenario属性值为需求XML中<BusinessBoundaryNode:BusinessBoundary>标签的xmi:id
+            String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
             String processAnalyze_xml_start = "<ProcessNode:ProcessAnalyze xmi:id=\"_ProcProfile_Analyze_" + scene.getId() + "\" " +
                     "nodeList=\"" + node + "\" " +
-                    "relatedBusinessScenario=\"" + scene_id + "\" base_Activity=\"_ProcFlow_Activity_" + scene.getId() + "\"/>";
+                    "relatedBusinessScenario=\"" + relatedBusinessScenarioId + "\" base_Activity=\"_ProcFlow_Activity_" + scene.getId() + "\"/>";
 
 
             xmlBuilder.append("  ").append("<!-- 2. 流程分析图：UML Profile 定义（关联业务场景与节点） -->").append("\n");
@@ -1626,6 +1705,16 @@ public class XmlModelServiceImpl implements XmlModelService {
 //        System.out.println(xmlBuilder);
 
         return xmlBuilder.toString();
+    }
+    /**
+     * 从需求UML中获取BusinessBoundaryNode:BusinessBoundary标签的xmi:id
+     * @return BusinessBoundary的xmi:id，如果未找到则返回空字符串
+     */
+    private String getBusinessBoundaryIdFromRequirementUML() {
+        // 从缓存中查找BusinessBoundaryNode:BusinessBoundary的ID
+        // 这里假设在initRequirementUML方法中已经解析并缓存了相关ID
+        String id = getIdByTagNameAndName("BusinessBoundaryNode:BusinessBoundary", "");
+        return id != null ? id : "";
     }
     //relatedModuleId
     String moduleProfileId = null;

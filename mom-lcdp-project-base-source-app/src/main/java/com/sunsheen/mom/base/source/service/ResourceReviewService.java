@@ -1,6 +1,6 @@
 package com.sunsheen.mom.base.source.service;
 
-import com.sunsheen.jfids.das.spring.iam.client.model.Account;
+import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
