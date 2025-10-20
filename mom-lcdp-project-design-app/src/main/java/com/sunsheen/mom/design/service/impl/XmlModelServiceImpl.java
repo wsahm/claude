@@ -1300,8 +1300,11 @@ public class XmlModelServiceImpl implements XmlModelService {
                     opaqueAction_xml_list.add(opaqueAction_xml);
 
                 }
+                //String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + scene.getId()
+                //        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" >";
                 String packagedElement_xml_start = "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"" + "_ProcFlow_Activity_" + scene.getId()
-                        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" >";
+                        + "\" name=\"" + scene_name + "\" node=\"" + node + "\" group=\"" + getSwimlaneIds(content) + "\" >";
+
                 String packagedElement_xml_end = "</packagedElement>";
 
 
@@ -1365,6 +1368,42 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return new ModelDefinitionResult(xmlBuilder.toString(), allActorList, allUseCaseList);
     }
+
+    /**
+     * 从XML内容中提取所有泳道ID
+     *
+     * @param content XML字符串内容
+     * @return 泳道ID列表组成的字符串，用空格分隔
+     */
+    private String getSwimlaneIds(String content) {
+        StringBuilder swimlaneIds = new StringBuilder();
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+
+            XPath xpath = XPathFactory.newInstance().newXPath();
+            // 查找所有类型为Swimlane的元素
+            NodeList swimlaneNodes = (NodeList) xpath.evaluate(
+                    "//mxCell[@type='swimlane']", document, XPathConstants.NODESET);
+
+            for (int i = 0; i < swimlaneNodes.getLength(); i++) {
+                Element element = (Element) swimlaneNodes.item(i);
+                String id = element.getAttribute("id");
+                if (id != null && !id.isEmpty()) {
+                    if (swimlaneIds.length() > 0) {
+                        swimlaneIds.append(" ");
+                    }
+                    swimlaneIds.append(id);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("解析泳道信息失败: " + e.getMessage());
+        }
+
+        return swimlaneIds.toString();
+    }
+
 
 
     /**
