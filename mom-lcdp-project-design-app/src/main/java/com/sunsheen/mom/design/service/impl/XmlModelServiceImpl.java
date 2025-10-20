@@ -1665,7 +1665,8 @@ public class XmlModelServiceImpl implements XmlModelService {
                             // 当系统用例名称与流程节点名称匹配时
                             if (value.equals(systemUseCaseName)) {
                                 // 使用系统用例的ID作为relatedSystemUseCase的值
-                                relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
+                                //relatedSystemUseCase = "systemUseCase_" + systemUseCase.getAttributeValue("id");
+                                relatedSystemUseCase = "_SystemUseCase_" + systemUseCase.getAttributeValue("xmi:id");
                                 break;
                             }
                         }
