@@ -5,7 +5,7 @@ import lombok.Getter;
 @Getter
 public enum BusinessConstant {
     USE_CASE_ANALYSIS("SE.UA", "用例分析"),
-    PROCESS("SE.FA", "流程分析"),
+    PROCESS("SE.FA", "操作流分析"),
     FUNCTION("FMD", "功能分析"),
 //    ROLE_PERMISSION("NPYX", "角色权限分析"),
     DATA_FLOW("DFD1D", "数据流分析"),

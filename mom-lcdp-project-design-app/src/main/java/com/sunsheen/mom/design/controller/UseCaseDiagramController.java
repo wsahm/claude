@@ -60,6 +60,12 @@ public class UseCaseDiagramController {
         return useCaseDiagramService.getBusinessUseCaseInfo(id);
     }
 
+    @Operation(summary = "获取系统用例信息")
+    @GetMapping("/usecase/system/info/{systemUseCaseId}")
+    public Restful getSystemUseCaseInfo(@PathVariable("systemUseCaseId") String systemUseCaseId){
+        return useCaseDiagramService.getSystemUseCaseinfo(systemUseCaseId);
+    }
+
     @Operation(summary = "保存确认系统用例")
     @PostMapping("/usecase/system/add")
     @Log(value = "保存确认系统用例")

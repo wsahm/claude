@@ -33,16 +33,16 @@ public class UseCaseDiagramUpdateEventObserver {
         }
     }
 
-    @EventListener
-    @Transactional
-    public void handleDeleteDFD1(UseCaseDiagramUpdateEvent useCaseDiagramUpdateEvent){
-        if (useCaseDiagramUpdateEvent.getSceneId()!=null){
-            DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(useCaseDiagramUpdateEvent.getSceneId());
-            if (bySceneId!=null){
-                bySceneId.setDfd1DrawioContent(null);
-                dataFlowDiagramRepository.save(bySceneId);
-            }
-
-        }
-    }
+//    @EventListener
+//    @Transactional
+//    public void handleDeleteDFD1(UseCaseDiagramUpdateEvent useCaseDiagramUpdateEvent){
+//        if (useCaseDiagramUpdateEvent.getSceneId()!=null){
+//            DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(useCaseDiagramUpdateEvent.getSceneId());
+//            if (bySceneId!=null){
+//                bySceneId.setDfd1DrawioContent(null);
+//                dataFlowDiagramRepository.save(bySceneId);
+//            }
+//
+//        }
+//    }
 }
