@@ -3402,7 +3402,7 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return lifelines;
     }
-
+    String messageId = "_Message_" + generateId();
     /**
      * 生成消息及事件片段，基于实际业务流程步骤
      */
@@ -3428,7 +3428,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         for (String opStep : opSteps) {
             String sendEventId = "_SendEvent_" + generateId();
             String receiveEventId = "_ReceiveEvent_" + generateId();
-            String messageId = "_Message_" + generateId();
+
             messageIds.add(messageId);
 
             // 发送事件片段
@@ -3734,7 +3734,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 1. 生成用户到UI页面的消息Profile（基于操作步骤）
         for (String opStep : opSteps) {
             String messageProfileId = "_Profile_Message_" + generateId();
-            String messageId = "_Message_" + generateId(); // 应关联实际消息ID
+            //String messageId = "_Message_" + generateId(); // 应关联实际消息ID
 
             xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(messageProfileId).append("\" ");
             xmlBuilder.append("source=\"").append(userProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
@@ -3747,10 +3747,10 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         // 2. UI页面到中台服务的消息Profile
         String ui2middleMsgProfileId = "_Profile_Message_" + generateId();
-        String ui2middleMsgId = "_Message_" + generateId();
+        //String ui2middleMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(ui2middleMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(uiPageProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(ui2middleMsgId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"page2middleRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = ui2middleMsgProfileId;
@@ -3761,7 +3761,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String middle2backendMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(middle2backendMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(middle2backendMsgId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"middle2backendRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = middle2backendMsgProfileId;
@@ -3772,7 +3772,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String backend2entityMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(backend2entityMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(entityProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(backend2entityMsgId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"backend2entityRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = backend2entityMsgProfileId;
@@ -3783,7 +3783,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String entity2backendMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(entity2backendMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(entityProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(entity2backendMsgId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"entity2backendReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = entity2backendMsgProfileId;
@@ -3794,7 +3794,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String backend2middleMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(backend2middleMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(backend2middleMsgId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"backend2middleReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = backend2middleMsgProfileId;
@@ -3805,7 +3805,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         String middle2uiMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(middle2uiMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(middle2uiMsgId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"middle2pageReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
     }
 
