@@ -306,7 +306,7 @@ public class NavigationServiceImpl implements NavigationService {
         List<Node> sceneNodes = scenes.stream().map(scene -> {
             Node sceneNode = new Node();
             sceneNode.setId(scene.getId());
-            sceneNode.setCode(NavigationConstants.BUSINESS_AREA_SCENE);
+            sceneNode.setCode(NavigationConstants.BUSINESS_AREA_SCENE+"."+scene.getId());
             sceneNode.setName(scene.getName());
             return sceneNode;
         }).toList();
