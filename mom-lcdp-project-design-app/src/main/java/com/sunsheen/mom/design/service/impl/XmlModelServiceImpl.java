@@ -13,7 +13,12 @@ import org.springframework.stereotype.Service;
 import org.w3c.dom.*;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
-
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.StringWriter;
 import javax.xml.namespace.NamespaceContext;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -736,8 +741,152 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append(generateUmlModelTail());
 
 //        System.out.println(xmlBuilder);
-    
-        return xmlBuilder.toString();
+        String string = xmlBuilder.toString();
+        String s = reorganizeXmlStructure(string);
+        return s;
+    }
+
+    /**
+     * 重新组织XML结构，确保所有packagedElement标签都在uml:Model标签内
+     * 同时清理无效的XML字符和多余的空行
+     * @param xmlContent 原始XML内容
+     * @return 重新组织后的XML内容
+     */
+    private String reorganizeXmlStructure(String xmlContent) {
+        try {
+            // 清理无效的XML字符
+            String cleanedXml = cleanInvalidXmlChars(xmlContent);
+
+            // 解析XML文档
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(cleanedXml)));
+
+            // 查找uml:Model元素
+            NodeList modelNodes = document.getElementsByTagName("uml:Model");
+            if (modelNodes.getLength() == 0) {
+                // 如果没有找到uml:Model，查找Model元素（不带命名空间前缀）
+                modelNodes = document.getElementsByTagName("Model");
+                if (modelNodes.getLength() == 0) {
+                    System.out.println("未找到uml:Model元素");
+                    return cleanedXml; // 如果没有找到Model元素，返回清理后的内容
+                }
+            }
+
+            Element modelElement = (Element) modelNodes.item(0);
+
+            // 查找所有packagedElement元素（包括嵌套的）
+            NodeList allPackagedElements = document.getElementsByTagName("packagedElement");
+            List<Element> elementsToMove = new ArrayList<>();
+
+            // 收集需要移动到uml:Model内的packagedElement元素
+            // 只移动那些不是uml:Model直接子元素的packagedElement
+            for (int i = 0; i < allPackagedElements.getLength(); i++) {
+                Element element = (Element) allPackagedElements.item(i);
+                // 检查该元素的父节点是否不是uml:Model
+                if (!isDirectChildOf(modelElement, element)) {
+                    elementsToMove.add(element);
+                }
+            }
+
+            // 将所有需要移动的packagedElement元素移到uml:Model内
+            for (Element element : elementsToMove) {
+                // 导入节点到目标文档（如果需要）
+                Node importedNode = document.importNode(element, true);
+                // 添加到uml:Model元素中
+                modelElement.appendChild(importedNode);
+
+                // 从原来的位置移除元素（如果还在原位置）
+                if (element.getParentNode() != null && element.getParentNode() != modelElement) {
+                    element.getParentNode().removeChild(element);
+                }
+            }
+
+            // 将修改后的文档转换回字符串
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            Transformer transformer = transformerFactory.newTransformer();
+            transformer.setOutputProperty(OutputKeys.INDENT, "no"); // 不自动添加缩进
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+
+            StringWriter writer = new StringWriter();
+            transformer.transform(new DOMSource(document), new StreamResult(writer));
+
+            // 清理多余的空行
+            String result = writer.toString();
+            return removeExcessiveEmptyLines(result);
+        } catch (Exception e) {
+            System.out.println("重新组织XML结构时出错: " + e.getMessage());
+            e.printStackTrace();
+            // 出错时返回清理后的内容
+            return cleanInvalidXmlChars(xmlContent);
+        }
+    }
+
+    /**
+     * 移除XML中过多的空行，最多保留两个连续的空行
+     * @param xmlContent XML内容
+     * @return 清理后的XML内容
+     */
+    private String removeExcessiveEmptyLines(String xmlContent) {
+        if (xmlContent == null || xmlContent.isEmpty()) {
+            return xmlContent;
+        }
+
+        // 使用正则表达式替换三个或更多连续的换行符为两个换行符
+        String result = xmlContent.replaceAll("\n\\s*\n\\s*\n(\\s*\n)*", "\n\n");
+
+        // 移除开头和结尾的多余空行
+        result = result.trim();
+
+        // 确保XML声明在最开始
+        if (result.startsWith("\n")) {
+            result = result.substring(1);
+        }
+
+        return result;
+    }
+
+    /**
+     * 检查一个元素是否是另一个元素的直接子元素
+     * @param parent 父元素
+     * @param child 子元素
+     * @return 如果child是parent的直接子元素则返回true，否则返回false
+     */
+    private boolean isDirectChildOf(Element parent, Element child) {
+        Node parentNode = child.getParentNode();
+        return parentNode != null && parentNode.equals(parent);
+    }
+
+    /**
+     * 清理XML中的无效字符
+     * 移除XML 1.0中不被支持的控制字符
+     * @param input 包含可能无效字符的字符串
+     * @return 清理后的字符串
+     */
+    private String cleanInvalidXmlChars(String input) {
+        if (input == null || input.isEmpty()) {
+            return input;
+        }
+
+        // 使用StringBuilder提高性能
+        StringBuilder cleaned = new StringBuilder(input.length());
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            // 保留有效的XML字符
+            // XML 1.0有效的字符范围:
+            // #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]
+            if (c == 0x09 || c == 0x0A || c == 0x0D ||
+                    (c >= 0x20 && c <= 0xD7FF) ||
+                    (c >= 0xE000 && c <= 0xFFFD) ||
+                    (c >= 0x10000 && c <= 0x10FFFF)) {
+                cleaned.append(c);
+            }
+            // 移除无效字符，如Unicode 0x13等控制字符
+        }
+
+        return cleaned.toString();
     }
 
     // 初始化需求uml
