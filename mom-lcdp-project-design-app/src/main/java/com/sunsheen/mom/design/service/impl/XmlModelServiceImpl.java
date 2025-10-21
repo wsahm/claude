@@ -2686,9 +2686,9 @@ public class XmlModelServiceImpl implements XmlModelService {
             String boundaryMappingId = "_ModuleBoundaryMapping_" + UUID.randomUUID().toString().replace("-", "");
             // 假设业务边界的Profile id为模块关联的边界ID（实际需关联真实边界ID）
             String boundaryId = "_Boundary_" + module.getId();
-
+            String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
             xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n",
-                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, boundaryId));
+                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, relatedBusinessScenarioId));
         }
         String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
         // 更新系统模块图的modules和hierarchy属性（需要重新构建该标签，因为依赖子元素）
