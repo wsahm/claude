@@ -1887,8 +1887,6 @@ public class XmlModelServiceImpl implements XmlModelService {
      * @return BusinessBoundary的xmi:id，如果未找到则返回空字符串
      */
     private String getBusinessBoundaryIdFromRequirementUML() {
-        // 从缓存中查找BusinessBoundaryNode:BusinessBoundary的ID
-        // 这里假设在initRequirementUML方法中已经解析并缓存了相关ID
         String id = getIdByTagNameAndName("BusinessBoundaryNode:BusinessBoundary", "");
         return id != null ? id : "";
     }
@@ -2615,7 +2613,7 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         xmlBuilder.append("  <!-- 系统模块Profile定义 -->\n");
         // 1. 系统模块图Profile（SystemModuleDiagram）
-        String systemModuleDiagramClassId = "_SystemModuleDiagram_Class";
+        String systemModuleDiagramClassId = "_SystemAnalyzePackageID";
         String systemModuleDiagramId = "_SystemModuleDiagram_" + UUID.randomUUID().toString().replace("-", "");
         // 收集所有模块的SystemModule Profile id作为modules数组
         List<String> moduleProfileIds = new ArrayList<>();
@@ -2688,17 +2686,19 @@ public class XmlModelServiceImpl implements XmlModelService {
             String boundaryMappingId = "_ModuleBoundaryMapping_" + UUID.randomUUID().toString().replace("-", "");
             // 假设业务边界的Profile id为模块关联的边界ID（实际需关联真实边界ID）
             String boundaryId = "_Boundary_" + module.getId();
-
+            String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
             xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n",
-                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, boundaryId));
+                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, relatedBusinessScenarioId));
         }
-
+        String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
         // 更新系统模块图的modules和hierarchy属性（需要重新构建该标签，因为依赖子元素）
         // 这里采用替换方式处理，实际可优化为一次性构建
         String modulesStr = String.join(" ", moduleProfileIds);
         String hierarchyStr = String.join(" ", hierarchyIds);
-        String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
-                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
+        //String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
+        //        systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
+        String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"%s\"/>\n",
+                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr,relatedBusinessScenarioId);
         return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
     }
 
