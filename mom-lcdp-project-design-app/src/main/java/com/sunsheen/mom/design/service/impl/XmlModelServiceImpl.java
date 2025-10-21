@@ -3263,7 +3263,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         private String id; // 对应draw.io的mxCell.id（如BusinessUseCases_1、SystemUseCase_1）
         private String name; // 用例名称（如工序提检申请、整理提检资料）
         private String type; // 用例类型：business=业务用例，system=系统用例
-
+        private boolean isBusinessUseCase = false; // 新增：是否为业务用例
         // Getter & Setter
         public String getId() {
             return id;
@@ -3287,6 +3287,14 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         public void setType(String type) {
             this.type = type;
+        }
+
+        public boolean getIsBusinessUseCase(){
+            return isBusinessUseCase;
+        }
+
+        public void setIsBusinessUseCase(boolean isBusinessUseCase){
+            this.isBusinessUseCase = isBusinessUseCase;
         }
     }
 
