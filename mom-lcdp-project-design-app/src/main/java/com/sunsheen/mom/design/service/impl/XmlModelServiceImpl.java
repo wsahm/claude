@@ -2538,50 +2538,38 @@ public class XmlModelServiceImpl implements XmlModelService {
      */
     private String generateSystemUseCaseActorProfileDefinition(List<ActorEntity> actorList, Map<String, String> actorToSystemUserMap) {
         StringBuilder xmlBuilder = new StringBuilder();
-        if (actorList.isEmpty() || actorToSystemUserMap.isEmpty()) {
-            xmlBuilder.append("  <!-- 无有效参与者数据，不生成系统用例参与者Profile -->\n");
-            return xmlBuilder.toString();
-        }
+        xmlBuilder.append("\n  <!-- 系统用例参与者Profile定义：关联参与者与系统用户 -->\n");
 
-        xmlBuilder.append("  <!-- 系统用例参与者Profile定义：关联参与者与系统用户 -->\n");
-        // 遍历所有参与者，为每个参与者生成对应的Profile标签
         for (ActorEntity actor : actorList) {
-            // 1. 获取当前参与者的核心数据（避免空指针，添加基础校验）
-            String actorId = actor.getId();
-            String actorName = actor.getName();
-            String systemUserId = actorToSystemUserMap.getOrDefault(actorId, ""); // 从映射获取系统用户ID
-
-            // 跳过无效数据（参与者ID/名称为空，或无对应系统用户ID）
-            if (actorId == null || actorId.trim().isEmpty()
-                    || actorName == null || actorName.trim().isEmpty()
-                    || systemUserId.trim().isEmpty()) {
-                xmlBuilder.append("  <!-- 跳过无效参与者：ID=").append(actorId).append("，名称=").append(actorName).append(" -->\n");
+            if (actor.getId() == null || actor.getId().trim().isEmpty()) {
                 continue;
             }
 
-            // 2. 生成本标签的唯一xmi:id（符合“本标签ID”要求）
-            String profileId = generateUniqueId(); // 调用现有工具方法生成唯一ID
+            // 1. 生成 uml:Actor 元素（基础UML元素）
+            String actorId = "_Actor_" + actor.getId(); // 如 _Actor_Actor_123
+            String actorName = escapeXml(actor.getName());
 
+            xmlBuilder.append("  <packagedElement xmi:type=\"uml:Actor\" xmi:id=\"")
+                    .append(actorId)
+                    .append("\" name=\"")
+                    .append(actorName)
+                    .append("\"/>\n");
 
-            // 3. 拼接XML标签（严格按注释要求填充属性）
-            xmlBuilder.append("  <SystemUseCaseNode:SystemUseCaseActor ")
-                    // 本标签的唯一ID
-                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
-                    // 关联参与者的真实ID（base_Actor来自参与者ID）
-                    .append("base_Actor=\"").append(escapeXml(actorId)).append("\" ")
-                    // 参与者的真实名称（name来自参与者name）
-                    .append("name=\"").append(escapeXml(actorName)).append("\" ");
-                    // 关联系统用户的ID（associatedSystemUser来自系统用户标签ID）
-                    //.append("associatedSystemUser=\"").append(escapeXml(systemUserId)).append("\" ")
-                    //.append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
-            if (!systemUsers.isEmpty()){
-                for (SystemUser user : systemUsers) {
-                    xmlBuilder.append("associatedSystemUser=\"").append(escapeXml(user.getUmlActorId())).append("\" ")
-                            .append("/>\n"); // 自闭合标签（或显式闭合，根据XML规范选择）
-                }
+            // 2. 获取系统用户ID（来自映射表）
+            String systemUserId = actorToSystemUserMap.get(actor.getId());
+            if (systemUserId == null || systemUserId.isEmpty()) {
+                System.out.println("未找到参与者 " + actorName + " 对应的系统用户ID，跳过生成Profile");
+                continue;
             }
-        }
 
+            // 3. 生成 SystemUseCaseNode:SystemUseCaseActor Profile 标签
+            String profileId = "_SystemUseCaseActorProfile_" + actor.getId();
+            xmlBuilder.append("  <SystemUseCaseNode:SystemUseCaseActor ")
+                    .append("xmi:id=\"").append(profileId).append("\" ")
+                    .append("name=\"").append(actorName).append("\" ")
+                    .append("base_Actor=\"").append(actorId).append("\" ")
+                    .append("associatedSystemUser=\"").append(systemUserId).append("\"/>\n");
+        }
         return xmlBuilder.toString();
     }
 
