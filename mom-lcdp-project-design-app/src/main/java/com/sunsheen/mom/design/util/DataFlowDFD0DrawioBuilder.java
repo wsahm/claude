@@ -176,7 +176,7 @@ public class DataFlowDFD0DrawioBuilder {
         // 根据节点类型调用不同的builder方法
         switch (type) {
             case "ProcessModel":
-                drawioBuilder.addUseCase(uniqueId, name, x, y, 80,30,"process", "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start");
+                drawioBuilder.addUseCase(uniqueId, name.replaceAll("【[^】]*】", ""), x, y, 80,30,"process", "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start");
                 break;
             case "TerminatorModel":
                 drawioBuilder.addRectangle(uniqueId, name, x, y,100,30,false);
