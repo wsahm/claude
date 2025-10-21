@@ -279,6 +279,15 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         return Restful.builder().data(byItemId).build();
     }
 
+    @Override
+    public Restful getSystemUseCaseinfo(String systemUseCaseId) {
+        SystemUseCase systemUseCase = systemUseCaseRepository.findById(systemUseCaseId.replace(DrawioConstants.SYSTEM_USE_CASE, "")).orElse(null);
+        if (systemUseCase == null){
+            return Restful.error("未找到系统用例数据");
+        }
+        return Restful.builder().data(systemUseCase).build();
+    }
+
     /**
      * 生成唯一ID
      */

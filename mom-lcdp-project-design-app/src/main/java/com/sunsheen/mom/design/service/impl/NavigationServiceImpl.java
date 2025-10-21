@@ -39,15 +39,15 @@ public class NavigationServiceImpl implements NavigationService {
     private DrawioParser drawioParser;
     @Resource
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
-    @Autowired
+    @Resource
     private OperationControlViewRepository operationControlViewRepository;
-    @Autowired
+    @Resource
     private OperationControlViewUnitRepository operationControlViewUnitRepository;
     @Resource
     private freemarker.template.Configuration freemarkerConfig;
-    @Autowired
+    @Resource
     private ObjectMapper objectMapper;
-    @Autowired
+    @Resource
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
     @Override
@@ -267,9 +267,50 @@ public class NavigationServiceImpl implements NavigationService {
                 // 插入子项
                 insertFactoryBusinessProcess(node, factoryId);
             }
+            // 如果节点为数据库设计
+            if (NavigationConstants.ERD.equals(node.getCode())) {
+                // 插入子项
+                insertERDChildren(node, factoryId);
+            }
             // 递归下一层
             traverseAndModifyNodes4Scene(node.getChildren(), factoryId);
         }
+    }
+
+    /**
+     * 插入数据库设计子项
+     */
+    private void insertERDChildren(Node node, String factoryId) {
+        List<Scene> scenes = sceneRepository.findByFactoryId(factoryId);
+
+        // 取域，去重
+        List<String> businessAreaNames = scenes.stream().map(Scene::getBusinessAreaName).filter(Objects::nonNull).distinct().toList();
+
+        List<Node> areaNodes = businessAreaNames.stream().map(businessAreaName -> {
+            Node areaNode = new Node();
+            areaNode.setName(businessAreaName);
+            areaNode.setId(factoryId);
+            areaNode.setCode(NavigationConstants.BUSINESS_AREA_NAME);
+            areaNode.setChildren(insertAreaSceneChildren(areaNode,factoryId));
+            return areaNode;
+        }).toList();
+
+        node.setChildren(areaNodes);
+    }
+
+    /**
+     * 插入业务域下的场景
+     */
+    private List<Node> insertAreaSceneChildren(Node node, String factoryId) {
+        List<Scene> scenes = sceneRepository.findByBusinessAreaNameAndFactoryId(node.getName(), factoryId);
+        List<Node> sceneNodes = scenes.stream().map(scene -> {
+            Node sceneNode = new Node();
+            sceneNode.setId(scene.getId());
+            sceneNode.setCode(NavigationConstants.BUSINESS_AREA_SCENE);
+            sceneNode.setName(scene.getName());
+            return sceneNode;
+        }).toList();
+        return sceneNodes;
     }
 
     // 插入页面设计
