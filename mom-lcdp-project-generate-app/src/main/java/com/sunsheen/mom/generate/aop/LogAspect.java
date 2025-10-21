@@ -18,6 +18,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
 import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.mom.generate.api.MomrcApi;
 import com.sunsheen.mom.generate.pojo.dto.cloudbeaver.Result;
@@ -39,7 +40,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import com.sunsheen.jfids.das.spring.iam.client.model.Account;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.constants.ProjectConstants;

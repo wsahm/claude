@@ -1,6 +1,8 @@
 package com.sunsheen.mom.base.source.strategy.analyze;
 
 import java.io.File;
+import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
@@ -32,7 +34,9 @@ public class PageFlowAnalyzeStrategyImpl implements AnalyzeStrategy {
 		String code = pageFlowMetadata.getMeta().getCode();
 		String belong = pageFlowMetadata.getReference().getBelong();
 		String describe = pageFlowMetadata.getMeta().getDescribe();
-		String version = version(storageStrategy, BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), code, file);
+        Set<String> refPages = pageFlowMetadata.getReference().getRefPages();
+        List<PageFlowMetadata.RefFlow> pageFlows = pageFlowMetadata.getSource().getPageFlows();
+        String version = version(storageStrategy, BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), code, file);
 		Resource resource = buildResource(fileName, name, code, describe);
 		resource.setBucket(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString());
 		resource.setVersion(version);
@@ -41,6 +45,8 @@ public class PageFlowAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resourceType.setCode(code.contains("BASE")?ResourceTypeEnums.pageFlowBaseComponent.name():ResourceTypeEnums.pageFlowSystemComponent.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
+        resource.setAttachment("refPages", JSON.toJSONString(refPages));
+        resource.setAttachment("pageFlows", JSON.toJSONString(pageFlows));
 		//挪移入库
 		storageStrategy.uploadFile(FileUtil.getInputStream(file), BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.toString(), code, version, fileName);
 		return resource;

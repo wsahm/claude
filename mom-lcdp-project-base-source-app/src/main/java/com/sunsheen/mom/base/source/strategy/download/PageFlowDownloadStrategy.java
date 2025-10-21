@@ -6,8 +6,11 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import org.springframework.stereotype.Service;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -45,11 +48,19 @@ public class PageFlowDownloadStrategy implements DownloadStrategy {
 		resources.add(parent);
 		//创建临时目录
 		File tmpFile = createTemp(baseSourceProperties.getTmpPath(), parent.getCode());
-		for (Resource resource : resources) {
-			File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-			File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
-			copyFile(file, filePath, resource);
-		}
+        for (Resource resource : resources) {
+            File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+            File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
+            if (resource.getResourceType().getCode().equals(ResourceTypeEnums.page.name()) && !resource.getCode().equals(parent.getCode())) {
+                filePath = Paths.get(tmpFile.getPath(), resource.getCode(), resource.getFileName()).toFile();
+            }
+            if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())
+                    && !parent.getCode().equals(resource.getBelong()) && StrUtil.isNotBlank(resource.getBelong())) {
+                filePath = Paths.get(tmpFile.getPath(), resource.getBelong(), resource.getFileName()).toFile();
+            }
+
+            copyFile(file, filePath, resource);
+        }
 		String zipFile = Paths.get(baseSourceProperties.getTmpPath(), parent.getCode() + ".hpk").toString();
 		File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
 		DownloadVo downloadVo = new DownloadVo();

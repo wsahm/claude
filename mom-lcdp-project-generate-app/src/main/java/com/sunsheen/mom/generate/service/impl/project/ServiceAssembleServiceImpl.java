@@ -390,6 +390,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
 			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
 			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+                // 增加工程引用该页面的记录
+                ProjectUtil.projectReferenceRecord(baseSourceApi, projectName, code, code);
 				return Restful.ok("上传成功");
 			}
 			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
