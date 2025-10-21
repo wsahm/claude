@@ -1,15 +1,28 @@
 package com.sunsheen.mom.design.buider.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.dto.DesignDataDto;
+import com.sunsheen.mom.design.constants.DataModelConstant;
+import com.sunsheen.mom.design.pojo.dto.DataModelJsonDto;
 import com.sunsheen.mom.design.pojo.dto.DesignDataOutputDto;
 import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.util.DataModelTypeConvertUtil;
+import com.sunsheen.mom.design.util.DrawioParser;
+import freemarker.template.Configuration;
+import freemarker.template.Template;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.sunsheen.mom.common.constants.Constants;
 
+import java.io.IOException;
+import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DevelopmentPlatformDataBuilder {
@@ -20,9 +33,15 @@ public class DevelopmentPlatformDataBuilder {
     private final PageDesignViewRepository pageDesignViewRepository;
     private final PageDesignPLRepository pageDesignPLRepository;
     private final PageDesignSARepository pageDesignSARepository;
+    private final DrawioParser drawioParser;
+    private final DataFlowDiagramRepository dataFlowDiagramRepository;
+    private final BusinessObjectRepository businessObjectRepository;
+    private final BusinessObjectDataItemRepository businessObjectDataItemRepository;
+    private final Configuration freemarkerConfig;
+    private final ObjectMapper objectMapper;
 
     @Autowired
-    public DevelopmentPlatformDataBuilder(MajorRepository majorRepository, FactoryRepository factoryRepository, SceneRepository sceneRepository, UseCaseDiagramRepository useCaseDiagramRepository, PageDesignViewRepository pageDesignViewRepository, PageDesignPLRepository pageDesignPLRepository, PageDesignSARepository pageDesignSARepository) {
+    public DevelopmentPlatformDataBuilder(MajorRepository majorRepository, FactoryRepository factoryRepository, SceneRepository sceneRepository, UseCaseDiagramRepository useCaseDiagramRepository, PageDesignViewRepository pageDesignViewRepository, PageDesignPLRepository pageDesignPLRepository, PageDesignSARepository pageDesignSARepository, DrawioParser drawioParser, DataFlowDiagramRepository dataFlowDiagramRepository, BusinessObjectRepository businessObjectRepository, BusinessObjectDataItemRepository businessObjectDataItemRepository, Configuration freemarkerConfig, ObjectMapper objectMapper) {
         this.majorRepository = majorRepository;
         this.factoryRepository = factoryRepository;
         this.sceneRepository = sceneRepository;
@@ -30,6 +49,12 @@ public class DevelopmentPlatformDataBuilder {
         this.pageDesignViewRepository = pageDesignViewRepository;
         this.pageDesignPLRepository = pageDesignPLRepository;
         this.pageDesignSARepository = pageDesignSARepository;
+        this.drawioParser = drawioParser;
+        this.dataFlowDiagramRepository = dataFlowDiagramRepository;
+        this.businessObjectRepository = businessObjectRepository;
+        this.businessObjectDataItemRepository = businessObjectDataItemRepository;
+        this.freemarkerConfig = freemarkerConfig;
+        this.objectMapper = objectMapper;
     }
 
     public List<DesignDataOutputDto> buildDesignData(String projectId){
@@ -55,6 +80,41 @@ public class DevelopmentPlatformDataBuilder {
                 if (pageDesignSA!=null){
                     String sacontent = pageDesignSA.getContent();
                     result.add(new DesignDataOutputDto(designDataDto.getCode(),sacontent));
+                }
+            }
+            if (designDataDto.getType().equals("DataModel")){
+                BusinessObject businessObject = businessObjectRepository.findByNameAndProjectId(designDataDto.getName(), projectId);
+                if (businessObject == null) continue;
+                List<BusinessObjectDataItem> items = businessObjectDataItemRepository.findByBusinessObjectId(businessObject.getId());
+                if (items == null) continue;
+
+                // 构建content的json内容
+                List<DataModelJsonDto> dataModelJsonDtos = new ArrayList<>();
+                items.forEach(item->{
+                    dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(item.getId()),item.getName(), DataModelTypeConvertUtil.convert(item.getType()),null));
+                });
+                String resultJsonString;
+                try {
+                    resultJsonString = objectMapper.writeValueAsString(dataModelJsonDtos);
+                } catch (JsonProcessingException e) {
+                    e.printStackTrace();
+                    throw new RuntimeException(e);
+                }
+
+                // 构建模板
+                try {
+                    Template template = freemarkerConfig.getTemplate("DataModel.ftl");
+                    Map<String, Object> dataModel = new HashMap<>();
+                    dataModel.put("code",designDataDto.getCode());
+                    dataModel.put("name",designDataDto.getName());
+                    dataModel.put("content",resultJsonString);
+                    StringWriter writer = new StringWriter();
+                    template.process(dataModel, writer);
+                    String fileContent = writer.toString();
+                    result.add(new DesignDataOutputDto(designDataDto.getCode(),fileContent));
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    throw new RuntimeException(e);
                 }
             }
         }
@@ -92,10 +152,38 @@ public class DevelopmentPlatformDataBuilder {
                         for (PageDesignSA pageDesignSA : pageDesignSAS){
                             designDataDtos.add(new DesignDataDto(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA+pageDesignSA.getId(),pageDesignSA.getName(),Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
                         }
+                        // 插入角色数据
+                        List<Actor> actors = drawioParser.getActors(useCaseDiagram.getDiagramContent());
+                        if (actors==null||actors.isEmpty()) continue;
+                        for (Actor actor : actors){
+                            designDataDtos.add(new DesignDataDto("Actor"+actor.getId(),actor.getName(),"Actor",Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
+                        }
+                        // 插入数据对象数据
+                        DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene.getId());
+                        if (dataFlowDiagram!=null){
+                            List<String> objectsOfDataFlowDiagrams = drawioParser.getObjectsOfDataFlowDiagram(dataFlowDiagram.getDfd1DrawioContent());
+                            if (objectsOfDataFlowDiagrams!=null&&!objectsOfDataFlowDiagrams.isEmpty()){
+                                objectsOfDataFlowDiagrams.forEach(ob->{
+                                    if (!judgeExitCode(designDataDtos,"DataModel"+ob)){
+                                        designDataDtos.add(new DesignDataDto("DataModel"+ob,ob,"DataModel",Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
+                                    }
+                                });
+                            }
+                        }
                     }
                 }
             }
         }
         return designDataDtos;
+    }
+
+    /**
+     * 若存在重复code，返回true
+     * @param designDataDtos
+     * @param code
+     * @return
+     */
+    private Boolean judgeExitCode(List<DesignDataDto> designDataDtos,String code){
+        return designDataDtos.stream().anyMatch(dto-> dto.getCode().equals(code));
     }
 }

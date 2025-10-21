@@ -67,6 +67,7 @@ public class LogAspect {
                 logDto.setTaskId(taskId);
                 // 调用API记录日志
                 momrcApi.createMrcScene(logDto);
+
                 log.info("{} {}", decode, value);
                 // 存储系统操作日志
                 Task task = taskRespository.findByTaskIdAndExecId(taskId, userId);
