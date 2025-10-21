@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface SystemUseCaseRepository extends JpaRepository<SystemUseCase,Long>, JpaSpecificationExecutor<SystemUseCase> {
+public interface SystemUseCaseRepository extends JpaRepository<SystemUseCase,String>, JpaSpecificationExecutor<SystemUseCase> {
 
     List<SystemUseCase> findByBusinessUseCaseIdIn(List<String> businessUseCaseIds);
 

@@ -28,4 +28,6 @@ public interface UseCaseDiagramService {
     List<UseCaseDiagram> getCompleteList(String sceneId);
 
     Restful getSystemUseCaseConfirm(String itemId);
+
+    Restful getSystemUseCaseinfo(String systemUseCaseId);
 }
