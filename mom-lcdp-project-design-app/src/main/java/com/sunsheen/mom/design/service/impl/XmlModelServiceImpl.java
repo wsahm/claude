@@ -2723,8 +2723,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" ");
         xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
-        xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
-
+        //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
+        for (SystemUser user : systemUsers) {
+            xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+        }
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
         String uiPageProfileId = "_Profile_UIPage_" + generateId();
@@ -2745,8 +2747,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         // 5. 生成中台服务Profile
         String middleServiceLifelineId = "_Lifeline_MiddleService_" + generateId();
-        String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
-        xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleServiceProfileId).append("\" ");
+        //String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
+        xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("name=\"").append(systemUsecaseName).append("-中台服务\" base_Lifeline=\"").append(middleServiceLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(systemUsecaseName).append("中台服务\"/>\n");
 
@@ -2754,12 +2756,12 @@ public class XmlModelServiceImpl implements XmlModelService {
         String backendServiceLifelineId = "_Lifeline_BackendService_" + generateId();
         String backendServiceProfileId = "_Profile_BackendService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:BackendService xmi:id=\"").append(backendServiceProfileId).append("\" ");
-        xmlBuilder.append("name=\"").append(systemUsecaseName).append("-后台服务\" base_Lifeline=\"").append(backendServiceLifelineId).append("\" ");
+        xmlBuilder.append("name=\"").append(systemUsecaseName).append("-后台服务\" base_Lifeline=\"").append(backendLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(systemUsecaseName).append("后台服务\"/>\n");
 
         // 7. 生成系统交互消息Profile（基于实际业务步骤）
         generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
-                middleServiceProfileId, backendServiceProfileId,
+                middleLifelineId, backendServiceProfileId,
                 entityProfileId, opSteps, systemUsecaseName, tbObjectName);
 
         // 8. 生成组合片段Profile
@@ -3349,7 +3351,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return opSteps;
     }
-
+    String middleLifelineId = "_Lifeline_MiddleService_" + generateId();
+    String backendLifelineId = "_Lifeline_BackendService_" + generateId();
     /**
      * 生成所有交互对象的Lifeline，基于实际业务角色和用例
      */
@@ -3374,7 +3377,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append(String.join(" ", uiPageInfo.coveredBy)).append("\"/>\n");
 
         // 3. 中台服务Lifeline
-        String middleLifelineId = "_Lifeline_MiddleService_" + generateId();
+
         LifelineInfo middleInfo = new LifelineInfo(middleLifelineId, systemUsecaseName + "-中台服务", "middleService");
         lifelines.add(middleInfo);
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(middleLifelineId).append("\" ");
@@ -3382,7 +3385,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append(String.join(" ", middleInfo.coveredBy)).append("\"/>\n");
 
         // 4. 后台服务Lifeline
-        String backendLifelineId = "_Lifeline_BackendService_" + generateId();
+
         LifelineInfo backendInfo = new LifelineInfo(backendLifelineId, systemUsecaseName + "-后台服务", "backendService");
         lifelines.add(backendInfo);
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(backendLifelineId).append("\" ");
