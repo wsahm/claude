@@ -2593,32 +2593,29 @@ public class XmlModelServiceImpl implements XmlModelService {
      */
     private String generateSystemUseCaseProfileDefinition(List<UseCaseEntity> useCaseList) {
         StringBuilder xmlBuilder = new StringBuilder();
-        xmlBuilder.append("  <!-- 业务用例Profile定义 -->\n");
+        xmlBuilder.append("\n  <!-- 系统用例Profile定义 -->\n");
 
-        // 校验用例列表
-        if (useCaseList == null || useCaseList.isEmpty()) {
-            xmlBuilder.append("  <!-- 无业务用例数据 -->\n");
-            return xmlBuilder.toString();
-        }
-
-        // 遍历所有业务用例生成XML节点
         for (UseCaseEntity useCase : useCaseList) {
-            // 跳过ID或名称为空的无效用例
-            if (useCase.getId() == null || useCase.getId().trim().isEmpty() ||
-                    useCase.getName() == null || useCase.getName().trim().isEmpty()) {
-                continue;
-            }
+            if (!"system".equals(useCase.getType())) continue; // 只处理系统用例
 
-            // 生成唯一xmi:id（使用用例ID加前缀确保唯一性）
-            String xmiId = "systemUseCase_" + useCase.getId().trim();
-            // 转义特殊字符避免XML格式错误
-            String escapedName = escapeXml(useCase.getName().trim());
+            String useCaseId = useCase.getId(); // 如 "SystemUseCase_ff808081..."
+            String useCaseName = useCase.getName();
 
+            // 1. 生成 uml:UseCase 标签（基础UML元素）
+            String umlUseCaseId = "_UseCase_" + useCaseId;
+            xmlBuilder.append("  <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
+                    .append(escapeXml(umlUseCaseId))
+                    .append("\" name=\"")
+                    .append(escapeXml(useCaseName))
+                    .append("\"/>\n");
+
+            // 2. 生成 SystemUseCaseNode:SystemUseCase Profile 标签
+            String profileId = "_SystemUseCaseProfile_" + useCaseId;
             xmlBuilder.append("  <SystemUseCaseNode:SystemUseCase ")
-                    .append("xmi:id=\"").append(xmiId).append("\" ")
-                    .append("name=\"").append(escapedName).append("\" ")
+                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
+                    .append("name=\"").append(escapeXml(useCaseName)).append("\" ")
                     .append("type=\"FunctionUseCase\" ")
-                    .append("base_UseCase=\"").append(xmiId).append("\"/>\n");
+                    .append("base_UseCase=\"").append(escapeXml(umlUseCaseId)).append("\"/>\n");
         }
 
         return xmlBuilder.toString();
