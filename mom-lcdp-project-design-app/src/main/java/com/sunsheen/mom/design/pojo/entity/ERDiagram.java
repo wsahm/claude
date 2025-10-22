@@ -21,4 +21,6 @@ public class ERDiagram {
     @Column(name = "picture_base64", columnDefinition = "mediumtext")
     private String picture_base64;
 
+    @Column(name = "scene_id", length = 64)
+    private String sceneId;
 }

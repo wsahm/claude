@@ -318,6 +318,9 @@ public class DrawioParser {
     public List<String>  getObjectsOfDataFlowDiagram(String diagramContent) {
         List<String> resultList = new ArrayList<>();
         List<Element> mxCellList = getMxCellElements(diagramContent);
+        if (mxCellList == null) {
+            return resultList;
+        }
         String dataStoreEntityStyle1 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
         String dataStoreEntityStyle2 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;left=0;";
         String dataStoreEntityStyle3 = "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;";

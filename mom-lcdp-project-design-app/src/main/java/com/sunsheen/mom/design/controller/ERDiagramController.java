@@ -119,6 +119,32 @@ public class ERDiagramController {
         }
     }
 
+    @GetMapping("/getDiagramJson")
+    public ResponseEntity<Map<String, Object>> getDiagramJson(@RequestParam(value = "sceneId", required = false) String sceneId){
+        Map<String, Object> response = new LinkedHashMap<>();
+        Map<String, Object> retDataMap = new LinkedHashMap<>();
+        try {
+            String data = "";
+            Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findBySceneId(sceneId);
+            if (erDiagramOptional.isPresent()) {
+                data = erDiagramOptional.get().getContent();
+            } else {
+                data = erDiagramService.generateErDiagramJson(sceneId);
+            }
+            retDataMap.put("type", "json");
+            retDataMap.put("data", data);
+            response.put("success", true);
+            response.put("message", "查询成功");
+            response.put("data", retDataMap);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "查询失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
     /**
      * 实体分析 - ER图片查询
      *

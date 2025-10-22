@@ -1,11 +1,11 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.alibaba.fastjson2.JSON;
+import com.sunsheen.mom.design.pojo.dto.ErDiagram.*;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sunsheen.mom.design.service.ERDiagramService;
@@ -31,6 +31,8 @@ public class ERDiagramServiceImpl implements ERDiagramService {
     private FactoryRepository factoryRepository;
     @Autowired
     private MajorRepository majorRepository;
+    @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;
 
     public ERDiagram saveOrUpdateERDiagram(ERDiagram erDiagram) {
         // 1. 按name查询是否存在记录
@@ -159,32 +161,168 @@ public class ERDiagramServiceImpl implements ERDiagramService {
         return sqlBuilder.toString();
     }
 
+    @Override
+    public String generateErDiagramJson(String sceneId) {
+        // 查询所有的用例名称-设计平台创建的用例
+        List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findBySceneId(sceneId);
+        // 获取数据流设计中的功能模块连接的实体
+        Map<String, List<String>> funcModuleWithEntities = new HashMap<>();
+        for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+            DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(sceneId);
+            if (dataFlowDiagram != null) {
+                String dfd1Content = dataFlowDiagram.getDfd1DrawioContent();
+                List<String> dataStoreList = drawioParser.getObjectsOfDataFlowDiagramByModuleName(dfd1Content, useCaseDiagram.getName());
+                if (dataStoreList != null && !dataStoreList.isEmpty()) {
+                    dataStoreList = dataStoreList.stream().distinct().collect(Collectors.toList());
+                    funcModuleWithEntities.put(useCaseDiagram.getName(), dataStoreList);
+                }
+            }
+        }
+        // 查询工程实体的字段
+        Scene scene = sceneRepository.findById(sceneId).get();
+        Factory factory = factoryRepository.findById(scene.getFactoryId()).get();
+        Major major = majorRepository.findById(factory.getMajorId()).get();
+        // 1. 根据工厂ID查询所有业务对象（表结构定义）
+        List<BusinessObject> businessObjects = businessObjectRepository.findByProjectId(major.getProjectId());
+        // 计算简要布局 功能模块名=子域（实体=数据表（数据项=字段））
+        String defaultColor = "#175e7a";
+        String defaultDatabase = "mysql";
+        Diagram diagram = new Diagram();
+        diagram.setDatabase(defaultDatabase);
+        diagram.setTitle("ERDiagram");
+        int tableId = 0, subAreaId = 0;
+        int areaWidth = 260, areaHeight = 200;
+        double areaX = 0, areaY = 0;
+        List<Table> tableList = new ArrayList<>();
+        List<SubjectArea> subAreaList = new ArrayList<>();
+        for (String subAreaName : funcModuleWithEntities.keySet()) {
+            List<String> dataStoreList = funcModuleWithEntities.get(subAreaName);
+            double tableX = areaX, tableY = areaY; int maxTableHeight = 60;
+            for (String dataStore : dataStoreList) {
+                BusinessObject businessObject = null;
+                for (BusinessObject bo : businessObjects) { // 在工程的所有业务对象中查找
+                    if (bo.getName().equals(dataStore)) {
+                        businessObject = bo;
+                        break;
+                    }
+                }
+                // 表名处理：转换为小写下划线格式（可根据实际需求调整）
+                String tableName = dataStore.toLowerCase().replaceAll("\\s+", "_");
+                List<Field> fields = new ArrayList<>();
+                if (businessObject != null) {
+                    // 获取当前业务对象的所有数据项（字段定义）
+                    int fieldId = 0;
+                    List<BusinessObjectDataItem> dataItems = businessObjectDataItemRepository.findByBusinessObjectId(businessObject.getId());
+                    for (BusinessObjectDataItem item : dataItems) {
+                        // 字段名处理：转换为小写下划线格式
+                        String columnName = item.getName().toLowerCase().replaceAll("\\s+", "_");
+                        // 数据类型映射（需根据实际数据库类型扩展）
+                        String dataType = mapDataType(item.getType());
+                        Field field = buildFieldStructure(fieldId++, columnName, dataType);
+                        fields.add(field);
+                    }
+                    maxTableHeight = Math.max(maxTableHeight, fields.size() * 60);
+                }
+                tableX += 20; tableY += 40;
+                Table table = buildTableStructure(tableId++, tableName, defaultColor, tableX, tableY);
+                table.setFields(fields);
+                tableList.add(table);
+                areaWidth += 20;
+            }
+            areaHeight += maxTableHeight;
+            SubjectArea subjectArea = buildSubjectAreaStructure(subAreaId++, subAreaName, defaultColor, areaWidth, areaHeight, areaX, areaY);
+            subAreaList.add(subjectArea);
+            areaX += areaWidth + 20; areaY = 0;
+            areaWidth = 260; areaHeight = 200;
+        }
+        diagram.setTables(tableList);
+        diagram.setSubjectAreas(subAreaList);
+        diagram.setNotes(new ArrayList<>());
+        diagram.setRelationships(new ArrayList<>());
+        return JSON.toJSONString(diagram);
+    }
+
+    /**
+     * 构建主题域信息结构
+     * @param subAreaId id
+     * @param areaName 域名称
+     * @param color 背景色
+     * @param width 宽
+     * @param height 高
+     * @param x 位置x
+     * @param y 位置y
+     * @return 域对象
+     */
+    private SubjectArea buildSubjectAreaStructure(Integer subAreaId, String areaName, String color, Integer width, Integer height, Double x, Double y) {
+        SubjectArea subjectArea = new SubjectArea();
+        subjectArea.setId(subAreaId);
+        subjectArea.setName(areaName);
+        subjectArea.setColor(color);
+        subjectArea.setWidth(width);
+        subjectArea.setHeight(height);
+        subjectArea.setX(x);
+        subjectArea.setY(y);
+        return subjectArea;
+    }
+
+    /**
+     * 构建数据表信息结构
+     * @param id id
+     * @param tableName 表名
+     * @param color 背景色
+     * @param x x位置
+     * @param y y位置
+     * @return 表对象
+     */
+    private Table buildTableStructure(Integer id, String tableName, String color, Double x, Double y) {
+        Table table = new Table();
+        table.setId(id);
+        table.setName(tableName);
+        table.setColor(color);
+        table.setX(x);
+        table.setY(y);
+        table.setComment("");
+        table.setIndices(new ArrayList<>());
+        return table;
+    }
+
+    /**
+     * 构建数据表字段信息结构
+     * @param id id
+     * @param fieldName 字段名
+     * @param fieldType 字段类型
+     * @return 字段对象
+     */
+    private Field buildFieldStructure(Integer id, String fieldName, String fieldType) {
+        Field field = new Field();
+        field.setId(id);
+        field.setName(fieldName);
+        if (fieldType.equals("VARCHAR(255)")) {
+            field.setType("varchar");
+            field.setSize("255");
+        }
+        else {
+            field.setType(fieldType);
+        }
+        field.setSize(""); field.setComment(""); field.setCheck(""); field.setDefaultValue("");
+        field.setValues(new ArrayList<>());
+        field.setUnique(false); field.setNotNull(false); field.setPrimary(false); field.setIncrement(false);
+        return field;
+    }
+
     // 数据库类型映射方法（示例）
     private String mapDataType(String sourceType) {
-        switch (sourceType) {
-            case "VARCHAR":
-                return "VARCHAR(255)";
-            case "INTEGER":
-                return "INT";
-            case "TEXT":
-                return "TEXT";
-            case "DATE":
-                return "DATE";
-            case "DATETIME":
-                return "DATETIME";
-            case "BOOLEAN":
-                return "BOOLEAN";
-            case "数字":
-                return "BIGINT";
-            case "文字":
-                return "VARCHAR(255)";
-            case "附件":
-                return "BLOB";
-            case "日期":
-                return "DATETIME";
-            default:
-                return "VARCHAR(255)";
-        }
+        return switch (sourceType) {
+            case "VARCHAR", "文字" -> "VARCHAR(255)";
+            case "INTEGER" -> "INT";
+            case "TEXT" -> "TEXT";
+            case "DATE" -> "DATE";
+            case "DATETIME", "日期" -> "DATETIME";
+            case "BOOLEAN" -> "BOOLEAN";
+            case "数字" -> "BIGINT";
+            case "附件" -> "BLOB";
+            default -> "VARCHAR";
+        };
     }
 
 }
