@@ -99,11 +99,27 @@ public class PageFlowController {
 	}
 
     @ValidatorLock
-    @Log(msg = "从资源库中下载页面逻辑流", type = OperateLogTypeEnums.DOWNLOAD)
+    @Log(msg = "从资源库中下载页面逻辑流", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE)
     @Operation(summary = "从资源库中下载页面逻辑流")
     @GetMapping("/base-source/copy")
-    public Restful copyBaseSource(@RequestParam("projectName") String projectName, @RequestParam("pageFlowId") String pageFlowId,
+    public Restful copyBaseSource(@RequestParam("projectName") String projectName,
+                                  @RequestParam("pageFlowId") String pageFlowId,
                                   @RequestParam("parentCode") String parentCode) {
         return pageFlowService.copyBaseSource(projectName, pageFlowId, parentCode);
+    }
+
+    @ValidatorLock
+    @Log(msg = "上传逻辑流到资源库中", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
+    @Operation(summary = "上传逻辑流到资源库中")
+    @PostMapping("/base-source/upload")
+    public Restful uploadBaseSource(@RequestParam("projectName") String projectName,
+                                    @RequestParam("code") String code) {
+        return pageFlowService.uploadBaseSource(projectName, code);
+    }
+
+    @Operation(summary = "查询资源库中全部的页面逻辑流")
+    @GetMapping("/base-source/find")
+    public Restful findBaseSource() {
+        return pageFlowService.findBaseSource();
     }
 }

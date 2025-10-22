@@ -52,7 +52,7 @@ public class PageDownloadStrategy implements DownloadStrategy {
                 filePath = Paths.get(tmpFile.getPath(), "page", resource.getCode(), resource.getFileName()).toFile();
             }
             if (resource.getBucket().equals(BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue())
-                    && !resource.getBelong().equals(parent.getCode())) {
+                    && !parent.getCode().equals(resource.getBelong())) {
                 filePath = Paths.get(tmpFile.getPath(), "page", resource.getBelong(), resource.getFileName()).toFile();
             }
 

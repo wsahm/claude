@@ -5,17 +5,22 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.common.exception.UploadException;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
-import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
+import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
 import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
+import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import com.sunsheen.mom.generate.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -24,7 +29,6 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
-import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
 import com.sunsheen.mom.generate.pojo.dto.project.node.CopyTargetDto;
@@ -50,6 +54,7 @@ public class PageFlowServiceImpl implements PageFlowService {
 	private final MaterialCodeStrategy pageFlowCodeStrategy;
 
 	private final BaseSourceApi baseSourceApi;
+
 
 	public PageFlowServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
                                @Qualifier(Constants.SUFFIX_PFLO_INFO) CompileStrategy<PageFlowMetadata> compileStrategy,
@@ -140,9 +145,22 @@ public class PageFlowServiceImpl implements PageFlowService {
             }
             PageFlowMetadata metadata = FileUtil.readJsonToBean(file, PageFlowMetadata.class);
             Map<String, String> oldNewCodeMap = new HashMap<>();
-            String functionName = metadata.getMeta().getCode().replace(".", "_");
-            List<PageMetadata.Script> scripts = List.of(new PageMetadata.Script(functionName, metadata.getMeta().getCode()));
+
+            List<PageMetadata.Script> scripts = new ArrayList<>();
+            for (File page : FileUtil.ls(tmpPath)) {
+                if (page.isFile() && page.getName().startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(page, PageFlowMetadata.class);
+                    String functionName = pageFlowMetadata.getMeta().getCode().replace(".", "_");
+                    scripts.add(new PageMetadata.Script(functionName, pageFlowMetadata.getMeta().getCode()));
+                }
+                if (page.isFile() || !page.getName().startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                    continue;
+                }
+                String pageCode = page.getName();
+                ProjectUtil.copyTmpToPage(projectName, pageCode, rootPath, unitRef.getCode(), page.getAbsolutePath(), oldNewCodeMap);
+            }
             ProjectUtil.copyTmpToPageFlow(scripts, rootPath, projectName, parentCode, unitRef.getCode(), tmpPath, oldNewCodeMap);
+
             // 扫描本次下载的资源替换其中旧的code
             ProjectUtil.replaceResourceCode(rootPath, projectName, oldNewCodeMap);
             // 设置引用关系
@@ -161,9 +179,94 @@ public class PageFlowServiceImpl implements PageFlowService {
         try{
             baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
         }catch (Exception e) {
-            log.error("增加工程引用[{}]页面的记录失败", pageFlowId, e);
+            log.error("增加工程引用[{}]页面逻辑流的记录失败", pageFlowId, e);
         }
         return Restful.ok("复制成功", code);
+    }
+
+    @Override
+    public Restful uploadBaseSource(String projectName, String code) {
+        if (!code.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+            throw new UploadException("[" + code + "]此页面逻辑流不存在");
+        }
+        File temp = FileUtil.mkdir(Paths.get(rootPath, projectName, ProjectConstants.TMP_DIR, code).toFile());
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
+        Reference reference = omlMetadata.getReference().get(code);
+        if (Objects.isNull(reference)) {
+            throw new UploadException("[" + code + "]此页面逻辑流不存在");
+        }
+        // 所在页面
+        Reference pageRef = omlMetadata.getReference().get(reference.getBelong());
+        if (Objects.isNull(pageRef)) {
+            throw new UploadException("[" + code + "]此页面逻辑流所在页面不存在");
+        }
+        // 获取逻辑流信息
+        String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, reference.getBelong(), code, pageRef.getBelong());
+        if (!FileUtil.exist(infoPath)) {
+            throw new UploadException("[" + code + "]此页面逻辑流不存在");
+        }
+        PageFlowMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), PageFlowMetadata.class);
+        try {
+            // 压缩页面逻辑流文件
+            File zip = zipFile(temp, projectName, code, reference, pageRef);
+            // 组装资源上传信息
+            ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
+            resourceUploadDto.setType("pageFlowSystemComponent");
+            resourceUploadDto.setFile(zip);
+            resourceUploadDto.setName(metadata.getMeta().getName());
+            // 上传
+            ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
+            Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
+            if (baseSourceResponse.getCode() != Restful.CODE_OK) {
+                throw new UploadException("页面逻辑流失败;错误信息[" + baseSourceResponse.getData() + "]");
+            }
+        } finally {
+            // 清空tmp目录
+            FileUtil.clean(temp.getParentFile());
+        }
+        // 增加工程引用该页面的记录
+        ProjectUtil.projectReferenceRecord(baseSourceApi, projectName, code, code);
+
+        return Restful.ok("上传成功");
+    }
+
+    @Override
+    public Restful findBaseSource() {
+        ResponseEntity<Restful<?>> response = baseSourceApi.findAllPageFlowComponent();
+        return response.getBody();
+    }
+
+    private File zipFile(File temp, String projectName, String code, Reference reference, Reference pageRef) {
+        Set<String> codeSet = new CopyOnWriteArraySet<>();
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
+        // 拿场景单元的元数据
+        String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, pageRef.getBelong());
+        if (!FileUtil.exist(unitInfoPath)) {
+            throw new UploadException("[" + code + "]此页面逻辑流所在场景单元不存在");
+        }
+        SceneUnitMetadata unitMetadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+        // 拿场景元数据
+        String sceneInfoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, unitMetadata.getReference().getBelong());
+        if (!FileUtil.exist(sceneInfoPath)) {
+            throw new UploadException("[" + code + "]此页面逻辑流所在场景不存在");
+        }
+        SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(sceneInfoPath), SceneMetadata.class);
+        // 获取所属域
+        String mainBizDomain = unitMetadata.getReference().getMainBizDomain();
+        if (StrUtil.isBlank(mainBizDomain)) {
+            mainBizDomain = sceneMetadata.getReference().getMainBizDomain();
+        }
+        String mainBizDomainType = unitMetadata.getReference().getMainBizDomainType();
+        if (StrUtil.isBlank(mainBizDomainType)) {
+            mainBizDomainType = sceneMetadata.getReference().getMainBizDomainType();
+        }
+        //copy改页面逻辑流
+        ProjectUtil.copyPageFlowToTmp(omlMetadata, code, reference.getBelong(), rootPath, projectName,
+                temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, codeSet);
+        // copy页面逻辑流中引用的页面和逻辑流
+        ProjectUtil.copyPageFlowPageRef(rootPath, projectName, pageRef.getBelong(), temp, codeSet, mainBizDomain, mainBizDomainType);
+        ProjectUtil.copyPageFlowRef(rootPath, projectName, pageRef.getBelong(), temp, codeSet, mainBizDomain, mainBizDomainType);
+        return ZipUtil.zip(temp);
     }
 
     @Override

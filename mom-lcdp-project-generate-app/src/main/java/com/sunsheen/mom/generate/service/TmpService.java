@@ -116,4 +116,11 @@ public interface TmpService {
      * @return
      */
     Restful<?> addComponentUse(@RequestBody MultipartFile file) throws Exception;
+
+    /**
+     * 导出工程的代码行数详细信息
+     * @param projectName
+     * @return
+     */
+    Restful<File> exportProjectCodeLine(String projectName);
 }

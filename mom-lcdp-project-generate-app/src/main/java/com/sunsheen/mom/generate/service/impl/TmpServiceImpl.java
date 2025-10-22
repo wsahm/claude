@@ -732,6 +732,144 @@ public class TmpServiceImpl implements TmpService {
         return Restful.ok("导入成功");
     }
 
+    @Override
+    public Restful<File> exportProjectCodeLine(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        // 找到全部的场景
+        List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_UNIT_CODE_PREFIX_DY);
+        File file = Paths.get(rootPath, projectName, "tmp", StrUtil.getPrimaryKey() + ".xlsx").toFile();
+        ExcelWriter writer = ExcelUtil.getWriter(file);
+        writer.writeHeadRow(Arrays.asList("场景", "场景单元", "资源code", "资源名称", "总代码行数", "自定义代码行数"));
+        for (Reference unit : references) {
+            // 找到场景单元所在场景
+            Reference scene = omlMetadata.getReference().get(unit.getBelong());
+            if (Objects.isNull(scene)) {
+                continue;
+            }
+            // 找子资源
+            for (String code : OmlUtil.findChild(omlMetadata.getReference(), unit.getCode())) {
+                List<Object> lines = new ArrayList<>();
+                lines.add(scene.getName());
+                lines.add(unit.getName());
+                Reference reference = omlMetadata.getReference().get(code);
+                if (Objects.isNull(reference)) {
+                    continue;
+                }
+                lines.add(reference.getCode());
+                lines.add(reference.getName());
+                // 页面
+                if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                    int total = 0;
+                    int custom = 0;
+                    File dir = Paths.get(frontWork, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER, code).toFile();
+                    if (!FileUtil.exist(dir)) {
+                        continue;
+                    }
+                    for (File pageFile : FileUtil.ls(dir)) {
+                        CodeLineDto dto = scanFile(pageFile);
+                        total += dto.getTotal();
+                        custom += dto.getCustom();
+                    }
+                    lines.add(total);
+                    lines.add(custom);
+                }
+                // 服务装配
+                if (code.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
+                    // 找元数据文件
+                    String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unit.getCode(), code);
+                    if (!FileUtil.exist(infoPath)) {
+                        continue;
+                    }
+                    ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
+                    String path = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, metadata.getSource().getClassName());
+                    if (!FileUtil.exist(path)) {
+                        continue;
+                    }
+                    CodeLineDto dto = scanFile(new File(path));
+                    lines.add(dto.getTotal());
+                    lines.add(dto.getCustom());
+                }
+                writer.writeRow(lines);
+            }
+            if (Objects.nonNull(unit.getModel())) {
+                for (String code : unit.getModel()) {
+                    List<Object> lines = new ArrayList<>();
+                    lines.add(scene.getName());
+                    lines.add(unit.getName());
+                    Reference reference = omlMetadata.getReference().get(code);
+                    if (Objects.isNull(reference)) {
+                        continue;
+                    }
+                    lines.add(reference.getCode());
+                    lines.add(reference.getName());
+                    // dm文件
+                    if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+                        String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
+                        if (!FileUtil.exist(infoPath)) {
+                            continue;
+                        }
+                        DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelMetadata.class);
+                        String path = PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
+                                metadata.getMeta().getPath(), metadata.getMeta().getName());
+                        if (!FileUtil.exist(path)) {
+                            continue;
+                        }
+                        CodeLineDto dto = scanFile(new File(path));
+                        lines.add(dto.getTotal());
+                        lines.add(dto.getTotal());
+                    }
+                    writer.writeRow(lines);
+                }
+            }
+        }
+        writer.flush();
+        writer.autoSizeColumnAll();
+        writer.close();
+        return Restful.okWithData(file);
+    }
+
+    @Data
+    public static class CodeLineDto {
+
+        private int total;
+
+        private int custom;
+    }
+
+    /**
+     * 统计自定义代码行数
+     * @param file
+     * @return
+     */
+    private CodeLineDto scanFile(File file) {
+        CodeLineDto codeLineDto = new CodeLineDto();
+        List<String> lines = FileUtil.readUtf8Lines(file);
+        int total = lines.size();
+        int start = 0;
+        int end = total - 1;
+        boolean startFlag = true;
+        boolean endFlag = true;
+        for (int i = 0; i < total; i++) {
+            String item = lines.get(i);
+            if (startFlag) {
+                if (StrUtil.isNotEmpty(item) && item.contains("/* 自定义开始 */")) {
+                    start = i;
+                    startFlag = false;
+                }
+            } else if (endFlag) {
+                if (StrUtil.isNotEmpty(item) && item.contains("/* 自定义结束 */")) {
+                    end = i;
+                    break;
+                }
+            }
+        }
+        codeLineDto.setTotal(total);
+        codeLineDto.setCustom(end - start);
+        return codeLineDto;
+    }
     private Reference findByName(OmlMetadata omlMetadata, String name, String prefix) {
         return omlMetadata.getReference().values().stream()
                 .filter(item -> item.getName().equals(name) && item.getCode().startsWith(prefix)).findFirst().orElse(null);

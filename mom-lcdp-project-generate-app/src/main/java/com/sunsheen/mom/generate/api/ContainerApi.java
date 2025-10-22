@@ -83,4 +83,12 @@ public interface ContainerApi {
      */
     @PostMapping("/jenkins/mom/create/image")
     Entity<?> createImage(CreateSpringBootDto dto);
+
+    /**
+     * 删除镜像
+     * @param appId
+     * @return
+     */
+    @DeleteMapping("/repository/mom/images/delete")
+    Entity<?> deleteImage(@RequestParam("digest") String appId, @RequestParam("repositoryName") String repositoryName);
 }
