@@ -215,7 +215,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             systemUseCaseConfirm.setItemId(duc.getAttributeValue("id"));
             systemUseCaseConfirm.setName(duc.getAttributeValue("value"));
             String bid = drawioParser.getParentByLevel(duc, drawioParser.getelementMap(content), 2).getAttributeValue("id");
-            systemUseCaseConfirm.setBusinessUseCaseId(bid);
+            systemUseCaseConfirm.setBusinessUseCaseId(bid.replaceFirst("^BusinessUseCases_", ""));
             systemUseCaseConfirms.add(systemUseCaseConfirm);
         });
         systemUseCaseConfirmRepository.saveAll(systemUseCaseConfirms);
