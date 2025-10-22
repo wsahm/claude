@@ -110,6 +110,8 @@ mom:
     url:  http://127.0.0.1:18080/base-source
     #本地仓库地址
     local-path: ${mom.base-path}/mom_project_workspace/base_source_repository
+    # 上传时是否记录使用追溯
+    record-trace: true
   iam:
     url: http://portal.it.sunsheen.cn/das-iam
     enable: false

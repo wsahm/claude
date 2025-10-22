@@ -16,12 +16,14 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
 import com.sunsheen.mom.base.source.api.ComponentLibApi;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.service.*;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import org.dom4j.Document;
 import org.dom4j.DocumentException;
 import org.dom4j.Element;
@@ -833,6 +835,27 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				}
 				resource.setCreator(account);
 			}
+
+            // 处理关联页面
+            if (Objects.nonNull(resource.getAttachment("refPages"))) {
+                List<String> pageCode = JSON.parseArray(resource.getAttachment("refPages").toString(), String.class);
+                List<String> ids = resources.stream()
+                        .filter(item -> pageCode.contains(item.getCode()))
+                        .map(Resource::getId).toList();
+                resource.setAttachment("refPages", JSON.toJSONString(ids));
+            }
+            // 处理关联页面逻辑流
+            if (Objects.nonNull(resource.getAttachment("pageFlows"))) {
+                List<PageFlowMetadata.RefFlow> pageFlowCode = JSON.parseArray(resource.getAttachment("pageFlows").toString(), PageFlowMetadata.RefFlow.class);
+                List<String> refPageFlowCodes = pageFlowCode.stream().map(PageFlowMetadata.RefFlow::getPflow).toList();
+                List<String> ids = resources.stream()
+                        .filter(item -> refPageFlowCodes.contains(item.getCode()))
+                        .map(Resource::getId).toList();
+                resource.setAttachment("pageFlows", JSON.toJSONString(ids));
+            }
+            if (Objects.nonNull(resource.getAttachments())) {
+                resource.setAttachmentsValue(JSON.toJSONString(resource.getAttachments()));
+            }
 
 			saveResource.add(resource);
 

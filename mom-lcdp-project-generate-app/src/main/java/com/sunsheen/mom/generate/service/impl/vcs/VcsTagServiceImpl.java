@@ -32,7 +32,6 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -147,7 +146,14 @@ public class VcsTagServiceImpl implements VcsTagService {
     }
 
     @Override
-    public Restful deleteDeployPackage(String appId) {
+    public Restful deleteDeployPackage(String appId, String repositoryName) {
+        if (appId.startsWith("sha256:")) {
+            Entity<?> entity = containerApi.deleteImage(appId, repositoryName);
+            if (Entity.isError(entity)) {
+                return Restful.error(entity.getMsg());
+            }
+            return Restful.ok("删除成功");
+        }
         MultiValueMap<String, Object> formData = new LinkedMultiValueMap<>();
         formData.add("id", appId);
         String msg = registryApi.deleteDeployPackage(formData).getBody();

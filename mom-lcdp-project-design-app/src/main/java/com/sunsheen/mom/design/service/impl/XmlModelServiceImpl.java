@@ -13,7 +13,12 @@ import org.springframework.stereotype.Service;
 import org.w3c.dom.*;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
-
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.StringWriter;
 import javax.xml.namespace.NamespaceContext;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -736,8 +741,152 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append(generateUmlModelTail());
 
 //        System.out.println(xmlBuilder);
-    
-        return xmlBuilder.toString();
+        String string = xmlBuilder.toString();
+        //String s = reorganizeXmlStructure(string);
+        return string;
+    }
+
+    /**
+     * 重新组织XML结构，确保所有packagedElement标签都在uml:Model标签内
+     * 同时清理无效的XML字符和多余的空行
+     * @param xmlContent 原始XML内容
+     * @return 重新组织后的XML内容
+     */
+    private String reorganizeXmlStructure(String xmlContent) {
+        try {
+            // 清理无效的XML字符
+            String cleanedXml = cleanInvalidXmlChars(xmlContent);
+
+            // 解析XML文档
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(cleanedXml)));
+
+            // 查找uml:Model元素
+            NodeList modelNodes = document.getElementsByTagName("uml:Model");
+            if (modelNodes.getLength() == 0) {
+                // 如果没有找到uml:Model，查找Model元素（不带命名空间前缀）
+                modelNodes = document.getElementsByTagName("Model");
+                if (modelNodes.getLength() == 0) {
+                    System.out.println("未找到uml:Model元素");
+                    return cleanedXml; // 如果没有找到Model元素，返回清理后的内容
+                }
+            }
+
+            Element modelElement = (Element) modelNodes.item(0);
+
+            // 查找所有packagedElement元素（包括嵌套的）
+            NodeList allPackagedElements = document.getElementsByTagName("packagedElement");
+            List<Element> elementsToMove = new ArrayList<>();
+
+            // 收集需要移动到uml:Model内的packagedElement元素
+            // 只移动那些不是uml:Model直接子元素的packagedElement
+            for (int i = 0; i < allPackagedElements.getLength(); i++) {
+                Element element = (Element) allPackagedElements.item(i);
+                // 检查该元素的父节点是否不是uml:Model
+                if (!isDirectChildOf(modelElement, element)) {
+                    elementsToMove.add(element);
+                }
+            }
+
+            // 将所有需要移动的packagedElement元素移到uml:Model内
+            for (Element element : elementsToMove) {
+                // 导入节点到目标文档（如果需要）
+                Node importedNode = document.importNode(element, true);
+                // 添加到uml:Model元素中
+                modelElement.appendChild(importedNode);
+
+                // 从原来的位置移除元素（如果还在原位置）
+                if (element.getParentNode() != null && element.getParentNode() != modelElement) {
+                    element.getParentNode().removeChild(element);
+                }
+            }
+
+            // 将修改后的文档转换回字符串
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            Transformer transformer = transformerFactory.newTransformer();
+            transformer.setOutputProperty(OutputKeys.INDENT, "no"); // 不自动添加缩进
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+
+            StringWriter writer = new StringWriter();
+            transformer.transform(new DOMSource(document), new StreamResult(writer));
+
+            // 清理多余的空行
+            String result = writer.toString();
+            return removeExcessiveEmptyLines(result);
+        } catch (Exception e) {
+            System.out.println("重新组织XML结构时出错: " + e.getMessage());
+            e.printStackTrace();
+            // 出错时返回清理后的内容
+            return cleanInvalidXmlChars(xmlContent);
+        }
+    }
+
+    /**
+     * 移除XML中过多的空行，最多保留两个连续的空行
+     * @param xmlContent XML内容
+     * @return 清理后的XML内容
+     */
+    private String removeExcessiveEmptyLines(String xmlContent) {
+        if (xmlContent == null || xmlContent.isEmpty()) {
+            return xmlContent;
+        }
+
+        // 使用正则表达式替换三个或更多连续的换行符为两个换行符
+        String result = xmlContent.replaceAll("\n\\s*\n\\s*\n(\\s*\n)*", "\n\n");
+
+        // 移除开头和结尾的多余空行
+        result = result.trim();
+
+        // 确保XML声明在最开始
+        if (result.startsWith("\n")) {
+            result = result.substring(1);
+        }
+
+        return result;
+    }
+
+    /**
+     * 检查一个元素是否是另一个元素的直接子元素
+     * @param parent 父元素
+     * @param child 子元素
+     * @return 如果child是parent的直接子元素则返回true，否则返回false
+     */
+    private boolean isDirectChildOf(Element parent, Element child) {
+        Node parentNode = child.getParentNode();
+        return parentNode != null && parentNode.equals(parent);
+    }
+
+    /**
+     * 清理XML中的无效字符
+     * 移除XML 1.0中不被支持的控制字符
+     * @param input 包含可能无效字符的字符串
+     * @return 清理后的字符串
+     */
+    private String cleanInvalidXmlChars(String input) {
+        if (input == null || input.isEmpty()) {
+            return input;
+        }
+
+        // 使用StringBuilder提高性能
+        StringBuilder cleaned = new StringBuilder(input.length());
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            // 保留有效的XML字符
+            // XML 1.0有效的字符范围:
+            // #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]
+            if (c == 0x09 || c == 0x0A || c == 0x0D ||
+                    (c >= 0x20 && c <= 0xD7FF) ||
+                    (c >= 0xE000 && c <= 0xFFFD) ||
+                    (c >= 0x10000 && c <= 0x10FFFF)) {
+                cleaned.append(c);
+            }
+            // 移除无效字符，如Unicode 0x13等控制字符
+        }
+
+        return cleaned.toString();
     }
 
     // 初始化需求uml
@@ -762,23 +911,44 @@ public class XmlModelServiceImpl implements XmlModelService {
             systemUsers.clear();
             systemUserMap.clear();
             List<Long> roleIdList = systemRoleModuleRelationService.getRoleIds();
-            if (roleIdList != null && !roleIdList.isEmpty()) {
-                for (Long roleId : roleIdList) {
-                    int id = roleId.intValue();
-                    // 判断该roleId是否已存在于缓存中，避免重复添加
-                    if (systemUserMap.containsKey(id)) {
-                        System.out.println("角色ID已存在，跳过重复数据：" + id);
-                        continue;
-                    }
-                    Role role = roleService.getRoleById(id);
-                    if (role != null) {
-                        // 构建系统用户对象并加入缓存
-                        SystemUser user = new SystemUser(id, role.getName());
-                        systemUsers.add(user);
-                        systemUserMap.put(id, user);
-                    } else {
-                        System.out.println("未找到对应的角色信息的角色ID：" + id);
-                    }
+//            if (roleIdList != null && !roleIdList.isEmpty()) {
+//                for (Long roleId : roleIdList) {
+//                    int id = roleId.intValue();
+//                    // 判断该roleId是否已存在于缓存中，避免重复添加
+//                    if (systemUserMap.containsKey(id)) {
+//                        System.out.println("角色ID已存在，跳过重复数据：" + id);
+//                        continue;
+//                    }
+//                    Role role = roleService.getRoleById(id);
+//                    if (role != null) {
+//                        // 构建系统用户对象并加入缓存
+//                        SystemUser user = new SystemUser(id, role.getName());
+//                        systemUsers.add(user);
+//                        systemUserMap.put(id, user);
+//                    } else {
+//                        System.out.println("未找到对应的角色信息的角色ID：" + id);
+//                    }
+//                }
+//            }
+
+            // 通过场景id获取工厂id
+            Optional<Scene> sceneOptional = sceneRepository.findById(scene.getId());
+            if (sceneOptional.isEmpty()) {
+
+            }
+            Scene scene2 = sceneOptional.get();
+            // 通过工厂id获取专业id
+            Factory factory = factoryRepository.findById(scene2.getFactoryId()).get();
+            // 通过专业id获取工程id
+            Major major = majorRepository.findById(factory.getMajorId()).get();
+            String projectId = major.getProjectId();
+
+            List<Role> role = roleService.getRolesByProjectId(projectId);
+            if (!role.isEmpty()){
+                for (Role role1 : role) {
+                    SystemUser user = new SystemUser(role1.getId(), role1.getName());
+                    systemUsers.add(user);
+                    systemUserMap.put(role1.getId(), user);
                 }
             }
             //System.out.println("系统用户信息初始化完成，共加载数据条数："+systemUsers.size());
@@ -1204,7 +1374,7 @@ public class XmlModelServiceImpl implements XmlModelService {
     private String generateUmlModelTail() {
         return "</xmi:XMI>\n";
     }
-
+    List<String> opaqueAction_xml_list = new ArrayList<>();
     /**
      * 生成 UML 模型定义
      *
@@ -1258,7 +1428,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 // 查找所有type=SwimmingLaneElement的节点
                 List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
 
-                List<String> opaqueAction_xml_list = new ArrayList<>();
+
                 List<String> edge_xml_list = new ArrayList<>(); // 添加用于存储edge标签的列表
                 // 生成node
                 String node = "";
@@ -1547,7 +1717,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 .map(uc -> "_SystemUseCaseProfile_" + uc.getId()) // 假设系统用例Profile ID格式
                 .collect(Collectors.toList());
         List<String> actorIds = actorList.stream()
-                .map(actor -> "_ActorProfile_" + actor.getId()) // 假设参与者Profile ID格式
+                .map(actor -> "_SystemUseCaseActorProfile_" + actor.getId()) // 假设参与者Profile ID格式
                 .collect(Collectors.toList());
 
         // 从associationList中提取不同类型的关系ID
@@ -1677,7 +1847,10 @@ public class XmlModelServiceImpl implements XmlModelService {
                 }
 
                 String base_ActivityNode = swimmingLaneElementDataMap.get("id").toString();
-                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
+                //截取base_ActivityNode，比如SwimmingLaneElement_申请处理_0，只保留申请处理、SwimmingLaneElement_TEST_0，只保留TEST
+                String s = extractNameFromBaseActivityNode(base_ActivityNode);
+                String nodeIdByName = findNodeIdByName(s, opaqueAction_xml_list);
+                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + nodeIdByName + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
                 processNode_xml_list.add(processNode_xml);
 
             }
@@ -1716,6 +1889,61 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
     }
+
+    /**
+     * 从base_ActivityNode格式的ID中提取名称部分
+     * 例如：SwimmingLaneElement_申请处理_0 -> 申请处理
+     *      SwimmingLaneElement_TEST_0 -> TEST
+     *
+     * @param baseActivityNode 原始节点ID字符串
+     * @return 提取的名称部分
+     */
+    private String extractNameFromBaseActivityNode(String baseActivityNode) {
+        if (baseActivityNode == null || baseActivityNode.isEmpty()) {
+            return "";
+        }
+
+        // 使用正则表达式匹配格式：xxx_xxx_xxx，并提取中间部分
+        Pattern pattern = Pattern.compile("^[^_]+_(.+)_[^_]+$");
+        Matcher matcher = pattern.matcher(baseActivityNode);
+
+        if (matcher.matches()) {
+            return matcher.group(1);
+        }
+
+        // 如果不匹配预期格式，返回原字符串
+        return baseActivityNode;
+    }
+
+    /**
+     * 根据节点名称查找对应的xmi:id
+     *
+     * @param name 要查找的节点名称
+     * @param opaqueActionXmlList 包含node标签的XML字符串列表
+     * @return 匹配节点的xmi:id值，如果未找到则返回null
+     */
+    private String findNodeIdByName(String name, List<String> opaqueActionXmlList) {
+        if (name == null || opaqueActionXmlList == null || opaqueActionXmlList.isEmpty()) {
+            return null;
+        }
+
+        // 遍历opaqueAction_xml_list数组
+        for (String nodeXml : opaqueActionXmlList) {
+            // 检查是否包含目标名称
+            String nameAttrPattern = "name=\"[^\"]*" + Pattern.quote(name) + "[^\"]*\"";
+            if (nodeXml.matches(".*<node[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*" + nameAttrPattern + ".*")) {
+                // 使用正则表达式提取xmi:id的值
+                Pattern idPattern = Pattern.compile("xmi:id=\"([^\"]+)\"");
+                Matcher matcher = idPattern.matcher(nodeXml);
+                if (matcher.find()) {
+                    return matcher.group(1); // 返回匹配的xmi:id值
+                }
+            }
+        }
+
+        return null; // 未找到匹配项
+    }
+
 
     /**
      * 生成系统用例与业务用例映射Profile定义（SystemAndBusinessUseCaseRefinement:UseCaseMapping）
@@ -2554,10 +2782,28 @@ public class XmlModelServiceImpl implements XmlModelService {
                     .append("\"/>\n");
 
             // 2. 获取系统用户ID（来自映射表）
-            String systemUserId = actorToSystemUserMap.get(actor.getId());
-            if (systemUserId == null || systemUserId.isEmpty()) {
-                System.out.println("未找到参与者 " + actorName + " 对应的系统用户ID，跳过生成Profile");
-                continue;
+            //String systemUserId = actorToSystemUserMap.get(actor.getId());
+            //if (systemUserId == null || systemUserId.isEmpty()) {
+            //    System.out.println("未找到参与者 " + actorName + " 对应的系统用户ID，跳过生成Profile");
+            //    continue;
+            //}
+            // 使用以下代码替代:
+            int roleId = -1;
+            String systemUserId = "";
+
+            // 从系统用户列表中查找匹配的角色
+            for (SystemUser systemUser : systemUsers) {
+                if (actorName.equals(systemUser.getRoleName())) {
+                    roleId = systemUser.getRoleId();
+                    systemUserId = "_SystemUserProfileId__SystemUser_" + roleId;
+                    break;
+                }
+            }
+
+            // 如果没有找到匹配的系统用户，可以使用默认处理或跳过
+            if (roleId == -1) {
+                System.out.println("未找到参与者 " + actorName + " 对应的系统用户，使用默认ID");
+                systemUserId = "_SystemUserProfileId__SystemUser_Default"; // 或者可以选择跳过该参与者
             }
 
             // 3. 生成 SystemUseCaseNode:SystemUseCaseActor Profile 标签
@@ -2725,7 +2971,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         for (SystemUser user : systemUsers) {
-            xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+            if (role.equals(user.getRoleName())){
+                xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+            }
+
         }
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
@@ -2881,7 +3130,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 String dataId = flow.getDataId() != null ? flow.getDataId() : "";
 
-                xmlBuilder.append("  <DataflowOneNode:LevelOneDataflow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
+                xmlBuilder.append("  <DataflowOneFlow:LevelOneDataflow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
                         .append("src=\"").append(escapeXml(srcProId)).append("\" ")
                         .append("dst=\"").append(escapeXml(dstProId)).append("\" ")
                         .append("data=\"").append(escapeXml(dataId)).append("\" ")

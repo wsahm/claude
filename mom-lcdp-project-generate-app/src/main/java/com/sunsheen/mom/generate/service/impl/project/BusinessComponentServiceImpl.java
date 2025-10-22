@@ -80,6 +80,8 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
 			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
 			if (baseSourceResponse.getCode() != Restful.CODE_OK) {
+                // 增加工程引用该页面的记录
+                ProjectUtil.projectReferenceRecord(baseSourceApi, projectName, code, dto.getPageCode());
 				throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
 			}
 			return Restful.ok("上传成功");
@@ -119,6 +121,9 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
                     dto.getProjectName(), pageFlowTempPath, dto.getDomainCode(),
                     dto.getDomainType(), codeSet);
         });
+        // copy页面逻辑流中引用的页面和逻辑流
+        ProjectUtil.copyPageFlowPageRef(rootPath, dto.getProjectName(), sceneUnitCode, temp, codeSet, dto.getDomainCode(), dto.getDomainType());
+        ProjectUtil.copyPageFlowRef(rootPath, dto.getProjectName(), sceneUnitCode, temp, codeSet, dto.getDomainCode(), dto.getDomainType());
 		// 3. 复制数据模型
 		List<String> dataModelList = dto.getRefComponents().stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
 		String dataModelTempPath = temp.getAbsolutePath() + File.separator + "model";

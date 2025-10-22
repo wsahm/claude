@@ -173,8 +173,12 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
             List<QueryReferenceDto> references = referenceRepository.findParentByResourceTypeCode(pCode);
 //            List<Reference> references = referenceRepository.findByResource_idIn(pageFlowIds);
             // 这里是页面
-            Map<String, List<QueryReferenceDto>> pageMap = references.stream().filter(Objects::nonNull).collect(Collectors.groupingBy(item -> item.getParent().getId()));
-            Map<String, ResourceDto> noParentPage = references.stream().filter(Objects::nonNull).collect(Collectors.toMap(item -> item.getParent().getId(), QueryReferenceDto::getParent, (k1, k2) -> k1));
+            Map<String, List<QueryReferenceDto>> pageMap = references.stream()
+                    .filter(item -> Objects.nonNull(item.getParent()) && StrUtil.isNotBlank(item.getParent().getId()))
+                    .collect(Collectors.groupingBy(item -> item.getParent().getId()));
+            Map<String, ResourceDto> noParentPage = references.stream()
+                    .filter(item -> Objects.nonNull(item.getParent()) && StrUtil.isNotBlank(item.getParent().getId()))
+                    .collect(Collectors.toMap(item -> item.getParent().getId(), QueryReferenceDto::getParent, (k1, k2) -> k1));
             // 在寻找页面的父级
             List<QueryReferenceDto> unitRef = referenceRepository.findParentByResourceIdIn(pageMap.keySet());
 //            List<Reference> unitRef = referenceRepository.findByResource_idIn(pageMap.keySet());
@@ -339,7 +343,7 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 	@Override
 	public Restful<?> findAll() {
 		List<Resource> resources = resourceRepository
-				.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageCombineComponent.name());
+                .findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageFlowSystemComponent.name());
 		List<PageFlowComponentVo> data = new ArrayList<>();
 		for (Resource resource : resources) {
 			PageFlowComponentVo vo = transform(resource);

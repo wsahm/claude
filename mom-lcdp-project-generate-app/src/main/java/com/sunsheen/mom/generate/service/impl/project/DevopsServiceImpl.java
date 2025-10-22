@@ -95,6 +95,9 @@ public class DevopsServiceImpl implements DevopsService {
         if (StrUtil.isNotEmpty(jenkinsParamDto.getModel())) {
             params.put("UPLOAD_MODE", jenkinsParamDto.getModel());
         }
+        if (!"run".equals(jenkinsParamDto.getModel())) {
+            params.put("buildMode", "buildOnly");
+        }
         // 如果是打docker镜像就判断作业是否存在，如果不存在就创建
         if (jenkinsParamDto.getType().equals(3) || jenkinsParamDto.getType().equals(4)) {
             Restful<Boolean> restful = jenkinsService.isJobExist(jobName);
@@ -115,7 +118,7 @@ public class DevopsServiceImpl implements DevopsService {
                 containerApi.createSpringBootJob(dto);
             }
         }
-        if (jenkinsParamDto.getType().equals(3) || jenkinsParamDto.getType().equals(4)) {
+        /*if (jenkinsParamDto.getType().equals(3) || jenkinsParamDto.getType().equals(4)) {
             if ("run".equals(jenkinsParamDto.getModel())) {
                 return jenkinsService.buildJob(jobName);
             }
@@ -133,12 +136,13 @@ public class DevopsServiceImpl implements DevopsService {
             }
             dto.setGitUrl(url.getData());
             dto.setCommitId(jenkinsParamDto.getGitCommitId());
+            dto.setBuildMode("buildOnly");
             Entity<?> entity = containerApi.createImage(dto);
             if (Entity.isError(entity)) {
                 return Restful.error("创建镜像失败");
             }
             return Restful.ok("开始构建");
-        }
+        }*/
 		return jenkinsService.buildJob(jobName, params);
 	}
 

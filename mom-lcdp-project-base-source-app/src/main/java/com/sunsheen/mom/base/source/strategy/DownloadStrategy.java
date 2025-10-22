@@ -2,12 +2,11 @@ package com.sunsheen.mom.base.source.strategy;
 
 import java.io.File;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -19,6 +18,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,23 +65,57 @@ public interface DownloadStrategy {
         }
         return tmpFile;
     }
+
+    default List<Reference> findChildren(ReferenceRepository referenceRepository, Resource parent, Map<String, Integer> idMap) {
+        List<Reference> references = referenceRepository.findByParent(parent);
+        references = references.stream().filter(item -> !idMap.containsKey(item.getResource().getId())).toList();
+        List<Reference> result = new ArrayList<>(references);
+        for (Reference reference : references) {
+            idMap.put(reference.getResource().getId(), 1);
+            Resource resource = reference.getResource();
+            resource.setBelong(parent.getCode());
+            if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode())
+                    || BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())
+                    || ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())
+                    || ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+                result.addAll(findChildren(referenceRepository, resource));
+            }
+        }
+        // 如果有引用的
+        List<Resource> refs =  references.stream().map(Reference::getResource).collect(Collectors.toList());
+        refs.add(parent);
+        List<String> refIds = refs.stream().flatMap(item -> {
+            List<String> ids = new ArrayList<>();
+            Object refPages = item.getAttachment("refPages");
+            if (Objects.nonNull(refPages)) {
+                List<String> pageCode = JSON.parseArray(refPages.toString(), String.class);
+                ids.addAll(pageCode);
+            }
+            Object pageFlows = item.getAttachment("pageFlows");
+            if (Objects.nonNull(pageFlows)) {
+                List<String> refFlows = JSON.parseArray(pageFlows.toString(), String.class);
+                ids.addAll(refFlows);
+            }
+            return ids.stream();
+        }).toList();
+        if (!refIds.isEmpty()) {
+            List<Reference> ref = referenceRepository.findByResource_idIn(refIds);
+            ref = ref.stream().filter(item -> !idMap.containsKey(item.getResource().getId())).toList();
+            result.addAll(ref);
+            for (Reference reference : ref) {
+                idMap.put(reference.getResource().getId(), 1);
+                Resource resource = reference.getResource();
+                resource.setBelong(parent.getBelong());
+                result.addAll(findChildren(referenceRepository, resource));
+            }
+        }
+        return result;
+    }
 	default List<Reference> findChildren(ReferenceRepository referenceRepository, Resource parent) {
-		List<Reference> references = referenceRepository.findByParent(parent);
-		List<Reference> result = new ArrayList<>(references);
-		for (Reference reference : references) {
-			Resource resource = reference.getResource();
-			resource.setBelong(parent.getCode());
-			if (ResourceTypeEnums.scene.name().equals(resource.getResourceType().getCode())
-					|| ResourceTypeEnums.page.name().equals(resource.getResourceType().getCode())
-					|| BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue().equals(resource.getBucket())
-					|| ResourceTypeEnums.dataModel.name().equals(resource.getResourceType().getCode())
-					|| ResourceTypeEnums.sceneUnit.name().equals(resource.getResourceType().getCode())
-					|| ResourceTypeEnums.subDomain.name().equals(resource.getResourceType().getCode())
-					|| ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
-				result.addAll(findChildren(referenceRepository, resource));
-			}
-		}
-		return result;
+		return findChildren(referenceRepository, parent, new HashMap<>());
 	}
 
     default List<Resource> findChildren(List<Reference> references, Resource parent) {

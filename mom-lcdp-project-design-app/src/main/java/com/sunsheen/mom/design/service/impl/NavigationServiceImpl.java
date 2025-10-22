@@ -52,8 +52,7 @@ public class NavigationServiceImpl implements NavigationService {
 
     @Override
     public List<Node> getNavigation(String id, String taskId, String projectId) {
-        Navigation navigation = navigationRepository.findById(id).orElseThrow(() -> new RuntimeException("未找到导航数据"));
-        List<Node> content = navigation.getContent();
+        List<Node> content = transferTemplateToNodes("menu/Total.ftl");
         // 递归遍历节点，添加业务场景Id
         try {
             traverseAndModifyNodes(content, taskId, projectId);
@@ -90,10 +89,9 @@ public class NavigationServiceImpl implements NavigationService {
         // 查找待添加的专业和工厂
         List<Major> majors = majorRepository.findByProjectId(projectId);
         for (Major major : majors) {
-            Navigation navigation = navigationRepository.findById("2").orElseThrow(() -> new RuntimeException("未找到导航数据"));
             // 构建major数据
             ObjectMapper objectMapper = new ObjectMapper();
-            List<Node> content = navigation.getContent();
+            List<Node> content = transferTemplateToNodes("menu/Major.ftl");
             String jsonString = objectMapper.writeValueAsString(content);
             String replace = jsonString.replace("majorCode", "E"+major.getCode())
                     .replace("majorName", major.getName())
@@ -104,8 +102,7 @@ public class NavigationServiceImpl implements NavigationService {
             List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
             for (Factory factory : factories) {
                 // 构建工厂数据
-                Navigation factoryNavigation = navigationRepository.findById("4").orElseThrow(() -> new RuntimeException("未找到导航数据"));
-                List<Node> factoryContent = factoryNavigation.getContent();
+                List<Node> factoryContent = transferTemplateToNodes("menu/企业运营管控-工厂框架.ftl");
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
@@ -211,10 +208,9 @@ public class NavigationServiceImpl implements NavigationService {
         // 查找待添加的专业和工厂
         List<Major> majors = majorRepository.findByProjectId(projectId);
         for (Major major : majors) {
-            Navigation navigation = navigationRepository.findById("2").orElseThrow(() -> new RuntimeException("未找到导航数据"));
             // 构建major数据
             ObjectMapper objectMapper = new ObjectMapper();
-            List<Node> content = navigation.getContent();
+            List<Node> content = transferTemplateToNodes("menu/Major.ftl");
             String jsonString = objectMapper.writeValueAsString(content);
             String replace = jsonString.replace("majorCode", major.getCode())
                     .replace("majorName", major.getName())
@@ -225,8 +221,7 @@ public class NavigationServiceImpl implements NavigationService {
             List<Factory> factories = factoryRepository.findByMajorId(String.valueOf(major.getId()));
             for (Factory factory : factories) {
                 // 构建工厂数据
-                Navigation factoryNavigation = navigationRepository.findById("3").orElseThrow(() -> new RuntimeException("未找到导航数据"));
-                List<Node> factoryContent = factoryNavigation.getContent();
+                List<Node> factoryContent = transferTemplateToNodes("menu/工厂业务运行-工厂框架.ftl");
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
@@ -665,5 +660,20 @@ public class NavigationServiceImpl implements NavigationService {
             nodes.add(node1);
         });
         node.setChildren(nodes);
+    }
+
+    /**
+     * 将模板转换为nodes
+     */
+    public List<Node> transferTemplateToNodes(String template){
+        try {
+            Template templ = freemarkerConfig.getTemplate(template);
+            String jsonString = templ.toString();
+            List<Node> nodes = objectMapper.readValue(jsonString, new TypeReference<List<Node>>() {
+            });
+            return nodes;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

@@ -293,6 +293,8 @@ public class PageServiceImpl implements PageService {
 			ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
 			Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
 			if (baseSourceResponse.getCode() == Restful.CODE_OK) {
+                // 增加工程引用该页面的记录
+                ProjectUtil.projectReferenceRecord(baseSourceApi, projectName, code, code);
 				return Restful.builder().msg("上传成功").build();
 			} else {
 				throw new UploadException("上传失败,基础资源库错误;返回值信息[" + JSONUtil.toJsonStr(baseSourceResponse) + "]");
@@ -301,7 +303,6 @@ public class PageServiceImpl implements PageService {
 			// 清空tmp目录
 			FileUtil.clean(temp.getParentFile());
 		}
-
 	}
 
 	@Override
@@ -579,8 +580,8 @@ public class PageServiceImpl implements PageService {
             FileUtil.writeString(pageFlowMetadata, Path.of(temp.getAbsolutePath(), item + Constants.SUFFIX_PFLO_INFO));*/
         });
         // copy页面逻辑流中引用的页面和逻辑流
-        ProjectUtil.copyPageFlowPageRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, mainBizDomainType);
-        ProjectUtil.copyPageFlowRef(rootPath, projectName, code, temp, codeSet, mainBizDomain, mainBizDomainType);
+        ProjectUtil.copyPageFlowPageRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, mainBizDomainType);
+        ProjectUtil.copyPageFlowRef(rootPath, projectName, unitCode, temp, codeSet, mainBizDomain, mainBizDomainType);
         return ZipUtil.zip(temp);
 	}
 

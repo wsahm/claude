@@ -1,10 +1,15 @@
 package com.sunsheen.mom.generate.service.impl.vcs;
 
+import com.alibaba.fastjson2.JSON;
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.utils.TokenUtil;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitDto;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitHistoryDto;
 import com.sunsheen.mom.generate.pojo.enums.ProjectTypeEnums;
 import com.sunsheen.mom.generate.service.VcsBranchService;
 import com.sunsheen.mom.generate.strategy.PagePushStrategy;
@@ -37,6 +42,13 @@ public class VcsBranchServiceImpl implements VcsBranchService {
     public void commit(CommitDto dto) {
         String projectName = dto.getProjectName();
         String commitMsg = dto.getCommitMsg();
+        CommitHistoryDto historyDto = new CommitHistoryDto();
+        historyDto.setCommitMsg(commitMsg);
+        JWTPayload jwtPayload = JWTUtil.getJwtPayload();
+        CommitHistoryDto.Author author = new CommitHistoryDto.Author();
+        author.setAccount(jwtPayload.getAccount());
+        historyDto.setAuthor(author);
+        commitMsg = JSON.toJSONString(historyDto);
         List<ProjectPublishDto> publishDtos = dto.getPublishDtos();
         if (dto.getType().equals(1)) {
             ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
@@ -45,7 +57,7 @@ public class VcsBranchServiceImpl implements VcsBranchService {
             return;
         }
         String repoPath = getRepoPath(projectName, dto.getType());
-        Restful<Commit> restful = repositoryCodeService.commit(repoPath, "", commitMsg);
+        Restful<Commit> restful = repositoryCodeService.commitAndPush(repoPath, "", commitMsg);
     }
 
     private String getRepoPath(String projectName, Integer type) {
