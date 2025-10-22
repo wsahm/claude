@@ -68,8 +68,9 @@ public class VcsTagController {
 
 	@Operation(summary = "删除部署包")
 	@DeleteMapping("deploy/package/{appId}")
-	public Restful delDeployPackage(@PathVariable("appId") String appId) {
-		return vcsTagService.deleteDeployPackage(appId);
+	public Restful delDeployPackage(@PathVariable("appId") String appId,
+                                    @RequestParam(name = "repositoryName", required = false) String repositoryName) {
+		return vcsTagService.deleteDeployPackage(appId, repositoryName);
 	}
 
 	@Operation(summary = "部署部署包")

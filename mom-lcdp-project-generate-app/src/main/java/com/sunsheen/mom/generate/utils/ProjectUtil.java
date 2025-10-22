@@ -18,9 +18,14 @@ import cn.hutool.core.util.*;
 import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.common.exception.ProjectException;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
+import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.DeviseProjectDataDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.w3c.dom.Document;
@@ -1950,5 +1955,36 @@ public class ProjectUtil {
             content = replacementOldCode(content, oldNewCodeMap);
             FileUtil.writeString(content, metadataPath);
         });
+    }
+
+    /**
+     * 上传时记录使用追溯
+     * @param baseSourceApi
+     * @param projectName
+     * @param resourceCode
+     * @param code
+     */
+    public static void projectReferenceRecord(BaseSourceApi baseSourceApi, String projectName, String resourceCode, String code) {
+        Environment environment = SpringContextUtils.getBean(Environment.class);
+        Boolean recordTrace = environment.getProperty("mom.base-source.record-trace", Boolean.class, false);
+        if (!recordTrace) {
+            return;
+        }
+        try{
+            Restful<BaseSourceDto> restful = baseSourceApi.findLatestByCode(resourceCode);
+            if (!restful.isSuccess()) {
+                log.error("查询资源[{}]失败", resourceCode);
+                return;
+            }
+            BaseSourceDto dto = restful.getData();
+            ProjectReferenceRecordDto.RefItem item = new ProjectReferenceRecordDto.RefItem();
+            item.setRefCode(code);
+            item.setResourceCode(dto.getCode());
+            item.setResourceVersion(dto.getVersion());
+            List<ProjectReferenceRecordDto.RefItem> refItems = List.of(item);
+            baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
+        }catch (Exception e) {
+            log.error("增加工程引用[{}]页面逻辑流的记录失败", code, e);
+        }
     }
 }

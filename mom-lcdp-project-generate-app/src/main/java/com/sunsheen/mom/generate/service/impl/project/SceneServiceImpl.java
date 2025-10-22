@@ -391,18 +391,20 @@ public class SceneServiceImpl implements SceneService {
 	}
 
 	@Override
-	public Restful<?> saveToBaseSource(String filename, String code) {
+	public Restful<?> saveToBaseSource(String projectName, String code) {
 		if (!code.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 			return Restful.builder().msg("[" + code + "]此场景不存在").data(code).build();
 		}
-		File zipFile = zipHpk(filename, List.of(code)).getData();
+		File zipFile = zipHpk(projectName + ".hpk", List.of(code)).getData();
 		ResourceUploadDto resourceUploadDto = new ResourceUploadDto();
 		resourceUploadDto.setType("scene");
 		resourceUploadDto.setFile(zipFile);
-		resourceUploadDto.setName(filename);
+		resourceUploadDto.setName(projectName);
 		ResponseEntity<Restful<?>> baseSourceResponseResponse = baseSourceApi.uploadNoApprove(resourceUploadDto);
 		Restful<?> baseSourceResponse = baseSourceResponseResponse.getBody();
 		if (baseSourceResponse != null && baseSourceResponse.getCode() == Restful.CODE_OK) {
+            // 增加工程引用该页面的记录
+            ProjectUtil.projectReferenceRecord(baseSourceApi, projectName, code, code);
 			return Restful.builder().msg("上传成功").build();
 		} else {
 			throw new UploadException("上传失败,基础资源库错误;返回值信息[" + (Objects.isNull(baseSourceResponse)?"":baseSourceResponse.getMsg()) + "]");

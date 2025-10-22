@@ -41,12 +41,13 @@ public interface VcsTagService {
 	Restful getDeployPackage(String projectName, Integer type);
 
 	/**
-	 * 删除部署包
-	 * 
-	 * @param appId
-	 * @return
-	 */
-	Restful deleteDeployPackage(String appId);
+     * 删除部署包
+     *
+     * @param appId
+     * @param repositoryName
+     * @return
+     */
+	Restful deleteDeployPackage(String appId, String repositoryName);
 
 	/**
      * @param appId

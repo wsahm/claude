@@ -9,4 +9,5 @@ public class CreateSpringBootDto {
     private String gitUrl;
     private String registryUrl;
     private String commitId;
+    private String buildMode;
 }

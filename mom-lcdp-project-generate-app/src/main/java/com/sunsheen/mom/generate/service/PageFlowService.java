@@ -55,4 +55,19 @@ public interface PageFlowService {
      * @return
      */
     Restful copyBaseSource(String projectName, String pageFlowId, String parentCode);
+
+    /**
+     * 上传逻辑流到资源库中
+     *
+     * @param projectName
+     * @param code
+     * @return
+     */
+    Restful uploadBaseSource(String projectName, String code);
+
+    /**
+     * 查询资源库中全部的页面逻辑流
+     * @return
+     */
+    Restful findBaseSource();
 }

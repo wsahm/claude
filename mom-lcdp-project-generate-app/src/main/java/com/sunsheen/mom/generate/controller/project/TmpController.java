@@ -143,4 +143,22 @@ public class TmpController {
     public Restful<?> addComponentUse(@RequestParam("file") MultipartFile file) throws Exception {
         return tmpService.addComponentUse(file);
     }
+
+    @Operation(summary = "导出工程的代码行数详细信息")
+    @GetMapping("/export-project-code-line")
+    public ResponseEntity exportProjectCodeLine(@RequestParam("projectName") String projectName) {
+        Restful<File> restful = tmpService.exportProjectCodeLine(projectName);
+        // 创建文件资源
+        Resource resource = new FileSystemResource(restful.getData());
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + projectName +".xlsx");
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
+    }
 }

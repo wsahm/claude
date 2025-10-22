@@ -126,8 +126,8 @@ public class SceneController {
     @Log(msg = "将选中的场景保存到基础资源库中", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
     @Operation(summary = "将选中的场景保存到基础资源库中")
     @GetMapping("/save-to-base-source")
-    public Restful<?> saveToBaseSource(@RequestParam("filename") String filename, @RequestParam("code") String code) {
-        return sceneService.saveToBaseSource(filename, code);
+    public Restful<?> saveToBaseSource(@RequestParam("projectName") String projectName, @RequestParam("code") String code) {
+        return sceneService.saveToBaseSource(projectName, code);
     }
 
     @Log(msg = "下载资源库中的场景", type = OperateLogTypeEnums.DOWNLOAD_FROM_BASE, codeFieldName = "parentCode")
