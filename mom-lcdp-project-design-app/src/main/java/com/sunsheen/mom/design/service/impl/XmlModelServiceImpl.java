@@ -3072,7 +3072,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 String dataId = flow.getDataId() != null ? flow.getDataId() : "";
 
-                xmlBuilder.append("  <DataflowOneNode:LevelOneDataflow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
+                xmlBuilder.append("  <DataflowOneFlow:LevelOneDataflow xmi:id=\"").append("Pro_").append(flow.getProId()).append("\" ")
                         .append("src=\"").append(escapeXml(srcProId)).append("\" ")
                         .append("dst=\"").append(escapeXml(dstProId)).append("\" ")
                         .append("data=\"").append(escapeXml(dataId)).append("\" ")
