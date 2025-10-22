@@ -1717,7 +1717,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 .map(uc -> "_SystemUseCaseProfile_" + uc.getId()) // 假设系统用例Profile ID格式
                 .collect(Collectors.toList());
         List<String> actorIds = actorList.stream()
-                .map(actor -> "_ActorProfile_" + actor.getId()) // 假设参与者Profile ID格式
+                .map(actor -> "_SystemUseCaseActorProfile_" + actor.getId()) // 假设参与者Profile ID格式
                 .collect(Collectors.toList());
 
         // 从associationList中提取不同类型的关系ID
