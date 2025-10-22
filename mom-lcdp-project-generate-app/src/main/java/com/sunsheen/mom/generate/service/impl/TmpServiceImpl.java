@@ -849,7 +849,7 @@ public class TmpServiceImpl implements TmpService {
         List<String> lines = FileUtil.readUtf8Lines(file);
         int total = lines.size();
         int start = 0;
-        int end = total - 1;
+        int end = 0;
         boolean startFlag = true;
         boolean endFlag = true;
         for (int i = 0; i < total; i++) {
