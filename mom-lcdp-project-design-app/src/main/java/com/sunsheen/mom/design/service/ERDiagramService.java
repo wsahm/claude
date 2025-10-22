@@ -17,5 +17,5 @@ public interface ERDiagramService {
     // 依据数据库中的实体数据生成sql语句
     String generateSql(Long factoryId);
 
-    String generateErDiagramJson(String sceneId);
+    String generateInitErDiagram(String sceneId);
 }

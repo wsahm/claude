@@ -119,8 +119,35 @@ public class ERDiagramController {
         }
     }
 
-    @GetMapping("/getDiagramJson")
-    public ResponseEntity<Map<String, Object>> getDiagramJson(@RequestParam(value = "sceneId", required = false) String sceneId){
+    @PostMapping("/saveSceneErDiagram")
+    @Log(value = "保存场景数据库设计ER数据")
+    public ResponseEntity<Map<String, Object>> saveSceneErDiagram(
+            @RequestParam(name = "factory_id") Long factory_id,
+            @RequestParam(name = "factory_name") String factory_name,
+            @RequestParam(name = "json_data") String json_data,
+            @RequestParam(name = "picture_base64") String picture_base64,
+            @RequestParam(name = "scene_id") String sceneId) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        try {
+            Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findBySceneId(sceneId);
+            ERDiagram erDiagram = erDiagramOptional.orElseGet(ERDiagram::new);
+            erDiagram.setName(factory_name);
+            erDiagram.setContent(json_data);
+            erDiagram.setPicture_base64(picture_base64);
+            erDiagram.setSceneId(sceneId);
+            erDiagramRepository.save(erDiagram);
+            response.put("success", true);
+            response.put("message", "保存成功");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "保存失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    @GetMapping("/getSceneErDiagram")
+    public ResponseEntity<Map<String, Object>> getSceneErDiagram(@RequestParam(value = "sceneId", required = false) String sceneId){
         Map<String, Object> response = new LinkedHashMap<>();
         Map<String, Object> retDataMap = new LinkedHashMap<>();
         try {
@@ -128,10 +155,11 @@ public class ERDiagramController {
             Optional<ERDiagram> erDiagramOptional = erDiagramRepository.findBySceneId(sceneId);
             if (erDiagramOptional.isPresent()) {
                 data = erDiagramOptional.get().getContent();
+                retDataMap.put("type", "json");
             } else {
-                data = erDiagramService.generateErDiagramJson(sceneId);
+                data = erDiagramService.generateInitErDiagram(sceneId);
+                retDataMap.put("type", "sql");
             }
-            retDataMap.put("type", "json");
             retDataMap.put("data", data);
             response.put("success", true);
             response.put("message", "查询成功");
