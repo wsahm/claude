@@ -141,11 +141,13 @@ public class DevelopmentPlatformDataBuilder {
                         designDataDtos.add(new DesignDataDto(Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId(),useCaseDiagram.getName(),Constants.SCENE_UNIT_CODE_PREFIX_DY,Constants.SCENE_CODE_PREFIX_CJ+scene.getId()));
                         // 插入PG数据
                         PageDesignView pageDesignView = pageDesignViewRepository.findByUseCaseDiagramId(useCaseDiagram.getId());
-                        if (pageDesignView !=null)designDataDtos.add(new DesignDataDto(Constants.PAGE_CODE_PREFIX_PG+pageDesignView.getId(),pageDesignView.getName(),Constants.PAGE_CODE_PREFIX_PG,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
-                        // 插入PL数据
-                        List<PageDesignPL> pageDesignPLS = pageDesignPLRepository.findByUseCaseDiagramId(useCaseDiagram.getId());
-                        for (PageDesignPL pageDesignPL : pageDesignPLS){
-                            designDataDtos.add(new DesignDataDto(Constants.PAGE_FLOW_CODE_PREFIX_PL+pageDesignPL.getId(),pageDesignPL.getName(),Constants.PAGE_FLOW_CODE_PREFIX_PL,Constants.PAGE_CODE_PREFIX_PG+pageDesignView.getId())); // 页面逻辑流属于PG
+                        if (pageDesignView !=null){
+                            designDataDtos.add(new DesignDataDto(Constants.PAGE_CODE_PREFIX_PG+pageDesignView.getId(),pageDesignView.getName(),Constants.PAGE_CODE_PREFIX_PG,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
+                            // 插入PL数据
+                            List<PageDesignPL> pageDesignPLS = pageDesignPLRepository.findByUseCaseDiagramId(useCaseDiagram.getId());
+                            for (PageDesignPL pageDesignPL : pageDesignPLS){
+                                designDataDtos.add(new DesignDataDto(Constants.PAGE_FLOW_CODE_PREFIX_PL+pageDesignPL.getId(),pageDesignPL.getName(),Constants.PAGE_FLOW_CODE_PREFIX_PL,Constants.PAGE_CODE_PREFIX_PG+pageDesignView.getId())); // 页面逻辑流属于PG
+                            }
                         }
                         // 插入SA数据
                         List<PageDesignSA> pageDesignSAS = pageDesignSARepository.findByUseCaseDiagramId(useCaseDiagram.getId());
