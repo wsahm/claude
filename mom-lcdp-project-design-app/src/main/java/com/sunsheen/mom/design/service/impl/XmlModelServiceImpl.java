@@ -911,23 +911,44 @@ public class XmlModelServiceImpl implements XmlModelService {
             systemUsers.clear();
             systemUserMap.clear();
             List<Long> roleIdList = systemRoleModuleRelationService.getRoleIds();
-            if (roleIdList != null && !roleIdList.isEmpty()) {
-                for (Long roleId : roleIdList) {
-                    int id = roleId.intValue();
-                    // 判断该roleId是否已存在于缓存中，避免重复添加
-                    if (systemUserMap.containsKey(id)) {
-                        System.out.println("角色ID已存在，跳过重复数据：" + id);
-                        continue;
-                    }
-                    Role role = roleService.getRoleById(id);
-                    if (role != null) {
-                        // 构建系统用户对象并加入缓存
-                        SystemUser user = new SystemUser(id, role.getName());
-                        systemUsers.add(user);
-                        systemUserMap.put(id, user);
-                    } else {
-                        System.out.println("未找到对应的角色信息的角色ID：" + id);
-                    }
+//            if (roleIdList != null && !roleIdList.isEmpty()) {
+//                for (Long roleId : roleIdList) {
+//                    int id = roleId.intValue();
+//                    // 判断该roleId是否已存在于缓存中，避免重复添加
+//                    if (systemUserMap.containsKey(id)) {
+//                        System.out.println("角色ID已存在，跳过重复数据：" + id);
+//                        continue;
+//                    }
+//                    Role role = roleService.getRoleById(id);
+//                    if (role != null) {
+//                        // 构建系统用户对象并加入缓存
+//                        SystemUser user = new SystemUser(id, role.getName());
+//                        systemUsers.add(user);
+//                        systemUserMap.put(id, user);
+//                    } else {
+//                        System.out.println("未找到对应的角色信息的角色ID：" + id);
+//                    }
+//                }
+//            }
+
+            // 通过场景id获取工厂id
+            Optional<Scene> sceneOptional = sceneRepository.findById(scene.getId());
+            if (sceneOptional.isEmpty()) {
+
+            }
+            Scene scene2 = sceneOptional.get();
+            // 通过工厂id获取专业id
+            Factory factory = factoryRepository.findById(scene2.getFactoryId()).get();
+            // 通过专业id获取工程id
+            Major major = majorRepository.findById(factory.getMajorId()).get();
+            String projectId = major.getProjectId();
+
+            List<Role> role = roleService.getRolesByProjectId(projectId);
+            if (!role.isEmpty()){
+                for (Role role1 : role) {
+                    SystemUser user = new SystemUser(role1.getId(), role1.getName());
+                    systemUsers.add(user);
+                    systemUserMap.put(role1.getId(), user);
                 }
             }
             //System.out.println("系统用户信息初始化完成，共加载数据条数："+systemUsers.size());
@@ -2703,10 +2724,28 @@ public class XmlModelServiceImpl implements XmlModelService {
                     .append("\"/>\n");
 
             // 2. 获取系统用户ID（来自映射表）
-            String systemUserId = actorToSystemUserMap.get(actor.getId());
-            if (systemUserId == null || systemUserId.isEmpty()) {
-                System.out.println("未找到参与者 " + actorName + " 对应的系统用户ID，跳过生成Profile");
-                continue;
+            //String systemUserId = actorToSystemUserMap.get(actor.getId());
+            //if (systemUserId == null || systemUserId.isEmpty()) {
+            //    System.out.println("未找到参与者 " + actorName + " 对应的系统用户ID，跳过生成Profile");
+            //    continue;
+            //}
+            // 使用以下代码替代:
+            int roleId = -1;
+            String systemUserId = "";
+
+            // 从系统用户列表中查找匹配的角色
+            for (SystemUser systemUser : systemUsers) {
+                if (actorName.equals(systemUser.getRoleName())) {
+                    roleId = systemUser.getRoleId();
+                    systemUserId = "_SystemUserProfileId__SystemUser_" + roleId;
+                    break;
+                }
+            }
+
+            // 如果没有找到匹配的系统用户，可以使用默认处理或跳过
+            if (roleId == -1) {
+                System.out.println("未找到参与者 " + actorName + " 对应的系统用户，使用默认ID");
+                systemUserId = "_SystemUserProfileId__SystemUser_Default"; // 或者可以选择跳过该参与者
             }
 
             // 3. 生成 SystemUseCaseNode:SystemUseCaseActor Profile 标签
@@ -2874,7 +2913,10 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         for (SystemUser user : systemUsers) {
-            xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+            if (role.equals(user.getRoleName())){
+                xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+            }
+
         }
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
