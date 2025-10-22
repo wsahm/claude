@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.sunsheen.mom.common.constants.Constants;
 
-import java.io.IOException;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,7 +81,7 @@ public class DevelopmentPlatformDataBuilder {
                     result.add(new DesignDataOutputDto(designDataDto.getCode(),sacontent));
                 }
             }
-            if (designDataDto.getType().equals("DataModel")){
+            if (designDataDto.getType().equals(Constants.DATA_MODEL_JSON_PREFIX_DM)){
                 BusinessObject businessObject = businessObjectRepository.findByNameAndProjectId(designDataDto.getName(), projectId);
                 if (businessObject == null) continue;
                 List<BusinessObjectDataItem> items = businessObjectDataItemRepository.findByBusinessObjectId(businessObject.getId());
@@ -158,7 +157,7 @@ public class DevelopmentPlatformDataBuilder {
                         List<Actor> actors = drawioParser.getActors(useCaseDiagram.getDiagramContent());
                         if (actors==null||actors.isEmpty()) continue;
                         for (Actor actor : actors){
-                            designDataDtos.add(new DesignDataDto("Actor"+actor.getId(),actor.getName(),"Actor",Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
+                            designDataDtos.add(new DesignDataDto(actor.getId(),actor.getName(),Constants.ROLE_CODE_PREFIX_DX_R,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
                         }
                         // 插入数据对象数据
                         DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene.getId());
@@ -166,8 +165,8 @@ public class DevelopmentPlatformDataBuilder {
                             List<String> objectsOfDataFlowDiagrams = drawioParser.getObjectsOfDataFlowDiagram(dataFlowDiagram.getDfd1DrawioContent());
                             if (objectsOfDataFlowDiagrams!=null&&!objectsOfDataFlowDiagrams.isEmpty()){
                                 objectsOfDataFlowDiagrams.forEach(ob->{
-                                    if (!judgeExitCode(designDataDtos,"DataModel"+ob)){
-                                        designDataDtos.add(new DesignDataDto("DataModel"+ob,ob,"DataModel",Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
+                                    if (!judgeExitCode(designDataDtos,Constants.DATA_MODEL_JSON_PREFIX_DM+ob)){
+                                        designDataDtos.add(new DesignDataDto(Constants.DATA_MODEL_JSON_PREFIX_DM+ob,ob,Constants.DATA_MODEL_JSON_PREFIX_DM,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
                                     }
                                 });
                             }
