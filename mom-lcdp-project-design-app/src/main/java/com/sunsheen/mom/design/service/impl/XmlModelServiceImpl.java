@@ -742,8 +742,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
 //        System.out.println(xmlBuilder);
         String string = xmlBuilder.toString();
-        String s = reorganizeXmlStructure(string);
-        return s;
+        //String s = reorganizeXmlStructure(string);
+        return string;
     }
 
     /**
@@ -1374,7 +1374,7 @@ public class XmlModelServiceImpl implements XmlModelService {
     private String generateUmlModelTail() {
         return "</xmi:XMI>\n";
     }
-
+    List<String> opaqueAction_xml_list = new ArrayList<>();
     /**
      * 生成 UML 模型定义
      *
@@ -1428,7 +1428,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 // 查找所有type=SwimmingLaneElement的节点
                 List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
 
-                List<String> opaqueAction_xml_list = new ArrayList<>();
+
                 List<String> edge_xml_list = new ArrayList<>(); // 添加用于存储edge标签的列表
                 // 生成node
                 String node = "";
@@ -1847,7 +1847,10 @@ public class XmlModelServiceImpl implements XmlModelService {
                 }
 
                 String base_ActivityNode = swimmingLaneElementDataMap.get("id").toString();
-                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + relatedSystemUseCase + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
+                //截取base_ActivityNode，比如SwimmingLaneElement_申请处理_0，只保留申请处理、SwimmingLaneElement_TEST_0，只保留TEST
+                String s = extractNameFromBaseActivityNode(base_ActivityNode);
+                String nodeIdByName = findNodeIdByName(s, opaqueAction_xml_list);
+                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + nodeIdByName + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
                 processNode_xml_list.add(processNode_xml);
 
             }
@@ -1886,6 +1889,61 @@ public class XmlModelServiceImpl implements XmlModelService {
 
         return xmlBuilder.toString();
     }
+
+    /**
+     * 从base_ActivityNode格式的ID中提取名称部分
+     * 例如：SwimmingLaneElement_申请处理_0 -> 申请处理
+     *      SwimmingLaneElement_TEST_0 -> TEST
+     *
+     * @param baseActivityNode 原始节点ID字符串
+     * @return 提取的名称部分
+     */
+    private String extractNameFromBaseActivityNode(String baseActivityNode) {
+        if (baseActivityNode == null || baseActivityNode.isEmpty()) {
+            return "";
+        }
+
+        // 使用正则表达式匹配格式：xxx_xxx_xxx，并提取中间部分
+        Pattern pattern = Pattern.compile("^[^_]+_(.+)_[^_]+$");
+        Matcher matcher = pattern.matcher(baseActivityNode);
+
+        if (matcher.matches()) {
+            return matcher.group(1);
+        }
+
+        // 如果不匹配预期格式，返回原字符串
+        return baseActivityNode;
+    }
+
+    /**
+     * 根据节点名称查找对应的xmi:id
+     *
+     * @param name 要查找的节点名称
+     * @param opaqueActionXmlList 包含node标签的XML字符串列表
+     * @return 匹配节点的xmi:id值，如果未找到则返回null
+     */
+    private String findNodeIdByName(String name, List<String> opaqueActionXmlList) {
+        if (name == null || opaqueActionXmlList == null || opaqueActionXmlList.isEmpty()) {
+            return null;
+        }
+
+        // 遍历opaqueAction_xml_list数组
+        for (String nodeXml : opaqueActionXmlList) {
+            // 检查是否包含目标名称
+            String nameAttrPattern = "name=\"[^\"]*" + Pattern.quote(name) + "[^\"]*\"";
+            if (nodeXml.matches(".*<node[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*" + nameAttrPattern + ".*")) {
+                // 使用正则表达式提取xmi:id的值
+                Pattern idPattern = Pattern.compile("xmi:id=\"([^\"]+)\"");
+                Matcher matcher = idPattern.matcher(nodeXml);
+                if (matcher.find()) {
+                    return matcher.group(1); // 返回匹配的xmi:id值
+                }
+            }
+        }
+
+        return null; // 未找到匹配项
+    }
+
 
     /**
      * 生成系统用例与业务用例映射Profile定义（SystemAndBusinessUseCaseRefinement:UseCaseMapping）
