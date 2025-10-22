@@ -345,7 +345,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
                     String type = (String) node.get("type");
                     if ("DataStoreModel".equals(type)) {
                         String name = (String) node.get("name");
-                        if (name != null && !name.isEmpty()) {
+                        if (name != null && !name.isEmpty() && !objects.contains(name)) {
                             objects.add(name);
                         }
                     }
