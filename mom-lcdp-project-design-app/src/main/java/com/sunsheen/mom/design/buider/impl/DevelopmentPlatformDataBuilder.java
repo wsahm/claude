@@ -11,6 +11,7 @@ import com.sunsheen.mom.design.pojo.dto.ErDiagram.Diagram;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.util.DataModelTypeConvertUtil;
 import com.sunsheen.mom.design.util.DrawioParser;
 import freemarker.template.Configuration;
 import freemarker.template.Template;
@@ -91,7 +92,7 @@ public class DevelopmentPlatformDataBuilder {
                         sceneErDiagram.getTables().forEach(table -> {
                             if (table.getName().equals(designDataDto.getName())) {
                                 table.getFields().forEach(field -> {
-                                    dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(field.getId()), field.getName(), field.getType(), field.getComment()));
+                                    dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(field.getId()), field.getName(), DataModelTypeConvertUtil.convert(field.getType()), field.getComment()));
                                 });
                             }
                         });
