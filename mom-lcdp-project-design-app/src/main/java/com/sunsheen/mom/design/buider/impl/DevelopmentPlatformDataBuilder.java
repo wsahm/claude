@@ -1,15 +1,16 @@
 package com.sunsheen.mom.design.buider.impl;
 
+import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.dto.DesignDataDto;
 import com.sunsheen.mom.design.constants.DataModelConstant;
 import com.sunsheen.mom.design.pojo.dto.DataModelJsonDto;
 import com.sunsheen.mom.design.pojo.dto.DesignDataOutputDto;
+import com.sunsheen.mom.design.pojo.dto.ErDiagram.Diagram;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import com.sunsheen.mom.design.repository.*;
-import com.sunsheen.mom.design.util.DataModelTypeConvertUtil;
 import com.sunsheen.mom.design.util.DrawioParser;
 import freemarker.template.Configuration;
 import freemarker.template.Template;
@@ -18,10 +19,8 @@ import org.springframework.stereotype.Service;
 import com.sunsheen.mom.common.constants.Constants;
 
 import java.io.StringWriter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class DevelopmentPlatformDataBuilder {
@@ -34,13 +33,12 @@ public class DevelopmentPlatformDataBuilder {
     private final PageDesignSARepository pageDesignSARepository;
     private final DrawioParser drawioParser;
     private final DataFlowDiagramRepository dataFlowDiagramRepository;
-    private final BusinessObjectRepository businessObjectRepository;
-    private final BusinessObjectDataItemRepository businessObjectDataItemRepository;
+    private final ERDiagramRepository erDiagramRepository;
     private final Configuration freemarkerConfig;
     private final ObjectMapper objectMapper;
 
     @Autowired
-    public DevelopmentPlatformDataBuilder(MajorRepository majorRepository, FactoryRepository factoryRepository, SceneRepository sceneRepository, UseCaseDiagramRepository useCaseDiagramRepository, PageDesignViewRepository pageDesignViewRepository, PageDesignPLRepository pageDesignPLRepository, PageDesignSARepository pageDesignSARepository, DrawioParser drawioParser, DataFlowDiagramRepository dataFlowDiagramRepository, BusinessObjectRepository businessObjectRepository, BusinessObjectDataItemRepository businessObjectDataItemRepository, Configuration freemarkerConfig, ObjectMapper objectMapper) {
+    public DevelopmentPlatformDataBuilder(MajorRepository majorRepository, FactoryRepository factoryRepository, SceneRepository sceneRepository, UseCaseDiagramRepository useCaseDiagramRepository, PageDesignViewRepository pageDesignViewRepository, PageDesignPLRepository pageDesignPLRepository, PageDesignSARepository pageDesignSARepository, DrawioParser drawioParser, DataFlowDiagramRepository dataFlowDiagramRepository, ERDiagramRepository erDiagramRepository, Configuration freemarkerConfig, ObjectMapper objectMapper) {
         this.majorRepository = majorRepository;
         this.factoryRepository = factoryRepository;
         this.sceneRepository = sceneRepository;
@@ -50,8 +48,7 @@ public class DevelopmentPlatformDataBuilder {
         this.pageDesignSARepository = pageDesignSARepository;
         this.drawioParser = drawioParser;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
-        this.businessObjectRepository = businessObjectRepository;
-        this.businessObjectDataItemRepository = businessObjectDataItemRepository;
+        this.erDiagramRepository = erDiagramRepository;
         this.freemarkerConfig = freemarkerConfig;
         this.objectMapper = objectMapper;
     }
@@ -81,17 +78,31 @@ public class DevelopmentPlatformDataBuilder {
                     result.add(new DesignDataOutputDto(designDataDto.getCode(),sacontent));
                 }
             }
+            // 构建content的json内容
+            List<DataModelJsonDto> dataModelJsonDtos = new ArrayList<>();
             if (designDataDto.getType().equals(Constants.DATA_MODEL_JSON_PREFIX_DM)){
-                BusinessObject businessObject = businessObjectRepository.findByNameAndProjectId(designDataDto.getName(), projectId);
-                if (businessObject == null) continue;
-                List<BusinessObjectDataItem> items = businessObjectDataItemRepository.findByBusinessObjectId(businessObject.getId());
-                if (items == null) continue;
-
-                // 构建content的json内容
-                List<DataModelJsonDto> dataModelJsonDtos = new ArrayList<>();
-                items.forEach(item->{
-                    dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(item.getId()),item.getName(), DataModelTypeConvertUtil.convert(item.getType()),null));
-                });
+                String usecaseOrDyId = designDataDto.getBelong().replaceFirst("^DY","");
+                Optional<UseCaseDiagram> useCaseDiagram = useCaseDiagramRepository.findById(usecaseOrDyId);
+                if (useCaseDiagram.isPresent()){
+                    String sceneId = useCaseDiagram.get().getSceneId();
+                    Optional<ERDiagram> erDiagram = erDiagramRepository.findBySceneId(sceneId);
+                    if (erDiagram.isPresent()){
+                        Diagram sceneErDiagram = JSON.parseObject(erDiagram.get().getContent(), Diagram.class);
+                        sceneErDiagram.getTables().forEach(table -> {
+                            if (table.getName().equals(designDataDto.getName())) {
+                                table.getFields().forEach(field -> {
+                                    dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(field.getId()), field.getName(), field.getType(), field.getComment()));
+                                });
+                            }
+                        });
+                    }
+                    else {
+                        continue;
+                    }
+                }
+                else {
+                    continue;
+                }
                 String resultJsonString;
                 try {
                     resultJsonString = objectMapper.writeValueAsString(dataModelJsonDtos);
@@ -135,6 +146,8 @@ public class DevelopmentPlatformDataBuilder {
                 for (Scene scene : scenes){
                     designDataDtos.add(new DesignDataDto(Constants.SCENE_CODE_PREFIX_CJ+scene.getId(),scene.getName(),Constants.SCENE_CODE_PREFIX_CJ,Constants.PRO_FACTORY_CODE_PREFIX_PROF+factory.getId()));
                     List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
+                    // 查询场景的数据流DFD1图
+                    DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene.getId());
                     // 插入单元数据
                     for (UseCaseDiagram useCaseDiagram : useCaseDiagrams){
                         designDataDtos.add(new DesignDataDto(Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId(),useCaseDiagram.getName(),Constants.SCENE_UNIT_CODE_PREFIX_DY,Constants.SCENE_CODE_PREFIX_CJ+scene.getId()));
@@ -159,11 +172,11 @@ public class DevelopmentPlatformDataBuilder {
                         for (Actor actor : actors){
                             designDataDtos.add(new DesignDataDto(actor.getId(),actor.getName(),Constants.ROLE_CODE_PREFIX_DX_R,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
                         }
-                        // 插入数据对象数据
-                        DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene.getId());
+                        // 插入用例对应的数据对象数据
                         if (dataFlowDiagram!=null){
-                            List<String> objectsOfDataFlowDiagrams = drawioParser.getObjectsOfDataFlowDiagram(dataFlowDiagram.getDfd1DrawioContent());
-                            if (objectsOfDataFlowDiagrams!=null&&!objectsOfDataFlowDiagrams.isEmpty()){
+                            List<String> objectsOfDataFlowDiagrams = drawioParser.getObjectsOfDataFlowDiagramByModuleName(dataFlowDiagram.getDfd1DrawioContent(), useCaseDiagram.getName());
+                            if (objectsOfDataFlowDiagrams!=null && !objectsOfDataFlowDiagrams.isEmpty()){
+                                objectsOfDataFlowDiagrams = objectsOfDataFlowDiagrams.stream().distinct().toList(); // 去重
                                 objectsOfDataFlowDiagrams.forEach(ob->{
                                     if (!judgeExitCode(designDataDtos,Constants.DATA_MODEL_JSON_PREFIX_DM+ob)){
                                         designDataDtos.add(new DesignDataDto(Constants.DATA_MODEL_JSON_PREFIX_DM+ob,ob,Constants.DATA_MODEL_JSON_PREFIX_DM,Constants.SCENE_UNIT_CODE_PREFIX_DY+useCaseDiagram.getId()));
