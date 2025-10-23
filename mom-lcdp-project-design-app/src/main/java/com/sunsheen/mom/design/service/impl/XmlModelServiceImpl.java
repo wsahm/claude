@@ -1709,7 +1709,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append(generateSystemUseCaseActorProfileDefinition(actorList, actorToSystemUserMap));
 
         // 生成系统用例（业务用例）Profile（传入业务用例列表）
-        xmlBuilder.append(generateSystemUseCaseProfileDefinition(useCaseList));
+        xmlBuilder.append(generateSystemUseCaseProfileDefinition(useCaseList,scene));
 
         // 生成系统模块相关Profile
         xmlBuilder.append(generateSystemModuleProfileDefinition());
@@ -2877,35 +2877,123 @@ public class XmlModelServiceImpl implements XmlModelService {
      * @param useCaseList 业务用例列表
      * @return 返回系统用例 Profile 定义的 XML 字符串
      */
-    private String generateSystemUseCaseProfileDefinition(List<UseCaseEntity> useCaseList) {
+    private String generateSystemUseCaseProfileDefinition(List<UseCaseEntity> useCaseList,Scene scene) {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("\n  <!-- 系统用例Profile定义 -->\n");
 
-        for (UseCaseEntity useCase : useCaseList) {
-            if (!"system".equals(useCase.getType())) continue; // 只处理系统用例
+//        for (UseCaseEntity useCase : useCaseList) {
+//            if ("derivative_system_use_case".equals(useCase.getType())) continue; // 只处理确认系统用例
+//
+//            String useCaseId = useCase.getId(); // 如 "SystemUseCase_ff808081..."
+//            String useCaseName = useCase.getName();
+//
+//            // 1. 生成 uml:UseCase 标签（基础UML元素）
+//            String umlUseCaseId = "_UseCase_" + useCaseId;
+//            xmlBuilder.append("  <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
+//                    .append(escapeXml(umlUseCaseId))
+//                    .append("\" name=\"")
+//                    .append(escapeXml(useCaseName))
+//                    .append("\"/>\n");
+//
+//            // 2. 生成 SystemUseCaseNode:SystemUseCase Profile 标签
+//            String profileId = "_SystemUseCaseProfile_" + useCaseId;
+//            xmlBuilder.append("  <SystemUseCaseNode:SystemUseCase ")
+//                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
+//                    .append("name=\"").append(escapeXml(useCaseName)).append("\" ")
+//                    .append("type=\"FunctionUseCase\" ")
+//                    .append("base_UseCase=\"").append(escapeXml(umlUseCaseId)).append("\"/>\n");
+//        }
 
-            String useCaseId = useCase.getId(); // 如 "SystemUseCase_ff808081..."
-            String useCaseName = useCase.getName();
-
-            // 1. 生成 uml:UseCase 标签（基础UML元素）
-            String umlUseCaseId = "_UseCase_" + useCaseId;
-            xmlBuilder.append("  <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
-                    .append(escapeXml(umlUseCaseId))
-                    .append("\" name=\"")
-                    .append(escapeXml(useCaseName))
-                    .append("\"/>\n");
-
-            // 2. 生成 SystemUseCaseNode:SystemUseCase Profile 标签
-            String profileId = "_SystemUseCaseProfile_" + useCaseId;
-            xmlBuilder.append("  <SystemUseCaseNode:SystemUseCase ")
-                    .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
-                    .append("name=\"").append(escapeXml(useCaseName)).append("\" ")
-                    .append("type=\"FunctionUseCase\" ")
-                    .append("base_UseCase=\"").append(escapeXml(umlUseCaseId)).append("\"/>\n");
+        //查询确认系统用例
+        //先用场景id查询diagram_content在use_case_diagram表中，
+        List<UseCaseDiagram> diagramContent = useCaseDiagramRepository.findBySceneId(scene.getId());
+        if (!diagramContent.isEmpty()){
+            for (UseCaseDiagram useCaseDiagram : diagramContent) {
+                String diagramContent1 = useCaseDiagram.getDiagramContent();
+                List<UseCaseEntity> useCases = extractDerivativeSystemUseCases(diagramContent1);
+                if (!useCases.isEmpty()){
+                    for (UseCaseEntity aCase2 : useCases) {
+                        String useCaseId = aCase2.getId();
+                        String useCaseName = aCase2.getName();
+                        // 1. 生成 uml:UseCase 标签（基础UML元素）
+                        String umlUseCaseId = "_UseCase_" + useCaseId;
+                        xmlBuilder.append("  <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
+                                .append(escapeXml(umlUseCaseId))
+                                .append("\" name=\"")
+                                .append(escapeXml(useCaseName))
+                                .append("\"/>\n");
+                        System.out.println(useCaseName + "============");
+                        String s = cleanHtmlTags(useCaseName);
+                        // 2. 生成 SystemUseCaseNode:SystemUseCase Profile 标签
+                        String profileId = "_SystemUseCaseProfile_" + aCase2.getId();
+                        xmlBuilder.append("  <SystemUseCaseNode:SystemUseCase ")
+                                .append("xmi:id=\"").append(escapeXml(profileId)).append("\" ")
+                                .append("name=\"").append(escapeXml(s)).append("\" ")
+                                .append("type=\"FunctionUseCase\" ")
+                                .append("base_UseCase=\"").append(escapeXml(umlUseCaseId)).append("\"/>\n");
+                    }
+                }
+            }
         }
 
         return xmlBuilder.toString();
     }
+
+    /**
+     * 从XML内容中提取type="derivative_system_use_case"的节点并转换为UseCaseEntity列表
+     *
+     * @param diagramContent XML内容字符串
+     * @return UseCaseEntity列表
+     */
+    private List<UseCaseEntity> extractDerivativeSystemUseCases(String diagramContent) {
+        List<UseCaseEntity> useCaseList = new ArrayList<>();
+
+        if (diagramContent == null || diagramContent.isEmpty()) {
+            return useCaseList;
+        }
+
+        try {
+            // 创建DocumentBuilderFactory和DocumentBuilder
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+
+            // 解析XML内容
+            Document document = builder.parse(new InputSource(new StringReader(diagramContent)));
+            document.getDocumentElement().normalize();
+
+            // 使用XPath查找所有type="derivative_system_use_case"的mxCell元素
+            XPath xpath = XPathFactory.newInstance().newXPath();
+            NodeList nodeList = (NodeList) xpath.evaluate(
+                    "//mxCell[@type='derivative_system_use_case']",
+                    document,
+                    XPathConstants.NODESET
+            );
+
+            // 遍历找到的节点
+            for (int i = 0; i < nodeList.getLength(); i++) {
+                Element element = (Element) nodeList.item(i);
+
+                // 获取节点属性
+                String id = element.getAttribute("id");
+                String value = element.getAttribute("value");
+
+                // 创建UseCaseEntity对象
+                UseCaseEntity useCaseEntity = new UseCaseEntity();
+                useCaseEntity.setId(id);
+                useCaseEntity.setName(value);
+                useCaseEntity.setType("system"); // 根据需求设置类型为system
+
+                useCaseList.add(useCaseEntity);
+            }
+
+        } catch (ParserConfigurationException | SAXException | IOException | javax.xml.xpath.XPathExpressionException e) {
+            System.out.println("解析XML内容时出错: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return useCaseList;
+    }
+
 
     // 生成系统模块相关的profile定义
     private String generateSystemModuleProfileDefinition() {
