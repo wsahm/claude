@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
@@ -16,6 +17,10 @@ public interface SystemUseCaseConfirmRepository extends JpaRepository<SystemUseC
     SystemUseCaseConfirm findByItemId(String itemId);
 
     SystemUseCaseConfirm findByid(String id);
+
+    List<SystemUseCaseConfirm> findByBusinessUseCaseId(String id);
+
+    List<SystemUseCaseConfirm> findSystemUseCaseConfirmByBusinessUseCaseIdIn(ArrayList<String> businessUseCaseIds);
 
     List<SystemUseCaseConfirm> findByName(String name);
 }

@@ -76,6 +76,10 @@ public class XmlModelServiceImpl implements XmlModelService {
     private DataFlowDiagramRepository dataFlowDiagramRepository;
     @Autowired
     private UmlDataRepository umlDataRepository;
+    @Autowired
+    private SceneUnitRepository sceneUnitRepository;
+    @Autowired
+    private BusinessUseCaseRepository businessUseCaseRepository;
 
 
     // 辅助类用于传递XML片段和参与者列表
@@ -1749,7 +1753,33 @@ public class XmlModelServiceImpl implements XmlModelService {
         // }
         // 使用测试数据
         System.out.println("使用测试数据-生成系统交互Package：818285ea993d6ec701993d7477e00002");
-        xmlBuilder.append(generateSystemInteractionProfileDefinition("818285ea993d6ec701993d7477e00002"));
+        //查询真实数据
+        //查询system_use_case_confirm表的数据，先根据场景id查询场景单元，再用场景单元id查询business_use_case表，再用business_use_case的id去system_use_case_confirm查询最终数据
+        List<SceneUnit> sceneUnits = sceneUnitRepository.findBySceneId(scene.getId());
+        ArrayList<String> SceneUnitIdS = new ArrayList<>();
+        if (!sceneUnits.isEmpty()){
+            for (SceneUnit sceneUnit : sceneUnits) {
+                String id = sceneUnit.getId();
+                SceneUnitIdS.add(id);
+            }
+        }
+        ArrayList<String> BusinessUseCaseIds = new ArrayList<>();
+        List<BusinessUseCase> BusinessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(SceneUnitIdS);
+        if(!BusinessUseCaseList.isEmpty()){
+            for (BusinessUseCase businessUseCase : BusinessUseCaseList) {
+                String id = businessUseCase.getId();
+                BusinessUseCaseIds.add(id);
+            }
+        }
+        List<SystemUseCaseConfirm> byBusinessUseCaseIdIn = systemUseCaseConfirmRepository.findSystemUseCaseConfirmByBusinessUseCaseIdIn(BusinessUseCaseIds);
+        if (!byBusinessUseCaseIdIn.isEmpty()){
+            for (SystemUseCaseConfirm systemUseCaseConfirm : byBusinessUseCaseIdIn) {
+                xmlBuilder.append(generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId()));
+            }
+        }
+
+
+        //xmlBuilder.append(generateSystemInteractionProfileDefinition("818285ea993d6ec701993d7477e00002"));
 
         // diagramId为系统交互图packagedElement xmi:type="uml:Interaction"的name标签的值
         // 获取系统用例确认信息，用于生成SystemInteractionDiagram Profile
@@ -1800,13 +1830,22 @@ public class XmlModelServiceImpl implements XmlModelService {
 
 
         List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findAll();
-
+        FlowDiagram flowDiagram = null;
         // 流程分析 【ay】
         // 根据 scene_id 查询flow_diagram_total表里面数据
         String scene_id = scene.getId();
-        FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
-        if (flowDiagramTotal != null) {
-            String content = flowDiagramTotal.getContent();
+        //FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(scene_id);
+        //flow_diagram，查这张表的
+        //根据scene_id查询use_case_diagram_id
+        List<UseCaseDiagram> useCaseDiagramId = useCaseDiagramRepository.findIdBySceneId(scene_id);
+        if (!useCaseDiagramId.isEmpty()){
+            for (UseCaseDiagram s : useCaseDiagramId) {
+                //根据use_case_diagram_id查询flow_diagram表的content
+                flowDiagram = flowDiagramRepository.findByUseCaseDiagramId(s.getId());
+            }
+        }
+        if (flowDiagram != null) {
+            String content = flowDiagram.getContent();
             // 查找所有type= SwimmingLaneElement 的节点
             List<Map<String, Object>> swimmingLaneElementDataList = parseLaneInnerCells(content);
 
@@ -3321,6 +3360,7 @@ public class XmlModelServiceImpl implements XmlModelService {
         // 2. 提取用例（UseCase）：vertex=1（顶点元素，非连接线）+ 类型匹配
         else if ("1".equals(mxCell.getAttribute("vertex"))) {
             if ("business_use_case".equals(type) && id.startsWith("BusinessUseCases_")) {
+                //应该查业务用例名称，业务用例与系统用例的关系，确认系统用例的个数,,需要改查的表待定
                 addUseCaseToCollection(id, value, "business", useCaseList);
             } else if ("system_use_case".equals(type) && id.startsWith("SystemUseCase_")) {
                 addUseCaseToCollection(id, value, "system", useCaseList);
@@ -4083,14 +4123,28 @@ public class XmlModelServiceImpl implements XmlModelService {
 
     // 辅助方法：获取关联的实体ID
     private String getAssociatedEntityId(String entityName) {
+        // 添加空值检查和默认值处理
+        if (entityName == null || entityName.trim().isEmpty()) {
+            return "_Entity_unknown";
+        }
         // 实际实现中应从数据库或缓存中查询
-        return "_Entity_" + entityName.hashCode();
+        return "_Entity_" + entityName.trim().hashCode();
     }
 
     // 辅助方法：提取实体关键字
     private String extractKeywords(String entityName) {
+        // 添加空值检查和安全性处理
+        if (entityName == null) {
+            return "";
+        }
+        // 去除首尾空格后再判断
+        entityName = entityName.trim();
+        if (entityName.isEmpty()) {
+            return "";
+        }
         // 实际实现中可能需要更复杂的逻辑
-        return entityName.split(" ")[0];
+        String[] parts = entityName.split(" ");
+        return parts.length > 0 ? parts[0] : entityName;
     }
 
 
