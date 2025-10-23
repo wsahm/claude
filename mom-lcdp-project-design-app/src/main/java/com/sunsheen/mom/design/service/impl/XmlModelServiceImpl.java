@@ -2499,9 +2499,16 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("        <!-- 模块与用例映射 -->\n");
         for (FunctionModule module : functionModules) {
             for (FunctionPoint point : module.getFunctionPoints()) {
-                String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + point.getId();
+                String id = point.getId();
+                String s = cleanHtmlTags(id);
+                String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + s;
+
+                String name = point.getName();
+                String s1 = cleanHtmlTags(name);
+
+
                 xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleUseCaseMappingfor%s\"/>\n",
-                        mappingClassId, point.getName()));
+                        mappingClassId, s1));
             }
         }
 
@@ -2517,6 +2524,14 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("      </packagedElement>\n");
 
         return xmlBuilder.toString();
+    }
+
+    private String cleanHtmlTags(String htmlStr) {
+        if (htmlStr == null || htmlStr.isEmpty()) {
+            return htmlStr;
+        }
+        // 使用正则表达式移除所有HTML标签
+        return htmlStr.replaceAll("<[^>]*>", "");
     }
 
     // 生成系统交互图（UML Package）
