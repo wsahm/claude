@@ -3010,10 +3010,11 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         for (SystemUser user : systemUsers) {
-            if (role.equals(user.getRoleName())){
-                xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+            if(role != null){
+                if (role.equals(user.getRoleName())){
+                    xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+                }
             }
-
         }
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
