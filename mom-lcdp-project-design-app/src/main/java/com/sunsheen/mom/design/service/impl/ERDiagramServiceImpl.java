@@ -200,12 +200,11 @@ public class ERDiagramServiceImpl implements ERDiagramService {
                         }
                     }
                     // 表名处理：转换为小写下划线格式（可根据实际需求调整）
-                    String tableName = dataStoreEntity.toLowerCase().replaceAll("\\s+", "_");
                     if (businessObject != null) {
                         // 获取当前业务对象的所有数据项（字段定义）
                         List<BusinessObjectDataItem> dataItems = businessObjectDataItemRepository.findByBusinessObjectId(businessObject.getId());
                         // 开始构建CREATE TABLE语句
-                        sqlBuilder.append("CREATE TABLE `").append(tableName).append("` (\n");
+                        sqlBuilder.append("CREATE TABLE `").append(dataStoreEntity).append("` (\n");
                         // 遍历字段生成列定义
                         for (int i = 0; i < dataItems.size(); i++) {
                             BusinessObjectDataItem item = dataItems.get(i);
@@ -238,7 +237,7 @@ public class ERDiagramServiceImpl implements ERDiagramService {
                         sqlBuilder.append(");");
                     }
                     else {
-                        sqlBuilder.append("CREATE TABLE `").append(tableName).append("` (\n");
+                        sqlBuilder.append("CREATE TABLE `").append(dataStoreEntity).append("` (\n");
                         sqlBuilder.append(");");
                     }
                 }
