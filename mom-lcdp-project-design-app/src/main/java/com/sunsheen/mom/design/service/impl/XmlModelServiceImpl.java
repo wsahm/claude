@@ -2499,9 +2499,16 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("        <!-- 模块与用例映射 -->\n");
         for (FunctionModule module : functionModules) {
             for (FunctionPoint point : module.getFunctionPoints()) {
-                String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + point.getId();
+                String id = point.getId();
+                String s = cleanHtmlTags(id);
+                String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + s;
+
+                String name = point.getName();
+                String s1 = cleanHtmlTags(name);
+
+
                 xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleUseCaseMappingfor%s\"/>\n",
-                        mappingClassId, point.getName()));
+                        mappingClassId, s1));
             }
         }
 
@@ -2517,6 +2524,14 @@ public class XmlModelServiceImpl implements XmlModelService {
         xmlBuilder.append("      </packagedElement>\n");
 
         return xmlBuilder.toString();
+    }
+
+    private String cleanHtmlTags(String htmlStr) {
+        if (htmlStr == null || htmlStr.isEmpty()) {
+            return htmlStr;
+        }
+        // 使用正则表达式移除所有HTML标签
+        return htmlStr.replaceAll("<[^>]*>", "");
     }
 
     // 生成系统交互图（UML Package）
@@ -2958,9 +2973,10 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String mappingId = "_ModuleUseCaseMapping_" + UUID.randomUUID().toString().replace("-", "");
                 // 假设用例的Profile id为功能点ID（实际需关联真实用例ID）
                 String useCaseId = "_UseCase_" + point.getId();
-
+                String s = cleanHtmlTags(useCaseId);
+                String s1 = cleanHtmlTags(mappingClassId);
                 xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id=\"%s\" usecase=\"%s\" module=\"%s\" base_Class=\"%s\"/>\n",
-                        mappingId, useCaseId, moduleProfileId, mappingClassId));
+                        mappingId, s, moduleProfileId, s1));
             }
         }
 
@@ -3007,19 +3023,21 @@ public class XmlModelServiceImpl implements XmlModelService {
         String userProfileId = "_Profile_User_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
+        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\"/>\n");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         for (SystemUser user : systemUsers) {
-            if (role.equals(user.getRoleName())){
-                xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+            if(role != null){
+                if (role.equals(user.getRoleName())){
+                    xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+                }
             }
-
         }
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
         String uiPageProfileId = "_Profile_UIPage_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:UIPage xmi:id=\"").append(uiPageProfileId).append("\" ");
-        xmlBuilder.append("name=\"").append(systemUsecaseName).append("页面\" ");
+        String s = cleanHtmlTags(systemUsecaseName);
+        xmlBuilder.append("name=\"").append(s).append("页面\" ");
         xmlBuilder.append("base_Lifeline=\"").append(uiPageLifelineId).append("\" ");
         xmlBuilder.append("associatedPage=\"").append(getAssociatedPageId(systemUsecaseName)).append("\" ");
         xmlBuilder.append("associatedComponent=\"").append(getAssociatedComponentId(systemUsecaseName)).append("\"/>\n");
@@ -3037,15 +3055,17 @@ public class XmlModelServiceImpl implements XmlModelService {
         String middleServiceLifelineId = "_Lifeline_MiddleService_" + generateId();
         //String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleLifelineId).append("\" ");
-        xmlBuilder.append("name=\"").append(systemUsecaseName).append("-中台服务\" base_Lifeline=\"").append(middleServiceLifelineId).append("\" ");
-        xmlBuilder.append("displayName=\"").append(systemUsecaseName).append("中台服务\"/>\n");
+        String s1 = cleanHtmlTags(systemUsecaseName);
+        xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleServiceLifelineId).append("\" ");
+        xmlBuilder.append("displayName=\"").append(s1).append("中台服务\"/>\n");
 
         // 6. 生成后台服务Profile
         String backendServiceLifelineId = "_Lifeline_BackendService_" + generateId();
         String backendServiceProfileId = "_Profile_BackendService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:BackendService xmi:id=\"").append(backendServiceProfileId).append("\" ");
-        xmlBuilder.append("name=\"").append(systemUsecaseName).append("-后台服务\" base_Lifeline=\"").append(backendLifelineId).append("\" ");
-        xmlBuilder.append("displayName=\"").append(systemUsecaseName).append("后台服务\"/>\n");
+        String s2 = cleanHtmlTags(systemUsecaseName);
+        xmlBuilder.append("name=\"").append(s2).append("-后台服务\" base_Lifeline=\"").append(backendLifelineId).append("\" ");
+        xmlBuilder.append("displayName=\"").append(s2).append("后台服务\"/>\n");
 
         // 7. 生成系统交互消息Profile（基于实际业务步骤）
         generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
