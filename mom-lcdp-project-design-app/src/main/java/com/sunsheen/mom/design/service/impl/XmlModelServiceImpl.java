@@ -1885,14 +1885,34 @@ public class XmlModelServiceImpl implements XmlModelService {
                     }
                 }
 
-                String base_ActivityNode = swimmingLaneElementDataMap.get("id").toString();
-                //截取base_ActivityNode，比如SwimmingLaneElement_申请处理_0，只保留申请处理、SwimmingLaneElement_TEST_0，只保留TEST
-                String s = extractNameFromBaseActivityNode(base_ActivityNode);
-                String nodeIdByName = findNodeIdByName(s, opaqueAction_xml_list);
-                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + nodeIdByName + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
-                processNode_xml_list.add(processNode_xml);
+//                String base_ActivityNode = swimmingLaneElementDataMap.get("id").toString();
+//                //截取base_ActivityNode，比如SwimmingLaneElement_申请处理_0，只保留申请处理、SwimmingLaneElement_TEST_0，只保留TEST
+//                String s = extractNameFromBaseActivityNode(base_ActivityNode);
+//                String nodeIdByName = findNodeIdByName(s, opaqueAction_xml_list);
+//                String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + id + "\" relatedSystemUseCase=\"" + nodeIdByName + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
+//                processNode_xml_list.add(processNode_xml);
 
             }
+            List<UseCaseDiagram> diagramContent2 = useCaseDiagramRepository.findBySceneId(scene.getId());
+            if (!diagramContent2.isEmpty()){
+                for (UseCaseDiagram useCaseDiagram : diagramContent2) {
+                    String diagramContent1 = useCaseDiagram.getDiagramContent();
+                    List<UseCaseEntity> useCases = extractDerivativeSystemUseCases(diagramContent1);
+                    if (!useCases.isEmpty()){
+                        for (UseCaseEntity aCase2 : useCases) {
+                            String profileId = "_SystemUseCaseProfile_" + aCase2.getId();
+                            String base_ActivityNode = aCase2.getId().toString();
+                            //截取base_ActivityNode，比如SwimmingLaneElement_申请处理_0，只保留申请处理、SwimmingLaneElement_TEST_0，只保留TEST
+                            String s = extractNameFromBaseActivityNode(base_ActivityNode);
+                            String nodeIdByName = findNodeIdByName(s, opaqueAction_xml_list);
+                            String processNode_xml = "<ProcessNode:ProcessNode xmi:id=\"" + aCase2.getId() + "\" relatedSystemUseCase=\"" + profileId + "\" base_ActivityNode=\"" + base_ActivityNode + "\"/>";
+                            processNode_xml_list.add(processNode_xml);
+                        }
+                    }
+                }
+            }
+
+
             // 修改relatedBusinessScenario属性值为需求XML中<BusinessBoundaryNode:BusinessBoundary>标签的xmi:id
             String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
             String processAnalyze_xml_start = "<ProcessNode:ProcessAnalyze xmi:id=\"_ProcProfile_Analyze_" + scene.getId() + "\" " +
