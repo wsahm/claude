@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface ERDiagramRepository extends JpaRepository<ERDiagram, Long> {
     // 根据name查询记录
     Optional<ERDiagram> findByName(String name);
+
+    Optional<ERDiagram> findBySceneId(String sceneId);
 }

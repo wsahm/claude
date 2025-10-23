@@ -215,7 +215,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             systemUseCaseConfirm.setItemId(duc.getAttributeValue("id"));
             systemUseCaseConfirm.setName(duc.getAttributeValue("value"));
             String bid = drawioParser.getParentByLevel(duc, drawioParser.getelementMap(content), 2).getAttributeValue("id");
-            systemUseCaseConfirm.setBusinessUseCaseId(bid);
+            systemUseCaseConfirm.setBusinessUseCaseId(bid.replaceFirst("^BusinessUseCases_", ""));
             systemUseCaseConfirms.add(systemUseCaseConfirm);
         });
         systemUseCaseConfirmRepository.saveAll(systemUseCaseConfirms);
@@ -243,14 +243,15 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             if (byItemId!=null){
                 // 如果有数据
                 SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
-                BeanUtil.copyProperties(byItemId,systemUseCaseConfirm);
                 BeanUtil.copyProperties(suc,systemUseCaseConfirm);
                 systemUseCaseConfirm.setId(byItemId.getId());
+                systemUseCaseConfirm.setBusinessUseCaseId(systemUseCaseConfirm.getBusinessUseCaseId().replaceFirst("^BusinessUseCases_", ""));
                 systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
                 return;
             }
             SystemUseCaseConfirm systemUseCaseConfirm = new SystemUseCaseConfirm();
             BeanUtil.copyProperties(suc,systemUseCaseConfirm);
+            systemUseCaseConfirm.setBusinessUseCaseId(systemUseCaseConfirm.getBusinessUseCaseId().replaceFirst("^BusinessUseCases_", ""));
             systemUseCaseConfirmRepository.save(systemUseCaseConfirm);
         });
         return Restful.builder().msg("保存确认系统用例成功").build();

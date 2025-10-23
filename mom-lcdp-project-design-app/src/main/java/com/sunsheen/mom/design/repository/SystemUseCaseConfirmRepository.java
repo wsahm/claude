@@ -21,4 +21,6 @@ public interface SystemUseCaseConfirmRepository extends JpaRepository<SystemUseC
     List<SystemUseCaseConfirm> findByBusinessUseCaseId(String id);
 
     List<SystemUseCaseConfirm> findSystemUseCaseConfirmByBusinessUseCaseIdIn(ArrayList<String> businessUseCaseIds);
+
+    List<SystemUseCaseConfirm> findByName(String name);
 }
