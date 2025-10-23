@@ -746,8 +746,8 @@ public class XmlModelServiceImpl implements XmlModelService {
 
 //        System.out.println(xmlBuilder);
         String string = xmlBuilder.toString();
-        //String s = reorganizeXmlStructure(string);
-        return string;
+        String s = reorganizeXmlStructure(string);
+        return s;
     }
 
     /**
@@ -3023,15 +3023,18 @@ public class XmlModelServiceImpl implements XmlModelService {
         String userProfileId = "_Profile_User_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\"/>\n");
+        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
-        for (SystemUser user : systemUsers) {
-            if(role != null){
+        if(role != null){
+            for (SystemUser user : systemUsers) {
                 if (role.equals(user.getRoleName())){
                     xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
                 }
             }
+        }else {
+            xmlBuilder.append("associatedSystemUser=\"").append("").append("\"/>\n");
         }
+
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
         String uiPageProfileId = "_Profile_UIPage_" + generateId();
