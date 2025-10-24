@@ -1156,6 +1156,7 @@ public class XmlModelServiceImpl implements XmlModelService {
                 for (int i = 0; i < nodeList.getLength(); i++) {
                     Node node = nodeList.item(i);
                     if (node.getNodeType() == Node.ELEMENT_NODE) {
+
                         Element element = (Element) node;
                         // 获取节点ID
                         String id = element.getAttribute("id");
@@ -1163,14 +1164,20 @@ public class XmlModelServiceImpl implements XmlModelService {
                         String type = element.getAttribute("type");
                         // 获取节点名称（value属性）
                         String name = element.getAttribute("value");
-                        
+                        //获取style
+                        String style = element.getAttribute("style");
+                        // 根据类型创建对应的XmlNode并添加到相应列表
+                        XmlNode xmlNode = new XmlNode(id, name, type);
+                        if ("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start".equals(style)){
+                            diagramInfo.getOpaqueActions().add(xmlNode);
+                        }
+
                         // 跳过无类型或无名称的无效节点
                         if (type == null || type.isEmpty() || name == null || name.isEmpty()) {
                             continue;
                         }
                         
-                        // 根据类型创建对应的XmlNode并添加到相应列表
-                        XmlNode xmlNode = new XmlNode(id, name, type);
+
                         switch (type) {
                             case "externalEntity":
                                 diagramInfo.getInputPins().add(xmlNode); // 数据源节点
