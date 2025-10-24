@@ -3489,10 +3489,12 @@ public class XmlModelServiceImpl implements XmlModelService {
             xmlBuilder.append("  <!-- 处理过程 Profile -->\n");
             for (XmlNode node : diagramInfo.getOpaqueActions()) {
                 xmlBuilder.append("  <DataflowOneNode:Procedure xmi:id=\"").append(removeDataNodePrefix(node.getProId())).append("\" ");
-                xmlBuilder.append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" ")).substring(15)).append("\" ");
+                //xmlBuilder.append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" ")).substring(15)).append("\" ");
+                xmlBuilder.append("incomings=\"").append(findMatchingFlowXmiId(node.getIncomings().stream().collect(Collectors.joining(" ")),diagramInfo.getObjectFlows()).substring(15)).append("\" ");
                 String substring = node.getOutgoings().stream().collect(Collectors.joining(" "));
-                String s = removeDataNodePrefix(substring);
-                xmlBuilder.append("outgoings=\"").append(s).append("\" ");
+                String matchingFlowXmiId = findMatchingFlowXmiId(substring, diagramInfo.getObjectFlows());
+                String s = removeDataNodePrefix(matchingFlowXmiId);
+                xmlBuilder.append("outgoings=\"").append(s.substring(15)).append("\" ");
                 xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
 
                 // 如果没有子元素，添加自闭合标签，否则添加完整标签
@@ -3607,23 +3609,41 @@ public class XmlModelServiceImpl implements XmlModelService {
     }
 
     // 添加辅助方法用于查找匹配的 xmi:id
+    /**
+     * 查找匹配的流XMI ID
+     * @param dataValue 包含一个或多个dataId的字符串，用空格分隔
+     * @param objectFlows 对象流列表
+     * @return 匹配的proId，用空格分隔
+     */
     private String findMatchingFlowXmiId(String dataValue, List<XmlFlow> objectFlows) {
-        if (dataValue == null || dataValue.isEmpty() || objectFlows == null) {
+        if (dataValue == null || dataValue.isEmpty() || objectFlows == null || objectFlows.isEmpty()) {
             return dataValue;
         }
 
-        // 遍历所有对象流，查找 data 属性匹配的项
-        for (XmlFlow flow : objectFlows) {
-            String flowDataId = flow.getDataId();
-            if (flowDataId != null && flowDataId.equals(dataValue)) {
-                // 返回匹配项的 proId（即 xmi:id）
-                return flow.getProId();
+        // 按空格分割输入值
+        String[] dataIds = dataValue.trim().split("\\s+");
+        List<String> matchedProIds = new ArrayList<>();
+
+        // 遍历所有数据ID
+        for (String dataId : dataIds) {
+            // 查找匹配的流
+            for (XmlFlow flow : objectFlows) {
+                if (dataId.equals(flow.getDataId())) {
+                    matchedProIds.add(flow.getProId());
+                    break; // 找到匹配项后跳出内层循环
+                }
             }
         }
 
-        // 如果没有找到匹配项，返回原始值
-        return dataValue;
+        // 如果没有找到任何匹配项，返回原始值
+        if (matchedProIds.isEmpty()) {
+            return dataValue;
+        }
+
+        // 将匹配的proId用空格连接起来返回
+        return String.join(" ", matchedProIds);
     }
+
 
     // 创建一个辅助方法来移除所有出现的"Pro__DataNode_0"
     private String removeDataNodePrefix(String str) {
