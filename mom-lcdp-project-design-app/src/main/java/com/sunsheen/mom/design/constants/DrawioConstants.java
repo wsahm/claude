@@ -44,6 +44,10 @@ public class DrawioConstants {
     public static final String DFD_PROCESS_NAME = "P";
     public static final String DFD_EXTERNAL_ENTITIES = "EE";
 
+    // 用例图连线名
+    public static final String EDGE_EXCLUSION = "排除";
+    public static final String EDGE_Interpretation = "演绎";
+    public static final String EDGE_Abstract = "抽象";
 
 
 }

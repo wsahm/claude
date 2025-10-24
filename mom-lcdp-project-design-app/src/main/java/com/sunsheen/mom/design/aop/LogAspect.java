@@ -49,6 +49,9 @@ public class LogAspect {
 
             // 从请求头中获取用户信息
             String userName = request.getHeader("username");
+            if (userName == null) {
+                return;
+            }
             String decode = URLDecoder.decode(userName, "UTF-8");
             String userAccount = request.getHeader("useraccount");
             String userId = request.getHeader("userId");

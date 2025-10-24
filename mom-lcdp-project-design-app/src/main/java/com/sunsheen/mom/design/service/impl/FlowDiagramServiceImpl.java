@@ -121,8 +121,8 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
             derivativeSystemUseCaseList.forEach(ds->{
                 Map<String, Element> stringElementMap = drawioParser.getelementMap(useCaseDiagram.getDiagramContent());
                 Element parentByLevel = drawioParser.getParentByLevel(ds, stringElementMap, 3);
-                if (DrawioConstants.ACTOR_TYPE.equals(parentByLevel.getAttributeValue("type"))&&actors.get(finalI).getName().equals(parentByLevel.getAttributeValue("value")) ){
-                    // 如果确认系统用例的所属角色和当前角色匹配，则泳道添加此确认系统用例
+                // 如果确认系统用例的所属角色和当前角色匹配，并检查此确认系统用例是否被排除，则泳道添加此确认系统用例
+                if (DrawioConstants.ACTOR_TYPE.equals(parentByLevel.getAttributeValue("type"))&&actors.get(finalI).getName().equals(parentByLevel.getAttributeValue("value"))&& !isExlusionElement(ds,useCaseDiagram.getDiagramContent())){
                     drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(finalI *120)+20,DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseList.indexOf(ds)+1));
                 }
             });
@@ -179,4 +179,14 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         return null;
     }
 
+    private boolean isExlusionElement(Element ds, String diagramContent) {
+        List<Element> connectedEdges = drawioParser.getConnectedEdges(ds, diagramContent);
+        if (connectedEdges.size() == 1 ){
+            Element edge = connectedEdges.getFirst();
+            if (edge.getAttributeValue("value").equals(DrawioConstants.EDGE_EXCLUSION)){
+                return true;
+            }
+        }
+        return false;
+    }
 }

@@ -9,6 +9,7 @@ import com.sunsheen.mom.design.pojo.entity.Project;
 import com.sunsheen.mom.design.pojo.entity.Recommend;
 import com.sunsheen.mom.design.pojo.entity.Task;
 import com.sunsheen.mom.design.pojo.entity.UmlData;
+import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
 import com.sunsheen.mom.design.repository.ProjectRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.repository.TaskRespository;
@@ -99,7 +100,16 @@ public class TaskServiceImpl implements TaskService {
         if (isSseConnect) {
             sseEmitter = SseSession.AddSse(taskId);
         }
-        for(TaskFileDto taskFileDto:data){
+        if (data == null || data.length == 0) { // 任务获取前置任务数据为空
+            if (sseEmitter != null) {
+                SseInfoVo sseInfoVo = new SseInfoVo();
+                sseInfoVo.setOp("前置任务的成果物为空！");
+                sseInfoVo.setPercentage(0);
+                SseSession.SendSse(taskId, sseInfoVo);
+            }
+            return sseEmitter;
+        }
+        for(TaskFileDto taskFileDto : data){
             String fileUrl = taskFileDto.getFileUrl();
             String fileSuffix = getFileSuffix(taskFileDto.getFileName());
             // 解析data文件
