@@ -3443,22 +3443,24 @@ public class XmlModelServiceImpl implements XmlModelService {
                 xmlBuilder.append("\" ");
 
                 String incomingsStr = node.getIncomings().stream().collect(Collectors.joining(" "));
+                // 修改 incomings 处理逻辑
                 xmlBuilder.append("incomings=\"");
                 if (!incomingsStr.equals("")) {
-                    if (incomingsStr.length() > 15) {
-                        xmlBuilder.append(incomingsStr.substring(15));
-                    } else {
-                        xmlBuilder.append(incomingsStr);
-                    }
+                    // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
+                    String incomingsValue = findMatchingFlowXmiId(incomingsStr, diagramInfo.getObjectFlows());
+                    xmlBuilder.append(incomingsValue.substring(15));
                 } else {
                     xmlBuilder.append(incomingsStr);
                 }
                 xmlBuilder.append("\" ");
 
+                // 修改 outgoings 处理逻辑
                 String outgoingsStr = node.getOutgoings().stream().collect(Collectors.joining(" "));
                 xmlBuilder.append("outgoings=\"");
-                if (outgoingsStr.length() > 15) {
-                    xmlBuilder.append(outgoingsStr.substring(15));
+                if (!outgoingsStr.equals("")) {
+                    // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
+                    String outgoingsValue = findMatchingFlowXmiId(outgoingsStr, diagramInfo.getObjectFlows());
+                    xmlBuilder.append(outgoingsValue.substring(15));
                 } else {
                     xmlBuilder.append(outgoingsStr);
                 }
@@ -3602,6 +3604,25 @@ public class XmlModelServiceImpl implements XmlModelService {
         }
 
         return xmlBuilder.toString();
+    }
+
+    // 添加辅助方法用于查找匹配的 xmi:id
+    private String findMatchingFlowXmiId(String dataValue, List<XmlFlow> objectFlows) {
+        if (dataValue == null || dataValue.isEmpty() || objectFlows == null) {
+            return dataValue;
+        }
+
+        // 遍历所有对象流，查找 data 属性匹配的项
+        for (XmlFlow flow : objectFlows) {
+            String flowDataId = flow.getDataId();
+            if (flowDataId != null && flowDataId.equals(dataValue)) {
+                // 返回匹配项的 proId（即 xmi:id）
+                return flow.getProId();
+            }
+        }
+
+        // 如果没有找到匹配项，返回原始值
+        return dataValue;
     }
 
     // 创建一个辅助方法来移除所有出现的"Pro__DataNode_0"
