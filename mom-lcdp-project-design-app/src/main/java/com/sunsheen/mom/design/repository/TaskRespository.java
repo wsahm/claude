@@ -12,4 +12,6 @@ public interface TaskRespository extends JpaRepository<Task,String>, JpaSpecific
     List<Task> findByTaskIdAndProjectId(String taskId, String projectId);
 
     Task findByTaskIdAndExecId(String taskId, String execId);
+
+    List<Task> findByProjectId(String projectId);
 }
