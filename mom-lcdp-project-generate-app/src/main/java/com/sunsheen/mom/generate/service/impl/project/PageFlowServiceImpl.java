@@ -513,6 +513,9 @@ public class PageFlowServiceImpl implements PageFlowService {
             return;
         }
         PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+		if (Objects.isNull(pageMetadata.getSource()) || Objects.isNull(pageMetadata.getSource().getScripts())) {
+			return;
+		}
         pageMetadata.getSource().getScripts().removeIf(item -> item.getPath().equals(code));
         String content = JSON.toJSONString(pageMetadata);
         content = content.replace(code, "");

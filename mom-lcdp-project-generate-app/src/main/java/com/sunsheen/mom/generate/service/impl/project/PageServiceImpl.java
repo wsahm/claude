@@ -10,6 +10,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArraySet;
 
+import com.sunsheen.jfids.das.spring.common.utils.ResourceUtil;
 import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.generate.pojo.dto.project.AddDto;
@@ -115,6 +116,7 @@ public class PageServiceImpl implements PageService {
     private final SystemPermissionService systemPermissionService;
     private final PermissionTypeService permissionTypeService;
     private final SystemUserService systemUserService;
+	private final MaterialCodeStrategy pflowCodeStrategy;
 
 
 	public PageServiceImpl(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
@@ -124,6 +126,7 @@ public class PageServiceImpl implements PageService {
                            GlobalProperties globalProperties, RepositoryCodeService repositoryCodeService, DevopsService devopsService,
                            PageFlowService pageFlowService, BaseSourceApi baseSourceApi,
                            @Qualifier(ProjectConstants.PAGE) MaterialCodeStrategy materialCodeStrategy,
+                           @Qualifier(ProjectConstants.PAGE_FLOW) MaterialCodeStrategy pflowCodeStrategy,
                            ProjectDBService projectDBService, CloudBeaverApi cloudBeaverApi,
                            ApplicationContext applicationContext, SystemPermissionService systemPermissionService,
                            PermissionTypeService permissionTypeService, SystemUserService systemUserService) {
@@ -143,6 +146,7 @@ public class PageServiceImpl implements PageService {
         this.systemPermissionService = systemPermissionService;
         this.permissionTypeService = permissionTypeService;
         this.systemUserService = systemUserService;
+		this.pflowCodeStrategy = pflowCodeStrategy;
     }
 
 	@Override
@@ -654,6 +658,22 @@ public class PageServiceImpl implements PageService {
 		OmlUtil.add(frontWork, frontName, code, name, addDto.getParentCode());
 		// 找到其上一级，在上一级的结构图中加入该页面节点
 		ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
+		// 如果是自动表单页面则新增一个保存数据的逻辑流
+		if (addDto.getMode().equals(PageModeEnums.GENERATE_DB)) {
+            try {
+				String content = ResourceUtil.readUtf8Str("template/pflow/auto-from-save-template.info");
+				PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
+				String pflowCode = pflowCodeStrategy.getCode();
+				pageFlowMetadata.getMeta().setCode(pflowCode);
+				pageFlowMetadata.getMeta().setName("保存数据");
+				pageFlowMetadata.getReference().setBelong(code);
+				String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, code, pflowCode, sceneUnitCode);
+				FileUtil.writeString(pageFlowMetadata, infoPath);
+				OmlUtil.add(frontWork, frontName, pflowCode, "保存数据", code);
+			} catch (Exception e) {
+                log.error("自动表单页面保存数据逻辑流模板文件不存在");
+            }
+        }
         // 加新增通知
         ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
                         .projectName(projectName).parentCode(sceneUnitCode)

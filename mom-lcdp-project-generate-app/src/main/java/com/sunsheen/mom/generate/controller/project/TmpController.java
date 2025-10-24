@@ -21,6 +21,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
@@ -150,9 +153,10 @@ public class TmpController {
         Restful<File> restful = tmpService.exportProjectCodeLine(projectName);
         // 创建文件资源
         Resource resource = new FileSystemResource(restful.getData());
+        String filename = URLEncoder.encode(restful.getData().getName(), StandardCharsets.UTF_8);
         // 设置响应头
         HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + projectName +".xlsx");
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
         try {
             return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);

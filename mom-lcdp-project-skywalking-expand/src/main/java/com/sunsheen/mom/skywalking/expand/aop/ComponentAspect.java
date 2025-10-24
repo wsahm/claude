@@ -1,10 +1,16 @@
 package com.sunsheen.mom.skywalking.expand.aop;
 
 
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Objects;
 
+import cn.hutool.core.net.URLDecoder;
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.system.bizass.core.ABaseComponent;
+import com.sunsheen.mom.skywalking.expand.dto.SkySpacDto;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -17,6 +23,8 @@ import org.springframework.stereotype.Component;
 
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Aspect
 @Component
@@ -33,7 +41,7 @@ public class ComponentAspect {
     private static final ThreadLocal<SimpleDateFormat> dateFormat = ThreadLocal.withInitial(
             () -> new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS")
         );
-    private static String mark = "【核格6.0跟踪映射】";
+    private static String mark = "服务跟踪 - ";
 
     // 定义切点：拦截所有被@Component注解标记的方法
     @Pointcut("@annotation(com.sunsheen.jfids.system.bizass.annotation.Component)")
@@ -47,7 +55,16 @@ public class ComponentAspect {
         String startTime = dateFormat.get().format(new Date(startTimeMillis));
         
         boolean flog = false;
-        
+        String pageName = "";
+        // 获取当前请求
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
+        String content = request.getHeader("sky-spacs");
+        if (StrUtil.isBlank(content)) {
+            return joinPoint.proceed();
+        }
+        content = URLDecoder.decode(content, StandardCharsets.UTF_8);
+        SkySpacDto skySpacDto = JSON.parseObject(content, SkySpacDto.class);
+        pageName = skySpacDto.getName();
 
         String methodName = joinPoint.getSignature().getName();
         String componentName = componentAnnotation.name();
@@ -68,8 +85,9 @@ public class ComponentAspect {
         	}
         }
         if(flog) {
-            logger.info("{}开始执行业务组件: {}/{}", mark, dirname, memo);
-        	logger.info("{}业务执行开始时间:{}", mark, startTime);
+            logger.info("{}【{}】开始执行业务组件: {}/{}", mark, pageName, dirname, memo);
+            Thread.sleep(1);
+        	logger.info("{}【{}】业务执行开始时间:{}", mark, pageName, startTime);
         }
 
         try {
@@ -80,9 +98,11 @@ public class ComponentAspect {
                 String endTime = dateFormat.get().format(new Date(endTimeMillis));
                 long costTime = endTimeMillis - startTimeMillis;
                 // 方法执行后的逻辑
-                logger.info("{}业务执行结束时间: {}", mark, endTime);
-                logger.info("{}业务执行耗时: {}ms", mark, costTime);
-                logger.info("{}业务执行结果: 成功", mark);
+                logger.info("{}【{}】业务执行结束时间: {}", mark, pageName, endTime);
+                Thread.sleep(1);
+                logger.info("{}【{}】业务执行耗时: {}ms", mark, pageName, costTime);
+                Thread.sleep(1);
+                logger.info("{}【{}】业务执行结果: 成功", mark, pageName);
             }
             return result;
         } catch (Exception e) {
@@ -91,9 +111,11 @@ public class ComponentAspect {
             	long endTimeMillis = System.currentTimeMillis();
                 String endTime = dateFormat.get().format(new Date(endTimeMillis));
                 long costTime = endTimeMillis - startTimeMillis;
-                logger.info("{}业务执行结束时间: {}", mark, endTime);
-                logger.info("{}业务执行耗时: {}ms", mark, costTime);
-                logger.info("{}业务执行结果: 失败", mark);
+                logger.info("{}【{}】业务执行结束时间: {}", mark, pageName, endTime);
+                Thread.sleep(1);
+                logger.info("{}【{}】业务执行耗时: {}ms", mark, pageName, costTime);
+                Thread.sleep(1);
+                logger.info("{}【{}】业务执行结果: 失败", mark, pageName);
         	}
             throw e;
         }

@@ -8,6 +8,7 @@ import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.metadata.component.BusinessComponentMetadata;
 import com.sunsheen.mom.common.pojo.metadata.enterprise.EnterpriseViewMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.*;
+import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -49,6 +50,8 @@ public enum ResourceTypeEnums {
             ProjectConstants.COMPONENT_CODE_STRATEGY, BusinessComponentMetadata.class),
     SERVICE_ASSEMBLE("serviceAssemble", "服务构件", Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA,
             ProjectConstants.SERVICE_ASSEMBLE, ServiceAssembleMetadata.class),
+    ROLE("role", "角色", Constants.ROLE_CODE_PREFIX_DX_R,
+            "object", RoleMetadata.class),
     ;
     private String code;
     private String name;
@@ -125,6 +128,8 @@ public enum ResourceTypeEnums {
                 return PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, belong, code, ext);
             case SERVICE_ASSEMBLE:
                 return PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, belong, code);
+            case ROLE:
+                return PathFactory.getProjectRoleInfoPath(rootPath, projectName, code);
         }
         throw new ProjectException("不存储[" + typeEnums.name() + "]类型的元数据");
     }
