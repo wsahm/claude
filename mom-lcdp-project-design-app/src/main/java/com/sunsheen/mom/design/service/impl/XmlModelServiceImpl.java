@@ -754,7 +754,8 @@ public class XmlModelServiceImpl implements XmlModelService {
         if (umlData1 != null){
             String content = umlData1.getContent();
             String s1 = mergeDesignIntoRequirement(content, s);
-            return s1;
+            String s2 = mergeDesignElementsIntoRequirement(s1, s);
+            return s2;
         }
         return s;
     }
@@ -835,6 +836,91 @@ public class XmlModelServiceImpl implements XmlModelService {
             return requirementXml;
         }
     }
+
+    /**
+     * 将设计XML中除uml:Package外的所有元素合并到需求XML的xmi:XMI根节点下
+     *
+     * @param requirementXml 需求XML内容
+     * @param designXml      设计XML内容
+     * @return 合并后的XML内容
+     */
+    public String mergeDesignElementsIntoRequirement(String requirementXml, String designXml) {
+        try {
+            // 解析需求XML
+            DocumentBuilderFactory reqFactory = DocumentBuilderFactory.newInstance();
+            reqFactory.setNamespaceAware(true);
+            DocumentBuilder reqBuilder = reqFactory.newDocumentBuilder();
+            Document reqDoc = reqBuilder.parse(new InputSource(new StringReader(requirementXml)));
+
+            // 解析设计XML
+            DocumentBuilderFactory designFactory = DocumentBuilderFactory.newInstance();
+            designFactory.setNamespaceAware(true);
+            DocumentBuilder designBuilder = designFactory.newDocumentBuilder();
+            Document designDoc = designBuilder.parse(new InputSource(new StringReader(designXml)));
+
+            // 查找需求XML中的xmi:XMI根节点
+            NodeList xmiRootNodes = reqDoc.getElementsByTagNameNS("*", "XMI");
+            Node xmiRootNode = null;
+
+            if (xmiRootNodes.getLength() > 0) {
+                xmiRootNode = xmiRootNodes.item(0);
+            } else {
+                // 如果没有找到带命名空间的XMI节点，则尝试不带命名空间的
+                xmiRootNodes = reqDoc.getElementsByTagName("xmi:XMI");
+                if (xmiRootNodes.getLength() > 0) {
+                    xmiRootNode = xmiRootNodes.item(0);
+                } else {
+                    System.out.println("未找到xmi:XMI根节点");
+                    return requirementXml;
+                }
+            }
+
+            if (xmiRootNode == null) {
+                System.out.println("未找到xmi:XMI根节点");
+                return requirementXml;
+            }
+
+            // 查找设计XML中所有非uml:Package的顶层元素
+            XPath designXPath = XPathFactory.newInstance().newXPath();
+
+            // 查找所有直接位于根节点下的非uml:Package元素
+            NodeList topLevelElements = (NodeList) designXPath.compile(
+                            "/*/*[not(contains(@xmi:type, 'uml:Package')) and not(local-name()='packagedElement' and contains(@*[local-name()='type'], 'uml:Package'))]")
+                    .evaluate(designDoc, XPathConstants.NODESET);
+
+            // 如果上述方法找不到节点，尝试另一种表达方式
+            if (topLevelElements.getLength() == 0) {
+                NodeList alternativeElements = (NodeList) designXPath.compile(
+                                "/*/*[not(@xmi:type='uml:Package') and not(local-name()='packagedElement')]")
+                        .evaluate(designDoc, XPathConstants.NODESET);
+                topLevelElements = alternativeElements;
+            }
+
+            // 将找到的元素导入到需求XML的xmi:XMI根节点下
+            for (int i = 0; i < topLevelElements.getLength(); i++) {
+                Node elementNode = topLevelElements.item(i);
+                // 导入节点到需求文档
+                Node importedNode = reqDoc.importNode(elementNode, true);
+                // 添加到xmi:XMI根节点下
+                xmiRootNode.appendChild(importedNode);
+            }
+
+            // 将合并后的文档转换为字符串
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            Transformer transformer = transformerFactory.newTransformer();
+            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+            StringWriter writer = new StringWriter();
+            transformer.transform(new DOMSource(reqDoc), new StreamResult(writer));
+
+            return writer.toString();
+        } catch (Exception e) {
+            System.out.println("合并XML元素时出错: " + e.getMessage());
+            e.printStackTrace();
+            return requirementXml;
+        }
+    }
+
 
 
     /**
