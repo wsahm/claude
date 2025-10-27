@@ -918,6 +918,8 @@ public class TmpServiceImpl implements TmpService {
 			metadata.getMeta().setName(newName);
 			FileUtil.writeString(metadata, infoPath);
 			omlMetadata.getReference().get(reference.getCode()).setName(newName);
+			// 修改场景单元逻辑图
+			ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnit.getCode(), reference.getCode(), newName);
 		}
 		OmlUtil.writeOml(omlMetadata, workPath, frontName);
 		return Restful.ok("修改成功");
@@ -950,6 +952,8 @@ public class TmpServiceImpl implements TmpService {
 			metadata.getMeta().setName(newName);
 			FileUtil.writeString(metadata, infoPath);
 			omlMetadata.getReference().get(reference.getCode()).setName(newName);
+			// 修改父级场景单元结构图中的节点名称
+			ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnit.getCode(), reference.getCode(), name);
 		}
 		OmlUtil.writeOml(omlMetadata, workPath, frontName);
 		return Restful.ok("修改成功");
