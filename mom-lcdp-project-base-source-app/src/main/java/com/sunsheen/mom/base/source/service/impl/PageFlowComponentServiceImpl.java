@@ -13,6 +13,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.query.QueryReferenceDto;
 import com.sunsheen.mom.base.source.pojo.query.ResourceDto;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.PageFlowComponentVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
@@ -22,6 +23,7 @@ import com.sunsheen.mom.base.source.repository.ResourceTypeRepository;
 import com.sunsheen.mom.base.source.service.IamService;
 import com.sunsheen.mom.base.source.service.PageFlowComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.base.source.utils.DataUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.metadata.PageFlowMetadata;
@@ -358,4 +360,35 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
 		FileSystemResource fileSystemResource = new FileSystemResource(file);
 		return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CONTENT_DISPOSITION, "inline;filename=\"base.js\"").body(fileSystemResource);
 	}
+
+    @Override
+    public Restful<ComponentTreeVo> treeByDomain() {
+        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+        componentTreeVo.setId("-1");
+        componentTreeVo.setName("全部构件");
+        componentTreeVo.setIsLeaf(false);
+        componentTreeVo.setParentId(null);
+        List<ComponentTreeVo> domainTree = List.of(getTreeByType(ResourceTypeEnums.pageFlowBaseComponent), getTreeByType(ResourceTypeEnums.pageFlowSystemComponent));
+        componentTreeVo.setChildren(domainTree);
+        componentTreeVo.setNum(componentTreeVo.getChildren().size());
+        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+        return Restful.okWithData(componentTreeVo);
+    }
+
+
+    private ComponentTreeVo getTreeByType(ResourceTypeEnums type) {
+        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+        componentTreeVo.setId(type.name());
+        componentTreeVo.setName(type.getValue());
+        componentTreeVo.setIsLeaf(false);
+        componentTreeVo.setParentId("-1");
+        TreeQueryParams params = new TreeQueryParams(BaseSourceConstants.DEFAULT_INDUSTRY.getLast().getId());
+        List<ComponentTreeVo> domainTree =  DataUtil.getDomainTree(resourceRepository, referenceRepository, type, params);
+        componentTreeVo.setChildren(domainTree);
+        componentTreeVo.setNum(componentTreeVo.getChildren().size());
+        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+        return componentTreeVo;
+    }
+
+
 }

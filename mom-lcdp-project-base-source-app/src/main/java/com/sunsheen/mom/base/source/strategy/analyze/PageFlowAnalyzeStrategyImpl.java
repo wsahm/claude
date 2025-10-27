@@ -4,6 +4,8 @@ import java.io.File;
 import java.util.List;
 import java.util.Set;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
+import com.sunsheen.mom.base.source.pojo.entity.Industry;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -45,6 +47,13 @@ public class PageFlowAnalyzeStrategyImpl implements AnalyzeStrategy {
 		resourceType.setCode(code.contains("BASE")?ResourceTypeEnums.pageFlowBaseComponent.name():ResourceTypeEnums.pageFlowSystemComponent.name());
 		resource.setResourceType(resourceType);
 		resource.setBelong(belong);
+		resource.setDomainCode(pageFlowMetadata.getReference().getMainBizDomain());
+		Industry industry = new Industry();
+		industry.setId(pageFlowMetadata.getReference().getMainBizDomainType());
+		if (StrUtil.isBlank(industry.getId())) {
+			industry = null;
+		}
+		resource.setIndustry(industry);
         resource.setAttachment("refPages", JSON.toJSONString(refPages));
         resource.setAttachment("pageFlows", JSON.toJSONString(pageFlows));
 		//挪移入库

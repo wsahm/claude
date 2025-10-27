@@ -258,7 +258,12 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		}
 	}
 
-    private void copyPageTmpToTarget(String sceneUnitCode, File unzipFile, Map<String, String> oldNewCodeMap, String projectName, SceneUnitMetadata unitMetadata) {
+	@Override
+	public Restful getTree() {
+		return baseSourceApi.getBusinessComponentTree();
+	}
+
+	private void copyPageTmpToTarget(String sceneUnitCode, File unzipFile, Map<String, String> oldNewCodeMap, String projectName, SceneUnitMetadata unitMetadata) {
         String tmpPath = unzipFile.getAbsolutePath() + File.separator + "page";
         if (!FileUtil.exist(tmpPath)) {
             return;

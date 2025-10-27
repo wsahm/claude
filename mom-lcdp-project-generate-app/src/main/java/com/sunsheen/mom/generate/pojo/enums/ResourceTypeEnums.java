@@ -10,6 +10,7 @@ import com.sunsheen.mom.common.pojo.metadata.enterprise.EnterpriseViewMetadata;
 import com.sunsheen.mom.common.pojo.metadata.factory.*;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.enums.code.ObjectEnums;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import lombok.AllArgsConstructor;
@@ -41,7 +42,7 @@ public enum ResourceTypeEnums {
     DATA_MODEL("dataModel", "数据模型", Constants.DATA_MODEL_PREFIX_DM,
             ProjectConstants.DATA_MODEL, DataModelMetadata.class),
     DATA_MODEL_JSON("dataModelJson", "数据模型JSON", Constants.DATA_MODEL_JSON_PREFIX_DM,
-            ProjectConstants.DATA_MODEL_JSON, DataModelMetadata.class),
+            ProjectConstants.DATA_MODEL_JSON, DataModelMetadata.class, new String[]{ObjectEnums.data.name()}),
     PAGE("page", "页面", Constants.PAGE_CODE_PREFIX_PG,
             ProjectConstants.PAGE, PageMetadata.class),
     PAGE_FLOW("pageFlow", "页面逻辑流", Constants.PAGE_FLOW_CODE_PREFIX_PL,
@@ -51,13 +52,22 @@ public enum ResourceTypeEnums {
     SERVICE_ASSEMBLE("serviceAssemble", "服务构件", Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA,
             ProjectConstants.SERVICE_ASSEMBLE, ServiceAssembleMetadata.class),
     ROLE("role", "角色", Constants.ROLE_CODE_PREFIX_DX_R,
-            "object", RoleMetadata.class),
+            "object", RoleMetadata.class, new String[]{ObjectEnums.role.name()}),
     ;
     private String code;
     private String name;
     private String resourceCodePrefix;
     private String codeStrategy;
     private Class<? extends BaseMetadata> metadataClass;
+    private String[] codeParams;
+
+    ResourceTypeEnums(String code, String name, String resourceCodePrefix, String codeStrategy, Class<? extends BaseMetadata> metadataClass) {
+        this.code = code;
+        this.name = name;
+        this.resourceCodePrefix = resourceCodePrefix;
+        this.codeStrategy = codeStrategy;
+        this.metadataClass = metadataClass;
+    }
 
     public static String findByCode(String code, ResourceTypeEnums resourceTypeEnums) {
         String typeCode = "";

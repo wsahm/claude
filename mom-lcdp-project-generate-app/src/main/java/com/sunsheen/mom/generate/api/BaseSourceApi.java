@@ -35,6 +35,13 @@ public interface BaseSourceApi {
 	@GetMapping("/business-component/find-all")
 	ResponseEntity<Restful<?>> findBusinessComponentAll();
 
+	/**
+	 * 获取业务组件树
+	 * @return
+	 */
+	@GetMapping("/business-component/tree")
+	Restful<?> getBusinessComponentTree();
+
 	@GetMapping("/domain/tree")
 	ResponseEntity<Restful<List<ResourceTreeVo>>> treeFromDomain(@RequestParam(value = "skip") List<String> skip,
 			@RequestParam(value = "onlyDomain", defaultValue = "false") Boolean onlyDomain);
@@ -151,4 +158,12 @@ public interface BaseSourceApi {
      */
     @GetMapping("/resource/find-latest-by-code")
     Restful<BaseSourceDto> findLatestByCode(@RequestParam("code") String code);
+
+
+	/**
+	 * 按照域分类查询页面逻辑流树
+	 * @return
+	 */
+	@GetMapping("/page-flow-component/tree-by-domain")
+	Restful<?> findPageFlowTree();
 }

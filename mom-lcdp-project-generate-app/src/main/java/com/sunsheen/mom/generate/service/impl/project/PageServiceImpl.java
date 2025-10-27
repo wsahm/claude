@@ -275,6 +275,40 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
+	public Restful<?> setParent(String projectName, String code, String parentCode) {
+		// 校验父级是否存在是否为场景单元
+		if (!parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+			return Restful.error("父级[" + parentCode + "]不是场景单元");
+		}
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		if (!omlMetadata.getReference().containsKey(parentCode)) {
+			return Restful.error("父级[" + parentCode + "]不存在");
+		}
+		// 校验code是否为页面是否存在
+		if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+			return Restful.error("[" + code + "]不是页面");
+		}
+		if (!omlMetadata.getReference().containsKey(code)) {
+			return Restful.error("父级[" + parentCode + "]不存在");
+		}
+		OmlMetadata.Reference reference = omlMetadata.getReference().get(code);
+		// 修改oml文件
+		OmlUtil.updBelong(workPath, frontName, code, parentCode);
+		// 修改元文件中的父级
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), code);
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+		pageMetadata.getReference().setBelong(parentCode);
+		FileUtil.writeString(pageMetadata, pageInfoPath);
+		// 修改页面元数据路径
+		String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, reference.getBelong(), code);
+		String newPath = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
+		FileUtil.move(new File(path), new File(newPath), true);
+		return Restful.ok("修改成功");
+	}
+
+	@Override
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
         ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
         PagePushStrategy strategy = SpringContextUtil.getBean("push-page-" + projectType.getType(), PagePushStrategy.class);

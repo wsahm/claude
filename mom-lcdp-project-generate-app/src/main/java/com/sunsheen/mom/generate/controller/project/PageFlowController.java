@@ -122,4 +122,10 @@ public class PageFlowController {
     public Restful findBaseSource() {
         return pageFlowService.findBaseSource();
     }
+
+	@Operation(summary = "获取资源库中的页面逻辑流树")
+	@GetMapping("/base-source/tree")
+	public Restful getBaseSourceTree() {
+		return pageFlowService.getBaseSourceTree();
+	}
 }

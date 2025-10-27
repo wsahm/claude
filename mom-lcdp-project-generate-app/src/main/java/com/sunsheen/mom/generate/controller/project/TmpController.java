@@ -165,4 +165,15 @@ public class TmpController {
         }
         return ResponseEntity.status(500).body(null);
     }
+
+    @Operation(summary = "重命名页面（场景单元名-页面名）")
+    @GetMapping("/rename-page")
+    public Restful<?> renamePage(@RequestParam("projectName") String projectName) {
+        return tmpService.renamePage(projectName);
+    }
+    @Operation(summary = "重命名页面逻辑流（页面名-页面逻辑流）")
+    @GetMapping("/rename-page-logic-flow")
+    public Restful<?> renamePageLogicFlow(@RequestParam("projectName") String projectName) {
+        return tmpService.renamePageLogicFlow(projectName);
+    }
 }

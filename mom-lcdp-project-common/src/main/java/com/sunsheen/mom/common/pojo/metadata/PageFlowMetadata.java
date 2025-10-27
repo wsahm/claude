@@ -29,6 +29,14 @@ public class PageFlowMetadata
          * 引用的页面
          */
 		private Set<String> refPages;
+		/**
+		 * 主业务域
+		 */
+		private String mainBizDomain;
+		/**
+		 * 主业务域类型
+		 */
+		private String mainBizDomainType;
 	}
 
 	@Data
