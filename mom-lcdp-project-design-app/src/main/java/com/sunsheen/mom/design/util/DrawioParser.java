@@ -274,10 +274,12 @@ public class DrawioParser {
             }
         }
         List<Element> mxCellList2 = new ArrayList<>();
+        List<String> connectLineIds = new ArrayList<>();
         // 获取其关联的Cell连接线
         for (Element mxCell : mxCellList) {
             String cellEdge = mxCell.getAttributeValue("edge");
             if (cellEdge != null && cellEdge.equals("1")) {
+                connectLineIds.add(mxCell.getAttributeValue("id"));
                 String target = mxCell.getAttributeValue("target");
                 String source = mxCell.getAttributeValue("source");
                 if ((target != null && target.equals(moduleId))
@@ -288,7 +290,6 @@ public class DrawioParser {
         }
         // 获取其关联的Cell
         // 筛选出数据表对象实体
-
         String dataStoreEntityStyle1 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;";
         String dataStoreEntityStyle2 = "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;left=0;";
         String dataStoreEntityStyle3 = "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;";
@@ -303,6 +304,19 @@ public class DrawioParser {
                     if (cellStyle.contentEquals(dataStoreEntityStyle1) || cellStyle.contentEquals(dataStoreEntityStyle2)
                             || cellStyle.contentEquals(dataStoreEntityStyle3) || cellStyle.contentEquals(dataStoreEntityStyle4)) {
                         resultList.add(mxCell2.getAttributeValue("value"));
+                    }
+                }
+            }
+        }
+        // 获取连接线上的实体
+        for (String connectLineId : connectLineIds) {
+            for (Element mxCell : mxCellList) {
+                String cellParentId = mxCell.getAttributeValue("parent");
+                if (cellParentId != null && cellParentId.equals(connectLineId)) {
+                    String cellValue = mxCell.getAttributeValue("value");
+                    if (cellValue != null) {
+                        String[] dataStoreEntity = cellValue.split("[,，、]");
+                        resultList.addAll(Arrays.asList(dataStoreEntity));
                     }
                 }
             }
@@ -332,6 +346,27 @@ public class DrawioParser {
             && (cellStyle.contentEquals(dataStoreEntityStyle1) || cellStyle.contentEquals(dataStoreEntityStyle2)
             || cellStyle.contentEquals(dataStoreEntityStyle3) || cellStyle.contentEquals(dataStoreEntityStyle4))) {
                 resultList.add(mxCell2.getAttributeValue("value"));
+            }
+        }
+        // 获取连接线上的实体
+        List<String> connectLineIds = new ArrayList<>();
+        // 获取其关联的Cell连接线
+        for (Element mxCell : mxCellList) {
+            String cellEdge = mxCell.getAttributeValue("edge");
+            if (cellEdge != null && cellEdge.equals("1")) {
+                connectLineIds.add(mxCell.getAttributeValue("id"));
+            }
+        }
+        for (String connectLineId : connectLineIds) {
+            for (Element mxCell : mxCellList) {
+                String cellParentId = mxCell.getAttributeValue("parent");
+                if (cellParentId != null && cellParentId.equals(connectLineId)) {
+                    String cellValue = mxCell.getAttributeValue("value");
+                    if (cellValue != null) {
+                        String[] dataStoreEntity = cellValue.split("[,，、]");
+                        resultList.addAll(Arrays.asList(dataStoreEntity));
+                    }
+                }
             }
         }
         return resultList;
