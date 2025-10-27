@@ -3495,7 +3495,8 @@ public class XmlModelServiceImpl implements XmlModelService {
                 String matchingFlowXmiId = findMatchingFlowXmiId(substring, diagramInfo.getObjectFlows());
                 String s = removeDataNodePrefix(matchingFlowXmiId);
                 xmlBuilder.append("outgoings=\"").append(s.substring(15)).append("\" ");
-                xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
+                //xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
+                xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId()).append("\"");
 
                 // 如果没有子元素，添加自闭合标签，否则添加完整标签
                 if (node.getDescription() != null && !node.getDescription().isEmpty()) {
