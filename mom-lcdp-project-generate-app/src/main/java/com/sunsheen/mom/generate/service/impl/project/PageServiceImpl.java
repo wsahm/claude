@@ -275,6 +275,66 @@ public class PageServiceImpl implements PageService {
 	}
 
 	@Override
+	public Restful<?> setParent(String projectName, String code, String parentCode) {
+		// 校验父级是否存在是否为场景单元
+		if (!parentCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+			return Restful.error("父级[" + parentCode + "]不是场景单元");
+		}
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		if (!omlMetadata.getReference().containsKey(parentCode)) {
+			return Restful.error("父级[" + parentCode + "]不存在");
+		}
+		// 校验code是否为页面是否存在
+		if (!code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+			return Restful.error("[" + code + "]不是页面");
+		}
+		if (!omlMetadata.getReference().containsKey(code)) {
+			return Restful.error("父级[" + parentCode + "]不存在");
+		}
+		OmlMetadata.Reference reference = omlMetadata.getReference().get(code);
+		// 修改oml文件
+		OmlUtil.updBelong(workPath, frontName, code, parentCode);
+		// 修改元文件中的父级
+		String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), code);
+		PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+		pageMetadata.getReference().setBelong(parentCode);
+		FileUtil.writeString(pageMetadata, pageInfoPath);
+		// 修改页面元数据路径
+		String path = PathFactory.getWebProjectPageDirPath(rootPath, projectName, reference.getBelong(), code);
+		String newPath = PathFactory.getWebProjectPageDirPath(rootPath, projectName, parentCode, code);
+		FileUtil.move(new File(path), new File(newPath), true);
+		// 原来的场景单元逻辑图中删除该页面,包括其下的页面逻辑流
+		List<String> list = OmlUtil.findChild(omlMetadata.getReference(), code);
+		list.add(code);
+		ProjectUtil.delSceneUnitNode(rootPath, projectName, reference.getBelong(), list);
+		// 在新的场景单元逻辑图中添加该页面
+		for (String resourceCode : list) {
+			OmlMetadata.Reference ref = omlMetadata.getReference().get(resourceCode);
+			if (Objects.isNull(ref)) {
+				continue;
+			}
+			if (resourceCode.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+				AddDto addDto = AddDto.builder()
+						.projectName(projectName)
+						.parentCode(parentCode)
+						.name(ref.getName())
+						.code(resourceCode).build();
+				ProjectUtil.addSceneUnitPageNode(rootPath, projectName, addDto);
+				continue;
+			}
+			AddDto addDto = AddDto.builder()
+					.projectName(projectName)
+					.parentCode(code)
+					.name(ref.getName())
+					.code(resourceCode).build();
+			ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, addDto, parentCode);
+		}
+		return Restful.ok("修改成功");
+	}
+
+	@Override
 	public Restful<?> publish(String projectName, List<ProjectPublishDto> publishDtos, String msg) {
         ProjectTypeEnums projectType = ProjectUtil.getProjectType(projectName);
         PagePushStrategy strategy = SpringContextUtil.getBean("push-page-" + projectType.getType(), PagePushStrategy.class);
@@ -813,7 +873,7 @@ public class PageServiceImpl implements PageService {
 		PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 		File file = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_UNIT, sceneUnitCode, code).toFile();
         // 删除与该页面绑定的逻辑流
-		 pageFlowService.deleteByParentCode(projectName, code);
+		pageFlowService.deleteByParentCode(projectName, code);
         // 删文件
 		FileUtil.del(file);
 

@@ -196,4 +196,15 @@ public class PageController {
 		return pageService.copy(pageDto);
 	}
 
+
+	@Operation(summary = "设置页面所属父级")
+	@ValidatorLock
+	@Log(msg = "设置页面所属父级", type = OperateLogTypeEnums.UPDATE)
+	@PostMapping("/set-parent")
+	public Restful<?> setParent(@RequestParam("projectName") String projectName,
+								@RequestParam("code") String code,
+								@RequestParam("parentCode") String parentCode) {
+		return pageService.setParent(projectName, code, parentCode);
+	}
+
 }

@@ -52,6 +52,12 @@ public class PageFlowComponentController {
 		return pageFlowComponentService.tree();
 	}
 
+	@Operation(summary = "按照域分类查询页面逻辑流树")
+	@GetMapping("tree-by-domain")
+	public Restful<ComponentTreeVo> treeByDomain() {
+		return pageFlowComponentService.treeByDomain();
+	}
+
 	@Operation(summary = "编辑")
 	@PutMapping("edit")
 	public Restful<?> edit(@RequestParam("id") String id, @RequestParam(value = "name", required = false) String name, @RequestParam(value = "description", required = false) String description) {

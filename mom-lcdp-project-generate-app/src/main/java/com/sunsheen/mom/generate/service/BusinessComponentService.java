@@ -24,4 +24,9 @@ public interface BusinessComponentService {
      */
     Restful download(String projectName, String pageCode, String id, Map<String, Object> replaceParams);
 
+    /**
+     * 获取业务组件树
+     * @return
+     */
+    Restful getTree();
 }

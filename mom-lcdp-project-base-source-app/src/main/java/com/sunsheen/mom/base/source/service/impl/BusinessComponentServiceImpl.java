@@ -95,6 +95,13 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			component.setIsLeaf(resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()));
 			component.setNum(component.getChildren().size());
 			component.setComponentCount(component.getIsLeaf()?1:component.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+			// 叶子节点需要拿到该节点的图标
+			if (component.getIsLeaf() && StrUtil.isNotBlank(resource.getIcon())) {
+				File file = storageStrategy.getFile(BucketEnums.ICON.toString(), resource.getIcon());
+				if (file.exists()) {
+					resource.setIcon(Base64.encode(FileUtil.readBytes(file)));
+				}
+			}
 			result.add(component);
 		}
 		return result;

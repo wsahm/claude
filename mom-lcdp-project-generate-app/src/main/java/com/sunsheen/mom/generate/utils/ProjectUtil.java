@@ -1269,6 +1269,8 @@ public class ProjectUtil {
         String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, flowPageCode, pageFlowCode, flowUnitCode);
         PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
         pageFlowMetadata.getReference().setBelong(pageCode);
+		pageFlowMetadata.getReference().setMainBizDomain(domainCode);
+		pageFlowMetadata.getReference().setMainBizDomainType("");
         String content = JSON.toJSONString(pageFlowMetadata);
         // 解析逻辑流中的会调用的页面
         List<String> pageCodes = parsePageFlowInPageCode(content);
@@ -1864,7 +1866,14 @@ public class ProjectUtil {
         ResourceTypeEnums typeEnums = ResourceTypeEnums.findByCodePrefix(reference.getType());
         MaterialCodeStrategy codeStrategy = SpringContextUtils.getBean(typeEnums.getCodeStrategy(), MaterialCodeStrategy.class);
         String belong = newOldCodeMap.get(reference.getBelong());
-        String code = codeStrategy.getCode(typeEnums.equals(ResourceTypeEnums.SCENE_UNIT)?belong:"", "");
+        String code = "";
+		if (typeEnums.equals(ResourceTypeEnums.SCENE_UNIT)) {
+			code = codeStrategy.getCode(belong, "");
+		}else if (Objects.nonNull(typeEnums.getCodeParams())) {
+			code = codeStrategy.getCode(typeEnums.getCodeParams());
+		}else {
+			code = codeStrategy.getCode();
+		}
         newOldCodeMap.put(reference.getCode(), code);
         // 填入基础信息
         BaseMetadata baseMetadata = initMetadata(typeEnums, reference, tmp);
@@ -1901,6 +1910,8 @@ public class ProjectUtil {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		if (typeEnums.equals(ResourceTypeEnums.DATA_MODEL_JSON) || typeEnums.equals(ResourceTypeEnums.ROLE)) {
 			ObjectDataUtil.addSceneObject(workPath, frontName, List.of(code), null, baseMetadata.getReference().getBelong(), null);
+			// 场景单元的父级
+			ObjectDataUtil.addSceneObject(workPath, frontName, List.of(code), null, ext, baseMetadata.getReference().getBelong());
 		}
     }
 

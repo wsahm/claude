@@ -25,4 +25,11 @@ public interface PageFlowComponentService {
 	Restful<?> findAll();
 
 	ResponseEntity<?> findBaseJs();
+
+	/**
+	 * 按照域分类查询页面逻辑流树
+	 * @param queryParams
+	 * @return
+	 */
+    Restful<ComponentTreeVo> treeByDomain();
 }

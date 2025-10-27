@@ -52,4 +52,10 @@ public class BusinessComponentController {
                             @RequestParam("parentCode") String parentCode, @RequestParam Map<String, Object> replaceParams) {
         return businessComponentService.download(projectName, parentCode, id, replaceParams);
     }
+
+    @Operation(summary = "获取业务组件树")
+    @GetMapping("get-tree")
+    public Restful getTree() {
+        return businessComponentService.getTree();
+    }
 }
