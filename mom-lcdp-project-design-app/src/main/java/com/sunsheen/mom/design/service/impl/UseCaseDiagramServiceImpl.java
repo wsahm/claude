@@ -17,6 +17,7 @@ import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
 import org.jdom2.Element;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
@@ -47,6 +48,20 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private DrawioParser drawioParser;
     @Resource
     private UseCaseDiagramUpdateEventPublisher useCaseDiagramUpdateEventPublisher;
+    @Autowired
+    private UseCaseDiagramEnterpriseRepository useCaseDiagramEnterpriseRepository;
+    @Autowired
+    private OperationControlViewUnitRepository operationControlViewUnitRepository;
+    @Autowired
+    private BusinessUseCaseEnterpriseRepository businessUseCaseEnterpriseRepository;
+    @Autowired
+    private OperationControlViewRepository operationControlViewRepository;
+    @Autowired
+    private OperationControlAreaRepository operationControlAreaRepository;
+    @Autowired
+    private OperationControlUnitRepository operationControlUnitRepository;
+    @Autowired
+    private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
 
 
     @Transactional
@@ -304,4 +319,128 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             writer.write(xmlContent);
         }
     }
+
+    @Override
+    public Restful getUseCaseDiagramEnterprise(String operationControlViewId) {
+        UseCaseDiagramEnterprise useCaseDiagramEnterprise = useCaseDiagramEnterpriseRepository.findByOperationControlViewId(operationControlViewId);
+        // 生成用例图
+        if (useCaseDiagramEnterprise == null){
+            String content = "";
+            drawioBuilder.addActor("Actor_1","",DrawioConstants.ACTOR_COLUMN_X,DrawioConstants.START_Y);
+            List<OperationControlViewUnit> operationControlViewUnits = operationControlViewUnitRepository.findByOperationControlViewId(Integer.valueOf(operationControlViewId));
+            operationControlViewUnits.forEach(unit->{
+                int index = operationControlViewUnits.indexOf(unit);
+                String id = DrawioConstants.BUSINESS_USE_CASE+unit.getId();
+                int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+                drawioBuilder.addUseCase(id, unit.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition, DrawioConstants.BUSINESS_USE_CASE_TYPE)
+                        .addConnection(String.valueOf(unit.getId()), "Actor_1", id);
+
+                // 存一个企业运营业务用例，以待使用
+                BusinessUseCaseEnterprise businessUseCaseEnterprise = new BusinessUseCaseEnterprise();
+
+                // 在同项目的域下找单元
+                OperationControlView operationControlView = operationControlViewRepository.findById(operationControlViewId).orElse(null);
+                String projectId = operationControlView.getProjectId();
+                List<OperationControlArea> operationControlAreas = operationControlAreaRepository.findByProjectId(projectId);
+
+                // 找出Name相同的operationControlUnit
+                List<OperationControlUnit> ocUnits = new ArrayList<>();
+                for (OperationControlArea area : operationControlAreas) {
+                    ocUnits.addAll(operationControlUnitRepository.findByAreaId(area.getId()));
+                }
+                List<OperationControlUnit> list = ocUnits.stream().filter(ocUnit -> {
+                    return ocUnit.getName().equals(unit.getName());
+                }).toList();
+                OperationControlUnit operationControlUnit = list.getFirst();
+
+                if (operationControlUnit!=null){
+                    BeanUtil.copyProperties(operationControlUnit,businessUseCaseEnterprise,"id");
+                    businessUseCaseEnterprise.setName(unit.getName());
+                    businessUseCaseEnterprise.setItemId(id);
+                    businessUseCaseEnterprise.setOperationControlViewId(Long.valueOf(operationControlViewId));
+                    BusinessUseCaseEnterprise oldBusinessUseCaseEnterprise = businessUseCaseEnterpriseRepository.findByItemId(id);
+                    if (oldBusinessUseCaseEnterprise!=null){
+                        businessUseCaseEnterprise.setId(oldBusinessUseCaseEnterprise.getId());
+                        businessUseCaseEnterpriseRepository.save(businessUseCaseEnterprise);
+                    }else {
+                        businessUseCaseEnterpriseRepository.save(businessUseCaseEnterprise);
+                    }
+                }else {
+                    // 如果找不到对应的单元数据，并且未保存过此图元数据，存一份新的
+                    BusinessUseCaseEnterprise oldBusinessUseCaseEnterprise = businessUseCaseEnterpriseRepository.findByItemId(id);
+                    if (oldBusinessUseCaseEnterprise == null){
+                        businessUseCaseEnterprise.setItemId(id);
+                        businessUseCaseEnterprise.setName(unit.getName());
+                        businessUseCaseEnterprise.setOperationControlViewId(Long.valueOf(operationControlViewId));
+                        businessUseCaseEnterpriseRepository.save(businessUseCaseEnterprise);
+                    }
+                }
+            });
+
+            // 存企业业务用例
+            content = drawioBuilder.generateXml();
+            UseCaseDiagramEnterprise useCaseDiagramEnterprise1 = new UseCaseDiagramEnterprise();
+            useCaseDiagramEnterprise1.setDiagramContent(content);
+            useCaseDiagramEnterprise1.setOperationControlViewId(operationControlViewId);
+            return Restful.builder().data(useCaseDiagramEnterprise1).build();
+        }
+
+        return Restful.builder().data(useCaseDiagramEnterprise).build();
+    }
+
+    @Override
+    public Restful saveUseCaseDiagramEnterprise(UseCaseDiagramEnterprise useCaseDiagramEnterprise) {
+        UseCaseDiagramEnterprise save = useCaseDiagramEnterpriseRepository.save(useCaseDiagramEnterprise);
+        parseSystemUseCaseConfirmEnterprise(useCaseDiagramEnterprise.getDiagramContent());
+        return  Restful.builder().data(save).msg("保存成功").build();
+    }
+
+    private void parseSystemUseCaseConfirmEnterprise(String content) {
+        List<Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(content);
+        derivativeSystemUseCase.forEach(duc->{
+            SystemConfirmUseCaseEnterprise systemConfirmUseCaseEnterprise = systemConfirmUseCaseEnterpriseRepository.findByItemId(duc.getAttributeValue("id"));
+            if (systemConfirmUseCaseEnterprise == null) {
+                SystemConfirmUseCaseEnterprise systemUseCaseConfirm = new SystemConfirmUseCaseEnterprise();
+                systemUseCaseConfirm.setItemId(duc.getAttributeValue("id"));
+                systemUseCaseConfirm.setName(duc.getAttributeValue("value"));
+                String bid = drawioParser.getParentByLevel(duc, drawioParser.getelementMap(content), 1).getAttributeValue("id");
+                systemUseCaseConfirm.setBusinessUseCaseEnterpriseItemId(bid);
+                systemConfirmUseCaseEnterpriseRepository.save(systemUseCaseConfirm);
+            }
+        });
+    }
+
+    @Override
+    public Restful getBusinessUseCaseEnterpriseInfo(String itemId) {
+        BusinessUseCaseEnterprise byItemId = businessUseCaseEnterpriseRepository.findByItemId(itemId);
+        return Restful.builder().data(byItemId).build();
+    }
+
+    @Override
+    public Restful getSystemUseCaseConfirmEnterpriseInfo(String itemId) {
+        SystemConfirmUseCaseEnterprise byItemId = systemConfirmUseCaseEnterpriseRepository.findByItemId(itemId);
+        if (byItemId == null){
+            SystemConfirmUseCaseEnterprise systemConfirmUseCaseEnterprise = new SystemConfirmUseCaseEnterprise();
+            systemConfirmUseCaseEnterprise.setItemId(itemId);
+            return Restful.builder().data(systemConfirmUseCaseEnterprise).build();
+        }else {
+            return Restful.builder().data(byItemId).build();
+        }
+    }
+
+    @Override
+    public Restful addSystemUseCaseConfirmEnterprise(List<SystemConfirmUseCaseEnterprise> systemUseCaseConfirm) {
+        systemUseCaseConfirm.forEach(systemConfirmUseCaseEnterprise -> {
+            SystemConfirmUseCaseEnterprise byItemId = systemConfirmUseCaseEnterpriseRepository.findByItemId(systemConfirmUseCaseEnterprise.getItemId());
+            if (byItemId == null){
+                systemConfirmUseCaseEnterpriseRepository.save(systemConfirmUseCaseEnterprise);
+
+            }else {
+                systemConfirmUseCaseEnterprise.setId(byItemId.getId());
+                systemConfirmUseCaseEnterpriseRepository.save(systemConfirmUseCaseEnterprise);
+            }
+        });
+        return Restful.builder().msg("保存成功").build();
+    }
+
 }
