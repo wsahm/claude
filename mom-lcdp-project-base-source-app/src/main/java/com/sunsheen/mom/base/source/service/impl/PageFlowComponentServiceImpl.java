@@ -116,14 +116,17 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
             result.add(resource);
             return result;
         }
-        List<Reference> child = referenceRepository.findByParent(resource);
-        if (CollUtil.isEmpty(child)) {
+        if (ResourceTypeEnums.domain.name().equals(resource.getResourceType().getCode())) {
+            List<Reference> child = referenceRepository.findByParent(resource);
+            for (Reference reference : child) {
+                result.addAll(findResourceLeaf(reference.getResource()));
+            }
+            if (resource.getCode().equals(BaseSourceConstants.OTHER_DOMAIN_CODE)) {
+                result.addAll(resourceRepository.findAllByDomainCodeIsNullAndResourceType_Code(ResourceTypeEnums.pageFlowSystemComponent.name()));
+            }
             return result;
         }
-        for (Reference c : child) {
-            result.addAll(findResourceLeaf(c.getResource()));
-        }
-        return result;
+        return resourceRepository.findAllByDomainCodeAndBucket(resource.getCode(), BucketEnums.PAGE_FLOW_COMPONENT_BUCKET.getValue());
     }
 
 	private List<Resource> findLeaf(String pCode) {
@@ -368,26 +371,57 @@ public class PageFlowComponentServiceImpl implements PageFlowComponentService {
         componentTreeVo.setName("全部构件");
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
-        List<ComponentTreeVo> domainTree = List.of(getTreeByType(ResourceTypeEnums.pageFlowBaseComponent), getTreeByType(ResourceTypeEnums.pageFlowSystemComponent));
-        componentTreeVo.setChildren(domainTree);
+        componentTreeVo.setChildren(findChildren());
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
         return Restful.okWithData(componentTreeVo);
     }
 
 
-    private ComponentTreeVo getTreeByType(ResourceTypeEnums type) {
-        ComponentTreeVo componentTreeVo = new ComponentTreeVo();
-        componentTreeVo.setId(type.name());
-        componentTreeVo.setName(type.getValue());
-        componentTreeVo.setIsLeaf(false);
-        componentTreeVo.setParentId("-1");
-        TreeQueryParams params = new TreeQueryParams(BaseSourceConstants.DEFAULT_INDUSTRY.getLast().getId());
-        List<ComponentTreeVo> domainTree =  DataUtil.getDomainTree(resourceRepository, referenceRepository, type, params);
-        componentTreeVo.setChildren(domainTree);
-        componentTreeVo.setNum(componentTreeVo.getChildren().size());
-        componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
-        return componentTreeVo;
+    private List<ComponentTreeVo> findChildren() {
+        List<ComponentTreeVo> result = new ArrayList<>();
+        // 业务构件
+        ComponentTreeVo bizComponent = new ComponentTreeVo();
+        bizComponent.setId(ResourceTypeEnums.pageFlowSystemComponent.name());
+        bizComponent.setName(ResourceTypeEnums.pageFlowSystemComponent.getValue());
+        bizComponent.setIsLeaf(false);
+        bizComponent.setParentId("-1");
+        List<ComponentTreeVo> domainTree = DataUtil.getDomainTree(resourceRepository, referenceRepository, ResourceTypeEnums.pageFlowSystemComponent, new TreeQueryParams(BaseSourceConstants.DEFAULT_INDUSTRY.getLast().getId()));
+        bizComponent.setChildren(domainTree);
+        result.add(bizComponent);
+        bizComponent.setNum(bizComponent.getChildren().size());
+        bizComponent.setComponentCount(bizComponent.getIsLeaf()?1:bizComponent.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+        // 基础构件
+        ComponentTreeVo baseComponent = new ComponentTreeVo();
+        baseComponent.setId(ResourceTypeEnums.pageFlowBaseComponent.name());
+        baseComponent.setName(ResourceTypeEnums.pageFlowBaseComponent.getValue());
+        baseComponent.setIsLeaf(false);
+        baseComponent.setParentId("-1");
+        List<Resource> list = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.pageFlowBaseComponent.name());
+        baseComponent.setChildren(toComponentTreeVo(list));
+        baseComponent.setNum(baseComponent.getChildren().size());
+        baseComponent.setComponentCount(baseComponent.getIsLeaf()?1:baseComponent.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+        result.add(baseComponent);
+        return result;
+    }
+
+    private List<ComponentTreeVo> toComponentTreeVo(List<Resource> list) {
+        if (list == null) {
+            return Collections.emptyList();
+        }
+        return list.stream().map(resource -> {
+            ComponentTreeVo componentTreeVo = new ComponentTreeVo();
+            componentTreeVo.setId(resource.getId());
+            componentTreeVo.setName(resource.getName());
+            componentTreeVo.setIsLeaf(true);
+            componentTreeVo.setParentId(resource.getResourceType().getId());
+            componentTreeVo.setNum(1);
+            componentTreeVo.setComponentCount(1);
+            componentTreeVo.setChildren(new ArrayList<>());
+            componentTreeVo.setVersion(resource.getVersion());
+            componentTreeVo.setResourceType(BeanUtil.toBean(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
+            return componentTreeVo;
+        }).collect(Collectors.toList());
     }
 
 
