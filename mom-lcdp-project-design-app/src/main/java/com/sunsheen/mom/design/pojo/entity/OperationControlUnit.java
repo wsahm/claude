@@ -6,7 +6,7 @@ import lombok.Data;
 @Entity
 @Table(name = "operation_control_unit")
 @Data
-public class OperationControlUnit {
+public class    OperationControlUnit {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -38,5 +38,8 @@ public class OperationControlUnit {
 
     @Column(name = "area_id")
     private Integer areaId;
+
+    @Column(name = "business_use_case_enterprise_id")
+    private Integer businessUseCaseEnterpriseId;
 
 }

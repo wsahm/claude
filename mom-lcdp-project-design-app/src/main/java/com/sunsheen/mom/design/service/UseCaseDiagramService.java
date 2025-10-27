@@ -4,7 +4,9 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
+import com.sunsheen.mom.design.pojo.entity.SystemConfirmUseCaseEnterprise;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagramEnterprise;
 
 import java.util.List;
 
@@ -30,4 +32,14 @@ public interface UseCaseDiagramService {
     Restful getSystemUseCaseConfirm(String itemId);
 
     Restful getSystemUseCaseinfo(String systemUseCaseId);
+
+    Restful getUseCaseDiagramEnterprise(String operationControlViewId);
+
+    Restful saveUseCaseDiagramEnterprise(UseCaseDiagramEnterprise useCaseDiagramEnterprise);
+
+    Restful getBusinessUseCaseEnterpriseInfo(String itemId);
+
+    Restful getSystemUseCaseConfirmEnterpriseInfo(String itemId);
+
+    Restful addSystemUseCaseConfirmEnterprise(List<SystemConfirmUseCaseEnterprise> systemUseCaseConfirm);
 }
