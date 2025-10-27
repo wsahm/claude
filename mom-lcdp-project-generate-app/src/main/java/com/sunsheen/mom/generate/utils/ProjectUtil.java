@@ -1885,6 +1885,23 @@ public class ProjectUtil {
         }
         String path = ResourceTypeEnums.getMetadataPath(typeEnums, rootPath, projectName, code, baseMetadata.getReference().getBelong(), ext);
         FileUtil.writeString(baseMetadata, path);
+		// 如果是页面则需要反写到场景单元的逻辑试图中
+		if (typeEnums.equals(ResourceTypeEnums.PAGE)) {
+			AddDto dto = AddDto.builder().parentCode(baseMetadata.getReference().getBelong())
+					.code(code).name(baseMetadata.getMeta().getName()).build();
+			ProjectUtil.addSceneUnitPageNode(rootPath, projectName, dto);
+		}
+		if (typeEnums.equals(ResourceTypeEnums.PAGE_FLOW)) {
+			AddDto dto = AddDto.builder().parentCode(baseMetadata.getReference().getBelong())
+					.code(code).name(baseMetadata.getMeta().getName()).build();
+			ProjectUtil.addSceneUnitPageFlowNode(rootPath, projectName, dto, ext);
+		}
+		// 如果是数据对象或者角色则反写到场景单元的数据模型中
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		if (typeEnums.equals(ResourceTypeEnums.DATA_MODEL_JSON) || typeEnums.equals(ResourceTypeEnums.ROLE)) {
+			ObjectDataUtil.addSceneObject(workPath, frontName, List.of(code), null, baseMetadata.getReference().getBelong(), null);
+		}
     }
 
     private static BaseMetadata initMetadata(ResourceTypeEnums typeEnums, DeviseProjectDataDto reference, String tmp) {

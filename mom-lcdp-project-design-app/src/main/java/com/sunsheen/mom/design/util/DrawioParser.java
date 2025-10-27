@@ -428,4 +428,31 @@ public class DrawioParser {
         resultMap.put("edges", edgeList);
         return objectMapper.writeValueAsString(resultMap);
     }
+
+    /**
+     * 获取连接到指定图元的所有连线元素
+     */
+    public List<Element> getConnectedEdges(Element element, String diagramContent) {
+        String elementId = element.getAttributeValue("id");
+        List<Element> connectedEdges = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        if (mxCellList == null) {
+            return connectedEdges;
+        }
+
+        for (Element mxCell : mxCellList) {
+            String edge = mxCell.getAttributeValue("edge");
+            // 检查是否为边元素
+            if ("1".equals(edge)) {
+                String source = mxCell.getAttributeValue("source");
+                String target = mxCell.getAttributeValue("target");
+                // 如果边的源或目标是指定的图元ID，则添加到结果列表
+                if (elementId.equals(source) || elementId.equals(target)) {
+                    connectedEdges.add(mxCell);
+                }
+            }
+        }
+
+        return connectedEdges;
+    }
 }

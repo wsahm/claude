@@ -229,7 +229,7 @@ public class Constants {
 	 */
 	public static final String DATA_CODE_PREFIX_DX_D = DATA_MODEL_JSON_PREFIX_DM;
 	/**
-	 * 角色对象物质编码的前缀
+	 * 外部接口物质编码的前缀
 	 */
 	public static final String SERVICE_CODE_PREFIX_DX_V = "DX.V";
 

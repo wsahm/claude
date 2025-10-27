@@ -735,14 +735,19 @@ public class TmpServiceImpl implements TmpService {
     @Override
     public Restful<File> exportProjectCodeLine(String projectName) {
         String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String projectPath = new File(workPath).getAbsolutePath();
         String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
         String frontName = StringFactory.getProjectFrontName(projectName);
         OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
         // 找到全部的场景
         List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_UNIT_CODE_PREFIX_DY);
-        File file = Paths.get(rootPath, projectName, "tmp", StrUtil.getPrimaryKey() + ".xlsx").toFile();
+        File file = Paths.get(rootPath, projectName, "tmp", StrUtil.getPrimaryKey(), project.getProjectAsName() + ".xlsx").toFile();
         ExcelWriter writer = ExcelUtil.getWriter(file);
-        writer.writeHeadRow(Arrays.asList("场景", "场景单元", "资源code", "资源名称", "总代码行数", "自定义代码行数"));
+        writer.writeHeadRow(Arrays.asList("场景", "场景单元", "资源名称", "文件名", "总代码行数", "自定义代码行数", "自动生成率", "资源路径"));
+        int index = 1;
+        int projectTotal = 0;
+        int projectCustom = 0;
         for (Reference unit : references) {
             // 找到场景单元所在场景
             Reference scene = omlMetadata.getReference().get(unit.getBelong());
@@ -750,31 +755,43 @@ public class TmpServiceImpl implements TmpService {
                 continue;
             }
             // 找子资源
+            int unitTotal = 0;
+            int unitCustom = 0;
+            int startUnitIndex = index;
             for (String code : OmlUtil.findChild(omlMetadata.getReference(), unit.getCode())) {
-                List<Object> lines = new ArrayList<>();
-                lines.add(scene.getName());
-                lines.add(unit.getName());
                 Reference reference = omlMetadata.getReference().get(code);
                 if (Objects.isNull(reference)) {
                     continue;
                 }
-                lines.add(reference.getCode());
-                lines.add(reference.getName());
                 // 页面
+                int total = 0;
+                int custom = 0;
                 if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-                    int total = 0;
-                    int custom = 0;
                     File dir = Paths.get(frontWork, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER, code).toFile();
                     if (!FileUtil.exist(dir)) {
                         continue;
                     }
+                    // 开始行数
+                    int startLine = index;
                     for (File pageFile : FileUtil.ls(dir)) {
                         CodeLineDto dto = scanFile(pageFile);
+                        List<Object> lines = new ArrayList<>();
+                        lines.add(scene.getName());
+                        lines.add(unit.getName());
+                        lines.add(reference.getName());
+                        lines.add(pageFile.getName());
+                        lines.add(dto.getTotal());
+                        lines.add(dto.getCustom());
+                        lines.add("");
+                        String pagePath = pageFile.getAbsolutePath().replace(projectPath, "");
+                        lines.add(pagePath);
+                        writer.writeRow(lines);
                         total += dto.getTotal();
                         custom += dto.getCustom();
+                        index ++;
                     }
-                    lines.add(total);
-                    lines.add(custom);
+                    // 合并单元格
+                    writer.merge(startLine, index - 1, 2, 2, reference.getName(), null);
                 }
                 // 服务装配
                 if (code.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
@@ -784,27 +801,26 @@ public class TmpServiceImpl implements TmpService {
                         continue;
                     }
                     ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
-                    String path = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, metadata.getSource().getClassName());
+                    File path = new File(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, metadata.getSource().getClassName()));
                     if (!FileUtil.exist(path)) {
                         continue;
                     }
-                    CodeLineDto dto = scanFile(new File(path));
-                    lines.add(dto.getTotal());
-                    lines.add(dto.getCustom());
+                    CodeLineDto dto = scanFile(path);
+                    String saPath =  path.getAbsolutePath().replace(projectPath, "");
+                    writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(), dto.getTotal(), dto.getCustom(), "", saPath));
+                    index ++;
+                    total+= dto.getTotal();
+                    custom += dto.getCustom();
                 }
-                writer.writeRow(lines);
+                unitTotal += total;
+                unitCustom += custom;
             }
             if (Objects.nonNull(unit.getModel())) {
                 for (String code : unit.getModel()) {
-                    List<Object> lines = new ArrayList<>();
-                    lines.add(scene.getName());
-                    lines.add(unit.getName());
                     Reference reference = omlMetadata.getReference().get(code);
                     if (Objects.isNull(reference)) {
                         continue;
                     }
-                    lines.add(reference.getCode());
-                    lines.add(reference.getName());
                     // dm文件
                     if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
                         String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
@@ -812,18 +828,30 @@ public class TmpServiceImpl implements TmpService {
                             continue;
                         }
                         DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelMetadata.class);
-                        String path = PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
-                                metadata.getMeta().getPath(), metadata.getMeta().getName());
+                        File path = new File(PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
+                                metadata.getMeta().getPath(), metadata.getMeta().getName()));
                         if (!FileUtil.exist(path)) {
                             continue;
                         }
-                        CodeLineDto dto = scanFile(new File(path));
-                        lines.add(dto.getTotal());
-                        lines.add(dto.getTotal());
+                        CodeLineDto dto = scanFile(path);
+                        unitTotal += dto.getTotal();
+                        unitCustom += dto.getCustom();
+                        writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(), dto.getTotal(), dto.getCustom()));
+                        index ++;
                     }
-                    writer.writeRow(lines);
                 }
             }
+            writer.flush();
+            // 合并单元格
+            if (Objects.equals(startUnitIndex,  index)) {
+                continue;
+            }
+            writer.merge(startUnitIndex, index - 1, 0, 0, scene.getName(), null);
+            writer.merge(startUnitIndex, index - 1, 1, 1, unit.getName(), null);
+            String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (unitTotal - unitCustom) / unitTotal);
+            writer.merge(startUnitIndex, index - 1, 6, 6, lv, null);
+            projectTotal += unitTotal;
+            projectCustom += unitCustom;
         }
         writer.flush();
         writer.autoSizeColumnAll();

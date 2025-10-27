@@ -1,4 +1,6 @@
 spring:
+  main:
+    web-application-type: none
   servlet:
     multipart:
       max-file-size: 100MB

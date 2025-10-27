@@ -13,7 +13,7 @@ public class SwimmingLane {
     private int x;
     private int y;
     private int width = 120;
-    private int height = 490;
+    private int height = 700;
     private String style = "swimlane;startSize=20;";
     private String type = "SwimmingLane";
     public SwimmingLane(String id, String name, int x, int y) {
