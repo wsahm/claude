@@ -25,4 +25,6 @@ public class ComponentTreeVo {
 
 	private List<ComponentTreeVo> children;
 
+	private String ext;
+
 }

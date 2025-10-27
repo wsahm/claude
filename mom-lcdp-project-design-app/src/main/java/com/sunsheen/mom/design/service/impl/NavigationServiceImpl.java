@@ -140,7 +140,7 @@ public class NavigationServiceImpl implements NavigationService {
                             List<Node> L2 = new ArrayList<>();
                             // 添加固定菜单
                             for (ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()) {
-                                Node fixed = new Node(productionControlL2Enums.getCode()+ "." + operationControlView.getId(), productionControlL2Enums.getName(), null, null, null);
+                                Node fixed = new Node(productionControlL2Enums.getCode()+ "." + operationControlView.getId(), productionControlL2Enums.getName(), null, String.valueOf(operationControlView.getId()), null);
                                 // 添加视图单元
                                 List<Node> unitnodes = new ArrayList<>();
                                 if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
@@ -151,17 +151,28 @@ public class NavigationServiceImpl implements NavigationService {
                                         });
                                     }
                                 }
+
+                                // 临时 时序交互
+                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.TIME_SEQUENCE.getCode())){
+                                    unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"查询",null,null,null));
+                                    unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"选择 ",null,null,null));
+                                }
+
                                 fixed.setChildren(unitnodes);
                                 L2.add(fixed);
                             }
                             nodeL1.setChildren(L2);
                         }
+
                         // 如果是视图设计
                         if (productionControlEnums.getCode().equals("VD")) {
                             List<Node> L2 = new ArrayList<>();
                             for (PageDesignEnums pageDesignEnums : PageDesignEnums.values()) {
-                                L2.add(new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null));
-                                String content = operationControlView.getContent();
+                                Node nodeL2 = new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null);
+                                // 临时 增加节点
+                                setBPLOGICNode(nodeL2);
+                                L2.add(nodeL2);
+
                             }
                             nodeL1.setChildren(L2);
                         }
@@ -172,34 +183,27 @@ public class NavigationServiceImpl implements NavigationService {
                 }
                 node.setChildren(viewNodes);
             }
-//            // 处理用例分析
-//            if (ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode().equals(node.getCode())){
-//                List<Node> usecases = new ArrayList<>();
-//                List<FactoryView> factoryViews = factoryViewRepository.findByFactoryId(factoryId);
-//                List<String> list = factoryViews.stream().map(FactoryView::getId).toList();
-//                List<FactoryViewUnit> factoryViewUnits = factoryViewUnitRepository.findByViewIdIn(list);
-//                for (FactoryViewUnit factoryViewUnit : factoryViewUnits){
-//                    usecases.add(new Node(NavigationConstants.SCENE_USE_CASE_FACTORY+"."+factoryViewUnit.getId(),factoryViewUnit.getViewUnitName(),null,factoryViewUnit.getId(),null));
-//                }
-//                node.setChildren(usecases);
-//            }
-//            // 处理时序分析
-//            if (ProductionControlL2Enums.TIME_SEQUENCE.getCode().equals(node.getCode())){
-//                List<Node> usecases = new ArrayList<>();
-//                List<FactoryView> factoryViews = factoryViewRepository.findByFactoryId(factoryId);
-//                List<String> list = factoryViews.stream().map(FactoryView::getId).toList();
-//                List<FactoryViewUnit> factoryViewUnits = factoryViewUnitRepository.findByViewIdIn(list);
-//                for (FactoryViewUnit factoryViewUnit : factoryViewUnits){
-//                    usecases.add(new Node(NavigationConstants.SCENE_USE_CASE_FACTORY+"."+factoryViewUnit.getId(),factoryViewUnit.getViewUnitName(),null,factoryViewUnit.getId(),null));
-//                }
-//                node.setChildren(usecases);
-//            }
 
             // 继续递归
             traverseEnterpriseFactory(node.getChildren(), projectId);
 
         }
 
+    }
+
+    // 企业运营管控-页面，业务逻辑流子项
+    private void setBPLOGICNode(Node nodeL2) {
+        if(nodeL2.getCode().equals(PageDesignEnums.PLOGIC.getCode())){
+            List<Node> unitnodes = new ArrayList<>();
+            unitnodes.add(new Node(PageDesignEnums.PLOGIC.getCode()+"NODE."+"1","查询",null,null,null));
+            unitnodes.add(new Node(PageDesignEnums.PLOGIC.getCode()+"NODE."+"2","选择 ",null,null,null));
+            nodeL2.setChildren(unitnodes);
+        }else if (nodeL2.getCode().equals(PageDesignEnums.BLOGIC.getCode())){
+            List<Node> unitnodes = new ArrayList<>();
+            unitnodes.add(new Node(PageDesignEnums.BLOGIC.getCode()+"NODE."+"1","查询",null,null,null));
+            unitnodes.add(new Node(PageDesignEnums.BLOGIC.getCode()+"NODE."+"2","选择 ",null,null,null));
+            nodeL2.setChildren(unitnodes);
+        }
     }
 
     // 处理工厂业务运行层级

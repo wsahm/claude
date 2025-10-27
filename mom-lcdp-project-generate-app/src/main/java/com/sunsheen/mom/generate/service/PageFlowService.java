@@ -70,4 +70,10 @@ public interface PageFlowService {
      * @return
      */
     Restful findBaseSource();
+
+    /**
+     * 获取资源库中的页面逻辑流树
+     * @return
+     */
+    Restful getBaseSourceTree();
 }

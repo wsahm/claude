@@ -100,4 +100,13 @@ public interface PageService {
 	 * @return
 	 */
 	Restful<?> find(PageLimitDto limitDto);
+
+    /**
+     * 设置页面所属父级
+     * @param projectName
+     * @param code
+     * @param parentCode
+     * @return
+     */
+    Restful<?> setParent(String projectName, String code, String parentCode);
 }

@@ -886,6 +886,79 @@ public class TmpServiceImpl implements TmpService {
 		return Restful.okWithData(file);
 	}
 
+	@Override
+	public Restful<?> renamePageLogicFlow(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+
+		List<Reference> list = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_FLOW_CODE_PREFIX_PL);
+		for (Reference reference : list) {
+			// 页面
+			Reference page = omlMetadata.getReference().get(reference.getBelong());
+			if (Objects.isNull(page)) {
+				continue;
+			}
+			Reference sceneUnit = omlMetadata.getReference().get(page.getBelong());
+			if (Objects.isNull(sceneUnit)) {
+				continue;
+			}
+			// 页面逻辑流元数据
+			String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, page.getCode(), reference.getCode(), sceneUnit.getCode());
+			if (!FileUtil.exist(infoPath)) {
+				continue;
+			}
+			PageFlowMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), PageFlowMetadata.class);
+			String name = metadata.getMeta().getName();
+			// 如果页面逻辑流名以页面名开头就跳过
+			if (name.startsWith(page.getName())) {
+				continue;
+			}
+			String newName = page.getName() + "-" + name;
+			metadata.getMeta().setName(newName);
+			FileUtil.writeString(metadata, infoPath);
+			omlMetadata.getReference().get(reference.getCode()).setName(newName);
+			// 修改场景单元逻辑图
+			ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnit.getCode(), reference.getCode(), newName);
+		}
+		OmlUtil.writeOml(omlMetadata, workPath, frontName);
+		return Restful.ok("修改成功");
+	}
+
+	@Override
+	public Restful<?> renamePage(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		// 先修改页面名
+		for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_CODE_PREFIX_PG)) {
+			// 场景单元
+			Reference sceneUnit = omlMetadata.getReference().get(reference.getBelong());
+			if (Objects.isNull(sceneUnit)) {
+				continue;
+			}
+			// 页面元数据
+			String infoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, sceneUnit.getCode(), reference.getCode());
+			if (!FileUtil.exist(infoPath)) {
+				continue;
+			}
+			PageMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), PageMetadata.class);
+			String name = metadata.getMeta().getName();
+			// 如果页面名以场景单元名开头就跳过
+			if (name.startsWith(sceneUnit.getName())) {
+				continue;
+			}
+			String newName = sceneUnit.getName() + "-" + name;
+			metadata.getMeta().setName(newName);
+			FileUtil.writeString(metadata, infoPath);
+			omlMetadata.getReference().get(reference.getCode()).setName(newName);
+			// 修改父级场景单元结构图中的节点名称
+			ProjectUtil.renameSceneUnitNode(rootPath, projectName, sceneUnit.getCode(), reference.getCode(), name);
+		}
+		OmlUtil.writeOml(omlMetadata, workPath, frontName);
+		return Restful.ok("修改成功");
+	}
+
 	@Data
 	public static class CodeLineDto {
 
@@ -908,23 +981,37 @@ public class TmpServiceImpl implements TmpService {
 		int total = lines.size();
 		int custom = 0;
 		int ai = 0;
-		int customStart = 0;
-		int aiStart = 0;
-
+		// 申请栈
+		Stack<Integer> customStack = new Stack<>();
+		Stack<Integer> aiStack = new Stack<>();
 		for (int i = 0; i < total; i++) {
 			String item = lines.get(i);
 			if (StrUtil.isEmpty(item)) {
 				continue;
 			}
 			if (item.contains("/* 自定义开始 */")) {
-				customStart = i;
-			} else if (item.contains("/* AI生成代码开始 */")) {
-				aiStart = i;
+				customStack.push(i);
+			}
+			if (item.contains("/* AI生成代码开始 */")) {
+				aiStack.push(i);
 			}
 			if (item.contains("/* 自定义结束 */")) {
-				custom += (i - customStart);
-			} else if (item.contains("/* AI生成代码结束 */")) {
-				ai += (i - aiStart);
+				if (customStack.isEmpty()) {
+					continue;
+				}
+				Integer start = customStack.pop();
+				if (customStack.isEmpty()) {
+					custom += (i - start);
+				}
+			}
+			if (item.contains("/* AI生成代码结束 */")) {
+				if (customStack.isEmpty()) {
+					continue;
+				}
+				Integer start = aiStack.pop();
+				if (aiStack.isEmpty()) {
+					ai += (i - start);
+				}
 			}
 			
 		}

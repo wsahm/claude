@@ -123,4 +123,18 @@ public interface TmpService {
      * @return
      */
     Restful<File> exportProjectCodeLine(String projectName);
+
+	/**
+	 * 重命名页面逻辑流（场景单元名-页面名-页面逻辑流）
+	 * @param projectName
+	 * @return
+	 */
+	Restful<?> renamePageLogicFlow(String projectName);
+
+	/**
+	 * 重命名页面（场景单元名-页面名）
+	 * @param projectName
+	 * @return
+	 */
+	Restful<?> renamePage(String projectName);
 }

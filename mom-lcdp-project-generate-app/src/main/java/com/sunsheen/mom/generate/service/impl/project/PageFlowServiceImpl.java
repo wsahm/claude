@@ -236,7 +236,12 @@ public class PageFlowServiceImpl implements PageFlowService {
         return response.getBody();
     }
 
-    private File zipFile(File temp, String projectName, String code, Reference reference, Reference pageRef) {
+	@Override
+	public Restful getBaseSourceTree() {
+		return baseSourceApi.findPageFlowTree();
+	}
+
+	private File zipFile(File temp, String projectName, String code, Reference reference, Reference pageRef) {
         Set<String> codeSet = new CopyOnWriteArraySet<>();
         OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, projectName), StringFactory.getProjectFrontName(projectName));
         // 拿场景单元的元数据

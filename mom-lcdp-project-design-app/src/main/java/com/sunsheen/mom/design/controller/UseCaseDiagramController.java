@@ -5,7 +5,8 @@ import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
-import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
+import com.sunsheen.mom.design.pojo.entity.SystemConfirmUseCaseEnterprise;
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagramEnterprise;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -84,6 +85,38 @@ public class UseCaseDiagramController {
     @Log(value = "删除用例图")
     public Restful deleteUseCaseDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){
         return useCaseDiagramService.deleteUseCaseDiagram(useCaseDiagramId);
+    }
+
+    @Operation(summary = "企业运营管控-获取用例图")
+    @GetMapping("/enterprise/generate/{operationControlViewId}")
+    public Restful generateUseCaseDiagramEnterprise(@PathVariable("operationControlViewId") String operationControlViewId){
+        return useCaseDiagramService.getUseCaseDiagramEnterprise(operationControlViewId);
+    }
+
+    @Operation(summary = "企业运营管控-保存用例图")
+    @PostMapping("/enterprise/save")
+    @Log(value = "保存用例图")
+    public Restful saveUseCaseDiagramEnterprise(@RequestBody UseCaseDiagramEnterprise useCaseDiagramEnterprise){
+        return useCaseDiagramService.saveUseCaseDiagramEnterprise(useCaseDiagramEnterprise);
+    }
+
+    @Operation(summary = "企业运营管控-获取业务用例信息")
+    @GetMapping("/enterprise/business/{itemId}")
+    public Restful getBusinessUseCaseEnterpriseInfo(@PathVariable("itemId") String itemId){
+        return useCaseDiagramService.getBusinessUseCaseEnterpriseInfo(itemId);
+    }
+
+    @Operation(summary = "企业运营管控-获取确认系统用例信息")
+    @GetMapping("/enterprise/systemusecase-confirm/{itemId}")
+    public Restful getSystemUseCaseConfirmEnterpriseInfo(@PathVariable("itemId") String itemId){
+        return useCaseDiagramService.getSystemUseCaseConfirmEnterpriseInfo(itemId);
+    }
+
+    @Operation(summary = "企业运营管控-保存确认系统用例")
+    @PostMapping("/enterprise/systemusecase-confirm/add")
+    @Log(value = "保存确认系统用例")
+    public Restful addSystemUseCaseConfirmEnterprise(@RequestBody List<SystemConfirmUseCaseEnterprise> systemUseCaseConfirm){
+        return useCaseDiagramService.addSystemUseCaseConfirmEnterprise(systemUseCaseConfirm);
     }
 
 }
