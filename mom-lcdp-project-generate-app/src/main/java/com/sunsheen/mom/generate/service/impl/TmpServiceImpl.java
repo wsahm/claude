@@ -78,31 +78,31 @@ public class TmpServiceImpl implements TmpService {
 
 	private final DataService dataService;
 
-	private final MaterialCodeService  materialCodeService;
+	private final MaterialCodeService materialCodeService;
 
 	private final GlobalProperties globalProperties;
 
-    private final ApplicationContext applicationContext;
+	private final ApplicationContext applicationContext;
 
-    private final PermissionTypeService permissionTypeService;
-    private final SystemPermissionService permissionService;
-    private final SystemUserService systemUserService;
-    private final BaseSourceApi baseSourceApi;
+	private final PermissionTypeService permissionTypeService;
+	private final SystemPermissionService permissionService;
+	private final SystemUserService systemUserService;
+	private final BaseSourceApi baseSourceApi;
 
 	public TmpServiceImpl(GlobalProperties globalProperties, DataService dataService,
-                          MaterialCodeService materialCodeService, ApplicationContext applicationContext,
-                          PermissionTypeService permissionTypeService, SystemPermissionService permissionService,
-                          SystemUserService systemUserService, BaseSourceApi baseSourceApi) {
+			MaterialCodeService materialCodeService, ApplicationContext applicationContext,
+			PermissionTypeService permissionTypeService, SystemPermissionService permissionService,
+			SystemUserService systemUserService, BaseSourceApi baseSourceApi) {
 		this.globalProperties = globalProperties;
 		this.rootPath = globalProperties.getProject().getRootPath();
-        this.dataService = dataService;
-        this.materialCodeService = materialCodeService;
-        this.applicationContext = applicationContext;
-        this.permissionTypeService = permissionTypeService;
-        this.permissionService = permissionService;
-        this.systemUserService = systemUserService;
-        this.baseSourceApi = baseSourceApi;
-    }
+		this.dataService = dataService;
+		this.materialCodeService = materialCodeService;
+		this.applicationContext = applicationContext;
+		this.permissionTypeService = permissionTypeService;
+		this.permissionService = permissionService;
+		this.systemUserService = systemUserService;
+		this.baseSourceApi = baseSourceApi;
+	}
 
 	@Override
 	public Restful<?> changeScene(String projectName) {
@@ -191,7 +191,8 @@ public class TmpServiceImpl implements TmpService {
 	public Restful<?> updateData(String projectName) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		File dataFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR).toFile();
+		File dataFile = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, Constants.MODEL_DIR)
+				.toFile();
 		File[] files = FileUtil.ls(dataFile.getPath());
 		for (File file : files) {
 			if (file.isDirectory()) {
@@ -202,9 +203,11 @@ public class TmpServiceImpl implements TmpService {
 				continue;
 			}
 			String code = fileName.substring(0, fileName.length() - 10);
-			String newCode = materialCodeService.getCode(ObjectCodeStrategy.class.getAnnotation(Service.class).value(), "data").getData();
+			String newCode = materialCodeService
+					.getCode(ObjectCodeStrategy.class.getAnnotation(Service.class).value(), "data").getData();
 			DataMetadata dataMetadata = FileUtil.readJsonToBean(file, DataMetadata.class);
-			DataModelJsonMetadata dataModelJsonMetadata = BeanUtil.copyProperties(dataMetadata, DataModelJsonMetadata.class);
+			DataModelJsonMetadata dataModelJsonMetadata = BeanUtil.copyProperties(dataMetadata,
+					DataModelJsonMetadata.class);
 			dataModelJsonMetadata.getMeta().setCode(newCode);
 			dataModelJsonMetadata.getSource().setContent(JSON.toJSONString(dataMetadata.getSource().getAttribute()));
 			FileUtil.writeString(dataModelJsonMetadata, file);
@@ -214,7 +217,8 @@ public class TmpServiceImpl implements TmpService {
 			List<ObjectReferenceVo> data = dataService.findReference(projectName, code).getData();
 			for (ObjectReferenceVo item : data) {
 				delObjectDataByReference(frontWork, frontName, code, CollUtil.newArrayList(item.getCode()));
-				ObjectDataUtil.addSceneObject(frontWork, frontName, CollUtil.newArrayList(newCode), null, item.getCode(), null);
+				ObjectDataUtil.addSceneObject(frontWork, frontName, CollUtil.newArrayList(newCode), null,
+						item.getCode(), null);
 			}
 		}
 		return null;
@@ -225,7 +229,7 @@ public class TmpServiceImpl implements TmpService {
 		String path = PathFactory.getProjectBackendCodePath(rootPath, projectName);
 		String packageName = "com.sunsheen." + projectName + ".component";
 		String packagePath = packageName.replace(".", File.separator);
-		path += File.separator +  packagePath;
+		path += File.separator + packagePath;
 
 		for (File file : FileUtil.ls(path)) {
 			if (!file.isDirectory()) {
@@ -233,7 +237,7 @@ public class TmpServiceImpl implements TmpService {
 			}
 			for (File l : FileUtil.ls(file.toPath())) {
 				String[] split = l.getName().split("\\.");
-				//修改文件中的包名
+				// 修改文件中的包名
 				String content = FileUtil.readString(file);
 				content = content.replaceAll("com.sunsheen." + projectName + ".component." + split[0], packageName);
 				FileUtil.writeString(content, l);
@@ -249,9 +253,11 @@ public class TmpServiceImpl implements TmpService {
 	public Restful<?> initPageMode(String projectName) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);
-		List<Reference> references = OmlUtil.findReferencesStartsWith(frontWork, frontName, Constants.PAGE_CODE_PREFIX_PG);
+		List<Reference> references = OmlUtil.findReferencesStartsWith(frontWork, frontName,
+				Constants.PAGE_CODE_PREFIX_PG);
 		for (Reference reference : references) {
-			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode());
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(),
+					reference.getCode());
 			PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
 			if (Objects.isNull(pageMetadata.getSource().getMode())) {
 				pageMetadata.getSource().setMode(PageModeEnums.ORDINARY);
@@ -265,731 +271,797 @@ public class TmpServiceImpl implements TmpService {
 	public Restful<?> addAllProjectPermission() {
 		List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
 		for (BaseProjectMetadata project : projects) {
-            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                    .projectName(project.getProjectName())
-                    .resourceCode(project.getProjectName()).resourceName(project.getProjectAsName())
-                    .operate(ResourceOperateEnums.INSERT).build();
-            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
+			ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder().projectName(project.getProjectName())
+					.resourceCode(project.getProjectName()).resourceName(project.getProjectAsName())
+					.operate(ResourceOperateEnums.INSERT).build();
+			applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
 		}
 
 		return Restful.ok("初始化成功");
 	}
 
-    @Override
-    public Restful<?> initPageAuth(String projectName) {
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_CODE_PREFIX_CJ);
-        for (Reference reference : references) {
-            ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder()
-                    .projectName(projectName)
-                    .resourceCode(reference.getCode()).resourceName(reference.getName())
-                    .operate(ResourceOperateEnums.INSERT).build();
-            applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, reference.getCode()));
-            List<String> sceneUnits = OmlUtil.findChildren(omlMetadata.getReference(), reference.getCode());
-            sceneUnits = sceneUnits.stream().filter(item -> item.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)).toList();
-            for (String sceneUnit : sceneUnits) {
-                Reference unit = omlMetadata.getReference().get(sceneUnit);
-                ResourceOperateDto sceneUnitOperateDto = ResourceOperateDto.builder()
-                        .projectName(projectName).parentCode(reference.getCode())
-                        .resourceCode(unit.getCode()).resourceName(unit.getName())
-                        .operate(ResourceOperateEnums.INSERT).build();
-                applicationContext.publishEvent(new ResourceOperateEvent(this, sceneUnitOperateDto, sceneUnit));
-                List<String> pages = OmlUtil.findChildren(omlMetadata.getReference(), sceneUnit);
-                pages = pages.stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)).toList();
-                for (String pageCode : pages) {
-                    Reference page = omlMetadata.getReference().get(pageCode);
-                    ResourceOperateDto pageOperateDto = ResourceOperateDto.builder()
-                            .projectName(projectName).parentCode(sceneUnit)
-                            .resourceCode(page.getCode()).resourceName(page.getName())
-                            .operate(ResourceOperateEnums.INSERT).build();
-                    applicationContext.publishEvent(new ResourceOperateEvent(this, pageOperateDto, pageCode));
-                }
-            }
-        }
+	@Override
+	public Restful<?> initPageAuth(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.SCENE_CODE_PREFIX_CJ);
+		for (Reference reference : references) {
+			ResourceOperateDto resourceOperateDto = ResourceOperateDto.builder().projectName(projectName)
+					.resourceCode(reference.getCode()).resourceName(reference.getName())
+					.operate(ResourceOperateEnums.INSERT).build();
+			applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, reference.getCode()));
+			List<String> sceneUnits = OmlUtil.findChildren(omlMetadata.getReference(), reference.getCode());
+			sceneUnits = sceneUnits.stream().filter(item -> item.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY))
+					.toList();
+			for (String sceneUnit : sceneUnits) {
+				Reference unit = omlMetadata.getReference().get(sceneUnit);
+				ResourceOperateDto sceneUnitOperateDto = ResourceOperateDto.builder().projectName(projectName)
+						.parentCode(reference.getCode()).resourceCode(unit.getCode()).resourceName(unit.getName())
+						.operate(ResourceOperateEnums.INSERT).build();
+				applicationContext.publishEvent(new ResourceOperateEvent(this, sceneUnitOperateDto, sceneUnit));
+				List<String> pages = OmlUtil.findChildren(omlMetadata.getReference(), sceneUnit);
+				pages = pages.stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)).toList();
+				for (String pageCode : pages) {
+					Reference page = omlMetadata.getReference().get(pageCode);
+					ResourceOperateDto pageOperateDto = ResourceOperateDto.builder().projectName(projectName)
+							.parentCode(sceneUnit).resourceCode(page.getCode()).resourceName(page.getName())
+							.operate(ResourceOperateEnums.INSERT).build();
+					applicationContext.publishEvent(new ResourceOperateEvent(this, pageOperateDto, pageCode));
+				}
+			}
+		}
 
-        return null;
-    }
+		return null;
+	}
 
-    @Override
-    public Restful<?> initProjectBtnAuth() {
-        String token = TokenUtil.getToken();
-        if (StrUtil.isEmpty(token)) {
-            throw new DasException("用户未登录！！！");
-        }
-        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+	@Override
+	public Restful<?> initProjectBtnAuth() {
+		String token = TokenUtil.getToken();
+		if (StrUtil.isEmpty(token)) {
+			throw new DasException("用户未登录！！！");
+		}
+		List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
 
-        for (BaseProjectMetadata project : projects) {
-            List<String> ids = new ArrayList<>();
-            URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, project.getProjectName());
+		for (BaseProjectMetadata project : projects) {
+			List<String> ids = new ArrayList<>();
+			URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, project.getProjectName());
 
-            Restful<PermissionsDto> response = permissionService.findPermissionByCode(project.getProjectName(), globalProperties.getIam().getProjectPermissionTypeCode());
-            if (!response.isSuccess() || Objects.isNull(response.getData())) {
-                continue;
-            }
-            Restful<IamTypeDto> restful = permissionTypeService.findTypeByCode(globalProperties.getIam().getProjectPermissionTypeCode());
-            if (!restful.isSuccess()) {
-                return restful;
-            }
-            PermissionsDto parent = response.getData();
-            for (GlobalProperties.initPageBtn btn : globalProperties.getIam().getInitPageBtnList()) {
-                Restful<PermissionsDto> exits = permissionService.findPermissionByCode(project.getProjectName() + "." + btn.getSuffix(), globalProperties.getIam().getProjectPermissionTypeCode());
-                if (Objects.nonNull(exits) && exits.isSuccess() && Objects.nonNull(exits.getData())) {
-                    continue;
-                }
-                PermissionsDto btnPermissionsDto = new PermissionsDto();
-                btnPermissionsDto.setId(StrUtil.getPrimaryKey());
-                btnPermissionsDto.setCode(project.getProjectName() + "." + btn.getSuffix());
-                btnPermissionsDto.setName(btn.getName());
-                btnPermissionsDto.setParent(parent);
-                btnPermissionsDto.setType(restful.getData());
-                btnPermissionsDto.setHref(btnPermissionsDto.getCode());
-                permissionService.addPermissions(btnPermissionsDto);
-                ids.add(btnPermissionsDto.getId());
-            }
-            if (ids.isEmpty()) {
-                continue;
-            }
+			Restful<PermissionsDto> response = permissionService.findPermissionByCode(project.getProjectName(),
+					globalProperties.getIam().getProjectPermissionTypeCode());
+			if (!response.isSuccess() || Objects.isNull(response.getData())) {
+				continue;
+			}
+			Restful<IamTypeDto> restful = permissionTypeService
+					.findTypeByCode(globalProperties.getIam().getProjectPermissionTypeCode());
+			if (!restful.isSuccess()) {
+				return restful;
+			}
+			PermissionsDto parent = response.getData();
+			for (GlobalProperties.initPageBtn btn : globalProperties.getIam().getInitPageBtnList()) {
+				Restful<PermissionsDto> exits = permissionService.findPermissionByCode(
+						project.getProjectName() + "." + btn.getSuffix(),
+						globalProperties.getIam().getProjectPermissionTypeCode());
+				if (Objects.nonNull(exits) && exits.isSuccess() && Objects.nonNull(exits.getData())) {
+					continue;
+				}
+				PermissionsDto btnPermissionsDto = new PermissionsDto();
+				btnPermissionsDto.setId(StrUtil.getPrimaryKey());
+				btnPermissionsDto.setCode(project.getProjectName() + "." + btn.getSuffix());
+				btnPermissionsDto.setName(btn.getName());
+				btnPermissionsDto.setParent(parent);
+				btnPermissionsDto.setType(restful.getData());
+				btnPermissionsDto.setHref(btnPermissionsDto.getCode());
+				permissionService.addPermissions(btnPermissionsDto);
+				ids.add(btnPermissionsDto.getId());
+			}
+			if (ids.isEmpty()) {
+				continue;
+			}
 
-            RolePermissionDto rolePermissionDto = new RolePermissionDto();
-            rolePermissionDto.setPermissionGroupId(ids);
+			RolePermissionDto rolePermissionDto = new RolePermissionDto();
+			rolePermissionDto.setPermissionGroupId(ids);
 
-            Restful<IamAccountDto> userResp = systemUserService.findUserByToken(token, token);
-            List<IamAccountDto.RoleEntity> roleEntities = userResp.getData().getRoles();
-            roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
-            for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
-                String roleId = roleEntity.getId();
-                rolePermissionDto.setRoleId(roleId);
-                permissionService.addRolePermission(rolePermissionDto);
-            }
-        }
+			Restful<IamAccountDto> userResp = systemUserService.findUserByToken(token, token);
+			List<IamAccountDto.RoleEntity> roleEntities = userResp.getData().getRoles();
+			roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
+			for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+				String roleId = roleEntity.getId();
+				rolePermissionDto.setRoleId(roleId);
+				permissionService.addRolePermission(rolePermissionDto);
+			}
+		}
 
-        return Restful.ok("");
-    }
+		return Restful.ok("");
+	}
 
-    @Override
-    public Restful<?> settle(String projectName) {
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        for (String key : omlMetadata.getReference().keySet()) {
-            if (!key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
-                continue;
-            }
-            Reference reference = omlMetadata.getReference().get(key);
-            Reference unit = omlMetadata.getReference().get(reference.getBelong());
-            if (Objects.isNull(unit)) {
-                continue;
-            }
-            String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, reference.getBelong(), key, unit.getBelong());
-            if (!FileUtil.exist(flowInfoPath)) {
-                continue;
-            }
-            String content = FileUtil.readString(flowInfoPath);
-            PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
-            if (!Objects.isNull(pageFlowMetadata.getMeta())) {
-                continue;
-            }
-            PageFlowMetadata.Source source = JSON.parseObject(content, PageFlowMetadata.Source.class);
-            pageFlowMetadata = new PageFlowMetadata();
-            PageFlowMetadata.Meta meta = new PageFlowMetadata.Meta();
-            meta.setName(reference.getName());
-            meta.setCode(reference.getCode());
-            meta.setCreateTime(System.currentTimeMillis());
-            meta.setUpdateTime(System.currentTimeMillis());
-            meta.setVersion("1.0");
-            pageFlowMetadata.setMeta(meta);
-            pageFlowMetadata.setSource(source);
+	@Override
+	public Restful<?> settle(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		for (String key : omlMetadata.getReference().keySet()) {
+			if (!key.startsWith(Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+				continue;
+			}
+			Reference reference = omlMetadata.getReference().get(key);
+			Reference unit = omlMetadata.getReference().get(reference.getBelong());
+			if (Objects.isNull(unit)) {
+				continue;
+			}
+			String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName,
+					reference.getBelong(), key, unit.getBelong());
+			if (!FileUtil.exist(flowInfoPath)) {
+				continue;
+			}
+			String content = FileUtil.readString(flowInfoPath);
+			PageFlowMetadata pageFlowMetadata = JSON.parseObject(content, PageFlowMetadata.class);
+			if (!Objects.isNull(pageFlowMetadata.getMeta())) {
+				continue;
+			}
+			PageFlowMetadata.Source source = JSON.parseObject(content, PageFlowMetadata.Source.class);
+			pageFlowMetadata = new PageFlowMetadata();
+			PageFlowMetadata.Meta meta = new PageFlowMetadata.Meta();
+			meta.setName(reference.getName());
+			meta.setCode(reference.getCode());
+			meta.setCreateTime(System.currentTimeMillis());
+			meta.setUpdateTime(System.currentTimeMillis());
+			meta.setVersion("1.0");
+			pageFlowMetadata.setMeta(meta);
+			pageFlowMetadata.setSource(source);
 
-            PageFlowMetadata.Reference ref = new PageFlowMetadata.Reference();
-            ref.setBelong(reference.getBelong());
-            pageFlowMetadata.setReference(ref);
-            FileUtil.writeString(pageFlowMetadata, flowInfoPath);
-        }
-        return Restful.ok("");
-    }
+			PageFlowMetadata.Reference ref = new PageFlowMetadata.Reference();
+			ref.setBelong(reference.getBelong());
+			pageFlowMetadata.setReference(ref);
+			FileUtil.writeString(pageFlowMetadata, flowInfoPath);
+		}
+		return Restful.ok("");
+	}
 
-    @Override
-    public Restful<?> setCodeBySceneUnitDirName(String projectName) {
-        String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
-        String unit = frontWork + File.separator + ProjectConstants.BIZ_PARENT_UNIT;
-        for (File unitDir : FileUtil.ls(unit)) {
-            if (!unitDir.isDirectory()) {
-                continue;
-            }
-            String code = unitDir.getName();
-            if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
-                continue;
-            }
-            File file = Paths.get(unitDir.getAbsolutePath(), code + Constants.SUFFIX_UNIT_INFO).toFile();
-            if (!FileUtil.exist(file)) {
-                continue;
-            }
-            SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
-            sceneUnitMetadata.getMeta().setCode(code);
-            FileUtil.writeString(sceneUnitMetadata, file);
-        }
-        return Restful.ok("");
-    }
+	@Override
+	public Restful<?> setCodeBySceneUnitDirName(String projectName) {
+		String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+		String unit = frontWork + File.separator + ProjectConstants.BIZ_PARENT_UNIT;
+		for (File unitDir : FileUtil.ls(unit)) {
+			if (!unitDir.isDirectory()) {
+				continue;
+			}
+			String code = unitDir.getName();
+			if (!code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+				continue;
+			}
+			File file = Paths.get(unitDir.getAbsolutePath(), code + Constants.SUFFIX_UNIT_INFO).toFile();
+			if (!FileUtil.exist(file)) {
+				continue;
+			}
+			SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(file, SceneUnitMetadata.class);
+			sceneUnitMetadata.getMeta().setCode(code);
+			FileUtil.writeString(sceneUnitMetadata, file);
+		}
+		return Restful.ok("");
+	}
 
-    @Override
-    public Restful<?> initSceneDomain(String projectName) {
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        for (String key : omlMetadata.getReference().keySet()) {
-            if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-                continue;
-            }
-            Reference reference = omlMetadata.getReference().get(key);
-            String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, key);
-            if (!FileUtil.exist(infoPath)) {
-                continue;
-            }
-            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
-            reference.setDomain(sceneMetadata.getReference().getMainBizDomain());
-        }
-        OmlUtil.writeOml(omlMetadata, workPath, frontName);
-        return Restful.ok("");
-    }
+	@Override
+	public Restful<?> initSceneDomain(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		for (String key : omlMetadata.getReference().keySet()) {
+			if (!key.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+				continue;
+			}
+			Reference reference = omlMetadata.getReference().get(key);
+			String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, key);
+			if (!FileUtil.exist(infoPath)) {
+				continue;
+			}
+			SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
+			reference.setDomain(sceneMetadata.getReference().getMainBizDomain());
+		}
+		OmlUtil.writeOml(omlMetadata, workPath, frontName);
+		return Restful.ok("");
+	}
 
-    @Override
-    public Restful<?> updateUnitResourceName(String projectName) {
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        // 处理页面
-        for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_CODE_PREFIX_PG)) {
-            String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode());
-            if (!FileUtil.exist(pageInfoPath)) {
-                continue;
-            }
-            Reference unit = omlMetadata.getReference().get(reference.getBelong());
-            if (Objects.isNull(unit)) {
-                continue;
-            }
-            PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
-            if (pageMetadata.getMeta().getName().startsWith(unit.getName() + "-")) {
-                continue;
-            }
-            pageMetadata.getMeta().setName(unit.getName() + "-" + pageMetadata.getMeta().getName());
-            omlMetadata.getReference().get(reference.getCode()).setName(pageMetadata.getMeta().getName());
-            // 写入文件
-            FileUtil.writeString(pageMetadata, pageInfoPath);
-        }
-        // 处理服务装配
-        for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
-            String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode());
-            if (!FileUtil.exist(infoPath)) {
-                continue;
-            }
-            Reference unit = omlMetadata.getReference().get(reference.getBelong());
-            if (Objects.isNull(unit)) {
-                continue;
-            }
-            ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
-            if (metadata.getMeta().getName().startsWith(unit.getName() + "-")) {
-                continue;
-            }
-            metadata.getMeta().setName(unit.getName() + "-" + metadata.getMeta().getName());
-            omlMetadata.getReference().get(reference.getCode()).setName(metadata.getMeta().getName());
-            // 写入文件
-            FileUtil.writeString(metadata, infoPath);
-        }
-        // 处理页面逻辑流
-        for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
-            Reference page = omlMetadata.getReference().get(reference.getBelong());
-            if (Objects.isNull(page)) {
-                continue;
-            }
-            String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, reference.getBelong(), reference.getCode(), page.getBelong());
-            if (!FileUtil.exist(infoPath)) {
-                continue;
-            }
-            PageFlowMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), PageFlowMetadata.class);
-            if (metadata.getMeta().getName().startsWith(page.getName() + "-")) {
-                continue;
-            }
-            metadata.getMeta().setName(page.getName() + "-" + metadata.getMeta().getName());
-            omlMetadata.getReference().get(reference.getCode()).setName(metadata.getMeta().getName());
-            // 写入文件
-            FileUtil.writeString(metadata, infoPath);
-        }
-        OmlUtil.writeOml(omlMetadata, workPath, frontName);
-        return Restful.ok("");
-    }
+	@Override
+	public Restful<?> updateUnitResourceName(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		// 处理页面
+		for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.PAGE_CODE_PREFIX_PG)) {
+			String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, reference.getBelong(),
+					reference.getCode());
+			if (!FileUtil.exist(pageInfoPath)) {
+				continue;
+			}
+			Reference unit = omlMetadata.getReference().get(reference.getBelong());
+			if (Objects.isNull(unit)) {
+				continue;
+			}
+			PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+			if (pageMetadata.getMeta().getName().startsWith(unit.getName() + "-")) {
+				continue;
+			}
+			pageMetadata.getMeta().setName(unit.getName() + "-" + pageMetadata.getMeta().getName());
+			omlMetadata.getReference().get(reference.getCode()).setName(pageMetadata.getMeta().getName());
+			// 写入文件
+			FileUtil.writeString(pageMetadata, pageInfoPath);
+		}
+		// 处理服务装配
+		for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
+			String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName,
+					reference.getBelong(), reference.getCode());
+			if (!FileUtil.exist(infoPath)) {
+				continue;
+			}
+			Reference unit = omlMetadata.getReference().get(reference.getBelong());
+			if (Objects.isNull(unit)) {
+				continue;
+			}
+			ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
+					ServiceAssembleMetadata.class);
+			if (metadata.getMeta().getName().startsWith(unit.getName() + "-")) {
+				continue;
+			}
+			metadata.getMeta().setName(unit.getName() + "-" + metadata.getMeta().getName());
+			omlMetadata.getReference().get(reference.getCode()).setName(metadata.getMeta().getName());
+			// 写入文件
+			FileUtil.writeString(metadata, infoPath);
+		}
+		// 处理页面逻辑流
+		for (Reference reference : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.PAGE_FLOW_CODE_PREFIX_PL)) {
+			Reference page = omlMetadata.getReference().get(reference.getBelong());
+			if (Objects.isNull(page)) {
+				continue;
+			}
+			String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, reference.getBelong(),
+					reference.getCode(), page.getBelong());
+			if (!FileUtil.exist(infoPath)) {
+				continue;
+			}
+			PageFlowMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), PageFlowMetadata.class);
+			if (metadata.getMeta().getName().startsWith(page.getName() + "-")) {
+				continue;
+			}
+			metadata.getMeta().setName(page.getName() + "-" + metadata.getMeta().getName());
+			omlMetadata.getReference().get(reference.getCode()).setName(metadata.getMeta().getName());
+			// 写入文件
+			FileUtil.writeString(metadata, infoPath);
+		}
+		OmlUtil.writeOml(omlMetadata, workPath, frontName);
+		return Restful.ok("");
+	}
 
-    @Override
-    public Restful<File> exportRepeatApi() {
-        Map<String, Integer> apiCountMap = new ConcurrentHashMap<>();
-        // 找到全部项目
-        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
-        Map<String, OmlMetadata> projectMap = new ConcurrentHashMap<>();
-        List<PageFlowUrlDto> urls = new CopyOnWriteArrayList<>();
-        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-        for (BaseProjectMetadata project : projects) {
-            executor.execute(() -> {
-                List<PageFlowUrlDto> list = parsePageFlowUrl(project.getProjectName(), true);
-                urls.addAll(list);
-                for (PageFlowUrlDto url : list) {
-                    Integer count = apiCountMap.getOrDefault(url.getUrl(), 0);
-                    apiCountMap.put(url.getUrl(), count + 1);
-                }
-                String workPath = PathFactory.getProjectWorkPath(rootPath, project.getProjectName());
-                String frontName = StringFactory.getProjectFrontName(project.getProjectName());
-                OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-                projectMap.put(project.getProjectName(), omlMetadata);
-            });
-        }
-        try{
-            executor.shutdown();
-            executor.awaitTermination(10, TimeUnit.MINUTES);
-        }catch (Exception e) {
-            e.printStackTrace();
-        }
-        List<String> repeatUrls = new ArrayList<>();
-        for (Map.Entry<String, Integer> entry : apiCountMap.entrySet()) {
-            if (entry.getValue() < 2) {
-                continue;
-            }
-            if (StrUtil.isBlank(entry.getKey())) {
-                continue;
-            }
-            repeatUrls.add(entry.getKey());
-        }
-        File file = Paths.get(rootPath, "tmp", "逻辑流调用重复接口统计.xlsx").toFile();
-        FileUtil.del(file);
-        ExcelWriter writer = ExcelUtil.getWriter(file);
-        // 写表头
-        writer.writeRow(CollUtil.toList("接口名称", "调用次数", "逻辑流所在位置"));
-        for (String repeatUrl : repeatUrls) {
-            List<PageFlowUrlDto> list = urls.stream().filter(item -> item.getUrl().equals(repeatUrl)).toList();
-            for (int i = 0; i < list.size(); i++) {
-                PageFlowUrlDto dto = list.get(i);
-                // 拿到逻辑流的路径
-                OmlMetadata omlMetadata = projectMap.get(dto.getProjectName());
-                String path = dto.getProjectName() + "==>" + findPageFlowPath(omlMetadata, dto.getCode());
-                if (i == 0) {
-                    writer.writeRow(CollUtil.toList(repeatUrl, apiCountMap.get(repeatUrl), path));
-                    continue;
-                }
-                writer.writeRow(CollUtil.toList("", "", path));
-            }
-        }
-        writer.autoSizeColumnAll();
-        writer.close();
-        return Restful.okWithData(file);
-    }
+	@Override
+	public Restful<File> exportRepeatApi() {
+		Map<String, Integer> apiCountMap = new ConcurrentHashMap<>();
+		// 找到全部项目
+		List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+		Map<String, OmlMetadata> projectMap = new ConcurrentHashMap<>();
+		List<PageFlowUrlDto> urls = new CopyOnWriteArrayList<>();
+		ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+		for (BaseProjectMetadata project : projects) {
+			executor.execute(() -> {
+				List<PageFlowUrlDto> list = parsePageFlowUrl(project.getProjectName(), true);
+				urls.addAll(list);
+				for (PageFlowUrlDto url : list) {
+					Integer count = apiCountMap.getOrDefault(url.getUrl(), 0);
+					apiCountMap.put(url.getUrl(), count + 1);
+				}
+				String workPath = PathFactory.getProjectWorkPath(rootPath, project.getProjectName());
+				String frontName = StringFactory.getProjectFrontName(project.getProjectName());
+				OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+				projectMap.put(project.getProjectName(), omlMetadata);
+			});
+		}
+		try {
+			executor.shutdown();
+			executor.awaitTermination(10, TimeUnit.MINUTES);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		List<String> repeatUrls = new ArrayList<>();
+		for (Map.Entry<String, Integer> entry : apiCountMap.entrySet()) {
+			if (entry.getValue() < 2) {
+				continue;
+			}
+			if (StrUtil.isBlank(entry.getKey())) {
+				continue;
+			}
+			repeatUrls.add(entry.getKey());
+		}
+		File file = Paths.get(rootPath, "tmp", "逻辑流调用重复接口统计.xlsx").toFile();
+		FileUtil.del(file);
+		ExcelWriter writer = ExcelUtil.getWriter(file);
+		// 写表头
+		writer.writeRow(CollUtil.toList("接口名称", "调用次数", "逻辑流所在位置"));
+		for (String repeatUrl : repeatUrls) {
+			List<PageFlowUrlDto> list = urls.stream().filter(item -> item.getUrl().equals(repeatUrl)).toList();
+			for (int i = 0; i < list.size(); i++) {
+				PageFlowUrlDto dto = list.get(i);
+				// 拿到逻辑流的路径
+				OmlMetadata omlMetadata = projectMap.get(dto.getProjectName());
+				String path = dto.getProjectName() + "==>" + findPageFlowPath(omlMetadata, dto.getCode());
+				if (i == 0) {
+					writer.writeRow(CollUtil.toList(repeatUrl, apiCountMap.get(repeatUrl), path));
+					continue;
+				}
+				writer.writeRow(CollUtil.toList("", "", path));
+			}
+		}
+		writer.autoSizeColumnAll();
+		writer.close();
+		return Restful.okWithData(file);
+	}
 
-    @Override
-    public Restful<?> addSaToLogicFlow(String projectName) {
-        List<PageFlowUrlDto> list = parsePageFlowUrl(projectName, false);
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        for (PageFlowUrlDto dto : list) {
-            boolean urlFlag = dto.getUrl().matches(".*?/(json|data|file)/[^/]+\\.(json|data|file)$");
-            boolean saExits = dto.getUrl().matches(".*?/(json|data|file)/[^/]+SA\\.(json|data|file)$");
-            if (!urlFlag || saExits) {
-                continue;
-            }
-            // 修改页面逻辑流元数据中的url
-            Reference pageFlow = omlMetadata.getReference().get(dto.getCode());
-            if (Objects.isNull(pageFlow)) {
-                continue;
-            }
-            Reference page = omlMetadata.getReference().get(pageFlow.getBelong());
-            if (Objects.isNull(page)) {
-                continue;
-            }
-            String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, page.getCode(), dto.getCode(), page.getBelong());
-            if (!FileUtil.exist(infoPath)) {
-                continue;
-            }
-            try {
-                String content = FileUtil.readString(infoPath);
-                String preUrl = dto.getUrl().substring(0, dto.getUrl().lastIndexOf("."));
-                content = content.replace(dto.getUrl(), preUrl + "SA.json");
-                FileUtil.writeString(content, infoPath);
-            }catch (Exception e) {
-                log.error("覆盖[{}] [{}]逻辑流的url[{}]时失败", dto.getProjectName(), dto.getCode(), dto.getUrl());
-            }
+	@Override
+	public Restful<?> addSaToLogicFlow(String projectName) {
+		List<PageFlowUrlDto> list = parsePageFlowUrl(projectName, false);
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		for (PageFlowUrlDto dto : list) {
+			boolean urlFlag = dto.getUrl().matches(".*?/(json|data|file)/[^/]+\\.(json|data|file)$");
+			boolean saExits = dto.getUrl().matches(".*?/(json|data|file)/[^/]+SA\\.(json|data|file)$");
+			if (!urlFlag || saExits) {
+				continue;
+			}
+			// 修改页面逻辑流元数据中的url
+			Reference pageFlow = omlMetadata.getReference().get(dto.getCode());
+			if (Objects.isNull(pageFlow)) {
+				continue;
+			}
+			Reference page = omlMetadata.getReference().get(pageFlow.getBelong());
+			if (Objects.isNull(page)) {
+				continue;
+			}
+			String infoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, page.getCode(),
+					dto.getCode(), page.getBelong());
+			if (!FileUtil.exist(infoPath)) {
+				continue;
+			}
+			try {
+				String content = FileUtil.readString(infoPath);
+				String preUrl = dto.getUrl().substring(0, dto.getUrl().lastIndexOf("."));
+				content = content.replace(dto.getUrl(), preUrl + "SA.json");
+				FileUtil.writeString(content, infoPath);
+			} catch (Exception e) {
+				log.error("覆盖[{}] [{}]逻辑流的url[{}]时失败", dto.getProjectName(), dto.getCode(), dto.getUrl());
+			}
 
-        }
-        return Restful.ok("覆盖成功");
-    }
+		}
+		return Restful.ok("覆盖成功");
+	}
 
-    @Override
-    public Restful<?> addComponentUse(MultipartFile file) throws Exception {
-        if (!file.getOriginalFilename().endsWith(".xlsx") && !file.getOriginalFilename().endsWith(".xls")) {
-            return Restful.error("请上传excel文件");
-        }
-        // 记录引用关系
-        Map<String, List<ProjectReferenceRecordDto.RefItem>> refRecordMap = new ConcurrentHashMap<>();
-        // 获取全部项目
-        List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
-        // 解析
-        ExcelReader reader = ExcelUtil.getReader(file.getInputStream(), "指标3.3.5清单-淞幸72");
-        List<List<Object>> content = reader.read(1);
-        // 拿使用的场景
-        Map<String, OmlMetadata> omlMetadataMap = new ConcurrentHashMap<>();
-        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-        for (int i = 0; i < content.size(); i++) {
-            int index = i;
-            executor.execute(() -> {
-                try {
-                    List<Object> row = content.get(index);
-                    if (row.size() < 13) {
-                        return;
-                    }
-                    // 拿到资源库中资源的名称
-                    String resourceCode = row.get(12).toString().trim();
-                    if (StrUtil.isBlank(resourceCode)) {
-                        return;
-                    }
-                    // 根据资源名称获取到资源
-                    List<BaseSourceDto>  list = new ArrayList<>();
-                    for (String code : resourceCode.split(",")) {
-                        try{
-                            Restful<BaseSourceDto> restful = baseSourceApi.findLatestByCode(code.trim());
-                            if (!restful.isSuccess()) {
-                                continue;
-                            }
-                            list.add(restful.getData());
-                        }catch (Exception e) {
-                            log.error("资源库中没有[" + code + "]");
-                        }
-                    }
+	@Override
+	public Restful<?> addComponentUse(MultipartFile file) throws Exception {
+		if (!file.getOriginalFilename().endsWith(".xlsx") && !file.getOriginalFilename().endsWith(".xls")) {
+			return Restful.error("请上传excel文件");
+		}
+		// 记录引用关系
+		Map<String, List<ProjectReferenceRecordDto.RefItem>> refRecordMap = new ConcurrentHashMap<>();
+		// 获取全部项目
+		List<BaseProjectMetadata> projects = ProjectUtil.getWorkspaceProject(rootPath);
+		// 解析
+		ExcelReader reader = ExcelUtil.getReader(file.getInputStream(), "指标3.3.5清单-淞幸72");
+		List<List<Object>> content = reader.read(1);
+		// 拿使用的场景
+		Map<String, OmlMetadata> omlMetadataMap = new ConcurrentHashMap<>();
+		ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+		for (int i = 0; i < content.size(); i++) {
+			int index = i;
+			executor.execute(() -> {
+				try {
+					List<Object> row = content.get(index);
+					if (row.size() < 13) {
+						return;
+					}
+					// 拿到资源库中资源的名称
+					String resourceCode = row.get(12).toString().trim();
+					if (StrUtil.isBlank(resourceCode)) {
+						return;
+					}
+					// 根据资源名称获取到资源
+					List<BaseSourceDto> list = new ArrayList<>();
+					for (String code : resourceCode.split(",")) {
+						try {
+							Restful<BaseSourceDto> restful = baseSourceApi.findLatestByCode(code.trim());
+							if (!restful.isSuccess()) {
+								continue;
+							}
+							list.add(restful.getData());
+						} catch (Exception e) {
+							log.error("资源库中没有[" + code + "]");
+						}
+					}
 
-                    String sceneContent = row.get(3).toString();
-                    String[] sceneList = row.get(3).toString().split("\n");
-                    // 第一个是项目名
-                    String projectName = row.get(6).toString().trim();
-                    // 拿到项目的信息
-                    BaseProjectMetadata project = projects.stream().filter(item -> item.getProjectAsName().contains(projectName)).findFirst().orElse(null);
-                    if (Objects.isNull(project)) {
-                        throw new RuntimeException("设置的使用场景中项目[" + projectName + "]不存在");
-                    }
-                    List<ProjectReferenceRecordDto.RefItem> refItems = refRecordMap.get(projectName);
-                    if (Objects.isNull(refItems)) {
-                        refItems = new ArrayList<>();
-                        refRecordMap.put(projectName, refItems);
-                    }
-                    // 获取项目的oml
-                    OmlMetadata omlMetadata = omlMetadataMap.get(projectName);
-                    if (Objects.isNull(omlMetadata)) {
-                        String workPath = PathFactory.getProjectWorkPath(rootPath, project.getProjectName());
-                        String frontName = StringFactory.getProjectFrontName(project.getProjectName());
-                        omlMetadata = OmlUtil.readOml(workPath, frontName);
-                        omlMetadataMap.put(projectName, omlMetadata);
-                    }
-                    for (String scene : sceneList) {
-                        String[] params = scene.split("->");
-                        if (params.length < 2) {
-                            continue;
-                        }
-                        // 第一个是场景名
-                        String sceneName = params[0].trim();
-                        Reference sceneRef = findByName(omlMetadata, sceneName, Constants.SCENE_CODE_PREFIX_CJ);
-                        if (Objects.isNull(sceneRef)) {
-                            continue;
-                        }
-                        // 第二个是场景单元名
-                        String sceneUnitName = params[1];
-                        // 使用正则表达式去掉sceneUnitName中的 (*)
-                        sceneUnitName = sceneUnitName.replaceAll("\\([^)]*\\)", "").trim();
-                        Reference sceneUnitRef = findByName(omlMetadata, sceneUnitName, Constants.SCENE_UNIT_CODE_PREFIX_DY, sceneRef.getCode());
-                        if (Objects.isNull(sceneUnitRef)) {
-                            continue;
-                        }
-                        // 增加引用
-                        for (BaseSourceDto baseSourceDto : list) {
-                            ProjectReferenceRecordDto.RefItem refItem =
-                                    new ProjectReferenceRecordDto.RefItem(sceneUnitRef.getCode(), baseSourceDto.getCode(), baseSourceDto.getVersion());
-                            refItems.add(refItem);
-                        }
-                    }
-                }catch (Exception e) {
-                    log.error("解析第{}行数据失败", index + 1, e);
-                }
-            });
+					String sceneContent = row.get(3).toString();
+					String[] sceneList = row.get(3).toString().split("\n");
+					// 第一个是项目名
+					String projectName = row.get(6).toString().trim();
+					// 拿到项目的信息
+					BaseProjectMetadata project = projects.stream()
+							.filter(item -> item.getProjectAsName().contains(projectName)).findFirst().orElse(null);
+					if (Objects.isNull(project)) {
+						throw new RuntimeException("设置的使用场景中项目[" + projectName + "]不存在");
+					}
+					List<ProjectReferenceRecordDto.RefItem> refItems = refRecordMap.get(projectName);
+					if (Objects.isNull(refItems)) {
+						refItems = new ArrayList<>();
+						refRecordMap.put(projectName, refItems);
+					}
+					// 获取项目的oml
+					OmlMetadata omlMetadata = omlMetadataMap.get(projectName);
+					if (Objects.isNull(omlMetadata)) {
+						String workPath = PathFactory.getProjectWorkPath(rootPath, project.getProjectName());
+						String frontName = StringFactory.getProjectFrontName(project.getProjectName());
+						omlMetadata = OmlUtil.readOml(workPath, frontName);
+						omlMetadataMap.put(projectName, omlMetadata);
+					}
+					for (String scene : sceneList) {
+						String[] params = scene.split("->");
+						if (params.length < 2) {
+							continue;
+						}
+						// 第一个是场景名
+						String sceneName = params[0].trim();
+						Reference sceneRef = findByName(omlMetadata, sceneName, Constants.SCENE_CODE_PREFIX_CJ);
+						if (Objects.isNull(sceneRef)) {
+							continue;
+						}
+						// 第二个是场景单元名
+						String sceneUnitName = params[1];
+						// 使用正则表达式去掉sceneUnitName中的 (*)
+						sceneUnitName = sceneUnitName.replaceAll("\\([^)]*\\)", "").trim();
+						Reference sceneUnitRef = findByName(omlMetadata, sceneUnitName,
+								Constants.SCENE_UNIT_CODE_PREFIX_DY, sceneRef.getCode());
+						if (Objects.isNull(sceneUnitRef)) {
+							continue;
+						}
+						// 增加引用
+						for (BaseSourceDto baseSourceDto : list) {
+							ProjectReferenceRecordDto.RefItem refItem = new ProjectReferenceRecordDto.RefItem(
+									sceneUnitRef.getCode(), baseSourceDto.getCode(), baseSourceDto.getVersion());
+							refItems.add(refItem);
+						}
+					}
+				} catch (Exception e) {
+					log.error("解析第{}行数据失败", index + 1, e);
+				}
+			});
 
-        }
+		}
 
-        executor.shutdown();
-        executor.awaitTermination(1, TimeUnit.DAYS);
+		executor.shutdown();
+		executor.awaitTermination(1, TimeUnit.DAYS);
 
-        // 增加工程引用该场景单元的记录
-        /*refRecordMap.forEach((projectName, refItems) -> {
-            try{
-                baseSourceApi.insertProjectReferenceRecord(new ProjectReferenceRecordDto(projectName, refItems));
-            }catch (Exception e) {
-                log.error("增加工程引用失败", e);
-            }
-        });*/
+		// 增加工程引用该场景单元的记录
+		/*
+		 * refRecordMap.forEach((projectName, refItems) -> { try{
+		 * baseSourceApi.insertProjectReferenceRecord(new
+		 * ProjectReferenceRecordDto(projectName, refItems)); }catch (Exception e) {
+		 * log.error("增加工程引用失败", e); } });
+		 */
 
-        return Restful.ok("导入成功");
-    }
+		return Restful.ok("导入成功");
+	}
 
-    @Override
-    public Restful<File> exportProjectCodeLine(String projectName) {
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        // 找到全部的场景
-        List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_UNIT_CODE_PREFIX_DY);
-        File file = Paths.get(rootPath, projectName, "tmp", StrUtil.getPrimaryKey() + ".xlsx").toFile();
-        ExcelWriter writer = ExcelUtil.getWriter(file);
-        writer.writeHeadRow(Arrays.asList("场景", "场景单元", "资源code", "资源名称", "总代码行数", "自定义代码行数"));
-        for (Reference unit : references) {
-            // 找到场景单元所在场景
-            Reference scene = omlMetadata.getReference().get(unit.getBelong());
-            if (Objects.isNull(scene)) {
-                continue;
-            }
-            // 找子资源
-            for (String code : OmlUtil.findChild(omlMetadata.getReference(), unit.getCode())) {
-                List<Object> lines = new ArrayList<>();
-                lines.add(scene.getName());
-                lines.add(unit.getName());
-                Reference reference = omlMetadata.getReference().get(code);
-                if (Objects.isNull(reference)) {
-                    continue;
-                }
-                lines.add(reference.getCode());
-                lines.add(reference.getName());
-                // 页面
-                if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-                    int total = 0;
-                    int custom = 0;
-                    File dir = Paths.get(frontWork, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER, code).toFile();
-                    if (!FileUtil.exist(dir)) {
-                        continue;
-                    }
-                    for (File pageFile : FileUtil.ls(dir)) {
-                        CodeLineDto dto = scanFile(pageFile);
-                        total += dto.getTotal();
-                        custom += dto.getCustom();
-                    }
-                    lines.add(total);
-                    lines.add(custom);
-                }
-                // 服务装配
-                if (code.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
-                    // 找元数据文件
-                    String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, unit.getCode(), code);
-                    if (!FileUtil.exist(infoPath)) {
-                        continue;
-                    }
-                    ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
-                    String path = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, metadata.getSource().getClassName());
-                    if (!FileUtil.exist(path)) {
-                        continue;
-                    }
-                    CodeLineDto dto = scanFile(new File(path));
-                    lines.add(dto.getTotal());
-                    lines.add(dto.getCustom());
-                }
-                writer.writeRow(lines);
-            }
-            if (Objects.nonNull(unit.getModel())) {
-                for (String code : unit.getModel()) {
-                    List<Object> lines = new ArrayList<>();
-                    lines.add(scene.getName());
-                    lines.add(unit.getName());
-                    Reference reference = omlMetadata.getReference().get(code);
-                    if (Objects.isNull(reference)) {
-                        continue;
-                    }
-                    lines.add(reference.getCode());
-                    lines.add(reference.getName());
-                    // dm文件
-                    if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
-                        String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
-                        if (!FileUtil.exist(infoPath)) {
-                            continue;
-                        }
-                        DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelMetadata.class);
-                        String path = PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
-                                metadata.getMeta().getPath(), metadata.getMeta().getName());
-                        if (!FileUtil.exist(path)) {
-                            continue;
-                        }
-                        CodeLineDto dto = scanFile(new File(path));
-                        lines.add(dto.getTotal());
-                        lines.add(dto.getTotal());
-                    }
-                    writer.writeRow(lines);
-                }
-            }
-        }
-        writer.flush();
-        writer.autoSizeColumnAll();
-        writer.close();
-        return Restful.okWithData(file);
-    }
+	@Override
+	public Restful<File> exportProjectCodeLine(String projectName) {
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String projectPath = new File(workPath).getAbsolutePath();
+		String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
+		// 找到全部的场景
+		List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.SCENE_UNIT_CODE_PREFIX_DY);
+		File file = Paths
+				.get(rootPath, projectName, "tmp", StrUtil.getPrimaryKey(), project.getProjectAsName() + ".xlsx")
+				.toFile();
+		ExcelWriter writer = ExcelUtil.getWriter(file);
+		writer.writeHeadRow(Arrays.asList("场景", "场景单元", "资源名称", "文件名", "总代码行数", "自定义代码行数", "自动生成率", "资源路径"));
+		int index = 1;
+		int projectTotal = 0;
+		int projectCustom = 0;
+		for (Reference unit : references) {
+			// 找到场景单元所在场景
+			Reference scene = omlMetadata.getReference().get(unit.getBelong());
+			if (Objects.isNull(scene)) {
+				continue;
+			}
+			// 找子资源
+			int unitTotal = 0;
+			int unitCustom = 0;
+			int startUnitIndex = index;
+			for (String code : OmlUtil.findChild(omlMetadata.getReference(), unit.getCode())) {
+				Reference reference = omlMetadata.getReference().get(code);
+				if (Objects.isNull(reference)) {
+					continue;
+				}
+				// 页面
+				int total = 0;
+				int custom = 0;
+				if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+					File dir = Paths.get(frontWork, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER, code).toFile();
+					if (!FileUtil.exist(dir)) {
+						continue;
+					}
+					// 开始行数
+					int startLine = index;
+					for (File pageFile : FileUtil.ls(dir)) {
+						CodeLineDto dto = scanFile(pageFile);
+						List<Object> lines = new ArrayList<>();
+						lines.add(scene.getName());
+						lines.add(unit.getName());
+						lines.add(reference.getName());
+						lines.add(pageFile.getName());
+						lines.add(dto.getTotal());
+						lines.add(dto.getCustom());
+						lines.add("");
+						String pagePath = pageFile.getAbsolutePath().replace(projectPath, "");
+						lines.add(pagePath);
+						writer.writeRow(lines);
+						total += dto.getTotal();
+						custom += dto.getCustom();
+						index++;
+					}
+					// 合并单元格
+					writer.merge(startLine, index - 1, 2, 2, reference.getName(), null);
+				}
+				// 服务装配
+				if (code.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
+					// 找元数据文件
+					String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName,
+							unit.getCode(), code);
+					if (!FileUtil.exist(infoPath)) {
+						continue;
+					}
+					ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
+							ServiceAssembleMetadata.class);
+					File path = new File(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName,
+							metadata.getSource().getClassName()));
+					if (!FileUtil.exist(path)) {
+						continue;
+					}
+					CodeLineDto dto = scanFile(path);
+					String saPath = path.getAbsolutePath().replace(projectPath, "");
+					writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
+							dto.getTotal(), dto.getCustom(), "", saPath));
+					index++;
+					total += dto.getTotal();
+					custom += dto.getCustom();
+				}
+				unitTotal += total;
+				unitCustom += custom;
+			}
+			if (Objects.nonNull(unit.getModel())) {
+				for (String code : unit.getModel()) {
+					Reference reference = omlMetadata.getReference().get(code);
+					if (Objects.isNull(reference)) {
+						continue;
+					}
+					// dm文件
+					if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+						String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
+						if (!FileUtil.exist(infoPath)) {
+							continue;
+						}
+						DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
+								DataModelMetadata.class);
+						File path = new File(PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
+								metadata.getMeta().getPath(), metadata.getMeta().getName()));
+						if (!FileUtil.exist(path)) {
+							continue;
+						}
+						CodeLineDto dto = scanFile(path);
+						unitTotal += dto.getTotal();
+						unitCustom += dto.getCustom();
+						writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
+								dto.getTotal(), dto.getCustom()));
+						index++;
+					}
+				}
+			}
+			writer.flush();
+			// 合并单元格
+			if (Objects.equals(startUnitIndex, index)) {
+				continue;
+			}
+			writer.merge(startUnitIndex, index - 1, 0, 0, scene.getName(), null);
+			writer.merge(startUnitIndex, index - 1, 1, 1, unit.getName(), null);
+			String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (unitTotal - unitCustom) / unitTotal);
+			writer.merge(startUnitIndex, index - 1, 6, 6, lv, null);
+			projectTotal += unitTotal;
+			projectCustom += unitCustom;
+		}
+		writer.flush();
+		writer.autoSizeColumnAll();
+		writer.close();
+		return Restful.okWithData(file);
+	}
 
-    @Data
-    public static class CodeLineDto {
+	@Data
+	public static class CodeLineDto {
 
-        private int total;
+		private int total;
 
-        private int custom;
-    }
+		private int custom;
+		
+		private int ai;
+	}
 
-    /**
-     * 统计自定义代码行数
-     * @param file
-     * @return
-     */
-    private CodeLineDto scanFile(File file) {
-        CodeLineDto codeLineDto = new CodeLineDto();
-        List<String> lines = FileUtil.readUtf8Lines(file);
-        int total = lines.size();
-        int start = 0;
-        int end = 0;
-        boolean startFlag = true;
-        boolean endFlag = true;
-        for (int i = 0; i < total; i++) {
-            String item = lines.get(i);
-            if (startFlag) {
-                if (StrUtil.isNotEmpty(item) && item.contains("/* 自定义开始 */")) {
-                    start = i;
-                    startFlag = false;
-                }
-            } else if (endFlag) {
-                if (StrUtil.isNotEmpty(item) && item.contains("/* 自定义结束 */")) {
-                    end = i;
-                    break;
-                }
-            }
-        }
-        codeLineDto.setTotal(total);
-        codeLineDto.setCustom(end - start);
-        return codeLineDto;
-    }
-    private Reference findByName(OmlMetadata omlMetadata, String name, String prefix) {
-        return omlMetadata.getReference().values().stream()
-                .filter(item -> item.getName().equals(name) && item.getCode().startsWith(prefix)).findFirst().orElse(null);
-    }
-    private Reference findByName(OmlMetadata omlMetadata, String name, String prefix, String belong) {
-        return omlMetadata.getReference().values().stream()
-                .filter(item -> item.getName().equals(name)
-                        && item.getCode().startsWith(prefix) && belong.equals(item.getBelong())).findFirst().orElse(null);
-    }
+	/**
+	 * 统计自定义代码行数
+	 * 
+	 * @param file
+	 * @return
+	 */
+	private CodeLineDto scanFile(File file) {
+		CodeLineDto codeLineDto = new CodeLineDto();
+		List<String> lines = FileUtil.readUtf8Lines(file);
+		int total = lines.size();
+		int custom = 0;
+		int ai = 0;
+		int customStart = 0;
+		int aiStart = 0;
 
-    /**
-     * 找到逻辑流的路径
-     * @param omlMetadata
-     * @param code
-     * @return
-     */
-    private String findPageFlowPath(OmlMetadata omlMetadata, String code) {
-        Reference reference = omlMetadata.getReference().get(code);
-        if (Objects.isNull(reference)) {
-            return "";
-        }
-        if (StrUtil.isBlank(reference.getBelong())) {
-            return reference.getName();
-        }
-        String pageFlowPath = findPageFlowPath(omlMetadata, reference.getBelong());
-        if (StrUtil.isBlank(pageFlowPath)) {
-            return reference.getName();
-        }
-        return  pageFlowPath + "==>" + reference.getName();
-    }
+		for (int i = 0; i < total; i++) {
+			String item = lines.get(i);
+			if (StrUtil.isEmpty(item)) {
+				continue;
+			}
+			if (item.contains("/* 自定义开始 */")) {
+				customStart = i;
+			} else if (item.contains("/* AI生成代码开始 */")) {
+				aiStart = i;
+			}
+			if (item.contains("/* 自定义结束 */")) {
+				custom += (i - customStart);
+			} else if (item.contains("/* AI生成代码结束 */")) {
+				ai += (i - aiStart);
+			}
+			
+		}
+		codeLineDto.setTotal(total);
+		codeLineDto.setCustom(custom);
+		codeLineDto.setAi(ai);
+		return codeLineDto;
+	}
 
-    private List<PageFlowUrlDto> parsePageFlowUrl(String projectName, boolean isProjectPre) {
-        List<PageFlowUrlDto> result = new CopyOnWriteArrayList<>();
-        // 找项目中的逻辑流
-        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-        List<Reference> pls = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PAGE_FLOW_CODE_PREFIX_PL);
-        // 遍历逻辑流
-        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-        for (Reference pl : pls) {
-            executor.execute(() -> {
-                try{
-                    //找该逻辑流所在页面
-                    Reference page = omlMetadata.getReference().get(pl.getBelong());
-                    if (Objects.isNull(page)) {
-                        return;
-                    }
-                    // 拿到逻辑流的元数据
-                    String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName, page.getCode(), pl.getCode(), page.getBelong());
-                    if (!FileUtil.exist(flowInfoPath)) {
-                        return;
-                    }
-                    PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath), PageFlowMetadata.class);
-                    if (Objects.isNull(pageFlowMetadata.getSource()) || Objects.isNull(pageFlowMetadata.getSource().getNodes())) {
-                        return;
-                    }
-                    // 遍历节点，找到有url属性的节点
-                    ExecutorService nodeExecutor = Executors.newVirtualThreadPerTaskExecutor();
-                    for (PageFlowMetadata.Node node : pageFlowMetadata.getSource().getNodes()) {
-                        nodeExecutor.execute(()-> {
-                            if (Objects.isNull(node.getData()) || Objects.isNull(node.getData().get("params"))) {
-                                return;
-                            }
-                            // 只处理HKDAS.POST1
-                            if (!"HKDAS.POST1".equals(node.getType())) {
-                                return;
-                            }
-                            Object params = node.getData().get("params");
-                            if (!(params instanceof List list)) {
-                                return;
-                            }
-                            for (Object item : list) {
-                                if (!(item instanceof Map map)) {
-                                    return;
-                                }
-                                Object url = map.get("name");
-                                if (Objects.isNull(url) || !"url".equals(url)) {
-                                    return;
-                                }
-                                Object urlValue = map.get("value");
-                                if (Objects.isNull(urlValue)) {
-                                    return;
-                                }
-                                String value = urlValue.toString();
-                                if (!value.startsWith("http://") && !value.startsWith("https://") && isProjectPre) {
-                                    value = "/" + StringFactory.getProjectBackendName(projectName) + value;
-                                }
-                                PageFlowUrlDto dto = new PageFlowUrlDto(value, pl.getCode(), projectName);
-                                result.add(dto);
-                            }
-                        });
-                    }
-                    nodeExecutor.shutdown();
-                    nodeExecutor.awaitTermination(10, TimeUnit.MINUTES);
-                }catch (Exception e) {
-                    log.error("解析[{}][{}]逻辑流时失败", projectName, pl.getCode(),e);
-                }
-            });
-        }
-        try{
-            executor.shutdown();
-            executor.awaitTermination(10, TimeUnit.MINUTES);
-        }catch (Exception e) {
-            e.printStackTrace();
-        }
-        return result;
-    }
+	private Reference findByName(OmlMetadata omlMetadata, String name, String prefix) {
+		return omlMetadata.getReference().values().stream()
+				.filter(item -> item.getName().equals(name) && item.getCode().startsWith(prefix)).findFirst()
+				.orElse(null);
+	}
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class PageFlowUrlDto {
-        private String url;
-        private String code;
-        private String projectName;
-    }
+	private Reference findByName(OmlMetadata omlMetadata, String name, String prefix, String belong) {
+		return omlMetadata
+				.getReference().values().stream().filter(item -> item.getName().equals(name)
+						&& item.getCode().startsWith(prefix) && belong.equals(item.getBelong()))
+				.findFirst().orElse(null);
+	}
 
-    public static void delObjectDataByReference(String rootPath, String projectName, String code,
-												List<String> reference) {
+	/**
+	 * 找到逻辑流的路径
+	 * 
+	 * @param omlMetadata
+	 * @param code
+	 * @return
+	 */
+	private String findPageFlowPath(OmlMetadata omlMetadata, String code) {
+		Reference reference = omlMetadata.getReference().get(code);
+		if (Objects.isNull(reference)) {
+			return "";
+		}
+		if (StrUtil.isBlank(reference.getBelong())) {
+			return reference.getName();
+		}
+		String pageFlowPath = findPageFlowPath(omlMetadata, reference.getBelong());
+		if (StrUtil.isBlank(pageFlowPath)) {
+			return reference.getName();
+		}
+		return pageFlowPath + "==>" + reference.getName();
+	}
+
+	private List<PageFlowUrlDto> parsePageFlowUrl(String projectName, boolean isProjectPre) {
+		List<PageFlowUrlDto> result = new CopyOnWriteArrayList<>();
+		// 找项目中的逻辑流
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		List<Reference> pls = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+				Constants.PAGE_FLOW_CODE_PREFIX_PL);
+		// 遍历逻辑流
+		ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+		for (Reference pl : pls) {
+			executor.execute(() -> {
+				try {
+					// 找该逻辑流所在页面
+					Reference page = omlMetadata.getReference().get(pl.getBelong());
+					if (Objects.isNull(page)) {
+						return;
+					}
+					// 拿到逻辑流的元数据
+					String flowInfoPath = PathFactory.getWebProjectPageFlowInfoPath(rootPath, projectName,
+							page.getCode(), pl.getCode(), page.getBelong());
+					if (!FileUtil.exist(flowInfoPath)) {
+						return;
+					}
+					PageFlowMetadata pageFlowMetadata = FileUtil.readJsonToBean(new File(flowInfoPath),
+							PageFlowMetadata.class);
+					if (Objects.isNull(pageFlowMetadata.getSource())
+							|| Objects.isNull(pageFlowMetadata.getSource().getNodes())) {
+						return;
+					}
+					// 遍历节点，找到有url属性的节点
+					ExecutorService nodeExecutor = Executors.newVirtualThreadPerTaskExecutor();
+					for (PageFlowMetadata.Node node : pageFlowMetadata.getSource().getNodes()) {
+						nodeExecutor.execute(() -> {
+							if (Objects.isNull(node.getData()) || Objects.isNull(node.getData().get("params"))) {
+								return;
+							}
+							// 只处理HKDAS.POST1
+							if (!"HKDAS.POST1".equals(node.getType())) {
+								return;
+							}
+							Object params = node.getData().get("params");
+							if (!(params instanceof List list)) {
+								return;
+							}
+							for (Object item : list) {
+								if (!(item instanceof Map map)) {
+									return;
+								}
+								Object url = map.get("name");
+								if (Objects.isNull(url) || !"url".equals(url)) {
+									return;
+								}
+								Object urlValue = map.get("value");
+								if (Objects.isNull(urlValue)) {
+									return;
+								}
+								String value = urlValue.toString();
+								if (!value.startsWith("http://") && !value.startsWith("https://") && isProjectPre) {
+									value = "/" + StringFactory.getProjectBackendName(projectName) + value;
+								}
+								PageFlowUrlDto dto = new PageFlowUrlDto(value, pl.getCode(), projectName);
+								result.add(dto);
+							}
+						});
+					}
+					nodeExecutor.shutdown();
+					nodeExecutor.awaitTermination(10, TimeUnit.MINUTES);
+				} catch (Exception e) {
+					log.error("解析[{}][{}]逻辑流时失败", projectName, pl.getCode(), e);
+				}
+			});
+		}
+		try {
+			executor.shutdown();
+			executor.awaitTermination(10, TimeUnit.MINUTES);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		return result;
+	}
+
+	@Data
+	@NoArgsConstructor
+	@AllArgsConstructor
+	public static class PageFlowUrlDto {
+		private String url;
+		private String code;
+		private String projectName;
+	}
+
+	public static void delObjectDataByReference(String rootPath, String projectName, String code,
+			List<String> reference) {
 		for (String ref : reference) {
 			if (ref.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
 				Path scene = Paths.get(rootPath, projectName, ProjectConstants.FACTORY_SCENE_PARENT_FOLDER, ref,
@@ -1023,8 +1095,9 @@ public class TmpServiceImpl implements TmpService {
 		}
 		return flowDataMetadata;
 	}
+
 	private static Map<String, ObjectDataMetadata> delObjectData(Map<String, ObjectDataMetadata> flowDataMetadataMap,
-																 String code) {
+			String code) {
 		for (String key : flowDataMetadataMap.keySet()) {
 			ObjectDataMetadata flowDataMetadata = flowDataMetadataMap.get(key);
 			delObjectData(flowDataMetadata, code);
@@ -1071,9 +1144,9 @@ public class TmpServiceImpl implements TmpService {
 		List<PermissionsDto> permissionsDtos = permissionService.findPermissionByType(oldIamTypeDto.getId()).getData();
 
 		// 先判断新的iam中是否有这个权限类型,有的话就删除
-        Restful<IamTypeDto> restful = permissionTypeService.findTypeByCode(type);
-        if (!restful.isSuccess() && ObjectUtil.isNotEmpty(restful.getData())) {
-            permissionTypeService.delTypeByCode(type);
+		Restful<IamTypeDto> restful = permissionTypeService.findTypeByCode(type);
+		if (!restful.isSuccess() && ObjectUtil.isNotEmpty(restful.getData())) {
+			permissionTypeService.delTypeByCode(type);
 		}
 		// 拿到最新的权限类型
 		IamTypeDto newIamType = permissionTypeService.addType(oldIamTypeDto).getData();
@@ -1090,7 +1163,7 @@ public class TmpServiceImpl implements TmpService {
 		for (PermissionsDto permissionsDto : permissionsDtos) {
 			permissionsDto.setParent(parent);
 			permissionsDto.setType(newIamType);
-            permissionService.addPermissions(permissionsDto);
+			permissionService.addPermissions(permissionsDto);
 			if (CollUtil.isNotEmpty(permissionsDto.getChildren())) {
 				addPermissions(newUri, newIamType, permissionsDto, permissionsDto.getChildren());
 			}

@@ -1,13 +1,10 @@
 package com.sunsheen.mom.generate.test.rabbitmq;
 
 import com.alibaba.fastjson2.JSON;
-import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.mom.generate.pojo.vo.rabbitmq.MessageBody;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessagePostProcessor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.support.postprocessor.DeflaterPostProcessor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
@@ -15,7 +12,7 @@ import org.springframework.test.context.TestPropertySource;
 import java.util.Date;
 
 @SpringBootTest
-@TestPropertySource(locations = "classpath:test-application.yml")
+@TestPropertySource(locations = "classpath:application-test.yml")
 public class ProducerTopicsSpringbootApplicationTests {
 
     @Autowired

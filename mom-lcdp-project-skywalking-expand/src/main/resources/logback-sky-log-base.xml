@@ -6,7 +6,7 @@
          =========================== -->
     <!-- 修改：使用标准MDC格式替代%tid -->
     <property name="CONSOLE_LOG_PATTERN" value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%thread] %-5level %logger{36} - %msg%n"/>
-    <property name="SKYWALKING_LOG_PATTERN" value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%X{tid}] [%thread] %-5level %logger{36} - %msg%n"/>
+    <property name="SKYWALKING_LOG_PATTERN" value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] %msg%n"/>
 
     <!-- ===========================
          控制台日志配置

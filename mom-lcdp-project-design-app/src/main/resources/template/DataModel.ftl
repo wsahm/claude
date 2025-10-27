@@ -15,6 +15,6 @@
 },
 "source": {
 "original":"",
-"content":"${content!''}"
+"content":${content!''}
 }
 }
