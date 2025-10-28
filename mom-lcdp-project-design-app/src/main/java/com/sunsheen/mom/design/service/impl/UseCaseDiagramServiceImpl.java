@@ -48,19 +48,19 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private DrawioParser drawioParser;
     @Resource
     private UseCaseDiagramUpdateEventPublisher useCaseDiagramUpdateEventPublisher;
-    @Autowired
+    @Resource
     private UseCaseDiagramEnterpriseRepository useCaseDiagramEnterpriseRepository;
-    @Autowired
+    @Resource
     private OperationControlViewUnitRepository operationControlViewUnitRepository;
-    @Autowired
+    @Resource
     private BusinessUseCaseEnterpriseRepository businessUseCaseEnterpriseRepository;
-    @Autowired
+    @Resource
     private OperationControlViewRepository operationControlViewRepository;
-    @Autowired
+    @Resource
     private OperationControlAreaRepository operationControlAreaRepository;
-    @Autowired
+    @Resource
     private OperationControlUnitRepository operationControlUnitRepository;
-    @Autowired
+    @Resource
     private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
 
 
