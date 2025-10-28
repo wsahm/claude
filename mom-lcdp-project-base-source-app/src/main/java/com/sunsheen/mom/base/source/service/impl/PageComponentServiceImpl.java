@@ -83,11 +83,13 @@ public class PageComponentServiceImpl implements PageComponentService {
                 leaf = leaf.stream().filter(r -> r.getName().contains(vagueName)).toList();
             }
         } else if (StrUtil.isNotEmpty(vagueName)) {
-            leaf = resourceRepository.findAllByNameLikeAndBucketOrderByUpdateTimeDesc('%' + vagueName + '%',
-                    ResourceTypeEnums.pageComponent.name());
+            leaf = resourceRepository.findAllByNameLikeAndResourceType_codeOrderByUpdateTimeDesc('%' + vagueName + '%', ResourceTypeEnums.pageBaseComponent.name());
+            // 只显示基础构件
+            /*leaf = resourceRepository.findAllByNameLikeAndBucketOrderByUpdateTimeDesc('%' + vagueName + '%',
+                    ResourceTypeEnums.pageComponent.name());*/
         } else {
-            leaf = resourceRepository
-                    .findAllByBucketOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name());
+            leaf = resourceRepository.findAllByResourceType_codeOrderByUpdateTimeDesc(ResourceTypeEnums.pageBaseComponent.name());
+//            leaf = resourceRepository.findAllByBucketOrderByUpdateTimeDesc(ResourceTypeEnums.pageComponent.name());
         }
         int count = leaf.size();
         List<PageComponentVo> pageComponentVos = TransformUtil.transform(leaf);
@@ -143,7 +145,7 @@ public class PageComponentServiceImpl implements PageComponentService {
         componentTreeVo.setIsLeaf(false);
         componentTreeVo.setParentId(null);
         componentTreeVo.setChildren(findChildren(ResourceTypeEnums.pageComponent.name(),
-                resourceRepository.findAllByBucketOrderByUpdateTimeDesc(BucketEnums.PAGE_COMPONENT_BUCKET.getValue()), params));
+                resourceRepository.findAllByResourceType_code(ResourceTypeEnums.pageBaseComponent.name())));
         componentTreeVo.setNum(componentTreeVo.getChildren().size());
         componentTreeVo.setComponentCount(
                 componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
@@ -163,7 +165,7 @@ public class PageComponentServiceImpl implements PageComponentService {
         }
     }
 
-    private List<ComponentTreeVo> findChildren(String pid, List<Resource> resources, TreeQueryParams params) {
+    private List<ComponentTreeVo> findChildren(String pid, List<Resource> resources) {
         List<ComponentTreeVo> result = new ArrayList<>();
 
         ResourceType resourceType = resourceTypeRepository.findByCode(pid);
@@ -173,9 +175,6 @@ public class PageComponentServiceImpl implements PageComponentService {
             List<Resource> pageComponent = resources.stream().filter(r -> r.getResourceType().getCode().equals(pid))
                     .toList();
             for (Resource r : pageComponent) {
-                if (!DataUtil.isIndustry(r, params.getIndustryId())) {
-                    continue;
-                }
                 ComponentTreeVo componentTreeVo = new ComponentTreeVo();
                 componentTreeVo.setId(r.getId());
                 componentTreeVo.setName(r.getName());
@@ -187,12 +186,16 @@ public class PageComponentServiceImpl implements PageComponentService {
             }
         } else {
             for (ResourceType c : secondResourceTypes) {
+                // 组合组件不显示
+                if (c.getCode().equals(ResourceTypeEnums.pageCombineComponent.name())) {
+                    continue;
+                }
                 ComponentTreeVo componentTreeVo = new ComponentTreeVo();
                 componentTreeVo.setId(c.getCode());
                 componentTreeVo.setName(c.getName());
                 componentTreeVo.setParentId(pid);
                 componentTreeVo.setIsLeaf(false);
-                componentTreeVo.setChildren(findChildren(c.getCode(), resources, params));
+                componentTreeVo.setChildren(findChildren(c.getCode(), resources));
                 componentTreeVo.setNum(componentTreeVo.getChildren().size());
                 componentTreeVo.setComponentCount(
                         componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());

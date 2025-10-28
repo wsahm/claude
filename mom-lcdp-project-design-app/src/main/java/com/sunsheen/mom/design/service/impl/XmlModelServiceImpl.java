@@ -749,8 +749,179 @@ public class XmlModelServiceImpl implements XmlModelService {
 //        System.out.println(xmlBuilder);
         String string = xmlBuilder.toString();
         String s = reorganizeXmlStructure(string);
+        //查询需求的xml
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        if (umlData1 != null){
+            String content = umlData1.getContent();
+            String s1 = mergeDesignIntoRequirement(content, s);
+            String s2 = mergeDesignElementsIntoRequirement(s1, s);
+            return s2;
+        }
         return s;
     }
+
+    /**
+     * 将设计XML合并到需求XML中
+     * 合并规则：将设计XML中xmi:type="uml:Package"的packagedElement标签及其子标签
+     * 放入需求XML中name="BusinessScenarioPackage"的packagedElement标签内，
+     * 与该标签下的其他子元素保持同级
+     *
+     * @param requirementXml 需求XML内容
+     * @param designXml 设计XML内容
+     * @return 合并后的XML内容
+     */
+    public String mergeDesignIntoRequirement(String requirementXml, String designXml) {
+        try {
+            // 解析需求XML
+            DocumentBuilderFactory reqFactory = DocumentBuilderFactory.newInstance();
+            reqFactory.setNamespaceAware(true);
+            DocumentBuilder reqBuilder = reqFactory.newDocumentBuilder();
+            Document reqDoc = reqBuilder.parse(new InputSource(new StringReader(requirementXml)));
+
+            // 解析设计XML
+            DocumentBuilderFactory designFactory = DocumentBuilderFactory.newInstance();
+            designFactory.setNamespaceAware(true);
+            DocumentBuilder designBuilder = designFactory.newDocumentBuilder();
+            Document designDoc = designBuilder.parse(new InputSource(new StringReader(designXml)));
+
+            // 查找需求XML中name="BusinessScenarioPackage"的packagedElement
+            XPath reqXPath = XPathFactory.newInstance().newXPath();
+            // 使用local-name()函数忽略命名空间
+            Node targetPackage = (Node) reqXPath.compile(
+                            "//*[local-name()='packagedElement'][@name='BusinessScenarioPackage']")
+                    .evaluate(reqDoc, XPathConstants.NODE);
+
+            if (targetPackage == null) {
+                System.out.println("未找到name='BusinessScenarioPackage'的packagedElement");
+                return requirementXml;
+            }
+
+            // 查找设计XML中所有顶层的xmi:type="uml:Package"的packagedElement节点
+            XPath designXPath = XPathFactory.newInstance().newXPath();
+
+            // 使用local-name()忽略命名空间的XPath表达式
+            NodeList packageElements = (NodeList) designXPath.compile(
+                            "//*[local-name()='packagedElement'][contains(@*[local-name()='type'],'uml:Package') and not(ancestor::*[local-name()='packagedElement'])]")
+                    .evaluate(designDoc, XPathConstants.NODESET);
+
+            // 如果上面的方法仍然找不到，尝试另一种表达方式
+            if (packageElements.getLength() == 0) {
+                NodeList packageElements2 = (NodeList) designXPath.compile(
+                                "//*[local-name()='packagedElement' and @xmi:type='uml:Package' and not(ancestor::*[local-name()='packagedElement'])]")
+                        .evaluate(designDoc, XPathConstants.NODESET);
+                packageElements = packageElements2;
+            }
+
+            // 将找到的packagedElement节点导入到需求XML中
+            for (int i = 0; i < packageElements.getLength(); i++) {
+                Node packageNode = packageElements.item(i);
+                // 导入节点到需求文档
+                Node importedNode = reqDoc.importNode(packageNode, true);
+                // 添加到目标包的末尾
+                targetPackage.appendChild(importedNode);
+            }
+
+            // 将合并后的文档转换为字符串
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            Transformer transformer = transformerFactory.newTransformer();
+            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+            StringWriter writer = new StringWriter();
+            transformer.transform(new DOMSource(reqDoc), new StreamResult(writer));
+
+            return writer.toString();
+        } catch (Exception e) {
+            System.out.println("合并XML时出错: " + e.getMessage());
+            e.printStackTrace();
+            return requirementXml;
+        }
+    }
+
+    /**
+     * 将设计XML中除uml:Package外的所有元素合并到需求XML的xmi:XMI根节点下
+     *
+     * @param requirementXml 需求XML内容
+     * @param designXml      设计XML内容
+     * @return 合并后的XML内容
+     */
+    public String mergeDesignElementsIntoRequirement(String requirementXml, String designXml) {
+        try {
+            // 解析需求XML
+            DocumentBuilderFactory reqFactory = DocumentBuilderFactory.newInstance();
+            reqFactory.setNamespaceAware(true);
+            DocumentBuilder reqBuilder = reqFactory.newDocumentBuilder();
+            Document reqDoc = reqBuilder.parse(new InputSource(new StringReader(requirementXml)));
+
+            // 解析设计XML
+            DocumentBuilderFactory designFactory = DocumentBuilderFactory.newInstance();
+            designFactory.setNamespaceAware(true);
+            DocumentBuilder designBuilder = designFactory.newDocumentBuilder();
+            Document designDoc = designBuilder.parse(new InputSource(new StringReader(designXml)));
+
+            // 查找需求XML中的xmi:XMI根节点
+            NodeList xmiRootNodes = reqDoc.getElementsByTagNameNS("*", "XMI");
+            Node xmiRootNode = null;
+
+            if (xmiRootNodes.getLength() > 0) {
+                xmiRootNode = xmiRootNodes.item(0);
+            } else {
+                // 如果没有找到带命名空间的XMI节点，则尝试不带命名空间的
+                xmiRootNodes = reqDoc.getElementsByTagName("xmi:XMI");
+                if (xmiRootNodes.getLength() > 0) {
+                    xmiRootNode = xmiRootNodes.item(0);
+                } else {
+                    System.out.println("未找到xmi:XMI根节点");
+                    return requirementXml;
+                }
+            }
+
+            if (xmiRootNode == null) {
+                System.out.println("未找到xmi:XMI根节点");
+                return requirementXml;
+            }
+
+            // 查找设计XML中所有非uml:Package的顶层元素
+            XPath designXPath = XPathFactory.newInstance().newXPath();
+
+            // 查找所有直接位于根节点下的非uml:Package元素
+            NodeList topLevelElements = (NodeList) designXPath.compile(
+                            "/*/*[not(contains(@xmi:type, 'uml:Package')) and not(local-name()='packagedElement' and contains(@*[local-name()='type'], 'uml:Package'))]")
+                    .evaluate(designDoc, XPathConstants.NODESET);
+
+            // 如果上述方法找不到节点，尝试另一种表达方式
+            if (topLevelElements.getLength() == 0) {
+                NodeList alternativeElements = (NodeList) designXPath.compile(
+                                "/*/*[not(@xmi:type='uml:Package') and not(local-name()='packagedElement')]")
+                        .evaluate(designDoc, XPathConstants.NODESET);
+                topLevelElements = alternativeElements;
+            }
+
+            // 将找到的元素导入到需求XML的xmi:XMI根节点下
+            for (int i = 0; i < topLevelElements.getLength(); i++) {
+                Node elementNode = topLevelElements.item(i);
+                // 导入节点到需求文档
+                Node importedNode = reqDoc.importNode(elementNode, true);
+                // 添加到xmi:XMI根节点下
+                xmiRootNode.appendChild(importedNode);
+            }
+
+            // 将合并后的文档转换为字符串
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            Transformer transformer = transformerFactory.newTransformer();
+            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+            StringWriter writer = new StringWriter();
+            transformer.transform(new DOMSource(reqDoc), new StreamResult(writer));
+
+            return writer.toString();
+        } catch (Exception e) {
+            System.out.println("合并XML元素时出错: " + e.getMessage());
+            e.printStackTrace();
+            return requirementXml;
+        }
+    }
+
+
 
     /**
      * 重新组织XML结构，确保所有packagedElement标签都在uml:Model标签内
@@ -3490,11 +3661,19 @@ public class XmlModelServiceImpl implements XmlModelService {
             for (XmlNode node : diagramInfo.getOpaqueActions()) {
                 xmlBuilder.append("  <DataflowOneNode:Procedure xmi:id=\"").append(removeDataNodePrefix(node.getProId())).append("\" ");
                 //xmlBuilder.append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" ")).substring(15)).append("\" ");
-                xmlBuilder.append("incomings=\"").append(findMatchingFlowXmiId(node.getIncomings().stream().collect(Collectors.joining(" ")),diagramInfo.getObjectFlows()).substring(15)).append("\" ");
+                // 对 incomings 属性的处理
+                String incomingsRaw = node.getIncomings().stream().collect(Collectors.joining(" "));
+                String incomingsMatching = findMatchingFlowXmiId(incomingsRaw, diagramInfo.getObjectFlows());
+                String incomingsValue = incomingsMatching.length() > 15 ? incomingsMatching.substring(15) : "";
+                xmlBuilder.append("incomings=\"").append(incomingsValue).append("\" ");
+
+// 对 outgoings 属性的处理
                 String substring = node.getOutgoings().stream().collect(Collectors.joining(" "));
                 String matchingFlowXmiId = findMatchingFlowXmiId(substring, diagramInfo.getObjectFlows());
                 String s = removeDataNodePrefix(matchingFlowXmiId);
-                xmlBuilder.append("outgoings=\"").append(s.substring(15)).append("\" ");
+                String outgoingsValue = s.length() > 15 ? s.substring(15) : "";
+                xmlBuilder.append("outgoings=\"").append(outgoingsValue).append("\" ");
+
                 //xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
                 xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId()).append("\"");
 
