@@ -1,5 +1,9 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import java.io.File;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
@@ -7,7 +11,11 @@ import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -244,5 +252,24 @@ public class ProjectController {
     public Restful<?> copyProject(@RequestBody CopyProjectDto copyProjectDto) {
     	return projectService.copyProject(copyProjectDto);
     }
+
+	@Operation(summary = "导出项目模型")
+	@GetMapping("/export-project-model")
+	public ResponseEntity exportProjectModel(@RequestParam("projectName") String projectName) {
+		Restful<File> restful = projectService.exportProjectModel(projectName);
+		// 创建文件资源
+		Resource resource = new FileSystemResource(restful.getData());
+		String filename = URLEncoder.encode(restful.getData().getName(), StandardCharsets.UTF_8);
+		// 设置响应头
+		HttpHeaders headers = new HttpHeaders();
+		headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+		headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+		try {
+			return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		return ResponseEntity.status(500).body(null);
+	}
 
 }

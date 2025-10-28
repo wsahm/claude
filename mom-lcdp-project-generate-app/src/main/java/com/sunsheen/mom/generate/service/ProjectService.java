@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.service;
 
+import java.io.File;
 import java.util.List;
 
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
@@ -226,4 +227,11 @@ public interface ProjectService {
      * @return
      */
     Restful<?> copyProject(CopyProjectDto copyProjectDto);
+
+    /**
+     * 导出项目模型
+     * @param projectName
+     * @return
+     */
+    Restful<File> exportProjectModel(String projectName);
 }

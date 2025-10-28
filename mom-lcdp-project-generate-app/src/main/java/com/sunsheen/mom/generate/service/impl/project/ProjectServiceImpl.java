@@ -14,6 +14,9 @@ import java.util.stream.Collectors;
 import cn.hutool.core.util.*;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
+import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcProjectDto;
@@ -23,6 +26,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.vo.*;
+import com.sunsheen.mom.generate.strategy.impl.project.ProProjectCreateStrategy;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import com.sunsheen.mom.system.service.SystemUserService;
@@ -106,6 +110,8 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.setting.yaml.YamlUtil;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 /**
  * @author wutengda
@@ -147,6 +153,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final PermissionTypeService permissionTypeService;
     private final SystemPermissionService systemPermissionService;
     private final SystemUserService systemUserService;
+	private final ProProjectCreateStrategy pro;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -154,12 +161,12 @@ public class ProjectServiceImpl implements ProjectService {
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties,
-                              ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
-                              RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
-                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
-                              PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
-                              SystemUserService systemUserService) {
+							  @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties,
+							  ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
+							  RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
+							  MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
+							  PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
+							  SystemUserService systemUserService, ProProjectCreateStrategy pro) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -178,7 +185,8 @@ public class ProjectServiceImpl implements ProjectService {
         this.permissionTypeService = permissionTypeService;
         this.systemPermissionService = systemPermissionService;
         this.systemUserService = systemUserService;
-    }
+		this.pro = pro;
+	}
 
 	@Override
 	public Restful list(PageProjectDto pageProjectDto) {
@@ -1203,7 +1211,124 @@ public class ProjectServiceImpl implements ProjectService {
         return Restful.ok("复制成功");
     }
 
-    /**
+	@Override
+	public Restful<File> exportProjectModel(String projectName) {
+		BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
+		String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+		String frontName = StringFactory.getProjectFrontName(projectName);
+		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+		Document xml = XmlUtil.createXml("project");
+		List<Reference> list = omlMetadata.getReference().values().stream().filter(item -> StrUtil.isBlank(item.getBelong())).toList();
+		Element element = XmlUtil.getRootElement(xml);
+		for (Reference item : list) {
+			if (item.getCode().startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+				continue;
+			}
+			writeProjectModel(element, omlMetadata, item, projectName);
+		}
+		// 写入文件
+		File file = Paths.get(workPath, "tmp", StrUtil.getPrimaryKey(), project.getProjectAsName() + ".xml").toFile();
+		XmlUtil.toFile(xml, file.getAbsolutePath());
+		return Restful.okWithData(file);
+	}
+
+	private void writeProjectModel(Element parentNode, OmlMetadata omlMetadata, Reference item, String projectName) {
+		if (Objects.isNull(item)) {
+			return;
+		}
+		String nodeName = "";
+		try {
+			ResourceTypeEnums enums = ResourceTypeEnums.startsWithCodePrefix(item.getCode());
+			nodeName = enums.getCode();
+		}catch (Exception e) {
+			nodeName = item.getCode();
+		}
+		// 创建子节点
+		Element node = XmlUtil.appendChild(parentNode, nodeName);
+		List<String> excludeField = List.of("dataModelMeta", "model", "services", "pageFlow", "service");
+		BeanUtil.beanToMap(item).forEach((key, value) -> {
+			if (Objects.isNull(value) || excludeField.contains(key)) {
+				return;
+			}
+			node.setAttribute(key, value.toString());
+		});
+		// 处理场景单元下的数据模型
+		if (Objects.nonNull(item.getModel())) {
+			for (String code : item.getModel()) {
+				Reference reference = omlMetadata.getReference().get(code);
+				writeProjectModel(node, omlMetadata, reference, projectName);
+			}
+		}
+		// 处理场景下的服务角色等
+		if (item.getCode().startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
+			String path = PathFactory.getProjectSceneInfoPath(rootPath, projectName, item.getCode());
+			if (FileUtil.exist(path)) {
+				SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(path), SceneMetadata.class);
+				writeObjectData(node, omlMetadata, projectName, sceneMetadata.getReference().getObjectData());
+			}
+		}
+		// 处理场景单元下的服务角色等
+		if (item.getCode().startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+			String path = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, item.getCode());
+			if (FileUtil.exist(path)) {
+				SceneUnitMetadata metadata = FileUtil.readJsonToBean(new File(path), SceneUnitMetadata.class);
+				writeObjectData(node, omlMetadata, projectName, metadata.getReference().getObjectData());
+			}
+		}
+		// 处理子节点
+		List<String> list = OmlUtil.findChild(omlMetadata.getReference(), item.getCode());
+		for (String code : list) {
+			Reference reference = omlMetadata.getReference().get(code);
+			writeProjectModel(node, omlMetadata, reference, projectName);
+		}
+	}
+
+	private void writeObjectData(Element parentNode, OmlMetadata omlMetadata, String projectName, ObjectDataMetadata objectData) {
+		if (Objects.isNull(objectData)) {
+			return;
+		}
+		if (Objects.nonNull(objectData.getRole())) {
+			objectData.getRole().forEach(code -> {
+				String infoPath = PathFactory.getProjectRoleInfoPath(rootPath, projectName, code);
+				if (FileUtil.exist(infoPath)) {
+					RoleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), RoleMetadata.class);
+					Reference reference = new Reference();
+					reference.setCode(metadata.getMeta().getCode());
+					reference.setName(metadata.getMeta().getName());
+					reference.setBelong(metadata.getReference().getBelong());
+					writeProjectModel(parentNode, omlMetadata, reference, projectName);
+				}
+			});
+		}
+		if (Objects.nonNull(objectData.getData())) {
+			objectData.getData().forEach(code -> {
+				String infoPath = PathFactory.getProjectDataModelJsonInfoPath(rootPath, projectName, code);
+				if (FileUtil.exist(infoPath)) {
+					DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), DataModelMetadata.class);
+					Reference reference = new Reference();
+					reference.setCode(metadata.getMeta().getCode());
+					reference.setName(metadata.getMeta().getName());
+					reference.setBelong(metadata.getReference().getBelong());
+					writeProjectModel(parentNode, omlMetadata, reference, projectName);
+				}
+			});
+		}
+		if (Objects.nonNull(objectData.getService())) {
+			objectData.getService().forEach(service -> {
+				String infoPath = PathFactory.getProjectServiceInfoPath(rootPath, projectName, service.getCode());
+				if (FileUtil.exist(infoPath)) {
+					ServiceMetadata metadata = FileUtil.readJsonToBean(new File(infoPath), ServiceMetadata.class);
+					Reference reference = new Reference();
+					reference.setCode(metadata.getMeta().getCode());
+					reference.setName(metadata.getMeta().getName());
+					reference.setBelong(metadata.getReference().getBelong());
+					writeProjectModel(parentNode, omlMetadata, reference, projectName);
+				}
+			});
+		}
+	}
+
+	/**
      * 从设计平台创建项目
      * @param taskId
      * @param tmpPath

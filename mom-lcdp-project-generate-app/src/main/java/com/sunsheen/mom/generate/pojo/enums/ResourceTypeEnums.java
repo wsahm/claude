@@ -25,10 +25,10 @@ public enum ResourceTypeEnums {
     PROJECT("project", "项目", "", "", null),
     ENTERPRISE("enterprise", "企业运营管控", Constants.PRO_ENTERPRISE_VIEW_CODE_PREFIX_PFR,
             ProjectConstants.ENTERPRISE_VIEW, EnterpriseViewMetadata.class),
-    SPECIALIZED("specialized", "专业", Constants.PROFESSIONAL_CODE_PREFIX_PRO,
-            ProjectConstants.FACTORY_OPERATIONS, SpecializedMetadata.class),
     FACTORY("factory", "工厂", Constants.PRO_FACTORY_CODE_PREFIX_PROF,
             ProjectConstants.FACTORY, FactoryMetadata.class),
+    SPECIALIZED("specialized", "专业", Constants.PROFESSIONAL_CODE_PREFIX_PRO,
+            ProjectConstants.FACTORY_OPERATIONS, SpecializedMetadata.class),
     FACTORY_MODEL("factoryModel", "工厂模型", Constants.PRO_FACTORY_MODEL_CODE_PREFIX_PFR,
             ProjectConstants.FACTORY_MODEL, FactoryModelMetadata.class),
     FACTORY_VIEW("factoryView", "工厂视图", Constants.PRO_FACTORY_VIEW_CODE_PREFIX_PFR,
@@ -53,6 +53,11 @@ public enum ResourceTypeEnums {
             ProjectConstants.SERVICE_ASSEMBLE, ServiceAssembleMetadata.class),
     ROLE("role", "角色", Constants.ROLE_CODE_PREFIX_DX_R,
             "object", RoleMetadata.class, new String[]{ObjectEnums.role.name()}),
+    SERVICE("service", "接口", Constants.SERVICE_CODE_PREFIX_DX_V,
+            "object", RoleMetadata.class, new String[]{ObjectEnums.role.name()}),
+
+    YW("YW", "业务域", "YW", "", null),
+    ZY("ZY", "业务子域", "ZY", "", null)
     ;
     private String code;
     private String name;
@@ -94,7 +99,7 @@ public enum ResourceTypeEnums {
                 return type;
             }
         }
-        throw new RuntimeException("未找到资源类型");
+        throw new RuntimeException("未找到资源类型【" + code + "】");
     }
 
     public static ResourceTypeEnums startsWithCodePrefix(String code) {
@@ -140,6 +145,8 @@ public enum ResourceTypeEnums {
                 return PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, belong, code);
             case ROLE:
                 return PathFactory.getProjectRoleInfoPath(rootPath, projectName, code);
+            case SERVICE:
+                return PathFactory.getProjectServiceInfoPath(rootPath, projectName, code);
         }
         throw new ProjectException("不存储[" + typeEnums.name() + "]类型的元数据");
     }
