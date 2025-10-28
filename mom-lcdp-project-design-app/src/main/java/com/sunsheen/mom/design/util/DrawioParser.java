@@ -2,6 +2,7 @@ package com.sunsheen.mom.design.util;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import org.jdom2.Document;
 import org.jdom2.Element;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Component
 public class DrawioParser {
@@ -162,17 +164,21 @@ public class DrawioParser {
      * 通用 获取所有确认系统用例Element
      */
     public List<Element> getDerivativeSystemUseCase(String diagramContent,String belong){
-        List<Element> derivativeSystemUseCaseList = new ArrayList<>();
         List<Element> mxCellList = getMxCellElements(diagramContent);
         if (mxCellList == null) {
             return null;
         }
+        List<Element> derivativeMergeUseCaseList = new ArrayList<>();
+        List<Element> derivativeSystemUseCaseList = new ArrayList<>(getMergeUseCaseElements(mxCellList, derivativeMergeUseCaseList));
+        List<Element> exclusionUseCaseList = getExclusionUseCaseElements(mxCellList);
         for (Element mxCell : mxCellList) {
             // type属性
             String cellType = mxCell.getAttributeValue("type");
             String cellBelong = mxCell.getAttributeValue("belong");
             if ("derivative_system_use_case".equals(cellType)&&belong.equals(cellBelong)) {
-                derivativeSystemUseCaseList.add(mxCell);
+                if (!exclusionUseCaseList.contains(mxCell) && !derivativeMergeUseCaseList.contains(mxCell)) {
+                    derivativeSystemUseCaseList.add(mxCell);
+                }
             }
         }
         return derivativeSystemUseCaseList;
@@ -182,11 +188,13 @@ public class DrawioParser {
      * 通用 获取所有确认系统用例Element
      */
     public List<Element> getDerivativeSystemUseCase(String diagramContent){
-        List<Element> derivativeSystemUseCaseList = new ArrayList<>();
         List<Element> mxCellList = getMxCellElements(diagramContent);
         if (mxCellList == null) {
             return null;
         }
+        List<Element> derivativeMergeUseCaseList = new ArrayList<>();
+        List<Element> derivativeSystemUseCaseList = new ArrayList<>(getMergeUseCaseElements(mxCellList, derivativeMergeUseCaseList));
+        List<Element> exclusionUseCaseList = getExclusionUseCaseElements(mxCellList);
         for (Element mxCell : mxCellList) {
             // type属性
             String cellType = mxCell.getAttributeValue("type");
@@ -194,10 +202,94 @@ public class DrawioParser {
             // 如果为排除项 跳过
             if (Class1!=null && Class1.equals("exclusion")) continue;
             if ("derivative_system_use_case".equals(cellType)) {
-                derivativeSystemUseCaseList.add(mxCell);
+                if (!exclusionUseCaseList.contains(mxCell) && !derivativeMergeUseCaseList.contains(mxCell)) {
+                    derivativeSystemUseCaseList.add(mxCell);
+                }
             }
         }
         return derivativeSystemUseCaseList;
+    }
+
+    /**
+     * 获取合并用例元素
+     * @param mxCellList 用例图元素集合
+     * @param derivativeMergeUseCaseList 确认合并用例列表
+     * @return 合并用例列表
+     */
+    private List<Element> getMergeUseCaseElements(List<Element> mxCellList, List<Element> derivativeMergeUseCaseList) {
+        // 获取所有合并连接线
+        List<Element> mxMergeLineCellElementList = new ArrayList<>();
+        // 获取所有合并线的目标id
+        List<String> mxMergeLineTargetIdList = new ArrayList<>();
+        for (Element mxCell : mxCellList) {
+            String cellEdge = mxCell.getAttributeValue("edge");
+            if (cellEdge != null && cellEdge.equals("1")) {
+                String lineText = mxCell.getAttributeValue("value");
+                if (lineText != null && lineText.equals(DrawioConstants.EDGE_MERGE)) {
+                    mxMergeLineCellElementList.add(mxCell);
+                    String targetId = mxCell.getAttributeValue("target");
+                    if (targetId != null)
+                        mxMergeLineTargetIdList.add(targetId);
+                }
+            }
+        }
+        // 获取所有合并用例
+        List<Element> mxMergeUseCaseElementList = new ArrayList<>();
+        mxMergeLineTargetIdList = mxMergeLineTargetIdList.stream().distinct().collect(Collectors.toList());
+        for (String targetId : mxMergeLineTargetIdList) {
+            for (Element mxCell : mxCellList) {
+                String mxCellId = mxCell.getAttributeValue("id");
+                if (mxCellId != null && mxCellId.equals(targetId)) {
+                    mxMergeUseCaseElementList.add(mxCell);
+                }
+            }
+        }
+        // 获取所有合并原用例
+        for (Element mxMergeLineCell : mxMergeLineCellElementList) {
+            String sourceId = mxMergeLineCell.getAttributeValue("source");
+            String targetId = mxMergeLineCell.getAttributeValue("target");
+            for (Element mxCell : mxCellList) {
+                String mxCellId = mxCell.getAttributeValue("id");
+                if (mxCellId != null && (mxCellId.equals(targetId) || mxCellId.equals(sourceId))) {
+                    if (!derivativeMergeUseCaseList.contains(mxCell)) {
+                        derivativeMergeUseCaseList.add(mxCell);
+                    }
+                }
+            }
+        }
+        return mxMergeUseCaseElementList;
+    }
+
+    /**
+     * 获取排除用例元素
+     * @param mxCellList 用例图元素集合
+     * @return 排除用例列表
+     */
+    private List<Element> getExclusionUseCaseElements(List<Element> mxCellList) {
+        // 获取排除连接线
+        List<Element> mxExclusionLineCellElementList = new ArrayList<>();
+        for (Element mxCell : mxCellList) {
+            String cellEdge = mxCell.getAttributeValue("edge");
+            if (cellEdge != null && cellEdge.equals("1")) {
+                String lineText = mxCell.getAttributeValue("value");
+                if (lineText != null && lineText.equals(DrawioConstants.EDGE_EXCLUSION)) {
+                    mxExclusionLineCellElementList.add(mxCell);
+                }
+            }
+        }
+        // 获取所有排除用例
+        List<Element> mxExclusionUseCaseElementList = new ArrayList<>();
+        for (Element mxExclusionLineCell : mxExclusionLineCellElementList) {
+            String sourceId = mxExclusionLineCell.getAttributeValue("source");
+            String targetId = mxExclusionLineCell.getAttributeValue("target");
+            for (Element mxCell : mxCellList) {
+                String mxCellId = mxCell.getAttributeValue("id");
+                if (mxCellId != null && (mxCellId.equals(targetId) || mxCellId.equals(sourceId))) {
+                    mxExclusionUseCaseElementList.add(mxCell);
+                }
+            }
+        }
+        return mxExclusionUseCaseElementList;
     }
 
     public String getInteractiveDescriptBySITD(String diagramContent){
