@@ -3,6 +3,7 @@ package com.sunsheen.mom.design.controller;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
+import com.sunsheen.mom.design.pojo.entity.MtcTaskFile;
 import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
 import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
 import com.sunsheen.mom.design.pojo.entity.PageDesignView;
@@ -10,13 +11,18 @@ import com.sunsheen.mom.design.service.PageDesignService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.util.Map;
 
 @Tag(name = "页面设计管理")
 @RestController
@@ -78,17 +84,17 @@ public class PageDisgnController {
     }
     
     @Operation(summary = "创建并下载文件压缩包")
-    @GetMapping("/download/{projectId}")
+    @GetMapping("/download")
     @Log(value = "导出设计成果物")
-    public ResponseEntity<byte[]> downloadFiles(@PathVariable("projectId") String projectId) {
+    public ResponseEntity<byte[]> downloadFiles(@RequestParam("projectId")String projectId,@RequestParam("taskId")String taskId) {
         try {
-            byte[] zipData = pageDesignService.createAndZipFiles(projectId);
+            byte[] zipData = pageDesignService.createAndZipFiles(projectId,taskId);
             
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
             headers.setContentDispositionFormData("attachment", "design-files.zip");
-            
-            return new ResponseEntity<>(zipData, headers, HttpStatus.OK);
+            ResponseEntity<byte[]> responseEntity = new ResponseEntity<>(zipData, headers, HttpStatus.OK);
+            return responseEntity;
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

@@ -6,22 +6,26 @@ import com.sunsheen.mom.common.pojo.dto.DesignDataDto;
 import com.sunsheen.mom.design.api.MomDevelopmentApi;
 import com.sunsheen.mom.design.buider.impl.DevelopmentPlatformDataBuilder;
 import com.sunsheen.mom.design.pojo.dto.*;
-import com.sunsheen.mom.design.pojo.entity.PageDesignPL;
-import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
-import com.sunsheen.mom.design.pojo.entity.PageDesignView;
-import com.sunsheen.mom.design.pojo.entity.Recommend;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.PageDesignPLRepository;
 import com.sunsheen.mom.design.repository.PageDesignSARepository;
 import com.sunsheen.mom.design.repository.PageDesignViewRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.service.PageDesignService;
 import jakarta.annotation.Resource;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -388,7 +392,7 @@ public class PageDesignServiceImpl implements PageDesignService {
     }
 
     @Override
-    public byte[] createAndZipFiles(String projectId) throws IOException {
+    public byte[] createAndZipFiles(String projectId,String taskId) throws IOException {
         // 创建内存中的ZIP输出流
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
@@ -414,8 +418,79 @@ public class PageDesignServiceImpl implements PageDesignService {
                 zos.closeEntry();
             }
         }
+        byte[] byteArray = baos.toByteArray();
+        saveMtcTaskFile(taskId,byteArray);
+        return byteArray;
+    }
 
-        return baos.toByteArray();
+    public void saveMtcTaskFile(String taskId,byte[] zipData){
+        //调用需求平台的文件上传接口:http://momrc.it.sunsheen.cn/momtc/api/v1/web/portalTaskInfo/upload，拿到name、type、url
+        String uploadUrl = "http://momrc.it.sunsheen.cn/momtc/api/v1/web/portalTaskInfo/upload";
+        RestTemplate restTemplate = new RestTemplate();
+        // 构建 multipart/form-data 请求体
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", new ByteArrayResource(zipData) {
+            @Override
+            public String getFilename() {
+                return "design-files.zip";
+            }
+        });
+        body.add("taskId", taskId);  // 假设需要传递 taskId 参数
+        HttpHeaders uploadHeaders = new HttpHeaders();
+        uploadHeaders.setContentType(MediaType.MULTIPART_FORM_DATA);
+        HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, uploadHeaders);
+        // 发送 POST 请求
+        ResponseEntity<Map> uploadResponse = restTemplate.postForEntity(uploadUrl, requestEntity, Map.class);
+        if (uploadResponse.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> responseData = uploadResponse.getBody();
+            Map<String, Object> data = (Map<String, Object>)responseData.get("data");
+            String name = (String) data.get("name");
+            String type = (String) data.get("type");
+            String url = (String) data.get("url");
+            //删除附件：    username: root
+            //    password: Jufeng@2010
+            //    url: jdbc:mysql://192.168.8.68:3306/mtc_sc?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
+            //    driver-class-name: com.mysql.cj.jdbc.Driver
+            //mtc_task_file表
+            //根据task_id去删除
+            String jdbcUrl = "jdbc:mysql://192.168.8.68:3306/mtc_sc?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC";
+            String username = "root";
+            String password = "Jufeng@2010";
+            String driverClassName = "com.mysql.cj.jdbc.Driver";
+            try {
+                // 加载驱动
+                Class.forName(driverClassName);
+                // 建立连接并执行删除操作
+                try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+                     PreparedStatement preparedStatement = connection.prepareStatement("DELETE FROM mtc_task_file WHERE task_id = ?")) {
+                    preparedStatement.setString(1, taskId);
+                    int deletedRows = preparedStatement.executeUpdate();
+                }
+            } catch (Exception e) {
+                // 记录异常但不中断主流程
+                e.printStackTrace();
+            }
+            MtcTaskFile mtcTaskFile = new MtcTaskFile();
+            mtcTaskFile.setFileName(name);
+            mtcTaskFile.setFileUrl(url);
+            mtcTaskFile.setTaskId(type);
+            try {
+                // 加载驱动
+                Class.forName(driverClassName);
+                // 建立连接并执行删除操作
+                try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+                     PreparedStatement preparedStatement = connection.prepareStatement("insert into mtc_task_file (task_id,file_name,file_url)" +
+                             "value (?,?,?)")) {
+                    preparedStatement.setString(1, taskId);
+                    preparedStatement.setString(2,name);
+                    preparedStatement.setString(3,url);
+                    int deletedRows = preparedStatement.executeUpdate();
+                }
+            } catch (Exception e) {
+                // 记录异常但不中断主流程
+                e.printStackTrace();
+            }
+        }
     }
 
     /**

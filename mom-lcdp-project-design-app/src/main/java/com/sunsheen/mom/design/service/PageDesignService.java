@@ -28,5 +28,5 @@ public interface PageDesignService {
 
     Restful saveSA(PageDesignSA pageDesignSA);
 
-    byte[] createAndZipFiles(String useCaseDiagramId) throws IOException;
+    byte[] createAndZipFiles(String useCaseDiagramId,String taskId) throws IOException;
 }
