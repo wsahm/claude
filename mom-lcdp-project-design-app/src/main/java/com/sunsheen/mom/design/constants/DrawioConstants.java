@@ -45,9 +45,12 @@ public class DrawioConstants {
     public static final String DFD_EXTERNAL_ENTITIES = "EE";
 
     // 用例图连线名
-    public static final String EDGE_EXCLUSION = "排除";
-    public static final String EDGE_Interpretation = "演绎";
-    public static final String EDGE_Abstract = "抽象";
-
+    public static final String EDGE_EXCLUSION       = "排除";
+    public static final String EDGE_MERGE           = "合并";
+    public static final String EDGE_Abstract        = "抽象";
+    public static final String EDGE_SUPPLEMENT      = "补充";
+    public static final String EDGE_SPLIT           = "拆分";
+    public static final String EDGE_Interpretation  = "演绎";
+    public static final String EDGE_MAPPING         = "映射";
 
 }

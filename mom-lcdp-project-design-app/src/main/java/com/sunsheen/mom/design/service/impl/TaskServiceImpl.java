@@ -81,11 +81,14 @@ public class TaskServiceImpl implements TaskService {
         }
         taskRepository.save(task);
         // 直接拉取工程信息
-        pullAndParse(task.getId(), task.getProjectId(), false);
+        pullAndParse(task.getTaskId(), task.getProjectId(), false);
         // 查询工程信息-获取工程名称
         Project project = projectRepository.findByMomrcProjectId(task.getProjectId());
         if (project != null) {
             taskDetailDto.setProjectName(project.getProjectName());
+        }
+        else {
+            restful.setMsg(String.format("%s%s", "未查询到任务的工程信息！工程id：", task.getProjectId()));
         }
         restful.setData(taskDetailDto);
         return restful;

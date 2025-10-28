@@ -23,6 +23,12 @@ public class DataFlowDiagramController {
         return dataFlowDiagramService.getDataFlowDiagram(sceneId);
     }
 
+    @GetMapping("/reset/{sceneId}")
+    @Operation(summary = "重置DFD1图")
+    public Restful resetDataFlowDiagram(@PathVariable("sceneId")String sceneId){
+        return dataFlowDiagramService.reset(sceneId);
+    }
+
     @PostMapping("/save")
     @Operation(summary = "保存DFD图")
     @Log(value = "保存DFD图")
