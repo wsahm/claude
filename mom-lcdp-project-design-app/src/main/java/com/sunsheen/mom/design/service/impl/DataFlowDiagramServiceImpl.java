@@ -17,6 +17,7 @@ import com.sunsheen.mom.design.util.DataFlowDFD1DrawioBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -365,11 +366,20 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
                 String dataFlowDiagram = businessProcessDiagram.getDataFlowDiagram();
                 String content = dataFlowDFD0DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram);
                 String content2 = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawio(dataFlowDiagram, businessProcessDiagram.getFactoryId());
-                DataFlowDiagramFactory byFactoryId = new DataFlowDiagramFactory();
-                byFactoryId.setDfd0Content(content);
-                byFactoryId.setDfd1Content(content2);
-                byFactoryId.setFactoryId(businessProcessDiagram.getFactoryId());
-                return Restful.builder().data(byFactoryId).build();
+                DataFlowDiagramFactory dataFlowDiagramFactory = new DataFlowDiagramFactory();
+                dataFlowDiagramFactory.setDfd0Content(content);
+                dataFlowDiagramFactory.setDfd1Content(content2);
+                dataFlowDiagramFactory.setFactoryId(businessProcessDiagram.getFactoryId());
+
+                DataFlowDiagramFactory byFactoryId = dataFlowDiagramFactoryRepository.findByFactoryId(businessProcessDiagram.getFactoryId());
+                if (byFactoryId!=null){
+                    dataFlowDiagramFactory.setId(byFactoryId.getId());
+                    DataFlowDiagramFactory save = dataFlowDiagramFactoryRepository.save(dataFlowDiagramFactory);
+                    return Restful.builder().data(save).build();
+                }else {
+                    DataFlowDiagramFactory save = dataFlowDiagramFactoryRepository.save(dataFlowDiagramFactory);
+                    return Restful.builder().data(save).build();
+                }
             }catch (Exception e){
                 DataFlowDiagramFactory dataFlowDiagramFactory = new DataFlowDiagramFactory();
                 dataFlowDiagramFactory.setFactoryId(businessProcessDiagram.getFactoryId());
@@ -384,5 +394,32 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     public Restful saveDataFlowDiagramFactory(DataFlowDiagramFactory dataFlowDiagramFactory) {
         DataFlowDiagramFactory save = dataFlowDiagramFactoryRepository.save(dataFlowDiagramFactory);
         return Restful.builder().msg("保存成功").data(save).build();
+    }
+
+    @Override
+    @Transactional
+    public Restful reset(String sceneId) {
+        try{
+            DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(sceneId);
+            // 由场景id查工厂
+            Scene scene = sceneRepository.findById(sceneId).get();
+            // 构建场景下的dfd1图
+            List<BusinessProcessDiagram> businessProcessDiagrams = businessProcessDiagramRepository.findByFactoryId(scene.getFactoryId());
+            for (BusinessProcessDiagram businessProcessDiagram : businessProcessDiagrams){
+                String result = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawioForProcess(businessProcessDiagram.getDataFlowDiagram(), scene);
+                if (result!=null){
+                    DataFlowDiagram bySceneId1 = new DataFlowDiagram();
+                    bySceneId1.setSceneId(sceneId);
+                    bySceneId1.setDfd1DrawioContent(result);
+                    dataFlowDiagramRepository.delete(bySceneId);
+                    DataFlowDiagram save = dataFlowDiagramRepository.save(bySceneId1);
+                    return Restful.builder().data(save).msg("重置成功").build();
+                }
+            }
+            // 构建不出，则返回失败
+            return Restful.error("重置失败");
+        }catch (Exception e){
+            return Restful.error("重置失败");
+        }
     }
 }
