@@ -16,4 +16,8 @@ public interface DataFlowDiagramService {
     Restful saveDataFlowDiagramFactory(DataFlowDiagramFactory dataFlowDiagramFactory);
 
     Restful reset(String sceneId);
+
+    Restful getProcessLibrary(String sceneId);
+
+    Restful getActors(String sceneId);
 }

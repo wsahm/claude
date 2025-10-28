@@ -42,4 +42,17 @@ public class DataFlowDiagramController {
         return  dataFlowDiagramService.getObjects(sceneId);
     }
 
+    @GetMapping("/process/library/get/{sceneId}")
+    @Operation(summary = "获取进程库")
+    public Restful getProcessLibrary(@PathVariable("sceneId")String sceneId){
+        return  dataFlowDiagramService.getProcessLibrary(sceneId);
+    }
+
+    @GetMapping("/actors/get/{sceneId}")
+    @Operation(summary = "获取角色库")
+    public Restful getActors(@PathVariable("sceneId")String sceneId){
+        return  dataFlowDiagramService.getActors(sceneId);
+    }
+
+
 }
