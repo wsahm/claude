@@ -402,7 +402,7 @@ public class DataFlowDFD1DrawioBuilder {
                 String code = node.get("code").asText();
                 nodeMap.put(code, node);
 
-                if ("ProcessModel".equals(node.get("type").asText()) && processName.equals(node.get("name").asText())) {
+                if ("ProcessModel".equals(node.get("type").asText()) && processName.equals(node.get("name").asText().replaceAll("【[^】]*】", ""))) {
                     targetProcessNode = node;
                     targetProcessNodeId = code;
                     break;
