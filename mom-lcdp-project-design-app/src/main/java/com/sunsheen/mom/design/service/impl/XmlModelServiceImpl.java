@@ -43,7 +43,7 @@ import static cn.hutool.core.text.CharSequenceUtil.removeSuffix;
  * 提供生成 XML 模型和 UML 模型的功能
  */
 @Service
-public class XmlModelServiceImpl implements XmlModelService {
+public class XmlModelServiceImpl  {
     @Resource
     FlowDiagramRepository flowDiagramRepository;
     @Resource
@@ -688,7 +688,7 @@ public class XmlModelServiceImpl implements XmlModelService {
      *
      * @return 返回生成的 XML 字符串
      */
-    @Override
+    //@Override
     public String generateXmlModel() {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -704,7 +704,7 @@ public class XmlModelServiceImpl implements XmlModelService {
      *
      * @return 返回生成的 UML 模型 XML 字符串
      */
-    @Override
+    //@Override
     public String generateUmlModel(String sceneId) {
         // 获取指定工程下的业务对象
         // 通过场景id获取工厂id
@@ -2977,10 +2977,26 @@ public class XmlModelServiceImpl implements XmlModelService {
         packageBuilder.append("      <!-- 控制流节点 -->\n");
         if (!dataFlowEdges.isEmpty()){
             for (DataFlowEdge dataFlowEdge : dataFlowEdges) {
-                packageBuilder.append("        <edge xmi:type=\"uml:ControlFlow\" xmi:id=\"").append(dataFlowEdge.getId().substring(1)).append("\" source=\"").append(dataFlowEdge.getSource().substring(1)).append("\" target=\"").append(dataFlowEdge.getTarget().substring(1)).append("\"/>\n");
+                // 添加空值检查和长度检查
+                String id = dataFlowEdge.getId();
+                String source = dataFlowEdge.getSource();
+                String target = dataFlowEdge.getTarget();
 
+                // 确保字符串不为空且长度大于1才执行 substring(1)
+                String edgeId = (id != null && id.length() > 1) ? id.substring(1) : id;
+                String edgeSource = (source != null && source.length() > 1) ? source.substring(1) : source;
+                String edgeTarget = (target != null && target.length() > 1) ? target.substring(1) : target;
+
+                packageBuilder.append("        <edge xmi:type=\"uml:ControlFlow\" xmi:id=\"")
+                        .append(edgeId)
+                        .append("\" source=\"")
+                        .append(edgeSource)
+                        .append("\" target=\"")
+                        .append(edgeTarget)
+                        .append("\"/>\n");
             }
         }
+
         // 2. 控制流
 //        for (XmlFlow flow : diagramInfo.getControlFlows()) {
 //            if (flow.getSourceUmlId() == null || flow.getTargetUmlId() == null) {
