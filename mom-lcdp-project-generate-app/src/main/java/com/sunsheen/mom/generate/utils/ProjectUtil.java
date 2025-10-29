@@ -792,6 +792,9 @@ public class ProjectUtil {
         if (Objects.isNull(flow.getNodes())) {
             flow.setNodes(new HashMap<>());
         }
+		if (Objects.isNull(flow.getLines())) {
+			flow.setLines(new HashMap<>());
+		}
         boolean empty = flow.getNodes().values().stream().anyMatch(item -> Objects.nonNull(item.getData()) && code.equals(item.getData().getCode()));
         if (empty) {
             // 存在则重命名即可
@@ -1892,7 +1895,15 @@ public class ProjectUtil {
         if (Objects.nonNull(parent)) {
             ext = newOldCodeMap.get(parent.getBelong());
         }
-        String path = ResourceTypeEnums.getMetadataPath(typeEnums, rootPath, projectName, code, baseMetadata.getReference().getBelong(), ext);
+		String path = ResourceTypeEnums.getMetadataPath(typeEnums, rootPath, projectName, code, baseMetadata.getReference().getBelong(), ext);
+		// 如果是场景则需要拿场景的状态图
+		if (typeEnums.equals(ResourceTypeEnums.SCENE)) {
+			File file = Paths.get(tmp, reference.getCode() + ".flow").toFile();
+			if (file.exists()) {
+				SceneFlowMetadata flowMetadata = FileUtil.readJsonToBean(file, SceneFlowMetadata.class);
+				((SceneMetadata)baseMetadata).getSource().setFlow(flowMetadata);
+			}
+		}
         FileUtil.writeString(baseMetadata, path);
 		// 如果是页面则需要反写到场景单元的逻辑试图中
 		if (typeEnums.equals(ResourceTypeEnums.PAGE)) {
@@ -1912,6 +1923,15 @@ public class ProjectUtil {
 			ObjectDataUtil.addSceneObject(workPath, frontName, List.of(code), null, baseMetadata.getReference().getBelong(), null);
 			// 场景单元的父级
 			ObjectDataUtil.addSceneObject(workPath, frontName, List.of(code), null, ext, baseMetadata.getReference().getBelong());
+		}
+		// 如果是场景单元反写到场景中
+		if (typeEnums.equals(ResourceTypeEnums.SCENE_UNIT)) {
+			// 如果场景的状态图存在就不添加
+			File file = Paths.get(tmp, reference.getBelong() + ".flow").toFile();
+			if (file.exists()) {
+				return;
+			}
+			ProjectUtil.addSceneNode(rootPath, projectName, baseMetadata.getReference().getBelong(), code, baseMetadata.getMeta().getName());
 		}
     }
 

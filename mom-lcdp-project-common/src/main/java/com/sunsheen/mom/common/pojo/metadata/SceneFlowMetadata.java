@@ -1,5 +1,6 @@
 package com.sunsheen.mom.common.pojo.metadata;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import lombok.Data;
@@ -7,9 +8,9 @@ import lombok.Data;
 @Data
 public class SceneFlowMetadata {
 
-	private Map<String, Node> nodes;
+	private Map<String, Node> nodes = new HashMap<>();
 
-	private Map<String, Line> lines;
+	private Map<String, Line> lines = new HashMap<>();
 
 	@Data
 	public static class Node {

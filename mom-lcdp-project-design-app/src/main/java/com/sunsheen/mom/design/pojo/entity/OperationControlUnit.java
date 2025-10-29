@@ -38,8 +38,4 @@ public class    OperationControlUnit {
 
     @Column(name = "area_id")
     private Integer areaId;
-
-    @Column(name = "business_use_case_enterprise_id")
-    private Integer businessUseCaseEnterpriseId;
-
 }

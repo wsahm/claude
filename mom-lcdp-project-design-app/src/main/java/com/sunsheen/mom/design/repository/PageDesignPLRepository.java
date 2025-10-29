@@ -13,4 +13,6 @@ public interface PageDesignPLRepository extends JpaRepository<PageDesignPL,Strin
     PageDesignPL findByItemId(String itemId);
 
     List<PageDesignPL> findByUseCaseDiagramId(String useCaseDiagramId);
+
+    String id(String id);
 }

@@ -451,6 +451,16 @@ public class PathFactory {
     public static String getProjectRoleInfoPath(String rootPath, String projectName, String code) {
         return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BIZ_PARENT_MODEL + code + Constants.SUFFIX_ROLE_INFO;
     }
+    /**
+     * 获取服务信息文件存放路径
+     * @param rootPath
+     * @param projectName
+     * @param code
+     * @return
+     */
+    public static String getProjectServiceInfoPath(String rootPath, String projectName, String code) {
+        return getProjectFrontWork(rootPath, projectName) + File.separator + ProjectConstants.BIZ_PARENT_MODEL + code + Constants.SUFFIX_SERVICE_INFO;
+    }
 
     /**
      * 获取工程中存储服务装配构件的文件路径

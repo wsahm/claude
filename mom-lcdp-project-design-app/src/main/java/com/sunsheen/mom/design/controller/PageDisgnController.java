@@ -70,6 +70,13 @@ public class PageDisgnController {
         return pageDesignService.savePL(pageDesignPL);
     }
 
+    @Operation(summary = "删除页面逻辑")
+    @DeleteMapping("/pl/delete/{itemId}")
+    @Log(value = "删除页面逻辑")
+    public Restful deletePL(@PathVariable String id){
+        return pageDesignService.deletePL(id);
+    }
+
     @Operation(summary = "获取业务逻辑")
     @GetMapping("/sa/get/{itemId}")
     public Restful getSA(@PathVariable("itemId") String itemId){
@@ -81,6 +88,13 @@ public class PageDisgnController {
     @Log(value = "保存业务逻辑")
     public Restful saveSA(@RequestBody PageDesignSA pageDesignSA){
         return pageDesignService.saveSA(pageDesignSA);
+    }
+
+    @Operation(summary = "删除业务逻辑")
+    @DeleteMapping("/sa/delete/{itemId}")
+    @Log(value = "删除业务逻辑")
+    public Restful deleteSA(@PathVariable String id){
+        return pageDesignService.deleteSA(id);
     }
     
     @Operation(summary = "创建并下载文件压缩包")

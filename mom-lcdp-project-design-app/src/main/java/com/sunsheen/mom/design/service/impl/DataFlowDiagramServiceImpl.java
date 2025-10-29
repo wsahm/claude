@@ -7,6 +7,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
+import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
 import com.sunsheen.mom.design.util.DataFlowDFD0DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
@@ -14,6 +15,7 @@ import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import com.sunsheen.mom.design.util.DataFlowDFD1DrawioBuilder;
+import com.sunsheen.mom.design.util.DrawioParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -32,9 +34,10 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final BusinessProcessDiagramRepository businessProcessDiagramRepository;
     private final DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder;
     private final DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder;
+    private final DrawioParser drawioParser;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder, DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder, DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder, DrawioParser drawioParser) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
@@ -43,6 +46,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         this.businessProcessDiagramRepository = businessProcessDiagramRepository;
         this.dataFlowDFD0DrawioBuilder = dataFlowDFD0DrawioBuilder;
         this.dataFlowDFD1DrawioBuilder = dataFlowDFD1DrawioBuilder;
+        this.drawioParser = drawioParser;
     }
 
     @Override
@@ -411,7 +415,9 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
                     DataFlowDiagram bySceneId1 = new DataFlowDiagram();
                     bySceneId1.setSceneId(sceneId);
                     bySceneId1.setDfd1DrawioContent(result);
-                    dataFlowDiagramRepository.delete(bySceneId);
+                    if (bySceneId != null) {
+                        dataFlowDiagramRepository.delete(bySceneId);
+                    }
                     DataFlowDiagram save = dataFlowDiagramRepository.save(bySceneId1);
                     return Restful.builder().data(save).msg("重置成功").build();
                 }
@@ -419,7 +425,29 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             // 构建不出，则返回失败
             return Restful.error("重置失败");
         }catch (Exception e){
-            return Restful.error("重置失败");
+            throw new RuntimeException("重置失败", e);
         }
+    }
+
+    /**
+     * 获取进程库
+     */
+    @Override
+    public Restful getProcessLibrary(String sceneId) {
+        List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+        List<String> list = bySceneId.stream().map(UseCaseDiagram::getName).toList();
+        return Restful.builder().data(list).build();
+    }
+
+    @Override
+    public Restful getActors(String sceneId) {
+        List<String> actorStr = new ArrayList<>();
+        List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(sceneId);
+        useCaseDiagrams.forEach(useCaseDiagram -> {
+            List<Actor> actors = drawioParser.getActors(useCaseDiagram.getDiagramContent());
+            List<String> list = actors.stream().map(Actor::getName).toList();
+            actorStr.addAll(list);
+        });
+        return Restful.builder().data(actorStr).build();
     }
 }
