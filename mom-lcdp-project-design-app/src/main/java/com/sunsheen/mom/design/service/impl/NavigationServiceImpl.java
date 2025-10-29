@@ -147,14 +147,14 @@ public class NavigationServiceImpl implements NavigationService {
                                 Node fixed = new Node(productionControlL2Enums.getCode()+ "." + operationControlView.getId(), productionControlL2Enums.getName(), null, String.valueOf(operationControlView.getId()), null);
                                 // 添加视图单元
                                 List<Node> unitnodes = new ArrayList<>();
-                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
-                                    List<OperationControlViewUnit> byOperationControlViewId = operationControlViewUnitRepository.findByOperationControlViewId(operationControlView.getId());
-                                    if (byOperationControlViewId!=null){
-                                        byOperationControlViewId.forEach(operationControlViewUnit->{
-                                            unitnodes.add(new Node("SUDP."+operationControlViewUnit.getId(),operationControlViewUnit.getName(),null,null,null));
-                                        });
-                                    }
-                                }
+//                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
+//                                    List<OperationControlViewUnit> byOperationControlViewId = operationControlViewUnitRepository.findByOperationControlViewId(operationControlView.getId());
+//                                    if (byOperationControlViewId!=null){
+//                                        byOperationControlViewId.forEach(operationControlViewUnit->{
+//                                            unitnodes.add(new Node("SUDP."+operationControlViewUnit.getId(),operationControlViewUnit.getName(),null,null,null));
+//                                        });
+//                                    }
+//                                }
 
                                 // 临时 时序交互
                                 if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.TIME_SEQUENCE.getCode())){
