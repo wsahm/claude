@@ -5,6 +5,7 @@ import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.service.XmlModelService;
 import jakarta.annotation.Resource;
+import org.apache.poi.hssf.record.DVALRecord;
 import org.apache.xmlbeans.impl.xb.xsdschema.Public;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class XmlServiceImpl implements XmlModelService {
@@ -110,6 +112,7 @@ public class XmlServiceImpl implements XmlModelService {
 
         // 生成系统用例
         if(!allBySceneId.isEmpty()){
+            xmlBuilder.append("      <!-- 系统用例图Package -->\n");
             for (UseCaseDiagram useCaseDiagram : allBySceneId) {
                 //创建系统用例主体的Package标签
                 xmlBuilder.append("        <packagedElement xmi:type=\"uml:Package\" xmi:id=\"")
@@ -117,6 +120,7 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\" name=\"")
                         .append(useCaseDiagram.getName())
                         .append("\">\n");
+                xmlBuilder.append("      <!-- 参与者Package -->\n");
                 if (!sceneUnits.isEmpty()){
                     for (SceneUnit sceneUnit : sceneUnits) {
                         if (sceneUnit.getName().equals(useCaseDiagram.getName())){
@@ -133,6 +137,7 @@ public class XmlServiceImpl implements XmlModelService {
                         }
                     }
                 }
+                xmlBuilder.append("      <!-- 系统用例Package -->\n");
                 // 处理匹配的业务用例
                 if (!businessUseCaseList.isEmpty()){
                     for (BusinessUseCase businessUseCase : businessUseCaseList) {
@@ -161,6 +166,7 @@ public class XmlServiceImpl implements XmlModelService {
                 //</packagedElement>
                 //这个标签对里面的ownedEnd为系统参与者的数据和确认系统用例的数据。然后外面这个大的标签memberEnd的值为里面ownedEnd标签的xmi:id，用空格分隔
                 // 生成参与者与确认系统用例的Association标签对
+                xmlBuilder.append("      <!-- 系统用例关系：association关系Package -->\n");
                 if (!sceneUnits.isEmpty() && !businessUseCaseList.isEmpty()) {
                     for (SceneUnit sceneUnit : sceneUnits) {
                         if (sceneUnit.getName().equals(useCaseDiagram.getName())) {
@@ -175,6 +181,13 @@ public class XmlServiceImpl implements XmlModelService {
                                         if (!systemUseCaseConfirms.isEmpty()) {
                                             // 生成一个包含所有关联的Association标签
                                             String associationId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
+                                            String actorProfileId = "_SystemUseCaseActor_" + sceneUnit.getId(); // 参与者Profile ID
+                                            // 保存第一个用例的ID作为示例（实际应根据业务需求处理）
+                                            if (!systemUseCaseConfirms.isEmpty()) {
+                                                String usecaseProfileId = "_SystemUseCase_" + systemUseCaseConfirms.get(0).getId();
+                                                // 保存关联信息供后续生成Profile使用
+                                                associationInfoList.add(new AssociationInfo(associationId, actorProfileId, usecaseProfileId, associationId));
+                                            }
                                             StringBuilder memberEndBuilder = new StringBuilder();
                                             List<String> ownedEndIds = new ArrayList<>();
 
@@ -187,7 +200,6 @@ public class XmlServiceImpl implements XmlModelService {
                                             // 添加参与者ownedEnd的ID
                                             String actorOwnedEndId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
                                             memberEndBuilder.append(actorOwnedEndId);
-
                                             xmlBuilder.append("            <packagedElement xmi:type=\"uml:Association\" xmi:id=\"")
                                                     .append(associationId)
                                                     .append("\" memberEnd=\"")
@@ -206,6 +218,13 @@ public class XmlServiceImpl implements XmlModelService {
                                                         .append("\" association=\"")
                                                         .append(associationId)
                                                         .append("\"/>\n");
+                                                Association association = new Association();
+                                                association.setId(ownedEndIds.get(i));
+                                                association.setAssociation(associationId);
+                                                association.setType(systemUseCaseConfirm.getId());
+                                                association.setXmitype("uml:Property");
+                                                association.setName(systemUseCaseConfirm.getName());
+                                                associationList.add(association);
                                             }
                                             // 为参与者生成ownedEnd
                                             xmlBuilder.append("                <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
@@ -219,6 +238,13 @@ public class XmlServiceImpl implements XmlModelService {
                                                     .append("\"/>\n");
 
                                             xmlBuilder.append("            </packagedElement>\n");
+                                            Association association = new Association();
+                                            association.setId(actorOwnedEndId);
+                                            association.setAssociation(associationId);
+                                            association.setType(sceneUnit.getId());
+                                            association.setXmitype("uml:Property");
+                                            association.setName(userRole);
+                                            associationList.add(association);
                                         }
                                     }
                                 }
@@ -229,11 +255,12 @@ public class XmlServiceImpl implements XmlModelService {
                 //系统用例与业务用例精化关系（8.18更新）
                 //<packagedElement xmi:type="uml:Class" xmi:id="_tMYAAMaQEe-jR_wgJuOUKA" name="UseCaseMappingfor计划编制"/>
                 //name为所有systemUseCaseConfirms的name
+                xmlBuilder.append("      <!-- 系统用例与业务用例精化关系（8.18更新）Package -->\n");
                 if (!systemUseCaseConfirms.isEmpty()){
                     for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                        String classId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
+
                         xmlBuilder.append("            <packagedElement xmi:type=\"uml:Class\" xmi:id=\"")
-                                .append(classId)
+                                .append(systemUseCaseConfirm.getId()+"JH")
                                 .append("\" name=\"UseCaseMappingfor")
                                 .append(systemUseCaseConfirm.getName())
                                 .append("\"/>\n");
@@ -247,6 +274,7 @@ public class XmlServiceImpl implements XmlModelService {
         //生成系统用户的Profile
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
         //base_Actor为"_Role_" + role1.getId()
+        xmlBuilder.append("      <!-- 系统用户Profile -->\n");
         if(!role.isEmpty()){
             for (Role role1 : role) {
                 xmlBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"_SystemUser_")
@@ -258,10 +286,186 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\"/>\n");
             }
         }
+        //生成系统确认用例的Profile
+        //<SystemUseCaseNode:SystemUseCase xmi:id="_JbNNIPQLEe-7wbFJdx1nvg" name="查询物料需求计划" type="FunctionUseCase" preCondition="" postCondition="" base_UseCase="_X0DNAMaPEe-jR_wgJuOUKA"/>
+        //- `base_UseCase`：该Profile元素节点关联的UML UseCase元素的`xmi:id`
+        //- `name`：系统用例名称
+        xmlBuilder.append("      <!-- 系统确认用例的Profile -->\n");
+        for (UseCaseDiagram useCaseDiagram : allBySceneId) {
+            if (!businessUseCaseList.isEmpty()){
+                for (BusinessUseCase businessUseCase : businessUseCaseList) {
+                    String businessUseCaseName = businessUseCase.getName();
+                    // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
+                    if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
+                        //用业务用例id查询确认用例：system_use_case_confirm
+                        systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+                        if (!systemUseCaseConfirms.isEmpty()){
+                            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                                // 生成SystemUseCase Profile标签
+                                xmlBuilder.append("    <SystemUseCaseNode:SystemUseCase xmi:id=\"_SystemUseCase_")
+                                        .append(systemUseCaseConfirm.getId())
+                                        .append("\" name=\"")
+                                        .append(systemUseCaseConfirm.getName())
+                                        .append("\" base_UseCase=\"")
+                                        .append(systemUseCaseConfirm.getId())
+                                        .append("\"/>\n");
+                                JH jh = new JH();
+                                jh.setId(systemUseCaseConfirm.getId());
+                                jh.setName(systemUseCaseConfirm.getName());
+                                jh.setBase_UseCase(systemUseCaseConfirm.getId());
+                                JHList.add(jh);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //生成参与者的Profile
+        //<SystemUseCaseNode:SystemUseCaseActor xmi:id="_BNOfEPQLEe-7wbFJdx1nvg" base_Actor="_pa1S8MaOEe-AKMMoUTzQMA" name="计划员" associatedSystemUser="_OLCOwPQKEe-7wbFJdx1nvg"/>
+        //- `base_Actor`：指定该UML Profile元素节点关联的UML Actor节点的`xmi:id`
+        //- `associatedSystemUser`：指定该参与者实际关联的系统用户，其值为`SystemUserNode:SystemUser`元素节点的`xmi:id`
+        //- `name`：该参与者的名称
+        xmlBuilder.append("      <!-- 系统用例参与者的Profile -->\n");
+        if (!sceneUnits.isEmpty() && !role.isEmpty()) {
+            for (SceneUnit sceneUnit : sceneUnits) {
+                String userRole = sceneUnit.getUserRole();
+                if (userRole != null && !userRole.isEmpty()) {
+                    // 查找匹配的role
+                    String associatedRoleId = "";
+                    for (Role role1 : role) {
+                        if (role1.getName().equals(userRole)) {
+                            associatedRoleId = String.valueOf(role1.getId());
+                            break;
+                        }
+                    }
+
+                    // 生成SystemUseCaseActor Profile标签
+                    xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseActor xmi:id=\"_SystemUseCaseActor_")
+                            .append(sceneUnit.getId())
+                            .append("\" base_Actor=\"")
+                            .append(sceneUnit.getId())
+                            .append("\" name=\"")
+                            .append(userRole)
+                            .append("\" associatedSystemUser=\"_SystemUser_")
+                            .append(associatedRoleId)
+                            .append("\"/>\n");
+                    Canyuzhe canyuzhe = new Canyuzhe();
+                    canyuzhe.setId("_SystemUseCaseActor_"+sceneUnit.getId());
+                    canyuzhe.setName(userRole);
+                    canyuzhe.setBase_Actor(sceneUnit.getId());
+                    canyuzhe.setAssociatedSystemUser("_SystemUser_"+associatedRoleId);
+                    cjzList.add(canyuzhe);
+                }
+            }
+        }
+        //生成association关系的Profile
+        //<SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_gQbWICyaEfCQvNVHTCjwAQ" actor="_EYPHQCyaEfCQvNVHTCjwAQ" usecase="_Uz1-ECyaEfCQvNVHTCjwAQ" base_Association="_TACeICyaEfCQvNVHTCjwAQ"/>
+        //- *`actor`：该association关系中关联的参与者Profile（`SystemUseCaseNode:SystemUseCaseActor`）的id，唯一*
+        //- *`usecase`：该association关系中关联的系统用例Profile（`SystemUseCaseNode:SystemUseCase`）的id，唯一*
+        //- *`base_Association`：该Association Profile节点关联的UML Association节点id
+        xmlBuilder.append("      <!-- association关系的Profile -->\n");
+        for (AssociationInfo info : associationInfoList) {
+            xmlBuilder.append("    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id=\"")
+                    .append(info.associationId)
+                    .append("\" actor=\"")
+                    .append(info.actorId)
+                    .append("\" usecase=\"")
+                    .append(info.usecaseId)
+                    .append("\" base_Association=\"")
+                    .append(info.baseAssociationId)
+                    .append("\"/>\n");
+        }
+        //生成统用例与业务用例精化关系（8.18更新）Profile
+        //<SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id="_O5I1cPQLEe-7wbFJdx1nvg" systemUseCase="_HijCYPQLEe-7wbFJdx1nvg" businessUseCase="_14KscMaFEe-GiosJiOFyEw" base_Class="_tMYAAMaQEe-jR_wgJuOUKA"/>
+        //- `base_Class`：指定该Profile元素关联的UML Class元素节点，值为`<packagedElement xmi:type="uml:Class" />`元素节点的`xmi:id`
+        //- ***`businessUseCase`：存在对应关系的业务用例，其值为UML 用例节点`<packagedElement xmi:type="uml:UseCase" />`的`xmi:id` （8.18更新）***
+        //- `systemUseCase`：与指定活动对应的用例，其值为UML Profile节点`<SystemUseCaseNode:SystemUseCase />`的`xmi:id`数组，至少存在一个值
+        xmlBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
+        if (!systemUseCaseConfirms.isEmpty()){
+            for (UseCaseDiagram useCaseDiagram : allBySceneId) {
+                if (!businessUseCaseList.isEmpty()){
+                    for (BusinessUseCase businessUseCase : businessUseCaseList) {
+                        String businessUseCaseName = businessUseCase.getName();
+                        // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
+                        if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
+                            //用业务用例id查询确认用例：system_use_case_confirm
+                            systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+                            if (!systemUseCaseConfirms.isEmpty()){
+                                for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                                    String base_Class = systemUseCaseConfirm.getId()+"JH";
+                                    String businessUseCaseNew = systemUseCaseConfirm.getId();
+                                    String systemUseCase = null;
+                                    for (JH jh : JHList) {
+                                        if (jh.getBase_UseCase().equals(businessUseCaseNew)){
+                                            systemUseCase = "_SystemUseCase_"+jh.getId();
+                                        }
+                                    }
+                                    //创建确认系统用例的Package标签
+                                    xmlBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
+                                            .append(UUID.randomUUID())
+                                            .append("\" systemUseCase=\"")
+                                            .append(systemUseCase)
+                                            .append("\" businessUseCase=\"")
+                                            .append(businessUseCaseNew)
+                                            .append("\" base_Class=\"")
+                                            .append(base_Class)
+                                            .append("\"/>\n");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         xmlBuilder.append("</xmi:XMI>");
 
         return xmlBuilder.toString();
     }
+
+    // 在类中添加一个内部类来保存Association信息
+    private static class AssociationInfo {
+        String associationId;
+        String actorId;
+        String usecaseId;
+        String baseAssociationId;
+
+        AssociationInfo(String associationId, String actorId, String usecaseId, String baseAssociationId) {
+            this.associationId = associationId;
+            this.actorId = actorId;
+            this.usecaseId = usecaseId;
+            this.baseAssociationId = baseAssociationId;
+        }
+    }
+
+    // 在类中添加一个列表来保存所有Association信息
+    private List<AssociationInfo> associationInfoList = new ArrayList<>();
+
+    //创建一个系统用例与业务用例精化关系的Profile对象
+    private List<JH> JHList = new ArrayList<>();
+    private static class JH {
+        private String id;
+        private String name;
+        private String base_UseCase;
+
+        // Getters and Setters
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+
+        public String getBase_UseCase() { return base_UseCase; }
+        public void setBase_UseCase(String base_UseCase) { this.base_UseCase = base_UseCase; }
+
+    }
+
+    //创建参与者的数组
+     List<Canyuzhe> cjzList = new ArrayList<>();
+
+    //创建系统用例关系：association关系Package的数组
+    List<Association> associationList = new ArrayList<>();
+
+
 
 
 
