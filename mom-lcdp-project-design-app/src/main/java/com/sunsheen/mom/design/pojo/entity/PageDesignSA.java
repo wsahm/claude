@@ -1,12 +1,16 @@
 package com.sunsheen.mom.design.pojo.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 
 @Data
 @Entity
 @Table(name = "page_design_sa")
+@AllArgsConstructor
+@NoArgsConstructor
 public class PageDesignSA {
     @Id
     @GeneratedValue(generator = "uuid")
