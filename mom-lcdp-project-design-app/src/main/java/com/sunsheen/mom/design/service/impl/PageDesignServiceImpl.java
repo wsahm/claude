@@ -437,6 +437,40 @@ public class PageDesignServiceImpl implements PageDesignService {
         return Restful.builder().msg("删除成功").build();
     }
 
+    @Override
+    public Restful editPLName(String id, String newName) {
+        PageDesignPL pageDesignPL = pageDesignPLRepository.findById(id).orElse(null);
+        pageDesignPL.setName(newName);
+        pageDesignPLRepository.save(pageDesignPL);
+        return Restful.builder().msg("修改成功").build();
+    }
+
+    @Override
+    public Restful editSAName(String id, String newName) {
+        PageDesignSA pageDesignSA = pageDesignSARepository.findById(id).orElse(null);
+        pageDesignSA.setName(newName);
+        pageDesignSARepository.save(pageDesignSA);
+        return Restful.builder().msg("修改成功").build();
+    }
+
+    @Override
+    public Restful addPL(String name, String useCaseDiagramId) {
+        PageDesignPL pageDesignPL = new PageDesignPL();
+        pageDesignPL.setName(name);
+        pageDesignPL.setUseCaseDiagramId(useCaseDiagramId);
+        pageDesignPLRepository.save(pageDesignPL);
+        return Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful addSA(String name, String useCaseDiagramId) {
+        PageDesignSA pageDesignSA = new PageDesignSA();
+        pageDesignSA.setName(name);
+        pageDesignSA.setUseCaseDiagramId(useCaseDiagramId);
+        pageDesignSARepository.save(pageDesignSA);
+        return Restful.builder().msg("保存成功").build();
+    }
+
     public void saveMtcTaskFile(String taskId,byte[] zipData){
         //调用需求平台的文件上传接口:http://momrc.it.sunsheen.cn/momtc/api/v1/web/portalTaskInfo/upload，拿到name、type、url
         String uploadUrl = "http://momrc.it.sunsheen.cn/momtc/api/v1/web/portalTaskInfo/upload";

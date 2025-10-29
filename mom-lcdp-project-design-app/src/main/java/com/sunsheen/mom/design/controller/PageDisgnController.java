@@ -70,10 +70,23 @@ public class PageDisgnController {
         return pageDesignService.savePL(pageDesignPL);
     }
 
+    @Operation(summary = "新建页面逻辑")
+    @PostMapping("/pl/add")
+    @Log(value = "新建页面逻辑")
+    public Restful addPL(@RequestParam("name") String name,@RequestParam("useCaseDiagramId") String useCaseDiagramId){
+        return pageDesignService.addPL(name,useCaseDiagramId);
+    }
+
+    @Operation(summary = "修改页面逻辑名称")
+    @PostMapping("/pl/edit")
+    public Restful editPLName(@RequestParam("id") String id,@RequestParam("newName") String newName){
+        return pageDesignService.editPLName(id,newName);
+    }
+
     @Operation(summary = "删除页面逻辑")
-    @DeleteMapping("/pl/delete/{itemId}")
+    @DeleteMapping("/pl/delete/{id}")
     @Log(value = "删除页面逻辑")
-    public Restful deletePL(@PathVariable String id){
+    public Restful deletePL(@PathVariable("id") String id){
         return pageDesignService.deletePL(id);
     }
 
@@ -90,10 +103,23 @@ public class PageDisgnController {
         return pageDesignService.saveSA(pageDesignSA);
     }
 
+    @Operation(summary = "新建业务逻辑")
+    @PostMapping("/sa/add")
+    @Log(value = "新建业务逻辑")
+    public Restful addSA(@RequestParam("name") String name,@RequestParam("useCaseDiagramId") String useCaseDiagramId){
+        return pageDesignService.addSA(name,useCaseDiagramId);
+    }
+
+    @Operation(summary = "修改业务逻辑名称")
+    @PostMapping("/sa/edit")
+    public Restful editSAName(@RequestParam("id") String id,@RequestParam("newName") String newName){
+        return pageDesignService.editSAName(id,newName);
+    }
+
     @Operation(summary = "删除业务逻辑")
-    @DeleteMapping("/sa/delete/{itemId}")
+    @DeleteMapping("/sa/delete/{id}")
     @Log(value = "删除业务逻辑")
-    public Restful deleteSA(@PathVariable String id){
+    public Restful deleteSA(@PathVariable("id") String id){
         return pageDesignService.deleteSA(id);
     }
     

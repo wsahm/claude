@@ -352,6 +352,7 @@ public class NavigationServiceImpl implements NavigationService {
             Node node = new Node();
             node.setCode(constant.getCode() + "." + id);
             node.setName(constant.getName());
+            node.setId(id);
             // 加用例图中的确认系统用例
             List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(useCaseDiagramRepository.findById(id).get().getDiagramContent());
 
