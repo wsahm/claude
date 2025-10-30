@@ -7,6 +7,8 @@ import java.util.List;
 public interface BusinessObjectService {
     List<BusinessObject> findAll();
 
+    List<BusinessObject> findByProjectId(String projectId);
+
     // BusinessObject findById(Integer id);
 
     // BusinessObject save(BusinessObject businessObject);
