@@ -432,7 +432,7 @@ public class XmlServiceImpl {
         xmlBuilder.append("      <!-- association关系的Profile -->\n");
         for (AssociationInfo info : associationInfoList) {
             xmlBuilder.append("    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id=\"")
-                    .append(info.associationId)
+                    .append(info.associationId+"Profile")
                     .append("\" actor=\"")
                     .append(info.actorId)
                     .append("\" usecase=\"")
