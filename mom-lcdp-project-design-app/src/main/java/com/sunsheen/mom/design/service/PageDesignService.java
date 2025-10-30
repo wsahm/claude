@@ -7,7 +7,6 @@ import com.sunsheen.mom.design.pojo.entity.PageDesignSA;
 import com.sunsheen.mom.design.pojo.entity.PageDesignView;
 
 import java.io.IOException;
-import java.util.List;
 
 
 public interface PageDesignService {
@@ -33,4 +32,12 @@ public interface PageDesignService {
     Restful deletePL(String id);
 
     Restful deleteSA(String id);
+
+    Restful editPLName(String id, String newName);
+
+    Restful editSAName(String id, String newName);
+
+    Restful addPL(String name,String useCaseDiagramId);
+
+    Restful addSA(String name,String useCaseDiagramId);
 }
