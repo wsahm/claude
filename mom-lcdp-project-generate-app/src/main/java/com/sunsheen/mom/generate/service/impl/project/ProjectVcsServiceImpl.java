@@ -107,9 +107,9 @@ public class ProjectVcsServiceImpl implements ProjectVcsService {
         String frontName = StringFactory.getProjectFrontName(projectName);
         String backendName = StringFactory.getProjectBackendName(projectName);
         VcsUrlDto vcsUrlDto = new VcsUrlDto();
-        vcsUrlDto.setFront(gogsProperties.getUrl(), gogsProperties.getOrgName(),
+        vcsUrlDto.setFront(gogsProperties.getProxyUrl(), gogsProperties.getOrgName(),
                 frontName, getBranch(projectName, "0").getData());
-        vcsUrlDto.setBackend(gogsProperties.getUrl(), gogsProperties.getOrgName(),
+        vcsUrlDto.setBackend(gogsProperties.getProxyUrl(), gogsProperties.getOrgName(),
                 backendName, getBranch(projectName, "1").getData());
         return Restful.okWithData(vcsUrlDto);
     }

@@ -18,6 +18,11 @@ public class BusinessObjectServiceImpl implements BusinessObjectService {
         return businessObjectRepository.findAll();
     }
 
+    @Override
+    public List<BusinessObject> findByProjectId(String projectId) {
+        return businessObjectRepository.findByProjectId(projectId);
+    }
+
     // @Override
     // public BusinessObject findById(Integer id) {
     //     return businessObjectRepository.findById(id).orElse(null);

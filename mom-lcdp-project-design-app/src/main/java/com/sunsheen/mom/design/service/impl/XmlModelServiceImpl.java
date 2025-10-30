@@ -43,7 +43,7 @@ import static cn.hutool.core.text.CharSequenceUtil.removeSuffix;
  * 提供生成 XML 模型和 UML 模型的功能
  */
 @Service
-public class XmlModelServiceImpl  {
+public class XmlModelServiceImpl implements XmlModelService{
     @Resource
     FlowDiagramRepository flowDiagramRepository;
     @Resource
@@ -688,7 +688,7 @@ public class XmlModelServiceImpl  {
      *
      * @return 返回生成的 XML 字符串
      */
-    //@Override
+    @Override
     public String generateXmlModel() {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -704,7 +704,7 @@ public class XmlModelServiceImpl  {
      *
      * @return 返回生成的 UML 模型 XML 字符串
      */
-    //@Override
+    @Override
     public String generateUmlModel(String sceneId) {
         // 获取指定工程下的业务对象
         // 通过场景id获取工厂id
@@ -757,7 +757,7 @@ public class XmlModelServiceImpl  {
             String s2 = mergeDesignElementsIntoRequirement(s1, s);
             return s2;
         }
-        return s;
+        return string;
     }
 
     /**
@@ -1133,7 +1133,7 @@ public class XmlModelServiceImpl  {
             System.out.println("初始化系统用户信息失败:" + e.getMessage());
         }
         // 实体及数据项初始化：核心优化点（预生成UML ID）
-        initDB_Entity();
+        initDB_Entity(scene.getId());
         // 初始化实体关系
         initEntityRelations();
         // 初始功能模块
@@ -1144,11 +1144,21 @@ public class XmlModelServiceImpl  {
     }
 
     // 初始化实体数据
-    private void initDB_Entity() {
+    private void initDB_Entity(String sceneId) {
         try {
+            // 获取指定工程下的业务对象
+            // 通过场景id获取工厂id
+            Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
+
+            Scene scene = sceneOptional.get();
+            // 通过工厂id获取专业id
+            Factory factory = factoryRepository.findById(scene.getFactoryId()).get();
+            // 通过专业id获取工程id
+            Major major = majorRepository.findById(factory.getMajorId()).get();
+            String projectId = major.getProjectId();
             entities.clear();
             entityDataItemMap.clear();
-            List<BusinessObject> objects = businessObjectService.findAll();
+            List<BusinessObject> objects = businessObjectService.findByProjectId(projectId);
             entities = objects.stream().map(entity -> new Entity(entity.getId(), entity.getName())).collect(Collectors.toList());
 
             if (entities != null && !entities.isEmpty()) {

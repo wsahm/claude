@@ -25,6 +25,7 @@ public class NavigationConstants {
     public static final String ENTERPRISE = "enterprise";
     public static final String BUSINESS_SCENE_ENTERPRISE = "ECJ";
     public static final String ENTERPRISE_FACTORY = "EPROF";
+    public static final String FACTORY_MODEL = "FD";
 
     // 页面设计
     public static final String PD_BUSINESS_SCENE = "PDCJ";

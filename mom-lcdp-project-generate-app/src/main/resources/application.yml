@@ -85,6 +85,7 @@ mom:
       token: fdba02b52c7e29ed62a67a9f29403b93a79142dc
       org-name: mom-lcdp-project
       is-private: true
+      proxy-url: http://172.18.130.105:3000
   jenkins:
     url: http://ci.das.sunsheen.cn
     username: hearken
@@ -135,6 +136,10 @@ mom:
         suffix: canvas
       - name: 代码托管工具权限
         suffix: gogs
+      - name: 删除工程
+        suffix: delete
+      - name: 修改工程
+        suffix: update
   pm:
     url: http://portal.it.sunsheen.cn/das-pm
   task-panel:
