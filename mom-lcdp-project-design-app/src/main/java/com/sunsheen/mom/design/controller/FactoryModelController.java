@@ -1,7 +1,19 @@
 package com.sunsheen.mom.design.controller;
 
+import cn.hutool.core.lang.TypeReference;
+import cn.hutool.json.JSONUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.dto.parse.ProductLineDto;
+import com.sunsheen.mom.design.pojo.dto.parse.RegionDto;
+import com.sunsheen.mom.design.pojo.entity.Factory;
+import com.sunsheen.mom.design.pojo.entity.FactoryPhysicsModel;
+import com.sunsheen.mom.design.repository.FactoryPhysicsModelRepository;
+import com.sunsheen.mom.design.repository.FactoryRepository;
 import com.sunsheen.mom.design.repository.PageDesignPictureRepository;
 import com.sunsheen.mom.design.service.PageDesignPictureService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.ResponseEntity;
@@ -12,15 +24,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * 工厂模型
  */
 @RestController
+@Tag(name = "工厂模型管理")
 @RequestMapping("/FactoryModelController")
 public class FactoryModelController {
 
@@ -29,6 +40,12 @@ public class FactoryModelController {
 
     @Autowired
     private PageDesignPictureRepository pageDesignPictureRepository;
+    @Autowired
+    private FactoryRepository factoryRepository;
+    @Autowired
+    private FactoryPhysicsModelRepository factoryPhysicsModelRepository;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     /**
      * 工厂模型-查询数据
@@ -101,4 +118,31 @@ public class FactoryModelController {
             throw new RuntimeException("读取图片失败: " + relativePath, e);
         }
     }
+
+    @Operation(summary = "获取工厂信息")
+    @GetMapping("/factory/info/{factoryId}")
+    public Restful getFactoryInfo(@PathVariable("factoryId")String factoryId){
+        Factory factory = factoryRepository.findById(factoryId).orElseThrow();
+        return Restful.builder().data(factory).build();
+    }
+
+    @Operation(summary = "获取工厂区域产线信息")
+    @GetMapping("/factory/region/{factoryId}")
+    public Restful getFactoryRegion(@PathVariable("factoryId")String factoryId){
+        FactoryPhysicsModel factoryPhysicsModel = factoryPhysicsModelRepository.findByFactoryId(factoryId);
+        if (factoryPhysicsModel!=null){
+            String region = factoryPhysicsModel.getRegion();
+            List<RegionDto> regionDtos = JSONUtil.toBean(region, new TypeReference<>() {}, false);
+
+            String productLine = factoryPhysicsModel.getProductLine();
+            List<ProductLineDto> productLineDtos = JSONUtil.toBean(productLine, new TypeReference<>() {}, false);
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("regions",regionDtos);
+            data.put("productLines",productLineDtos);
+            return Restful.builder().data(data).build();
+        }
+        return null;
+    }
+
 }

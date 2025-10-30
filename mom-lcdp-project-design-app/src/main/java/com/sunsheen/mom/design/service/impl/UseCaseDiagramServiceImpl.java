@@ -409,9 +409,17 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
 
     @Override
     public Restful saveUseCaseDiagramEnterprise(UseCaseDiagramEnterprise useCaseDiagramEnterprise) {
-        UseCaseDiagramEnterprise save = useCaseDiagramEnterpriseRepository.save(useCaseDiagramEnterprise);
-        parseSystemUseCaseConfirmEnterprise(useCaseDiagramEnterprise.getDiagramContent());
-        return  Restful.builder().data(save).msg("保存成功").build();
+        UseCaseDiagramEnterprise byOperationControlViewId = useCaseDiagramEnterpriseRepository.findByOperationControlViewId(useCaseDiagramEnterprise.getOperationControlViewId());
+        if (byOperationControlViewId!=null){
+            useCaseDiagramEnterprise.setId(byOperationControlViewId.getId());
+            UseCaseDiagramEnterprise save = useCaseDiagramEnterpriseRepository.save(useCaseDiagramEnterprise);
+            parseSystemUseCaseConfirmEnterprise(useCaseDiagramEnterprise.getDiagramContent());
+            return  Restful.builder().data(save).msg("保存成功").build();
+        }else {
+            UseCaseDiagramEnterprise save = useCaseDiagramEnterpriseRepository.save(useCaseDiagramEnterprise);
+            parseSystemUseCaseConfirmEnterprise(useCaseDiagramEnterprise.getDiagramContent());
+            return  Restful.builder().data(save).msg("保存成功").build();
+        }
     }
 
     private void parseSystemUseCaseConfirmEnterprise(String content) {
@@ -460,6 +468,14 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             }
         });
         return Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful renameUseCaseDiagram(String useCaseDiagramId, String newName) {
+        UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(useCaseDiagramId).orElse(null);
+        useCaseDiagram.setName(newName);
+        useCaseDiagramRepository.save(useCaseDiagram);
+        return Restful.builder().msg("修改成功").build();
     }
 
 }

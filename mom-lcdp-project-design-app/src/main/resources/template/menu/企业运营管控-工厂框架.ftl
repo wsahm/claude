@@ -5,21 +5,10 @@
 "name": "factoryName",
 "children": [
 {
-"id": null,
+"id": "factoryId",
 "code": "FD",
 "name": "工厂模型",
-"children": [
-{
-"id": null,
-"code": "PFM.MWOH",
-"name": "ces",
-"children": [],
-"attachments": {
-"createTime": 1750669375925
-}
-}
-],
-"attachments": null
+"children": []
 },
 {
 "id": null,
