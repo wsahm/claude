@@ -7,6 +7,7 @@ import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.ERDiagramService;
 import com.sunsheen.mom.design.service.PageDesignPictureService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,7 @@ import java.util.*;
  */
 @RestController
 @RequestMapping("/PageDesignPictureController")
+@Tag(name = "页面设计-图片保存管理")
 public class PageDesignPictureController {
 
     @Autowired

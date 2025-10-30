@@ -51,7 +51,7 @@ public class NavigationServiceImpl implements NavigationService {
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
     @Resource
     private PageDesignPLRepository pageDesignPLRepository;
-    @Autowired
+    @Resource
     private PageDesignSARepository pageDesignSARepository;
 
     @Override
@@ -107,6 +107,13 @@ public class NavigationServiceImpl implements NavigationService {
             for (Factory factory : factories) {
                 // 构建工厂数据
                 List<Node> factoryContent = transferTemplateToNodes("menu/企业运营管控-工厂框架.ftl");
+
+                // 如果无工厂模型数据，移除factoryContent中，code为FD的节点
+                if(factory.getPhysicalModel()==null||factory.getPhysicalModel().isEmpty()){
+                    Node node1 = factoryContent.getFirst();
+                    node1.getChildren().removeIf(fnode-> NavigationConstants.FACTORY_MODEL.equals(fnode.getCode()));
+                }
+
                 String factoryJsonString = objectMapper.writeValueAsString(factoryContent);
                 String factoryReplace = factoryJsonString.replace("majorCode", major.getCode())
                         .replace("factoryId", factory.getId())
@@ -690,6 +697,24 @@ public class NavigationServiceImpl implements NavigationService {
             });
             return nodes;
         } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * 将模板转换为nodes 带替代参数
+     */
+    public List<Node> transferTemplateToNodes(String template,Map<String,Object> parameters){
+        try {
+            Template templ = freemarkerConfig.getTemplate(template);
+            StringWriter stringWriter = new StringWriter();
+            templ.process(parameters,stringWriter);
+
+            String jsonString = stringWriter.toString();
+            List<Node> nodes = objectMapper.readValue(jsonString, new TypeReference<List<Node>>() {
+            });
+            return nodes;
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }

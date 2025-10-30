@@ -6,6 +6,7 @@ import com.sunsheen.mom.design.pojo.entity.FlowDiagram;
 import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
 import com.sunsheen.mom.design.service.impl.FlowDiagramServiceImpl;
 import com.sunsheen.mom.design.util.DrawioParser;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/WorkflowController")
+@Tag(name = "工作流管理")
 public class WorkflowController {
 
     @Autowired
