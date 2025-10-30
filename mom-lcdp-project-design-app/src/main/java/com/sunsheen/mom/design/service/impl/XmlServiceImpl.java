@@ -16,7 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class XmlServiceImpl implements XmlModelService {
+public class XmlServiceImpl {
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;
 
@@ -39,11 +39,9 @@ public class XmlServiceImpl implements XmlModelService {
     @Resource
     private MajorRepository majorRepository;
 
-    @Override
     public String generateXmlModel() {
         return "";
     }
-    @Override
     public String generateUmlModel(String sceneId){
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -286,11 +284,79 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\"/>\n");
             }
         }
+        //生成系统用例图的Profile
+        //<SystemUseCaseNode:SystemUseCaseDiagram xmi:id="_jaPmwCyaEfCQvNVHTCjwAQ" useCases="_Uz1-ECyaEfCQvNVHTCjwAQ _WgV8ICyaEfCQvNVHTCjwAQ _W5-kICyaEfCQvNVHTCjwAQ" actors="_EYPHQCyaEfCQvNVHTCjwAQ" name="物料需求计划SystemUseCase" associations="_gQbWICyaEfCQvNVHTCjwAQ" includes="_yACygCyaEfCQvNVHTCjwAQ _yWtmECyaEfCQvNVHTCjwAQ" generalizations="" refinedUnit="" base_Package="_6IbWQCyXEfCQvNVHTCjwAQ"/>
+        //- *`useCases`：该系统用例图中所有系统用例Profile（`SystemUseCaseNode:SystemUseCase`）的id，数组，使用空格分隔*
+        //- *`actors`：该系统用例图中所有参与者Profile（`SystemUseCaseNode:SystemUseCaseActor`）的id，数组，使用空格分隔*
+        //- *`name`：该系统用例图名称*
+        //- *`associations`：该系统用例图中所有association关系*，数组，使用空格分隔
+        //- *`refinedUnit`：该**系统用例图详细描述**的**场景对象（8.18更新）***
+        //- *`base_Package`：该系统用例Profile节点关联的唯一Package节点*
+        xmlBuilder.append("      <!-- 系统用例图的Profile -->\n");
+        if(!allBySceneId.isEmpty()) {
+            for (UseCaseDiagram useCaseDiagram : allBySceneId) {
+                String name = useCaseDiagram.getName();
+                StringBuilder useCases = new StringBuilder();
+                StringBuilder actors = new StringBuilder();
+                StringBuilder associations = new StringBuilder();
+                String base_Package = useCaseDiagram.getId();
+                String sceneUnitId = null;
+                for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                    //用业务用例id去查场景单元id
+                    String businessUseCaseId = systemUseCaseConfirm.getBusinessUseCaseId();
+                    Optional<BusinessUseCase> byId = businessUseCaseRepository.findById(businessUseCaseId);
+                    BusinessUseCase businessUseCase = byId.get();
+                    sceneUnitId = businessUseCase.getSceneUnitId();
+
+                }
+                if (!JHList.isEmpty()){
+                    for (JH jh : JHList) {
+                        if (useCases.length() > 0) {
+                            useCases.append(" ");
+                        }
+                        useCases.append("_SystemUseCase_").append(jh.getId());
+                    }
+                }
+                if (!cjzList.isEmpty()){
+                    for (Canyuzhe canyuzhe : cjzList) {
+                        if (actors.length() > 0) {
+                            actors.append(" ");
+                        }
+                        actors.append(canyuzhe.getId());
+                    }
+                }
+                if (!associationList.isEmpty()){
+                    for (Association association : associationList) {
+                        if (associations.length() > 0) {
+                            associations.append(" ");
+                        }
+                        associations.append(association.getAssociation());
+                    }
+                }
+                xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id=\"_SystemUser_")
+                        .append(UUID.randomUUID())
+                        .append("\" useCases=\"")
+                        .append(useCases)
+                        .append("\" actors=\"")
+                        .append(actors)
+                        .append("\" name=\"")
+                        .append(name)
+                        .append("\" associations=\"")
+                        .append(associations)
+                        .append("\" refinedUnit=\"")
+                        .append(sceneUnitId)
+                        .append("\" base_Package=\"")
+                        .append(base_Package)
+                        .append("\"/>\n");
+            }
+        }
+
+
         //生成系统确认用例的Profile
         //<SystemUseCaseNode:SystemUseCase xmi:id="_JbNNIPQLEe-7wbFJdx1nvg" name="查询物料需求计划" type="FunctionUseCase" preCondition="" postCondition="" base_UseCase="_X0DNAMaPEe-jR_wgJuOUKA"/>
         //- `base_UseCase`：该Profile元素节点关联的UML UseCase元素的`xmi:id`
         //- `name`：系统用例名称
-        xmlBuilder.append("      <!-- 系统确认用例的Profile -->\n");
+        xmlBuilder.append("      <!-- 系统用例的Profile -->\n");
         for (UseCaseDiagram useCaseDiagram : allBySceneId) {
             if (!businessUseCaseList.isEmpty()){
                 for (BusinessUseCase businessUseCase : businessUseCaseList) {
