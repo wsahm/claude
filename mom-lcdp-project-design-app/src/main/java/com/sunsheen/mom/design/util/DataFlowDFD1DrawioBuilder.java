@@ -433,14 +433,18 @@ public class DataFlowDFD1DrawioBuilder {
             Set<String> relatedNodeIds = new HashSet<>();
             relatedNodeIds.add(targetProcessNodeId);
 
-            // 递归查找所有相关节点
-            findRelatedNodes(targetProcessNodeId, edges, nodeMap, relatedNodeIds);
+            // 查找所有相关节点
+            findDirectlyConnectedNodes(targetProcessNodeId, edges, nodeMap, relatedNodeIds);
 
             // 将相关节点添加到分组中
             for (String nodeId : relatedNodeIds) {
                 JsonNode node = nodeMap.get(nodeId);
                 if (node != null && !node.equals(targetProcessNode)) {
-                    processGroups.get(targetProcessNodeId).add(node);
+                    // 限只添加 DataStoreModel 或 TerminatorModel 类型的节点
+                    String nodeType = node.get("type").asText();
+                    if ("DataStoreModel".equals(nodeType) || "TerminatorModel".equals(nodeType)) {
+                        processGroups.get(targetProcessNodeId).add(node);
+                    }
                 }
             }
 
@@ -467,19 +471,25 @@ public class DataFlowDFD1DrawioBuilder {
     }
 
     /**
-     * 递归查找与指定节点相关的所有节点
+     * 查找与指定节点直接相连的DataStoreModel和TerminatorModel节点
      */
-    private void findRelatedNodes(String nodeId, JsonNode edges, Map<String, JsonNode> nodeMap, Set<String> relatedNodeIds) {
+    private void findDirectlyConnectedNodes(String nodeId, JsonNode edges, Map<String, JsonNode> nodeMap, Set<String> relatedNodeIds) {
         for (JsonNode edge : edges) {
             String sourceId = edge.get("source").asText();
             String targetId = edge.get("target").asText();
 
-            if (nodeId.equals(sourceId) && !relatedNodeIds.contains(targetId)) {
-                relatedNodeIds.add(targetId);
-                findRelatedNodes(targetId, edges, nodeMap, relatedNodeIds);
-            } else if (nodeId.equals(targetId) && !relatedNodeIds.contains(sourceId)) {
-                relatedNodeIds.add(sourceId);
-                findRelatedNodes(sourceId, edges, nodeMap, relatedNodeIds);
+            String connectedNodeId = null;
+            if (nodeId.equals(sourceId)) {
+                connectedNodeId = targetId;
+            } else if (nodeId.equals(targetId)) {
+                connectedNodeId = sourceId;
+            }
+
+            if (connectedNodeId != null && !relatedNodeIds.contains(connectedNodeId)) {
+                JsonNode connectedNode = nodeMap.get(connectedNodeId);
+                if (connectedNode != null) {
+                    relatedNodeIds.add(connectedNodeId);
+                }
             }
         }
     }

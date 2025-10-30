@@ -349,8 +349,9 @@ public class PageDesignServiceImpl implements PageDesignService {
     }
 
     @Override
-    public Restful getPL(String itemId) {
-        PageDesignPL pageDesignPL = pageDesignPLRepository.findByItemId(itemId);
+    public Restful getPL(String id) {
+        PageDesignPL pageDesignPL = pageDesignPLRepository.findById(id).orElse(null);
+        if (pageDesignPL!=null&&pageDesignPL.getContent() == null) return Restful.builder().data(null).build();
         return Restful.builder().data(pageDesignPL).build();
     }
 
@@ -360,10 +361,10 @@ public class PageDesignServiceImpl implements PageDesignService {
         PageDesignPL byItemId = pageDesignPLRepository.findByItemId(pageDesignPL.getItemId());
         if (byItemId != null){
             pageDesignPL.setId(byItemId.getId());
-            pageDesignPL.setContent(generateMetadata(pageDesignPL));
+            if (pageDesignPL.getContent()!=null) pageDesignPL.setContent(generateMetadata(pageDesignPL));
             save = pageDesignPLRepository.save(pageDesignPL);
         }else {
-            pageDesignPL.setContent(generateMetadata(pageDesignPL));
+            if (pageDesignPL.getContent()!=null) pageDesignPL.setContent(generateMetadata(pageDesignPL));
             save =pageDesignPLRepository.save(pageDesignPL);
         }
         return Restful.builder().data(save).msg("保存成功").build();
@@ -371,8 +372,9 @@ public class PageDesignServiceImpl implements PageDesignService {
     }
 
     @Override
-    public Restful getSA(String itemId) {
-        PageDesignSA pageDesignSA = pageDesignSARepository.findByItemId(itemId);
+    public Restful getSA(String id) {
+        PageDesignSA pageDesignSA = pageDesignSARepository.findById(id).orElse(null);
+        if (pageDesignSA!=null&&pageDesignSA.getContent() == null) return Restful.builder().data(null).build();
         return Restful.builder().data(pageDesignSA).build();
     }
 
@@ -382,10 +384,10 @@ public class PageDesignServiceImpl implements PageDesignService {
         PageDesignSA byItemId = pageDesignSARepository.findByItemId(pageDesignSA.getItemId());
         if (byItemId != null){
             pageDesignSA.setId(byItemId.getId());
-            pageDesignSA.setContent(generateMetadata(pageDesignSA));
+            if (pageDesignSA.getContent()!=null) pageDesignSA.setContent(generateMetadata(pageDesignSA));
             save = pageDesignSARepository.save(pageDesignSA);
         }else {
-            pageDesignSA.setContent(generateMetadata(pageDesignSA));
+            if (pageDesignSA.getContent()!=null) pageDesignSA.setContent(generateMetadata(pageDesignSA));
             save =pageDesignSARepository.save(pageDesignSA);
         }
         return Restful.builder().data(save).msg("保存成功").build();
@@ -421,6 +423,52 @@ public class PageDesignServiceImpl implements PageDesignService {
         byte[] byteArray = baos.toByteArray();
         saveMtcTaskFile(taskId,byteArray);
         return byteArray;
+    }
+
+    @Override
+    public Restful deletePL(String id) {
+        pageDesignPLRepository.deleteById(id);
+        return Restful.builder().msg("删除成功").build();
+    }
+
+    @Override
+    public Restful deleteSA(String id) {
+        pageDesignSARepository.deleteById(id);
+        return Restful.builder().msg("删除成功").build();
+    }
+
+    @Override
+    public Restful editPLName(String id, String newName) {
+        PageDesignPL pageDesignPL = pageDesignPLRepository.findById(id).orElse(null);
+        pageDesignPL.setName(newName);
+        pageDesignPLRepository.save(pageDesignPL);
+        return Restful.builder().msg("修改成功").build();
+    }
+
+    @Override
+    public Restful editSAName(String id, String newName) {
+        PageDesignSA pageDesignSA = pageDesignSARepository.findById(id).orElse(null);
+        pageDesignSA.setName(newName);
+        pageDesignSARepository.save(pageDesignSA);
+        return Restful.builder().msg("修改成功").build();
+    }
+
+    @Override
+    public Restful addPL(String name, String useCaseDiagramId) {
+        PageDesignPL pageDesignPL = new PageDesignPL();
+        pageDesignPL.setName(name);
+        pageDesignPL.setUseCaseDiagramId(useCaseDiagramId);
+        pageDesignPLRepository.save(pageDesignPL);
+        return Restful.builder().msg("保存成功").build();
+    }
+
+    @Override
+    public Restful addSA(String name, String useCaseDiagramId) {
+        PageDesignSA pageDesignSA = new PageDesignSA();
+        pageDesignSA.setName(name);
+        pageDesignSA.setUseCaseDiagramId(useCaseDiagramId);
+        pageDesignSARepository.save(pageDesignSA);
+        return Restful.builder().msg("保存成功").build();
     }
 
     public void saveMtcTaskFile(String taskId,byte[] zipData){

@@ -9,9 +9,11 @@ import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
 import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.pojo.enums.PageDesignEnums;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.FlowDiagramService;
+import com.sunsheen.mom.design.service.PageDesignService;
 import com.sunsheen.mom.design.service.UseCaseDiagramService;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
@@ -62,6 +64,12 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private OperationControlUnitRepository operationControlUnitRepository;
     @Resource
     private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
+    @Autowired
+    private PageDesignService pageDesignService;
+    @Autowired
+    private PageDesignPLRepository pageDesignPLRepository;
+    @Autowired
+    private PageDesignSARepository pageDesignSARepository;
 
 
     @Transactional
@@ -211,17 +219,25 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             useCaseDiagram.setDiagramContent(useCaseDiagramSavaDto.getContent());
             UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram);
             // 解析确认系统用例
-            parseSystemUseCaseConfirm(useCaseDiagramSavaDto.getContent());
+            parseSystemUseCaseConfirm(useCaseDiagramSavaDto.getContent(),useCaseDiagramSavaDto.getUseCaseDiagramId());
             // 删除流程图，保持同步
             useCaseDiagramUpdateEventPublisher.onUseCaseDiagramUpdate(save.getSceneId(),save.getId());
         }
         return Restful.builder().msg("保存成功").build();
     }
 
-    private void parseSystemUseCaseConfirm(String content) {
+    private void parseSystemUseCaseConfirm(String content,String useCaseDiagramId) {
         List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(content);
         List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
         derivativeSystemUseCase2.forEach(duc->{
+            // 存页面逻辑、业务逻辑
+            PageDesignPL pageDesignPL = pageDesignPLRepository.findByItemId(duc.getAttributeValue("id"));
+            if (pageDesignPL == null) pageDesignService.savePL(new PageDesignPL(null,null,duc.getAttributeValue("value"),duc.getAttributeValue("id"),useCaseDiagramId));
+
+            PageDesignSA pageDesignSA = pageDesignSARepository.findByItemId(duc.getAttributeValue("id"));
+            if (pageDesignSA == null) pageDesignService.saveSA(new PageDesignSA(null,null,duc.getAttributeValue("value"),duc.getAttributeValue("id"),useCaseDiagramId));
+
+            // 存确认系统用例
             SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(duc.getAttributeValue("id"));
             if (byItemId != null) {
                 return;
@@ -245,6 +261,9 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         }else {
             BusinessUseCase businessUseCase1 = new BusinessUseCase();
             SceneUnit sceneUnit = sceneUnitRepository.findById(bsId).orElse(null);
+            if (sceneUnit==null){
+                return  Restful.builder().data(businessUseCase1).build();
+            }
             BeanUtil.copyProperties(sceneUnit,businessUseCase1);
             businessUseCase1.setRole(sceneUnit.getUserRole());
             return  Restful.builder().data(businessUseCase1).build();

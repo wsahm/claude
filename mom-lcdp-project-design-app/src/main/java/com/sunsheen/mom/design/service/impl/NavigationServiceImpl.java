@@ -49,6 +49,10 @@ public class NavigationServiceImpl implements NavigationService {
     private ObjectMapper objectMapper;
     @Resource
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
+    @Resource
+    private PageDesignPLRepository pageDesignPLRepository;
+    @Autowired
+    private PageDesignSARepository pageDesignSARepository;
 
     @Override
     public List<Node> getNavigation(String id, String taskId, String projectId) {
@@ -143,14 +147,14 @@ public class NavigationServiceImpl implements NavigationService {
                                 Node fixed = new Node(productionControlL2Enums.getCode()+ "." + operationControlView.getId(), productionControlL2Enums.getName(), null, String.valueOf(operationControlView.getId()), null);
                                 // 添加视图单元
                                 List<Node> unitnodes = new ArrayList<>();
-                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
-                                    List<OperationControlViewUnit> byOperationControlViewId = operationControlViewUnitRepository.findByOperationControlViewId(operationControlView.getId());
-                                    if (byOperationControlViewId!=null){
-                                        byOperationControlViewId.forEach(operationControlViewUnit->{
-                                            unitnodes.add(new Node("SUDP."+operationControlViewUnit.getId(),operationControlViewUnit.getName(),null,null,null));
-                                        });
-                                    }
-                                }
+//                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
+//                                    List<OperationControlViewUnit> byOperationControlViewId = operationControlViewUnitRepository.findByOperationControlViewId(operationControlView.getId());
+//                                    if (byOperationControlViewId!=null){
+//                                        byOperationControlViewId.forEach(operationControlViewUnit->{
+//                                            unitnodes.add(new Node("SUDP."+operationControlViewUnit.getId(),operationControlViewUnit.getName(),null,null,null));
+//                                        });
+//                                    }
+//                                }
 
                                 // 临时 时序交互
                                 if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.TIME_SEQUENCE.getCode())){
@@ -348,9 +352,12 @@ public class NavigationServiceImpl implements NavigationService {
             Node node = new Node();
             node.setCode(constant.getCode() + "." + id);
             node.setName(constant.getName());
+            node.setId(id);
             // 加用例图中的确认系统用例
             List<Element> derivativeSystemUseCase2 = drawioParser.getDerivativeSystemUseCase(useCaseDiagramRepository.findById(id).get().getDiagramContent());
+
             if (derivativeSystemUseCase2 != null) {
+                // 视图
                 if (constant.getCode().equals(FactoryOperationsPageDesignEnums.VIEW.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
                     derivativeSystemUseCase2.forEach(duc -> {
@@ -362,24 +369,30 @@ public class NavigationServiceImpl implements NavigationService {
                     });
                     node.setChildren(newnodes);
                 }
+
+                // 页面逻辑流
                 if (constant.getCode().equals(FactoryOperationsPageDesignEnums.PLOGIC.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
-                    derivativeSystemUseCase2.forEach(duc -> {
+                    List<PageDesignPL> pageDesignPLS = pageDesignPLRepository.findByUseCaseDiagramId(id);
+                    pageDesignPLS.forEach(pl -> {
                         Node node1 = new Node();
-                        node1.setId(duc.getAttributeValue("id"));
-                        node1.setName(duc.getAttributeValue("value") + "页面逻辑");
-                        node1.setCode(NavigationConstants.PLOGIC_NODE);
+                        node1.setId(pl.getId());
+                        node1.setName(pl.getName());
+                        node1.setCode(NavigationConstants.PLOGIC_NODE+pl.getId());
                         newnodes.add(node1);
                     });
                     node.setChildren(newnodes);
                 }
+
+                // 业务逻辑流
                 if (constant.getCode().equals(FactoryOperationsPageDesignEnums.BLOGIC.getCode())) {
                     List<Node> newnodes = new ArrayList<>();
-                    derivativeSystemUseCase2.forEach(duc -> {
+                    List<PageDesignSA> pageDesignSAS = pageDesignSARepository.findByUseCaseDiagramId(id);
+                    pageDesignSAS.forEach(sa -> {
                         Node node1 = new Node();
-                        node1.setId(duc.getAttributeValue("id"));
-                        node1.setName(duc.getAttributeValue("value") + "业务逻辑");
-                        node1.setCode(NavigationConstants.BLOGIC_NODE);
+                        node1.setId(sa.getId());
+                        node1.setName(sa.getName());
+                        node1.setCode(NavigationConstants.BLOGIC_NODE+sa.getId());
                         newnodes.add(node1);
                     });
                     node.setChildren(newnodes);
