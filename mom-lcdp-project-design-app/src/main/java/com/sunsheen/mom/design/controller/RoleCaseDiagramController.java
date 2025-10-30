@@ -130,10 +130,9 @@ public class RoleCaseDiagramController {
         }
     }
 
-
     @PostMapping("/roleCaseDiagramSave")
     @Transactional
-    @Log(value = "保存RoleCaseDiagram")
+    @Log(value = "保存角色与模块的权限关系")
     public ResponseEntity<Map<String, Object>> roleCaseDiagramSave(
             @RequestBody List<TreeNode> scenesTreeList,
             @RequestParam(name = "role_id") Integer role_id) {
@@ -164,8 +163,6 @@ public class RoleCaseDiagramController {
 
             // 批量保存新的关系
             systemRoleModuleRelationRepository.saveAll(dataList);
-
-
 
             // 返回数据
             response.put("success", true);
