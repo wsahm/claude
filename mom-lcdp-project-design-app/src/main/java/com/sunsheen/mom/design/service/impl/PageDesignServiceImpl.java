@@ -414,10 +414,12 @@ public class PageDesignServiceImpl implements PageDesignService {
             // 页面文件
             List<DesignDataOutputDto> designDataOutputDtos = developmentPlatformDataBuilder.buildDesignData(projectId);
             for (DesignDataOutputDto designDataOutputDto : designDataOutputDtos){
-                ZipEntry pgEntry = new ZipEntry(designDataOutputDto.getName());
-                zos.putNextEntry(pgEntry);
-                zos.write(designDataOutputDto.getContent().getBytes(StandardCharsets.UTF_8));
-                zos.closeEntry();
+                if (designDataOutputDto != null) {
+                    ZipEntry pgEntry = new ZipEntry(designDataOutputDto.getName());
+                    zos.putNextEntry(pgEntry);
+                    if (designDataOutputDto.getContent()!=null)zos.write(designDataOutputDto.getContent().getBytes(StandardCharsets.UTF_8));
+                    zos.closeEntry();
+                }
             }
         }
         byte[] byteArray = baos.toByteArray();

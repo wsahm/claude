@@ -16,6 +16,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -24,6 +25,7 @@ import java.lang.reflect.Method;
 import java.net.URLDecoder;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.ExecutorService;
 
 @Slf4j
 @Aspect
@@ -36,6 +38,9 @@ public class LogAspect {
     TaskRespository taskRespository;
     @Autowired
     LogRepository logRepository;
+    @Autowired
+    @Qualifier("globalExecutorService")
+    private ExecutorService globalExecutorService;
 
     @Pointcut("@annotation(com.sunsheen.mom.design.annotation.Log)")
     public void viewLogPointCut() {
@@ -69,7 +74,14 @@ public class LogAspect {
                 logDto.setPlatformId("design-platform");
                 logDto.setTaskId(taskId);
                 // 调用API记录日志
-                momrcApi.createMrcScene(logDto);
+                globalExecutorService.submit(() -> {
+                    try {
+                        momrcApi.createMrcScene(logDto);
+                        log.info("日志推送成功-{} {}", decode, value);
+                    } catch (Exception e) {
+                        log.error("调用API记录日志失败", e);
+                    }
+                });
 
                 log.info("{} {}", decode, value);
                 // 存储系统操作日志

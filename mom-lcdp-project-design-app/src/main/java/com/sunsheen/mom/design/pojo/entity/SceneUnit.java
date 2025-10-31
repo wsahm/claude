@@ -75,7 +75,7 @@ public class SceneUnit {
      * 输入输出（JSON格式 用String存储）
      */
     @Column(name = "input_output", columnDefinition = "JSON")
-    private Object inputOutput;
+    private String inputOutput;
     /**
      * 外部接口
      */

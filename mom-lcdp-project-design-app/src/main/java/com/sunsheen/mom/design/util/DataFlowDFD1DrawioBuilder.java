@@ -190,7 +190,7 @@ public class DataFlowDFD1DrawioBuilder {
         int otherNodeCount = nodes.size() - 1;
         if (otherNodeCount > 0) {
             double angleStep = 2 * Math.PI / otherNodeCount;
-            double radius = Math.min(groupWidth, groupHeight) * 0.80;
+            double radius = Math.min(groupWidth, groupHeight) * 0.65;
 
             int nodeIndex = 0;
             for (JsonNode node : nodes) {

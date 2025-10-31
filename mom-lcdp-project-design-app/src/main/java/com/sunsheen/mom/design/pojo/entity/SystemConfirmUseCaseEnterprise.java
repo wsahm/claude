@@ -35,7 +35,7 @@ public class SystemConfirmUseCaseEnterprise {
     private String itemId;
 
     @Column(name = "operation_control_view_id")
-    private Long operationControlViewId;
+    private Integer operationControlViewId;
 
     @Column(name = "business_use_case_enterprise_item_id")
     private String businessUseCaseEnterpriseItemId;

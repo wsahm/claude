@@ -53,6 +53,8 @@ public class NavigationServiceImpl implements NavigationService {
     private PageDesignPLRepository pageDesignPLRepository;
     @Resource
     private PageDesignSARepository pageDesignSARepository;
+    @Autowired
+    private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
 
     @Override
     public List<Node> getNavigation(String id, String taskId, String projectId) {
@@ -154,19 +156,19 @@ public class NavigationServiceImpl implements NavigationService {
                                 Node fixed = new Node(productionControlL2Enums.getCode()+ "." + operationControlView.getId(), productionControlL2Enums.getName(), null, String.valueOf(operationControlView.getId()), null);
                                 // 添加视图单元
                                 List<Node> unitnodes = new ArrayList<>();
-//                                if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.USE_CASE_ANALYSIS.getCode())){
-//                                    List<OperationControlViewUnit> byOperationControlViewId = operationControlViewUnitRepository.findByOperationControlViewId(operationControlView.getId());
-//                                    if (byOperationControlViewId!=null){
-//                                        byOperationControlViewId.forEach(operationControlViewUnit->{
-//                                            unitnodes.add(new Node("SUDP."+operationControlViewUnit.getId(),operationControlViewUnit.getName(),null,null,null));
-//                                        });
-//                                    }
-//                                }
 
-                                // 临时 时序交互
+                                // 时序交互
                                 if (productionControlL2Enums.getCode().equals(ProductionControlL2Enums.TIME_SEQUENCE.getCode())){
-                                    unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"查询",null,null,null));
-                                    unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"选择 ",null,null,null));
+                                    List<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterprises = systemConfirmUseCaseEnterpriseRepository.findByOperationControlViewId(operationControlView.getId());
+                                    if (systemConfirmUseCaseEnterprises!=null&&!systemConfirmUseCaseEnterprises.isEmpty()){
+                                        systemConfirmUseCaseEnterprises.forEach(scue->{
+                                            unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+scue.getId(),scue.getName(),null,scue.getId(),null));
+
+                                        });
+                                    }else {
+                                        unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"查询",null,null,null));
+                                        unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"选择 ",null,null,null));
+                                    }
                                 }
 
                                 fixed.setChildren(unitnodes);
