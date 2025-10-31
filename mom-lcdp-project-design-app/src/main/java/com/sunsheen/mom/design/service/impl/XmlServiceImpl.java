@@ -552,6 +552,7 @@ public class XmlServiceImpl implements XmlModelService {
                     .append(info.baseAssociationId)
                     .append("\"/>\n");
         }
+        associationInfoList.clear();
         //生成统用例与业务用例精化关系（8.18更新）Profile
         //<SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id="_O5I1cPQLEe-7wbFJdx1nvg" systemUseCase="_HijCYPQLEe-7wbFJdx1nvg" businessUseCase="_14KscMaFEe-GiosJiOFyEw" base_Class="_tMYAAMaQEe-jR_wgJuOUKA"/>
         //- `base_Class`：指定该Profile元素关联的UML Class元素节点，值为`<packagedElement xmi:type="uml:Class" />`元素节点的`xmi:id`
