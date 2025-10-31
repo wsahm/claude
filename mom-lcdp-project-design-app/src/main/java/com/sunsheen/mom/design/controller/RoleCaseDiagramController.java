@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.design.annotation.Log;
+import com.sunsheen.mom.design.pojo.dto.TreeNodeDto;
 import com.sunsheen.mom.design.pojo.entity.ERDiagram;
 import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.SystemRoleModuleRelation;
@@ -84,30 +85,30 @@ public class RoleCaseDiagramController {
             }
 
             // 生成树结构
-            List<TreeNode> scenesTreeList = new ArrayList<>();
+            List<TreeNodeDto> scenesTreeList = new ArrayList<>();
             for (Scene scene : scenesList) {
-                TreeNode treeNode = new TreeNode();
+                TreeNodeDto treeNode = new TreeNodeDto();
                 treeNode.setId(scene.getId());
                 treeNode.setName(scene.getName());
                 treeNode.setType("场景");
                 boolean scenesChecked = false; // 默认没选中
                 List<UseCaseDiagram> children_list = UseCaseDiagramListMap.get(scene.getId());
-                List<TreeNode> treeNodeList = new ArrayList<>();
+                List<TreeNodeDto> treeNodeList = new ArrayList<>();
                 if (children_list != null) {
                     for (UseCaseDiagram useCaseDiagram : children_list) {
                         String id = useCaseDiagram.getId();
                         String name = useCaseDiagram.getName();
-                        TreeNode childrenTreeNode = new TreeNode();
-                        childrenTreeNode.setId(id);
-                        childrenTreeNode.setName(name);
-                        childrenTreeNode.setType("用例图");
+                        TreeNodeDto childrenTreeNodeDto = new TreeNodeDto();
+                        childrenTreeNodeDto.setId(id);
+                        childrenTreeNodeDto.setName(name);
+                        childrenTreeNodeDto.setType("用例图");
                         boolean checked = false;
                         if (systemRoleModuleRelationListMap.get(id) != null) {
                             checked = true;
                             scenesChecked = true;
                         }
-                        childrenTreeNode.setChecked(checked);
-                        treeNodeList.add(childrenTreeNode);
+                        childrenTreeNodeDto.setChecked(checked);
+                        treeNodeList.add(childrenTreeNodeDto);
                     }
                 }
                 treeNode.setChildren_list(treeNodeList);
@@ -130,12 +131,11 @@ public class RoleCaseDiagramController {
         }
     }
 
-
     @PostMapping("/roleCaseDiagramSave")
     @Transactional
-    @Log(value = "保存RoleCaseDiagram")
+    @Log(value = "保存角色与模块的权限关系")
     public ResponseEntity<Map<String, Object>> roleCaseDiagramSave(
-            @RequestBody List<TreeNode> scenesTreeList,
+            @RequestBody List<TreeNodeDto> scenesTreeList,
             @RequestParam(name = "role_id") Integer role_id) {
 
         Map<String, Object> response = new LinkedHashMap<>();
@@ -143,16 +143,16 @@ public class RoleCaseDiagramController {
 
             List<SystemRoleModuleRelation> dataList = new ArrayList<>();
 
-            for (TreeNode scenesTreeNode : scenesTreeList) {
-                List<TreeNode> childrenList = scenesTreeNode.getChildren_list();
+            for (TreeNodeDto scenesTreeNodeDto : scenesTreeList) {
+                List<TreeNodeDto> childrenList = scenesTreeNodeDto.getChildren_list();
                 if (childrenList != null) {
-                    for (TreeNode useCaseDiagramTreeNode : childrenList) {
-                        String useCaseDiagramTreeNode_id = useCaseDiagramTreeNode.getId(); // 图例id
-                        Boolean checked = useCaseDiagramTreeNode.getChecked();
+                    for (TreeNodeDto useCaseDiagramTreeNodeDto : childrenList) {
+                        String useCaseDiagramTreeNodeDto_id = useCaseDiagramTreeNodeDto.getId(); // 图例id
+                        Boolean checked = useCaseDiagramTreeNodeDto.getChecked();
                         if (checked) {
                             SystemRoleModuleRelation systemRoleModuleRelation = new SystemRoleModuleRelation();
                             systemRoleModuleRelation.setRoleId(role_id);
-                            systemRoleModuleRelation.setModuleId(useCaseDiagramTreeNode_id);
+                            systemRoleModuleRelation.setModuleId(useCaseDiagramTreeNodeDto_id);
                             dataList.add(systemRoleModuleRelation);
                         }
                     }
@@ -164,8 +164,6 @@ public class RoleCaseDiagramController {
 
             // 批量保存新的关系
             systemRoleModuleRelationRepository.saveAll(dataList);
-
-
 
             // 返回数据
             response.put("success", true);
@@ -179,15 +177,4 @@ public class RoleCaseDiagramController {
             return ResponseEntity.badRequest().body(response);
         }
     }
-}
-
-// 定义树对象
-@Data
-class TreeNode {
-    String type;  // 表示场景还是用例图
-    String id; // id
-    String name; // 名称
-    String parent_id; // 父节点id
-    Boolean checked; // 是否选中
-    List<TreeNode> children_list; // 子节点
 }

@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
@@ -16,6 +17,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Objects;
 
 @Tag(name = "场景单元管理")
 @RestController
@@ -67,6 +70,9 @@ public class SceneUnitController {
     @Operation(summary = "保存场景单元")
     @PostMapping("save")
     public Restful save(@RequestBody SceneUnitDto sceneUnitDto) {
+        if (Objects.isNull(sceneUnitDto.getSceneUnit()) || StrUtil.isBlank(sceneUnitDto.getSceneUnit().getDescribe())) {
+            return Restful.error("描述不能为空");
+        }
         return sceneUnitService.save(sceneUnitDto);
     }
 

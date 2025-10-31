@@ -43,28 +43,14 @@ public class RoleController {
         }
     }
 
-    @PostMapping("/save")
-    @Log(value = "保存角色和权限数据")
-    public ResponseEntity<Map<String, Object>> save(@RequestBody Map<String, Object> requestBody) {
+    @PostMapping("/newRole")
+    @Log(value = "保存新建角色")
+    public ResponseEntity<Map<String, Object>> save(@RequestBody Role role) {
         Map<String, Object> response = new HashMap<>(3);
         try {
             // 1. 解析请求体
-            System.out.println("解析请求体");
-            Role role = new Role();
-            role.setId((int) requestBody.get("id"));
-            role.setName((String) requestBody.get("name"));
-            role.setCode((String) requestBody.get("code"));
-            role.setDescription((String) requestBody.get("description"));
-            role.setType((Integer) requestBody.get("type"));
-            role.setProjectId((String) requestBody.get("project_id"));
-
-            List<String> permissions = (List<String>) requestBody.get("permissions");
-            List<String> modules = (List<String>) requestBody.get("modules");
-
             // 2. 保存角色和权限数据
-            System.out.println("保存角色和权限数据");
-            Role savedRole = roleService.save(role, permissions, modules);
-
+            Role savedRole = roleService.save(role);
             // 3. 构造响应
             response.put("id", savedRole.getId());
             response.put("success", true);
@@ -79,7 +65,7 @@ public class RoleController {
     }
 
     @PostMapping("/saveRole")
-    @Log(value = "保存角色")
+    @Log(value = "更新角色信息")
     public ResponseEntity<Map<String, Object>> saveRole(@RequestBody Role role) {
         Map<String, Object> response = new HashMap<>(3);
         try {
@@ -97,6 +83,7 @@ public class RoleController {
     
     // 通过传入的id删除对应的角色
     @DeleteMapping("/deleteRole/{id}")
+    @Log(value = "删除角色")
     public ResponseEntity<Map<String, Object>> deleteRole(@PathVariable("id") String id) {
         //System.out.println("RoleController::deleteRole"+id);
         Map<String, Object> response = new HashMap<>(3);

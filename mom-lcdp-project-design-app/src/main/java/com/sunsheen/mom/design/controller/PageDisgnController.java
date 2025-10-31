@@ -79,6 +79,7 @@ public class PageDisgnController {
 
     @Operation(summary = "修改页面逻辑名称")
     @PostMapping("/pl/edit")
+    @Log(value = "修改页面逻辑名称")
     public Restful editPLName(@RequestParam("id") String id,@RequestParam("newName") String newName){
         return pageDesignService.editPLName(id,newName);
     }
@@ -112,6 +113,7 @@ public class PageDisgnController {
 
     @Operation(summary = "修改业务逻辑名称")
     @PostMapping("/sa/edit")
+    @Log(value = "修改业务逻辑名称")
     public Restful editSAName(@RequestParam("id") String id,@RequestParam("newName") String newName){
         return pageDesignService.editSAName(id,newName);
     }

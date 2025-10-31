@@ -42,4 +42,6 @@ public interface UseCaseDiagramService {
     Restful getSystemUseCaseConfirmEnterpriseInfo(String itemId);
 
     Restful addSystemUseCaseConfirmEnterprise(List<SystemConfirmUseCaseEnterprise> systemUseCaseConfirm);
+
+    Restful renameUseCaseDiagram(String useCaseDiagramId, String newName);
 }

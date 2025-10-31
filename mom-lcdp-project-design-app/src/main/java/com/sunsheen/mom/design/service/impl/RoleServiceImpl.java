@@ -8,6 +8,7 @@ import com.sunsheen.mom.design.service.RoleService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,27 +28,9 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
-    public Role save(Role role, List<String> permissions, List<String> modules) {
-        // 1. 检查角色ID是否存在
-        System.out.println("保存角色"+role);
-        if (role.getId() != 0 && roleRepository.existsById(role.getId())) {
-            // 覆盖保存
-            Role existingRole = roleRepository.findById(role.getId()).orElseThrow(() -> new RuntimeException("角色不存在"));
-            existingRole.setName(role.getName());
-            existingRole.setCode(role.getCode());
-            existingRole.setDescription(role.getDescription());
-            //existingRole.setType(role.getType()); // 不修改类型
-            role = existingRole;
-        }
-
-        // 2. 保存角色信息
-        System.out.println("保存角色信息");
-        Role savedRole = roleRepository.save(role);
-
-        //3. 保存权限关联数据
-        System.out.println("保存权限关联数据");
-        saveRoleModuleRelations(savedRole.getId(), permissions);
-        return savedRole;
+    public Role save(Role role) {
+        // 保存角色信息
+        return roleRepository.save(role);
     }
 
     @Override
@@ -66,10 +49,12 @@ public class RoleServiceImpl implements RoleService {
     }
 
     // 删除角色信息
+    @Transactional
     @Override
     public void deleteRole(Integer id) {
-        //System.out.println("RoleServiceImpl::deleteRole");
         roleRepository.deleteById(id);
+        // 删除角色的关系模块
+        systemRoleModuleRelationRepository.deleteByRoleId(id);
     }
 
     @Override
@@ -80,33 +65,6 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public List<Role> getBusinessRoles() {
         return roleRepository.findByType(0);
-    }
-
-    // 保存角色模块关系到数据库
-    private List<SystemRoleModuleRelation> saveRoleModuleRelations(Integer roleId, List<String> moduleIds) {
-        List<SystemRoleModuleRelation> relations = new ArrayList<>();
-        if (moduleIds != null && !moduleIds.isEmpty()) {
-            //System.out.println("Processing module relations for role: " + roleId);
-            List<SystemRoleModuleRelation> existingRelations = systemRoleModuleRelationRepository.findByRoleId(roleId);
-            for (String moduleId : moduleIds) {
-                //System.out.println("Role ID: " + roleId + ", Module ID: " + moduleId);
-                boolean exists = false;
-                for (SystemRoleModuleRelation relation : existingRelations) {
-                    if (relation.getModuleId().equals(moduleId)) {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists) {
-                    //System.out.println("Adding module: " + moduleId);
-                    SystemRoleModuleRelation relation = new SystemRoleModuleRelation();
-                    relation.setRoleId(roleId);
-                    relation.setModuleId(moduleId);
-                    relations.add(systemRoleModuleRelationRepository.save(relation));
-                }
-            }
-        }
-        return relations;
     }
 
     @Override

@@ -31,4 +31,6 @@ public class GogsProperties {
     private String orgName;
 
     private Boolean isPrivate = true;
+
+    private String proxyUrl;
 }
