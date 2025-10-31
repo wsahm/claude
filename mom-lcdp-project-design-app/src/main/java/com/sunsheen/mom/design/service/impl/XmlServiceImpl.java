@@ -737,7 +737,7 @@ public class XmlServiceImpl implements XmlModelService {
                         NodeList initialNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'shape=ellipse')]]").evaluate(document, XPathConstants.NODESET);
                         for (int i = 0; i < initialNodes.getLength(); i++) {
                             Element node = (Element) initialNodes.item(i);
-                            String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                            String nodeId = "_Node_" + node.getAttribute("id");
                             if (nodeIds.length() > 0) nodeIds.append(" ");
                             nodeIds.append(nodeId);
                         }
@@ -746,7 +746,7 @@ public class XmlServiceImpl implements XmlModelService {
                         NodeList actionNodes = (NodeList) xpath.compile("//mxCell[@type='SwimmingLaneElement']").evaluate(document, XPathConstants.NODESET);
                         for (int i = 0; i < actionNodes.getLength(); i++) {
                             Element node = (Element) actionNodes.item(i);
-                            String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                            String nodeId = "_Node_" + node.getAttribute("id");
                             if (nodeIds.length() > 0) nodeIds.append(" ");
                             nodeIds.append(nodeId);
                         }
@@ -755,7 +755,7 @@ public class XmlServiceImpl implements XmlModelService {
                         NodeList finalNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'actFinal')]]").evaluate(document, XPathConstants.NODESET);
                         for (int i = 0; i < finalNodes.getLength(); i++) {
                             Element node = (Element) finalNodes.item(i);
-                            String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                            String nodeId = "_Node_" + node.getAttribute("id");
                             if (nodeIds.length() > 0) nodeIds.append(" ");
                             nodeIds.append(nodeId);
                         }
