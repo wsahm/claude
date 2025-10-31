@@ -4,21 +4,39 @@ import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.service.XmlModelService;
+import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import org.apache.poi.hssf.record.DVALRecord;
 import org.apache.xmlbeans.impl.xb.xsdschema.Public;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.w3c.dom.*;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class XmlServiceImpl implements XmlModelService {
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;
+
+    @Autowired
+    private DrawioParser drawioParser;
 
     @Autowired
     private SceneUnitRepository sceneUnitRepository;
@@ -38,11 +56,15 @@ public class XmlServiceImpl implements XmlModelService {
     private FactoryRepository factoryRepository;
     @Resource
     private MajorRepository majorRepository;
+    @Autowired
+    private FlowDiagramTotalRepository flowDiagramTotalRepository;
+    @Autowired
+    private FlowDiagramRepository flowDiagramRepository;
 
     public String generateXmlModel() {
         return "";
     }
-    public String generateUmlModel(String sceneId){
+    public String generateUmlModel(String sceneId) throws XPathExpressionException, ParserConfigurationException, IOException, SAXException {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xmlBuilder.append("<xmi:XMI xmi:version=\"2.1\" xmlns:uml=\"http://www.omg.org/spec/UML/20131001\" xmlns:xmi=\"http://www.omg.org/spec/XMI/20131001\">\n");
@@ -265,6 +287,8 @@ public class XmlServiceImpl implements XmlModelService {
                 xmlBuilder.append("        </packagedElement>\n");
             }
         }
+        String lcfx = lcfx(sceneId);
+        xmlBuilder.append(lcfx);
 
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
@@ -569,6 +593,66 @@ public class XmlServiceImpl implements XmlModelService {
                 }
             }
         }
+        List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        if (!useCaseDiagrams.isEmpty()) {
+            for (UseCaseDiagram useCaseDiagram : useCaseDiagrams) {
+                String id = useCaseDiagram.getId();
+                // 操作流分析对象
+                FlowDiagram byUseCaseDiagramId = flowDiagramRepository.findByUseCaseDiagramId(id);
+                String content = byUseCaseDiagramId.getContent();
+                // 创建Activity节点
+                String activityId = "_Activity_" + id;
+                // 收集所有节点ID用于node属性
+                StringBuilder nodeIds = new StringBuilder();
+                // 使用XPath查找所有节点元素
+                // 解析XML内容
+                DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+                DocumentBuilder builder = documentBuilderFactory.newDocumentBuilder();
+                XPath xpath = XPathFactory.newInstance().newXPath();
+                Document document = builder.parse(new InputSource(new StringReader(content)));
+                // 查找起始节点
+                NodeList initialNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'shape=ellipse')]]").evaluate(document, XPathConstants.NODESET);
+                for (int i = 0; i < initialNodes.getLength(); i++) {
+                    Element node = (Element) initialNodes.item(i);
+                    String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                    if (nodeIds.length() > 0) nodeIds.append(" ");
+                    nodeIds.append(nodeId);
+                }
+                // 查找操作节点
+                NodeList actionNodes = (NodeList) xpath.compile("//mxCell[@type='SwimmingLaneElement']").evaluate(document, XPathConstants.NODESET);
+                for (int i = 0; i < actionNodes.getLength(); i++) {
+                    Element node = (Element) actionNodes.item(i);
+                    String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                    String nodeValue = node.getAttribute("value");
+                    if (nodeIds.length() > 0) nodeIds.append(" ");
+                    nodeIds.append(nodeId);
+                }
+                // 查找结束节点
+                NodeList finalNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'actFinal')]]").evaluate(document, XPathConstants.NODESET);
+                for (int i = 0; i < finalNodes.getLength(); i++) {
+                    Element node = (Element) finalNodes.item(i);
+                    String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                    if (nodeIds.length() > 0) nodeIds.append(" ");
+                    nodeIds.append(nodeId);
+                }
+                // 查找连接边
+                NodeList edges = (NodeList) xpath.compile("//mxCell[@edge='1']").evaluate(document, XPathConstants.NODESET);
+                for (int i = 0; i < edges.getLength(); i++) {
+                    Element edge = (Element) edges.item(i);
+                    String edgeId = "_Edge_" + edge.getAttribute("id");
+                    String sourceId = "_Node_" + edge.getAttribute("source");
+                    String targetId = "_Node_" + edge.getAttribute("target");
+                    if (nodeIds.length() > 0) nodeIds.append(" ");
+                    //nodeIds.append(edgeId);
+                }
+                // 生成UML Profile - ProcessAnalyze
+                xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString()));
+
+                // 生成UML Profile - ProcessNode
+                xmlBuilder.append(generateProcessNodeProfiles(activityId,initialNodes, actionNodes, finalNodes));
+            }
+        }
+
         xmlBuilder.append("</xmi:XMI>");
 
         return xmlBuilder.toString();
@@ -616,6 +700,161 @@ public class XmlServiceImpl implements XmlModelService {
 
     //创建系统用例关系：association关系Package的数组
     List<Association> associationList = new ArrayList<>();
+
+    //写流程分析的xml
+    //写流程分析的xml
+    public String lcfx(String sceneId) {
+        StringBuilder xmlBuilder = new StringBuilder();
+        // 流程分析节点的Package
+        // 查询流程分析图的数据
+        List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        if (!useCaseDiagrams.isEmpty()) {
+            for (UseCaseDiagram useCaseDiagram : useCaseDiagrams) {
+                String id = useCaseDiagram.getId();
+                String name = useCaseDiagram.getName();
+                // 操作流分析对象
+                FlowDiagram byUseCaseDiagramId = flowDiagramRepository.findByUseCaseDiagramId(id);
+                String content = byUseCaseDiagramId.getContent();
+                if (content != null && !content.isEmpty()) {
+                    try {
+                        // 解析XML内容
+                        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                        DocumentBuilder builder = factory.newDocumentBuilder();
+                        Document document = builder.parse(new InputSource(new StringReader(content)));
+                        // 创建Activity节点
+                        String activityId = "_Activity_" + id;
+                        xmlBuilder.append("        <packagedElement xmi:type=\"uml:Activity\" xmi:id=\"")
+                                .append(activityId)
+                                .append("\" name=\"")
+                                .append(name)
+                                .append("SystemProcess\">\n");
+                        // 收集所有节点ID用于node属性
+                        StringBuilder nodeIds = new StringBuilder();
+                        // 使用XPath查找所有节点元素
+                        XPath xpath = XPathFactory.newInstance().newXPath();
+                        // 查找起始节点
+                        NodeList initialNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'shape=ellipse')]]").evaluate(document, XPathConstants.NODESET);
+                        for (int i = 0; i < initialNodes.getLength(); i++) {
+                            Element node = (Element) initialNodes.item(i);
+                            String nodeId = "_Node_" + node.getAttribute("id");
+                            if (nodeIds.length() > 0) nodeIds.append(" ");
+                            nodeIds.append(nodeId);
+
+                            // 生成InitialNode
+                            xmlBuilder.append("            <node xmi:type=\"uml:InitialNode\" xmi:id=\"")
+                                    .append(nodeId)
+                                    .append("\" name=\"InitialNode\"/>\n");
+                        }
+                        // 查找操作节点
+                        NodeList actionNodes = (NodeList) xpath.compile("//mxCell[@type='SwimmingLaneElement']").evaluate(document, XPathConstants.NODESET);
+                        for (int i = 0; i < actionNodes.getLength(); i++) {
+                            Element node = (Element) actionNodes.item(i);
+                            String nodeId = "_Node_" + node.getAttribute("id");
+                            String nodeValue = node.getAttribute("value");
+                            if (nodeIds.length() > 0) nodeIds.append(" ");
+                            nodeIds.append(nodeId);
+                            // 生成OpaqueAction节点
+                            xmlBuilder.append("            <node xmi:type=\"uml:OpaqueAction\" xmi:id=\"")
+                                    .append(nodeId)
+                                    .append("\" name=\"")
+                                    .append(nodeValue)
+                                    .append("\"/>\n");
+                        }
+                        // 查找结束节点
+                        NodeList finalNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'actFinal')]]").evaluate(document, XPathConstants.NODESET);
+                        for (int i = 0; i < finalNodes.getLength(); i++) {
+                            Element node = (Element) finalNodes.item(i);
+                            String nodeId = "_Node_" + node.getAttribute("id");
+                            if (nodeIds.length() > 0) nodeIds.append(" ");
+                            nodeIds.append(nodeId);
+
+                            // 生成ActivityFinalNode
+                            xmlBuilder.append("            <node xmi:type=\"uml:ActivityFinalNode\" xmi:id=\"")
+                                    .append(nodeId)
+                                    .append("\" name=\"FinalNode\"/>\n");
+                        }
+                        // 查找连接边
+                        NodeList edges = (NodeList) xpath.compile("//mxCell[@edge='1']").evaluate(document, XPathConstants.NODESET);
+                        for (int i = 0; i < edges.getLength(); i++) {
+                            Element edge = (Element) edges.item(i);
+                            String edgeId = "_Edge_" + edge.getAttribute("id");
+                            String sourceId = "_Node_" + edge.getAttribute("source");
+                            String targetId = "_Node_" + edge.getAttribute("target");
+                            if (nodeIds.length() > 0) nodeIds.append(" ");
+                            nodeIds.append(edgeId);
+                            // 生成ControlFlow边
+                            xmlBuilder.append("            <edge xmi:type=\"uml:ControlFlow\" xmi:id=\"")
+                                    .append(edgeId)
+                                    .append("\" source=\"")
+                                    .append(sourceId)
+                                    .append("\" target=\"")
+                                    .append(targetId)
+                                    .append("\"/>\n");
+                        }
+                        xmlBuilder.append("        </packagedElement>\n");
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+        return xmlBuilder.toString();
+    }
+    // 生成ProcessNode:ProcessAnalyze Profile的独立方法
+    private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList) {
+        StringBuilder profileBuilder = new StringBuilder();
+        profileBuilder.append("        <ProcessNode:ProcessAnalyze xmi:id=\"_ProcessAnalyze_")
+                .append(diagramId)
+                .append("\" nodeList=\"")
+                .append(nodeList)
+                .append("\" relatedBusinessScenario=\"\" base_Activity=\"")
+                .append(activityId)
+                .append("\"/>\n");
+        return profileBuilder.toString();
+    }
+
+    // 生成ProcessNode:ProcessNode Profiles的独立方法
+    private String generateProcessNodeProfiles(String activityId,NodeList initialNodes, NodeList actionNodes, NodeList finalNodes) {
+        StringBuilder profilesBuilder = new StringBuilder();
+        // 起始节点Profile
+        for (int i = 0; i < initialNodes.getLength(); i++) {
+            Element node = (Element) initialNodes.item(i);
+            String nodeId = "_Node_" + node.getAttribute("id");
+            profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
+                    .append(node.getAttribute("id"))
+                    .append("\" relatedSystemUseCase=\"")
+                    .append(activityId)
+                    .append("\" base_ActivityNode=\"")
+                    .append(nodeId)
+                    .append("\"/>\n");
+        }
+        // 操作节点Profile
+        for (int i = 0; i < actionNodes.getLength(); i++) {
+            Element node = (Element) actionNodes.item(i);
+            String nodeId = "_Node_" + node.getAttribute("id");
+            profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
+                    .append(node.getAttribute("id"))
+                    .append("\" relatedSystemUseCase=\"")
+                    .append(activityId)
+                    .append("\" base_ActivityNode=\"")
+                    .append(nodeId)
+                    .append("\"/>\n");
+        }
+        // 结束节点Profile
+        for (int i = 0; i < finalNodes.getLength(); i++) {
+            Element node = (Element) finalNodes.item(i);
+            String nodeId = "_Node_" + node.getAttribute("id");
+            profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
+                    .append(node.getAttribute("id"))
+                    .append("\" relatedSystemUseCase=\"")
+                    .append(activityId)
+                    .append("\" base_ActivityNode=\"")
+                    .append(nodeId)
+                    .append("\"/>\n");
+        }
+        return profilesBuilder.toString();
+    }
 
 
 

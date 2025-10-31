@@ -11,6 +11,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.xml.sax.SAXException;
+
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPathExpressionException;
+import java.io.IOException;
 
 @Tag(name = "XML模型管理")
 @RestController
@@ -22,7 +27,7 @@ public class XmlModelController {
     @Operation(summary = "获取XML模型")
     @GetMapping("/generate")
     public String generateUmlModel(@Parameter(description = "当前节点的场景名称", required = true)
-            @RequestParam("sceneId") String sceneId) {
+            @RequestParam("sceneId") String sceneId) throws XPathExpressionException, ParserConfigurationException, IOException, SAXException {
 
         return xmlModelService.generateUmlModel(sceneId);
     }

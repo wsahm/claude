@@ -43,7 +43,7 @@ import static cn.hutool.core.text.CharSequenceUtil.removeSuffix;
  * 提供生成 XML 模型和 UML 模型的功能
  */
 @Service
-public class XmlModelServiceImpl implements XmlModelService{
+public class XmlModelServiceImpl{
     @Resource
     FlowDiagramRepository flowDiagramRepository;
     @Resource
@@ -688,7 +688,7 @@ public class XmlModelServiceImpl implements XmlModelService{
      *
      * @return 返回生成的 XML 字符串
      */
-    @Override
+    //@Override
     public String generateXmlModel() {
         StringBuilder xmlBuilder = new StringBuilder();
         xmlBuilder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -704,7 +704,7 @@ public class XmlModelServiceImpl implements XmlModelService{
      *
      * @return 返回生成的 UML 模型 XML 字符串
      */
-    @Override
+    //@Override
     public String generateUmlModel(String sceneId) {
         // 获取指定工程下的业务对象
         // 通过场景id获取工厂id
