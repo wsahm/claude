@@ -16,7 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class XmlServiceImpl {
+public class XmlServiceImpl implements XmlModelService {
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;
 
@@ -127,7 +127,7 @@ public class XmlServiceImpl {
                             //<packagedElement xmi:type="uml:Actor" xmi:id="_pa1S8MaOEe-AKMMoUTzQMA" name="计划员"/>
                             if (userRole != null && !userRole.isEmpty()) {
                                 xmlBuilder.append("            <packagedElement xmi:type=\"uml:Actor\" xmi:id=\"")
-                                        .append(sceneUnit.getId())
+                                        .append(sceneUnit.getId()+"Actor")
                                         .append("\" name=\"")
                                         .append(userRole)
                                         .append("\"/>\n");
@@ -165,6 +165,7 @@ public class XmlServiceImpl {
                 //这个标签对里面的ownedEnd为系统参与者的数据和确认系统用例的数据。然后外面这个大的标签memberEnd的值为里面ownedEnd标签的xmi:id，用空格分隔
                 // 生成参与者与确认系统用例的Association标签对
                 xmlBuilder.append("      <!-- 系统用例关系：association关系Package -->\n");
+                associationList.clear();
                 if (!sceneUnits.isEmpty() && !businessUseCaseList.isEmpty()) {
                     for (SceneUnit sceneUnit : sceneUnits) {
                         if (sceneUnit.getName().equals(useCaseDiagram.getName())) {
@@ -177,38 +178,32 @@ public class XmlServiceImpl {
                                         systemUseCaseConfirms =
                                                 systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
                                         if (!systemUseCaseConfirms.isEmpty()) {
-                                            // 生成一个包含所有关联的Association标签
-                                            String associationId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
-                                            String actorProfileId = "_SystemUseCaseActor_" + sceneUnit.getId(); // 参与者Profile ID
-                                            // 保存第一个用例的ID作为示例（实际应根据业务需求处理）
-                                            if (!systemUseCaseConfirms.isEmpty()) {
-                                                String usecaseProfileId = "_SystemUseCase_" + systemUseCaseConfirms.get(0).getId();
+                                            // 为每个系统用例和参与者生成单独的Association
+                                            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                                                // 生成Association标签
+                                                String associationId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
+                                                String actorProfileId = "_SystemUseCaseActor_" + sceneUnit.getId(); // 参与者Profile ID
+                                                String usecaseProfileId = "_SystemUseCase_" + systemUseCaseConfirm.getId();
+
                                                 // 保存关联信息供后续生成Profile使用
                                                 associationInfoList.add(new AssociationInfo(associationId, actorProfileId, usecaseProfileId, associationId));
-                                            }
-                                            StringBuilder memberEndBuilder = new StringBuilder();
-                                            List<String> ownedEndIds = new ArrayList<>();
 
-                                            // 收集所有ownedEnd的ID
-                                            for (int i = 0; i < systemUseCaseConfirms.size(); i++) {
-                                                String ownedEndId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
-                                                ownedEndIds.add(ownedEndId);
-                                                memberEndBuilder.append(ownedEndId).append(" ");
-                                            }
-                                            // 添加参与者ownedEnd的ID
-                                            String actorOwnedEndId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
-                                            memberEndBuilder.append(actorOwnedEndId);
-                                            xmlBuilder.append("            <packagedElement xmi:type=\"uml:Association\" xmi:id=\"")
-                                                    .append(associationId)
-                                                    .append("\" memberEnd=\"")
-                                                    .append(memberEndBuilder.toString())
-                                                    .append("\">\n");
+                                                // 生成两个ownedEnd的ID
+                                                String useCaseOwnedEndId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
+                                                String actorOwnedEndId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
 
-                                            // 为每个SystemUseCaseConfirm生成ownedEnd
-                                            for (int i = 0; i < systemUseCaseConfirms.size(); i++) {
-                                                SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirms.get(i);
+                                                // 生成Association标签
+                                                xmlBuilder.append("            <packagedElement xmi:type=\"uml:Association\" xmi:id=\"")
+                                                        .append(associationId)
+                                                        .append("\" memberEnd=\"")
+                                                        .append(useCaseOwnedEndId)
+                                                        .append(" ")
+                                                        .append(actorOwnedEndId)
+                                                        .append("\">\n");
+
+                                                // 为系统用例生成ownedEnd
                                                 xmlBuilder.append("                <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
-                                                        .append(ownedEndIds.get(i))
+                                                        .append(useCaseOwnedEndId)
                                                         .append("\" name=\"")
                                                         .append(systemUseCaseConfirm.getName())
                                                         .append("\" type=\"")
@@ -216,33 +211,36 @@ public class XmlServiceImpl {
                                                         .append("\" association=\"")
                                                         .append(associationId)
                                                         .append("\"/>\n");
-                                                Association association = new Association();
-                                                association.setId(ownedEndIds.get(i));
-                                                association.setAssociation(associationId);
-                                                association.setType(systemUseCaseConfirm.getId());
-                                                association.setXmitype("uml:Property");
-                                                association.setName(systemUseCaseConfirm.getName());
-                                                associationList.add(association);
-                                            }
-                                            // 为参与者生成ownedEnd
-                                            xmlBuilder.append("                <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
-                                                    .append(actorOwnedEndId)
-                                                    .append("\" name=\"")
-                                                    .append(userRole)
-                                                    .append("\" type=\"")
-                                                    .append(sceneUnit.getId())
-                                                    .append("\" association=\"")
-                                                    .append(associationId)
-                                                    .append("\"/>\n");
 
-                                            xmlBuilder.append("            </packagedElement>\n");
-                                            Association association = new Association();
-                                            association.setId(actorOwnedEndId);
-                                            association.setAssociation(associationId);
-                                            association.setType(sceneUnit.getId());
-                                            association.setXmitype("uml:Property");
-                                            association.setName(userRole);
-                                            associationList.add(association);
+                                                Association useCaseAssociation = new Association();
+                                                useCaseAssociation.setId(useCaseOwnedEndId);
+                                                useCaseAssociation.setAssociation(associationId);
+                                                useCaseAssociation.setType(systemUseCaseConfirm.getId());
+                                                useCaseAssociation.setXmitype("uml:Property");
+                                                useCaseAssociation.setName(systemUseCaseConfirm.getName());
+                                                associationList.add(useCaseAssociation);
+
+                                                // 为参与者生成ownedEnd
+                                                xmlBuilder.append("                <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
+                                                        .append(actorOwnedEndId)
+                                                        .append("\" name=\"")
+                                                        .append(userRole)
+                                                        .append("\" type=\"")
+                                                        .append(sceneUnit.getId()+"Actor")
+                                                        .append("\" association=\"")
+                                                        .append(associationId)
+                                                        .append("\"/>\n");
+
+                                                xmlBuilder.append("            </packagedElement>\n");
+
+                                                Association actorAssociation = new Association();
+                                                actorAssociation.setId(actorOwnedEndId);
+                                                actorAssociation.setAssociation(associationId);
+                                                actorAssociation.setType(sceneUnit.getId());
+                                                actorAssociation.setXmitype("uml:Property");
+                                                actorAssociation.setName(userRole);
+                                                associationList.add(actorAssociation);
+                                            }
                                         }
                                     }
                                 }
@@ -311,26 +309,112 @@ public class XmlServiceImpl {
                 }
                 if (!JHList.isEmpty()){
                     for (JH jh : JHList) {
-                        if (useCases.length() > 0) {
-                            useCases.append(" ");
+                        // 检查当前JH对象是否属于当前用例图
+                        boolean isBelongToCurrentDiagram = false;
+                        if (!businessUseCaseList.isEmpty()) {
+                            for (BusinessUseCase businessUseCase : businessUseCaseList) {
+                                if (businessUseCase.getName() != null &&
+                                        businessUseCase.getName().equals(useCaseDiagram.getName())) {
+                                    // 获取该业务用例对应的确认用例
+                                    List<SystemUseCaseConfirm> confirms =
+                                            systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+                                    for (SystemUseCaseConfirm confirm : confirms) {
+                                        if (confirm.getId().equals(jh.getId())) {
+                                            isBelongToCurrentDiagram = true;
+                                            break;
+                                        }
+                                    }
+                                    if (isBelongToCurrentDiagram) break;
+                                }
+                            }
                         }
-                        useCases.append("_SystemUseCase_").append(jh.getId());
+
+                        if (isBelongToCurrentDiagram) {
+                            if (useCases.length() > 0) {
+                                useCases.append(" ");
+                            }
+                            useCases.append("_SystemUseCase_").append(jh.getId());
+                        }
                     }
                 }
-                if (!cjzList.isEmpty()){
+                // 只获取当前用例图的参与者
+                if (!cjzList.isEmpty()) {
                     for (Canyuzhe canyuzhe : cjzList) {
-                        if (actors.length() > 0) {
-                            actors.append(" ");
+                        // 检查当前参与者是否属于当前用例图
+                        boolean isBelongToCurrentDiagram = false;
+                        if (!sceneUnits.isEmpty()) {
+                            for (SceneUnit sceneUnit : sceneUnits) {
+                                if (sceneUnit.getName().equals(useCaseDiagram.getName())) {
+                                    // 检查参与者ID是否匹配当前场景单元
+                                    if (canyuzhe.getId().equals("_SystemUseCaseActor_" + sceneUnit.getId())) {
+                                        isBelongToCurrentDiagram = true;
+                                        break;
+                                    }
+                                }
+                            }
                         }
-                        actors.append(canyuzhe.getId());
+
+                        if (isBelongToCurrentDiagram) {
+                            if (actors.length() > 0) {
+                                actors.append(" ");
+                            }
+                            actors.append(canyuzhe.getId());
+                        }
                     }
                 }
-                if (!associationList.isEmpty()){
+
+                // 只获取当前用例图的关联关系
+                if (!associationList.isEmpty()) {
                     for (Association association : associationList) {
-                        if (associations.length() > 0) {
-                            associations.append(" ");
+                        // 检查当前关联关系是否属于当前用例图
+                        boolean isBelongToCurrentDiagram = false;
+                        // 通过associationInfoList检查关联关系是否属于当前用例图
+                        for (AssociationInfo info : associationInfoList) {
+                            if (info.baseAssociationId.equals(association.getAssociation())) {
+                                // 检查该关联信息是否属于当前用例图的参与者
+                                if (!sceneUnits.isEmpty()) {
+                                    for (SceneUnit sceneUnit : sceneUnits) {
+                                        if (sceneUnit.getName().equals(useCaseDiagram.getName())) {
+                                            String expectedActorId = "_SystemUseCaseActor_" + sceneUnit.getId();
+                                            if (info.actorId.equals(expectedActorId)) {
+                                                isBelongToCurrentDiagram = true;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                // 同时检查是否属于当前用例图的用例
+                                if (isBelongToCurrentDiagram && !businessUseCaseList.isEmpty()) {
+                                    boolean useCaseFound = false;
+                                    for (BusinessUseCase businessUseCase : businessUseCaseList) {
+                                        if (businessUseCase.getName() != null &&
+                                                businessUseCase.getName().equals(useCaseDiagram.getName())) {
+                                            List<SystemUseCaseConfirm> confirms =
+                                                    systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+                                            for (SystemUseCaseConfirm confirm : confirms) {
+                                                String expectedUsecaseProfileId = "_SystemUseCase_" + confirm.getId();
+                                                if (info.usecaseId.equals(expectedUsecaseProfileId)) {
+                                                    useCaseFound = true;
+                                                    break;
+                                                }
+                                            }
+                                            if (useCaseFound) break;
+                                        }
+                                    }
+                                    if (!useCaseFound) {
+                                        isBelongToCurrentDiagram = false;
+                                    }
+                                }
+                                if (isBelongToCurrentDiagram) break;
+                            }
                         }
-                        associations.append(association.getAssociation());
+
+                        if (isBelongToCurrentDiagram) {
+                            if (associations.length() > 0) {
+                                associations.append(" ");
+                            }
+                            associations.append(association.getAssociation());
+                        }
                     }
                 }
                 xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id=\"_SystemUser_")
@@ -357,6 +441,7 @@ public class XmlServiceImpl {
         //- `base_UseCase`：该Profile元素节点关联的UML UseCase元素的`xmi:id`
         //- `name`：系统用例名称
         xmlBuilder.append("      <!-- 系统用例的Profile -->\n");
+        JHList.clear();
         for (UseCaseDiagram useCaseDiagram : allBySceneId) {
             if (!businessUseCaseList.isEmpty()){
                 for (BusinessUseCase businessUseCase : businessUseCaseList) {
@@ -392,6 +477,7 @@ public class XmlServiceImpl {
         //- `associatedSystemUser`：指定该参与者实际关联的系统用户，其值为`SystemUserNode:SystemUser`元素节点的`xmi:id`
         //- `name`：该参与者的名称
         xmlBuilder.append("      <!-- 系统用例参与者的Profile -->\n");
+        cjzList.clear();
         if (!sceneUnits.isEmpty() && !role.isEmpty()) {
             for (SceneUnit sceneUnit : sceneUnits) {
                 String userRole = sceneUnit.getUserRole();
@@ -409,7 +495,7 @@ public class XmlServiceImpl {
                     xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseActor xmi:id=\"_SystemUseCaseActor_")
                             .append(sceneUnit.getId())
                             .append("\" base_Actor=\"")
-                            .append(sceneUnit.getId())
+                            .append(sceneUnit.getId()+"Actor")
                             .append("\" name=\"")
                             .append(userRole)
                             .append("\" associatedSystemUser=\"_SystemUser_")
