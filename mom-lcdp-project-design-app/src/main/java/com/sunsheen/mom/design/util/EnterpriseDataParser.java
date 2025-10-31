@@ -62,6 +62,8 @@ public class EnterpriseDataParser {
     private OperationControlUnitService operationControlUnitService;
     @Resource
     private OperationControlViewUnitRepository operationControlViewUnitRepository;
+    @Resource
+    private OperationControlIndicatorRespository operationControlIndicatorRespository;
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData(String jsonContent, String projectId, String taskId) throws JsonProcessingException {
@@ -87,6 +89,8 @@ public class EnterpriseDataParser {
                 saveControlAreas(projectDto.getOperationControlAreas(), projectId);
                 FeedbackSchedulePercentage(taskId, "企业视图解析存储...", 30);
                 saveControlViews(projectDto.getOperationControlViews(), projectId);
+                FeedbackSchedulePercentage(taskId, "企业指标解析存储...", 40);
+                saveControlIndicators(projectDto.getOperationControlIndicators(), projectId);
                 FeedbackSchedulePercentage(taskId, "业务角色解析存储...", 50);
                 saveRoles(projectDto.getRoles(), projectId);
                 FeedbackSchedulePercentage(taskId, "业务对象解析存储...", 70);
@@ -106,6 +110,34 @@ public class EnterpriseDataParser {
         sseInfoVo.setPercentage(percentage);
         sseInfoVo.setOp(info);
         SseSession.SendSse(taskId, sseInfoVo);
+    }
+
+    protected void saveControlIndicators(List<OperationControlIndicatorDto> operationControlIndicators, String projectId) {
+        for (OperationControlIndicatorDto operationControlIndicatorDto : operationControlIndicators) {
+            OperationControlIndicator opCtrlIndicator = operationControlIndicatorRespository.findByDimensionAndNameAndTypeAndProjectId(
+                    operationControlIndicatorDto.getDimension(), operationControlIndicatorDto.getName(), operationControlIndicatorDto.getType(), projectId
+            );
+            if (opCtrlIndicator == null) {
+                opCtrlIndicator = new OperationControlIndicator();
+                opCtrlIndicator.setName(operationControlIndicatorDto.getName());
+                opCtrlIndicator.setType(operationControlIndicatorDto.getType());
+                opCtrlIndicator.setProjectId(projectId);
+                opCtrlIndicator.setDimension(operationControlIndicatorDto.getDimension());
+                opCtrlIndicator.setCode(operationControlIndicatorDto.getCode());
+                opCtrlIndicator.setAttachment(operationControlIndicatorDto.getAttachment());
+                opCtrlIndicator.setInput(operationControlIndicatorDto.getInput());
+                opCtrlIndicator.setOutput(operationControlIndicatorDto.getOutput());
+                opCtrlIndicator.setFormula(operationControlIndicatorDto.getFormula());
+                opCtrlIndicator.setFormulaDescription(operationControlIndicatorDto.getFormulaDescription());
+            }
+            opCtrlIndicator.setCode(operationControlIndicatorDto.getCode());
+            opCtrlIndicator.setAttachment(operationControlIndicatorDto.getAttachment());
+            opCtrlIndicator.setInput(operationControlIndicatorDto.getInput());
+            opCtrlIndicator.setOutput(operationControlIndicatorDto.getOutput());
+            opCtrlIndicator.setFormula(operationControlIndicatorDto.getFormula());
+            opCtrlIndicator.setFormulaDescription(operationControlIndicatorDto.getFormulaDescription());
+            operationControlIndicatorRespository.save(opCtrlIndicator);
+        }
     }
 
     protected void saveControlAreas(List<OperationControlAreaDto> operationControlAreaDtos, String projectId) throws JsonProcessingException {

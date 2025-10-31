@@ -12,4 +12,5 @@ public class ProjectDto {
     private List<SpecialityDto> specialities;
     private List<OperationControlAreaDto> operationControlAreas;
     private List<DiagramDto> operationControlViews;
+    private List<OperationControlIndicatorDto> operationControlIndicators;
 }

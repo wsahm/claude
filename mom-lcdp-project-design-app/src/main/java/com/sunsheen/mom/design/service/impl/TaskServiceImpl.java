@@ -129,10 +129,18 @@ public class TaskServiceImpl implements TaskService {
                             factoryDataParser.parseData(jsonString, projectId, taskId);
                             SseSession.RemoveSse(taskId);
                         } catch (Exception e) {
-                            throw new RuntimeException(e);
+                            SseInfoVo sseInfoVo = new SseInfoVo();
+                            sseInfoVo.setOp("data数据解析存储异常！" + e.getMessage());
+                            sseInfoVo.setPercentage(0);
+                            SseSession.SendSse(taskId, sseInfoVo);
+                            e.printStackTrace();
                         }
                     }).start();
                 } catch (Exception e) {
+                    SseInfoVo sseInfoVo = new SseInfoVo();
+                    sseInfoVo.setOp("data数据解析存储线程异常！" + e.getMessage());
+                    sseInfoVo.setPercentage(0);
+                    SseSession.SendSse(taskId, sseInfoVo);
                     e.printStackTrace();
                 }
             }else if ("rec".equals(fileSuffix)){

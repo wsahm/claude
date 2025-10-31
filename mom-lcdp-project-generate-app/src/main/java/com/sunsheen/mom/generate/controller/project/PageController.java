@@ -104,6 +104,7 @@ public class PageController {
 		return pageService.create(addDto);
 	}
 
+	@NotFilterXss
 	@ValidatorLock
 	@Log(msg = "保存页面", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "保存页面")

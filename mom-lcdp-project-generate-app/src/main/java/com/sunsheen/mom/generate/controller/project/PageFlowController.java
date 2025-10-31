@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -67,6 +68,7 @@ public class PageFlowController {
 	}
 
 	@ValidatorLock
+	@NotFilterXss
 	@Log(msg = "保存页面逻辑流", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "保存页面逻辑流")
 	@PostMapping("save")

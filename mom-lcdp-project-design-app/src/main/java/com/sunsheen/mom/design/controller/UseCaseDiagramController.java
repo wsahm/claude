@@ -32,7 +32,7 @@ public class UseCaseDiagramController {
 
     @Operation(summary = "重命名用例图")
     @PostMapping("/rename")
-    @Log(value = "创建用例图")
+    @Log(value = "重命名用例图")
     public Restful renameUseCaseDiagram(@RequestParam("useCaseDiagramId") String useCaseDiagramId,@RequestParam("newName")String newName){
         return useCaseDiagramService.renameUseCaseDiagram(useCaseDiagramId,newName);
     }

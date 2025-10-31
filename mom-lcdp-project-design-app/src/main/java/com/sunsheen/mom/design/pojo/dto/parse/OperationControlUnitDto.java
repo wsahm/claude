@@ -15,7 +15,7 @@ public class OperationControlUnitDto {
     private String indexes;
     private String area;
 
-    private List<InputObject> inputObjects;
+    private List<InputObjectDto> inputObjects;
     private List<InterfaceDto> interfaces;
-    private List<InputObject> outputObjects;
+    private List<OutputObjectDto> outputObjects;
 }

@@ -45,6 +45,9 @@ public class LogImpl implements LogService {
 //        return Restful.error("未查询到日志ID！");
         /// 查询任务所属工程的所有操作日志
         Task execTask = taskRespository.findByTaskIdAndExecId(taskId, userId);
+        if (execTask == null) {
+            return Restful.error("项目操作日志查询失败，没有找到任务与执行人匹配的任务！");
+        }
         List<Task> taskList = taskRespository.findByProjectId(execTask.getProjectId());
         List<Log> projectLogs = new ArrayList<>();
         for (Task task : taskList) {
