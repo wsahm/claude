@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.BusinessProcessPicture;
 import com.sunsheen.mom.design.repository.BusinessProcessPictureRepository;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,7 @@ public class BusinessProcessPictureController {
 
     @Operation(summary = "存储业务流程图片")
     @PostMapping("/save")
+    @Log(value = "保存业务流程图片")
     public Object save(@RequestParam(name = "project_id") String project_id,
                        @RequestParam(name = "picture_base64") String picture_base64) {
 

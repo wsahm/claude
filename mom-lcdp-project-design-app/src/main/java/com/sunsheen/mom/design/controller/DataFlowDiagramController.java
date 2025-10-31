@@ -25,6 +25,7 @@ public class DataFlowDiagramController {
 
     @GetMapping("/reset/{sceneId}")
     @Operation(summary = "重置DFD1图")
+    @Log(value = "重置DFD1图")
     public Restful resetDataFlowDiagram(@PathVariable("sceneId")String sceneId){
         return dataFlowDiagramService.reset(sceneId);
     }
