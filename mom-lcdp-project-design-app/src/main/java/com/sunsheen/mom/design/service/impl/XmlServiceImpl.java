@@ -42,6 +42,9 @@ public class XmlServiceImpl implements XmlModelService {
     private SceneUnitRepository sceneUnitRepository;
 
     @Autowired
+    private SjlfxPackage sjlfxPackage;
+
+    @Autowired
     private BusinessUseCaseRepository businessUseCaseRepository;
 
     @Autowired
@@ -336,7 +339,9 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 流程分析图的Package -->\n");
         String lcfx = lcfx(sceneId);
         xmlBuilder.append(lcfx);
-
+        xmlBuilder.append("      <!-- 数据流分析Package -->\n");
+        String sjlfx = sjlfxPackage.sjlfx(scene2);
+        xmlBuilder.append(sjlfx);
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
