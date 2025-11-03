@@ -214,13 +214,15 @@ public class XmlServiceImpl implements XmlModelService {
                                             businessUseCase.getName().equals(useCaseDiagram.getName())) {
                                         systemUseCaseConfirms =
                                                 systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
-                                        if (!systemUseCaseConfirms.isEmpty()) {
-                                            // 为每个系统用例和参与者生成单独的Association
-                                            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+
+                                        if (!derivativeSystemUseCase.isEmpty()) {
+                                            for (org.jdom2.Element element : derivativeSystemUseCase) {
+                                                String value = element.getAttributeValue("value");
+                                                String id = element.getAttributeValue("id");
                                                 // 生成Association标签
                                                 String associationId = "_" + java.util.UUID.randomUUID().toString().replace("-", "") + "AQ";
                                                 String actorProfileId = "_SystemUseCaseActor_" + sceneUnit.getId(); // 参与者Profile ID
-                                                String usecaseProfileId = "_SystemUseCase_" + systemUseCaseConfirm.getId();
+                                                String usecaseProfileId = "_SystemUseCase_" + id;
 
                                                 // 保存关联信息供后续生成Profile使用
                                                 associationInfoList.add(new AssociationInfo(associationId, actorProfileId, usecaseProfileId, associationId));
@@ -242,9 +244,9 @@ public class XmlServiceImpl implements XmlModelService {
                                                 xmlBuilder.append("                <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"")
                                                         .append(useCaseOwnedEndId)
                                                         .append("\" name=\"")
-                                                        .append(systemUseCaseConfirm.getName())
+                                                        .append(value)
                                                         .append("\" type=\"")
-                                                        .append(systemUseCaseConfirm.getId())
+                                                        .append(id)
                                                         .append("\" association=\"")
                                                         .append(associationId)
                                                         .append("\"/>\n");
@@ -252,9 +254,9 @@ public class XmlServiceImpl implements XmlModelService {
                                                 Association useCaseAssociation = new Association();
                                                 useCaseAssociation.setId(useCaseOwnedEndId);
                                                 useCaseAssociation.setAssociation(associationId);
-                                                useCaseAssociation.setType(systemUseCaseConfirm.getId());
+                                                useCaseAssociation.setType(id);
                                                 useCaseAssociation.setXmitype("uml:Property");
-                                                useCaseAssociation.setName(systemUseCaseConfirm.getName());
+                                                useCaseAssociation.setName(value);
                                                 associationList.add(useCaseAssociation);
 
                                                 // 为参与者生成ownedEnd
@@ -277,6 +279,14 @@ public class XmlServiceImpl implements XmlModelService {
                                                 actorAssociation.setXmitype("uml:Property");
                                                 actorAssociation.setName(userRole);
                                                 associationList.add(actorAssociation);
+                                            }
+                                        }
+
+
+                                        if (!systemUseCaseConfirms.isEmpty()) {
+                                            // 为每个系统用例和参与者生成单独的Association
+                                            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+
                                             }
                                         }
                                     }
