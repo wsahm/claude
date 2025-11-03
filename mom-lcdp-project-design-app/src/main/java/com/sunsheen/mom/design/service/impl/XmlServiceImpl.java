@@ -420,56 +420,17 @@ public class XmlServiceImpl implements XmlModelService {
                 }
 
                 // 只获取当前用例图的关联关系
-                if (!associationList.isEmpty()) {
-                    for (Association association : associationList) {
-                        // 检查当前关联关系是否属于当前用例图
-                        boolean isBelongToCurrentDiagram = false;
-                        // 通过associationInfoList检查关联关系是否属于当前用例图
-                        for (AssociationInfo info : associationInfoList) {
-                            if (info.baseAssociationId.equals(association.getAssociation())) {
-                                // 检查该关联信息是否属于当前用例图的参与者
-                                if (!sceneUnits.isEmpty()) {
-                                    for (SceneUnit sceneUnit : sceneUnits) {
-                                        if (sceneUnit.getName().equals(useCaseDiagram.getName())) {
-                                            String expectedActorId = "_SystemUseCaseActor_" + sceneUnit.getId();
-                                            if (info.actorId.equals(expectedActorId)) {
-                                                isBelongToCurrentDiagram = true;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                                // 同时检查是否属于当前用例图的用例
-                                if (isBelongToCurrentDiagram && !businessUseCaseList.isEmpty()) {
-                                    boolean useCaseFound = false;
-                                    for (BusinessUseCase businessUseCase : businessUseCaseList) {
-                                        if (businessUseCase.getName() != null &&
-                                                businessUseCase.getName().equals(useCaseDiagram.getName())) {
-                                            List<SystemUseCaseConfirm> confirms =
-                                                    systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
-                                            for (SystemUseCaseConfirm confirm : confirms) {
-                                                String expectedUsecaseProfileId = "_SystemUseCase_" + confirm.getId();
-                                                if (info.usecaseId.equals(expectedUsecaseProfileId)) {
-                                                    useCaseFound = true;
-                                                    break;
-                                                }
-                                            }
-                                            if (useCaseFound) break;
-                                        }
-                                    }
-                                    if (!useCaseFound) {
-                                        isBelongToCurrentDiagram = false;
-                                    }
-                                }
-                                if (isBelongToCurrentDiagram) break;
-                            }
-                        }
-
-                        if (isBelongToCurrentDiagram) {
-                            if (associations.length() > 0) {
+                if (!associationInfoList.isEmpty()){
+                    boolean first = true;
+                    for (AssociationInfo associationProfile : associationInfoList) {
+                        String usecase = associationProfile.usecaseId;
+                        // 检查usecase是否包含在useCases中
+                        if (useCases.toString().contains(usecase)) {
+                            if (!first) {
                                 associations.append(" ");
                             }
-                            associations.append(association.getAssociation());
+                            associations.append(associationProfile.associationId+"Profile");
+                            first = false;
                         }
                     }
                 }
@@ -576,6 +537,7 @@ public class XmlServiceImpl implements XmlModelService {
         //- *`usecase`：该association关系中关联的系统用例Profile（`SystemUseCaseNode:SystemUseCase`）的id，唯一*
         //- *`base_Association`：该Association Profile节点关联的UML Association节点id
         xmlBuilder.append("      <!-- association关系的Profile -->\n");
+        associationProfiles.clear();
         for (AssociationInfo info : associationInfoList) {
             xmlBuilder.append("    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id=\"")
                     .append(info.associationId+"Profile")
@@ -586,6 +548,8 @@ public class XmlServiceImpl implements XmlModelService {
                     .append("\" base_Association=\"")
                     .append(info.baseAssociationId)
                     .append("\"/>\n");
+            AssociationProfile associationProfile = new AssociationProfile(info.associationId+"Profile",info.actorId,info.usecaseId,info.baseAssociationId);
+            associationProfiles.add(associationProfile);
         }
         associationInfoList.clear();
         //生成统用例与业务用例精化关系（8.18更新）Profile
@@ -946,6 +910,21 @@ public class XmlServiceImpl implements XmlModelService {
                     .append("\"/>\n");
         }
         return profilesBuilder.toString();
+    }
+    List<AssociationProfile> associationProfiles = new ArrayList<>();
+    //<!-- association关系的Profile -->
+    private static class AssociationProfile {
+        String xmiId;
+        String actor;
+        String usecase;
+        String base_Association;
+
+        AssociationProfile(String xmiId, String actor, String usecase, String base_Association) {
+            this.xmiId = xmiId;
+            this.actor = actor;
+            this.usecase = usecase;
+            this.base_Association = base_Association;
+        }
     }
 
 
