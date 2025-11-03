@@ -815,6 +815,9 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 			resource.setResourceType(resourceType);
 			resource.setOrigin(origin);
 			for (Resource resource1 : allResource) {
+                if (Objects.isNull(resource1.getCode()) || Objects.isNull(resource1.getVersion())) {
+                    continue;
+                }
 				// 资源已经存在库中了
 				if (resource1.getCode().equals(resource.getCode())
 						&& Objects.equals(resource1.getVersion(), resource.getVersion())) {

@@ -19,6 +19,7 @@ import com.sunsheen.mom.generate.service.VcsCodeService;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.service.RepositoryService;
+import feign.RetryableException;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -143,7 +144,11 @@ public class DevopsServiceImpl implements DevopsService {
             }
             return Restful.ok("开始构建");
         }*/
-		return jenkinsService.buildJob(jobName, params);
+        try {
+            return jenkinsService.buildJob(jobName, params);
+        }catch (RetryableException e) {
+            return Restful.error("无法连接到持续交付服务");
+        }
 	}
 
 	@Override
