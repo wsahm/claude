@@ -246,6 +246,14 @@ public class Constants {
 	 */
 	public static final String PROFESSIONAL_CODE_PREFIX_PRO = "PRO";
 	/**
+	 * 场景流前缀
+	 */
+	public static final String SCENE_FLOW = "SF";
+	/**
+	 * 场景流后缀
+	 */
+	public static final String SUFFIX_SCENE_FLOW = ".flow";
+	/**
 	 * 专业->工厂前缀
 	 */
 	public static final String PRO_FACTORY_CODE_PREFIX_PROF = "PROF";
