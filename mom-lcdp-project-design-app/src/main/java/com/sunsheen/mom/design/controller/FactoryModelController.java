@@ -4,8 +4,7 @@ import cn.hutool.core.lang.TypeReference;
 import cn.hutool.json.JSONUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.design.pojo.dto.parse.ProductLineDto;
-import com.sunsheen.mom.design.pojo.dto.parse.RegionDto;
+import com.sunsheen.mom.design.pojo.dto.parse.*;
 import com.sunsheen.mom.design.pojo.entity.Factory;
 import com.sunsheen.mom.design.pojo.entity.FactoryPhysicsModel;
 import com.sunsheen.mom.design.repository.FactoryPhysicsModelRepository;
@@ -126,23 +125,40 @@ public class FactoryModelController {
         return Restful.builder().data(factory).build();
     }
 
-    @Operation(summary = "获取工厂区域产线信息")
+    @Operation(summary = "获取工厂区域、产线、设备、仓储、角色统合信息")
     @GetMapping("/factory/region/{factoryId}")
     public Restful getFactoryRegion(@PathVariable("factoryId")String factoryId){
         FactoryPhysicsModel factoryPhysicsModel = factoryPhysicsModelRepository.findByFactoryId(factoryId);
         if (factoryPhysicsModel!=null){
+            // 区域
             String region = factoryPhysicsModel.getRegion();
             List<RegionDto> regionDtos = JSONUtil.toBean(region, new TypeReference<>() {}, false);
 
+            // 产线
             String productLine = factoryPhysicsModel.getProductLine();
             List<ProductLineDto> productLineDtos = JSONUtil.toBean(productLine, new TypeReference<>() {}, false);
+
+            // 角色
+            String role = factoryPhysicsModel.getRole();
+            List<RoleRefDto> roleDtos = JSONUtil.toBean(role, new TypeReference<>() {}, false);
+
+            // 设备
+            String device = factoryPhysicsModel.getDevice();
+            List<DeviceDto> deviceDtos = JSONUtil.toBean(device, new TypeReference<>() {}, false);
+
+            // 仓储
+            String storage = factoryPhysicsModel.getStorage();
+            List<StorageDto> storageDtos = JSONUtil.toBean(storage, new TypeReference<>() {}, false);
 
             Map<String, Object> data = new HashMap<>();
             data.put("regions",regionDtos);
             data.put("productLines",productLineDtos);
+            data.put("roles",roleDtos);
+            data.put("devices",deviceDtos);
+            data.put("storage",storageDtos);
             return Restful.builder().data(data).build();
         }
-        return null;
+        return Restful.error("无工厂详细数据");
     }
 
 }
