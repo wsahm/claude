@@ -159,24 +159,39 @@ public class XmlServiceImpl implements XmlModelService {
                 }
                 xmlBuilder.append("      <!-- 系统用例Package -->\n");
                 // 处理匹配的业务用例
-                if (!businessUseCaseList.isEmpty()){
-                    for (BusinessUseCase businessUseCase : businessUseCaseList) {
-                        String businessUseCaseName = businessUseCase.getName();
-                        // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
-                        if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
-                            //用业务用例id查询确认用例：system_use_case_confirm
-                            systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
-                            if (!systemUseCaseConfirms.isEmpty()){
-                                for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                                    //创建确认系统用例的Package标签
-                                    xmlBuilder.append("            <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
-                                            .append(systemUseCaseConfirm.getId())
-                                            .append("\" name=\"")
-                                            .append(systemUseCaseConfirm.getName())
-                                            .append("\"/>\n");
-                                }
-                            }
-                        }
+//                if (!businessUseCaseList.isEmpty()){
+//                    for (BusinessUseCase businessUseCase : businessUseCaseList) {
+//                        String businessUseCaseName = businessUseCase.getName();
+//                        // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
+//                        if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
+//                            //用业务用例id查询确认用例：system_use_case_confirm
+//                            systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+//                            if (!systemUseCaseConfirms.isEmpty()){
+//                                for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+//                                    //创建确认系统用例的Package标签
+//                                    xmlBuilder.append("            <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
+//                                            .append(systemUseCaseConfirm.getId())
+//                                            .append("\" name=\"")
+//                                            .append(systemUseCaseConfirm.getName())
+//                                            .append("\"/>\n");
+//                                }
+//                            }
+//                        }
+//                    }
+//                }
+                //根据场景id查询出所有的系统用例
+                String diagramContent1 = useCaseDiagram.getDiagramContent();
+                List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent1);
+                if (!derivativeSystemUseCase.isEmpty()){
+                    for (org.jdom2.Element element : derivativeSystemUseCase) {
+                        String value = element.getAttributeValue("value");
+                        String id = element.getAttributeValue("id");
+                        //创建确认系统用例的Package标签
+                        xmlBuilder.append("            <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
+                                .append(id)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\"/>\n");
                     }
                 }
                 //生成参与者与确认系统用例的Association标签对
@@ -467,33 +482,44 @@ public class XmlServiceImpl implements XmlModelService {
         //- `name`：系统用例名称
         xmlBuilder.append("      <!-- 系统用例的Profile -->\n");
         JHList.clear();
-        for (UseCaseDiagram useCaseDiagram : allBySceneId) {
-            if (!businessUseCaseList.isEmpty()){
-                for (BusinessUseCase businessUseCase : businessUseCaseList) {
-                    String businessUseCaseName = businessUseCase.getName();
-                    // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
-                    if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
-                        //用业务用例id查询确认用例：system_use_case_confirm
-                        systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
-                        if (!systemUseCaseConfirms.isEmpty()){
-                            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                                // 生成SystemUseCase Profile标签
-                                xmlBuilder.append("    <SystemUseCaseNode:SystemUseCase xmi:id=\"_SystemUseCase_")
-                                        .append(systemUseCaseConfirm.getId())
-                                        .append("\" name=\"")
-                                        .append(systemUseCaseConfirm.getName())
-                                        .append("\" base_UseCase=\"")
-                                        .append(systemUseCaseConfirm.getId())
-                                        .append("\"/>\n");
-                                JH jh = new JH();
-                                jh.setId(systemUseCaseConfirm.getId());
-                                jh.setName(systemUseCaseConfirm.getName());
-                                jh.setBase_UseCase(systemUseCaseConfirm.getId());
-                                JHList.add(jh);
-                            }
-                        }
+        List<UseCaseDiagram> allBySceneId1 = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        if (!allBySceneId1.isEmpty()){
+            for (UseCaseDiagram useCaseDiagram : allBySceneId1) {
+                String diagramContent = useCaseDiagram.getDiagramContent();
+                List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
+                if (!derivativeSystemUseCase.isEmpty()){
+                    for (org.jdom2.Element element : derivativeSystemUseCase) {
+                        String value = element.getAttributeValue("value");
+                        String id = element.getAttributeValue("id");
+                        xmlBuilder.append("    <SystemUseCaseNode:SystemUseCase xmi:id=\"_SystemUseCase_")
+                                .append(id)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_UseCase=\"")
+                                .append(id)
+                                .append("\"/>\n");
+
+                        // 可以同时记录到 JHList 中供后续使用
+                        JH jh = new JH();
+                        jh.setId(id);
+                        jh.setName(value);
+                        jh.setBase_UseCase(id);
+                        JHList.add(jh);
                     }
                 }
+                // 生成SystemUseCase Profile标签
+//                xmlBuilder.append("    <SystemUseCaseNode:SystemUseCase xmi:id=\"_SystemUseCase_")
+//                        .append(useCaseDiagram.getId())
+//                        .append("\" name=\"")
+//                        .append(useCaseDiagram.getName())
+//                        .append("\" base_UseCase=\"")
+//                        .append(useCaseDiagram.getId())
+//                        .append("\"/>\n");
+//                JH jh = new JH();
+//                jh.setId(useCaseDiagram.getId());
+//                jh.setName(useCaseDiagram.getName());
+//                jh.setBase_UseCase(useCaseDiagram.getId());
+//                JHList.add(jh);
             }
         }
         //生成参与者的Profile
@@ -873,7 +899,7 @@ public class XmlServiceImpl implements XmlModelService {
             profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
                     .append(node.getAttribute("id"))
                     .append("\" relatedSystemUseCase=\"")
-                    .append(activityId)
+                    .append("")
                     .append("\" base_ActivityNode=\"")
                     .append(nodeId)
                     .append("\"/>\n");
@@ -884,8 +910,8 @@ public class XmlServiceImpl implements XmlModelService {
             String nodeId = "_Node_" + node.getAttribute("id");
             profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
                     .append(node.getAttribute("id"))
-                    .append("\" relatedSystemUseCase=\"")
-                    .append(activityId)
+                    .append("\" relatedSystemUseCase=\"_SystemUseCase_")
+                    .append(node.getAttribute("id"))
                     .append("\" base_ActivityNode=\"")
                     .append(nodeId)
                     .append("\"/>\n");
@@ -897,7 +923,7 @@ public class XmlServiceImpl implements XmlModelService {
             profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
                     .append(node.getAttribute("id"))
                     .append("\" relatedSystemUseCase=\"")
-                    .append(activityId)
+                    .append("")
                     .append("\" base_ActivityNode=\"")
                     .append(nodeId)
                     .append("\"/>\n");
