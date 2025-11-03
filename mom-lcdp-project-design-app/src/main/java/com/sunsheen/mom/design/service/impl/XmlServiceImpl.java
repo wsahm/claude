@@ -103,7 +103,28 @@ public class XmlServiceImpl implements XmlModelService {
                 }
             }
         }
-
+        JHList.clear();
+        List<UseCaseDiagram> allBySceneId1 = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        if (!allBySceneId1.isEmpty()){
+            for (UseCaseDiagram useCaseDiagram : allBySceneId1) {
+                String name = useCaseDiagram.getName();
+                String diagramContent = useCaseDiagram.getDiagramContent();
+                List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
+                if (!derivativeSystemUseCase.isEmpty()){
+                    for (org.jdom2.Element element : derivativeSystemUseCase) {
+                        String value = element.getAttributeValue("value");
+                        String id = element.getAttributeValue("id");
+                        // 可以同时记录到 JHList 中供后续使用
+                        JH jh = new JH();
+                        jh.setId(id);
+                        jh.setName(value);
+                        jh.setBase_UseCase(id);
+                        jh.setTuName(name);
+                        JHList.add(jh);
+                    }
+                }
+            }
+        }
         // 通过场景id获取工厂id
         Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
         if (sceneOptional.isEmpty()) {
@@ -357,36 +378,21 @@ public class XmlServiceImpl implements XmlModelService {
                     sceneUnitId = businessUseCase.getSceneUnitId();
 
                 }
-                if (!JHList.isEmpty()){
+                // 只获取当前用例图的系统用例
+                if (!JHList.isEmpty()) {
+                    boolean first = true;
                     for (JH jh : JHList) {
                         // 检查当前JH对象是否属于当前用例图
-                        boolean isBelongToCurrentDiagram = false;
-                        if (!businessUseCaseList.isEmpty()) {
-                            for (BusinessUseCase businessUseCase : businessUseCaseList) {
-                                if (businessUseCase.getName() != null &&
-                                        businessUseCase.getName().equals(useCaseDiagram.getName())) {
-                                    // 获取该业务用例对应的确认用例
-                                    List<SystemUseCaseConfirm> confirms =
-                                            systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
-                                    for (SystemUseCaseConfirm confirm : confirms) {
-                                        if (confirm.getId().equals(jh.getId())) {
-                                            isBelongToCurrentDiagram = true;
-                                            break;
-                                        }
-                                    }
-                                    if (isBelongToCurrentDiagram) break;
-                                }
-                            }
-                        }
-
-                        if (isBelongToCurrentDiagram) {
-                            if (useCases.length() > 0) {
+                        if (jh.getTuName() != null && jh.getTuName().equals(useCaseDiagram.getName())) {
+                            if (!first) {
                                 useCases.append(" ");
                             }
                             useCases.append("_SystemUseCase_").append(jh.getId());
+                            first = false;
                         }
                     }
                 }
+
                 // 只获取当前用例图的参与者
                 if (!cjzList.isEmpty()) {
                     for (Canyuzhe canyuzhe : cjzList) {
@@ -491,8 +497,6 @@ public class XmlServiceImpl implements XmlModelService {
         //- `base_UseCase`：该Profile元素节点关联的UML UseCase元素的`xmi:id`
         //- `name`：系统用例名称
         xmlBuilder.append("      <!-- 系统用例的Profile -->\n");
-        JHList.clear();
-        List<UseCaseDiagram> allBySceneId1 = useCaseDiagramRepository.findAllBySceneId(sceneId);
         if (!allBySceneId1.isEmpty()){
             for (UseCaseDiagram useCaseDiagram : allBySceneId1) {
                 String diagramContent = useCaseDiagram.getDiagramContent();
@@ -509,12 +513,7 @@ public class XmlServiceImpl implements XmlModelService {
                                 .append(id)
                                 .append("\"/>\n");
 
-                        // 可以同时记录到 JHList 中供后续使用
-                        JH jh = new JH();
-                        jh.setId(id);
-                        jh.setName(value);
-                        jh.setBase_UseCase(id);
-                        JHList.add(jh);
+
                     }
                 }
                 // 生成SystemUseCase Profile标签
@@ -720,12 +719,20 @@ public class XmlServiceImpl implements XmlModelService {
     private List<JH> JHList = new ArrayList<>();
     private static class JH {
         private String id;
+        private String tuName;
         private String name;
         private String base_UseCase;
 
         // Getters and Setters
         public String getId() { return id; }
         public void setId(String id) { this.id = id; }
+
+        public String getTuName(){
+            return tuName;
+        }
+        public void setTuName(String tuName){
+            this.tuName = tuName;
+        }
 
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
