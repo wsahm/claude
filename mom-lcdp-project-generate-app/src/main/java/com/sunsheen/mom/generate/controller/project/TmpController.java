@@ -87,9 +87,16 @@ public class TmpController {
         return tmpService.initPageAuth(projectName);
     }
 
+    @Operation(summary = "初始化全部项目按钮权限")
     @GetMapping("/init-project-btn-auth")
     public Restful<?> initProjectBtnAuth() {
         return tmpService.initProjectBtnAuth();
+    }
+
+    @Operation(summary = "初始化项目按钮权限")
+    @GetMapping("/init-project-btn-auth/{projectName}")
+    public Restful<?> initProjectBtnAuth(@PathVariable("projectName") String projectName) {
+        return tmpService.initProjectBtnAuth(projectName);
     }
 
     /**

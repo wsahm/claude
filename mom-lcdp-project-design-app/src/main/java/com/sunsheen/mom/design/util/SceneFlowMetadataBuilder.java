@@ -20,6 +20,7 @@ public class SceneFlowMetadataBuilder {
             JsonNode root = objectMapper.readTree(sourceData);
             JsonNode nodes = root.get("nodes");
             JsonNode edges = root.get("edges");
+            Map<String,SceneFlowMetadata.Node> nodeMap = new HashMap<>();
 
             // 添加node
             nodes.forEach(node->{
@@ -45,6 +46,9 @@ public class SceneFlowMetadataBuilder {
                 position.setY(node.get("y").asInt());
                 scNode.setPosition(position);
 
+                // 保留一份图元code映射，以便添加图元间的场景单元
+                nodeMap.put(scNode.getData().getCode(),scNode);
+
                 sceneFlowMetadata.getNodes().put(node.get("code").asText(),scNode);
             });
 
@@ -63,6 +67,11 @@ public class SceneFlowMetadataBuilder {
                 line.setTo(to);
                 line.setLabel(edge.get("name").asText());
 
+                // 添加场景单元（文字）
+                SceneFlowMetadata.Node fromNode = nodeMap.get(from.getCell());
+                SceneFlowMetadata.Node toNode = nodeMap.get(to.getCell());
+                addSceneUnitNode(fromNode,toNode,edge.get("name").asText(),sceneFlowMetadata);
+
                 sceneFlowMetadata.getLines().put(edge.get("code").asText(),line);
             });
 
@@ -71,4 +80,28 @@ public class SceneFlowMetadataBuilder {
             throw new RuntimeException(e);
         }
     }
+
+    private static void addSceneUnitNode(SceneFlowMetadata.Node fromNode, SceneFlowMetadata.Node toNode, String name, SceneFlowMetadata sceneFlowMetadata) {
+        SceneFlowMetadata.Node scuNode = new SceneFlowMetadata.Node();
+        SceneFlowMetadata.Parameter parameter = new SceneFlowMetadata.Parameter();
+
+        Map<String, Object> objectObjectHashMap = new HashMap<>();
+        objectObjectHashMap.put("open",false);
+        parameter.setContextMenu(objectObjectHashMap);
+        parameter.setCode(fromNode.getData().getCode()+toNode.getData().getCode());
+        parameter.setName(name);
+
+        scuNode.setData(parameter);
+        scuNode.setNodeType("unit-node");
+
+        // 位置
+        SceneFlowMetadata.Position position = new SceneFlowMetadata.Position();
+        position.setX((fromNode.getPosition().getX()+toNode.getPosition().getX())/2);
+        position.setY((fromNode.getPosition().getY()+toNode.getPosition().getY())/2);
+        scuNode.setPosition(position);
+
+        sceneFlowMetadata.getNodes().put(parameter.getCode(),scuNode);
+    }
+
+
 }

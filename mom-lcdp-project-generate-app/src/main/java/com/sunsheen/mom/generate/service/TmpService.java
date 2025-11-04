@@ -137,4 +137,11 @@ public interface TmpService {
 	 * @return
 	 */
 	Restful<?> renamePage(String projectName);
+
+    /**
+     * 初始化项目按钮权限
+     * @param projectName
+     * @return
+     */
+    Restful<?> initProjectBtnAuth(String projectName);
 }

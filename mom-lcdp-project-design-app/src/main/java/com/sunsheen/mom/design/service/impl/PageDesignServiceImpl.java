@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.DesignDataDto;
 import com.sunsheen.mom.design.api.MomDevelopmentApi;
@@ -26,10 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -400,6 +398,13 @@ public class PageDesignServiceImpl implements PageDesignService {
 
         // 构建结构文件
         List<DesignDataDto> designDataDtos = developmentPlatformDataBuilder.buildStructureData(projectId);
+
+        // 去除结构文件中不需要的节点
+        Iterator<DesignDataDto> iterator = designDataDtos.iterator();
+        while (iterator.hasNext()){
+            DesignDataDto next = iterator.next();
+            if (next.getType().equals(Constants.SCENE_FLOW)) iterator.remove();
+        }
 
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             // 结构文件

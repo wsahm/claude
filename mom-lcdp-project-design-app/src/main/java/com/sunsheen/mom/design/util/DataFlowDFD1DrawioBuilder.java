@@ -49,7 +49,7 @@ public class DataFlowDFD1DrawioBuilder {
                     processGroups.put(code, new ArrayList<>());
 
                     // 查询对应的UseCaseDiagram
-                    String processName = node.get("name").asText();
+                    String processName = node.get("name").asText().replaceAll("【[^】]*】", "");
                     List<Scene> scenes = sceneRepository.findByFactoryId(factoryId);
                     for (Scene scene : scenes){
                         if(processName.equals(scene.getName())){
@@ -422,7 +422,7 @@ public class DataFlowDFD1DrawioBuilder {
             Map<String, List<UseCaseDiagram>> processToUseCaseDiagrams = new HashMap<>();
 
             // 查询对应的UseCaseDiagram
-            if (processName.equals(scene.getName())) {
+            if (targetProcessNode.get("name").asText().replaceAll("【[^】]*】", "").equals(scene.getName())) {
                 List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
                 if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
                     processToUseCaseDiagrams.put(targetProcessNodeId, useCaseDiagrams);

@@ -445,8 +445,10 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(sceneId);
         useCaseDiagrams.forEach(useCaseDiagram -> {
             List<Actor> actors = drawioParser.getActors(useCaseDiagram.getDiagramContent());
-            List<String> list = actors.stream().map(Actor::getName).toList();
-            actorStr.addAll(list);
+            if (actors!=null){
+                List<String> list = actors.stream().map(Actor::getName).toList();
+                actorStr.addAll(list);
+            }
         });
         return Restful.builder().data(actorStr).build();
     }
