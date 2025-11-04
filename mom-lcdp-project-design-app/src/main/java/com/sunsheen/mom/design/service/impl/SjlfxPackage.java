@@ -865,7 +865,10 @@ public class SjlfxPackage {
                 xmlBuilder.append("outgoings=\"").append(outgoingsValue).append("\" ");
 
                 //xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
-                xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId()).append("\"");
+                String umlId = node.getUmlId();
+                //需要去掉umlId的_DataNode_7
+                String result = removeDataNodeSuffix(umlId);
+                xmlBuilder.append("base_OpaqueAction=\"").append(result).append("\"");
 
                 // 如果没有子元素，添加自闭合标签，否则添加完整标签
                 if (node.getDescription() != null && !node.getDescription().isEmpty()) {

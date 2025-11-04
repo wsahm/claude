@@ -323,7 +323,7 @@ public class XmlServiceImpl implements XmlModelService {
                 //<packagedElement xmi:type="uml:Class" xmi:id="_tMYAAMaQEe-jR_wgJuOUKA" name="UseCaseMappingfor计划编制"/>
                 //name为所有systemUseCaseConfirms的name
                 xmlBuilder.append("      <!-- 系统用例与业务用例精化关系（8.18更新）Package -->\n");
-                if (!systemUseCaseConfirms.isEmpty()){
+                if (systemUseCaseConfirms != null){
                     for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
 
                         xmlBuilder.append("            <packagedElement xmi:type=\"uml:Class\" xmi:id=\"")
