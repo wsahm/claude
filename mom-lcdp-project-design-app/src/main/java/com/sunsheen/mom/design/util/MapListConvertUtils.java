@@ -45,6 +45,7 @@ public class MapListConvertUtils {
             return Collections.emptyMap();
         }
         return list.stream()
+                .filter(v -> keyMapper.apply(v) != null) // 过滤掉键为null的元素
                 .collect(Collectors.groupingBy(
                         keyMapper,
                         LinkedHashMap::new,
