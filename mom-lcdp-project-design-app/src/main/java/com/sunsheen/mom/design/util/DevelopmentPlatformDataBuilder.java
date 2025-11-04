@@ -121,6 +121,10 @@ public class DevelopmentPlatformDataBuilder {
     public List<DesignDataOutputDto> buildDesignData(String projectId){
         List<DesignDataOutputDto> result = new ArrayList<>();
         List<DesignDataDto> designDataDtos = buildStructureData(projectId);
+
+        // 待移除节点
+        List<DesignDataDto> designDataDtosRemove = new ArrayList<>();
+
         for (DesignDataDto designDataDto :designDataDtos){
             if (designDataDto.getType().equals(Constants.PAGE_FLOW_CODE_PREFIX_PL)){
                 PageDesignPL pageDesignView = pageDesignPLRepository.findById(designDataDto.getCode().replace(Constants.PAGE_FLOW_CODE_PREFIX_PL,"")).orElse(null);
@@ -151,6 +155,7 @@ public class DevelopmentPlatformDataBuilder {
                 if (!sceneFlowMetadata.getLines().isEmpty()||!sceneFlowMetadata.getNodes().isEmpty()){
                     String jsonStr = JSONUtil.toJsonStr(sceneFlowMetadata);
                     result.add(new DesignDataOutputDto(designDataDto.getBelong()+Constants.SUFFIX_SCENE_FLOW,jsonStr));
+                    designDataDtosRemove.add(designDataDto);
                 }
             }
 
@@ -166,9 +171,7 @@ public class DevelopmentPlatformDataBuilder {
                         Diagram sceneErDiagram = JSON.parseObject(erDiagram.get().getContent(), Diagram.class);
                         sceneErDiagram.getTables().forEach(table -> {
                             if (table.getName().equals(designDataDto.getName())) {
-                                table.getFields().forEach(field -> {
-                                    dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(field.getId()), field.getName(), DataModelTypeConvertUtil.convert(field.getType()), field.getComment()));
-                                });
+                                table.getFields().forEach(field -> dataModelJsonDtos.add(new DataModelJsonDto(String.valueOf(field.getId()), field.getName(), DataModelTypeConvertUtil.convert(field.getType()), field.getComment())));
                             }
                         });
                     }
@@ -183,7 +186,6 @@ public class DevelopmentPlatformDataBuilder {
                 try {
                     resultJsonString = objectMapper.writeValueAsString(dataModelJsonDtos);
                 } catch (JsonProcessingException e) {
-                    e.printStackTrace();
                     throw new RuntimeException(e);
                 }
 
@@ -199,11 +201,14 @@ public class DevelopmentPlatformDataBuilder {
                     String fileContent = writer.toString();
                     result.add(new DesignDataOutputDto(designDataDto.getCode(),fileContent));
                 } catch (Exception e) {
-                    e.printStackTrace();
                     throw new RuntimeException(e);
                 }
             }
         }
+
+        // 去除不需要的节点
+        designDataDtos.removeAll(designDataDtosRemove);
+
         return result;
     }
 
@@ -211,9 +216,6 @@ public class DevelopmentPlatformDataBuilder {
 
     /**
      * 若存在重复code，返回true
-     * @param designDataDtos
-     * @param code
-     * @return
      */
     private Boolean judgeExitCode(List<DesignDataDto> designDataDtos,String code){
         return designDataDtos.stream().anyMatch(dto-> dto.getCode().equals(code));
