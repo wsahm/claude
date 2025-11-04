@@ -653,9 +653,9 @@ public class SjlfxPackage {
     }
 
     // 计算数据流的关键属性（dataId、sourceProId、targetProId）
-    private void calculateDataFlowProperties(   DataFlowDiagramInfo diagramInfo) {
+    private void calculateDataFlowProperties(DataFlowDiagramInfo diagramInfo) {
         // 1. 先构建「节点UML ID → 节点对象」的映射，加速查询
-        Map<String,    XmlNode> umlIdToNodeMap = new HashMap<>();
+        Map<String, XmlNode> umlIdToNodeMap = new HashMap<>();
         // 数据存储节点
         diagramInfo.getDataStoreNodes().forEach(node -> umlIdToNodeMap.put(node.getUmlId(), node));
         // 处理过程节点
@@ -666,15 +666,19 @@ public class SjlfxPackage {
         // 2. 遍历所有数据流，计算属性
         for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
             // 2.1 补全sourceProId：基于源节点UML ID获取对应节点的proId
-               XmlNode sourceNode = umlIdToNodeMap.get(flow.getSourceUmlId());
+            XmlNode sourceNode = umlIdToNodeMap.get(flow.getSourceUmlId());
             if (sourceNode != null) {
                 flow.setSourceProId(sourceNode.getProId()); // 直接复用节点已有的proId，避免重复拼接
+            } else {
+                System.out.println("警告：找不到源节点 " + flow.getSourceUmlId() + " 对应的proId");
             }
 
             // 2.2 补全targetProId：基于目标节点UML ID获取对应节点的proId
-               XmlNode targetNode = umlIdToNodeMap.get(flow.getTargetUmlId());
+            XmlNode targetNode = umlIdToNodeMap.get(flow.getTargetUmlId());
             if (targetNode != null) {
                 flow.setTargetProId(targetNode.getProId()); // 直接复用节点已有的proId
+            } else {
+                System.out.println("警告：找不到目标节点 " + flow.getTargetUmlId() + " 对应的proId");
             }
 
             // 2.3 计算dataId：按规则「输入节点含DataStore则取输入proId，否则取输出proId」
@@ -691,6 +695,7 @@ public class SjlfxPackage {
             flow.setDataId(dataId);
         }
     }
+
     // 需求UML存储缓存
     private Map<String, String> tagIdCache = new HashMap<>();
     public String getIdByTagNameAndName(String tagName, String name) {
@@ -809,7 +814,7 @@ public class SjlfxPackage {
                 if (!incomingsStr.equals("")) {
                     // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
                     String incomingsValue = findMatchingFlowXmiId(incomingsStr, diagramInfo.getObjectFlows());
-                    xmlBuilder.append(incomingsValue.substring(15));
+                    xmlBuilder.append(incomingsValue);
                 } else {
                     xmlBuilder.append(incomingsStr);
                 }
@@ -821,7 +826,7 @@ public class SjlfxPackage {
                 if (!outgoingsStr.equals("")) {
                     // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
                     String outgoingsValue = findMatchingFlowXmiId(outgoingsStr, diagramInfo.getObjectFlows());
-                    xmlBuilder.append(outgoingsValue.substring(15));
+                    xmlBuilder.append(outgoingsValue);
                 } else {
                     xmlBuilder.append(outgoingsStr);
                 }
@@ -855,14 +860,14 @@ public class SjlfxPackage {
                 String incomingsRaw = node.getIncomings().stream().collect(Collectors.joining(" "));
                 String incomingsMatching = findMatchingFlowXmiId(incomingsRaw, diagramInfo.getObjectFlows());
                 String incomingsValue = incomingsMatching.length() > 15 ? incomingsMatching.substring(15) : "";
-                xmlBuilder.append("incomings=\"").append(incomingsValue).append("\" ");
+                xmlBuilder.append("incomings=\"").append(incomingsMatching).append("\" ");
 
 // 对 outgoings 属性的处理
                 String substring = node.getOutgoings().stream().collect(Collectors.joining(" "));
                 String matchingFlowXmiId = findMatchingFlowXmiId(substring, diagramInfo.getObjectFlows());
                 String s = removeDataNodePrefix(matchingFlowXmiId);
                 String outgoingsValue = s.length() > 15 ? s.substring(15) : "";
-                xmlBuilder.append("outgoings=\"").append(outgoingsValue).append("\" ");
+                xmlBuilder.append("outgoings=\"").append(matchingFlowXmiId).append("\" ");
 
                 //xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
                 String umlId = node.getUmlId();
@@ -888,23 +893,30 @@ public class SjlfxPackage {
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
                 String dataId = flow.getDataId() != null ? flow.getDataId() : "";
 
+                // 确保src和dst都不为空
+                if (srcProId.isEmpty() || dstProId.isEmpty()) {
+                    System.out.println("警告：数据流 " + flow.getId() + " 的源或目标节点proId为空，跳过生成");
+                    continue; // 跳过src或dst为空的数据流
+                }
+
                 xmlBuilder.append("  <DataflowOneFlow:LevelOneDataflow xmi:id=\"").append(removeDataNodePrefix2(flow.getProId())).append("\" ");
 
                 // 安全截取srcProId
                 String escapedSrcProId = escapeXml(srcProId);
-                if (escapedSrcProId.length() >= 15) {
-                    xmlBuilder.append("src=\"").append(escapedSrcProId.substring(15)).append("\" ");
-                } else {
-                    xmlBuilder.append("src=\"").append(escapedSrcProId).append("\" ");
-                }
+                String finalSrcProId = escapedSrcProId;
+//                if (escapedSrcProId.length() >= 15) {
+//                    finalSrcProId = escapedSrcProId.substring(15);
+//                }
+                //去掉finalSrcProId的
+                xmlBuilder.append("src=\"").append(finalSrcProId).append("\" ");
 
                 // 安全截取dstProId
                 String escapedDstProId = escapeXml(dstProId);
-                if (escapedDstProId.length() >= 15) {
-                    xmlBuilder.append("dst=\"").append(escapedDstProId.substring(15)).append("\" ");
-                } else {
-                    xmlBuilder.append("dst=\"").append(escapedDstProId).append("\" ");
-                }
+                String finalDstProId = escapedDstProId;
+//                if (escapedDstProId.length() >= 15) {
+//                    finalDstProId = escapedDstProId.substring(15);
+//                }
+                xmlBuilder.append("dst=\"").append(finalDstProId).append("\" ");
 
                 // 安全截取dataId
                 String escapedDataId = escapeXml(dataId);
@@ -922,6 +934,7 @@ public class SjlfxPackage {
                     xmlBuilder.append("base_ObjectFlow=\"").append(umlId).append("\"/>\n");
                 }
             }
+
 
 
             xmlBuilder.append("  <!-- 控制流 Profile -->\n");
