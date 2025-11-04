@@ -10,10 +10,6 @@ public class DataFlowDiagramSaveDto {
      */
     private String sceneId;
     /**
-     * DFD0图
-     */
-    private String dfd0DrawioContent;
-    /**
      * DFD1图
      */
     private String dfd1DrawioContent;

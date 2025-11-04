@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramSaveDto;
 import com.sunsheen.mom.design.pojo.dto.FlowDiagramTotalSaveDto;
@@ -27,6 +28,7 @@ public class FlowDiagramController {
     @Operation(summary = "保存流程总图")
     @PostMapping("/total/save")
     @Log(value = "保存流程总图")
+    @NotFilterXss
     public Restful saveFlowDiagramTotal(@RequestBody FlowDiagramTotalSaveDto flowDiagramTotalSaveDto){
         return flowDiagramService.saveFlowDiagramTotal(flowDiagramTotalSaveDto);
     }
@@ -40,6 +42,7 @@ public class FlowDiagramController {
     @Operation(summary = "保存流程图")
     @PostMapping("/save")
     @Log(value = "保存流程图")
+    @NotFilterXss
     public Restful saveFlowDiagram(@RequestBody FlowDiagramSaveDto flowDiagramSaveDto){
         return flowDiagramService.saveFlowDiagram(flowDiagramSaveDto);
     }

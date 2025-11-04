@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.DataFlowDiagramSaveDto;
@@ -26,6 +27,7 @@ public class DataFlowDiagramFactoryController {
     @PostMapping("/save")
     @Operation(summary = "保存工厂数据流图")
     @Log(value = "保存数据流图")
+    @NotFilterXss
     public Restful saveDataFlowDiagramFactory(@RequestBody DataFlowDiagramFactory dataFlowDiagramFactory){
         return dataFlowDiagramService.saveDataFlowDiagramFactory(dataFlowDiagramFactory);
     }
