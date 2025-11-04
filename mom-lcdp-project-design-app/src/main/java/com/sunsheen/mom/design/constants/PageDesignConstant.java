@@ -7,5 +7,5 @@ public class PageDesignConstant {
     public static final String END_NODE_TYPE = "FinalStateModel";
     // 状态节点类型
     public static final String STATE_NODE_TYPE = "StateModel";
-    // kaif
+
 }
