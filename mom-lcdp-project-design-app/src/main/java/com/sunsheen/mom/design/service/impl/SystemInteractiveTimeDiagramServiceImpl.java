@@ -49,7 +49,12 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
                 List<String> objects = drawioParser.getObjectsOfSitDiagram(content);
                 objects = objects.stream().distinct().toList();
                 resultMap.put("objects", objects);
-                resultMap.put("isEmptyDiagram", false);
+                if (objects.isEmpty()) {
+                    resultMap.put("isEmptyDiagram", true);
+                }
+                else {
+                    resultMap.put("isEmptyDiagram", false);
+                }
                 return Restful.ok("查询成功！", resultMap);
             }
         }
@@ -71,7 +76,7 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         else {
             String emptyDiagram = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
             boolean isEmptyDiagram = systemInteractiveTimeDiagram.getContent().equals(emptyDiagram);
-            if (isEmptyDiagram) {
+            if (isEmptyDiagram || systemInteractiveTimeDiagram.getContent().isEmpty()) {
                 resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
                 returnSitd.setType("MermaidCode");
             }
@@ -109,8 +114,11 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             Matcher matcher = pattern.matcher(funcSteps);
             while (matcher.find()) {
                 String step = matcher.group();
-                String realStep = step.replaceFirst(role, "");
-                opSteps.add(realStep);
+                Pattern execParttern = Pattern.compile("执行[^，。]*");
+                Matcher execPartternMatcher = execParttern.matcher(step);
+                while (execPartternMatcher.find()) {
+                    opSteps.add(execPartternMatcher.group());
+                }
             }
         }
         // 生成mermaid代码
