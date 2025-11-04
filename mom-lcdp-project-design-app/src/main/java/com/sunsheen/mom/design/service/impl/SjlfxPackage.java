@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -19,11 +20,16 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.hutool.core.text.CharSequenceUtil.removeSuffix;
 import static com.sunsheen.mom.design.service.impl.XmlModelServiceImpl.parseLaneInnerCells;
@@ -34,9 +40,15 @@ public class SjlfxPackage {
     private FlowDiagramTotalRepository flowDiagramTotalRepository;
     @Autowired
     private DataFlowDiagramRepository dataFlowDiagramRepository;
-    StringBuilder xmlBuilder = new StringBuilder();
+
     List<String> opaqueAction_xml_list = new ArrayList<>();
+
+
+
     public String sjlfx(Scene scene){
+        // 初始化数据流数据
+        initDB_DataFlow(scene);
+        StringBuilder xmlBuilder = new StringBuilder();
         // 流程分析 【ay】
         // 根据 scene_id 查询flow_diagram_total表里面数据
         String scene_id = scene.getId();
@@ -149,7 +161,7 @@ public class SjlfxPackage {
     List<DataFlowDiagramInfo> dataFlowDiagramInfos = new ArrayList<>();
 
     private String generateDataFlowPackage(String sceneId) {
-        dataFlowDiagramInfos.clear();
+
         if (dataFlowDiagramInfos.isEmpty()) {
             return "";
         }
@@ -572,6 +584,582 @@ public class SjlfxPackage {
         public void setOutgoings(List<String> outgoings) {this.outgoings = outgoings;}
     }
 
+    // 通用的节点输入输出计算方法
+    private void calculateNodeInOut(DataFlowDiagramInfo diagramInfo, XmlNode node) {
+        List<String> incomingProIds = new ArrayList<>();
+        List<String> outgoingProIds = new ArrayList<>();
 
+        // 检查所有数据流
+        for ( DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
+            // 流入当前节点的流
+            if (flow.getTargetUmlId() != null && flow.getTargetUmlId().equals(node.getUmlId())) {
+                String sourceProId = getNodeProIdByUmlId(diagramInfo, flow.getSourceUmlId());
+                if (sourceProId != null) {
+                    incomingProIds.add(sourceProId);
+                }
+            }
+            // 从当前节点流出的流
+            if (flow.getSourceUmlId() != null && flow.getSourceUmlId().equals(node.getUmlId())) {
+                String targetProId = getNodeProIdByUmlId(diagramInfo, flow.getTargetUmlId());
+                if (targetProId != null) {
+                    outgoingProIds.add(targetProId);
+                }
+            }
+        }
+
+        // 检查所有控制流（处理过程节点可能有控制流）
+        for ( DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
+            // 流入当前节点的控制流
+            if (flow.getTargetUmlId() != null && flow.getTargetUmlId().equals(node.getUmlId())) {
+                String sourceProId = getNodeProIdByUmlId(diagramInfo, flow.getSourceUmlId());
+                if (sourceProId != null) {
+                    incomingProIds.add(sourceProId);
+                }
+            }
+            // 从当前节点流出的控制流
+            if (flow.getSourceUmlId() != null && flow.getSourceUmlId().equals(node.getUmlId())) {
+                String targetProId = getNodeProIdByUmlId(diagramInfo, flow.getTargetUmlId());
+                if (targetProId != null) {
+                    outgoingProIds.add(targetProId);
+                }
+            }
+        }
+
+        node.setIncomings(incomingProIds);
+        node.setOutgoings(outgoingProIds);
+    }
+
+    // 根据节点UML ID查找对应的proId
+    private String getNodeProIdByUmlId(  DataFlowDiagramInfo diagramInfo, String umlId) {
+        // 检查处理过程节点
+        for (  XmlNode node : diagramInfo.getOpaqueActions()) {
+            if (node.getUmlId().equals(umlId)) {
+                return node.getProId();
+            }
+        }
+        // 检查数据存储节点
+        for (  XmlNode node : diagramInfo.getDataStoreNodes()) {
+            if (node.getUmlId().equals(umlId)) {
+                return node.getProId();
+            }
+        }
+        // 检查数据源节点
+        for (  XmlNode node : diagramInfo.getInputPins()) {
+            if (node.getUmlId().equals(umlId)) {
+                return node.getProId();
+            }
+        }
+        return null;
+    }
+
+    // 计算数据流的关键属性（dataId、sourceProId、targetProId）
+    private void calculateDataFlowProperties(   DataFlowDiagramInfo diagramInfo) {
+        // 1. 先构建「节点UML ID → 节点对象」的映射，加速查询
+        Map<String,    XmlNode> umlIdToNodeMap = new HashMap<>();
+        // 数据存储节点
+        diagramInfo.getDataStoreNodes().forEach(node -> umlIdToNodeMap.put(node.getUmlId(), node));
+        // 处理过程节点
+        diagramInfo.getOpaqueActions().forEach(node -> umlIdToNodeMap.put(node.getUmlId(), node));
+        // 数据源节点
+        diagramInfo.getInputPins().forEach(node -> umlIdToNodeMap.put(node.getUmlId(), node));
+
+        // 2. 遍历所有数据流，计算属性
+        for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
+            // 2.1 补全sourceProId：基于源节点UML ID获取对应节点的proId
+               XmlNode sourceNode = umlIdToNodeMap.get(flow.getSourceUmlId());
+            if (sourceNode != null) {
+                flow.setSourceProId(sourceNode.getProId()); // 直接复用节点已有的proId，避免重复拼接
+            }
+
+            // 2.2 补全targetProId：基于目标节点UML ID获取对应节点的proId
+               XmlNode targetNode = umlIdToNodeMap.get(flow.getTargetUmlId());
+            if (targetNode != null) {
+                flow.setTargetProId(targetNode.getProId()); // 直接复用节点已有的proId
+            }
+
+            // 2.3 计算dataId：按规则「输入节点含DataStore则取输入proId，否则取输出proId」
+            String dataId = "";
+            // 判断输入节点是否为数据存储节点
+            if (sourceNode != null && "datastore".equals(sourceNode.getType())) {
+                dataId = sourceNode.getProId();
+            }
+            // 输入节点非数据存储，取输出节点proId
+            else if (targetNode != null) {
+                dataId = targetNode.getProId();
+            }
+            // 设置计算后的dataId
+            flow.setDataId(dataId);
+        }
+    }
+    // 需求UML存储缓存
+    private Map<String, String> tagIdCache = new HashMap<>();
+    public String getIdByTagNameAndName(String tagName, String name) {
+        String key = tagName + ":" + name;
+        return tagIdCache.get(key);
+    }
+
+    /**
+     * 查找匹配的流XMI ID
+     * @param dataValue 包含一个或多个dataId的字符串，用空格分隔
+     * @param objectFlows 对象流列表
+     * @return 匹配的proId，用空格分隔
+     */
+    private String findMatchingFlowXmiId(String dataValue, List<DataFlowDiagramInfo.XmlFlow> objectFlows) {
+        if (dataValue == null || dataValue.isEmpty() || objectFlows == null || objectFlows.isEmpty()) {
+            return dataValue;
+        }
+
+        // 按空格分割输入值
+        String[] dataIds = dataValue.trim().split("\\s+");
+        List<String> matchedProIds = new ArrayList<>();
+
+        // 遍历所有数据ID
+        for (String dataId : dataIds) {
+            // 查找匹配的流
+            for (DataFlowDiagramInfo.XmlFlow flow : objectFlows) {
+                if (dataId.equals(flow.getDataId())) {
+                    matchedProIds.add(flow.getProId());
+                    break; // 找到匹配项后跳出内层循环
+                }
+            }
+        }
+
+        // 如果没有找到任何匹配项，返回原始值
+        if (matchedProIds.isEmpty()) {
+            return dataValue;
+        }
+
+        // 将匹配的proId用空格连接起来返回
+        return String.join(" ", matchedProIds);
+    }
+
+    // 创建一个辅助方法来移除所有出现的"Pro__DataNode_0"
+    private String removeDataNodePrefix(String str) {
+        if (str == null || str.isEmpty()) {
+            return str;
+        }
+
+        // 使用String.replace方法移除所有出现的"Pro__DataNode_0"
+        return str.replace("Pro__DataNode_0", "");
+    }
+
+    private String removeDataNodePrefix2(String str) {
+        if (str == null || str.isEmpty()) {
+            return str;
+        }
+
+        // 使用String.replace方法移除所有出现的"Pro__DataFlow_0"
+        return str.replace("Pro__DataFlow_0", "");
+    }
+
+
+    public String generateDataFlowProfileDefinition() {
+
+        // 先处理所有节点的incomings和outgoings计算
+        for (DataFlowDiagramInfo diagramInfo : dataFlowDiagramInfos) {
+            // 1. 处理数据存储节点
+            for (XmlNode dataStore : diagramInfo.getDataStoreNodes()) {
+                calculateNodeInOut(diagramInfo, dataStore);
+            }
+
+            // 2. 处理过程节点
+            for (XmlNode process : diagramInfo.getOpaqueActions()) {
+                calculateNodeInOut(diagramInfo, process);
+            }
+
+            calculateDataFlowProperties(diagramInfo);
+        }
+
+        StringBuilder xmlBuilder = new StringBuilder();
+
+        xmlBuilder.append("  <!-- 数据流Profile定义 -->\n");
+
+        for (DataFlowDiagramInfo diagramInfo : dataFlowDiagramInfos) {
+            xmlBuilder.append("  <!-- 数据源 Profile -->\n");
+            for (XmlNode node : diagramInfo.getInputPins()) {
+                xmlBuilder.append("  <DataflowOneNode：DataSource xmi:id=\"").append(node.getProId()).append("\" ");
+                // 如果不存在业务对象的id值，则不生成relatedObject属性
+                String relatedObjectId = getIdByTagNameAndName("BusinessObjectNode:BusinessObject",node.getName());
+                if (relatedObjectId != null) {
+                    xmlBuilder.append("relatedObject=\"").append(relatedObjectId).append("\" ");
+                }
+                // 如果不存在角色的id值，则不生成relatedRole属性
+                String relatedRoleId = getIdByTagNameAndName("BusinessRoleNode:BusinessRole",node.getName());
+                if (relatedRoleId != null) {
+                    xmlBuilder.append("relatedRole=\"").append(relatedRoleId).append("\" ");
+                }
+
+                xmlBuilder.append("base_ObjectNode=\"").append(node.getUmlId()).append("\"/>\n");
+            }
+
+            xmlBuilder.append("  <!-- 数据存储 Profile -->\n");
+            for (XmlNode node : diagramInfo.getDataStoreNodes()) {
+                xmlBuilder.append("  <DataflowOneNode:DataStore xmi:id=\"");
+                String proId = node.getProId();
+                if (proId != null && proId.length() > 15) {
+                    xmlBuilder.append(proId.substring(15));
+                } else {
+                    xmlBuilder.append(proId); // 或者使用默认值
+                }
+                xmlBuilder.append("\" ");
+
+                String incomingsStr = node.getIncomings().stream().collect(Collectors.joining(" "));
+                // 修改 incomings 处理逻辑
+                xmlBuilder.append("incomings=\"");
+                if (!incomingsStr.equals("")) {
+                    // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
+                    String incomingsValue = findMatchingFlowXmiId(incomingsStr, diagramInfo.getObjectFlows());
+                    xmlBuilder.append(incomingsValue.substring(15));
+                } else {
+                    xmlBuilder.append(incomingsStr);
+                }
+                xmlBuilder.append("\" ");
+
+                // 修改 outgoings 处理逻辑
+                String outgoingsStr = node.getOutgoings().stream().collect(Collectors.joining(" "));
+                xmlBuilder.append("outgoings=\"");
+                if (!outgoingsStr.equals("")) {
+                    // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
+                    String outgoingsValue = findMatchingFlowXmiId(outgoingsStr, diagramInfo.getObjectFlows());
+                    xmlBuilder.append(outgoingsValue.substring(15));
+                } else {
+                    xmlBuilder.append(outgoingsStr);
+                }
+                xmlBuilder.append("\" ");
+
+                String umlId = node.getUmlId();
+                xmlBuilder.append("base_DataStoreNode=\"");
+                if (umlId != null && umlId.length() > 11) {
+                    xmlBuilder.append(umlId.substring(11));
+                } else {
+                    xmlBuilder.append(umlId);
+                }
+                xmlBuilder.append("\"");
+
+                // 如果没有子元素，添加自闭合标签，否则添加完整标签
+                if (node.getDescription() != null && !node.getDescription().isEmpty()) {
+                    xmlBuilder.append(">\n")
+                            .append("    <description>").append(escapeXml(node.getDescription())).append("</description>\n")
+                            .append("  </DataflowOneNode:DataStore>\n");
+                } else {
+                    xmlBuilder.append("/>\n");
+                }
+            }
+
+
+            xmlBuilder.append("  <!-- 处理过程 Profile -->\n");
+            for (XmlNode node : diagramInfo.getOpaqueActions()) {
+                xmlBuilder.append("  <DataflowOneNode:Procedure xmi:id=\"").append(removeDataNodePrefix(node.getProId())).append("\" ");
+                //xmlBuilder.append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" ")).substring(15)).append("\" ");
+                // 对 incomings 属性的处理
+                String incomingsRaw = node.getIncomings().stream().collect(Collectors.joining(" "));
+                String incomingsMatching = findMatchingFlowXmiId(incomingsRaw, diagramInfo.getObjectFlows());
+                String incomingsValue = incomingsMatching.length() > 15 ? incomingsMatching.substring(15) : "";
+                xmlBuilder.append("incomings=\"").append(incomingsValue).append("\" ");
+
+// 对 outgoings 属性的处理
+                String substring = node.getOutgoings().stream().collect(Collectors.joining(" "));
+                String matchingFlowXmiId = findMatchingFlowXmiId(substring, diagramInfo.getObjectFlows());
+                String s = removeDataNodePrefix(matchingFlowXmiId);
+                String outgoingsValue = s.length() > 15 ? s.substring(15) : "";
+                xmlBuilder.append("outgoings=\"").append(outgoingsValue).append("\" ");
+
+                //xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
+                xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId()).append("\"");
+
+                // 如果没有子元素，添加自闭合标签，否则添加完整标签
+                if (node.getDescription() != null && !node.getDescription().isEmpty()) {
+                    xmlBuilder.append(">\n")
+                            .append("    <description>").append(escapeXml(node.getDescription())).append("</description>\n")
+                            .append("  </DataflowOneNode:Procedure>\n");
+                } else {
+                    xmlBuilder.append("/>\n");
+                }
+            }
+
+
+            xmlBuilder.append("  <!-- 数据流 Profile -->\n");
+            for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
+                // 避免空指针：补全默认值
+                String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
+                String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
+                String dataId = flow.getDataId() != null ? flow.getDataId() : "";
+
+                xmlBuilder.append("  <DataflowOneFlow:LevelOneDataflow xmi:id=\"").append(removeDataNodePrefix2(flow.getProId())).append("\" ");
+
+                // 安全截取srcProId
+                String escapedSrcProId = escapeXml(srcProId);
+                if (escapedSrcProId.length() >= 15) {
+                    xmlBuilder.append("src=\"").append(escapedSrcProId.substring(15)).append("\" ");
+                } else {
+                    xmlBuilder.append("src=\"").append(escapedSrcProId).append("\" ");
+                }
+
+                // 安全截取dstProId
+                String escapedDstProId = escapeXml(dstProId);
+                if (escapedDstProId.length() >= 15) {
+                    xmlBuilder.append("dst=\"").append(escapedDstProId.substring(15)).append("\" ");
+                } else {
+                    xmlBuilder.append("dst=\"").append(escapedDstProId).append("\" ");
+                }
+
+                // 安全截取dataId
+                String escapedDataId = escapeXml(dataId);
+                if (escapedDataId.length() >= 15) {
+                    xmlBuilder.append("data=\"").append(escapedDataId.substring(15)).append("\" ");
+                } else {
+                    xmlBuilder.append("data=\"").append(escapedDataId).append("\" ");
+                }
+
+                // 安全截取UmlId
+                String umlId = flow.getUmlId();
+                if (umlId.length() >= 11) {
+                    xmlBuilder.append("base_ObjectFlow=\"").append(umlId.substring(11)).append("\"/>\n");
+                } else {
+                    xmlBuilder.append("base_ObjectFlow=\"").append(umlId).append("\"/>\n");
+                }
+            }
+
+
+            xmlBuilder.append("  <!-- 控制流 Profile -->\n");
+            for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
+                String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
+                String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
+
+                xmlBuilder.append("  <DataflowOneNode:LevelOneControlFlow xmi:id=\"").append(flow.getProId()).append("\" ");
+
+                // 安全处理srcProId
+                if (srcProId.length() > 0) {
+                    xmlBuilder.append("src=\"").append(escapeXml(srcProId)).append("\" ");
+                } else {
+                    xmlBuilder.append("src=\"\" ");
+                }
+
+                // 安全处理dstProId
+                if (dstProId.length() > 0) {
+                    xmlBuilder.append("dst=\"").append(escapeXml(dstProId)).append("\" ");
+                } else {
+                    xmlBuilder.append("dst=\"\" ");
+                }
+
+                // 安全截取UmlId
+                String umlId = flow.getUmlId();
+                if (umlId.length() >= 11) {
+                    xmlBuilder.append("base_ControlFlow=\"").append(umlId.substring(11)).append("\"/>\n");
+                } else {
+                    xmlBuilder.append("base_ControlFlow=\"").append(umlId).append("\"/>\n");
+                }
+            }
+
+
+            // 收集所有节点的proId
+            List<String> nodeProIds = new ArrayList<>();
+            // 添加处理过程节点
+            diagramInfo.getOpaqueActions().forEach(node -> nodeProIds.add(node.getUmlId()));
+            // 添加数据存储节点
+            diagramInfo.getDataStoreNodes().forEach(node -> nodeProIds.add(node.getUmlId()));
+            // 添加数据源节点
+            diagramInfo.getInputPins().forEach(node -> nodeProIds.add(node.getUmlId()));
+            // 收集所有流的proId
+            List<String> flowProIds = new ArrayList<>();
+            // 添加数据流
+            diagramInfo.getObjectFlows().forEach(flow -> flowProIds.add(flow.getUmlId()));
+            // 添加控制流
+            diagramInfo.getControlFlows().forEach(flow -> flowProIds.add(flow.getUmlId()));
+            // 生成DataflowOneDiagram标签
+            xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
+                    .append("nodes=\"").append(String.join(" ", nodeProIds)).append("\" ")
+                    .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
+                    .append("refinedDfd0Node=\"\" ") // 根据实际需求填入关联的DFD0节点ID
+                    .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
+
+        }
+
+        return xmlBuilder.toString();
+    }
+    // 清理XML内容的方法
+    private String cleanXmlContent(String content) {
+        if (content == null || content.isEmpty()) {
+            return "";
+        }
+
+        // 移除XML声明前的所有内容
+        int xmlStartIndex = content.indexOf("<?xml");
+        if (xmlStartIndex > 0) {
+            content = content.substring(xmlStartIndex);
+        }
+
+        // 移除UTF-8 BOM头（如果存在）
+        if (content.startsWith("\ufeff")) {
+            content = content.substring(1);
+        }
+
+        // 修剪前后空白
+        return content.trim();
+    }
+    // 初始化数据流数据
+    private void initDB_DataFlow(Scene scene) {
+        try {
+            dataFlowDiagramInfos.clear();
+            // 获取图形化的xml数据
+            String sceneId = scene.getId();
+            DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(sceneId);
+            //System.out.println("sceneId:"+sceneId);
+            String content = "";
+            if (dataFlowDiagram != null && !dataFlowDiagram.getDfd1DrawioContent().isEmpty()) {
+                content = dataFlowDiagram.getDfd1DrawioContent();
+            }
+            else {
+                System.out.println("未找到数据流图形化数据");
+                return;
+            }
+
+            // 清理XML内容，移除前言前的所有字符
+            content = cleanXmlContent(content);
+            //System.out.println(content);
+
+            // 解析drawio格式的XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            // 忽略XML声明前的注释和空白
+            factory.setIgnoringComments(true);
+            factory.setIgnoringElementContentWhitespace(true);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            try (InputStream is = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8))) {
+                Document doc = builder.parse(is);
+                doc.getDocumentElement().normalize();
+
+                // 创建数据流图信息对象
+                String diagramId = dataFlowDiagram.getId();
+                String diagramName = scene.getName() != null ? scene.getName() : "数据流图";
+                DataFlowDiagramInfo diagramInfo = new DataFlowDiagramInfo(diagramId, diagramName);
+
+                // 使用XPath查询所有节点和连接线
+                XPath xpath = XPathFactory.newInstance().newXPath();
+
+                // 修改节点解析逻辑，提取type和value属性
+                NodeList nodeList = (NodeList) xpath.evaluate(
+                        "//mxCell[@vertex='1']", doc, XPathConstants.NODESET);
+
+                for (int i = 0; i < nodeList.getLength(); i++) {
+                    Node node = nodeList.item(i);
+                    if (node.getNodeType() == Node.ELEMENT_NODE) {
+
+                        Element element = (Element) node;
+                        // 获取节点ID
+                        String id = element.getAttribute("id");
+                        // 获取节点类型（externalEntity/process/datastore）
+                        String type = element.getAttribute("type");
+                        // 获取节点名称（value属性）
+                        String name = element.getAttribute("value");
+                        //获取style
+                        String style = element.getAttribute("style");
+                        // 根据类型创建对应的XmlNode并添加到相应列表
+                        XmlNode xmlNode = new XmlNode(id, name, type);
+                        if ("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start".equals(style)){
+                            diagramInfo.getOpaqueActions().add(xmlNode);
+                        }
+
+                        // 跳过无类型或无名称的无效节点
+                        if (type == null || type.isEmpty() || name == null || name.isEmpty()) {
+                            continue;
+                        }
+
+
+                        switch (type) {
+                            case "externalEntity":
+                                diagramInfo.getInputPins().add(xmlNode); // 数据源节点
+                                break;
+                            case "process":
+                                diagramInfo.getOpaqueActions().add(xmlNode); // 处理过程节点
+                                break;
+                            case "datastore":
+                                diagramInfo.getDataStoreNodes().add(xmlNode); // 数据存储节点
+                                break;
+                            default:
+                                System.out.println("未知节点类型: " + type + ", ID: " + id);
+                        }
+                    }
+                }
+
+                // 修改流解析逻辑，关联节点UML ID并提取流名称
+                NodeList edgeList = (NodeList) xpath.evaluate(
+                        "//mxCell[@edge='1']", doc, XPathConstants.NODESET);
+
+                // 1. 创建节点ID到类型的映射表（用于判断节点类型）
+                Map<String, String> nodeIdToTypeMap = new HashMap<>();
+                diagramInfo.getInputPins().forEach(n -> nodeIdToTypeMap.put(n.getId(), n.getType()));
+                diagramInfo.getOpaqueActions().forEach(n -> nodeIdToTypeMap.put(n.getId(), n.getType()));
+                diagramInfo.getDataStoreNodes().forEach(n -> nodeIdToTypeMap.put(n.getId(), n.getType()));
+
+                // 2. 先创建节点ID到UML ID的映射表
+                Map<String, String> nodeIdToUmlIdMap = new HashMap<>();
+                // 数据源节点
+                diagramInfo.getInputPins().forEach(n -> nodeIdToUmlIdMap.put(n.getId(), n.getUmlId()));
+                // 处理过程节点
+                diagramInfo.getOpaqueActions().forEach(n -> nodeIdToUmlIdMap.put(n.getId(), n.getUmlId()));
+                // 数据存储节点
+                diagramInfo.getDataStoreNodes().forEach(n -> nodeIdToUmlIdMap.put(n.getId(), n.getUmlId()));
+
+                for (int i = 0; i < edgeList.getLength(); i++) {
+                    Node edgeNode = edgeList.item(i);
+                    if (edgeNode.getNodeType() == Node.ELEMENT_NODE) {
+                        Element edgeElement = (Element) edgeNode;
+                        String edgeId = edgeElement.getAttribute("id");
+                        String source = edgeElement.getAttribute("source");
+                        String target = edgeElement.getAttribute("target");
+
+                        // 3. 确定流类型：两个process节点之间的流为控制流，否则为数据流
+                        String sourceType = nodeIdToTypeMap.getOrDefault(source, "");
+                        String targetType = nodeIdToTypeMap.getOrDefault(target, "");
+                        String flowType = ("process".equals(sourceType) && "process".equals(targetType))
+                                ? "controlFlow"
+                                : "objectFlow";
+
+                        // 4. 查找流的文本节点获取名称（Text_Fxx节点）
+                        String flowName = "";
+                        NodeList childNodes = edgeElement.getChildNodes();
+                        for (int j = 0; j < childNodes.getLength(); j++) {
+                            Node child = childNodes.item(j);
+                            if (child instanceof Element && "mxCell".equals(child.getNodeName())) {
+                                Element textElement = (Element) child;
+                                if ("1".equals(textElement.getAttribute("vertex"))) {
+                                    flowName = textElement.getAttribute("value");
+                                    break;
+                                }
+                            }
+                        }
+
+                        // 创建流对象
+                        DataFlowDiagramInfo.XmlFlow xmlFlow = new DataFlowDiagramInfo.XmlFlow(edgeId, source, target, flowType);
+                        xmlFlow.setName(flowName);
+
+                        // 设置流的源和目标UML ID
+                        xmlFlow.setSourceUmlId(nodeIdToUmlIdMap.get(source));
+                        xmlFlow.setTargetUmlId(nodeIdToUmlIdMap.get(target));
+
+                        // 5. 根据流类型添加到相应列表
+                        if ("controlFlow".equals(flowType)) {
+                            diagramInfo.getControlFlows().add(xmlFlow);
+                        } else {
+                            diagramInfo.getObjectFlows().add(xmlFlow);
+                        }
+                    }
+                }
+
+                dataFlowDiagramInfos.add(diagramInfo);
+                System.out.println("成功解析数据流图: " + diagramName + ", 节点数: " +
+                        (diagramInfo.getOpaqueActions().size() + diagramInfo.getDataStoreNodes().size() +
+                                diagramInfo.getInputPins().size()) + ", 流数: " +
+                        (diagramInfo.getObjectFlows().size() + diagramInfo.getControlFlows().size()));
+            }
+        } catch (ParserConfigurationException | SAXException | IOException e) {
+            System.out.println("解析数据流图XML失败: " + e.getMessage());
+            e.printStackTrace();
+        }
+        catch (Exception e) {
+            System.out.println("初始化数据流信息失败: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 
 }

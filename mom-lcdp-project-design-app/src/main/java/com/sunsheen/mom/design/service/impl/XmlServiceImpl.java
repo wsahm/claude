@@ -660,7 +660,9 @@ public class XmlServiceImpl implements XmlModelService {
                 xmlBuilder.append(generateProcessNodeProfiles(activityId,initialNodes, actionNodes, finalNodes));
             }
         }
-
+        xmlBuilder.append("      <!-- 数据流分析的Profile -->\n");
+        String s = sjlfxPackage.generateDataFlowProfileDefinition();
+        xmlBuilder.append(s);
         xmlBuilder.append("</xmi:XMI>");
 
         return xmlBuilder.toString();
