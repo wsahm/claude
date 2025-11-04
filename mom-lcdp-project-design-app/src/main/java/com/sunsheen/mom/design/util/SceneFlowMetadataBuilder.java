@@ -7,6 +7,9 @@ import com.sunsheen.mom.common.pojo.metadata.SceneFlowMetadata;
 import com.sunsheen.mom.design.constants.PageDesignConstant;
 import com.sunsheen.mom.design.pojo.enums.PmNodeTypeEnums;
 
+import java.util.HashMap;
+import java.util.Map;
+
 
 public class SceneFlowMetadataBuilder {
 
@@ -21,15 +24,18 @@ public class SceneFlowMetadataBuilder {
             // 添加node
             nodes.forEach(node->{
                 SceneFlowMetadata.Node scNode = new SceneFlowMetadata.Node();
-                if (node.get("type").equals(PageDesignConstant.START_NODE_TYPE)){
+                if (node.get("type").asText().equals(PageDesignConstant.START_NODE_TYPE)){
                     scNode.setNodeType(PmNodeTypeEnums.START.getSceneFlowNodeType());
-                } else if(node.get("type").equals(PageDesignConstant.END_NODE_TYPE)) {
+                } else if(node.get("type").asText().equals(PageDesignConstant.END_NODE_TYPE)) {
                     scNode.setNodeType(PmNodeTypeEnums.END.getSceneFlowNodeType());
                 }else {
                     scNode.setNodeType(PmNodeTypeEnums.TASK.getSceneFlowNodeType());
                 }
 
                 SceneFlowMetadata.Parameter parameter = new SceneFlowMetadata.Parameter();
+                Map<String, Object> objectObjectHashMap = new HashMap<>();
+                objectObjectHashMap.put("open",false);
+                parameter.setContextMenu(objectObjectHashMap);
                 parameter.setCode(node.get("code").asText());
                 parameter.setName(node.get("name").asText());
                 scNode.setData(parameter);
