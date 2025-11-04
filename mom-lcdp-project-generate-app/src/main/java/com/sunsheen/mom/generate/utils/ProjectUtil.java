@@ -1851,6 +1851,33 @@ public class ProjectUtil {
         for (DeviseProjectDataDto reference : references) {
             buildReference(rootPath, projectName, reference, omlMetadata, newOldCodeMap, references, map, tmpPath);
         }
+        // 处理场景的状态图 http://portal.das.sunsheen.cn/hearken_lowcode/project-manager-vue/project/create-from-devise?taskId=e958e0e7-feb2-4101-bcab-56daf134fa62&projectId=491179427&taskId=e958e0e7-feb2-4101-bcab-56daf134fa62
+        for (File file : FileUtil.ls(tmpPath)) {
+            if (!file.getName().endsWith(".flow") || file.isDirectory()) {
+                continue;
+            }
+            SceneFlowMetadata flowMetadata = FileUtil.readJsonToBean(file, SceneFlowMetadata.class);
+            // 替换其中的场景单元的旧值
+            if (Objects.isNull(flowMetadata.getNodes())) {
+                continue;
+            }
+            for (SceneFlowMetadata.Node node : flowMetadata.getNodes().values()) {
+                if (Objects.isNull(node.getData())) {
+                    continue;
+                }
+                node.getData().setCode(newOldCodeMap.get(node.getData().getCode()));
+            }
+            // 设置到场景中
+            String sceneCode = file.getName().split("\\.")[0];
+            String code = newOldCodeMap.get(sceneCode);
+            String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, code);
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
+            sceneMetadata.getSource().setFlow(flowMetadata);
+            FileUtil.writeString(sceneMetadata, infoPath);
+        }
     }
 
     private static void buildReference(String rootPath, String projectName,DeviseProjectDataDto reference,
@@ -1896,14 +1923,6 @@ public class ProjectUtil {
             ext = newOldCodeMap.get(parent.getBelong());
         }
 		String path = ResourceTypeEnums.getMetadataPath(typeEnums, rootPath, projectName, code, baseMetadata.getReference().getBelong(), ext);
-		// 如果是场景则需要拿场景的状态图
-		if (typeEnums.equals(ResourceTypeEnums.SCENE)) {
-			File file = Paths.get(tmp, reference.getCode() + ".flow").toFile();
-			if (file.exists()) {
-				SceneFlowMetadata flowMetadata = FileUtil.readJsonToBean(file, SceneFlowMetadata.class);
-				((SceneMetadata)baseMetadata).getSource().setFlow(flowMetadata);
-			}
-		}
         FileUtil.writeString(baseMetadata, path);
 		// 如果是页面则需要反写到场景单元的逻辑试图中
 		if (typeEnums.equals(ResourceTypeEnums.PAGE)) {
@@ -1949,6 +1968,17 @@ public class ProjectUtil {
             }
         }
         BaseMetadata baseMetadata = FileUtil.readJsonToBean(file, typeEnums.getMetadataClass());
+        if (Objects.isNull(baseMetadata)) {
+            try {
+                baseMetadata = typeEnums.getMetadataClass().getDeclaredConstructor().newInstance();
+                baseMetadata.setReference(new BaseMetadata.Reference());
+                baseMetadata.setMeta(new BaseMetadata.Meta());
+                baseMetadata.setSource(new BaseMetadata.Source());
+                return baseMetadata;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
         if (Objects.isNull(baseMetadata.getMeta())) {
             log.error("{}的基础数据字段为空，请检查", reference.getCode());
             throw new ProjectException(reference.getCode() + "的数据结构错误，请检查");
