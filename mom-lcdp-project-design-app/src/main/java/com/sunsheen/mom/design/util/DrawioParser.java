@@ -15,6 +15,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Component
@@ -406,9 +408,17 @@ public class DrawioParser {
                 String cellParentId = mxCell.getAttributeValue("parent");
                 if (cellParentId != null && cellParentId.equals(connectLineId)) {
                     String cellValue = mxCell.getAttributeValue("value");
-                    if (cellValue != null) {
-                        String[] dataStoreEntity = cellValue.split("[,，、]");
-                        resultList.addAll(Arrays.asList(dataStoreEntity));
+                    for (Element mxCell2 : mxCellList2) { // 与处理进程相连的连接线
+                        String cellLineId = mxCell2.getAttributeValue("id");
+                        if (cellLineId.equals(connectLineId) && cellValue != null) {
+                            // 匹配以，,、分割或无分割的实体
+                            String regex = "([^，,、]+)";
+                            Pattern pattern = Pattern.compile(regex);
+                            Matcher matcher = pattern.matcher(cellValue);
+                            while (matcher.find()) {
+                                resultList.add(matcher.group());
+                            }
+                        }
                     }
                 }
             }
@@ -455,8 +465,13 @@ public class DrawioParser {
                 if (cellParentId != null && cellParentId.equals(connectLineId)) {
                     String cellValue = mxCell.getAttributeValue("value");
                     if (cellValue != null) {
-                        String[] dataStoreEntity = cellValue.split("[,，、]");
-                        resultList.addAll(Arrays.asList(dataStoreEntity));
+                        // 匹配以，,、分割或无分割的实体
+                        String regex = "([^，,、]+)";
+                        Pattern pattern = Pattern.compile(regex);
+                        Matcher matcher = pattern.matcher(cellValue);
+                        while(matcher.find()) {
+                            resultList.add(matcher.group());
+                        }
                     }
                 }
             }
@@ -467,6 +482,9 @@ public class DrawioParser {
     public List<String>  getObjectsOfSitDiagram(String diagramContent) {
         List<String> resultList = new ArrayList<>();
         List<Element> mxCellList = getMxCellElements(diagramContent);
+        if (mxCellList == null) {
+            return resultList;
+        }
         String lifelineStyle = "shape=umlLifeline;perimeter=lifelinePerimeter;";
         // 筛选出数据表对象实体
         for (Element mxCell2 : mxCellList) {
