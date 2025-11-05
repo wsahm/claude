@@ -105,6 +105,7 @@ public class UseCaseDiagramController {
     @Operation(summary = "企业运营管控-保存用例图")
     @PostMapping("/enterprise/save")
     @Log(value = "保存用例图")
+    @NotFilterXss
     public Restful saveUseCaseDiagramEnterprise(@RequestBody UseCaseDiagramEnterprise useCaseDiagramEnterprise){
         return useCaseDiagramService.saveUseCaseDiagramEnterprise(useCaseDiagramEnterprise);
     }
