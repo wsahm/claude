@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-public class XmlServiceImpl implements XmlModelService {
+public class XmlServiceImpl{
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;
 

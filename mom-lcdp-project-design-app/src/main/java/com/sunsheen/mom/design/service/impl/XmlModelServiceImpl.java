@@ -43,7 +43,7 @@ import static cn.hutool.core.text.CharSequenceUtil.removeSuffix;
  * 提供生成 XML 模型和 UML 模型的功能
  */
 @Service
-public class XmlModelServiceImpl{
+public class XmlModelServiceImpl implements XmlModelService{
     @Resource
     FlowDiagramRepository flowDiagramRepository;
     @Resource
