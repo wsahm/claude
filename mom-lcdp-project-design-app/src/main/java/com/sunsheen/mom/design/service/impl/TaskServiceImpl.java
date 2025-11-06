@@ -16,6 +16,7 @@ import com.sunsheen.mom.design.repository.TaskRespository;
 import com.sunsheen.mom.design.repository.UmlDataRepository;
 import com.sunsheen.mom.design.service.TaskService;
 import com.sunsheen.mom.design.util.EnterpriseDataParser;
+import com.sunsheen.mom.design.util.LogUtil;
 import com.sunsheen.mom.design.util.SseSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,8 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class TaskServiceImpl implements TaskService {
     private final MomrcApi momrcApi;
-
+    @Autowired
+    private LogUtil logUtil;
     @Autowired
     private EnterpriseDataParser factoryDataParser;
     @Autowired
@@ -61,25 +63,18 @@ public class TaskServiceImpl implements TaskService {
             task = new Task();
             task.setTaskId(taskDetailDto.getId());
             task.setExecId(taskDetailDto.getTaskExecId());
-            task.setProjectId(taskDetailDto.getProjectId());
-            task.setName(taskDetailDto.getTaskTitle());
-            task.setDescription(taskDetailDto.getTaskDesc());
-            task.setLevel(taskDetailDto.getTaskLevel());
-            task.setStartTime(taskDetailDto.getTaskStartTime());
-            task.setEndTime(taskDetailDto.getTaskEndTime());
-            task.setUpdateTime(taskDetailDto.getUpdateTime());
-//            task.setVersion(taskDetailDto.get);
         }
-        else {
-            task.setProjectId(taskDetailDto.getProjectId());
-            task.setName(taskDetailDto.getTaskTitle());
-            task.setDescription(taskDetailDto.getTaskDesc());
-            task.setLevel(taskDetailDto.getTaskLevel());
-            task.setStartTime(taskDetailDto.getTaskStartTime());
-            task.setEndTime(taskDetailDto.getTaskEndTime());
-            task.setUpdateTime(taskDetailDto.getUpdateTime());
-        }
+        task.setProjectId(taskDetailDto.getProjectId());
+        task.setName(taskDetailDto.getTaskTitle());
+        task.setDescription(taskDetailDto.getTaskDesc());
+        task.setLevel(taskDetailDto.getTaskLevel());
+        task.setStartTime(taskDetailDto.getTaskStartTime());
+        task.setEndTime(taskDetailDto.getTaskEndTime());
+        task.setUpdateTime(taskDetailDto.getUpdateTime());
+        task.setExecName(taskDetailDto.getTaskExecName());
         taskRepository.save(task);
+        // 设置任务表单id
+        logUtil.setTask_u_id(task.getId());
         // 直接拉取工程信息
         pullAndParse(task.getTaskId(), task.getProjectId(), false);
         // 查询工程信息-获取工程名称
@@ -112,64 +107,73 @@ public class TaskServiceImpl implements TaskService {
             }
             return sseEmitter;
         }
-        for(TaskFileDto taskFileDto : data){
-            String fileUrl = taskFileDto.getFileUrl();
-            String fileSuffix = getFileSuffix(taskFileDto.getFileName());
-            // 解析data文件
-            if ("data".equals(fileSuffix)){
-                // 获取Json文件
-                ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
-                byte[] fileData = fileResponse.getBody();
-                try {
-                    // 转换为String
+        try {
+            for (TaskFileDto taskFileDto : data) {
+                String fileUrl = taskFileDto.getFileUrl();
+                String fileSuffix = getFileSuffix(taskFileDto.getFileName());
+                // 解析data文件
+                if ("data".equals(fileSuffix)) {
+                    // 获取Json文件
+                    ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
+                    byte[] fileData = fileResponse.getBody();
+                    try {
+                        // 转换为String
+                        String jsonString = new String(fileData, StandardCharsets.UTF_8);
+                        new Thread(() -> {
+                            try {
+                                // 解析数据
+                                factoryDataParser.parseData(jsonString, projectId, taskId);
+                                SseSession.RemoveSse(taskId);
+                            } catch (Exception e) {
+                                SseInfoVo sseInfoVo = new SseInfoVo();
+                                sseInfoVo.setOp("data数据解析存储异常！" + e.getMessage());
+                                sseInfoVo.setPercentage(0);
+                                SseSession.SendSse(taskId, sseInfoVo);
+                                e.printStackTrace();
+                            }
+                        }).start();
+                    } catch (Exception e) {
+                        SseInfoVo sseInfoVo = new SseInfoVo();
+                        sseInfoVo.setOp("data数据解析存储线程异常！" + e.getMessage());
+                        sseInfoVo.setPercentage(0);
+                        SseSession.SendSse(taskId, sseInfoVo);
+                        e.printStackTrace();
+                    }
+                } else if ("rec".equals(fileSuffix)) {
+                    ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
+                    byte[] fileData = fileResponse.getBody();
                     String jsonString = new String(fileData, StandardCharsets.UTF_8);
-                    new Thread(()->{
-                        try {
-                            // 解析数据
-                            factoryDataParser.parseData(jsonString, projectId, taskId);
-                            SseSession.RemoveSse(taskId);
-                        } catch (Exception e) {
-                            SseInfoVo sseInfoVo = new SseInfoVo();
-                            sseInfoVo.setOp("data数据解析存储异常！" + e.getMessage());
-                            sseInfoVo.setPercentage(0);
-                            SseSession.SendSse(taskId, sseInfoVo);
-                            e.printStackTrace();
-                        }
-                    }).start();
-                } catch (Exception e) {
-                    SseInfoVo sseInfoVo = new SseInfoVo();
-                    sseInfoVo.setOp("data数据解析存储线程异常！" + e.getMessage());
-                    sseInfoVo.setPercentage(0);
-                    SseSession.SendSse(taskId, sseInfoVo);
-                    e.printStackTrace();
+                    Recommend byProjectIdRecommend = recommendRepository.findByProjectId(projectId);
+                    if (byProjectIdRecommend != null) {
+                        byProjectIdRecommend.setContent(jsonString);
+                        recommendRepository.save(byProjectIdRecommend);
+                    } else {
+                        Recommend recommend = new Recommend();
+                        recommend.setContent(jsonString);
+                        recommend.setProjectId(projectId);
+                        recommendRepository.save(recommend);
+                    }
+                } else if ("xml".equals(fileSuffix)) {
+                    ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
+                    byte[] fileData = fileResponse.getBody();
+                    String FileString = new String(fileData, StandardCharsets.UTF_8);
+                    UmlData umlData = umlDataRepository.findByProjectId(projectId);
+                    if (umlData != null) {
+                        umlData.setContent(FileString);
+                    } else {
+                        umlData = new UmlData();
+                        umlData.setProjectId(projectId);
+                        umlData.setContent(FileString);
+                    }
+                    umlDataRepository.save(umlData);
                 }
-            }else if ("rec".equals(fileSuffix)){
-                ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
-                byte[] fileData = fileResponse.getBody();
-                String jsonString = new String(fileData, StandardCharsets.UTF_8);
-                Recommend byProjectIdRecommend = recommendRepository.findByProjectId(projectId);
-                if (byProjectIdRecommend!=null){
-                    byProjectIdRecommend.setContent(jsonString);
-                    recommendRepository.save(byProjectIdRecommend);
-                }else {
-                    Recommend recommend = new Recommend();
-                    recommend.setContent(jsonString);
-                    recommend.setProjectId(projectId);
-                    recommendRepository.save(recommend);
-                }
-            } else if ("xml".equals(fileSuffix)) {
-                ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
-                byte[] fileData = fileResponse.getBody();
-                String FileString = new String(fileData, StandardCharsets.UTF_8);
-                UmlData umlData = umlDataRepository.findByProjectId(projectId);
-                if (umlData != null) {
-                    umlData.setContent(FileString);
-                } else {
-                    umlData = new UmlData();
-                    umlData.setProjectId(projectId);
-                    umlData.setContent(FileString);
-                }
-                umlDataRepository.save(umlData);
+            }
+        } catch (Exception e) {
+            if (sseEmitter != null) {
+                SseInfoVo sseInfoVo = new SseInfoVo();
+                sseInfoVo.setOp("前置任务的成果物文件获取异常！");
+                sseInfoVo.setPercentage(0);
+                SseSession.SendSse(taskId, sseInfoVo);
             }
         }
         return sseEmitter;
