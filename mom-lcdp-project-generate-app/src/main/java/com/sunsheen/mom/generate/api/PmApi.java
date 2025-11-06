@@ -1,6 +1,6 @@
 package com.sunsheen.mom.generate.api;
 
-import com.sunsheen.mom.generate.pojo.dto.pm.ChangeProcessDefinitionTypeDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.*;
 import feign.Headers;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -15,9 +15,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.sunsheen.mom.generate.constants.ProjectConstants;
-import com.sunsheen.mom.generate.pojo.dto.pm.DefinitionDto;
-import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
-import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 
 @ConditionalOnProperty(name = "mom.pm.url")
 @FeignClient(name = ProjectConstants.APP_NAME_PM, url = "${mom.pm.url}")
@@ -42,7 +39,13 @@ public interface PmApi {
 	 * @return
 	 */
 	@PostMapping(value = "/pm/definition/type/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	ResponseEntity<String> addDefinitionType(ProcessDefinitionTypeDto typeDto);
+    ResponseEntity<Object> addDefinitionType(ProcessDefinitionTypeDto typeDto);
+
+    /**
+     * 删除流程类型
+     */
+    @PostMapping(value = "/pm/definition/type/delete", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    PmResponse deleteDefinitionType(DeleteProcessDefinitionTypeParams params);
 
 	/**
 	 * 修改流程的类型

@@ -18,4 +18,6 @@ public class SystemRoleModuleRelation {
 
     @Column(name = "module_id", length = 255)
     private String moduleId;
+    @Column(name = "function_id")
+    private String functionId;
 }

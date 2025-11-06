@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 
 import com.sunsheen.mom.design.annotation.Log;
@@ -8,6 +9,7 @@ import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "数据流图管理")
@@ -30,9 +32,10 @@ public class DataFlowDiagramController {
         return dataFlowDiagramService.reset(sceneId);
     }
 
-    @PostMapping("/save")
+    @PostMapping(value = "/save", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "保存DFD图")
     @Log(value = "保存DFD图")
+    @NotFilterXss
     public Restful saveDataFlowDiagram(@RequestBody DataFlowDiagramSaveDto dataFlowDiagramSaveDto){
         return dataFlowDiagramService.save(dataFlowDiagramSaveDto);
     }

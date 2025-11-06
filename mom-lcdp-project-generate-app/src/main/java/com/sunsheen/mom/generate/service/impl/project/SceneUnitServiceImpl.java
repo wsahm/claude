@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.sunsheen.mom.generate.pojo.dto.pm.DeleteProcessDefinitionTypeParams;
 import com.sunsheen.mom.generate.pojo.dto.project.*;
 import com.sunsheen.mom.generate.strategy.impl.copy.CopyUnitStrategy;
 import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
@@ -164,7 +165,8 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		typeDto.setText(name);
 		typeDto.setSequence(0);
 		typeDto.setGrade(0);
-		pmApi.addDefinitionType(typeDto);
+        typeDto.setBelongto(projectName);
+        pmApi.addDefinitionType(typeDto);
 
         //处理场景状态图中的数据
         ProjectUtil.addSceneNode(rootPath, projectName, addDto.getParentCode(), code, name);
@@ -328,7 +330,12 @@ public class SceneUnitServiceImpl implements SceneUnitService {
 		Set<String> dataModelCodes = ref.getModel();
 		dataModelService.deleteRef(projectName, dataModelCodes, code);
 		// TODO 删除服务装配
-		// TODO 删除工作流
+        //删除pm类型
+        try {
+            pmApi.deleteDefinitionType(new DeleteProcessDefinitionTypeParams(code));
+        }catch (Exception e) {
+            log.error("删除pm类型[{}]失败", code, e);
+        }
 		// 删除场景状态图中的单元节点
 		ProjectUtil.delSceneNode(rootPath, projectName, ref.getBelong(), code);
 		// 如果删除的场景单元中的引用版本不为空代表该场景单元是下载基础资源库中的，需要删除引用关系

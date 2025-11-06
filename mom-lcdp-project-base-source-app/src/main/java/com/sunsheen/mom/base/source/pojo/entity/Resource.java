@@ -31,7 +31,7 @@ public class Resource {
 	private String id;
 
 	// 物质编码
-	@Column(name = "code", length = 128)
+	@Column(name = "code", length = 128, nullable = false)
 	private String code;
 
 	// 名称
@@ -60,7 +60,7 @@ public class Resource {
 	private ResourceType resourceType;
 
 	// 版本
-	@Column(name = "version", length = 64)
+	@Column(name = "version", length = 64, nullable = false)
 	private String version;
 
 	// 图标

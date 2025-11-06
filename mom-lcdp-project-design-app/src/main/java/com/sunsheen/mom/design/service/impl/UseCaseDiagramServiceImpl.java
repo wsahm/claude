@@ -1,10 +1,13 @@
 package com.sunsheen.mom.design.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.TypeReference;
+import cn.hutool.json.JSONUtil;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.event.publisher.UseCaseDiagramUpdateEventPublisher;
+import com.sunsheen.mom.design.pojo.dto.SceneUnitInputOutputDto;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
 import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
@@ -257,6 +260,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         String bsId = id.replace(DrawioConstants.BUSINESS_USE_CASE, "");
         BusinessUseCase businessUseCase = businessUseCaseRepository.findById(bsId).orElse(null);
         if (businessUseCase != null){
+            String object = generateObjectInfo(businessUseCase.getSceneUnitId());
+            businessUseCase.setObject(object);
             return  Restful.builder().data(businessUseCase).build();
         }else {
             BusinessUseCase businessUseCase1 = new BusinessUseCase();
@@ -266,8 +271,24 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             }
             BeanUtil.copyProperties(sceneUnit,businessUseCase1);
             businessUseCase1.setRole(sceneUnit.getUserRole());
+            String object = generateObjectInfo(sceneUnit.getId());
+            businessUseCase1.setObject(object);
             return  Restful.builder().data(businessUseCase1).build();
         }
+    }
+
+    /**
+     * 业务用例object设置为场景单元输入输出对象
+     */
+    private String generateObjectInfo(String sceneUnitId) {
+        SceneUnit sceneUnit = sceneUnitRepository.findById(sceneUnitId).orElseThrow();
+        String inputOutput = sceneUnit.getInputOutput();
+        List<SceneUnitInputOutputDto> sceneUnitInputOutputDtos = JSONUtil.toBean(inputOutput, new TypeReference<>(){},false);
+        StringBuilder objectbuilder = new StringBuilder();
+        sceneUnitInputOutputDtos.forEach(sceneUnitInputOutputDto -> {
+            objectbuilder.append(sceneUnitInputOutputDto.getInObject()).append(";").append(sceneUnitInputOutputDto.getOutObject()).append(";");
+        });
+        return objectbuilder.toString();
     }
 
     @Override
@@ -461,7 +482,6 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             SystemConfirmUseCaseEnterprise byItemId = systemConfirmUseCaseEnterpriseRepository.findByItemId(systemConfirmUseCaseEnterprise.getItemId());
             if (byItemId == null){
                 systemConfirmUseCaseEnterpriseRepository.save(systemConfirmUseCaseEnterprise);
-
             }else {
                 systemConfirmUseCaseEnterprise.setId(byItemId.getId());
                 systemConfirmUseCaseEnterpriseRepository.save(systemConfirmUseCaseEnterprise);

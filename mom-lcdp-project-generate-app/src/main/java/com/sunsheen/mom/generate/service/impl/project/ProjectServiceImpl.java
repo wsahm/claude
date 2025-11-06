@@ -21,6 +21,9 @@ import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcTaskAchieveDto;
+import com.sunsheen.mom.generate.pojo.dto.pm.DeleteProcessDefinitionTypeParams;
+import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
+import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
@@ -30,6 +33,7 @@ import com.sunsheen.mom.generate.strategy.impl.project.ProProjectCreateStrategy;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import com.sunsheen.mom.system.service.SystemUserService;
+import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -154,6 +158,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final SystemPermissionService systemPermissionService;
     private final SystemUserService systemUserService;
 	private final ProProjectCreateStrategy pro;
+    private final PmApi pmApi;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -161,12 +166,12 @@ public class ProjectServiceImpl implements ProjectService {
 	private Long waitTime;
 
 	public ProjectServiceImpl(@Nullable RepositoryService repositoryService, @Nullable GogsProperties gogsProperties,
-							  @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties,
-							  ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
-							  RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
-							  MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
-							  PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
-							  SystemUserService systemUserService, ProProjectCreateStrategy pro) {
+                              @Nullable JenkinsService jenkinsService, GlobalProperties globalProperties,
+                              ApplicationContext applicationContext, NotificationService notificationService, BaseSourceApi baseSourceApi,
+                              RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
+                              MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
+                              PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
+                              SystemUserService systemUserService, ProProjectCreateStrategy pro, PmApi pmApi) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -186,7 +191,8 @@ public class ProjectServiceImpl implements ProjectService {
         this.systemPermissionService = systemPermissionService;
         this.systemUserService = systemUserService;
 		this.pro = pro;
-	}
+        this.pmApi = pmApi;
+    }
 
 	@Override
 	public Restful list(PageProjectDto pageProjectDto) {
@@ -215,11 +221,23 @@ public class ProjectServiceImpl implements ProjectService {
 		if (StrUtil.isBlank(projectCreateDto.getLowCodePlatformVersion())) {
 			projectCreateDto.setLowCodePlatformVersion("0.4");
 		}
+        // 创建pm的类型之后的场景单元创建的类型将归类到该分类下
+        ProcessDefinitionTypeDto typeDto = new ProcessDefinitionTypeDto();
+        typeDto.setId(projectCreateDto.getProjectName());
+        typeDto.setText(projectCreateDto.getProjectAsName());
+        typeDto.setSequence(0);
+        typeDto.setGrade(0);
+        try {
+            pmApi.addDefinitionType(typeDto);
+        }catch (FeignException e) {
+            return Restful.error(e.getMessage());
+        }
 
 		CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(),
 				CreateProjectStrategy.class);
 		try {
-			Restful restful = createProjectStrategy.createProject(projectCreateDto);
+
+            Restful restful = createProjectStrategy.createProject(projectCreateDto);
 			if (restful.getCode() == Restful.CODE_ERROR) {
 				return restful;
 			}
@@ -231,6 +249,7 @@ public class ProjectServiceImpl implements ProjectService {
                     .resourceName(projectCreateDto.getProjectAsName())
                     .operate(ResourceOperateEnums.INSERT).build();
             applicationContext.publishEvent(new ResourceOperateEvent(this, resourceOperateDto, "project"));
+
 
 			return restful;
 		} catch (RuntimeException e) {
@@ -1002,6 +1021,13 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful delete(String projectName, String creator) {
+        //删除pm类型
+        try {
+            pmApi.deleteDefinitionType(new DeleteProcessDefinitionTypeParams(projectName));
+        }catch (Exception e) {
+            logger.error("删除pm类型[{}]失败", projectName, e);
+        }
+
 		ProjectTypeEnums type = ProjectUtil.getProjectType(projectName);
 		ProjectDeleteStrategy strategy = SpringContextUtil.getBean("delete-" + type.getType(),
 				ProjectDeleteStrategy.class);

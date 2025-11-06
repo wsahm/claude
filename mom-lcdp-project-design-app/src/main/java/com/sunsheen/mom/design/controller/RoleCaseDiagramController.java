@@ -11,8 +11,10 @@ import com.sunsheen.mom.design.repository.SceneRepository;
 import com.sunsheen.mom.design.repository.SystemRoleModuleRelationRepository;
 import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
 import com.sunsheen.mom.design.service.ERDiagramService;
+import com.sunsheen.mom.design.util.DrawioParser;
 import com.sunsheen.mom.design.util.MapListConvertUtils;
 import lombok.Data;
+import org.jdom2.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,8 @@ public class RoleCaseDiagramController {
 
     @Autowired
     private SystemRoleModuleRelationRepository systemRoleModuleRelationRepository;
+    @Autowired
+    private DrawioParser drawioParser;
 
     /**
      * 角色用例图模块-查询
@@ -91,7 +95,6 @@ public class RoleCaseDiagramController {
                 treeNode.setId(scene.getId());
                 treeNode.setName(scene.getName());
                 treeNode.setType("场景");
-                boolean scenesChecked = false; // 默认没选中
                 List<UseCaseDiagram> children_list = UseCaseDiagramListMap.get(scene.getId());
                 List<TreeNodeDto> treeNodeList = new ArrayList<>();
                 if (children_list != null) {
@@ -102,17 +105,14 @@ public class RoleCaseDiagramController {
                         childrenTreeNodeDto.setId(id);
                         childrenTreeNodeDto.setName(name);
                         childrenTreeNodeDto.setType("用例图");
-                        boolean checked = false;
-                        if (systemRoleModuleRelationListMap.get(id) != null) {
-                            checked = true;
-                            scenesChecked = true;
-                        }
-                        childrenTreeNodeDto.setChecked(checked);
+                        List<TreeNodeDto> treeNodeDtoList = getFunctionPointNodeList(role_id, useCaseDiagram.getId(), useCaseDiagram.getDiagramContent());
+                        childrenTreeNodeDto.setChildren_list(treeNodeDtoList);
+                        childrenTreeNodeDto.setChecked(false);
                         treeNodeList.add(childrenTreeNodeDto);
                     }
                 }
                 treeNode.setChildren_list(treeNodeList);
-                treeNode.setChecked(scenesChecked);
+                treeNode.setChecked(false);
 
                 scenesTreeList.add(treeNode);
             }
@@ -131,6 +131,48 @@ public class RoleCaseDiagramController {
         }
     }
 
+    /**
+     * 获取系统确认用例（功能点）的权限
+     * @param roleId 角色id
+     * @param moduleId 用例图id（功能模块id）
+     * @param useCaseContent 用例图
+     * @return 功能点权限信息
+     */
+    private List<TreeNodeDto> getFunctionPointNodeList(Integer roleId, String moduleId, String useCaseContent) {
+        List<TreeNodeDto> treeNodeDtoList = new ArrayList<>();
+        List<SystemRoleModuleRelation> roleFunctionRelations = systemRoleModuleRelationRepository.findByRoleIdAndModuleId(roleId, moduleId);
+        Map<String, List<SystemRoleModuleRelation>> roleFunctionRelationListMap = new LinkedHashMap<>();
+        if (roleFunctionRelations != null) {
+            roleFunctionRelationListMap = MapListConvertUtils.toMapList(roleFunctionRelations, SystemRoleModuleRelation::getFunctionId);
+        }
+        List<Element> funcPoints = drawioParser.getDerivativeSystemUseCase(useCaseContent);
+        if (funcPoints == null || funcPoints.isEmpty()) {
+            return treeNodeDtoList;
+        }
+        boolean isChecked = false; // 兼容之前第一版的勾选功能模块的设计
+        if (roleFunctionRelations != null && roleFunctionRelations.size() == 1) {
+            if (roleFunctionRelations.getFirst().getFunctionId() == null) {
+                isChecked = true;
+            }
+        }
+        for (Element funcPoint : funcPoints) {
+            TreeNodeDto treeNodeDto = new TreeNodeDto();
+            treeNodeDto.setId(funcPoint.getAttributeValue("id"));
+            treeNodeDto.setName(funcPoint.getAttributeValue("value"));
+            treeNodeDto.setType("确认用例");
+            boolean funcIsChecked = false;
+            if (isChecked) {
+                funcIsChecked = true;
+            }
+            else {
+                funcIsChecked = roleFunctionRelationListMap.get(treeNodeDto.getId()) != null;
+            }
+            treeNodeDto.setChecked(funcIsChecked);
+            treeNodeDtoList.add(treeNodeDto);
+        }
+        return treeNodeDtoList;
+    }
+
     @PostMapping("/roleCaseDiagramSave")
     @Transactional
     @Log(value = "保存角色与模块的权限关系")
@@ -140,20 +182,22 @@ public class RoleCaseDiagramController {
 
         Map<String, Object> response = new LinkedHashMap<>();
         try {
-
             List<SystemRoleModuleRelation> dataList = new ArrayList<>();
-
             for (TreeNodeDto scenesTreeNodeDto : scenesTreeList) {
                 List<TreeNodeDto> childrenList = scenesTreeNodeDto.getChildren_list();
                 if (childrenList != null) {
                     for (TreeNodeDto useCaseDiagramTreeNodeDto : childrenList) {
                         String useCaseDiagramTreeNodeDto_id = useCaseDiagramTreeNodeDto.getId(); // 图例id
-                        Boolean checked = useCaseDiagramTreeNodeDto.getChecked();
-                        if (checked) {
-                            SystemRoleModuleRelation systemRoleModuleRelation = new SystemRoleModuleRelation();
-                            systemRoleModuleRelation.setRoleId(role_id);
-                            systemRoleModuleRelation.setModuleId(useCaseDiagramTreeNodeDto_id);
-                            dataList.add(systemRoleModuleRelation);
+                        List<TreeNodeDto> functionPointNodeList = useCaseDiagramTreeNodeDto.getChildren_list();
+                        for (TreeNodeDto childrenTreeNodeDto : functionPointNodeList) {
+                            Boolean checked = childrenTreeNodeDto.getChecked();
+                            if (checked) {
+                                SystemRoleModuleRelation systemRoleModuleRelation = new SystemRoleModuleRelation();
+                                systemRoleModuleRelation.setRoleId(role_id);
+                                systemRoleModuleRelation.setModuleId(useCaseDiagramTreeNodeDto_id);
+                                systemRoleModuleRelation.setFunctionId(childrenTreeNodeDto.getId());
+                                dataList.add(systemRoleModuleRelation);
+                            }
                         }
                     }
                 }

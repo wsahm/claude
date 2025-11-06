@@ -19,4 +19,5 @@ public interface SystemRoleModuleRelationRepository extends JpaRepository<System
     @Modifying
     int deleteByRoleId(Integer roleId); // 在调用处开启事务（@Transactional）
 
+    List<SystemRoleModuleRelation> findByRoleIdAndModuleId(long roleId, String moduleId);
 }

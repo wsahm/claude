@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
@@ -58,6 +59,7 @@ public class UseCaseDiagramController {
     @Operation(summary = "保存用例图")
     @PostMapping("/save")
     @Log(value = "保存用例图")
+    @NotFilterXss
     public Restful saveUseCaseDiagram(@RequestBody UseCaseDiagramSavaDto useCaseDiagramSavaDto){
         return useCaseDiagramService.saveUseCaseDiagram(useCaseDiagramSavaDto);
     }
@@ -103,6 +105,7 @@ public class UseCaseDiagramController {
     @Operation(summary = "企业运营管控-保存用例图")
     @PostMapping("/enterprise/save")
     @Log(value = "保存用例图")
+    @NotFilterXss
     public Restful saveUseCaseDiagramEnterprise(@RequestBody UseCaseDiagramEnterprise useCaseDiagramEnterprise){
         return useCaseDiagramService.saveUseCaseDiagramEnterprise(useCaseDiagramEnterprise);
     }

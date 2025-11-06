@@ -959,7 +959,65 @@ public class TmpServiceImpl implements TmpService {
 		return Restful.ok("修改成功");
 	}
 
-	@Data
+    @Override
+    public Restful<?> initProjectBtnAuth(String projectName) {
+        String token = TokenUtil.getToken();
+        if (StrUtil.isEmpty(token)) {
+            throw new DasException("用户未登录！！！");
+        }
+        BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
+
+        List<String> ids = new ArrayList<>();
+        URI iamUri = ProjectUtil.findIamUri(globalProperties, rootPath, project.getProjectName());
+
+        Restful<PermissionsDto> response = permissionService.findPermissionByCode(project.getProjectName(),
+                globalProperties.getIam().getProjectPermissionTypeCode());
+        if (!response.isSuccess() || Objects.isNull(response.getData())) {
+            return Restful.error("不存在对应的工程");
+        }
+        Restful<IamTypeDto> restful = permissionTypeService
+                .findTypeByCode(globalProperties.getIam().getProjectPermissionTypeCode());
+        if (!restful.isSuccess()) {
+            return restful;
+        }
+        PermissionsDto parent = response.getData();
+        for (GlobalProperties.initPageBtn btn : globalProperties.getIam().getInitPageBtnList()) {
+            Restful<PermissionsDto> exits = permissionService.findPermissionByCode(
+                    project.getProjectName() + "." + btn.getSuffix(),
+                    globalProperties.getIam().getProjectPermissionTypeCode());
+            if (Objects.nonNull(exits) && exits.isSuccess() && Objects.nonNull(exits.getData())) {
+                continue;
+            }
+            PermissionsDto btnPermissionsDto = new PermissionsDto();
+            btnPermissionsDto.setId(StrUtil.getPrimaryKey());
+            btnPermissionsDto.setCode(project.getProjectName() + "." + btn.getSuffix());
+            btnPermissionsDto.setName(btn.getName());
+            btnPermissionsDto.setParent(parent);
+            btnPermissionsDto.setType(restful.getData());
+            btnPermissionsDto.setHref(btnPermissionsDto.getCode());
+            permissionService.addPermissions(btnPermissionsDto);
+            ids.add(btnPermissionsDto.getId());
+        }
+        if (ids.isEmpty()) {
+            return Restful.ok("");
+        }
+
+        RolePermissionDto rolePermissionDto = new RolePermissionDto();
+        rolePermissionDto.setPermissionGroupId(ids);
+
+        Restful<IamAccountDto> userResp = systemUserService.findUserByToken(token, token);
+        List<IamAccountDto.RoleEntity> roleEntities = userResp.getData().getRoles();
+        roleEntities = roleEntities.stream().filter(item -> !"root".equals(item.getCode())).toList();
+        for (IamAccountDto.RoleEntity roleEntity : roleEntities) {
+            String roleId = roleEntity.getId();
+            rolePermissionDto.setRoleId(roleId);
+            permissionService.addRolePermission(rolePermissionDto);
+        }
+
+        return Restful.ok("");
+    }
+
+    @Data
 	public static class CodeLineDto {
 
 		private int total;

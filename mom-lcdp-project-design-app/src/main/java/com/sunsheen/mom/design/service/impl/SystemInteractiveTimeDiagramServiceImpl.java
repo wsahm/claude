@@ -8,6 +8,7 @@ import com.sunsheen.mom.design.service.SystemInteractiveTimeService;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
+import org.jdom2.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -44,12 +45,17 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         Map<String, Object> resultMap = new HashMap<>();
         if (systemInteractiveTimeDiagram != null) {
             String content = systemInteractiveTimeDiagram.getContent();
-            String emptyDiagram = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
-            if (content != null && !content.equals(emptyDiagram)) {
+            List<Element> mxCellElements = drawioParser.getMxCellElements(content);
+            if (content != null && mxCellElements.size() != 2) {
                 List<String> objects = drawioParser.getObjectsOfSitDiagram(content);
                 objects = objects.stream().distinct().toList();
                 resultMap.put("objects", objects);
-                resultMap.put("isEmptyDiagram", false);
+                if (objects.isEmpty()) {
+                    resultMap.put("isEmptyDiagram", true);
+                }
+                else {
+                    resultMap.put("isEmptyDiagram", false);
+                }
                 return Restful.ok("查询成功！", resultMap);
             }
         }
@@ -69,9 +75,8 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             returnSitd.setType("MermaidCode");
         }
         else {
-            String emptyDiagram = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
-            boolean isEmptyDiagram = systemInteractiveTimeDiagram.getContent().equals(emptyDiagram);
-            if (isEmptyDiagram) {
+            List<Element> mxCellElements = drawioParser.getMxCellElements(systemInteractiveTimeDiagram.getContent());
+            if (mxCellElements.size() == 2 || mxCellElements.isEmpty() || systemInteractiveTimeDiagram.getContent().isEmpty()) {
                 resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
                 returnSitd.setType("MermaidCode");
             }
@@ -109,8 +114,11 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             Matcher matcher = pattern.matcher(funcSteps);
             while (matcher.find()) {
                 String step = matcher.group();
-                String realStep = step.replaceFirst(role, "");
-                opSteps.add(realStep);
+                Pattern execParttern = Pattern.compile("执行[^，。]*");
+                Matcher execPartternMatcher = execParttern.matcher(step);
+                while (execPartternMatcher.find()) {
+                    opSteps.add(execPartternMatcher.group());
+                }
             }
         }
         // 生成mermaid代码
