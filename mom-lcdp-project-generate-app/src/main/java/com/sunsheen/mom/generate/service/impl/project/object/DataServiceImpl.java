@@ -5,9 +5,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
+import cn.hutool.core.util.StrUtil;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
+import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -120,6 +123,33 @@ public class DataServiceImpl implements DataService {
 
     @Override
     public Restful update(DataDto dataSaveDto) {
+        if (dataSaveDto.getData() == null) {
+            return Restful.error("数据对象信息不能为空");
+        }
+        DataDto.DataContent data = dataSaveDto.getData();
+        if (StrUtil.isBlank(data.getName())) {
+            return Restful.error("数据对象名称不能为空");
+        }
+        if (data.getName().length() > 200) {
+            return Restful.error("数据对象名称不能大于200个字符");
+        }
+        if (StrUtil.isNotBlank(data.getDescribe()) && data.getDescribe().length() > 1000) {
+            return Restful.error("数据对象描述不能大于1000个字符");
+        }
+        if (Objects.nonNull(data.getAttributes())) {
+            for (DataDto.Attribute attribute : data.getAttributes()) {
+                if (StrUtil.isBlank(attribute.getName()) && StrUtil.isBlank(attribute.getType())
+                        && StrUtil.isBlank(attribute.getDescription())) {
+                    continue;
+                }
+                if (StrUtil.isBlank(attribute.getName())) {
+                    return Restful.error("数据对象属性字段名称不能为空");
+                }
+                if (StrUtil.isBlank(attribute.getType())) {
+                    return Restful.error("数据对象属性字段类型不能为空");
+                }
+            }
+        }
         String projectName = dataSaveDto.getProjectName();
         String oldCode = dataSaveDto.getCode();
         String fileName = oldCode + Constants.SUFFIX_DATA_INFO;

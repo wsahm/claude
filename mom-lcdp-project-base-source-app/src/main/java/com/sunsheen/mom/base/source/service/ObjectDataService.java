@@ -27,4 +27,10 @@ public interface ObjectDataService {
 	 * @return
 	 */
 	Restful<?> findAllData();
+
+    /**
+     * 获取全部角色
+     * @return
+     */
+    Restful<?> findAllRole();
 }

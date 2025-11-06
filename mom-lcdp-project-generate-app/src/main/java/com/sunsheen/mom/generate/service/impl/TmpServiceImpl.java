@@ -803,7 +803,8 @@ public class TmpServiceImpl implements TmpService {
 						lines.add(pageFile.getName());
 						lines.add(dto.getTotal());
 						lines.add(dto.getCustom());
-						lines.add("");
+                        String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
+						lines.add(lv);
 						String pagePath = pageFile.getAbsolutePath().replace(projectPath, "");
 						lines.add(pagePath);
 						writer.writeRow(lines);
@@ -831,8 +832,9 @@ public class TmpServiceImpl implements TmpService {
 					}
 					CodeLineDto dto = scanFile(path);
 					String saPath = path.getAbsolutePath().replace(projectPath, "");
+                    String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
 					writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
-							dto.getTotal(), dto.getCustom(), "", saPath));
+							dto.getTotal(), dto.getCustom(), lv, saPath));
 					index++;
 					total += dto.getTotal();
 					custom += dto.getCustom();
@@ -862,8 +864,10 @@ public class TmpServiceImpl implements TmpService {
 						CodeLineDto dto = scanFile(path);
 						unitTotal += dto.getTotal();
 						unitCustom += dto.getCustom();
+                        String saPath = path.getAbsolutePath().replace(projectPath, "");
+                        String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
 						writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
-								dto.getTotal(), dto.getCustom()));
+								dto.getTotal(), dto.getCustom(), lv, saPath));
 						index++;
 					}
 				}
@@ -873,10 +877,12 @@ public class TmpServiceImpl implements TmpService {
 			if (Objects.equals(startUnitIndex, index)) {
 				continue;
 			}
-			writer.merge(startUnitIndex, index - 1, 0, 0, scene.getName(), null);
-			writer.merge(startUnitIndex, index - 1, 1, 1, unit.getName(), null);
-			String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (unitTotal - unitCustom) / unitTotal);
-			writer.merge(startUnitIndex, index - 1, 6, 6, lv, null);
+            String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (unitTotal - unitCustom) / unitTotal);
+            if (index - startUnitIndex > 1) {
+                writer.merge(startUnitIndex, index - 1, 0, 0, scene.getName(), null);
+                writer.merge(startUnitIndex, index - 1, 1, 1, unit.getName(), null);
+                writer.merge(startUnitIndex, index - 1, 6, 6, lv, null);
+            }
 			projectTotal += unitTotal;
 			projectCustom += unitCustom;
 		}
