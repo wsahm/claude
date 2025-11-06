@@ -5,9 +5,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.sunsheen.jfids.das.spring.common.pojo.ServiceProvider;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
@@ -142,6 +144,29 @@ public class ServiceServiceImpl implements ServiceService {
 
 	@Override
 	public Restful update(ServiceDto serviceSaveDto) {
+        if (serviceSaveDto.getService() == null) {
+            return Restful.error("接口信息不能为空");
+        }
+        ServiceDto.ServiceContent data = serviceSaveDto.getService();
+        if (StrUtil.isBlank(data.getName())) {
+            return Restful.error("接口名称不能为空");
+        }
+        if (data.getName().length() > 200) {
+            return Restful.error("接口名称不能大于200个字符");
+        }
+        if (Objects.nonNull(data.getAttributes())) {
+            for (ServiceDto.Attribute attribute : data.getAttributes()) {
+                if (StrUtil.isBlank(attribute.getName()) && StrUtil.isBlank(attribute.getType())) {
+                    continue;
+                }
+                if (StrUtil.isBlank(attribute.getName())) {
+                    return Restful.error("接口属性字段名称不能为空");
+                }
+                if (StrUtil.isBlank(attribute.getType())) {
+                    return Restful.error("接口属性字段类型不能为空");
+                }
+            }
+        }
 		String projectName = serviceSaveDto.getProjectName();
 		String oldCode = serviceSaveDto.getCode();
 		String fileName = oldCode + Constants.SUFFIX_SERVICE_INFO;

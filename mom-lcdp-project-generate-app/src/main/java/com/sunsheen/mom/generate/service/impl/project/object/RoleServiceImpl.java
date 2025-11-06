@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import cn.hutool.core.util.StrUtil;
+import com.sunsheen.mom.generate.api.BaseSourceApi;
 import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import org.springframework.stereotype.Service;
@@ -40,9 +42,12 @@ public class RoleServiceImpl implements RoleService {
 
     private final String rootPath;
 
-    public RoleServiceImpl(GlobalProperties globalProperties) {
+    private final BaseSourceApi baseSourceApi;
+
+    public RoleServiceImpl(GlobalProperties globalProperties, BaseSourceApi baseSourceApi) {
         this.globalProperties = globalProperties;
         this.rootPath = globalProperties.getProject().getRootPath();
+        this.baseSourceApi = baseSourceApi;
     }
 
     @Override
@@ -116,6 +121,19 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Restful update(RoleDto roleSaveDto) {
+        if (roleSaveDto.getRole() == null) {
+            return Restful.error("角色信息不能为空");
+        }
+        RoleDto.RoleContent roleContent = roleSaveDto.getRole();
+        if (StrUtil.isBlank(roleContent.getName())) {
+            return Restful.error("角色名称不能为空");
+        }
+        if (roleContent.getName().length() > 200) {
+            return Restful.error("角色名称不能大于200个字符");
+        }
+        if (StrUtil.isNotBlank(roleContent.getDescribe()) && roleContent.getDescribe().length() > 1000) {
+            return Restful.error("角色描述不能大于1000个字符");
+        }
         String projectName = roleSaveDto.getProjectName();
         String oldCode = roleSaveDto.getCode();
         String fileName = oldCode + Constants.SUFFIX_ROLE_INFO;
@@ -161,5 +179,10 @@ public class RoleServiceImpl implements RoleService {
             ObjectDataUtil.delObjectDataByReference(frontWork, frontName, code, reference);
         }
         return Restful.builder().msg("数据对象删除成功").build();
+    }
+
+    @Override
+    public Restful<?> listBaseSource() {
+        return baseSourceApi.findAllRole();
     }
 }

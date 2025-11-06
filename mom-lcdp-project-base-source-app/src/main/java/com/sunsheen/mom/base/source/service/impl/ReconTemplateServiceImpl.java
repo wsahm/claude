@@ -1,6 +1,8 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.poi.excel.ExcelUtil;
+import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
@@ -10,6 +12,7 @@ import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.enums.*;
 import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.*;
+import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.IamService;
@@ -35,6 +38,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -54,6 +58,8 @@ public class ReconTemplateServiceImpl implements ReconTemplateService {
 	private final IamService iamService;
 
     private final RecommendService recommendService;
+
+    private final BaseSourceProperties baseSourceProperties;
 
 	@Override
 	public Restful findAll(ResourceLimitDto resourceLimitDto) {
@@ -221,7 +227,25 @@ public class ReconTemplateServiceImpl implements ReconTemplateService {
 		List<Resource> resources = getResourceByParent(subDomain, resourceLimitDto.getIndustryId());
 		int count = resources.size();
 		resources = resources.subList(Math.min(page * limit, count), Math.min((page + 1) * limit, count));
-		return Restful.builder().count(count).data(resources).build();
+        // 统计子数据
+        List<Reference> list = referenceRepository.findByParentIn(resources);
+        // 按照场景单元给资源分组
+        Map<String, List<Reference>> groupMap = list.stream().collect(Collectors.groupingBy((item) -> item.getParent().getId()));
+        List<ReconTemplateDetailsVo> result = new ArrayList<>();
+        for (Resource item : resources) {
+            ReconTemplateDetailsVo sceneUnitDetailsVo = BeanUtil.copyProperties(item, ReconTemplateDetailsVo.class);
+            List<Reference> references = groupMap.get(item.getId());
+            result.add(sceneUnitDetailsVo);
+            if (Objects.isNull(references)) {
+                continue;
+            }
+            // 外部服务构件数量
+            long assembleCount = references.stream().filter(reference -> reference.getResource().getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())).count();
+            sceneUnitDetailsVo.setServiceCompCount(assembleCount);
+            ReconTemplateCommonCompVo data = getCommonComponent(item.getId()).getData();
+            sceneUnitDetailsVo.setGeneralCompCount(data.getComponentCount());
+        }
+		return Restful.builder().count(result.size()).data(result).build();
 	}
 
 	@Override
@@ -271,6 +295,64 @@ public class ReconTemplateServiceImpl implements ReconTemplateService {
         componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToLong(ReconTemplateCommonCompVo::getComponentCount).sum());
 
         return Restful.okWithData(componentTreeVo);
+    }
+
+    @Override
+    public File export() {
+        File file = Paths.get(baseSourceProperties.getTmpPath(), StrUtil.getPrimaryKey(), "重构候选模板.xlsx").toFile();
+        ExcelWriter writer = ExcelUtil.getWriter(file);
+        writer.writeHeadRow(Arrays.asList("编码", "名称", "版本", "构件分类", "数量", "构件名称"));
+        // 拿到全部重构候选模板
+        List<Resource> list = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.reconstitutionTemplate.name());
+        int index = 1;
+        for (Resource resource : list) {
+            int unitStart = index;
+            // 获取其下的通用构件
+            ReconTemplateCommonCompVo data = getCommonComponent(resource.getId()).getData();
+            int compStart = index;
+            for (ReconTemplateCommonCompVo comp : data.getChildren()) {
+                for (ReconTemplateCommonCompVo child : comp.getChildren()) {
+                    writer.writeRow(List.of(resource.getCode(), resource.getName(), resource.getVersion(), "通用构件", "1", StrUtil.isBlank(child.getName())?child.getCode():child.getName()));
+                    index++;
+                }
+            }
+            // 合并通用构件
+            if (compStart == index) {
+                writer.writeRow(List.of(resource.getCode(), resource.getName(), resource.getVersion(), "通用构件", "0", ""));
+                index++;
+            }
+            if (index - compStart > 1) {
+                writer.merge(compStart, index - 1, 3, 3, "通用构件", null);
+                writer.merge(compStart, index - 1, 4, 4, (index - compStart) + "", null);
+            }
+            // 写入专业构件
+            writer.writeRow(List.of(resource.getCode(), resource.getName(), resource.getVersion(), "专业构件", "1", resource.getName()));
+            index++;
+            // 获取其下的外部服务构件
+            int serviceStart = index;
+            List<Reference> references = referenceRepository.findByParentIdAndTypeCode(resource.getId(), ResourceTypeEnums.assemble.name());
+            for (Reference reference : references) {
+                writer.writeRow(List.of(resource.getCode(), resource.getName(), resource.getVersion(), "外部服务构件", "1", reference.getResource().getName()));
+                index++;
+            }
+            // 合并外部服务构件
+            if (serviceStart == index) {
+                writer.writeRow(List.of(resource.getCode(), resource.getName(), resource.getVersion(), "外部服务构件", "0", ""));
+                index++;
+            }
+            if (index - serviceStart > 1) {
+                writer.merge(serviceStart, index - 1, 3, 3, "外部服务构件", null);
+                writer.merge(serviceStart, index - 1, 4, 4, (index - serviceStart) + "", null);
+            }
+            // 合并模板的名称
+            writer.merge(unitStart, index - 1, 0, 0, resource.getCode(), null);
+            writer.merge(unitStart, index - 1, 1, 1, resource.getName(), null);
+            writer.merge(unitStart, index - 1, 2, 2, resource.getVersion(), null);
+        }
+        writer.flush();
+        writer.autoSizeColumnAll();
+        writer.close();
+        return file;
     }
 
     /**

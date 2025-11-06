@@ -16,4 +16,10 @@ public interface RoleService {
     Restful findReference(String projectName, String code);
 
     Restful delete(String projectName, String code, List<String> reference);
+
+    /**
+     * 查询资源库中的角色
+     * @return
+     */
+    Restful<?> listBaseSource();
 }

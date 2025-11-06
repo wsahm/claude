@@ -49,4 +49,10 @@ public class RoleController {
     public Restful delete(@RequestBody RoleDto roleDto) {
         return roleService.delete(roleDto.getProjectName(), roleDto.getCode(), roleDto.getReference());
     }
+
+    @Operation(summary = "查询资源库中的角色")
+    @GetMapping("/list-base-source")
+    public Restful<?> listBaseSource() {
+        return roleService.listBaseSource();
+    }
 }

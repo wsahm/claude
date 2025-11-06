@@ -64,6 +64,8 @@ public class EnterpriseDataParser {
     private OperationControlViewUnitRepository operationControlViewUnitRepository;
     @Resource
     private OperationControlIndicatorRespository operationControlIndicatorRespository;
+    @Autowired
+    private LogUtil logUtil;
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData(String jsonContent, String projectId, String taskId) throws JsonProcessingException {
@@ -80,10 +82,12 @@ public class EnterpriseDataParser {
                     project.setProjectName(projectName);
                     project.setMomrcProjectId(projectId);
                     projectRepository.save(project);
+                    logUtil.log(String.format("完成%s的初始化设计建模", projectName));
                 }
                 else {
                     byProjectId.setProjectName(projectName);
                     projectRepository.save(byProjectId);
+                    logUtil.log(String.format("完成%s的设计建模转换", projectName));
                 }
                 FeedbackSchedulePercentage(taskId, "企业域解析存储...", 20);
                 saveControlAreas(projectDto.getOperationControlAreas(), projectId);

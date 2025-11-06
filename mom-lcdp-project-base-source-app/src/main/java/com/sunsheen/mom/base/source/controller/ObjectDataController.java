@@ -69,4 +69,10 @@ public class ObjectDataController {
 	public Restful<?> findAllData() {
 		return objectDataService.findAllData();
 	}
+
+    @Operation(summary = "获取全部角色")
+    @GetMapping("/find-all/role")
+    public Restful<?> findAllRole() {
+        return objectDataService.findAllRole();
+    }
 }

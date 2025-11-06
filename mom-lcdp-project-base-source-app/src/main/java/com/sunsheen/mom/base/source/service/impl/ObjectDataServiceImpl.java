@@ -104,7 +104,13 @@ public class ObjectDataServiceImpl implements ObjectDataService {
 		return Restful.builder().data(list).count(list.size()).build();
 	}
 
-	@Override
+    @Override
+    public Restful<?> findAllRole() {
+        List<Resource> list = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.role.name());
+        return Restful.builder().data(list).count(list.size()).build();
+    }
+
+    @Override
 	public Restful<ObjectDataVo> findObjectById(String id) {
 		Optional<Resource> optional = resourceRepository.findById(id);
 		if (optional.isEmpty()) {return Restful.<ObjectDataVo>builder().msg("没有该对象！").build();}

@@ -144,6 +144,13 @@ public interface BaseSourceApi {
 	ResponseEntity<Restful<?>> findAllData();
 
     /**
+     * 获取角色全部数据
+     * @return
+     */
+    @GetMapping("/object-data/find-all/role")
+    Restful<?> findAllRole();
+
+    /**
      * 获取资源摘要
      * @param id
      * @return

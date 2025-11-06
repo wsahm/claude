@@ -7,6 +7,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.ResourceLimitDto;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 
+import java.io.File;
 import java.util.List;
 
 public interface ReconTemplateService {
@@ -46,4 +47,10 @@ public interface ReconTemplateService {
      * @return
      */
     Restful<?> getCommonComponent(String id);
+
+    /**
+     * 导出重构候选模板数据
+     * @return
+     */
+    File export();
 }
