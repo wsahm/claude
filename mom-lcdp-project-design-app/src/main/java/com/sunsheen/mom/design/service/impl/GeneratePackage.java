@@ -1,0 +1,332 @@
+package com.sunsheen.mom.design.service.impl;
+
+import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.util.DrawioParser;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+
+@Component
+public class GeneratePackage {
+
+    @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;  // 用于生成功能模块
+
+    @Autowired
+    private DrawioParser drawioParser;
+
+    // 缓存功能模块信息
+    private List<FunctionModule> functionModules = new ArrayList<>();
+
+    //relatedModuleId
+    String moduleProfileId = null;
+
+    // 缓存系统用户信息
+    private List<SystemUser> systemUsers = new ArrayList<>();
+
+    // 需求UML存储缓存
+    private Map<String, String> tagIdCache = new HashMap<>();
+
+    // 初始化功能模块数据
+    private void initDB_Module(String sceneId) {
+        try {
+            functionModules.clear();
+            // 获取用例图信息，用例图即为模块
+            List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findBySceneId(sceneId);
+            //System.out.println("用例图数量：" + useCaseDiagramList.size());
+            for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
+                String moduleId = useCaseDiagram.getName() + "_ModuleId";
+                String moduleName = useCaseDiagram.getName();
+                List<FunctionPoint> functionPointList = new ArrayList<>();
+                List<org.jdom2.Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
+                for (org.jdom2.Element derivativeSystemUseCase : derivativeSystemUseCaseList) {
+                    if (derivativeSystemUseCase.isRootElement())
+                        continue;
+                    String useCaseId = derivativeSystemUseCase.getAttributeValue("value") + "_ID";
+                    String useCaseName = derivativeSystemUseCase.getAttributeValue("value");
+                    functionPointList.add(new FunctionPoint(useCaseId, useCaseName));
+                }
+                FunctionModule functionModule = new FunctionModule(moduleId, moduleName);
+                functionModule.setFunctionPoints(functionPointList);
+                functionModules.add(functionModule);
+            }
+        } catch (Exception e) {
+            System.out.println("初始化功能模块信息失败:" + e.getMessage());
+        }
+    }
+
+    public String generateFunctionModulePackage(String sceneId) {
+        initDB_Module(sceneId);
+        StringBuilder xmlBuilder = new StringBuilder();
+        xmlBuilder.append("      <!-- 系统功能模块Package -->\n");
+        // 1. 生成系统模块图的根Class（系统模块图表示）
+        String systemModuleDiagramClassId = "_SystemModuleDiagram_Class";
+        xmlBuilder.append(String.format("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"%s\" name=\"系统模块图\">\n",
+                systemModuleDiagramClassId));
+
+        // 2. 生成每个功能模块对应的UML Class（系统模块定义）
+        for (FunctionModule module : functionModules) {
+            xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"%s\"/>\n",
+                    module.getUmlPackageId(), module.getName()));
+        }
+
+        xmlBuilder.append("        <!-- 模块间层级关系的Association -->\n");
+        // 3. 生成模块间层级关系的Association（示例：简单层级，实际需根据业务关系调整）
+        // 假设存在父模块与子模块的层级关系，这里简化处理为第一个模块是父模块，其余为子模块
+        if (functionModules.size() > 1) {
+            FunctionModule parentModule = functionModules.get(0);
+            for (int i = 1; i < functionModules.size(); i++) {
+                FunctionModule childModule = functionModules.get(i);
+                String associationId = "_Association_" + parentModule.getId() + "_" + childModule.getId();
+                String ownedEnd1Id = "_OwnedEnd_" + childModule.getId() + "_" + parentModule.getId();
+                String ownedEnd2Id = "_OwnedEnd_" + parentModule.getId() + "_" + childModule.getId();
+
+                xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Association\" xmi:id=\"%s\" memberEnd=\"%s %s\">\n",
+                        associationId, ownedEnd1Id, ownedEnd2Id));
+                xmlBuilder.append(String.format("            <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"%s\" name=\"%s\" type=\"%s\" association=\"%s\"/>\n",
+                        ownedEnd1Id, childModule.getName(), childModule.getUmlPackageId(), associationId));
+                xmlBuilder.append(String.format("            <ownedEnd xmi:type=\"uml:Property\" xmi:id=\"%s\" name=\"%s\" type=\"%s\" association=\"%s\"/>\n",
+                        ownedEnd2Id, parentModule.getName(), parentModule.getUmlPackageId(), associationId));
+                xmlBuilder.append("        </packagedElement>\n");
+            }
+        }
+
+        // 4. 生成模块与用例映射的UML Class
+        xmlBuilder.append("        <!-- 模块与用例映射 -->\n");
+        for (FunctionModule module : functionModules) {
+            for (FunctionPoint point : module.getFunctionPoints()) {
+                String id = point.getId();
+                String s = cleanHtmlTags(id);
+                String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + s;
+
+                String name = point.getName();
+                String s1 = cleanHtmlTags(name);
+
+
+                xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleUseCaseMappingfor%s\"/>\n",
+                        mappingClassId, s1));
+            }
+        }
+
+        // 5. 生成模块与业务边界映射的UML Class（简化：每个模块对应一个边界映射）
+        xmlBuilder.append("        <!-- 模块与业务边界映射 -->\n");
+        for (FunctionModule module : functionModules) {
+            String boundaryMappingClassId = "_ModuleBoundaryMapping_" + module.getId();
+            xmlBuilder.append(String.format("        <packagedElement xmi:type=\"uml:Class\" xmi:id=\"%s\" name=\"ModuleBoundaryMappingfor%s\"/>\n",
+                    boundaryMappingClassId, module.getName()));
+        }
+
+        // 系统模块图关闭标签
+        xmlBuilder.append("      </packagedElement>\n");
+
+        return xmlBuilder.toString();
+    }
+
+    // 生成系统模块相关的profile定义
+    public String generateSystemModuleProfileDefinition() {
+        StringBuilder xmlBuilder = new StringBuilder();
+
+        xmlBuilder.append("  <!-- 系统模块Profile定义 -->\n");
+        // 1. 系统模块图Profile（SystemModuleDiagram）
+        String systemModuleDiagramClassId = "_SystemAnalyzePackageID";
+        String systemModuleDiagramId = "_SystemModuleDiagram_" + UUID.randomUUID().toString().replace("-", "");
+        // 收集所有模块的SystemModule Profile id作为modules数组
+        List<String> moduleProfileIds = new ArrayList<>();
+        // 收集所有层级关系的hasSubModule id作为hierarchy数组
+        List<String> hierarchyIds = new ArrayList<>();
+
+        xmlBuilder.append(String.format("<SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" ",
+                systemModuleDiagramId, systemModuleDiagramClassId));
+        xmlBuilder.append("modules=\"\" hierarchy=\"\" businessScenario=\"默认业务场景\"/>\n");
+
+        // 2. 系统模块Profile（SystemModule）
+        Map<String, String> moduleToProfileIdMap = new HashMap<>(); // 模块ID到Profile ID的映射
+        for (FunctionModule module : functionModules) {
+            moduleProfileId = "_SystemModule_" + module.getId();
+            moduleToProfileIdMap.put(module.getId(), moduleProfileId);
+            moduleProfileIds.add(moduleProfileId);
+
+            // 收集可执行角色的Profile id（假设系统用户的umlActorId对应角色Profile id）
+            List<String> executerIds = systemUsers.stream()
+                    .map(SystemUser::getUmlActorId)
+                    .collect(Collectors.toList());
+            String executers = String.join(" ", executerIds);
+
+            // isfunction：功能点模块（如果包含功能点则为true）
+            boolean isFunction = !module.getFunctionPoints().isEmpty();
+
+            xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
+                    moduleProfileId, module.getUmlPackageId()));
+            xmlBuilder.append(String.format("name=\"%s\" ",module.getName()));
+            // 暂时没有模块描述，先注释掉
+            // xmlBuilder.append(String.format("description=\"%s\" ",module.getDescription()));
+            xmlBuilder.append(String.format("executer=\"%s\" isfunction=\"%s\"/>\n",
+                    executers, isFunction));
+        }
+
+        // 3. 模块层级关系Profile（hasSubModule）
+        if (functionModules.size() > 1) {
+            FunctionModule parentModule = functionModules.get(0);
+            String parentProfileId = moduleToProfileIdMap.get(parentModule.getId());
+            for (int i = 1; i < functionModules.size(); i++) {
+                FunctionModule childModule = functionModules.get(i);
+                String childProfileId = moduleToProfileIdMap.get(childModule.getId());
+                String associationId = "_Association_" + parentModule.getId() + "_" + childModule.getId();
+                String hasSubModuleId = "_hasSubModule_" + parentModule.getId() + "_" + childModule.getId();
+                hierarchyIds.add(hasSubModuleId);
+
+                xmlBuilder.append(String.format("  <SystemModuleRelationships:hasSubModule xmi:id=\"%s\" superModule=\"%s\" subModule=\"%s\" base_Association=\"%s\"/>\n",
+                        hasSubModuleId, parentProfileId, childProfileId, associationId));
+            }
+        }
+
+        // 4. 模块与用例映射Profile（ModuleUseCaseMapping）
+        for (FunctionModule module : functionModules) {
+            String moduleProfileId = moduleToProfileIdMap.get(module.getId());
+            for (FunctionPoint point : module.getFunctionPoints()) {
+                String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + point.getId();
+                String mappingId = "_ModuleUseCaseMapping_" + UUID.randomUUID().toString().replace("-", "");
+                // 假设用例的Profile id为功能点ID（实际需关联真实用例ID）
+                String useCaseId = "_UseCase_" + point.getId();
+                String s = cleanHtmlTags(useCaseId);
+                String s1 = cleanHtmlTags(mappingClassId);
+                xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id=\"%s\" usecase=\"%s\" module=\"%s\" base_Class=\"%s\"/>\n",
+                        mappingId, s, moduleProfileId, s1));
+            }
+        }
+
+        // 5. 模块与业务边界映射Profile（ModuleBoundaryMapping）
+        for (FunctionModule module : functionModules) {
+            String moduleProfileId = moduleToProfileIdMap.get(module.getId());
+            String boundaryMappingClassId = "_ModuleBoundaryMapping_" + module.getId();
+            String boundaryMappingId = "_ModuleBoundaryMapping_" + UUID.randomUUID().toString().replace("-", "");
+            // 假设业务边界的Profile id为模块关联的边界ID（实际需关联真实边界ID）
+            String boundaryId = "_Boundary_" + module.getId();
+            String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
+            xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n",
+                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, relatedBusinessScenarioId));
+        }
+        String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
+        // 更新系统模块图的modules和hierarchy属性（需要重新构建该标签，因为依赖子元素）
+        // 这里采用替换方式处理，实际可优化为一次性构建
+        String modulesStr = String.join(" ", moduleProfileIds);
+        String hierarchyStr = String.join(" ", hierarchyIds);
+        //String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
+        //        systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
+        String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"%s\"/>\n",
+                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr,relatedBusinessScenarioId);
+        return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
+    }
+
+
+
+    // 功能模块结构，一个模块包含多个功能点
+    private static class FunctionModule {
+        private String id;                        // 模块ID（关联用例图ID，确保唯一）
+        private String name;                   // 模块名称（关联用例图名称）
+        private List<FunctionPoint> functionPoints = new ArrayList<>(); // 功能点列表
+        private String umlPackageId;           // 预生成UML模块ID（全局唯一）
+
+        // 构造函数：初始化UML唯一ID（格式统一：_Module_+模块ID）
+        public FunctionModule(String id, String name) {
+            this.id = id;
+            this.name = name;
+            this.umlPackageId = "_Module_" + id; // 预生成UML ID，避免重复
+        }
+
+        // 补全Setter：允许设置功能点列表
+        public void setFunctionPoints(List<FunctionPoint> functionPoints) {
+            this.functionPoints = functionPoints;
+        }
+
+        // Getter方法（新增umlPackageId获取）
+        public String getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public List<FunctionPoint> getFunctionPoints() {
+            return functionPoints;
+        }
+
+        public String getUmlPackageId() {
+            return umlPackageId;
+        } // 对外提供UML ID
+    }
+
+    private static class FunctionPoint {
+        private String id;
+        private String name;
+
+        public FunctionPoint(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        // Getter方法
+        public String getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+    }
+
+    private String cleanHtmlTags(String htmlStr) {
+        if (htmlStr == null || htmlStr.isEmpty()) {
+            return htmlStr;
+        }
+        // 使用正则表达式移除所有HTML标签
+        return htmlStr.replaceAll("<[^>]*>", "");
+    }
+
+    // 系统用户数据结构
+    private static class SystemUser {
+        private int roleId;         // 角色ID
+        private String roleName;    // 角色名称
+        private String umlActorId;  // UML Actor的xmi:id（预生成）
+
+        public SystemUser(int roleId, String roleName) {
+            this.roleId = roleId;
+            this.roleName = roleName;
+            // 预生成UML Actor的ID（固定格式）
+            this.umlActorId = "_SystemUser_" + roleId;
+        }
+
+        // Getter方法
+        public int getRoleId() {
+            return roleId;
+        }
+
+        public String getRoleName() {
+            return roleName;
+        }
+
+        public String getUmlActorId() {
+            return umlActorId;
+        }
+    }
+
+    /**
+     * 从需求UML中获取BusinessBoundaryNode:BusinessBoundary标签的xmi:id
+     * @return BusinessBoundary的xmi:id，如果未找到则返回空字符串
+     */
+    private String getBusinessBoundaryIdFromRequirementUML() {
+        String id = getIdByTagNameAndName("BusinessBoundaryNode:BusinessBoundary", "");
+        return id != null ? id : "";
+    }
+
+    public String getIdByTagNameAndName(String tagName, String name) {
+        String key = tagName + ":" + name;
+        return tagIdCache.get(key);
+    }
+}
